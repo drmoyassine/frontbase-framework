@@ -5,8 +5,9 @@ import { attachFieldOrdering, moveFormField } from './fieldOrdering';
 
 export function attachCanvasFormFields(doc: Document) {
     const cleanups: Array<() => void> = [];
-    for (const grid of doc.querySelectorAll<HTMLElement>('[data-fb-public-form-draft] .fb-form-grid')) {
-        const id = grid.closest('[data-fb-public-form-draft]')?.id;
+    const ownerSelector = '[data-fb-public-form-draft], [data-react-component="Form"]';
+    for (const grid of doc.querySelectorAll<HTMLElement>('.fb-form-grid')) {
+        const id = grid.closest(ownerSelector)?.id;
         if (!id) continue;
         const editable = () => {
             const state = useBuilderStore.getState();
@@ -17,7 +18,8 @@ export function attachCanvasFormFields(doc: Document) {
             const node = findComponent(nodes,id);
             if (node?.type !== 'Form') return;
             const parsed = publicFormDraftSchema.safeParse(node.props.publicFormDraft);
-            return parsed.success ? parsed.data : undefined;
+            if(node.props.publicFormDraft !== undefined && !parsed.success)return;
+            return {node, custom:parsed.success ? parsed.data : undefined};
         };
         const open = (event: Event) => {
             const row = (event.target as Element).closest<HTMLElement>('[data-form-field]');
@@ -56,8 +58,20 @@ export function attachCanvasFormFields(doc: Document) {
         const stop = attachFieldOrdering(grid,(source,target) => {
             const form = editable();
             if (!form) return;
-            const next = moveFormField(form,source,target);
-            if (next !== form) useBuilderStore.getState().updateComponent(id,{publicFormDraft:next});
+            const update=useBuilderStore.getState().updateComponent;
+            if(form.custom){
+                const next=moveFormField(form.custom,source,target);
+                if(next!==form.custom)update(id,{publicFormDraft:next});
+            }else{
+                const visible=Array.from(grid.children).map(row=>(row as HTMLElement).dataset.formField).filter((key):key is string=>Boolean(key));
+                const saved:string[]=Array.isArray(form.node.props.fieldOrder)?form.node.props.fieldOrder:[];
+                const order=[...new Set([...saved,...visible])];
+                const from=order.indexOf(source),to=order.indexOf(target);
+                if(from<0 || to<0 || from===to)return;
+                order.splice(from,1);
+                order.splice(to,0,source);
+                update(id,{fieldOrder:order});
+            }
         });
         cleanups.push(() => {stop(); doc.removeEventListener('click',capture,true); style.remove(); if(fieldset)fieldset.disabled=!!wasDisabled; grips.forEach(grip=>grip.remove());});
     }

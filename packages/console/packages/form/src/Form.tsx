@@ -340,7 +340,7 @@ export function Form({
 
     const formContent = (
         <form onSubmit={handleSubmit} className="space-y-4">
-            {visibleColumns.map(column => {
+            <div className="fb-form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">{visibleColumns.map(column => {
                 const override = fieldOverrides[column.name] || {};
                 const fieldType = detectFieldType(column, override);
                 const label = override.label || columnToLabel(column.name);
@@ -350,7 +350,7 @@ export function Form({
                 const isReadOnly = readOnlySet.has(column.name);
 
                 const fieldContent = (
-                    <div className="space-y-1.5">
+                    <div data-form-field={column.name} className={override.width === 'half' ? 'space-y-1.5' : 'space-y-1.5 sm:col-span-2'}>
                         {labelRenderer
                             ? labelRenderer(column.name, label, isRequired)
                             : (
@@ -401,7 +401,7 @@ export function Form({
                 }
 
                 return React.cloneElement(fieldContent, { key: column.name });
-            })}
+            })}</div>
 
             {/* Status messages */}
             {submitMutation.error && (

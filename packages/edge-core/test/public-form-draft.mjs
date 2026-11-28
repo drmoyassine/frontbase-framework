@@ -59,3 +59,14 @@ assert.equal(readInquiryFields(single,new URLSearchParams('program_ids=12&progra
 const picker=renderPublicFormDraft('inquiry',programs,'ticket',{formOther_program_ids:'أخرى',formPrompt_program_ids:'حدد البرنامج'},choices);
 assert(picker.includes('value="12">Advertising') && picker.includes('value="__other__">أخرى') && picker.includes('حدد البرنامج'));
 console.log('Public form draft: schema, escaping, inert authoring and legacy isolation PASS');
+
+const oneProgram={...programs,fields:[{...programs.fields[0],multiple:false}]};
+assert.equal(readInquiryFields(oneProgram,new URLSearchParams('program_ids=12'),choices).program_ids,'12');
+assert.equal(readInquiryFields(oneProgram,new URLSearchParams('program_ids=12&program_ids=23'),choices),null);
+assert.deepEqual({...readInquiryFields(oneProgram,new URLSearchParams('program_ids=__other__&program_ids_other=Example'),{})},{program_ids:'',program_ids_other:'Example'});
+const capped={...programs,fields:[{...programs.fields[0],maxSelections:1}]};
+assert.equal(readInquiryFields(capped,new URLSearchParams('program_ids=12&program_ids=23'),choices),null);
+const period={...form,fields:[{name:'start',label:'Start',type:'date',required:true,minDate:'2026-01-01',maxDate:'2026-12-31'}]};
+assert.equal(readInquiryFields(period,new URLSearchParams('start=2027-01-01')),null);
+assert.equal(readInquiryFields(period,new URLSearchParams('start=2026-02-30')),null);
+assert.equal(readInquiryFields(period,new URLSearchParams('start=2026-01-01')).start,'2026-01-01');

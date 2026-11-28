@@ -153,7 +153,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             manifest, environment: 'edge', document, swBundle: options.swBundle,
             interpolations: displayPlanInterpolations(displayPlan),
             lists: resolved.lists,
-            issueInquiry: options.inquiry && !options.prepared && !options.previewDraft
+            issueInquiry: options.inquiry || options.prepared || options.previewDraft
                 ? async (formId, form) => {
                     const fields=form.fields.filter(field=>field.included!==false && field.listId);
                     const choices:import('@frontbase/edge-core').FormChoiceOptions=Object.create(null);
@@ -165,7 +165,9 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                             choices[field.name]=await rows;
                         }));
                     }catch{return undefined;}
-                    const ticket=await options.inquiry!({owner, path:url.pathname, search:url.search, pageId:resolved.sourcePageId,
+                    // Private reviews resolve visible choices but never issue a submission ticket.
+                    if(options.prepared || options.previewDraft || !options.inquiry)return fields.length?{choices}:undefined;
+                    const ticket=await options.inquiry({owner, path:url.pathname, search:url.search, pageId:resolved.sourcePageId,
                         revision:active.pointer.hash, locale, formId, collection:identity(resolved.context.collection),
                         recordId:identity(resolved.context.recordId), parentId:identity(resolved.context.parentId)}, form,choices);
                     return fields.length?{ticket,choices}:ticket;

@@ -238,18 +238,18 @@ function renderForm(id: string, props: Record<string, unknown>, childrenHtml: st
             const colName = typeof col === 'string' ? col : col.name;
             const colType = typeof col === 'object' ? col.type : 'text';
             const override = fieldOverrides[colName] || {};
-            if (override.hidden) return '';
+            if (override.hidden || col.primary_key) return '';
             const label = override.label || colName.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
             const isTextarea = colType === 'text' && !override.type;
             const inputClass = "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50";
             const textareaClass = "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50";
             
             return `
-                <div class="space-y-2">
+                <div data-form-field="${escapeHtml(String(colName))}" class="space-y-2 ${override.width === 'half' ? '' : 'sm:col-span-2'}">
                     <label class="text-sm font-medium leading-none">${escapeHtml(label)}</label>
                     ${isTextarea
                         ? `<textarea class="${textareaClass}" placeholder="${escapeHtml(label)}" disabled></textarea>`
-                        : `<input class="${inputClass}" type="${override.type || 'text'}" placeholder="${escapeHtml(label)}" disabled />`}
+                        : `<input class="${inputClass}" type="${escapeHtml(String(override.type || 'text'))}" placeholder="${escapeHtml(label)}" disabled />`}
                 </div>`;
         }).join('');
     } else {
@@ -281,7 +281,7 @@ function renderForm(id: string, props: Record<string, unknown>, childrenHtml: st
         ${headerHtml}
         <div class="${contentPadding}">
             <form class="space-y-4">
-                <div class="space-y-4">
+                <div class="fb-form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
                     ${fieldsHtml}
                 </div>
                 <div class="flex ${props.submitAlign === 'center' ? 'justify-center' : props.submitAlign === 'start' ? 'justify-start' : 'justify-end'} gap-2 pt-2">

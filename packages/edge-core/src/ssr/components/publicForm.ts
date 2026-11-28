@@ -31,7 +31,7 @@ export function renderPublicFormDraft(id: string, value: unknown, ticket?: strin
             ? `<select ${attrs} class="${cls}"${field.multiple?' multiple':''}>${field.multiple?'':'<option value=""></option>'}${choices.map(o=>`<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('')}${other}</select>${otherText}`
             : field.type === 'textarea'
             ? `<textarea ${attrs} rows="4"${limits}${placeholder}${described} class="${cls}">${escapeHtml(defaults)}</textarea>`
-            : `<input ${attrs} type="${field.type}"${limits}${placeholder}${described}${field.type==='number'?` step="any"${field.minValue!==undefined?` min="${field.minValue}"`:''}${field.maxValue!==undefined?` max="${field.maxValue}"`:''}`:''} value="${escapeHtml(defaults)}" class="${cls}">`;
+            : `<input ${attrs} type="${field.type}"${limits}${placeholder}${described}${field.type==='date'?`${field.minDate?` min="${field.minDate}"`:''}${field.maxDate?` max="${field.maxDate}"`:''}`:''}${field.type==='number'?` step="any"${field.minValue!==undefined?` min="${field.minValue}"`:''}${field.maxValue!==undefined?` max="${field.maxValue}"`:''}`:''} value="${escapeHtml(defaults)}" class="${cls}">`;
         return `<div ${fieldAttrs} class="space-y-2 min-w-0"><label for="${escapeHtml(inputId)}" class="block text-sm font-medium">${label}</label>${input}${hint}</div>`;
     }).join('');
     const grid = `<div class="fb-form-grid">${fields}</div>`;

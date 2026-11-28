@@ -79,3 +79,19 @@ it('canceling a workflow edit leaves the saved pin intact',()=>{
     expect(change).not.toHaveBeenCalled();
     expect(screen.getByText(/Run workflow · CRM follow-up · v2/)).toBeInTheDocument();
 });
+import { FieldSettingsPopover } from './FieldSettingsPopover';
+
+it('opens the same field dialog for a database column and saves only on confirmation',()=>{
+    const change=vi.fn();
+    render(<FieldSettingsPopover fieldName="last_name" settings={{type:'text',validation:{min:2},custom:'preserve'}} defaultRequired onSave={change}><span>Last name</span></FieldSettingsPopover>);
+    fireEvent.click(screen.getByRole('button',{name:'Last name'}));
+    expect(screen.getByRole('dialog',{name:'Field details'})).toBeInTheDocument();
+    expect(screen.getByLabelText('Required')).toBeChecked();
+    fireEvent.change(screen.getByRole('textbox',{name:'Label',exact:true}),{target:{value:'Family name'}});
+    fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
+    expect(change).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button',{name:'Last name'}));
+    fireEvent.change(screen.getByLabelText('Width'),{target:{value:'half'}});
+    fireEvent.click(screen.getByRole('button',{name:'Save field'}));
+    expect(change).toHaveBeenCalledWith(expect.objectContaining({label:'last_name',width:'half',custom:'preserve',validation:{min:2,required:true}}));
+});

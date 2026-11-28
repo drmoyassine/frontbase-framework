@@ -10,11 +10,14 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FormFieldDialog } from './FormFieldDialog';
 import { cn } from '@/lib/utils';
 
 interface FieldSettingsPopoverProps {
     fieldName: string;
+    defaultRequired?: boolean;
+    focusRequested?: boolean;
+    onFocusHandled?: () => void;
     settings: any;
     onSave: (settings: any) => void;
     componentType?: 'Form' | 'InfoList';
@@ -27,7 +30,7 @@ interface FieldSettingsPopoverProps {
 }
 
 export const FieldSettingsPopover: React.FC<FieldSettingsPopoverProps> = ({
-    fieldName,
+    fieldName, defaultRequired = false, focusRequested, onFocusHandled,
     settings = {},
     onSave,
     componentType = 'Form',
@@ -41,7 +44,8 @@ export const FieldSettingsPopover: React.FC<FieldSettingsPopoverProps> = ({
     // For FK fields (fkTable present), default to 'select' not 'text'
     const [type, setType] = useState(settings?.type || (fkTable ? 'select' : 'text'));
     const [typeExplicitlyChanged, setTypeExplicitlyChanged] = useState(false);
-    const [required, setRequired] = useState(settings?.validation?.required || false);
+    const [width,setWidth]=useState(settings?.width ?? 'full');
+    const [required, setRequired] = useState(settings?.validation?.required ?? defaultRequired);
     const [fkDisplayColumn, setFkDisplayColumn] = useState(settings?.fkDisplayColumn || '');
     const [fkColumns, setFkColumns] = useState<string[]>([]);
 
@@ -70,15 +74,19 @@ export const FieldSettingsPopover: React.FC<FieldSettingsPopoverProps> = ({
         fetchFkColumns();
     }, [fkTable, dataSourceId, open]);
 
+    useEffect(() => {
+        if (focusRequested) { setOpen(true); onFocusHandled?.(); }
+    }, [focusRequested, onFocusHandled]);
+
     // Sync state when settings change
     useEffect(() => {
         setLabel(settings?.label || fieldName);
         // For FK fields, default to 'select' not 'text'
         setType(settings?.type || (fkTable ? 'select' : 'text'));
-        setRequired(settings?.validation?.required || false);
+        setRequired(settings?.validation?.required ?? defaultRequired);
         setFkDisplayColumn(settings?.fkDisplayColumn || '');
         setTypeExplicitlyChanged(false);
-    }, [settings, fieldName]);
+    }, [settings, fieldName, fkTable, defaultRequired]);
 
     // Don't wrap if not in builder mode
     if (!isBuilderMode) {
@@ -129,6 +137,37 @@ export const FieldSettingsPopover: React.FC<FieldSettingsPopoverProps> = ({
 
     const typeOptions = componentType === 'InfoList' ? infoListTypes : formTypes;
 
+    if (componentType === 'Form') {
+        const close = () => setOpen(false);
+        const edit = () => {
+            setLabel(settings?.label ?? fieldName);
+            setType(settings?.type ?? (fkTable ? 'select' : 'text'));
+            setTypeExplicitlyChanged(false);
+            setRequired(settings?.validation?.required ?? defaultRequired);
+            setFkDisplayColumn(settings?.fkDisplayColumn ?? '');
+            setWidth(settings?.width ?? 'full');
+            setOpen(true);
+        };
+        return <>
+            <button type="button" className="min-w-0 flex-1 text-start" onClick={edit}>{children}</button>
+            {open && <FormFieldDialog title="Field details" fieldKey={fieldName} label={label} changeLabel={setLabel}
+                canSave={Boolean(label.trim())} close={close} save={()=>{
+                    onSave({...settings,label,width,...(typeExplicitlyChanged && {type}),...(fkTable && {fkDisplayColumn}),
+                        validation:{...settings?.validation,required}});
+                    close();
+                }}>
+                <label>Field type<select className="block w-full" value={type} onChange={e=>{setType(e.target.value);setTypeExplicitlyChanged(true);}}>
+                    {formTypes.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+                    {!formTypes.some(option=>option.value===type) && <option value={type}>{type}</option>}
+                </select></label>
+                {fkTable && <label>Display column<select className="block w-full" value={fkDisplayColumn} onChange={e=>setFkDisplayColumn(e.target.value)}>
+                    <option value="">Default</option>{[...new Set(['id',...fkColumns,...(fkDisplayColumn?[fkDisplayColumn]:[])])].map(name=><option key={name}>{name}</option>)}
+                </select></label>}
+                <label>Width<select className="block w-full" value={width} onChange={e=>setWidth(e.target.value)}><option value="full">Full width</option><option value="half">Half width</option>{!['full','half'].includes(width) && <option value={width}>{width}</option>}</select></label>
+                <fieldset><legend>Validation</legend><label><input type="checkbox" checked={required} onChange={e=>setRequired(e.target.checked)}/> Required</label></fieldset>
+            </FormFieldDialog>}
+        </>;
+    }
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
@@ -147,15 +186,11 @@ export const FieldSettingsPopover: React.FC<FieldSettingsPopoverProps> = ({
                     <div className="space-y-1">
                         <h4 className="font-medium leading-none">Field Settings</h4>
                         <p className="text-xs text-muted-foreground">
-                            {componentType === 'InfoList'
-                                ? `Configure how ${fieldName} is displayed.`
-                                : `Configure ${fieldName} input and validation.`}
+                            {`Configure how ${fieldName} is displayed.`}
                         </p>
                     </div>
 
-                    {componentType === 'InfoList' ? (
-                        /* InfoList: Simple settings without tabs */
-                        <div className="grid gap-3">
+                    <div className="grid gap-3">
                             <div className="grid grid-cols-3 items-center gap-4">
                                 <Label className="text-xs">Label</Label>
                                 <Input
@@ -188,87 +223,7 @@ export const FieldSettingsPopover: React.FC<FieldSettingsPopoverProps> = ({
                                 </Select>
                             </div>
                         </div>
-                    ) : (
-                        /* Form: Tabs with General + Validation */
-                        <Tabs defaultValue="general" className="w-full">
-                            <TabsList className="grid w-full grid-cols-2 h-8">
-                                <TabsTrigger value="general" className="text-xs">General</TabsTrigger>
-                                <TabsTrigger value="validation" className="text-xs">Validation</TabsTrigger>
-                            </TabsList>
 
-                            <TabsContent value="general" className="space-y-3 mt-3">
-                                <div className="grid grid-cols-3 items-center gap-4">
-                                    <Label className="text-xs">Label</Label>
-                                    <Input
-                                        value={label}
-                                        onChange={(e) => {
-                                            setLabel(e.target.value);
-                                            handleSave({ label: e.target.value });
-                                        }}
-                                        placeholder={fieldName}
-                                        className="col-span-2 h-8"
-                                    />
-                                </div>
-                                <div className="grid grid-cols-3 items-center gap-4">
-                                    <Label className="text-xs">Type</Label>
-                                    <Select
-                                        value={type}
-                                        onValueChange={(value) => {
-                                            setType(value);
-                                            setTypeExplicitlyChanged(true);
-                                            handleSave({ type: value });
-                                        }}
-                                    >
-                                        <SelectTrigger className="col-span-2 h-8">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {typeOptions.map(opt => (
-                                                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                {/* Display Column for FK dropdowns */}
-                                {fkTable && fkColumns.length > 0 && (
-                                    <div className="grid grid-cols-3 items-center gap-4">
-                                        <Label className="text-xs">Display</Label>
-                                        <Select
-                                            value={fkDisplayColumn}
-                                            onValueChange={(value) => {
-                                                setFkDisplayColumn(value);
-                                                handleSave({ fkDisplayColumn: value });
-                                            }}
-                                        >
-                                            <SelectTrigger className="col-span-2 h-8">
-                                                <SelectValue placeholder="Select column to show..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="id">ID</SelectItem>
-                                                {fkColumns.filter(c => c !== 'id').map(col => (
-                                                    <SelectItem key={col} value={col}>{col}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                )}
-                            </TabsContent>
-
-                            <TabsContent value="validation" className="space-y-3 mt-3">
-                                <div className="flex items-center justify-between">
-                                    <Label className="text-xs">Required</Label>
-                                    <Switch
-                                        checked={required}
-                                        onCheckedChange={(checked) => {
-                                            setRequired(checked);
-                                            handleSave({ required: checked });
-                                        }}
-                                    />
-                                </div>
-                            </TabsContent>
-                        </Tabs>
-                    )}
                 </div>
             </PopoverContent>
         </Popover>

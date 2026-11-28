@@ -4,7 +4,7 @@ import { createPublicFormDraft, publicFormDraftSchema, listCounts, type PublicFo
 import { Button } from '@/components/ui/button';
 import { VariableInput } from '@/components/builder/VariableInput';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FormFieldDialog, FormFieldsHeading } from './FormFieldDialog';
 import { useBuilderStore } from '@/stores/builder';
 import { attachFieldOrdering, moveFormField } from './fieldOrdering';
 
@@ -20,19 +20,19 @@ function FieldDetails({form,initial,isNew,close,save}:{form:PublicFormDraft;init
     const changed = isNew ? [...form.fields,field] : form.fields.map(item=>item.name===field.name?field:item);
     const valid = publicFormDraftSchema.safeParse({...form,fields:changed});
     const limit = field.type==='textarea' ? 2000 : 254;
-    return <Dialog open onOpenChange={open=>{if(!open)close();}}><DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{isNew?'Add field':'Field details'}</DialogTitle></DialogHeader>
-        <label>Field key<Input disabled={!isNew} value={field.name} maxLength={48} onChange={e=>patch({name:e.target.value})}/></label>
-        <label>Label<VariableInput ariaLabel="Label" value={field.label} onChange={label=>patch({label})}/></label>
+    return <FormFieldDialog title={isNew?'Add field':'Field details'} fieldKey={field.name}
+        changeKey={isNew?name=>patch({name}):undefined} label={field.label} changeLabel={label=>patch({label})}
+        canSave={valid.success && (isNew || index>=0)} close={close} save={()=>save(changed)}
+        canRemove={form.fields.length>1} remove={isNew?undefined:()=>save(form.fields.filter(item=>item.name!==field.name))}>
         <details><summary>Help text, placeholder and default</summary>
             {(['hint','placeholder','defaultValue'] as const).map((key,i)=><label key={key}>{['Help text','Placeholder','Default value'][i]}<VariableInput value={field[key]??''} onChange={value=>patch({[key]:value||undefined})}/></label>)}
         </details>
         <label>Field type<select className="block w-full" value={kind} onChange={e=>{
             const next=e.target.value as keyof typeof types;
-            patch({type:next==='choice'?'text':next,choices:next==='choice'?['Option 1']:undefined,listId:undefined,other:undefined,multiple:undefined,presentation:undefined,minValue:undefined,maxValue:undefined,minLength:undefined,maxLength:undefined});
+            patch({type:next==='choice'?'text':next,choices:next==='choice'?['Option 1']:undefined,listId:undefined,other:undefined,multiple:undefined,presentation:undefined,minDate:undefined,maxDate:undefined,minSelections:undefined,maxSelections:undefined,minValue:undefined,maxValue:undefined,minLength:undefined,maxLength:undefined});
         }}>{Object.entries(types).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
         {kind==='choice' && <>
-            <label>Selection<select className="block w-full" value={field.presentation==='radio'?'radio':field.multiple?'multiple':'single'} onChange={e=>patch({multiple:e.target.value==='multiple'||undefined,presentation:e.target.value==='radio'?'radio':undefined})}><option value="single">Single select</option><option value="multiple">Multi select</option><option value="radio">Radio group</option></select></label>
+            <label>Selection<select className="block w-full" value={field.presentation==='radio'?'radio':field.multiple?'multiple':'single'} onChange={e=>patch({multiple:e.target.value==='multiple'||undefined,...(e.target.value!=='multiple' && {minSelections:undefined,maxSelections:undefined}),presentation:e.target.value==='radio'?'radio':undefined})}><option value="single">Single select</option><option value="multiple">Multi select</option><option value="radio">Radio group</option></select></label>
             <label>Choices from<select className="block w-full" value={field.listId??''} onChange={e=>patch(e.target.value?{listId:e.target.value,choices:undefined}:{listId:undefined,choices:['Option 1']})}><option value="">Manual choices</option>{lists.map(list=><option key={list.id} value={list.id}>{list.label}</option>)}{field.listId && !lists.some(list=>list.id===field.listId) && <option value={field.listId}>Unavailable list</option>}</select></label>
             <label><input type="checkbox" checked={!!field.other} onChange={e=>patch({other:e.target.checked?{label:'Other',prompt:'Please specify'}:undefined})}/> Allow Other</label>
             {field.other && <><label>Other option label<Input value={field.other.label} onChange={e=>patch({other:{...field.other!,label:e.target.value}})}/></label><label>Other response prompt<Input value={field.other.prompt} onChange={e=>patch({other:{...field.other!,prompt:e.target.value}})}/></label></>}
@@ -48,16 +48,13 @@ function FieldDetails({form,initial,isNew,close,save}:{form:PublicFormDraft;init
         <fieldset className="space-y-2"><legend>Validation</legend>
             <label className="flex items-center gap-2"><input type="checkbox" checked={field.required} onChange={e=>patch({required:e.target.checked})}/>Required</label>
             {field.type==='number' && <div className="grid grid-cols-2 gap-2">{(['minValue','maxValue'] as const).map(k=><label key={k}>{k==='minValue'?'Minimum value':'Maximum value'}<Input type="number" value={field[k]??''} onChange={e=>patch({[k]:e.target.value===''?undefined:Number(e.target.value)})}/></label>)}</div>}
+            {field.type==='date' && <div className="grid grid-cols-2 gap-2">{(['minDate','maxDate'] as const).map(k=><label key={k}>{k==='minDate'?'Earliest date':'Latest date'}<Input type="date" value={field[k]??''} onChange={e=>patch({[k]:e.target.value||undefined})}/></label>)}</div>}
+            {field.multiple && <div className="grid grid-cols-2 gap-2">{(['minSelections','maxSelections'] as const).map(k=><label key={k}>{k==='minSelections'?'Minimum selections':'Maximum selections'}<Input type="number" min={k==='minSelections'?0:1} max={100} value={field[k]??''} onChange={e=>patch({[k]:e.target.value===''?undefined:Number(e.target.value)})}/></label>)}</div>}
             {field.type==='email' && <p className="text-sm">Requires a valid email address.</p>}
             {['text','email','tel','textarea'].includes(field.type) && kind!=='choice' && <div className="grid grid-cols-2 gap-2">{(['minLength','maxLength'] as const).map(key=><label key={key}>{key==='minLength'?'Minimum length':'Maximum length'}<Input type="number" min={1} max={limit} placeholder={key==='minLength'?'Optional':String(limit)} value={field[key]??''} onChange={e=>patch({[key]:e.target.value===''?undefined:Number(e.target.value)})}/></label>)}</div>}
         </fieldset>
         {!valid.success && <p role="status">{valid.error.issues[0]?.message}</p>}
-        <div className="flex flex-wrap gap-2">
-            {!isNew && <Button variant="outline" disabled={form.fields.length===1} onClick={()=>save(form.fields.filter(item=>item.name!==field.name))}>Remove field</Button>}
-            <Button variant="outline" onClick={close}>Cancel</Button>
-            <Button disabled={!valid.success || (!isNew && index<0)} onClick={()=>save(changed)}>Save field</Button>
-        </div>
-    </DialogContent></Dialog>;
+    </FormFieldDialog>;
 }
 
 export function PublicFormDraftProperties({value,formId,onChange}:{value:unknown;formId?:string;onChange(value:PublicFormDraft):void}) {
@@ -85,7 +82,8 @@ export function PublicFormDraftProperties({value,formId,onChange}:{value:unknown
         <label>Button label<Input value={form.submitLabel} maxLength={80} onChange={e=>change({...form,submitLabel:e.target.value})}/></label>
         <label>Button alignment<select className="block w-full" value={form.submitAlign??'start'} onChange={e=>change({...form,submitAlign:e.target.value as PublicFormDraft['submitAlign']})}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option></select></label>
         {!parsed.success && <p role="status">Complete all labels before previewing this form.</p>}
-        <div className="flex items-center justify-between"><h3 className="font-medium">Fields · {form.fields.filter(f=>f.included!==false).length}/{form.fields.length}</h3><label><input type="checkbox" ref={el=>{if(el)el.indeterminate=form.fields.some(f=>f.included===false)&&form.fields.some(f=>f.included!==false);}} checked={form.fields.every(f=>f.included!==false)} onChange={e=>change({...form,fields:form.fields.map(f=>({...f,included:e.target.checked}))})}/> Enable all</label></div>
+        <FormFieldsHeading enabled={form.fields.filter(field=>field.included!==false).length} total={form.fields.length}
+            change={included=>change({...form,fields:form.fields.map(field=>({...field,included}))})}/>
         <div ref={list} className="divide-y rounded border">{form.fields.map(item=><div key={item.name} data-form-field={item.name} className="flex items-center gap-1 p-1">
             <button type="button" data-field-grip="" aria-label={'Move '+item.label+' with up or down arrow'} className="touch-none cursor-grab p-1"><GripVertical size={16}/></button>
             <input type="checkbox" aria-label={'Include '+item.label} checked={item.included!==false} onChange={e=>change({...form,fields:form.fields.map(f=>f.name===item.name?{...f,included:e.target.checked}:f)})}/>

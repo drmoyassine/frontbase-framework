@@ -24,6 +24,10 @@ export const publicFormDraftSchema = z.object({
         placeholder: z.string().max(160).optional(),
         defaultValue: z.string().max(160).optional(),
         presentation: z.literal('radio').optional(),
+        minDate: z.string().date().optional(),
+        maxDate: z.string().date().optional(),
+        minSelections: z.number().int().min(0).max(100).optional(),
+        maxSelections: z.number().int().min(1).max(100).optional(),
         minValue: z.number().finite().optional(),
         maxValue: z.number().finite().optional(),
         width: z.enum(['full','half']).optional(),
@@ -39,6 +43,10 @@ export const publicFormDraftSchema = z.object({
             ctx.addIssue({code:'custom', message:'Invalid field length limits', path:['fields',index]});
         if ((field.minValue!==undefined || field.maxValue!==undefined) && (field.type!=='number' || (field.minValue??-Infinity)>(field.maxValue??Infinity)))
             ctx.addIssue({code:'custom',message:'Invalid numeric limits',path:['fields',index]});
+        if((field.minDate || field.maxDate) && (field.type!=='date' || field.minDate && field.maxDate && field.minDate>field.maxDate))
+            ctx.addIssue({code:'custom',message:'Invalid date limits',path:['fields',index]});
+        if((field.minSelections!==undefined || field.maxSelections!==undefined) && (!field.multiple || (field.minSelections??0)>(field.maxSelections??100)))
+            ctx.addIssue({code:'custom',message:'Invalid selection limits',path:['fields',index]});
         if(field.presentation && (field.multiple || !field.choices && !field.listId))
             ctx.addIssue({code:'custom',message:'Radio buttons require single selection',path:['fields',index]});
         const choice = Boolean(field.choices || field.listId);
@@ -107,7 +115,7 @@ export function readInquiryFields(form: PublicFormDraft, entries: URLSearchParam
     for (const field of active) {
         if(field.choices || field.listId){
             const submitted=entries.getAll(field.name).filter(Boolean);
-            if (!field.multiple && submitted.length>1 || submitted.length>100 || field.required && !submitted.length || new Set(submitted).size!==submitted.length) return null;
+            if (submitted.length && submitted.length<(field.minSelections??0) || submitted.length>(field.maxSelections??100) || !field.multiple && submitted.length>1 || field.required && !submitted.length || new Set(submitted).size!==submitted.length) return null;
             const allowed=new Set(field.listId ? options[field.name]?.map(option=>option.value) ?? [] : field.choices);
             const ids=submitted.filter(value=>value!=='__other__');
             if(ids.some(id=>!allowed.has(id)))return null;
@@ -133,6 +141,7 @@ export function readInquiryFields(form: PublicFormDraft, entries: URLSearchParam
             }
             if(value && field.type==='date'){
                 const date=new Date(value+'T00:00:00Z');
+                if(field.minDate && value<field.minDate || field.maxDate && value>field.maxDate)return null;
                 if(!/^\d{4}-\d\d-\d\d$/.test(value)||!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==value)return null;
             }
             if (value && field.type === 'email' && !z.string().email().safeParse(value).success) return null;
