@@ -219,6 +219,10 @@ function renderForm(id: string, props: Record<string, unknown>, childrenHtml: st
         fieldOverrides,
         fieldOrder,
         title: props.title || '',
+        formMode: props.formMode,
+        recordId: props.recordId,
+        submitAlign: props.submitAlign,
+        submitLabel: props.submitLabel,
         showCard: props.showCard !== false,
     };
     const reactPropsJson = JSON.stringify(reactProps).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
@@ -280,9 +284,9 @@ function renderForm(id: string, props: Record<string, unknown>, childrenHtml: st
                 <div class="space-y-4">
                     ${fieldsHtml}
                 </div>
-                <div class="flex justify-end gap-2 pt-2">
+                <div class="flex ${props.submitAlign === 'center' ? 'justify-center' : props.submitAlign === 'start' ? 'justify-start' : 'justify-end'} gap-2 pt-2">
                     <button type="button" class="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground disabled:opacity-50" disabled>Cancel</button>
-                    <button type="submit" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50" disabled>Submit</button>
+                    <button type="submit" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50" disabled>${escapeHtml(String(props.submitLabel || (props.formMode === 'edit' || props.recordId ? 'Update' : 'Create')))}</button>
                 </div>
             </form>
         </div>

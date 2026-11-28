@@ -1,6 +1,6 @@
 import type { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { readInquiryFields, type Principal, type PublicFormDraft } from '@frontbase/edge-core';
+import { readInquiryFields, type Principal, type PublicFormDraft, type FormChoiceOptions, type FormValues } from '@frontbase/edge-core';
 import { executeWorkflow } from '@frontbase/edge-core/workflow';
 import { rateLimitGuard, type DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
@@ -18,7 +18,7 @@ type App = Hono<{Variables:ConsoleAuthVars}>;
 type Workflow = NonNullable<NonNullable<PublicFormDraft['submission']>['workflow']>;
 export type InquiryEvent = {
     type: 'inquiry.submitted'; submissionId: string; source: InquiryContext;
-    fields: Record<string,string|boolean>; fieldDefinitions: PublicFormDraft['fields']; workflow?: Workflow;
+    fields: FormValues; fieldDefinitions: PublicFormDraft['fields']; workflow?: Workflow;
 };
 export interface InquiryActions {
     record(owner:string, datasourceId:string, event:InquiryEvent):Promise<boolean>;
@@ -118,16 +118,17 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         if (target.origin !== new URL(c.req.url).origin || target.search || target.hash) return c.text('Form unavailable.',404);
         target.search=ticket.context.search;
         let matched:PublicFormDraft | undefined;
+        let options:FormChoiceOptions | undefined;
         const expected = await publicationHash(ticket.context);
         const headers=new Headers();
         const cookie=c.req.header('Cookie');
         if (cookie) headers.set('Cookie',cookie);
-        const page = await renderPublished(owner,new Request(target,{headers}),async(context,form)=>{
-            if (context.formId === ticket.context.formId && await publicationHash(context) === expected && await publicationHash(form) === ticket.formHash) matched=form;
+        const page = await renderPublished(owner,new Request(target,{headers}),async(context,form,choices)=>{
+            if (context.formId === ticket.context.formId && await publicationHash(context) === expected && await publicationHash(form) === ticket.formHash) { matched=form; options=choices; }
             return undefined;
         });
         if (!page?.ok || !matched?.submission) return c.text('This form has changed. Reopen it and try again.',409);
-        const fields = readInquiryFields(matched,body);
+        const fields = readInquiryFields(matched,body,options);
         if (!fields) return c.text('Check the form fields and try again.',422);
         const event:InquiryEvent = {type:'inquiry.submitted',submissionId:ticket.id,source:ticket.context,fields,
             fieldDefinitions:matched.fields,workflow:matched.submission.workflow};

@@ -11,7 +11,7 @@ import { FieldConfigurator } from './FieldConfigurator';
 import type { ColumnSchema, TableSchema } from '@/types/schema';
 import { DataSourceSelector } from '@/components/data-binding/DataSourceSelector';
 import { TableSelector } from '@/components/data-binding/TableSelector';
-import { createInquiryForm, createPublicFormDraft } from '@frontbase/edge-core';
+import { createInquiryForm } from '@frontbase/edge-core';
 import { FormSubmitActions } from './FormSubmitActions';
 import { PublicFormDraftProperties } from './PublicFormDraftProperties';
 import { Button } from '@/components/ui/button';
@@ -61,22 +61,32 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
     }, [props.publicFormDraft, props.dataSourceId, props.tableName,props.binding?.sourceSchema]);
 
     // Derived state for current mode (default to create if not set)
-    const currentMode = props.recordId !== undefined ? 'edit' : 'create';
+    const currentMode = props.formMode ?? (props.recordId !== undefined ? 'edit' : 'create');
 
+    const modeSelector=<label>Form Mode<select className="block w-full" value={props.publicFormDraft!==undefined?'custom':currentMode} onChange={e=>{
+        const next=e.target.value;
+        const update=useBuilderStore.getState().updateComponent;
+        if(next==='custom'){
+            update(componentId,{publicFormDraft:props.savedCustomForm??createInquiryForm()});
+        }else{
+            update(componentId,{formMode:next,...(props.publicFormDraft!==undefined && {savedCustomForm:props.publicFormDraft}),
+                publicFormDraft:undefined,savedEditRecordId:props.recordId??props.savedEditRecordId,
+                recordId:next==='create'?undefined:props.recordId??props.savedEditRecordId??''});
+        }
+    }}><option value="create">Create Record</option><option value="edit">Edit Record</option><option value="custom">Custom</option></select></label>;
     if (type === 'Form' && props.publicFormDraft !== undefined) {
         if(activeTab === 'actions')return <FormSubmitActions value={props.publicFormDraft} onChange={value=>updateComponentProp('publicFormDraft',value)}/>;
         return activeTab === 'general'
-            ? <div className="space-y-4"><PublicFormDraftProperties key={componentId} formId={componentId} value={props.publicFormDraft} onChange={value => updateComponentProp('publicFormDraft', value)} /><details><summary>Change form type</summary><p>Converting to a database form removes the public form fields and submission settings from this draft.</p><Button variant="outline" onClick={() => updateComponentProp('publicFormDraft', undefined)}>Convert to database form</Button></details></div>
+            ? <div className="space-y-4">{modeSelector}<PublicFormDraftProperties key={componentId} formId={componentId} value={props.publicFormDraft} onChange={value => updateComponentProp('publicFormDraft', value)} /></div>
             : null;
     }
 
     if (activeTab === 'general') {
         return (
             <div className="max-h-[calc(100vh-250px)] overflow-y-auto px-1 pb-4 space-y-6">
-                {type === 'Form' && <div className="flex flex-wrap gap-2">
-                    <Button onClick={() => updateComponentProp('publicFormDraft', createInquiryForm())}>Use inquiry form</Button>
-                    <Button variant="outline" onClick={() => updateComponentProp('publicFormDraft', createPublicFormDraft())}>Use public form draft</Button>
-                </div>}
+                {type==='Form' && <>{modeSelector}<Label>Form title<Input value={props.title??''} onChange={e=>updateComponentProp('title',e.target.value)}/></Label>
+                    <Label>Button label<Input value={props.submitLabel??''} placeholder={currentMode==='edit'?'Update':'Create'} onChange={e=>updateComponentProp('submitLabel',e.target.value)}/></Label>
+                    <label>Button alignment<select value={props.submitAlign??'start'} onChange={e=>updateComponentProp('submitAlign',e.target.value)}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option></select></label></>}
                 {type==='InfoList'?<div className="space-y-4"><LiveSourceSelector binding={props.binding??{componentId,dataSourceId:props.dataSourceId??'',tableName:props.tableName??'',columnOrder:props.fieldOrder??[],columnOverrides:{},pagination:{enabled:false,page:0,pageSize:1},sorting:{enabled:false},filtering:{searchEnabled:false,filters:{}}}} onChange={binding=>useBuilderStore.getState().updateComponent(componentId,{binding,dataSourceId:binding.dataSourceId,tableName:binding.tableName,fieldOrder:binding.columnOrder??[],fieldOverrides:{}})}/>{props.binding&&<RecordFieldPicker binding={props.binding} onChange={binding=>useBuilderStore.getState().updateComponent(componentId,{binding,fieldOrder:binding.columnOrder??[]})}/>}</div>:<>
                 {/* Data Source Configuration */}
                 <div className="space-y-4">
@@ -98,30 +108,6 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
 
                 {/* Mode & Record ID */}
                 <div className="space-y-4">
-                    {type === 'Form' && (
-                        <div className="space-y-2">
-                            <Label>Form Mode</Label>
-                            <Select
-                                value={currentMode}
-                                onValueChange={(value) => {
-                                    if (value === 'create') {
-                                        updateComponentProp('recordId', undefined); // Clear record ID for create mode
-                                    } else if (value === 'edit' && !props.recordId) {
-                                        updateComponentProp('recordId', ''); // Initialize with empty string to switch mode
-                                    }
-                                }}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="create">Create New Record</SelectItem>
-                                    <SelectItem value="edit">Edit Existing Record</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    )}
-
                     {/* Record ID - Only shown in Edit mode or for InfoList */}
                     {(currentMode === 'edit' || type === 'InfoList') && (
                         <div className="space-y-2">
@@ -132,8 +118,8 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
                                     : "ID of the record to display."}
                             </p>
                             <Input
-                                value={props.recordId || ''}
-                                onChange={(e) => updateComponentProp('recordId', e.target.value || undefined)}
+                                value={props.recordId ?? ''}
+                                onChange={(e) => updateComponentProp('recordId', e.target.value)}
                                 placeholder="e.g. {{params.id}} or 123"
                             />
                         </div>

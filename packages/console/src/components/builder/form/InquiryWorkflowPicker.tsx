@@ -23,7 +23,7 @@ export function InquiryWorkflowPicker({value,onChange}:{value:Workflow;onChange:
         {workflows.isError && <p role="status">Could not load workflows.</p>}
         {!selected && <button type="button" className="underline" aria-expanded={creating} onClick={()=>setCreating(!creating)}>Set up CRM follow-up</button>}
         {creating && !selected && <InquiryFollowUpPreset onPublished={id=>{setSelected(id);setCreating(false);}}/>}
-        {selected && <><Label htmlFor="inquiry-workflow-version">Workflow version</Label>
+        {selected && <><a href={`${import.meta.env.BASE_URL.replace(/\/$/,'')}/automations/${encodeURIComponent(selected)}`} target="_blank" rel="noopener noreferrer" className="underline">Open workflow ↗</a><Label htmlFor="inquiry-workflow-version">Workflow version</Label>
             <select id="inquiry-workflow-version" className="w-full rounded border bg-background p-2" value={value?.versionId ?? ''} onChange={event=>{
                 onChange(event.target.value ? {id:selected,versionId:event.target.value} : undefined);
             }}>

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { DbRunner } from '@frontbase/edge-infra';
-import type { PublicFormDraft } from '@frontbase/edge-core';
+import type { PublicFormDraft, FormChoiceOptions } from '@frontbase/edge-core';
 import type { SecretCipher } from '../db/secret-cipher.js';
 import { publicationHash } from './publication-hash.js';
 
@@ -14,7 +14,7 @@ const contextSchema = z.object({
     locale: z.string(), formId: z.string(), collection: z.string().nullable(), recordId: z.string().nullable(), parentId: z.string().nullable(),
 }).strict();
 export type InquiryContext = z.infer<typeof contextSchema>;
-export type PublishedInquiryIssuer = (context: InquiryContext, form: PublicFormDraft) => Promise<string | undefined>;
+export type PublishedInquiryIssuer = (context: InquiryContext, form: PublicFormDraft, choices?:FormChoiceOptions) => Promise<string | undefined>;
 const ticketSchema = z.object({
     kind: z.literal('frontbase.inquiry.v1'), id: z.string().uuid(), expires: z.number().int(),
     context: contextSchema, formHash: z.string().length(64),

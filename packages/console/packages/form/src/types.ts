@@ -82,6 +82,9 @@ export interface FormProps {
     tableName?: string;
     /** Optional explicit data source ID override */
     dataSourceId?: string;
+    formMode?: 'create'|'edit';
+    submitLabel?: string;
+    submitAlign?: 'start'|'center'|'end';
     /** Title override */
     title?: string;
     /** Show card wrapper */

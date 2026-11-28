@@ -64,6 +64,12 @@ const SortableFieldItem = ({
                 <GripVertical className="w-3.5 h-3.5" />
             </div>
 
+            {/* Visibility Toggle */}
+            <Switch
+                checked={isVisible}
+                onCheckedChange={onToggleVisibility}
+                className="scale-75 origin-right"
+            />
             {/* Field Name & Settings Popover (inline) */}
             <FieldSettingsPopover
                 fieldName={column.name}
@@ -90,12 +96,7 @@ const SortableFieldItem = ({
                 </div>
             </FieldSettingsPopover>
 
-            {/* Visibility Toggle */}
-            <Switch
-                checked={isVisible}
-                onCheckedChange={onToggleVisibility}
-                className="scale-75 origin-right"
-            />
+
         </div>
     );
 };

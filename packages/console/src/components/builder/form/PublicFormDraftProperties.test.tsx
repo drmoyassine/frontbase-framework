@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { it, expect, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as testingRender, screen, fireEvent, cleanup } from '@testing-library/react';
 import { createInquiryForm, createPublicFormDraft } from '@frontbase/edge-core';
 const ids = vi.hoisted(()=>({workflow:'004703a5-43b7-47fe-8390-2fc85c33ed02', version:'cec63a00-c0f6-40c5-a512-112234567890'}));
 vi.mock('@/stores/actions',()=>({
@@ -9,6 +10,7 @@ vi.mock('@/stores/actions',()=>({
 }));
 import {FormSubmitActions} from './FormSubmitActions';
 import { PublicFormDraftProperties } from './PublicFormDraftProperties';
+const render = (element: React.ReactElement) => testingRender(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
 afterEach(cleanup);
 it('maps stable inquiry keys and pins only an explicitly selected workflow version',()=>{
     const changed=vi.fn();

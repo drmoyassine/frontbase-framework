@@ -403,6 +403,16 @@ const reader={queries,liveQuery:async()=>{throw Error('unexpected live view');},
  if(found.length>1)throw Error('live_route_ambiguous');
  return found.length?{role:found[0].role,row:found[0].rows[0]}:null;
 }};
+const choiceLayout=structuredClone(templates[1].layout);
+choiceLayout.content.push(block('eligible-programs','directory.program.list'));
+const resolveOptions=async path=>{
+ const resolved=await resolveLiveLayoutPage(plan,id,'one',db,new Request('https://live.example'+path),reader,'en',null,undefined,undefined,{pageId:templates[1].pageId,layout:choiceLayout});
+ return resolved.readChoices('eligible-programs');
+};
+assert.deepEqual(await resolveOptions('/first/'),[{value:'1',label:'Program one',recordKey:1}]);
+await db.exec("INSERT INTO programs(id,title,path,institution_id,country) VALUES(2,'Different institution','/other-program/',2,22)");
+assert.deepEqual(await resolveOptions('/first/'),[{value:'1',label:'Program one',recordKey:1}]);
+await db.exec("DELETE FROM programs WHERE id=2");
 const render=async(path,locale='en')=>{
  const resolved=await resolveLiveLayoutPage(plan,id,'one',db,new Request('https://live.example'+path),reader,locale);
  if(!resolved)return null;

@@ -28,9 +28,9 @@ import { templateMenuLabels } from '../localization/surfaces.js';
 import { renderStaticComponent } from './components/static.js';
 import { renderInteractiveComponent } from './components/interactive.js';
 import { renderDataComponent } from './components/data.js';
-import { localizedPublicForm, publicFormDraftSchema, type PublicFormDraft } from '../forms/public-form.js';
+import { publicFormDisplayCopy, localizedPublicForm, publicFormDraftSchema, type PublicFormDraft, type FormChoiceOptions } from '../forms/public-form.js';
 import { renderPublicFormDraft } from './components/publicForm.js';
-export type InquiryTicketIssuer = (id: string, form: PublicFormDraft) => Promise<string | undefined>;
+export type InquiryTicketIssuer = (id: string, form: PublicFormDraft) => Promise<string | undefined | {ticket?:string; choices:FormChoiceOptions}>;
 import { buildResponsiveCSS, buildVisibilityCSS, isFrozenPlainData } from './styleHelpers.js';
 import type { TemplateContext } from './lib/context.js';
 import { engineConfig } from '../config.js';
@@ -220,7 +220,13 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
                             const parsed = publicFormDraftSchema.safeParse(props.publicFormDraft);
                             if (parsed.success && parsed.data.submission) {
                                 const form = parsed.data;
-                                return budget.issueInquiry(id, localizedPublicForm(form,props)).then(ticket => combinedCSS + renderPublicFormDraft(id, form, ticket, props));
+                                const display={...publicFormDisplayCopy(form)};
+                                for(const key of Object.keys(display))if(typeof props[key]==='string')display[key]=props[key];
+                                for(const field of form.fields)if(field.defaultValue)display['formDefault_'+field.name]=field.defaultValue;
+                                return Promise.resolve(resolvePropsValue(display,context,budget.interpolations,budget.recordScopes)).then(async copy=>{
+                                    const result=await budget.issueInquiry!(id, localizedPublicForm(form,copy));
+                                    return combinedCSS + renderPublicFormDraft(id,form,typeof result==='object'?result.ticket:result,copy,typeof result==='object'?result.choices:undefined);
+                                });
                             }
                         }
                         if (type === 'Repeater'||type==='Card'&&props?.binding) resolvedProps.template = children ?? [];

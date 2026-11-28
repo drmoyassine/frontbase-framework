@@ -1,6 +1,8 @@
 import type {DbRunner} from '@frontbase/edge-infra';
 import type {QueryRegistry} from '@frontbase/compiler';
 import type {PageLayoutData,PageEntry,EngineOptions} from '@frontbase/edge-core';
+import {applyBlockVersion,selectBlockVersion} from '@frontbase/edge-core/block-versions';
+import {contextReader,evaluateCondition} from '@frontbase/edge-core/conditions';
 import { listCounts } from '@frontbase/edge-core';
 import {directorySources,directoryViewRole,compileDirectoryProjection,restorePublishedDirectoryProjection,projectSharedDirectoryPreview,projectRelativeSiteLinks,projectDirectoryBrowsing,type PublishedDirectoryProjectionPlan} from '@frontbase/edge-core/directory/configuration';
 import {publicationPathSchema} from '@frontbase/edge-core/directory/publication';
@@ -60,7 +62,7 @@ export async function resolveLiveLayoutPage(
     publication:LiveLayoutIndex,version:string,owner:string,db:DbRunner,request:Request,
     reader:LivePageReader,locale=publication.configuration.site.locale,user:Record<string,unknown>|null=null,list?:LiveListRequest, loadLayout?:LoadLiveLayout,
     previewDraft?:{pageId:string;layout:PageLayoutData},
-):Promise<{sourcePageId:string;authored:PageLayoutData;displayPlan?:Awaited<ReturnType<LoadLiveLayout>>['displayPlan'];translationIds?:Awaited<ReturnType<LoadLiveLayout>>['translationIds'];page:PageEntry;document:NonNullable<EngineOptions['document']>;record:Record<string,unknown>;context:Record<string,unknown>;lists?:Record<string,{count:number}>}|null>{
+):Promise<{sourcePageId:string;authored:PageLayoutData;displayPlan?:Awaited<ReturnType<LoadLiveLayout>>['displayPlan'];translationIds?:Awaited<ReturnType<LoadLiveLayout>>['translationIds'];page:PageEntry;document:NonNullable<EngineOptions['document']>;record:Record<string,unknown>;context:Record<string,unknown>;lists?:Record<string,{count:number}>;choiceCollection(id:string):string|undefined;readChoices(id:string):Promise<{value:string;label:string;recordKey:string|number}[]>}|null>{
     if(!owner||!publication.locales.includes(locale))throw Error('live_page_context_required');
     const url=new URL(request.url),path=url.pathname,c=publication.configuration;
     if(!publicationPathSchema.safeParse(path).success)return null;
@@ -161,7 +163,69 @@ export async function resolveLiveLayoutPage(
         const count = totals.get(id);
         return Number.isSafeInteger(count) && count! >= 0 ? [[alias, { count: count! }]] : [];
     })) : undefined;
-    return {sourcePageId:template.pageId,authored,displayPlan:artifact?.displayPlan,translationIds:artifact?.translationIds,record:presentation.record,context,lists,
+    async function readChoices(id:string) {
+        // Resolve the same visible block and record scope as the public page.
+        const conditions=contextReader({url:Object.fromEntries(url.searchParams),user,page:context});
+        function find(nodes:PageLayoutData['content']):PageLayoutData['content'][number]|undefined {
+            for(const node of nodes){
+                if(node.visibilityCondition && !evaluateCondition(node.visibilityCondition,conditions))continue;
+                const active=applyBlockVersion(node,selectBlockVersion(node,conditions));
+                if(node.id===id && active.type==='Repeater')return active;
+                const child=active.children && find(active.children);
+                if(child)return child;
+            }
+        }
+        const source=find(layout.content);
+        const query=plan.queries.find(q=>q.id===id && q.binding.queryId.endsWith('.list'));
+        if(!source || inactive.has(id))throw Error('form_list_unavailable');
+        const binding=(source.props?.binding ?? source.binding) as {sorting?:{column?:string;direction?:'asc'|'desc'}}|undefined;
+        if(binding){
+            const result:{value:string;label:string;recordKey:string|number}[]=[];
+            const seen=new Set<string>();
+            for(let index=0;;index++){
+                const batch=await projectPublicationListRows({...layout,content:[{...source,children:[],versions:[]}]},db,owner,request,user,reader.liveQuery,undefined,context,{
+                    sourceQuery, directoryListing:listing==='directory',useDirectoryProjection:b=>!!c.directoryViewProjection&&!!directoryViewRole(c,b as any),
+                    list:{componentId:id,versionId:'default',page:index,pageSize:Math.min(100,limit),sortColumn:binding.sorting?.column??'title',direction:binding.sorting?.direction??'asc',filters:[],search:''}
+                });
+                const data=batch.content[0]?.props;
+                const total=data?.initialTotal;
+                if(!Array.isArray(data?.initialRows)||typeof total!=='number'||!Number.isSafeInteger(total)||total<0||total>2000)throw Error('form_list_unavailable');
+                for(const item of data!.initialRows){
+                    if(typeof item.id!=='number' && typeof item.id!=='string')throw Error('invalid_form_option');
+                    const value=String(item.id);
+                    if(!value||value==='__other__'||seen.has(value)||typeof item.title!=='string')throw Error('invalid_form_option');
+                    seen.add(value);result.push({value,label:item.title,recordKey:item.id});
+                }
+                if(result.length>=total)return result;
+                if(!data!.initialRows.length)throw Error('form_list_changed');
+            }
+        }
+        if(!query)throw Error('form_list_unavailable');
+        const [,collection]=query.binding.queryId.split('.');
+        const params={...query.binding.params,q:search,match,sort,...(role==='institution' && collection==='program'?{institutionId:row!.id}:{})};
+        const [totalRow]=await read('directory.'+collection+'.count',params);
+        const total=Number(totalRow?.total);
+        if(!Number.isSafeInteger(total)||total<0||total>2000)throw Error('form_list_size_unavailable');
+        const result:{value:string;label:string;recordKey:string|number}[]=[];
+        const seen=new Set<string>();
+        for(let offset=0;offset<total;){
+            const rows=await read(query.binding.queryId,{...params,limit:Math.min(48,total-offset),offset});
+            if(!rows.length)throw Error('form_list_changed');
+            for(const item of rows){
+                if(typeof item.id!=='number' && typeof item.id!=='string')throw Error('invalid_form_option');
+                const value=String(item.id),label=item.title;
+                if(!value||value==='__other__'||seen.has(value)||typeof label!=='string'||!label)throw Error('invalid_form_option');
+                seen.add(value);result.push({value,label,recordKey:item.id});
+            }
+            offset+=rows.length;
+        }
+        return result;
+    }
+    const choiceCollection=(id:string)=>{
+        const role=plan.queries.find(q=>q.id===id)?.binding.queryId.split('.')[1];
+        return role && ({institution:'institutions',program:'programs',article:'articles',city:'cities'} as Record<string,string>)[role];
+    };
+    return {readChoices,choiceCollection,sourcePageId:template.pageId,authored,displayPlan:artifact?.displayPlan,translationIds:artifact?.translationIds,record:presentation.record,context,lists,
         page:{title,description,slug:path.slice(1),layout:presentation.layout},
         document:{language:locale,direction:localeDirection(locale),canonicalUrl,robots:url.search||presentation.values.indexing==='noindex'?'noindex, follow':'index, follow',
             openGraph:{title,description,url:canonicalUrl,type:role==='article'?'article':'website',siteName:c.site.name,locale}}};
