@@ -403,6 +403,14 @@ const reader={queries,liveQuery:async()=>{throw Error('unexpected live view');},
  if(found.length>1)throw Error('live_route_ambiguous');
  return found.length?{role:found[0].role,row:found[0].rows[0]}:null;
 }};
+// A detached choice batch must not include the two default layout chrome strings.
+const {localizeLiveLayout:localizeChoices}=await import('../dist/compat/live-translation.js');
+const choiceField={blockId:'eligible-programs',path:['option','0'],fieldKey:'title',text:'Program one',label:'Title',
+ record:{connectionId:'frontbase:publication',collection:'programs',key:[{column:'id',value:1}]}};
+let detached;
+await localizeChoices({root:{},content:[]},{scope:{tenantId:'one',projectId:'site'},sourceLocale:'en',locale:'ar',pageId:templates[1].pageId,
+ fieldsOnly:true,menuFields:[choiceField],resolvedFields:fields=>{detached=fields;},reader:{readCurrentHeads:async()=>new Map()}});
+assert.deepEqual(detached,[choiceField]);
 const choiceLayout=structuredClone(templates[1].layout);
 choiceLayout.content.push(block('eligible-programs','directory.program.list'));
 const resolveOptions=async path=>{
