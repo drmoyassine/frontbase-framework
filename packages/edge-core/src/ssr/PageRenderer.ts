@@ -225,7 +225,7 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
                                 for(const field of form.fields)if(field.defaultValue)display['formDefault_'+field.name]=field.defaultValue;
                                 return Promise.resolve(resolvePropsValue(display,context,budget.interpolations,budget.recordScopes)).then(async copy=>{
                                     const result=await budget.issueInquiry!(id, localizedPublicForm(form,copy));
-                                    return combinedCSS + renderPublicFormDraft(id,form,typeof result==='object'?result.ticket:result,copy,typeof result==='object'?result.choices:undefined);
+                                    return combinedCSS + renderPublicFormDraft(id,form,typeof result==='object'?result.ticket:result,copy,typeof result==='object'?result.choices:undefined,typeof context.app?.navigationLocale === 'string' ? context.app.navigationLocale : 'en');
                                 });
                             }
                         }

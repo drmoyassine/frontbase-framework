@@ -1669,3 +1669,7 @@ Use one shared label composer and a bounded sequence of text and variable parts 
 Moving an inline binding changes its position in the shared Builder draft. Each existing literal segment keeps its translation identity when its position changes. Selected words store bounded emphasis tied to the exact source text. Whole-binding styles apply to the live value rendered for the selected language.
 
 Use the existing Builder Liquid picker and authenticated variable registry in both editors. Expose count-capable lists on the current layout as `lists.<alias>.count` under **List counts**. Resolve the count using the same live query scope as the list and keep compatibility with existing `query.<element-id>.total` bindings.
+
+### Database Form commits and follow-up workflows (2026-11-29)
+
+A transactional Builder Form requires a recoverable receipt in its destination database. The receipt and the change to the record commit together. Frontbase retains the encrypted input and pinned workflow version in its own state so an administrator can recover a lost acknowledgement. A successful save authorizes one follow-up run. Replaying an external HTTP action requires a destination that honors the submission’s idempotency key. Existing public inquiry forms keep their existing contract. [Implementation and verification](../plans/study-in-usa-inquiry-workflow.md#transactional-record-forms-and-dependent-choices).

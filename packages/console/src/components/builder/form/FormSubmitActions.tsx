@@ -31,6 +31,8 @@ export function FormSubmitActions({value,onChange}:{value:unknown;onChange(form:
         <ConfigureActionDialog open={open} close={()=>setOpen(false)}>
             <p>On submit → Run workflow</p>
             {open && <InquiryWorkflowPicker value={pending} onChange={setPending}/>}
+            {form.recordTarget && pending && <label><input type="checkbox" checked={pending.idempotentHttp===true} onChange={e=>setPending({...pending,idempotentHttp:e.target.checked?true:undefined})}/>
+                Retry a single HTTP action whose destination honors Idempotency-Key</label>}
             <div className="flex gap-2 justify-end">{pin && <Button variant="outline" onClick={()=>save(undefined)}>Remove action</Button>}
                 <Button variant="outline" onClick={()=>setOpen(false)}>Cancel</Button><Button disabled={!pending} onClick={()=>save(pending)}>Save action</Button>
             </div>

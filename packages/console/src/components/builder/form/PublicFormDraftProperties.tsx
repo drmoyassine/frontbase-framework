@@ -1,3 +1,5 @@
+import {FormUploadSettings} from './FormUploadSettings';
+import {FormViewPicker} from './FormViewPicker';
 import React, { useEffect, useRef, useState } from 'react';
 import { GripVertical } from 'lucide-react';
 import { createPublicFormDraft, publicFormDraftSchema, listCounts, type PublicFormDraft } from '@frontbase/edge-core';
@@ -9,13 +11,13 @@ import { useBuilderStore } from '@/stores/builder';
 import { attachFieldOrdering, moveFormField } from './fieldOrdering';
 
 type Field = PublicFormDraft['fields'][number];
-const types = {text:'Text',email:'Email',tel:'Phone',textarea:'Long text',consent:'Consent checkbox',choice:'Single or multi select',number:'Number',date:'Date',hidden:'Hidden',checkbox:'Checkbox',switch:'Switch'};
+const types = {text:'Text',email:'Email',tel:'Phone',textarea:'Long text',consent:'Consent checkbox',choice:'Single or multi select',number:'Number',date:'Date',hidden:'Hidden',checkbox:'Checkbox',switch:'Switch',image:'Image upload',file:'File upload'};
 function FieldDetails({form,initial,isNew,close,save}:{form:PublicFormDraft;initial:Field;isNew:boolean;close():void;save(fields:Field[]):void}) {
     const [field,set] = useState(initial);
     const index = form.fields.findIndex(item => item.name === field.name);
     const layout = useBuilderStore(state=>state.pages?.find(p=>p.id===state.currentPageId)?.layoutData);
     const lists=listCounts(layout?.content??[]);
-    const kind = field.choices || field.listId ? 'choice' : field.type;
+    const kind = field.choices || field.listId || field.savedView ? 'choice' : field.type;
     const patch = (changes: Partial<Field>) => set(current=>({...current,...changes}));
     const changed = isNew ? [...form.fields,field] : form.fields.map(item=>item.name===field.name?field:item);
     const valid = publicFormDraftSchema.safeParse({...form,fields:changed});
@@ -29,16 +31,24 @@ function FieldDetails({form,initial,isNew,close,save}:{form:PublicFormDraft;init
         </details>
         <label>Field type<select className="block w-full" value={kind} onChange={e=>{
             const next=e.target.value as keyof typeof types;
-            patch({type:next==='choice'?'text':next,choices:next==='choice'?['Option 1']:undefined,listId:undefined,other:undefined,multiple:undefined,presentation:undefined,minDate:undefined,maxDate:undefined,minSelections:undefined,maxSelections:undefined,minValue:undefined,maxValue:undefined,minLength:undefined,maxLength:undefined});
+            patch({type:next==='choice'?'text':next,internationalPhone:next==='tel'||undefined,upload:next==='file'|| next==='image'?{providerId:'',bucket:'',maxKiB:256}:undefined,price:undefined,pattern:undefined,patternMessage:undefined,choices:next==='choice'?['Option 1']:undefined,listId:undefined,savedView:undefined,other:undefined,multiple:undefined,presentation:undefined,minDate:undefined,maxDate:undefined,minSelections:undefined,maxSelections:undefined,minValue:undefined,maxValue:undefined,minLength:undefined,maxLength:undefined});
         }}>{Object.entries(types).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+        {field.upload && <FormUploadSettings value={field.upload} change={upload=>patch({upload})}/>}
         {kind==='choice' && <>
             <label>Selection<select className="block w-full" value={field.presentation==='radio'?'radio':field.multiple?'multiple':'single'} onChange={e=>patch({multiple:e.target.value==='multiple'||undefined,...(e.target.value!=='multiple' && {minSelections:undefined,maxSelections:undefined}),presentation:e.target.value==='radio'?'radio':undefined})}><option value="single">Single select</option><option value="multiple">Multi select</option><option value="radio">Radio group</option></select></label>
-            <label>Choices from<select className="block w-full" value={field.listId??''} onChange={e=>patch(e.target.value?{listId:e.target.value,choices:undefined}:{listId:undefined,choices:['Option 1']})}><option value="">Manual choices</option>{lists.map(list=><option key={list.id} value={list.id}>{list.label}</option>)}{field.listId && !lists.some(list=>list.id===field.listId) && <option value={field.listId}>Unavailable list</option>}</select></label>
+            <label>Choices from<select className="block w-full" value={field.savedView?'$view':field.listId??''} onChange={e=>{
+                const id=e.target.value;
+                patch({savedView:id==='$view'?{datasourceId:'',viewId:'',table:'',valueColumn:'',labelColumn:''}:undefined,listId:id && id!=='$view'?id:undefined,choices:id?undefined:['Option 1']});
+            }}><option value="">Manual choices</option><option value="$view">Saved View</option>{lists.map(list=><option key={list.id} value={list.id}>{list.label}</option>)}{field.listId && !lists.some(list=>list.id===field.listId) && <option value={field.listId}>Unavailable list</option>}</select></label>
+            {field.savedView && <FormViewPicker source={field.savedView} parents={form.fields.filter(p=>p.name!==field.name && p.included!==false && !p.multiple && (p.choices || p.savedView || p.listId))} change={savedView=>patch({savedView})}/>}
             <label><input type="checkbox" checked={!!field.other} onChange={e=>patch({other:e.target.checked?{label:'Other',prompt:'Please specify'}:undefined})}/> Allow Other</label>
             {field.other && <><label>Other option label<Input value={field.other.label} onChange={e=>patch({other:{...field.other!,label:e.target.value}})}/></label><label>Other response prompt<Input value={field.other.prompt} onChange={e=>patch({other:{...field.other!,prompt:e.target.value}})}/></label></>}
         </>}
         {field.choices && <label>Choices (one per line)<textarea className="block w-full" value={field.choices.join('\n')} onChange={e=>patch({choices:e.target.value.split('\n')})}/></label>}
         <label>Width<select className="block w-full" value={field.width??'full'} onChange={e=>patch({width:e.target.value as Field['width']})}><option value="full">Full width</option><option value="half">Half width</option></select></label>
+        <label>Show this field when<select value={field.showWhen?.field??''} onChange={e=>patch({showWhen:e.target.value?{field:e.target.value,equals:''}:undefined})}>
+            <option value="">Always</option>{form.fields.filter(f=>f.name!==field.name && !f.showWhen && !f.multiple && !f.upload && f.included!==false).map(f=><option key={f.name} value={f.name}>{f.label}</option>)}</select></label>
+        {field.showWhen && <label>Equals submitted value<Input value={field.showWhen.equals} onChange={e=>patch({showWhen:{...field.showWhen!,equals:e.target.value}})}/></label>}
         {!isNew && <div className="flex gap-2" aria-label="Field order">
             {([-1,1] as const).map(step=><Button key={step} variant="outline" disabled={!valid.success || !form.fields[index+step]} onClick={()=>{
                 const destination=form.fields[index+step];
@@ -47,6 +57,12 @@ function FieldDetails({form,initial,isNew,close,save}:{form:PublicFormDraft;init
         </div>}
         <fieldset className="space-y-2"><legend>Validation</legend>
             <label className="flex items-center gap-2"><input type="checkbox" checked={field.required} onChange={e=>patch({required:e.target.checked})}/>Required</label>
+            {kind==='text' && <details><summary>Custom format</summary>
+                <label>Whole-value pattern<Input value={field.pattern??''} placeholder={'[A-Z]{2}[0-9]{4}'} onChange={e=>patch({pattern:e.target.value||undefined,...(!e.target.value && {patternMessage:undefined})})}/></label>
+                {field.pattern && <label>Format instructions<Input value={field.patternMessage??''} maxLength={160} onChange={e=>patch({patternMessage:e.target.value||undefined})}/></label>}
+            </details>}
+            {field.type==='tel' && <label><input type="checkbox" checked={!!field.internationalPhone} onChange={e=>patch({internationalPhone:e.target.checked||undefined})}/> International phone with country picker</label>}
+            {field.type==='number' && <label><input type="checkbox" checked={!!field.price} onChange={e=>patch({price:e.target.checked||undefined})}/> Price (up to two decimal places)</label>}
             {field.type==='number' && <div className="grid grid-cols-2 gap-2">{(['minValue','maxValue'] as const).map(k=><label key={k}>{k==='minValue'?'Minimum value':'Maximum value'}<Input type="number" value={field[k]??''} onChange={e=>patch({[k]:e.target.value===''?undefined:Number(e.target.value)})}/></label>)}</div>}
             {field.type==='date' && <div className="grid grid-cols-2 gap-2">{(['minDate','maxDate'] as const).map(k=><label key={k}>{k==='minDate'?'Earliest date':'Latest date'}<Input type="date" value={field[k]??''} onChange={e=>patch({[k]:e.target.value||undefined})}/></label>)}</div>}
             {field.multiple && <div className="grid grid-cols-2 gap-2">{(['minSelections','maxSelections'] as const).map(k=><label key={k}>{k==='minSelections'?'Minimum selections':'Maximum selections'}<Input type="number" min={k==='minSelections'?0:1} max={100} value={field[k]??''} onChange={e=>patch({[k]:e.target.value===''?undefined:Number(e.target.value)})}/></label>)}</div>}
@@ -89,7 +105,7 @@ export function PublicFormDraftProperties({value,formId,onChange}:{value:unknown
             <input type="checkbox" aria-label={'Include '+item.label} checked={item.included!==false} onChange={e=>change({...form,fields:form.fields.map(f=>f.name===item.name?{...f,included:e.target.checked}:f)})}/>
             <button type="button" className="flex min-w-0 flex-1 items-center justify-between gap-2 text-start" onClick={()=>{setAdding(false);select(item);}}>
                 <span className="truncate">{item.label}{item.required?' *':''}</span>
-                <small className="shrink-0 text-muted-foreground">{item.width==='half'?'½ · ':''}{types[item.choices||item.listId?'choice':item.type]}</small>
+                <small className="shrink-0 text-muted-foreground">{item.width==='half'?'½ · ':''}{types[item.choices||item.listId||item.savedView?'choice':item.type]}</small>
             </button>
         </div>)}</div>
         <Button variant="outline" disabled={form.fields.length>=24} onClick={()=>{let n=1;while(form.fields.some(f=>f.name==='field_'+n))n++;setAdding(true);select({name:'field_'+n,label:'New field',type:'text',required:false});}}>Add field</Button>

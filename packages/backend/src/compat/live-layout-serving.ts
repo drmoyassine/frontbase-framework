@@ -1,3 +1,4 @@
+import {savedFormChoices} from './form-view-choices.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
 import type {DbRunner} from '@frontbase/edge-infra';
 import {renderResolvedPageDocument,audienceConditionUser,type PageLayoutData} from '@frontbase/edge-core';
@@ -136,12 +137,17 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         async function loadChoices(id:string){
             const rows=await resolved!.readChoices(id);
             const collection=resolved!.choiceCollection(id);
-            if(!translationStorage || !collection || !rows.length)return rows;
-            const labels=rows.map(r=>({value:r.value,label:r.label}));
+            if (!collection) return rows;
+            return localizeOptions(id, rows, 'frontbase:publication', collection, 'id', 'title', row=>row.recordKey);
+        }
+        async function localizeOptions<T extends {value:string;label:string}>(id:string, rows:readonly T[], connectionId:string,
+            collection:string, keyColumn:string, labelColumn:string, getKey:(row:T)=>string|number) {
+            if(!translationStorage || locale===sourceLocale || !rows.length)return [...rows];
+            const labels=rows.map(row=>({...row}));
             for(let start=0;start<rows.length;start+=500){
                 const batch=rows.slice(start,start+500);
-                const fields:LiveDisplayField[]=batch.map((r,i)=>({blockId:id,path:['option',String(i)],text:r.label,label:'Title',fieldKey:'title',
-                    record:{connectionId:'frontbase:publication',collection,key:[{column:'id',value:r.recordKey}]}}));
+                const fields:LiveDisplayField[]=batch.map((r,i)=>({blockId:id,path:['option',String(i)],text:r.label,label:'Title',fieldKey:labelColumn,
+                    record:{connectionId,collection,key:[{column:keyColumn,value:getKey(r)}]}}));
                 await localizeLiveLayout({root:{},content:[]},{scope:translationStorage.scope,sourceLocale,locale,pageId:resolved!.sourcePageId,
                     reader:translationStorage.persistence,menuFields:fields,fieldsOnly:true,resolvedFields:translated=>{
                         for(const [i,field] of translated.entries())labels[start+i]!.label=field.text;
@@ -155,15 +161,32 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             lists: resolved.lists,
             issueInquiry: options.inquiry || options.prepared || options.previewDraft
                 ? async (formId, form) => {
-                    const fields=form.fields.filter(field=>field.included!==false && field.listId);
+                    const fields=form.fields.filter(field=>field.included!==false && (field.listId || field.savedView));
                     const choices:import('@frontbase/edge-core').FormChoiceOptions=Object.create(null);
                     try{
                         await Promise.all(fields.map(async field=>{
+                            if (field.savedView) {
+                                const source=field.savedView;
+                                const rows=await savedFormChoices(host,owner,source);
+                                choices[field.name]=await localizeOptions(source.viewId,rows,source.datasourceId,source.table,
+                                    source.valueColumn,source.labelColumn,row=>row.recordKey);
+                                return;
+                            }
                             const id=field.listId!;
                             const rows=optionLists.get(id)??loadChoices(id);
                             optionLists.set(id,rows);
                             choices[field.name]=await rows;
                         }));
+                        const eligible = (field:typeof fields[number]):Set<string> => {
+                            const dependency = field.savedView?.dependency;
+                            if (dependency) {
+                                const parent = form.fields.find(other=>other.name===dependency.field)!;
+                                const ids = eligible(parent);
+                                choices[field.name] = (choices[field.name]??[]).filter(option=>option.parent!==undefined && ids.has(option.parent));
+                            }
+                            return new Set(field.choices ?? choices[field.name]?.map(option=>option.value));
+                        };
+                        fields.filter(field=>field.savedView?.dependency).forEach(eligible);
                     }catch{return undefined;}
                     // Private reviews resolve visible choices but never issue a submission ticket.
                     if(options.prepared || options.previewDraft || !options.inquiry)return fields.length?{choices}:undefined;
