@@ -40,3 +40,13 @@ The published Institution detail layout places its existing Form and Street addr
 Anonymous GETs verified the standalone inquiry page reached from the footer, Dominican University of California, Washington State Advertising and the Rutgers Camden carbon-monoxide article in both languages. All eight returned HTTP 200 and `Cache-Control: no-store`. Each contained exactly one enabled form with a submission ticket and all 11 expected strings. The two institution pages rendered the form directly above the address. Arabic pages rendered RTL. The homepage footer links led to the matching language in both cases. The shared Arabic footer navigation caption still reads “Submit an inquiry.”
 
 The production Worker version is `39d819ff-eecb-46f0-ada6-6edf51de2b84`. All 17 bindings passed the deployment parity check. The final rebuild with label escaping enabled reproduced the deployed Worker SHA-256 `8dd18886560afa43b77735dc3ffe543815dcb71572b879ed1eebc30810b7c828`. The local public form and translation preview gates caught three and five deliberately introduced faults respectively. Verification created no production CRM submission or confirmation email.
+
+## Form designer verification, 2026-11-28
+
+Worker `7d9f5aa9-8283-4e0f-a79d-a35d25c3f69c` serves `ccd7f35c` at 100% traffic. Its 17 deployment bindings matched the prior version. The production console asset matched the staged build byte for byte.
+
+In the signed-in Builder, opening First name on the canvas and Last name in the sidebar led to the same field details. In a temporary draft, a minimum length of two reached the rendered input. With both name fields set to half width, desktop placed them on the same row and mobile stacked them. Moving First name down from the sidebar and back up from the canvas updated both surfaces. Actions → On submit → Edit action showed the existing Inquiry follow-up · Studygram DB workflow pinned to Version 1. The temporary tab was closed without saving or publishing the page.
+
+Anonymous GETs verified all four published placements in English and Arabic, including 11 localized strings per placement, stable choice values, field widths, the enabled button, the submission ticket and no-store HTML. The institution form preceded the address in both languages. No production submission or email was triggered. Existing fields retain their published full widths until edited.
+
+Workspace checks and builds passed. The form editing, public rendering, inquiry processing and translation preview tests passed. The public form mutation gate detected all three introduced faults and passed after restoration. The translation preview gate detected all five.
