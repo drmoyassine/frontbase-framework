@@ -143,7 +143,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 const fields:LiveDisplayField[]=batch.map((r,i)=>({blockId:id,path:['option',String(i)],text:r.label,label:'Title',fieldKey:'title',
                     record:{connectionId:'frontbase:publication',collection,key:[{column:'id',value:r.recordKey}]}}));
                 await localizeLiveLayout({root:{},content:[]},{scope:translationStorage.scope,sourceLocale,locale,pageId:resolved!.sourcePageId,
-                    reader:translationStorage.persistence,menuFields:fields,resolvedFields:translated=>{
+                    reader:translationStorage.persistence,menuFields:fields,fieldsOnly:true,resolvedFields:translated=>{
                         for(const [i,field] of translated.entries())labels[start+i]!.label=field.text;
                     }});
             }

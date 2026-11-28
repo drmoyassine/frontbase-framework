@@ -203,13 +203,16 @@ export async function resolveLiveLayoutPage(
         if(!query)throw Error('form_list_unavailable');
         const [,collection]=query.binding.queryId.split('.');
         const params={...query.binding.params,q:search,match,sort,...(role==='institution' && collection==='program'?{institutionId:row!.id}:{})};
-        const [totalRow]=await read('directory.'+collection+'.count',params);
-        const total=Number(totalRow?.total);
+        const total=totals.get(id) ?? Number((await read('directory.'+collection+'.count',params))[0]?.total);
         if(!Number.isSafeInteger(total)||total<0||total>2000)throw Error('form_list_size_unavailable');
         const result:{value:string;label:string;recordKey:string|number}[]=[];
         const seen=new Set<string>();
         for(let offset=0;offset<total;){
-            const rows=await read(query.binding.queryId,{...params,limit:Math.min(48,total-offset),offset});
+            const size=Math.min(limit,total-offset);
+            // Directory queries return one lookahead row for pagination. Reuse the
+            // first page rendered above and advance only by accepted records.
+            const firstPage=offset===0 ? records.get(id) : undefined;
+            const rows=firstPage?.length ? firstPage.slice(0,size) : (await read(query.binding.queryId,{...params,limit:size,offset})).slice(0,size);
             if(!rows.length)throw Error('form_list_changed');
             for(const item of rows){
                 if(typeof item.id!=='number' && typeof item.id!=='string')throw Error('invalid_form_option');

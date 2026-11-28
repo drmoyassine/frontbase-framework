@@ -17,6 +17,8 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
     scope:LocalizationScope;pageId:string;sourceLocale:string;locale:string;
     reader:Pick<TranslationBatchReader,'readMany'|'readCurrentMany'|'readCurrentHeads'>;menuFields?:LiveDisplayField[];plan?:DisplaySurfacePlan;identityPlan?:TranslationIdentityPlan;
     resolvedFields?:(fields:LiveDisplayField[])=>void;
+    /** Resolve detached choice labels without patching a page layout. */
+    fieldsOnly?:boolean;
 }):Promise<PageLayoutData>{
     const layout=homepageDisplayLayout(input);
     if(options.locale===options.sourceLocale)return layout;
@@ -104,7 +106,7 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
     }
     if (patchWork.length) await Promise.all(patchWork);
     if(resolved)options.resolvedFields?.(resolved);
-    return values.size?applyHomepageDisplayFields(layout,values,{partial:true,fields:translated}):layout;
+    return values.size&&!options.fieldsOnly?applyHomepageDisplayFields(layout,values,{partial:true,fields:translated}):layout;
 }
 
 /** A transaction writes source history and translation heads for the entire editor selection. */

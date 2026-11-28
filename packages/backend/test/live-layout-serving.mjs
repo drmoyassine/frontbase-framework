@@ -410,6 +410,12 @@ const resolveOptions=async path=>{
  return resolved.readChoices('eligible-programs');
 };
 assert.deepEqual(await resolveOptions('/first/'),[{value:'1',label:'Program one',recordKey:1}]);
+const choiceCount=plan.configuration.browsing.pageSize+2;
+for(let i=0;i<choiceCount;i++)await db.exec('INSERT INTO programs(id,title,path,institution_id,country) VALUES(?,?,?,?,?)',[100+i,'Eligible '+i,'/eligible-'+i+'/',1,22]);
+const paged=await resolveOptions('/first/');
+assert.equal(paged.length,choiceCount+1);
+assert.equal(new Set(paged.map(row=>row.value)).size,paged.length);
+await db.exec('DELETE FROM programs WHERE id>=100 AND id<?',[100+choiceCount]);
 await db.exec("INSERT INTO programs(id,title,path,institution_id,country) VALUES(2,'Different institution','/other-program/',2,22)");
 assert.deepEqual(await resolveOptions('/first/'),[{value:'1',label:'Program one',recordKey:1}]);
 await db.exec("DELETE FROM programs WHERE id=2");
