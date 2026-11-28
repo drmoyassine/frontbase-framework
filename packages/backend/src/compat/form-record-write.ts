@@ -6,6 +6,7 @@ import {mergeAccountConfig} from './providers/merge-account.js';
 import {inspectTable} from './routes/sync.js';
 import {datasourceSchema} from './datasource-schema.js';
 import type {InquiryContext} from './inquiries.js';
+import {savedWhere} from './saved-view-query.js';
 
 type Target = NonNullable<PublicFormDraft['recordTarget']>;
 const identifier = (name:string) => '"' + name.replace(/"/g,'""') + '"';
@@ -14,7 +15,7 @@ const outcomes = 'frontbase_form_write_outcomes';
 
 /** A replay must witness a commit in the destination DB, including after a lost HTTP response. */
 export async function commitFormRecord(db:DbRunner, dialect:Dialect, target:Target, fields:Record<string,string|string[]|boolean|null>,
-    primary:string|undefined, recordId:string|null, key:string, hash:string) {
+    primary:string|undefined, recordId:string|null, key:string, hash:string, tableColumns?:Parameters<typeof savedWhere>[1]) {
     if (target.table.startsWith('frontbase_') || target.table.startsWith('sqlite_')) throw Error('reserved_target');
     const columns = Object.keys(fields);
     if (!columns.length || target.mode==='edit' && (!primary || recordId===null || columns.includes(primary))) throw Error('invalid_record_match');
@@ -36,15 +37,23 @@ export async function commitFormRecord(db:DbRunner, dialect:Dialect, target:Targ
     await db.exec('CREATE TABLE IF NOT EXISTS '+result+' (id TEXT PRIMARY KEY, affected INTEGER NOT NULL CHECK(affected=1))');
     const previous = await read();
     if(previous) {verify(previous);return;}
-    const values = columns.map(column=>Array.isArray(fields[column])?JSON.stringify(fields[column]):fields[column]);
+    const values:unknown[] = columns.map(column=>Array.isArray(fields[column])?JSON.stringify(fields[column]):fields[column]);
     const offset = pg ? 2 : 0;
     const bind = columns.map((_,index)=>param(index+offset+1));
     const conflict = target.uniqueColumns ? ' ON CONFLICT ('+target.uniqueColumns.map(identifier).join(',')+') DO NOTHING' : '';
+    let match = '';
+    if (target.matchFilters?.length) {
+        if (target.mode !== 'edit' || !tableColumns) throw Error('invalid_record_match');
+        const predicate = savedWhere(dialect, tableColumns, target.matchFilters);
+        const expression = predicate.sql.slice(' WHERE '.length);
+        const shifted = pg ? expression.replace(/\$(\d+)/g, (_, index) => '$' + (Number(index) + columns.length + offset + 1)) : expression;
+        match = ' AND (' + shifted + ')';
+        values.push(recordId, ...predicate.params);
+    } else if (target.mode === 'edit') values.push(recordId);
     const sql = target.mode==='create'
         ? 'INSERT INTO '+table+' ('+columns.map(identifier).join(',')+') '+(pg?'SELECT '+bind.join(',')+' FROM claim':'VALUES ('+bind.join(',')+')')+conflict
         : 'UPDATE '+table+' SET '+columns.map((column,index)=>identifier(column)+'='+bind[index]).join(',')+
-          ' WHERE '+identifier(primary!)+'='+param(columns.length+offset+1)+(pg?' AND EXISTS (SELECT 1 FROM claim)':'');
-    if(target.mode==='edit') values.push(recordId!);
+          ' WHERE '+identifier(primary!)+'='+param(columns.length+offset+1)+match+(pg?' AND EXISTS (SELECT 1 FROM claim)':'');
     try {
         if (pg) {
             // All three writes are one PostgreSQL statement and commit or roll back together.
@@ -87,6 +96,6 @@ export async function writePublishedForm(host:LiveLayoutHost,target:Target,field
                 mapped[name]='{'+value.map(item=>'"'+item.replaceAll('\\','\\\\').replaceAll('"','\\"')+'"').join(',')+'}';
             else mapped[name]=value;
         }
-        await commitFormRecord(db,dialect,target,mapped,primary.length===1?primary[0]!.name:undefined,context.recordId,key,hash);
+        await commitFormRecord(db,dialect,target,mapped,primary.length===1?primary[0]!.name:undefined,context.recordId,key,hash,schema.columns);
     } finally { await db.close?.(); }
 }

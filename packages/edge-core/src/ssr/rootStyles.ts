@@ -48,5 +48,7 @@ export function resolveRootStyles(rootProps: Record<string, unknown>): { rootSty
         rootStyle = buildStyleString(rootProps as Record<string, unknown>);
     }
 
+    if ((rootProps.bookingForX as {version?:number} | undefined)?.version === 1)
+        rootClass = [rootClass, 'fb-booking-page'].filter(Boolean).join(' ');
     return { rootStyle, rootClass };
 }

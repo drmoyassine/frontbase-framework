@@ -15,6 +15,7 @@ import { createInquiryForm, publicFormDraftSchema, type PublicFormDraft } from '
 import { FormSubmitActions } from './FormSubmitActions';
 import { PublicFormDraftProperties } from './PublicFormDraftProperties';
 import { Button } from '@/components/ui/button';
+import { SavedFilterEditor } from '@/modules/dbsync/components/SavedFilterEditor';
 
 interface FormPropertiesPanelProps {
     activeTab: string;
@@ -102,16 +103,24 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
         useBuilderStore.getState().updateComponent(componentId,{publicFormDraft:reuse?saved:candidate.data,configureRecordOnLoad:false});
     }
     if (type === 'Form' && props.publicFormDraft !== undefined) {
-        if(target && draft && activeTab==='options' && target.mode==='create') return <label>Prevent duplicate records by
+        if(activeTab==='options') return <div className="space-y-4">{target && draft && target.mode==='create' && <label>Prevent duplicate records by
             <select multiple value={target.uniqueColumns??[]} onChange={e=>{
                 const keys=Array.from(e.target.selectedOptions,item=>item.value);
                 updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,uniqueColumns:keys.length?keys:undefined}});
             }}>{draft.fields.filter(field=>field.included!==false && field.required).map(field=><option key={field.name} value={field.name}>{field.label}</option>)}</select>
-            Choose required fields covered by one database unique constraint. Clear the selection to use the database defaults.</label>;
+            Choose required fields covered by one database unique constraint. Clear the selection to use the database defaults.</label>}
+            <section><h3>Submission protection</h3>
+            {draft?.submission && <label><input type="checkbox" checked={draft.submission.spamTrap!==false}
+                onChange={e=>updateComponentProp('publicFormDraft',{...draft,submission:{...draft.submission,spamTrap:e.target.checked}})}/> Block automated submissions that fill the hidden field</label>}
+            <p>Frontbase verifies the form, its origin and its published field rules on the server. Submissions share a site limit of 60 per minute.</p>
+            {target && <p>Database writes require a signed-in administrator. Frontbase checks column names and passes values as database parameters.</p>}</section></div>;
         if(activeTab === 'actions')return <FormSubmitActions value={props.publicFormDraft} onChange={value=>updateComponentProp('publicFormDraft',value)}/>;
         return activeTab === 'general'
             ? <div className="space-y-4">{modeSelector}{target && draft && <div>{target.table} · Signed-in administrators
-                {target.mode==='edit' && <label>Current record collection<Input value={target.collection??''} onChange={e=>updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,collection:e.target.value}})}/></label>}
+                {target.mode==='edit' && <fieldset><legend>Record matching</legend><label>Current record collection<Input value={target.collection??''} onChange={e=>updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,collection:e.target.value}})}/></label>
+                    <p>The current page record must also meet these conditions when the form is saved.</p>
+                    <SavedFilterEditor fields={draft.fields.map(field=>field.name)} rules={target.matchFilters??[]} onChange={matchFilters=>updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,matchFilters}})}/>
+                </fieldset>}
                 <Button type="button" variant="outline" onClick={()=>useBuilderStore.getState().updateComponent(componentId,{savedRecordForm:draft,publicFormDraft:undefined})}>Change record target</Button></div>}
                 <PublicFormDraftProperties key={componentId} formId={componentId} value={props.publicFormDraft} onChange={value => updateComponentProp('publicFormDraft', value)} /></div>
             : null;

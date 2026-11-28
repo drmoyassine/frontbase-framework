@@ -28,7 +28,9 @@ assert(legacy.includes('data-react-component="Form"') && !legacy.includes('publi
 const inquiry=createInquiryForm();
 const layout={root:{},content:[{id:'inquiry',type:'Form',props:{publicFormDraft:inquiry}}]};
 const copy=homepageDisplayFields(layout);
-assert.equal(copy.length,11);
+assert.equal(copy.length,12);
+assert(copy.some(field=>field.text==='Country or region'));
+assert.deepEqual(inquiry.fields.slice(0,2).map(field=>field.width),['half','half']);
 const values=new Map(copy.map(f=>[JSON.stringify([f.blockId,'default',f.path]),'ترجمة '+f.text]));
 const translated=applyHomepageDisplayFields(layout,values).content[0].props;
 const localized=localizedPublicForm(inquiry,translated);

@@ -49,6 +49,10 @@ const submit=(token,name)=>app.request(origin+'/api/public/inquiries',{method:'P
 const first=await ticket();
 assert.equal((await submit(first,'Alice')).status,403);
 authorized=true;
+const spam=await app.request(origin+'/api/public/inquiries',{method:'POST',headers:{Origin:origin},
+    body:new URLSearchParams({_ticket:first,name:'Alice',_fb_optional:'filled'})});
+assert.equal(spam.status,422);
+assert.deepEqual(await remote.query('SELECT id FROM contacts'),[]);
 assert.deepEqual((await Promise.all([submit(first,'Alice'),submit(first,'Alice')])).map(r=>r.status),[200,200]);
 assert.equal(attempts,1);
 assert.equal((await submit(first,'Changed')).status,409);

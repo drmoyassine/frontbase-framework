@@ -2,6 +2,24 @@ import { publicFormDraftSchema, localizedPublicForm, formDisplayText, type FormC
 import { phoneCountries } from '../../forms/international-phone.js';
 import { escapeHtml } from './lib/utils.js';
 
+const style = `<style>
+@supports selector(:has(*)){[data-form-field]:not(:has(option[value="__other__"]:checked,input[type="radio"][value="__other__"]:checked))>.fb-form-other{display:none}
+}
+.fb-booking-page:not(.fb-site-palette) .fb-form-shell{--card:0 0% 100%;--card-foreground:222 47% 11%;--foreground:222 47% 11%;--background:0 0% 100%;--input:214 32% 86%;--border:214 32% 86%;--muted-foreground:215 16% 39%;--primary:212 63% 20%;--primary-foreground:0 0% 100%;color-scheme:light;color:hsl(var(--foreground))}
+.fb-container>.fb-column:has(>.fb-form-shell){flex-grow:1;min-inline-size:0}
+.fb-form-shell{container-type:inline-size;box-sizing:border-box;inline-size:100%;max-inline-size:none;min-inline-size:0;align-self:stretch}
+.fb-form-shell .fb-phone{display:flex;align-items:center;gap:.5rem;border:1px solid hsl(var(--input,215 20% 83%));border-radius:.45rem;background:hsl(var(--card,0 0% 100%));color:inherit}
+.fb-phone:focus-within{outline:2px solid currentColor;outline-offset:2px}
+.fb-phone-region{position:relative;display:flex;align-items:center;justify-content:center;gap:.3rem;border-inline-end:1px solid hsl(var(--input,215 20% 83%));min-height:2.5rem;min-width:3.4rem}
+.fb-phone-region select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.fb-phone input{box-sizing:border-box;flex:1;min-width:0;border:0;background:transparent;color:inherit;padding:.55rem .4rem;font:inherit}
+.fb-phone [data-phone-dial]:empty{display:none}
+.fb-form-grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+@container (min-width:18rem){.fb-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fb-form-grid>[data-width="full"]{grid-column:1/-1}
+}
+</style>`;
+
 /** The shared preview stays inert unless the published host supplies its sealed ticket. */
 export function renderPublicFormDraft(id: string, value: unknown, ticket?: string, copy: Record<string,unknown> = {}, options:FormChoiceOptions = {}, locale = 'en'): string {
     const result = publicFormDraftSchema.safeParse(value);
@@ -31,10 +49,14 @@ export function renderPublicFormDraft(id: string, value: unknown, ticket?: strin
             return `<div ${fieldAttrs}><label for="${escapeHtml(inputId)}">${label}</label><input type="file" ${attrs} accept="${accept}"${described} class="${cls}">${hint}</div>`;
         }
         if (field.internationalPhone) {
-            const regionLabel = formDisplayText(copy, 'formCountry_' + field.name, 'Country or region');
-            const regions = phoneCountries(locale).map(({code, label, dial}) =>
-                `<option value="${code}">${String.fromCodePoint(...Array.from(code,c=>127397+c.charCodeAt(0)))} ${escapeHtml(label)} (+${dial})</option>`).join('');
-            return `<fieldset ${fieldAttrs}><legend>${label}</legend><label>${escapeHtml(regionLabel)}<select class="${cls}" name="${escapeHtml(field.name)}_country"${live?'':' disabled'}><option value=""></option>${regions}</select></label><label for="${escapeHtml(inputId)}">${label}</label><input type="tel" autocomplete="tel" dir="ltr" ${attrs}${limits}${placeholder}${described} value="${escapeHtml(defaults)}" class="${cls}">${hint}</fieldset>`;
+            const authoredRegion = formDisplayText(copy, 'formCountry_' + field.name, 'Country or region');
+            const regionLabel = locale.startsWith('ar') && authoredRegion === 'Country or region' ? 'الدولة أو المنطقة' : authoredRegion;
+            const countries = phoneCountries(locale);
+            const flag = (code:string) => String.fromCodePoint(...Array.from(code,c=>127397+c.charCodeAt(0)));
+            const selected = countries.find(country=>country.code===field.defaultCountry);
+            const regions = countries.map(({code, label, dial}) =>
+                `<option value="${code}" data-dial="+${dial}" data-flag="${flag(code)}"${code===selected?.code?' selected':''}>${escapeHtml(label)} (+${dial})</option>`).join('');
+            return `<div ${fieldAttrs}><label for="${escapeHtml(inputId)}">${label}</label><div class="fb-phone" dir="ltr"><label class="fb-phone-region"><span aria-hidden="true" data-phone-flag>${selected?flag(selected.code):'🌐'}</span><span aria-hidden="true">⌄</span><select aria-label="${escapeHtml(regionLabel)}" name="${escapeHtml(field.name)}_country"${live?'':' disabled'}><option value="">${escapeHtml(regionLabel)}</option>${regions}</select></label><span aria-hidden="true" data-phone-dial>${selected?'+'+selected.dial:''}</span><input type="tel" autocomplete="tel" dir="ltr" ${attrs}${limits}${placeholder}${described} value="${escapeHtml(defaults)}"></div>${hint}</div>`;
         }
         if(field.type==='hidden')return `<input type="hidden" ${attrs} value="${escapeHtml(defaults)}">`;
         if (field.type === 'consent' || field.type === 'checkbox' || field.type==='switch') return `<label ${fieldAttrs} class="flex items-start gap-2" for="${escapeHtml(inputId)}"><input type="checkbox" ${attrs}${field.type==='switch'?' role="switch"':''}${described}> <span>${label}</span>${hint}</label>`;
@@ -54,10 +76,10 @@ export function renderPublicFormDraft(id: string, value: unknown, ticket?: strin
     }).join('');
     const grid = `<div class="fb-form-grid">${fields}</div>`;
     const alignment = `style="display:flex;justify-content:${form.submitAlign??'start'}"`;
-    const style = '<style>@supports selector(:has(*)){[data-form-field]:not(:has(option[value="__other__"]:checked,input[type="radio"][value="__other__"]:checked))>.fb-form-other{display:none}}.fb-form-shell{container-type:inline-size}.fb-form-grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}@container (min-width:26rem){.fb-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fb-form-grid>[data-width="full"]{grid-column:1/-1}}</style>';
     if (live) return `<form id="${escapeHtml(id)}" method="post"${form.recordTarget?.mode==='edit'?' data-record-edit=""':''}${form.fields.some(f=>f.included!==false && f.upload)?' enctype="multipart/form-data"':''} action="/api/public/inquiries" aria-labelledby="${escapeHtml(id)}-title" class="fb-form-shell w-full min-w-0 rounded-lg border bg-card p-6 space-y-4">
         ${style}<h2 id="${escapeHtml(id)}-title" class="text-xl font-semibold">${escapeHtml(form.title)}</h2>
         <input type="hidden" name="_ticket" value="${escapeHtml(ticket!)}">
+        ${form.submission?.spamTrap===false?'':'<div aria-hidden="true" style="position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden"><label>Leave empty<input name="_fb_optional" tabindex="-1" autocomplete="off"></label></div>'}
         ${grid}
         <div ${alignment}><button type="submit" class="rounded-md bg-primary px-4 py-2 text-primary-foreground">${escapeHtml(form.submitLabel)}</button></div>
     </form>`;

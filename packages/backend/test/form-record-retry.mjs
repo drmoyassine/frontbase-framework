@@ -3,6 +3,17 @@ import {sqliteRunner} from '@frontbase/edge-infra';
 import {commitFormRecord} from '../dist/compat/form-record-write.js';
 import {prepareAttachments,storeAttachments,downloadAttachment} from '../dist/compat/inquiry-attachments.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
+import {d1RunnerFromRest} from '../../edge-infra/dist/providers/runners.js';
+
+const batch=[{sql:'SELECT ?',params:[1]},{sql:'SELECT ?',params:[2]}];
+for(const result of [[],[{success:true}],[{success:true},{success:false}],[{success:true},{success:true}]]){
+    const runner=d1RunnerFromRest({accountId:'fixture',databaseId:'fixture',apiToken:'fixture',fetchImpl:async(_url,init)=>{
+        assert.deepEqual(JSON.parse(init.body),{batch});
+        return Response.json({success:true,result});
+    }});
+    if(result.length===2 && result.every(row=>row.success))await runner.atomicWrite(batch);
+    else await assert.rejects(runner.atomicWrite(batch),/unconfirmed/);
+}
 
 // Count trigger invocations as well as rows: a repeated UPDATE to the same value is still a write.
 const db=sqliteRunner(':memory:');
@@ -26,6 +37,18 @@ assert.deepEqual(await db.query('SELECT id,title FROM programs'),[{id:1,title:'R
 assert.deepEqual(await db.query('SELECT kind FROM changes_seen'),[{kind:'INSERT'},{kind:'UPDATE'}]);
 assert.deepEqual(await db.query('SELECT count(*) AS n FROM frontbase_form_write_receipts'),[{n:2}]);
 assert.deepEqual(await db.query('SELECT affected FROM frontbase_form_write_outcomes'),[{affected:1},{affected:1}]);
+await db.exec("INSERT INTO programs VALUES (2,'Science','Neighbor')");
+const filtered={...target,mode:'edit',collection:'programs',uniqueColumns:undefined,
+    matchFilters:[{field:'department',operator:'eq',value:'Science'}]};
+const schema=[{name:'department',type:'text'}];
+const filteredWrite=(runner,id,key,conditions=filtered.matchFilters)=>commitFormRecord(runner,'sqlite',
+    {...filtered,matchFilters:conditions},{title:'Matched'},'id',id,key,'same-digest',schema);
+await filteredWrite(dropped,'1','filtered');
+await filteredWrite(db,'1','filtered');
+await assert.rejects(filteredWrite(db,'2','refused',[{field:'department',operator:'eq',value:'Arts'}]));
+assert.deepEqual(await db.query('SELECT id,title FROM programs ORDER BY id'),[{id:1,title:'Matched'},{id:2,title:'Neighbor'}]);
+assert.deepEqual(await db.query("SELECT COUNT(*) AS n FROM changes_seen WHERE kind='UPDATE'"),[{n:2}]);
+assert.deepEqual(await db.query("SELECT id FROM frontbase_form_write_receipts WHERE id='refused'"),[]);
 await db.close?.();
 
 const field={name:'photo',type:'image',upload:{providerId:'s',bucket:'private',maxKiB:1}};

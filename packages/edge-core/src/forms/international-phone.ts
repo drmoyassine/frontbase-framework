@@ -1,6 +1,16 @@
 import { getCountries, getCountryCallingCode, isSupportedCountry, parsePhoneNumberFromString } from 'libphonenumber-js/min';
 
-export function phoneCountries(locale: string) {
+const countryLists = new Map<string, ReturnType<typeof listCountries>>();
+export function phoneCountries(locale:string) {
+    const cached=countryLists.get(locale);
+    if(cached)return cached;
+    const countries=listCountries(locale);
+    if(countryLists.size >= 16)countryLists.clear();
+    countryLists.set(locale,countries);
+    return countries;
+}
+
+function listCountries(locale: string) {
     const names = new Intl.DisplayNames([locale], {type: 'region'});
     const collator = new Intl.Collator(locale);
     return getCountries().map(code => ({

@@ -2,18 +2,24 @@ import { z } from 'zod';
 import { detailBindingColumnSchema } from '../inline-template.js';
 import { formPattern } from './form-pattern.js';
 import { internationalPhone } from './international-phone.js';
+import { savedViewFilters, type SavedFilter } from '../saved-view-filters.js';
 
 /** Authored form settings. Only the serving host can enable a public submission. */
 export const publicFormDraftSchema = z.object({
     version: z.literal(1),
     submission: z.object({
         kind: z.literal('inquiry'),
+        spamTrap:z.boolean().optional(),
         receiptMessage: z.string().trim().min(1).max(300).optional(),
         workflow: z.object({ id: z.string().uuid(), versionId: z.string().uuid(), idempotentHttp:z.literal(true).optional() }).strict().optional(),
     }).strict().optional(),
     recordTarget: z.object({
         datasourceId:z.string().min(1).max(128), table:detailBindingColumnSchema,
         mode:z.enum(['create','edit']), collection:z.string().min(1).max(128).optional(),
+        matchFilters:z.unknown().transform((value,ctx):SavedFilter[]=>{
+            try { return savedViewFilters(value); }
+            catch { ctx.addIssue({code:'custom',message:'Invalid record matching conditions'}); return z.NEVER; }
+        }).optional(),
         uniqueColumns:z.array(detailBindingColumnSchema).min(1).max(8).optional(),
     }).strict().optional(),
     submitAlign: z.enum(['start','center','end']).optional(),
@@ -26,6 +32,7 @@ export const publicFormDraftSchema = z.object({
         required: z.boolean(),
         upload: z.object({providerId:z.string().min(1).max(128),bucket:z.string().min(1).max(128),maxKiB:z.number().int().min(1).max(512)}).strict().optional(),
         internationalPhone: z.boolean().optional(),
+        defaultCountry: z.string().regex(/^[A-Z]{2}$/, 'Use a two-letter country code').optional(),
         price: z.boolean().optional(),
         pattern: z.string().min(1).max(160).optional(),
         patternMessage: z.string().trim().min(1).max(160).optional(),
@@ -61,6 +68,8 @@ export const publicFormDraftSchema = z.object({
         ctx.addIssue({code:'custom',message:'Edit requires a current record collection',path:['recordTarget']});
     if (form.recordTarget?.uniqueColumns?.some(column=>!form.fields.some(field=>field.included!==false && field.name===column && field.required)))
         ctx.addIssue({code:'custom',message:'Duplicate prevention requires enabled, required key fields',path:['recordTarget','uniqueColumns']});
+    if (form.recordTarget?.mode === 'create' && form.recordTarget.matchFilters)
+        ctx.addIssue({code:'custom',message:'Matching conditions apply to Edit forms',path:['recordTarget','matchFilters']});
     for (const [index, field] of form.fields.entries()) {
         const limit = field.type === 'textarea' ? 2000 : 254;
         if(field.showWhen){
@@ -152,10 +161,10 @@ export function createInquiryForm(): PublicFormDraft {
     return {
         version: 1, title: 'Submit an inquiry', submitLabel: 'Submit inquiry', submission: { kind: 'inquiry' },
         fields: [
-            { name: 'first_name', label: 'First name', type: 'text', required: true },
-            { name: 'last_name', label: 'Last name', type: 'text', required: true },
+            { name: 'first_name', label: 'First name', type: 'text', required: true, width:'half' },
+            { name: 'last_name', label: 'Last name', type: 'text', required: true, width:'half' },
             { name: 'email', label: 'Email', type: 'email', required: true },
-            { name: 'phone', label: 'Phone number', type: 'tel', required: false },
+            { name: 'phone', label: 'Phone number', type: 'tel', required: false, internationalPhone:true },
             { name: 'contact_method', label: 'Preferred contact method', type: 'text', choices: ['Email', 'WhatsApp'], required: false },
             { name: 'message', label: 'How can we help?', type: 'textarea', required: true },
             { name: 'consent', label: 'I agree to be contacted about this inquiry.', type: 'consent', required: true },

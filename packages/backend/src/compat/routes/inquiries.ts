@@ -156,6 +156,10 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
             return undefined;
         });
         if (!page?.ok || !matched?.submission) return c.text('This form has changed. Reopen it and try again.',409);
+        if (matched.submission.spamTrap !== false) {
+            if (body.getAll('_fb_optional').some(value=>value.trim())) return c.text('Form unavailable.',422);
+            body.delete('_fb_optional');
+        }
         const targetRecord=matched.recordTarget;
         if(targetRecord && (!actions?.writeRecord || !await actions.canWriteRecord?.(owner,c.req.raw)))return c.text('Sign in as an administrator to save this record.',403);
         let attachments:Awaited<ReturnType<typeof prepareAttachments>>;

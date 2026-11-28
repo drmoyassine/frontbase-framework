@@ -1,6 +1,17 @@
 /** Bind only authored dependent selects. Each form owns its own controls and values. */
 export function initializeDependentChoices(root: ParentNode) {
     for (const form of root.querySelectorAll<HTMLFormElement>('form.fb-form-shell')) {
+        for (const phone of form.querySelectorAll<HTMLElement>('.fb-phone')) {
+            const select=phone.querySelector('select')!;
+            const sync=()=>{
+                const option=select.selectedOptions[0];
+                phone.querySelector('[data-phone-flag]')!.textContent=option?.dataset.flag??'🌐';
+                phone.querySelector('[data-phone-dial]')!.textContent=option?.dataset.dial??'';
+            };
+            select.addEventListener('change',sync);
+            form.addEventListener('reset',()=>queueMicrotask(sync));
+            sync();
+        }
         if(form.hasAttribute('data-record-edit')){
             const changed=new Set<string>();
             const mark=(event:Event)=>{
