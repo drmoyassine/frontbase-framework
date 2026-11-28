@@ -1,5 +1,28 @@
 # Study-in-USA inquiry workflow
 
+## Agreed Form design and delivery order
+
+The table records the agreed design. See [institution picker delivery](#institution-program-picker-2026-11-29) for deployed behavior and outstanding work. Study-in-USA supplies the first acceptance case for a reusable Frontbase Form.
+
+| Surface | Agreed behavior |
+|---|---|
+| General | One Form and one field editor. Put **Form mode** above the title. Create Record and Edit Record select a datasource and table. Edit defaults to the current page record when compatible, or offers the existing filter controls to match exactly one authorized row. Custom defines its own fields and submission behavior. Keep the button label here and add Start, Center and End alignment with RTL support. |
+| Fields | Populate eligible writable columns from the selected table. Put the inclusion switch between the grip and field name. Show the enabled count and a mixed-state enable-all control. Disabling a field preserves its configuration and excludes it from submission. Schema refreshes preserve order and overrides. Canvas and sidebar share ordering and the same details dialog. |
+| Field details | Stable key and optional column mapping, label, component, help text, placeholder, default, width, display conditions and validation. Extend the existing Liquid picker to authored text, contextual defaults and condition values. Keep field keys, column identities and workflow pins explicit. Preserve author configuration when changing modes and identify incompatible mappings before saving. |
+| Options | **Duplicate records** belongs to Create Record. Allow duplicates by default subject to database constraints, or prevent them using a datasource-enforced unique key, including composite keys. Protect every mode automatically from double-clicks and retries. A repeat inquiry from the same contact can be legitimate. |
+| Actions | Create/Edit first commits one authorized record. An optional version-pinned **On submit** workflow runs after success. A rejected write queues nothing. Retrying a failed follow-up must not repeat the write. Add **Open workflow** to the existing action dialog and retain the form draft and selected version when the author returns. Custom can delegate the whole create/update decision to its workflow. |
+
+**Related choices.** Single Select and Multi Select share one choice editor with Manual choices, Saved View and Existing page list as sources. Reuse the configured view filters, search and record scope. Store stable IDs separately from localized option labels. A page list supplies its full eligible query, including records beyond the current page. A dependent field can filter by another form field and must clear stale selections when its parent changes. Recheck eligibility on submission.
+
+**Allow Other** is optional and off by default. Its option label and prompt are translatable. In single select it replaces the listed choice. In multi select it can accompany listed choices. Require text only while Other is selected and omit it when deselected. Pass IDs and Other text as separate values. For Create/Edit, require compatible destinations for the selected IDs and separate text mapping when Other is enabled.
+
+1. **Unify the editor and preserve existing forms.** Round-trip an existing database form and the seven-field bilingual inquiry in Builder. Preserve field keys, translations, receipt behavior and the existing workflow v1. Deliver field inclusion, button alignment and the workflow canvas link here.
+2. **Deliver related choices on institution detail.** Configure Program from the institution-scoped Programs list or Saved View in Builder. Exercise single, multi and Other in EN/AR, including empty results, pagination, and rejection of an ineligible ID. Verify the workflow receives stable IDs and separate text in an isolated submission. Verify all four live inquiry placements with reads only.
+3. **Finish Create/Edit write behavior.** Verify authorized single-record matching, duplicates under concurrency, automatic retry protection, and durable post-save workflow dispatch. Exercise write failure and follow-up retry without a second database write.
+4. **Complete the field catalog.** Text, text area, choice lists, radio, switch, checkbox, date, hidden, image and file upload. Provide type-specific validation for email, numeric and price ranges, lengths, consent, selection counts, date bounds, and optional custom patterns and error messages. Use a country picker and validated international phone format. Keep file/image storage mapping and limits explicit. Apply the same rules server-side and localize the visitor-facing copy.
+
+The first use case is Program selection above the institution address. The proposed follow-ons are a prefilled current program on program detail and optional dependent Institution → Program fields on standalone and article forms. Production CRM submissions and email deliverability work are outside this verification.
+
 The public Builder Form supplies the fields. The published workflow selects Studygram DB from Data Studio. Its first action calls the [Studygram transaction](../../examples/study-in-usa/inquiry-crm.sql). Its second action emails the submitter after the transaction commits.
 
 | Input | CRM destination | Rule |
@@ -50,3 +73,27 @@ In the signed-in Builder, opening First name on the canvas and Last name in the 
 Anonymous GETs verified all four published placements in English and Arabic, including 11 localized strings per placement, stable choice values, field widths, the enabled button, the submission ticket and no-store HTML. The institution form preceded the address in both languages. No production submission or email was triggered. Existing fields retain their published full widths until edited.
 
 Workspace checks and builds passed. The form editing, public rendering, inquiry processing and translation preview tests passed. The public form mutation gate detected all three introduced faults and passed after restoration. The translation preview gate detected all five.
+
+## Institution Program picker, 2026-11-29
+
+Study-in-USA is serving Worker `dcf28e6e-3ea7-418c-89dd-2fb51ef4b640` at 100% on Workers Free. Its console matched the local build byte for byte. All 17 deployment bindings matched the prior version. The implementation commits are `4e9558dc`, `97cef3ed`, `f83dd6ea` and `3df11dda`.
+
+Only the institution layout was republished. Its optional Programs field reads the existing **Programs at this institution** list. The live setting is **Multi select** with **Allow Other**. In Builder, open the institution Form, click **Programs**, and use **Selection** to switch modes. The original seven keys are present. The Actions dialog confirmed **Inquiry follow-up · Studygram DB** pinned to version 1. No production inquiry was submitted.
+
+| Read-only production check | Result |
+|---|---|
+| Dominican University of California | 3 programs plus Other in English and Arabic. All three program titles had saved Arabic translations. |
+| Washington State University | 248 programs plus Other in each language. Both languages returned identical IDs. Neither institution offered the other's records. The Arabic route retains source titles where no current translation is available. |
+| Interaction | Selecting two programs and Other showed the localized text prompt. Deselecting Other hid it. English and Arabic private single-select previews showed the same three Dominican programs and Other with submission disabled. Builder was saved back to multi-select. |
+| Existing placements | Standalone inquiry linked from the footer, institution, program and article returned 200 and no-store in both languages with enabled controls and a submission ticket. |
+| Isolated submission | The real submission route rejected an unlisted ID. Its pinned workflow received the selected IDs as an array and the Other response as a separate string. Concurrent retries produced one fixture delivery. |
+
+The initial large-institution read exceeded the configured query page size. The resolver now reuses the first page and respects the source page size for subsequent reads. Arabic translation of detached option labels also tried to apply ordinary layout chrome. The label reader now limits its result to the requested fields. Both cases have regression coverage.
+
+The shared Form field dialog supports database and inquiry fields. Both reuse the same field heading, inclusion control and canvas ordering behavior. Database Edit submits to the update route. Date bounds and selection counts are validated on the server for authored inquiry fields. Workspace type checks and builds, seven console tests, live-layout and inquiry fixtures passed. The public-form mutation suite caught three injected faults and the translation preview suite caught five.
+
+### Outstanding platform work
+
+1. Add direct Saved View choices and dependent parent-field choices, with explicit ID, display and destination mappings. Today's institution uses the configured page list.
+2. Complete Create/Edit matching against one authorized row, unique-key duplicate controls under Options, concurrent retry protection and a durable post-save workflow. The current generic external datasource write returns only an affected-row count on some adapters. A write that succeeds before the response is lost must be recoverable before enabling that workflow. The existing inquiry receipt covers the inquiry path.
+3. Complete private image/file uploads, international phone input and validation, custom validation messages and patterns, and field display conditions. Verify adapter capability and file storage mapping before exposing those controls.

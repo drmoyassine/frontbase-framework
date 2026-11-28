@@ -36,7 +36,10 @@ export async function verifyPublishedInquiry({plan,options}) {
     await store.upsertWorkflow({id:workflowId,name:'Edited draft',nodes:JSON.stringify([nodes[0]]),edges:'[]',isActive:true},now());
     const form=createInquiryForm();
     form.submission.workflow={id:workflowId,versionId:version.id};
+    form.fields.push({name:'program_ids',label:'Programs',type:'text',multiple:true,required:false,listId:'eligible',other:{label:'Other',prompt:'Please specify'}});
     const published=structuredClone(plan);
+    published.templates.find(item=>item.role==='institution').layout.content.push({id:'eligible',type:'Repeater',props:{directoryQuery:{version:1,queryId:'directory.program.list',params:{}}},children:[]});
+
     published.templates.find(item=>item.role==='institution').layout.content.push({id:'ask-us',type:'Form',props:{publicFormDraft:form}});
     const revision=await layoutStore.prepare(published,now());
     await layoutStore.publish(revision,null,now());
@@ -72,11 +75,17 @@ export async function verifyPublishedInquiry({plan,options}) {
         return new Response('fixture',{status:destinationStatus});
     }});
     const fields={first_name:'Test',last_name:'Student',email:'student@example.test',message:'Admission question',consent:'on'};
+    const submissionBody=(token,delta)=>{
+        const body=new URLSearchParams({...fields,_ticket:token,program_ids_other:'My interest',...delta});
+        if(!Object.hasOwn(delta,'program_ids')){body.append('program_ids','1');body.append('program_ids','__other__');}
+        return body;
+    };
     const submit=(token,delta={},from=origin,ctx)=>app.request(origin+'/api/public/inquiries',{
-        method:'POST',headers:{Origin:from},body:new URLSearchParams({...fields,_ticket:token,...delta}),
+        method:'POST',headers:{Origin:from},body:submissionBody(token,delta),
     },undefined,ctx);
     const ticket=await getTicket();
     const statuses=async()=>await db.query('SELECT workflow_status,encrypted_payload FROM public_inquiries WHERE tenant_slug=?',[owner]);
+    assert.equal((await submit(ticket,{program_ids:'foreign-program'})).status,422);
     assert.equal((await submit(ticket,{email:'invalid'})).status,422);
     assert.equal((await submit(ticket,{consent:''})).status,422);
     assert.equal((await submit(ticket,{owner:'wrong'})).status,422);
@@ -91,6 +100,8 @@ export async function verifyPublishedInquiry({plan,options}) {
     assert.equal(deliveries[0].source.recordId,'1');
     assert.equal(deliveries[0].source.collection,'institutions');
     assert.equal(deliveries[0].fields.message,fields.message);
+    assert.deepEqual(deliveries[0].fields.program_ids,['1']);
+    assert.equal(deliveries[0].fields.program_ids_other,'My interest');
     assert.equal((await statuses())[0].workflow_status,'completed');
     const history=await store.getExecution(deliveries[0].submissionId);
     assert.equal(history.status,'completed'); assert.equal(history.trigger,'inquiry.submitted');
