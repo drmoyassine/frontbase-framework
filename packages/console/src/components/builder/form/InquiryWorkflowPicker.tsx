@@ -12,11 +12,11 @@ export function InquiryWorkflowPicker({value,onChange}:{value:Workflow;onChange:
     const versions=useWorkflowVersions(selected || null);
     const available=(workflows.data?.drafts ?? []).filter(item=>item.is_active && item.is_published);
     return <div className="space-y-2">
-        <Label htmlFor="inquiry-workflow">After recording an inquiry</Label>
+        <Label htmlFor="inquiry-workflow">Workflow</Label>
         <select id="inquiry-workflow" className="w-full rounded border bg-background p-2" value={selected} onChange={event=>{
             setSelected(event.target.value); onChange(undefined);
         }}>
-            <option value="">Record only</option>
+            <option value="">Select a workflow</option>
             {selected && !available.some(item=>item.id===selected) && <option value={selected} disabled>{workflows.isPending?'Loading saved workflow…':'Saved workflow unavailable'}</option>}
             {available.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
         </select>

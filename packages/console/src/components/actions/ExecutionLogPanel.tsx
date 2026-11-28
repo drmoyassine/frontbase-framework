@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { useAllExecutions, useRefreshExecutions } from '@/stores/actions/useActionsQuery';
 import { useEdgeEngines } from '@/hooks/useEdgeInfrastructure';
+import {InquiryInbox} from '../builder/form/InquiryInbox';
 import { ExecutionLogTable } from './ExecutionLogTable';
 import { ExportExecutionsDialog } from './ExportExecutionsDialog';
 
@@ -44,6 +45,7 @@ export function ExecutionLogPanel() {
 
     return (
         <>
+            <InquiryInbox/>
             <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
                 {/* Header with filters */}
                 <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">

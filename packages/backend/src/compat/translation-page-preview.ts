@@ -67,7 +67,7 @@ export async function saveTranslationPageField(host: TranslationBatchHost, db: D
     const session = await pageSession(host, db, tenant, request.selection.pageId, request.locale);
     const identity = await fieldIdentity(host, tenant, session, request.selection);
     const selected = await field(session,identity,await session.persistence.read(session.scope,identity.unitId,session.locale));
-    if (request.selection.field.startsWith('form') && request.text.length > (request.selection.field === 'formSubmitLabel' || request.selection.field.startsWith('formChoice_') ? 80 : 160)) throw Error();
+    if (request.selection.field.startsWith('form') && request.text.length > (request.selection.field === 'formReceiptMessage' ? 300 : request.selection.field === 'formSubmitLabel' || request.selection.field.startsWith('formChoice_') ? 80 : 160)) throw Error();
     if (selected.value.token !== request.token) throw Error();
     const lifecycle = new TranslationLifecycle(session.persistence);
     const source = await lifecycle.syncSource(session.scope, selected.input.unit, selected.snapshot.source?.sourceVersion ?? null, selected.input.context);

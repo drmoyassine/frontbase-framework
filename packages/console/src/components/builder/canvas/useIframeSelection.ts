@@ -136,6 +136,8 @@ export function attachIframeSelection(
         // 3. Preview mode: no selection, no editing.
         if (state.isPreviewMode) return;
 
+        if (target?.closest('[data-fb-public-form-draft] [data-form-field]')) return;
+
         // 4. Click INSIDE the active editor — let the contentEditable handle it
         //    natively (caret placement / word select). The capture-phase
         //    preventDefault/stopPropagation below would otherwise swallow it.

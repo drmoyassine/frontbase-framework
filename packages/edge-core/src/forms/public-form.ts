@@ -15,10 +15,17 @@ export const publicFormDraftSchema = z.object({
         label: z.string().trim().min(1).max(160),
         type: z.enum(['text', 'email', 'tel', 'textarea', 'consent']),
         required: z.boolean(),
+        width: z.enum(['full','half']).optional(),
+        minLength: z.number().int().min(1).max(2000).optional(),
+        maxLength: z.number().int().min(1).max(2000).optional(),
         choices: z.array(z.string().trim().min(1).max(80)).min(1).max(16).optional(),
     }).strict()).min(1).max(24),
 }).strict().superRefine((form, ctx) => {
     for (const [index, field] of form.fields.entries()) {
+        const limit = field.type === 'textarea' ? 2000 : 254;
+        if ((field.minLength !== undefined || field.maxLength !== undefined) &&
+            (field.type === 'consent' || field.choices || (field.maxLength ?? limit) > limit || (field.minLength ?? 0) > (field.maxLength ?? limit)))
+            ctx.addIssue({code:'custom', message:'Invalid field length limits', path:['fields',index]});
         if (field.choices && (field.type !== 'text' || new Set(field.choices).size !== field.choices.length))
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Choices require unique text options', path: ['fields', index, 'choices'] });
     }
@@ -33,6 +40,7 @@ export function publicFormDisplayCopy(value: unknown): Record<string, string> {
     if (!parsed.success) return {};
     const form = parsed.data;
     const copy: Record<string, string> = { formTitle: form.title, formSubmitLabel: form.submitLabel };
+    if (form.submission?.receiptMessage) copy.formReceiptMessage = form.submission.receiptMessage;
     for (const field of form.fields) {
         copy['formLabel_' + field.name] = field.label;
         field.choices?.forEach((choice, index) => { copy['formChoice_' + field.name + '_' + index] = choice; });
@@ -42,12 +50,13 @@ export function publicFormDisplayCopy(value: unknown): Record<string, string> {
 
 export function formDisplayText(props: Record<string, unknown>, key: string, fallback: string): string {
     const text = props[key];
-    const limit = key === 'formSubmitLabel' || key.startsWith('formChoice_') ? 80 : 160;
+    const limit = key === 'formReceiptMessage' ? 300 : key === 'formSubmitLabel' || key.startsWith('formChoice_') ? 80 : 160;
     return typeof text === 'string' && text.trim() && text.length <= limit ? text : fallback;
 }
 
 export function localizedPublicForm(form: PublicFormDraft, props: Record<string, unknown>): PublicFormDraft {
-    return { ...form, title: formDisplayText(props, 'formTitle', form.title),
+    return { ...form, ...(form.submission?.receiptMessage ? {submission:{...form.submission,
+        receiptMessage:formDisplayText(props,'formReceiptMessage',form.submission.receiptMessage)}} : {}), title: formDisplayText(props, 'formTitle', form.title),
         submitLabel: formDisplayText(props, 'formSubmitLabel', form.submitLabel),
         fields: form.fields.map(field => ({ ...field, label: formDisplayText(props, 'formLabel_' + field.name, field.label) })) };
 }
@@ -74,7 +83,7 @@ export function readInquiryFields(form: PublicFormDraft, entries: URLSearchParam
         const submitted = entries.getAll(field.name);
         if (submitted.length > 1) return null;
         const value = submitted[0]?.trim() ?? '';
-        if (field.required && !value || value.length > (field.type === 'textarea' ? 2000 : 254)) return null;
+        if ((field.required && !value) || (value && value.length < (field.minLength ?? 0)) || value.length > (field.maxLength ?? (field.type === 'textarea' ? 2000 : 254))) return null;
         if (field.type === 'consent') {
             if (value && value !== 'on') return null;
             values[field.name] = value === 'on';

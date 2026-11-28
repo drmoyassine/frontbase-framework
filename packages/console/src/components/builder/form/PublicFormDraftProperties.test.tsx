@@ -7,20 +7,26 @@ vi.mock('@/stores/actions',()=>({
     useWorkflowDrafts:()=>({data:{drafts:[{id:ids.workflow,name:'CRM follow-up',is_active:true,is_published:true},{id:'draft',name:'Draft workflow',is_active:true,is_published:false}]}}),
     useWorkflowVersions:()=>({data:{data:[{id:ids.version,versionNumber:2,label:'Follow-up'}]}}),
 }));
+import {FormSubmitActions} from './FormSubmitActions';
 import { PublicFormDraftProperties } from './PublicFormDraftProperties';
 afterEach(cleanup);
 it('maps stable inquiry keys and pins only an explicitly selected workflow version',()=>{
     const changed=vi.fn();
-    function Editor(){const [value,set]=useState(createInquiryForm());return <PublicFormDraftProperties value={value} onChange={next=>{changed(next);set(next);}}/>;}
+    function Editor(){const [value,set]=useState(createInquiryForm());const edit=(next:typeof value)=>{changed(next);set(next);};return <><PublicFormDraftProperties value={value} onChange={edit}/><FormSubmitActions value={value} onChange={edit}/></>;}
     render(<Editor/>);
     expect(screen.getByDisplayValue('Submit inquiry')).toBeInTheDocument();
     expect(screen.queryByText('Draft workflow')).toBeNull();
-    fireEvent.change(screen.getByLabelText('After recording an inquiry'),{target:{value:ids.workflow}});
+    fireEvent.click(screen.getByRole('button',{name:'Add Action'}));
+    fireEvent.change(screen.getByLabelText('Workflow',{exact:true}),{target:{value:ids.workflow}});
     fireEvent.change(screen.getByLabelText('Workflow version'),{target:{value:ids.version}});
-    fireEvent.change(screen.getByLabelText('Field 3 label'),{target:{value:'Your email address'}});
+    fireEvent.click(screen.getByRole('button',{name:'Save action'}));
+    fireEvent.click(screen.getByRole('button',{name:/^Email \*/}));
+    fireEvent.change(screen.getByLabelText('Label',{exact:true}),{target:{value:'Your email address'}});
+    fireEvent.click(screen.getByRole('button',{name:'Save field'}));
     expect(changed.mock.lastCall[0].fields[2]).toMatchObject({name:'email',label:'Your email address'});
     expect(changed.mock.lastCall[0].submission.workflow).toEqual({id:ids.workflow,versionId:ids.version});
-    fireEvent.change(screen.getByLabelText('After recording an inquiry'),{target:{value:''}});
+    fireEvent.click(screen.getByRole('button',{name:'Edit action'}));
+    fireEvent.click(screen.getByRole('button',{name:'Remove action'}));
     expect(changed.mock.lastCall[0].submission.workflow).toBeUndefined();
 });
 it('allows editing empty intermediate labels, adding consent and removing fields without code', () => {
@@ -33,11 +39,13 @@ it('allows editing empty intermediate labels, adding consent and removing fields
     fireEvent.change(screen.getByLabelText('Form title'), { target:{value:'Start your application'} });
     expect(screen.queryByRole('status')).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:'Add field'}));
-    fireEvent.change(screen.getByLabelText('Field 6 label'), {target:{value:'Please contact me about my application'}});
-    fireEvent.change(screen.getByLabelText('Field type',{selector:'#public-field-type-5'}), {target:{value:'consent'}});
-    fireEvent.click(screen.getByLabelText('Required',{selector:'#public-field-required-5'}));
+    fireEvent.change(screen.getByLabelText('Label',{exact:true}), {target:{value:'Please contact me about my application'}});
+    fireEvent.change(screen.getByLabelText('Field type'), {target:{value:'consent'}});
+    fireEvent.click(screen.getByLabelText('Required'));
+    fireEvent.click(screen.getByRole('button',{name:'Save field'}));
     expect(changed.mock.lastCall[0].fields[5]).toMatchObject({name:'field_1',type:'consent',required:true});
-    fireEvent.click(screen.getByRole('button',{name:'Remove field 6'}));
+    fireEvent.click(screen.getByRole('button',{name:/^Please contact me/}));
+    fireEvent.click(screen.getByRole('button',{name:'Remove field'}));
     expect(changed.mock.lastCall[0].fields).toHaveLength(5);
 });
 it('preserves malformed configuration until an explicit replacement', () => {
@@ -45,4 +53,27 @@ it('preserves malformed configuration until an explicit replacement', () => {
     expect(update).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button',{name:'Replace with draft defaults'}));
     expect(update).toHaveBeenCalledWith(createPublicFormDraft());
+});
+
+it('edits width and validation and reorders by stable workflow keys',()=>{
+    const initial=createInquiryForm(), changed=vi.fn();
+    function Editor(){const [form,set]=useState(initial);return <PublicFormDraftProperties value={form} onChange={next=>{set(next);changed(next);}}/>;}
+    render(<Editor/>);
+    fireEvent.click(screen.getByRole('button',{name:/^First name/}));
+    fireEvent.change(screen.getByLabelText('Width'),{target:{value:'half'}});
+    fireEvent.change(screen.getByLabelText('Minimum length'),{target:{value:'2'}});
+    fireEvent.click(screen.getByRole('button',{name:'Save field'}));
+    fireEvent.keyDown(screen.getByRole('button',{name:'Move First name with up or down arrow'}),{key:'ArrowDown'});
+    expect(changed.mock.lastCall[0].fields.slice(0,2).map(f=>f.name)).toEqual(['last_name','first_name']);
+    expect(changed.mock.lastCall[0].fields[1]).toMatchObject({width:'half',minLength:2});
+});
+it('canceling a workflow edit leaves the saved pin intact',()=>{
+    const form=createInquiryForm(),change=vi.fn();
+    form.submission!.workflow={id:ids.workflow,versionId:ids.version};
+    render(<FormSubmitActions value={form} onChange={change}/>);
+    fireEvent.click(screen.getByRole('button',{name:'Edit action'}));
+    fireEvent.change(screen.getByLabelText('Workflow',{exact:true}),{target:{value:''}});
+    fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
+    expect(change).not.toHaveBeenCalled();
+    expect(screen.getByText(/Run workflow · CRM follow-up · v2/)).toBeInTheDocument();
 });

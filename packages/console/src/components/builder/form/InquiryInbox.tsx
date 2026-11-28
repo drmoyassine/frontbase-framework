@@ -5,13 +5,13 @@ type Receipt = { id:string; createdAt:string; status:string; inquiry:{
     source:{path:string}; fields:Record<string,string|boolean>; fieldDefinitions:{name:string;label:string}[];
 } };
 const statusLabels:Record<string,string> = {recorded:'Recorded',pending:'Awaiting follow-up',processing:'Follow-up started',completed:'Workflow completed',needs_review:'Follow-up needs review'};
-export function InquiryInbox({formId}:{formId:string}) {
+export function InquiryInbox() {
     const [open,setOpen]=useState(false);
     const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
     const receipts=useQuery({
-        queryKey:['form-inquiries',formId], enabled:open, gcTime:0,
+        queryKey:['workflow-history-inquiries'], enabled:open, gcTime:0,
         queryFn:async({signal}):Promise<Receipt[]>=>{
-            const res=await fetch('/api/inquiries?form='+encodeURIComponent(formId),{signal,cache:'no-store'});
+            const res=await fetch('/api/inquiries',{signal,cache:'no-store'});
             if (!res.ok) throw Error('inquiry_list_unavailable');
             return (await res.json()).inquiries;
         },

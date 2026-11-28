@@ -12,6 +12,7 @@ import type { ColumnSchema, TableSchema } from '@/types/schema';
 import { DataSourceSelector } from '@/components/data-binding/DataSourceSelector';
 import { TableSelector } from '@/components/data-binding/TableSelector';
 import { createInquiryForm, createPublicFormDraft } from '@frontbase/edge-core';
+import { FormSubmitActions } from './FormSubmitActions';
 import { PublicFormDraftProperties } from './PublicFormDraftProperties';
 import { Button } from '@/components/ui/button';
 
@@ -63,9 +64,10 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
     const currentMode = props.recordId !== undefined ? 'edit' : 'create';
 
     if (type === 'Form' && props.publicFormDraft !== undefined) {
+        if(activeTab === 'actions')return <FormSubmitActions value={props.publicFormDraft} onChange={value=>updateComponentProp('publicFormDraft',value)}/>;
         return activeTab === 'general'
-            ? <div className="space-y-4"><PublicFormDraftProperties key={componentId} formId={componentId} value={props.publicFormDraft} onChange={value => updateComponentProp('publicFormDraft', value)} /><Button variant="outline" onClick={() => updateComponentProp('publicFormDraft', undefined)}>Return to database form</Button></div>
-            : <p className="text-sm text-muted-foreground">Configure public form fields and submission in General.</p>;
+            ? <div className="space-y-4"><PublicFormDraftProperties key={componentId} formId={componentId} value={props.publicFormDraft} onChange={value => updateComponentProp('publicFormDraft', value)} /><details><summary>Change form type</summary><p>Converting to a database form removes the public form fields and submission settings from this draft.</p><Button variant="outline" onClick={() => updateComponentProp('publicFormDraft', undefined)}>Convert to database form</Button></details></div>
+            : null;
     }
 
     if (activeTab === 'general') {
