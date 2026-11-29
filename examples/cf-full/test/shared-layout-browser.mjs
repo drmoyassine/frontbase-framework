@@ -64,6 +64,10 @@ try {
         tile('main-card','Main card','Overview'),
         {id:'side',type:'Column',props:{},children:[tile('street','Street address','Street address')]},
     ]},{id:'test-map',type:'Embed',props:{title:'Map',height:'100px'}});
+    const splitFixture=layout.content.find(node=>node.id==='split');
+    for(const component of [splitFixture,...splitFixture.children,splitFixture.children[1].children[0]]){
+        component.stylesData={stylingMode:'css',customCSS:''};
+    }
     const page = await new PagesStore(runner, owner).create({ name: 'Fixture layout', slug: 'shared-layout', layout_data: layout }, crypto.randomUUID(), now());
     const configuration = emptyDirectoryConfiguration();
     configuration.site = { name: 'Test', origin: 'https://example.test', locale: 'en' };
@@ -150,6 +154,9 @@ try {
     await expect(front.getByText('Layout draft saved',{exact:true})).toBeVisible();
     const savedLayout=JSON.parse((await pages.get(page.id)).layout_data);
     assert.deepEqual(savedLayout.content.find(node=>node.id==='split').children[0].children.map(node=>node.id),['main-card','test-map']);
+    const splitCanvas=builder.frameLocator('iframe[title="Frontbase Builder Canvas"]');
+    await builder.goto(origin+'/frontbase-admin/builder/'+page.id+'?element=test-map');
+    await expect(splitCanvas.locator('#main-card + #test-map')).toBeVisible();
     const alternate=await context.newPage();
     await alternate.goto(origin+path('ar'));
     const alternatePencil=alternate.locator('[data-pencil]');
@@ -161,6 +168,17 @@ try {
     await front.getByRole('button',{name:'Restore previous draft',exact:true}).click();
     await expect(front.getByText('Original draft restored',{exact:true})).toBeVisible();
     assert.equal((await pages.get(page.id)).layout_data,originalLayout);
+    await builder.goto(origin+'/frontbase-admin/builder/'+page.id+'?element=street');
+    const handle=builder.getByRole('button',{name:'Move Street address',exact:true});
+    await handle.scrollIntoViewIfNeeded();
+    const grip=await handle.boundingBox(),target=await splitCanvas.locator('#main-card').boundingBox();
+    await builder.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+    await builder.mouse.down();
+    await builder.mouse.move(target.x+target.width/2,target.y+target.height+2,{steps:12});
+    await builder.mouse.up();
+    await expect(splitCanvas.locator('#main-card + #street')).toBeVisible();
+    await builder.getByRole('button',{name:'Undo',exact:true}).click();
+    await expect(splitCanvas.locator('#side > #street')).toBeVisible();
     console.log('Cross-column address and map: equal width and exact one-step undo in EN/AR');
     for (const locale of ['en','ar']) {
         const ar = locale === 'ar';

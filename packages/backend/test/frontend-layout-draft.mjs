@@ -32,7 +32,9 @@ const about = block('overview','Container',{recordBindings:{sectionText:'body'}}
 const address = block('street','Container',{recordBindings:{sectionText:'address'}});
 const map = block('map','Embed',{recordBindings:{mapCoordinates:true}});
 const split = block('sections','Container',{firstColumnPercent:60},[about,block('side','Column',{},[address])]);
+address.stylesData={stylingMode:'css',customCSS:'border-color: navy;'};
 const splitLayout = {root:{},content:[split,map]};
+assert.equal(applyLayoutDraftOperation(splitLayout,{kind:'resize',id:address.id,width:50,viewport:'desktop'}),null);
 const aboveAbout = {kind:'move',id:'street',siblingId:'overview',placement:'before'};
 const stacked = applyLayoutDraftOperation(splitLayout,aboveAbout);
 assert.deepEqual(stacked.content[0].children[0].children,[address,about]);

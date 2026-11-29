@@ -41,7 +41,7 @@ export function inlineEmphasis(value: unknown): InlineEmphasis[] {
 
 export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailBindingColumns) {
     const scopes = inlineTemplateScopes(layout.content, detailColumns);
-    const tiles: { id: string; elementId: string; parentId: string | null; siblingIndex: number; moveScope?: string; columnEdge?: 'pane' | 'stack'; stackFor?: string; label: string; text: boolean;
+    const tiles: { id: string; elementId: string; parentId: string | null; siblingIndex: number; moveScope?: string; moveOnly?: true; columnEdge?: 'pane' | 'stack'; stackFor?: string; label: string; text: boolean;
         widths: Partial<Record<LayoutViewport, number>>; formatting: Partial<Record<LayoutViewport, Record<string, unknown>>>;
         emphasis: InlineEmphasis[]; editableText?: string; variables?: { before: string; after: string }; recordFields?: readonly string[];
         composition?: InlineTemplate; inlineQueries?: ListCount[]; detailRole?: DetailBindingRole }[] = [];
@@ -57,7 +57,8 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
             const query = (node.props?.directoryQuery as { queryId?: string } | undefined)?.queryId;
             const directoryScope = query === 'directory.program.detail' ? 'program' : query === 'directory.institution.detail' ? 'institution' : scope;
             const inlineScope = scopes.get(node.id);
-            if ((text || composition || tileTypes.has(node.type)) && node.stylesData?.stylingMode !== 'css') {
+            const customCss = node.stylesData?.stylingMode === 'css';
+            if (tileTypes.has(node.type) || (text || composition) && !customCss) {
                 const percent = (value: unknown) => /^\d+(\.\d+)?%$/.test(String(value)) ? Number(String(value).slice(0, -1)) : undefined;
                 const overrides = node.stylesData?.viewportOverrides ?? node.styles?.viewportOverrides;
                 const heading = node.children?.find(child => child.type === 'Heading')?.props;
@@ -67,12 +68,13 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
                 tiles.push({
                     id: node.id, elementId: String(node.props?.anchor || node.id), parentId, siblingIndex, text,
                     ...(tileTypes.has(node.type) && { moveScope, columnEdge }),
+                    ...(customCss && { moveOnly: true as const }),
                     ...(node.type === 'Column' && typeof props?._columnFor === 'string' && { stackFor: props._columnFor }),
-                    label: String(node.props?._layerName || heading?.text || heading?.content || node.props?.anchor || node.type).slice(0, 80),
+                    label: String(node.props?._layerName || heading?.text || heading?.content || (node.type === 'Embed' && node.props?.title) || node.props?.anchor || node.type).slice(0, 80),
                     formatting: { desktop: formatting({ ...node.styles, ...node.stylesData?.values }),
                         tablet: formatting(overrides?.tablet), mobile: formatting(overrides?.mobile) },
                     emphasis: text ? inlineEmphasis(node.props?.inlineEmphasis) : [],
-                    ...(composition && { composition, inlineQueries: inlineScope?.queries, detailRole: inlineScope?.detailRole }),
+                    ...(!customCss && composition && { composition, inlineQueries: inlineScope?.queries, detailRole: inlineScope?.detailRole }),
                     ...(text ? { variables: { before: String(node.props?.inlineBefore ?? ''), after: String(node.props?.inlineAfter ?? '') },
                         ...(directoryScope ? {recordFields:inlineScope?.detailRole && detailColumns?.[inlineScope.detailRole] !== undefined
                             ? inlineScope.fields
@@ -96,7 +98,7 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
 export function applyLayoutDraftOperation<T extends PageLayoutData>(layout: T, operation: LayoutDraftOperation, detailColumns?: DetailBindingColumns): T | null {
     const tiles = layoutDraftTiles(layout);
     const tile = tiles.find(candidate => candidate.id === operation.id);
-    if (!tile) return null;
+    if (!tile || tile.moveOnly && operation.kind !== 'move') return null;
     if (operation.kind === 'move') {
         const sibling = tiles.find(candidate => candidate.id === operation.siblingId);
         if (!sibling || sibling.id === tile.id) return null;

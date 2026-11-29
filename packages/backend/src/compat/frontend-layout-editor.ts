@@ -132,14 +132,14 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
   for(const tile of visible?tiles:originalOrder){
    const node=nodes.get(tile.id);
    if(!node?.isConnected||virtualColumns.has(tile.id))continue;
-   const size=visible?width(tile,viewport()):undefined,styles=originalSizes.get(tile.id);
+   const size=visible&&!tile.moveOnly?width(tile,viewport()):undefined,styles=originalSizes.get(tile.id);
    for(const prop of ['width','max-width']){
     if(size!==undefined)node.style.setProperty(prop,size+'%','important');
     else if(styles[prop][0])node.style.setProperty(prop,...styles[prop]);
     else node.style.removeProperty(prop);
    }
    for(const property of formatProperties)restore(node,property,styles);
-   if(visible){
+   if(visible&&!tile.moveOnly){
     const align=style(tile,'horizontalAlign'), textAlign=style(tile,'textAlign');
     if(align==='start'){
      node.style.setProperty('margin-inline-start',style(tile,'marginInlineStart')??'0','important');
@@ -201,7 +201,8 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
   restoreDraft.hidden=compact||!draft?.restoreVersionId;restoreDraft.disabled=waiting||!!changes.length;
   discard.disabled=waiting||!changes.length;exit.disabled=waiting||!!changes.length;
   chooser.disabled=waiting||index<0;
-  format.hidden=!tile;
+  format.hidden=!tile||!!tile.moveOnly;
+  less.hidden=more.hidden=range.hidden=!!tile?.moveOnly;
   alignment.disabled=waiting;
   if(tile){
    openBuilder.href='/frontbase-admin/builder/'+encodeURIComponent(draft.pageId)+'?'+new URLSearchParams({element:tile.id,previewPath:location.pathname});
@@ -212,7 +213,7 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
   composeButton.hidden=!tile?.composition||!!composing;composeButton.disabled=waiting;
   closeComposer.hidden=!composing||compact;composeControls.hidden=!composing||compact;
   const oldReference=reference.value;
-  reference.hidden=matchBox.hidden=!tile||tile.text;
+  reference.hidden=matchBox.hidden=!tile||tile.text||!!tile.moveOnly;
   if(tile&&!tile.text){
    reference.replaceChildren(new Option('—',''),...tiles.filter(item=>!item.text&&item.id!==selected&&nodes.has(item.id)).map(item=>new Option(item.label,item.id)));
    reference.value=[...reference.options].some(option=>option.value===oldReference)?oldReference:'';
@@ -434,7 +435,7 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
   moves.push(tiles.map(item=>({...item})));
   if(!same&&other.columnEdge==='pane'){
    const id=other.id+'--column';
-   const column={...other,id,elementId:id,stackFor:other.id,label:arabic?'عمود':'Column',composition:undefined};
+   const column={...other,id,elementId:id,moveOnly:false,stackFor:other.id,label:arabic?'عمود':'Column',composition:undefined};
    tiles.splice(tiles.indexOf(other),0,column);
    for(const peer of tiles)if(peer.parentId===tile.parentId&&peer.siblingIndex>previous)peer.siblingIndex--;
    tile.parentId=other.parentId=id;tile.columnEdge=other.columnEdge='stack';
@@ -469,7 +470,7 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
   return tiles.filter(peer=>{
    const target=nodes.get(peer.id);
    if(!source||!target||peer.id===tile.id||source.contains(target)||target.contains(source))return false;
-   return siblings.includes(peer)||tile.moveScope!==undefined&&tile.columnEdge!=='pane'&&
+   return siblings.includes(peer)||tile.parentId!==peer.parentId&&tile.moveScope!==undefined&&tile.columnEdge!=='pane'&&
     peer.moveScope===tile.moveScope&&peer.columnEdge&&!peer.stackFor&&target.getClientRects().length;
   });
  }

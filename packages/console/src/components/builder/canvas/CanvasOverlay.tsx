@@ -159,7 +159,7 @@ function TileLayoutControls({ rect, page }: { rect: ComponentRect; page: Page })
             style={{ pointerEvents: 'auto', insetInlineStart: 4, top: Math.max(14, rect.top + rect.height + 5), maxWidth: 'calc(100% - 8px)' }}>
             <button type="button" className="px-1 disabled:opacity-40" aria-label="Move tile earlier" disabled={index === 0} onClick={() => move(-1)}>↑</button>
             <button type="button" className="px-1 disabled:opacity-40" aria-label="Move tile later" disabled={index >= siblings.length - 1} onClick={() => move(1)}>↓</button>
-            <button type="button" className="px-1 disabled:opacity-40" aria-label="Narrow tile" disabled={width <= 25} onClick={() => resize(width - 10)}>−</button>
+            {!tile.moveOnly && <><button type="button" className="px-1 disabled:opacity-40" aria-label="Narrow tile" disabled={width <= 25} onClick={() => resize(width - 10)}>−</button>
             <input className="w-16" type="range" min={25} max={100} value={dragWidth ?? width} aria-label="Resize tile"
                 onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); }}
                 onChange={(event) => {
@@ -174,7 +174,7 @@ function TileLayoutControls({ rect, page }: { rect: ComponentRect; page: Page })
                 }}
                 onPointerCancel={() => { dragging.current = false; setDragWidth(undefined); }} />
             <output aria-label={viewport + ' tile width'}>{dragWidth ?? width}%</output>
-            <button type="button" className="px-1 disabled:opacity-40" aria-label="Widen tile" disabled={width >= 100} onClick={() => resize(width + 10)}>+</button>
+            <button type="button" className="px-1 disabled:opacity-40" aria-label="Widen tile" disabled={width >= 100} onClick={() => resize(width + 10)}>+</button></>}
         </div>
     );
 }
