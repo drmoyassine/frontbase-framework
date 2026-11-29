@@ -169,9 +169,9 @@ try {
     await expect(front.getByText('Original draft restored',{exact:true})).toBeVisible();
     assert.equal((await pages.get(page.id)).layout_data,originalLayout);
     await builder.goto(origin+'/frontbase-admin/builder/'+page.id+'?element=street');
-    const handle=builder.getByRole('button',{name:'Move Street address',exact:true});
-    await handle.scrollIntoViewIfNeeded();
-    const grip=await handle.boundingBox(),target=await splitCanvas.locator('#main-card').boundingBox();
+    const streetHandle=builder.getByRole('button',{name:'Move Street address',exact:true});
+    await streetHandle.scrollIntoViewIfNeeded();
+    const grip=await streetHandle.boundingBox(),target=await splitCanvas.locator('#main-card').boundingBox();
     await builder.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
     await builder.mouse.down();
     await builder.mouse.move(target.x+target.width/2,target.y+target.height+2,{steps:12});
