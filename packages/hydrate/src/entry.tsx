@@ -24,7 +24,7 @@ import {startPublicTheme} from '@frontbase/edge-core/browser/theme';
 startPublicTheme();
 import { startHeroSlides } from '@frontbase/edge-core/browser/template';
 import {startImageFallbacks} from '@frontbase/edge-core/browser/images';
-import {startPageActions} from '@frontbase/edge-core/browser/page-actions';
+import {startPageActions, updateLocalTabs, scrollAfterAction} from '@frontbase/edge-core/browser/page-actions';
 
 // These SSR-native controls also run when the page has no React widgets.
 startHeroSlides();
@@ -239,6 +239,7 @@ class VariableStore {
         if (scope === 'local') {
             const prev = this.local[key];
             this.local[key] = value;
+            updateLocalTabs(key,value);
             changed = prev !== value;
         } else if (scope === 'session') {
             const prev = this.session[key];
@@ -548,6 +549,7 @@ function initActionDelegation(store: VariableStore) {
             else if (/^\d+$/.test(valueStr)) value = Number(valueStr);
             
             store.set(scope, setVarName, value);
+            scrollAfterAction(target);
             console.log(`[Action] Variable set: ${scope}.${setVarName} =`, value);
             return;
         }

@@ -184,6 +184,7 @@ function renderButton(id: string, props: Record<string, unknown>, propsJson: str
                     const name = escapeHtml(onClickAction.config.variableName);
                     const val = escapeHtml(onClickAction.config.variableValue || '');
                     actionAttrs = `data-action-set-var-scope="${scope}" data-action-set-var-name="${name}" data-action-set-var-value="${val}"`;
+                    if (onClickAction.config.sectionId) actionAttrs += ` data-action-scroll-after="${escapeHtml(onClickAction.config.sectionId)}"`;
                 }
                 break;
             case 'runWorkflow':
@@ -213,6 +214,7 @@ function renderButton(id: string, props: Record<string, unknown>, propsJson: str
     const loadingIndicator = props.loadingIndicator as string || '⏳';
     const loadingGap = props.loadingGap as string || '0.5rem';
 
+    if (typeof props.tabPanelId === 'string') actionAttrs += ` role="tab" aria-controls="${escapeHtml(props.tabPanelId)}" aria-selected="${props.tabDefault === true}" tabindex="${props.tabDefault === true ? 0 : -1}"`;
     return `<button ${attrs} ${actionAttrs} ${disabled ? 'disabled' : ''}>
         ${loading ? `<span class="fb-spinner" style="margin-right:${loadingGap}">${loadingIndicator}</span>` : ''}
         ${props.iconPosition !== 'right' ? actionIcon(props.buttonIcon) : ''}${label}${props.iconPosition === 'right' ? actionIcon(props.buttonIcon) : ''}
@@ -237,6 +239,10 @@ function renderLink(id: string, props: Record<string, unknown>, propsJson: strin
 }
 
 function renderTabs(id: string, props: Record<string, unknown>, childrenHtml: string, propsJson: string): string {
+    if (typeof props.stateVariable === 'string' && props.stateVariable) {
+        const attrs = getCommonAttributes(id, 'fb-tabs', props, 'min-width:0', 'tabs', propsJson);
+        return `<div ${attrs} data-fb-tab-state="${escapeHtml(props.stateVariable)}"><style>[data-fb-tab-state] [role=tabpanel][hidden]{display:none!important}[data-fb-tab-state] [role=tab][aria-selected=true]{box-shadow:inset 0 -3px currentColor}</style>${childrenHtml}</div>`;
+    }
     const tabs = props.tabs as Array<{ id: string; label: string; content?: string }> || [];
     const activeTab = props.activeTab as string || (tabs[0]?.id ?? '');
     const variant = props.variant as string || 'default';

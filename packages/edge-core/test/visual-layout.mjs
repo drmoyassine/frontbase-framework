@@ -8,14 +8,22 @@ for (const role of ['institution','program']) {
     assert.ok(original > 0);
     assert.equal(detail.children[original].children.length, 6);
     detail.children.splice(original,1);
-    detail.children.push({type:'Form',id:'my.form',props:{publicFormDraft:{}}});
+    const sidebar = detail.children[original].children[1];
+    const tabIndex = sidebar.children.findIndex(n => n.type === 'Tabs');
+    const form = {type:'Form',id:'my.form',props:{publicFormDraft:{}}};
+    sidebar.children[tabIndex] = form;
     const upgraded = addBookingDetailActions(layout, {consultation:'https://example.org/schedule'});
     const nodes = upgraded.content[0].children[0].children[0].children;
-    const row = nodes[original];
-    assert.equal(nodes[original+1].props.firstColumnPercent, 60);
-    assert.equal(row.children[0].props.href, '#my.form');
-    assert.equal(row.children[2].props.href, 'https://example.org/schedule');
-    assert.deepEqual(nodes.filter(n=>n!==row), detail.children);
+    const row = nodes[original], sections = nodes[original+1], tabs = sections.children[1].children[tabIndex];
+    assert.equal(sections.props.firstColumnPercent, 60);
+    assert.equal(tabs.children[1].children[0],form);
+    for (const [index,key] of ['inquiry','application','consultation'].entries()) {
+        const config = row.children[index].props.actionBindings[0].config;
+        assert.equal(config.variableValue,key);
+        assert.equal(config.sectionId,'#'+tabs.id);
+        assert.equal(config.variableName,tabs.props.stateVariable);
+    }
+    assert.equal(tabs.children[3].children[0].props.href,'https://example.org/schedule');
     assert.equal(addBookingDetailActions(upgraded), undefined);
 }
 const child='<span>Icon</span><h2>Title</h2>';

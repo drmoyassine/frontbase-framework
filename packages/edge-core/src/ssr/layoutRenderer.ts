@@ -43,6 +43,10 @@ export function renderLayoutComponent(
         : '';
 
     propsAttr += clientVisibilityAttributes(props);
+    if (props.tabList === true) propsAttr += ' role="tablist"';
+    if (typeof props.tabKey === 'string' && typeof props.tabLabelledBy === 'string') {
+        propsAttr += ` role="tabpanel" data-fb-tab-key="${escapeHtml(props.tabKey)}" aria-labelledby="${escapeHtml(props.tabLabelledBy)}" tabindex="0"${props.tabDefault === true ? '' : ' hidden'}`;
+    }
 
     // A ratio belongs to the parent. Grid subtracts the authored gap before
     // distributing space, and follows document direction for the first track.

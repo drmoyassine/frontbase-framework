@@ -4,7 +4,8 @@ import { directoryQueryBindingSchema } from './bindings.js';
 import { detailFieldLabels, type DetailTextField } from './detail-fields.js';
 import { defaultBookingPageWidth } from './template-settings.js';
 import { createBookingCourseCard } from './booking-course-card.js';
-import { bookingActionsRow } from './booking-actions.js';
+import { bookingActionsRow, bookingContactTabs } from './booking-actions.js';
+import { createInquiryForm } from '../forms/public-form.js';
 
 type DetailRole = 'institution' | 'program';
 const previewPath = '/preview-record/';
@@ -109,7 +110,10 @@ function bookingDetail(role: DetailRole, sourcePath = previewPath, prior?: PageC
     const detail = query('1', role, [node('2', 'Container', { ...prior?.children?.[0]?.props, _layerName: 'Detail layout' },
         { ...stack, minWidth: '0', gap: 'clamp(14px, 2.5vw, 24px)' }, [
             cover, header, bookingActionsRow(role), node('sections', 'Container', { _layerName: 'Detail sections', firstColumnPercent: 60 },
-                { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'clamp(16px, 3vw, 28px)', minWidth: '0' }, [overview, secondary]),
+                { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'clamp(16px, 3vw, 28px)', minWidth: '0' }, [overview,
+                    node('sidebar','Column',{_layerName:'Detail sidebar'},{display:'grid',gap:'20px'}, isInstitution
+                        ? [bookingContactTabs(role,node('inquiry-form','Form',{publicFormDraft:createInquiryForm()})), secondary]
+                        : [secondary, bookingContactTabs(role,node('inquiry-form','Form',{publicFormDraft:createInquiryForm()}))])]),
             ...(isInstitution ? [
                 section('highlights'), fact('founded'),
                 node('map','Embed',{title:'Campus location',height:'300px',loading:'lazy',recordBindings:{mapCoordinates:true}}),

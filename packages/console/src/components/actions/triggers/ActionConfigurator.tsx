@@ -479,6 +479,9 @@ export function ActionConfigurator({
                                 onChange={(e) => updateConfig({ variableName: e.target.value })}
                             />
                         </div>
+                        <label className="block">Scroll to section after setting value (optional)
+                            <Input placeholder="#section" value={editingBinding.config?.sectionId || ''} onChange={e => updateConfig({sectionId:e.target.value})} />
+                        </label>
                         <div className="space-y-2">
                             <Label>Value</Label>
                             <VariableInput
