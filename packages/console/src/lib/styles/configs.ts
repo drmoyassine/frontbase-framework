@@ -78,6 +78,18 @@ export const CSS_PROPERTY_CONFIGS: Record<string, CSSPropertyConfig> = {
         description: 'Whether children wrap to the next line when they overflow.'
     },
 
+    overflowX: {
+        id: 'overflowX',
+        name: 'Horizontal overflow',
+        category: 'Layout',
+        controlType: 'select',
+        defaultValue: 'visible',
+        options: ['visible', 'auto', 'scroll', 'hidden'],
+        toCSSValue: value => value,
+        fromCSSValue: css => css.trim(),
+        description: 'Choose auto to allow horizontal scrolling when content exceeds the available width.'
+    },
+
     // alignSelf removed - too confusing for users
 
     horizontalAlign: {
@@ -494,7 +506,7 @@ export const CSS_PROPERTY_CONFIGS: Record<string, CSSPropertyConfig> = {
 
 // Category organization
 export const CSS_CATEGORIES = {
-    'Layout': ['display', 'position', 'flexDirection', 'justifyContent', 'alignItems', 'flexWrap', 'horizontalAlign'],
+    'Layout': ['display', 'position', 'flexDirection', 'justifyContent', 'alignItems', 'flexWrap', 'overflowX', 'horizontalAlign'],
     'Spacing': ['padding', 'margin', 'gap'],
     'Sizing': ['size', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight'],
     'Typography': ['fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'textAlign', 'color'],
