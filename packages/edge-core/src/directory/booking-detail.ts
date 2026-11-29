@@ -85,7 +85,7 @@ function bookingDetail(role: DetailRole, sourcePath = previewPath, prior?: PageC
         identity,
         node('header-facts', 'Container', { _layerName: 'Key facts and action' },
             { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'clamp(12px, 2vw, 22px)', minWidth: '0', width: 'auto', flex: '0 1 auto' },
-            isInstitution ? [fact('students'), fact('institutionType'), browse, action] : [
+            isInstitution ? [fact('students'), fact('institutionType'), fact('founded'), action] : [
                 fact('degree'), fact('duration', 'durationUnit'),
                 node('priced-tuition', 'Container', { _layerName: 'Tuition with currency', recordBindings: { sectionText: 'currency' } }, { width: 'auto' }, [fact('tuition', 'currency')]),
                 action,
@@ -109,14 +109,14 @@ function bookingDetail(role: DetailRole, sourcePath = previewPath, prior?: PageC
         ]);
     const detail = query('1', role, [node('2', 'Container', { ...prior?.children?.[0]?.props, _layerName: 'Detail layout' },
         { ...stack, minWidth: '0', gap: 'clamp(14px, 2.5vw, 24px)' }, [
-            cover, header, bookingActionsRow(role), node('sections', 'Container', { _layerName: 'Detail sections', firstColumnPercent: 60 },
+            cover, header, bookingActionsRow(role, browse), node('sections', 'Container', { _layerName: 'Detail sections', firstColumnPercent: 60 },
                 { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'clamp(16px, 3vw, 28px)', minWidth: '0' }, [overview,
                     node('sidebar','Column',{_layerName:'Detail sidebar'},{display:'grid',gap:'20px'}, isInstitution
                         ? [bookingContactTabs(role,node('inquiry-form','Form',{publicFormDraft:createInquiryForm()})), secondary]
                         : [secondary, bookingContactTabs(role,node('inquiry-form','Form',{publicFormDraft:createInquiryForm()}))])]),
             ...(isInstitution ? [
-                section('highlights'), fact('founded'),
-                node('map','Embed',{title:'Campus location',height:'300px',loading:'lazy',recordBindings:{mapCoordinates:true}}),
+                section('highlights'),
+                node('map','Embed',{expandOnClick:true,title:'Campus location',height:'300px',loading:'lazy',recordBindings:{mapCoordinates:true}}),
                 node('social-profiles','Container',{_layerName:'Social profiles',recordBindings:{socialProfiles:true}},{display:'flex',flexWrap:'wrap',gap:'12px'}),
                 node('website', 'Link', { text: 'Visit the institution website', href: '', recordBindings: { href: 'website', hideWhenEmpty: true } },
                     { fontWeight: '600', overflowWrap: 'anywhere' }),

@@ -34,23 +34,23 @@ export function SharedPageConfigurationPanel({ page, onChange, onEditorialOpenCh
     const landing=page.layoutData?readLandingSettings(page.layoutData):undefined;
     const [consultation, setConsultation] = useState('');
     const [application, setApplication] = useState('');
-    const [report, setReport] = useState('');
+    const existingTabs = page.layoutData?.content.some(function hasTabs(node): boolean { return node.type === 'Tabs' && !!node.props?.stateVariable || !!node.children?.some(hasTabs); });
     const actions = React.useMemo(() => page.layoutData
-        ? addBookingDetailActions(page.layoutData, { consultation, application: application || undefined, report }) as Page['layoutData']
-        : undefined, [page.layoutData, consultation, application, report]);
+        ? addBookingDetailActions(page.layoutData, { consultation, application: application || undefined }) as Page['layoutData']
+        : undefined, [page.layoutData, consultation, application]);
     const destinations = [
         { label: 'Application link', value: application, set: setApplication },
         { label: 'Consultation link', value: consultation, set: setConsultation },
-        { label: 'Report link', value: report, set: setReport },
+
     ];
     const validLinks = destinations.every(({value}) => !value || /^(?:https?:\/\/|\/(?!\/)|#)/i.test(value));
     const actionsUpgrade = actions && <details className="space-y-2">
         <summary>Detail actions row</summary>
-        {destinations.map(({label, value, set}) => <label key={label} className="block">{label}
+        {!existingTabs && destinations.map(({label, value, set}) => <label key={label} className="block">{label}
             <input className="w-full rounded border bg-background p-2" value={value} onChange={e => set(e.target.value)} />
         </label>)}
         {!validLinks && <p role="alert">Use an HTTP or HTTPS URL, a site path, or a section anchor.</p>}
-        <Button variant="outline" disabled={editorialOpen || !validLinks} onClick={() => onChange(actions)}>Add actions row</Button>
+        <Button variant="outline" disabled={editorialOpen || !validLinks} onClick={() => onChange(actions)}>{existingTabs ? 'Update actions row' : 'Add actions row'}</Button>
     </details>;
     const redesignedDetail = React.useMemo(() => page.layoutData
         ? upgradeBookingDetail(page.layoutData) as Page['layoutData'] : undefined, [page.layoutData]);

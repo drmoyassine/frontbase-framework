@@ -27,6 +27,15 @@ export function startPageActions(): void {
     const doc = document as Document & { __fbPageActions?: boolean };
     if (doc.__fbPageActions) return;
     doc.__fbPageActions = true;
+    doc.addEventListener('click', event => {
+        const trigger = event.target instanceof window.Element && event.target.closest('[data-fb-expand-embed]');
+        if (!trigger) return;
+        const dialog = trigger.nextElementSibling;
+        if (!(dialog instanceof HTMLDialogElement)) return;
+        const template = dialog.querySelector('template');
+        if (template && !dialog.querySelector('iframe')) dialog.append(template.content.cloneNode(true));
+        dialog.showModal();
+    });
     doc.addEventListener('keydown', event => {
         const tab = event.target instanceof window.Element && event.target.closest<HTMLElement>('[role=tab]');
         if (!tab || !tab.closest('[data-fb-tab-state]')) return;

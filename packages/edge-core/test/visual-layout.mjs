@@ -6,7 +6,7 @@ for (const role of ['institution','program']) {
     const detail = layout.content[0].children[0].children[0];
     const original = detail.children.findIndex(n => n.props._layerName === 'Actions row');
     assert.ok(original > 0);
-    assert.equal(detail.children[original].children.length, 6);
+    assert.equal(detail.children[original].children.length, 3);
     detail.children.splice(original,1);
     const sidebar = detail.children[original].children[1];
     const tabIndex = sidebar.children.findIndex(n => n.type === 'Tabs');
@@ -17,7 +17,8 @@ for (const role of ['institution','program']) {
     const row = nodes[original], sections = nodes[original+1], tabs = sections.children[1].children[tabIndex];
     assert.equal(sections.props.firstColumnPercent, 60);
     assert.equal(tabs.children[1].children[0],form);
-    for (const [index,key] of ['inquiry','application','consultation'].entries()) {
+    for (const [index,key] of (role === 'institution' ? ['inquiry','browse','consultation'] : ['application','inquiry','consultation']).entries()) {
+        if (key === 'browse') { assert.equal(row.children[index].props.href, '#bfx-institution-related'); continue; }
         const config = row.children[index].props.actionBindings[0].config;
         assert.equal(config.variableValue,key);
         assert.equal(config.sectionId,'#'+tabs.id);

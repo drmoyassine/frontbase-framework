@@ -1,7 +1,7 @@
 import type { PageComponent, PageLayoutData } from '../ssr/types.js';
 
 type DetailRole = 'institution' | 'program';
-interface Destinations { application?: string; consultation?: string; report?: string }
+interface Destinations { application?: string; consultation?: string }
 const choices = [
     { key:'inquiry', label:'Inquiry', action:'Submit Inquiry', icon:'MessageSquare' },
     { key:'application', label:'Application', action:'Start Application', icon:'ClipboardCheck' },
@@ -14,33 +14,26 @@ function choose(role: DetailRole, key: string, scroll: boolean) {
 }
 
 /** Ordinary Builder links and buttons. Destinations are supplied by the site. */
-export function bookingActionsRow(role: DetailRole, urls: Destinations = {}): PageComponent {
+export function bookingActionsRow(role: DetailRole, browse?: PageComponent): PageComponent {
     const id = 'bfx-' + role + '-actions';
     const styles = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-        width: 'auto', minHeight: '44px', boxSizing: 'border-box', padding: '8px 16px', borderRadius: '999px',
-        border: '1px solid #cbd5e1', color: 'inherit', backgroundColor: 'transparent', fontWeight: '500', fontSize: '1rem' };
-    const link = (key: string, text: string, icon: string, href = ''): PageComponent => ({
-        id: id + '-' + key, type: 'Link', styles: { ...styles },
-        props: { _layerName: text, text, icon, href, underline: false, hideWithoutHref: true },
-    });
-    const button = (key: string, text: string, icon: string, actionType: string): PageComponent => ({
-        id: id + '-' + key, type: 'Button', styles: { ...styles },
-        props: { _layerName: text, text, buttonIcon: icon, variant: 'outline', actionBindings: [
-            { id: id + '-' + key + '-click', trigger: 'onClick', actionType, config: {}, workflowId: null, parameterMappings: {} },
-        ] },
-    });
-    return { id, type: 'Container', props: { _layerName: 'Actions row' },
-        styles: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '10px' },
-        children: [
-            ...choices.map(c => {
-                const item = button(c.key,c.action,c.icon,'setVariable');
-                item.props!.actionBindings = [{id:item.id+'-click', ...choose(role,c.key,true)}];
-                return item;
-            }),
-            button('share', 'Share', 'Share2', 'sharePage'),
-            button('bookmark', 'Bookmark', 'Heart', 'bookmarkPage'),
-            link('report', 'Report', 'AlertCircle', urls.report),
-        ] };
+        flex: '0 0 auto', whiteSpace: 'nowrap', width: 'auto', minHeight: '44px', boxSizing: 'border-box',
+        padding: '8px 16px', borderRadius: '999px', border: 'none', color: '#ffffff',
+        backgroundColor: 'var(--fb-template-primary, #123052)', fontWeight: '600', fontSize: '1rem' };
+    const buttons = choices.map(c => ({
+        id: id + '-' + c.key, type: 'Button', styles: { ...styles }, props: {
+            _layerName: c.action, text: c.action, buttonIcon: c.icon, variant: 'primary',
+            actionBindings: [{id: id + '-' + c.key + '-click', ...choose(role, c.key, true)}],
+        },
+    }));
+    const [inquiry, application, consultation] = buttons;
+    const programs: PageComponent = { ...browse, id: 'bfx-institution-browse-programs', type: 'Link',
+        props: {text:'Browse Programs', href:'#bfx-institution-related', directoryResultsFor:'bfx-institution-related',
+            underline:false, ...browse?.props, icon:'GraduationCap'}, styles:{...styles} };
+    return { id, type:'Container', props:{_layerName:'Actions row', bookingActionsVersion:2},
+        styles:{display:'flex', flexWrap:'nowrap', overflowX:'auto', justifyContent:'safe center',
+            alignItems:'center', maxWidth:'100%', minWidth:'0', gap:'10px', paddingBlock:'4px'},
+        children: role === 'institution' ? [inquiry!, programs, consultation!] : [application!, inquiry!, consultation!] };
 }
 
 export function bookingContactTabs(role: DetailRole, form: PageComponent, urls: Destinations = {}): PageComponent {
@@ -70,17 +63,28 @@ export function addBookingDetailActions(layout: PageLayoutData, urls: Destinatio
     layout.content.forEach(collect);
     const prefix = 'bfx-' + role + '-';
     const parent = nodes.get(prefix + '2'), sections = nodes.get(prefix + 'sections');
-    if (!parent || !sections || parent.versions?.length || !parent.children?.includes(sections) || nodes.has(prefix + 'contact-tabs')) return;
+    if (!parent || !sections || parent.versions?.length || !parent.children?.includes(sections)) return;
+    const previous = nodes.get(prefix + 'actions');
+    if (previous?.props?.bookingActionsVersion === 2) return;
+    const existingTabs = nodes.get(prefix + 'contact-tabs');
     const forms = [...nodes.values()].filter(n => n.type === 'Form' && n.props?.publicFormDraft);
-    if(forms.length !== 1) return;
-    const row = bookingActionsRow(role, urls);
-    const tabs = bookingContactTabs(role,forms[0]!,urls);
-    const previous = nodes.get(row.id);
+    if (!existingTabs && forms.length !== 1) return;
+    const browse = nodes.get(prefix + 'browse-programs');
+    const founded = nodes.get(prefix + 'fact-founded');
+    const header = nodes.get(prefix + 'header-facts');
+    const moveFounded = role === 'institution' && !!founded && !!browse && !!header?.children?.includes(browse);
+    const row = bookingActionsRow(role, browse);
+    const newTabs = existingTabs || bookingContactTabs(role, forms[0]!, urls);
     function insert(n: PageComponent): PageComponent {
-        if(n === forms[0]) return tabs;
-        if(n === previous) return row;
+        if (!existingTabs && n === forms[0]) return newTabs;
+        if (n === previous) return row;
+        if (moveFounded && n === browse) return founded!;
+        if (n.id === prefix + 'map' && n.type === 'Embed') return {...n,props:{...n.props,expandOnClick:true}};
         if (!n.children) return n;
-        return { ...n, children: n.children.flatMap(c => n === parent && c === sections && !previous ? [row,insert(c)] : [insert(c)]) };
+        return { ...n, children: n.children.flatMap(c => {
+            if (moveFounded && c === founded) return [];
+            return n === parent && c === sections && !previous ? [row, insert(c)] : [insert(c)];
+        }) };
     }
     return { ...layout, content: layout.content.map(insert) };
 }

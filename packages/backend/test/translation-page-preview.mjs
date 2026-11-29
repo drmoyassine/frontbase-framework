@@ -26,10 +26,13 @@ async function preview(){const r=await req('home/?locale=ar');assert.equal(r.sta
 const save=(field,text)=>req('field/',{selection:field.selection,locale:'ar',token:field.token,text});
 try {
  const form=createInquiryForm();
+ const nameField=form.fields.find(field=>field.type==='text');
+ nameField.pattern='[A-Za-z]+'; nameField.patternMessage='Enter an alphabetic name';
  await pages.create({name:'Inquiry',slug:'inquiry',layout_data:{content:[{id:'form',type:'Form',props:{publicFormDraft:form}}],root:{}}},'inquiry',now);
  const inquiryPreview=await req('inquiry/?locale=ar');
  assert.equal(inquiryPreview.status,200);
- const {fields:slots}=await inquiryPreview.json();assert.equal(slots.length,11);
+ const {fields:slots}=await inquiryPreview.json();assert.ok(slots.some(item=>item.selection.field==='formCountry_phone'));
+ assert.ok(slots.some(item=>item.selection.field==='formPatternMessage_'+nameField.name));
  const consent=slots.find(item=>item.selection.field==='formLabel_consent');
  assert.equal((await save(consent,'أوافق على التواصل معي بخصوص هذا الاستفسار.')).status,200);
  assert.equal((await save({...consent,selection:{...consent.selection,field:'submission'}},'other')).status,409);
