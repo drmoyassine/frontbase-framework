@@ -17,6 +17,10 @@ assert.ok(!renderStaticComponent('Text','text',{content:'Text',size:'24px\" onmo
 console.log('Text explicit CSS sizes and safe token fallback PASS');
 
 const {buildInlineStyles,buildResponsiveCSS}=await import('../dist/ssr/styleHelpers.js');
+assert.equal(buildInlineStyles({}, {values:{maxWidth:{value:1360,unit:'px'}}}), 'max-width:1360px');
+assert.match(buildResponsiveCSS('detail',{viewportOverrides:{mobile:{maxWidth:{value:100,unit:'%'}}}}), /max-width:100%/);
+assert.equal(buildInlineStyles({}, {maxWidth:{value:'none',unit:'px'}}), 'max-width:none');
+assert.equal(buildInlineStyles({}, {maxWidth:{value:1360,unit:'unrecognized'}}), '');
 const mobile=Object.freeze({padding:Object.freeze({top:8})});
 const authored=Object.freeze({padding:Object.freeze({top:4}),viewportOverrides:Object.freeze({mobile})});
 assert.match(buildInlineStyles({width:'40%'},authored),/width:40%/);

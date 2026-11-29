@@ -164,7 +164,18 @@ export function processStyleEntry(
         return;
     }
 
-    // Skip any remaining object values (would become [object Object])
+    // Builder stores Max Width as a value and unit in both desktop and responsive styles.
+    if (key === 'maxWidth' && typeof value === 'object') {
+        const dimension = value as { value?: unknown; unit?: unknown };
+        if (dimension.value === 'none') {
+            emit('max-width', 'none');
+        } else if (typeof dimension.value === 'number' && Number.isFinite(dimension.value) && dimension.value >= 0
+            && (dimension.unit === 'px' || dimension.unit === '%' || dimension.unit === 'vw')) {
+            emit('max-width', formatValue('max-width', dimension.value + dimension.unit));
+        }
+        return;
+    }
+    // Skip any remaining object values (would become [object Object]).
     if (typeof value === 'object') return;
 
     const cssKey = toKebab(key);

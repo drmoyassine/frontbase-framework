@@ -2,6 +2,7 @@ import { serializeCondition } from '../conditions.js';
 import type { PageComponent, PageLayoutData } from '../ssr/types.js';
 import { directoryQueryBindingSchema } from './bindings.js';
 import { detailFieldLabels, type DetailTextField } from './detail-fields.js';
+import { defaultBookingPageWidth } from './template-settings.js';
 import { createBookingCourseCard } from './booking-course-card.js';
 
 type DetailRole = 'institution' | 'program';
@@ -130,7 +131,7 @@ function bookingDetail(role: DetailRole, sourcePath = previewPath, prior?: PageC
         related.styles = { display: 'none' };
     }
     return [node('page', 'Container', { _layerName: isInstitution ? 'Institution detail' : 'Program detail' },
-        { ...stack, width: '100%', maxWidth: '1160px', boxSizing: 'border-box', minWidth: '0', margin: '0 auto', padding: 'clamp(16px, 4vw, 44px)', gap: 'clamp(16px, 3vw, 28px)', textAlign: 'start' }, [
+        { ...stack, width: '100%', maxWidth: `${defaultBookingPageWidth}px`, boxSizing: 'border-box', minWidth: '0', margin: '0 auto', padding: 'clamp(16px, 4vw, 44px)', gap: 'clamp(16px, 3vw, 28px)', textAlign: 'start' }, [
             detail, ...(isInstitution ? [node('programs-heading', 'Heading', { text: 'Programs at this institution', level: '2',
                 directoryResultsFor: related.id }, labelStyle),node('program-total','Text',{_layerName:'Matching programs', directoryResultsFor:related.id,directoryResultCount:true})] : []), related,
         ])];

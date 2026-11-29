@@ -1,5 +1,5 @@
 import type { PageLayoutData, PageComponent } from '../ssr/types.js';
-import { defaultTemplateSettings, templateSettingsSchema, type TemplateSettings } from './template-settings.js';
+import { defaultBookingPageWidth, defaultTemplateSettings, templateSettingsSchema, type TemplateSettings } from './template-settings.js';
 
 /** Editable primitives and Repeaters. No consumer records, country IDs or endpoints. */
 export function createEducationLanding(settings:TemplateSettings=defaultTemplateSettings()):PageLayoutData {
@@ -23,7 +23,7 @@ export function createEducationLanding(settings:TemplateSettings=defaultTemplate
     ]);
     return {root:{directoryLanding:{version:1,settings:s}},content:[node('Container',{templateStyle:'page'},{minHeight:'100vh'},[
         node('Container',{templateStyle:'header'},{padding:'18px 24px',position:'relative',zIndex:5},[
-            node('Container',{}, {maxWidth:'var(--fb-template-width,1180px)',margin:'0 auto',display:'flex',alignItems:'center',justifyContent:'space-between',gap:'16px',flexWrap:'wrap'},[
+            node('Container',{}, {maxWidth:`var(--fb-template-width,${defaultBookingPageWidth}px)`,margin:'0 auto',display:'flex',alignItems:'center',justifyContent:'space-between',gap:'16px',flexWrap:'wrap'},[
                 node('Link',{text:'Study directory',href:'/',siteBindings:{text:'site.name'}},{fontWeight:'700',fontSize:'1.35rem',textDecoration:'none',color:'#ffffff'}),
                 node('Container',{templateMenu:{version:1}}, {width:'auto',margin:'0',flexShrink:0},[link('Institutions','institutions'),link('Programs','programs'),link('Study guides','blog'),contact('Contact a counselor','contacts.whatsapp')]),
             ]),

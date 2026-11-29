@@ -21,8 +21,10 @@ export type TemplateSettings = z.infer<typeof templateSettingsSchema>;
 export const landingRootSchema = z.object({ version: z.literal(1), settings: templateSettingsSchema }).strict().superRefine((root,ctx)=>{
     for(const message of templateContrastIssues(root.settings))ctx.addIssue({code:z.ZodIssueCode.custom,message});
 });
+export const defaultBookingPageWidth = 1360;
+
 export function defaultTemplateSettings(): TemplateSettings {
-    return { version:1,preset:'navy',colors:{},font:'system',width:1180,spacing:56,radius:16,
+    return { version:1,preset:'navy',colors:{},font:'system',width:defaultBookingPageWidth,spacing:56,radius:16,
         hero:{mode:'image',heading:'Find your study options',introduction:'Explore institutions and programs. Find a path that fits your goals, and get guidance for your next step.',height:340,mobileHeight:280,slides:[],autoplay:false,interval:7,controls:true},
         sections:{guidance:true,programs:true,articles:true,counselor:true},programCount:6,articleCount:3,
         programHeading:'Explore study programs',articleHeading:'Study guides',counselorHeading:'Your next step starts with a conversation.',counselorCopy:'Talk through your study goals and application options with a counselor.' };
