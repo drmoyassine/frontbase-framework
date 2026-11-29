@@ -111,6 +111,8 @@ export const PropertiesPanel = () => {
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
+  const fieldFocus=useBuilderStore(s=>s.focusedField);
+  React.useEffect(()=>{if(fieldFocus?.componentId===selectedComponentId)setActiveTab('general');},[fieldFocus,selectedComponentId]);
   const editingVersions = useBuilderStore(s => s.editingVersions ?? {});
   const focusComponent=useBuilderStore(s=>s.setSelectedComponentId);
 
@@ -155,6 +157,7 @@ export const PropertiesPanel = () => {
   const inlineParts = readInlineTemplate(selectedComponent);
   const inlineScope = inlineParts && inlineTemplateScopes(resolveBlockTree(currentPage?.layoutData?.content ?? [], () => undefined, editingVersions)).get(selectedComponent.id);
 
+  const isPublicForm=selectedComponent.type==='Form' && selectedComponent.props.publicFormDraft!==undefined;
   const deleteComponent = () => {
     removeComponent(selectedComponentId);
     setShowDeleteDialog(false);
@@ -417,7 +420,7 @@ export const PropertiesPanel = () => {
           <TabsContent value="general" className="space-y-4">
             {selectedComponent.props.templateHero!==undefined&&<TemplateSettingsEditor scope="hero" value={{...(readLandingSettings(currentPage?.layoutData as any)??defaultTemplateSettings()),hero:selectedComponent.props.templateHero.settings??readLandingSettings(currentPage?.layoutData as any)?.hero??defaultTemplateSettings().hero}} onChange={settings=>updateComponentProp('templateHero',{version:1,settings:settings.hero})} />}
             {selectedComponent.props.templateSearch!==undefined&&<label className="block text-sm">Default collection<select aria-label="Default collection" className="mt-1 w-full rounded border bg-background p-2" value={selectedComponent.props.templateSearch.defaultCollection??'institution'} onChange={event=>updateComponentProp('templateSearch',{version:1,defaultCollection:event.target.value})}><option value="institution">Institutions</option><option value="program">Programs</option></select></label>}
-            <fieldset className="space-y-2" disabled={!!selectedVersion&&selectedVersion!=='default'&&!Object.hasOwn(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'title')}>
+            {!isPublicForm && <fieldset className="space-y-2" disabled={!!selectedVersion&&selectedVersion!=='default'&&!Object.hasOwn(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'title')}>
               <Label htmlFor="component-title" className="text-sm font-medium">Component Title <span className="text-muted-foreground text-xs">(@ for variables)</span></Label>
               <VariableInput
                 value={selectedComponent.props.title || ''}
@@ -425,7 +428,7 @@ export const PropertiesPanel = () => {
                 syntaxContext="output"
                 placeholder="Enter component title"
               />
-            </fieldset>
+            </fieldset>}
 
             {inlineParts && <InlineLabelProperties key={selectedComponent.id+':'+(selectedVersion??'default')} parts={inlineParts} pageId={currentPage?.id} scope={inlineScope || undefined} preserveTranslationSlots={Array.isArray(selectedComponent.props?.inlineTemplate)} save={parts=>updateComponent(selectedComponent.id,inlineTemplatePatch(selectedComponent,parts))} />}
             {(selectedComponent.props.directoryBrowsing !== undefined || selectedComponent.props.directoryQuery !== undefined || selectedComponent.props.recordBindings !== undefined || selectedComponent.props.directoryResultsFor !== undefined) && <DirectoryBindingProperties layout={currentPage?.layoutData} node={selectedComponent} update={updateComponentProp} />}
@@ -445,13 +448,13 @@ export const PropertiesPanel = () => {
           <TabsContent value="actions" className="space-y-4">
             <fieldset disabled={!!selectedVersion&&selectedVersion!=='default'&&!Object.hasOwn(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'actionBindings')}>
             {renderPropertyFields('actions')}
-            <ActionConfigurator
+            {(!isPublicForm || selectedComponent.props.actionBindings?.length>0) && <ActionConfigurator
               componentId={selectedComponentId || ''}
               componentType={selectedComponent.type}
               bindings={selectedComponent.props.actionBindings || []}
               onBindingsChange={(bindings: ActionBinding[]) => updateComponentProp('actionBindings', bindings)}
               availableTriggers={['onClick', 'onHover']}
-            />
+            />}
             </fieldset>
           </TabsContent>
         </Tabs>}

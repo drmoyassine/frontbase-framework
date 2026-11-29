@@ -188,8 +188,9 @@ export function useFormSubmit(binding: FormBinding, mode: 'builder' | 'edge') {
                 return response.json();
             } else {
                 // Edge: use edge data API
-                const res = await fetch(`/api/data/${tableName}`, {
-                    method: 'POST',
+                const endpoint = `/api/data/${encodeURIComponent(tableName)}` + (isEditMode ? `/${encodeURIComponent(recordId!)}` : '');
+                const res = await fetch(endpoint, {
+                    method: isEditMode ? 'PATCH' : 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data),
                 });

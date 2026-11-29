@@ -511,6 +511,7 @@ export function registerDataExecuteRoute(
     // datasource (none → 404; more than one → 400 — such tenants must publish
     // with a baked dataRequest, which carries the id).
     const datasourceAndRunner = async (tenant: string, table: string,principal:{user:unknown}|null) => {
+        if (/^frontbase_form_write_(receipts|outcomes)$/i.test(table))return {error:404 as const, detail:'Table not found'};
         const store = syncStoreFor(tenant);
         const datasources = await store.listDatasources();
         if (datasources.length === 0) return { error: 404 as const, detail: 'Datasource not found' };
@@ -527,7 +528,8 @@ export function registerDataExecuteRoute(
             const dialect = dialectOf(ds.kind);
             const runner = datasourceRunner(ds.kind, resolveDatasourceConfig(ds.kind, merged), externalFetch);
             const schema = await inspectTable(runner, dialect, table);
-            const pk = schema.columns.find((column) => column.primary_key)?.name ?? 'id';
+            const primary = schema.columns.filter(column => column.primary_key);
+            const pk = primary.length === 1 ? primary[0]!.name : undefined;
             return { runner, schema, pk, dialect };
         } catch {
             return { error: 404 as const, detail: 'Table not found' };
@@ -550,6 +552,7 @@ export function registerDataExecuteRoute(
             const { tenant,principal } = await principalForRequest(c.req.raw);
             const res = await datasourceAndRunner(tenant, c.req.param('table'),principal);
             if ('error' in res) return c.json({ detail: res.detail }, res.error);
+            if (!res.pk) return c.json({detail:'Record lookup requires a single primary key'},409);
             const rows = await res.runner.query(
                 `SELECT * FROM ${quoteTable(res.schema.table)} WHERE ${quoteTable(res.pk)} = ${ph(res.dialect, 1)} LIMIT 1`,
                 [numericLike(c.req.param('recordId'))],
@@ -579,7 +582,7 @@ export function registerDataExecuteRoute(
                 + `VALUES (${keys.map((_, i) => ph(res.dialect, i + 1)).join(', ')})`,
                 keys.map((k) => payload[k]),
             );
-            return c.json({ success: true, data: { ...payload }, ...(payload[res.pk] !== undefined ? { record_id: payload[res.pk] } : {}) });
+            return c.json({ success: true, data: { ...payload }, ...(res.pk && payload[res.pk] !== undefined ? { record_id: payload[res.pk] } : {}) });
         } catch (err) {
             console.error('[edge-data] create failed:', (err as Error)?.message ?? err);
             return c.json({ detail: 'Failed to create record' }, 500);
@@ -591,6 +594,7 @@ export function registerDataExecuteRoute(
             const { tenant,principal } = await principalForRequest(c.req.raw);
             const res = await datasourceAndRunner(tenant, c.req.param('table'),principal);
             if ('error' in res) return c.json({ detail: res.detail }, res.error);
+            if (!res.pk) return c.json({detail:'Record edit requires a single primary key'},409);
             const payload = pickColumns(
                 await c.req.json().catch(() => ({})),
                 res.schema.columns.map((column) => column.name),

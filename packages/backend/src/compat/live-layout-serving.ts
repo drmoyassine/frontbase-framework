@@ -1,3 +1,4 @@
+import {savedFormChoices} from './form-view-choices.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
 import type {DbRunner} from '@frontbase/edge-infra';
 import {renderResolvedPageDocument,audienceConditionUser,type PageLayoutData} from '@frontbase/edge-core';
@@ -23,11 +24,13 @@ import {readProjectSettings} from './assets.js';
 import {BOOKING_PALETTE_KEY} from './booking-site-palette.js';
 import type {BookingPalette} from '@frontbase/edge-core/directory/configuration';
 
+const identity = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 export interface LiveLayoutServingOptions{
     host:LiveLayoutHost;liveQuery:PublishedLiveQuery;swBundle?:string;frontendEditing?:boolean;
     /** Supplied only by the authenticated private preview route, never visitor input. */
     prepared?:{pointer:LiveLayoutPointer;layout:LiveLayoutIndex;loadLayout?:LoadLiveLayout};
     previewPalette?:BookingPalette;
+    inquiry?: import('./inquiries.js').PublishedInquiryIssuer;
     /** Private Builder projection. The live route must belong to this page. */
     previewDraft?:{pageId:string;layout:PageLayoutData};
     /** Only the authenticated inline layout draft needs unbound sample values. */
@@ -92,11 +95,13 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         let layout=await resolveAppMenuLayout(settings,owner,resolved.page.layout,sourceUrl.pathname,audience,publication.configuration.site.name,resolved.sourcePageId,options.previewPalette);
         layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false)).layout;
         let localizedFields:LiveDisplayField[]|undefined;
+        let translationStorage:Awaited<ReturnType<typeof configuredTranslationStorage>>|undefined;
         if(locale!==sourceLocale){
             const [storage,menuFields]=await Promise.all([
                 configuredTranslationStorage(host,settings,owner),
                 captureMenuFields(settings,owner,template,layout),
             ]);
+            translationStorage=storage;
             layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,resolvedFields:fields=>{localizedFields=fields;}});
         }
         layout=addHomepageLanguageLinks(layout,sourceLocale,publication.locales.filter(code=>code!==sourceLocale),locale,sourceUrl.pathname+url.search,[publication.configuration.site.origin,url.origin]);
@@ -128,10 +133,69 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const manifest = { version: active.pointer.hash, pages: {}, queries: {} };
         const branding=await readProjectSettings(settings,owner);
         const document={...resolved.document,frontendEditing:options.frontendEditing,faviconUrl:typeof branding.faviconUrl==='string'&&branding.faviconUrl?branding.faviconUrl:'/static/icon.png'};
+        const optionLists=new Map<string,Promise<{value:string;label:string}[]>>();
+        async function loadChoices(id:string){
+            const rows=await resolved!.readChoices(id);
+            const collection=resolved!.choiceCollection(id);
+            if (!collection) return rows;
+            return localizeOptions(id, rows, 'frontbase:publication', collection, 'id', 'title', row=>row.recordKey);
+        }
+        async function localizeOptions<T extends {value:string;label:string}>(id:string, rows:readonly T[], connectionId:string,
+            collection:string, keyColumn:string, labelColumn:string, getKey:(row:T)=>string|number) {
+            if(!translationStorage || locale===sourceLocale || !rows.length)return [...rows];
+            const labels=rows.map(row=>({...row}));
+            for(let start=0;start<rows.length;start+=500){
+                const batch=rows.slice(start,start+500);
+                const fields:LiveDisplayField[]=batch.map((r,i)=>({blockId:id,path:['option',String(i)],text:r.label,label:'Title',fieldKey:labelColumn,
+                    record:{connectionId,collection,key:[{column:keyColumn,value:getKey(r)}]}}));
+                await localizeLiveLayout({root:{},content:[]},{scope:translationStorage.scope,sourceLocale,locale,pageId:resolved!.sourcePageId,
+                    reader:translationStorage.persistence,menuFields:fields,fieldsOnly:true,resolvedFields:translated=>{
+                        for(const [i,field] of translated.entries())labels[start+i]!.label=field.text;
+                    }});
+            }
+            return labels;
+        }
         const html = await renderResolvedPageDocument(page, request, {
             manifest, environment: 'edge', document, swBundle: options.swBundle,
             interpolations: displayPlanInterpolations(displayPlan),
             lists: resolved.lists,
+            issueInquiry: options.inquiry || options.prepared || options.previewDraft
+                ? async (formId, form) => {
+                    const fields=form.fields.filter(field=>field.included!==false && (field.listId || field.savedView));
+                    const choices:import('@frontbase/edge-core').FormChoiceOptions=Object.create(null);
+                    try{
+                        await Promise.all(fields.map(async field=>{
+                            if (field.savedView) {
+                                const source=field.savedView;
+                                const rows=await savedFormChoices(host,owner,source);
+                                choices[field.name]=await localizeOptions(source.viewId,rows,source.datasourceId,source.table,
+                                    source.valueColumn,source.labelColumn,row=>row.recordKey);
+                                return;
+                            }
+                            const id=field.listId!;
+                            const rows=optionLists.get(id)??loadChoices(id);
+                            optionLists.set(id,rows);
+                            choices[field.name]=await rows;
+                        }));
+                        const eligible = (field:typeof fields[number]):Set<string> => {
+                            const dependency = field.savedView?.dependency;
+                            if (dependency) {
+                                const parent = form.fields.find(other=>other.name===dependency.field)!;
+                                const ids = eligible(parent);
+                                choices[field.name] = (choices[field.name]??[]).filter(option=>option.parent!==undefined && ids.has(option.parent));
+                            }
+                            return new Set(field.choices ?? choices[field.name]?.map(option=>option.value));
+                        };
+                        fields.filter(field=>field.savedView?.dependency).forEach(eligible);
+                    }catch{return undefined;}
+                    // Private reviews resolve visible choices but never issue a submission ticket.
+                    if(options.prepared || options.previewDraft || !options.inquiry)return fields.length?{choices}:undefined;
+                    const ticket=await options.inquiry({owner, path:url.pathname, search:url.search, pageId:resolved.sourcePageId,
+                        revision:active.pointer.hash, locale, formId, collection:identity(resolved.context.collection),
+                        recordId:identity(resolved.context.recordId), parentId:identity(resolved.context.parentId)}, form,choices);
+                    return fields.length?{ticket,choices}:ticket;
+                }
+                : undefined,
         }, audienceConditionUser(audience));
         headers.set('Content-Language', locale);
         headers.set('Content-Type', 'text/html; charset=UTF-8');

@@ -24,6 +24,7 @@ import { queryComponentRects, stampComponentIds } from '@/lib/builder/iframeBrid
 import { clearEditableText, stampEditableText } from '@/lib/builder/editableText';
 import type { ComponentRect } from '@/lib/builder/iframeTypes';
 import { useBuilderStore } from '@/stores/builder';
+import {attachCanvasFormFields} from '../form/canvasFormFields';
 import { attachIframeSelection } from './useIframeSelection';
 import { useIframePointerRouting } from './useIframeDnd';
 import { useIframeCanvas } from './useIframeCanvas';
@@ -62,6 +63,7 @@ export const IframeCanvas: React.FC<IframeCanvasProps> = ({
     onRectsRef.current = onRects;
     onHoveredIdRef.current = onHoveredId;
 
+    const fieldsCleanup = useRef<(() => void) | null>(null);
     const selectionCleanup = useRef<(() => void) | null>(null);
     // Tears down the content-reflow ResizeObserver from the previous srcdoc.
     const layoutObserverCleanup = useRef<(() => void) | null>(null);
@@ -138,6 +140,8 @@ export const IframeCanvas: React.FC<IframeCanvasProps> = ({
         refreshRects();
         // 3. Re-attach selection listeners (the document was just replaced).
         selectionCleanup.current?.();
+        fieldsCleanup.current?.();
+        fieldsCleanup.current = useBuilderStore.getState().isPreviewMode ? null : attachCanvasFormFields(doc);
         selectionCleanup.current = attachIframeSelection(doc, {
             onHoveredId: (id) => onHoveredIdRef.current?.(id),
         });
@@ -158,6 +162,8 @@ export const IframeCanvas: React.FC<IframeCanvasProps> = ({
     useEffect(() => {
         const doc = iframeRef.current?.contentDocument;
         if (!doc) return;
+        fieldsCleanup.current?.();
+        fieldsCleanup.current = isPreviewMode ? null : attachCanvasFormFields(doc);
         clearEditableText(doc);
         if (!isPreviewMode) {
             stampEditableText(doc, contentNodesRef.current, false);
@@ -166,6 +172,7 @@ export const IframeCanvas: React.FC<IframeCanvasProps> = ({
 
     // Tear down selection listeners + height observer on unmount.
     useEffect(() => () => {
+        fieldsCleanup.current?.();
         selectionCleanup.current?.();
         layoutObserverCleanup.current?.();
     }, []);

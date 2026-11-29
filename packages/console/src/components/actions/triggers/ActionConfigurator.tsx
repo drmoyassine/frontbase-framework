@@ -1,3 +1,4 @@
+import {ConfigureActionDialog} from './ConfigureActionDialog';
 /**
  * ActionConfigurator - Component for binding actions to workflow
  * 
@@ -12,7 +13,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useWorkflowDrafts, useActionsStore } from '@/stores/actions';
 import { cn } from '@/lib/utils';
@@ -504,9 +504,7 @@ export function ActionConfigurator({
     // Shared dialog content for both new and existing bindings
     const renderDialogContent = () => (
         <>
-            <DialogHeader>
-                <DialogTitle>Configure Action</DialogTitle>
-            </DialogHeader>
+
 
             {editingBinding && (
                 <div className="space-y-4 py-4">
@@ -594,29 +592,9 @@ export function ActionConfigurator({
                 </Button>
             </div>
 
-            {/* Dialog for new bindings */}
-            <Dialog
-                open={isOpen && editingBinding !== null && !bindings.some(b => b.id === editingBinding.id)}
-                onOpenChange={(open) => {
-                    if (!open) closeDialog();
-                }}
-            >
-                <DialogContent className="max-w-md">
-                    {renderDialogContent()}
-                </DialogContent>
-            </Dialog>
-
-            {/* Dialog for existing bindings */}
-            <Dialog
-                open={isOpen && editingBinding !== null && bindings.some(b => b.id === editingBinding.id)}
-                onOpenChange={(open) => {
-                    if (!open) closeDialog();
-                }}
-            >
-                <DialogContent className="max-w-md">
-                    {renderDialogContent()}
-                </DialogContent>
-            </Dialog>
+            <ConfigureActionDialog open={isOpen && editingBinding !== null} close={closeDialog}>
+                {renderDialogContent()}
+            </ConfigureActionDialog>
 
             {bindings.length === 0 ? (
                 <div className="text-sm text-muted-foreground text-center py-4 border border-dashed rounded-md">

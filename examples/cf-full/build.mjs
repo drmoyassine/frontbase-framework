@@ -167,6 +167,21 @@ const optionalStub = {
 // This ensures esbuild can find workspace packages even when they're not in node_modules.
 // Deliberately never resolves @frontbase/console: the worker does not import
 // it — it is served as Static Assets from console-dist/.
+// Forms store E.164. National display-format templates are unused by parsing and validation.
+const validationPhoneMetadata = {
+    name: 'validation-phone-metadata',
+    setup(build) {
+        build.onLoad({ filter: /[\\/]libphonenumber-js[\\/]metadata\.min\.json(?:\.js)?$/ }, ({ path }) => {
+            const metadata = JSON.parse(readFileSync(path.replace(/\.js$/, ''), 'utf8'));
+            if (metadata.version !== 4) throw Error('Review phone metadata format before updating the Worker');
+            for (const plan of [...Object.values(metadata.countries), ...Object.values(metadata.nonGeographic)]) {
+                if (Array.isArray(plan[4])) plan[4] = 0;
+            }
+            return { contents: JSON.stringify(metadata), loader: 'json' };
+        });
+    },
+};
+
 const workspaceResolver = {
     name: 'workspace-resolver',
     setup(build) {
@@ -323,6 +338,7 @@ async function emitEdgeArtifact({ entry, outfile, extraPlugins = [], external, p
 // 1. The service-worker bundle (browser engine, edge-core only).
 const swResult = await esbuild.build({
     ...shared,
+    plugins: [validationPhoneMetadata],
     entryPoints: ['src/sw.ts'],
     write: false,
     format: 'iife',
@@ -424,7 +440,7 @@ const pgWorkerExternal = {
         build.onResolve({ filter: /^pg$/ }, () => ({ path: './pg-worker.mjs', external: true }));
     },
 };
-await emitEdgeArtifact({ entry: 'src/worker.ts', outfile: 'dist/worker.mjs', external: NODE_BUILTINS, extraPlugins: [pgWorkerExternal] });
+await emitEdgeArtifact({ entry: 'src/worker.ts', outfile: 'dist/worker.mjs', external: NODE_BUILTINS, extraPlugins: [pgWorkerExternal, validationPhoneMetadata] });
 const undiciLicense = readFileSync(join(pkgDir('@frontbase/edge-infra'), 'node_modules/undici/LICENSE'), 'utf8');
 await emitEdgeArtifact({ entry: 'src/vercel.ts', outfile: 'dist/vercel.mjs', platform: 'node', external: NODE_BUILTINS,
     banner: `/*! Bundled Undici license:\n${undiciLicense.replaceAll('*/', '* /')}\n*/\nimport { createRequire as __frontbaseHttpRequire } from 'node:module'; const require = __frontbaseHttpRequire(import.meta.url);`,

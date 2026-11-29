@@ -1,3 +1,4 @@
+import {initializeDependentChoices} from './form-choices';
 import {evaluateCondition,contextReader} from '@frontbase/edge-core/conditions';
 import {startBlockVersions} from '@frontbase/edge-core/browser/block-versions';
 import {browserFilterUrlVariables,isBuilderCanvas} from '@frontbase/types';
@@ -285,6 +286,7 @@ class VariableStore {
 // Run hydration when DOM is ready
 if (typeof window !== 'undefined') {
     const initAll = () => {
+        initializeDependentChoices(document);
         hydrateReactComponents();
         initMobileMenuToggle();
         initSmoothScroll();

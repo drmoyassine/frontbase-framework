@@ -27,7 +27,7 @@ export function useSavedViews(dataSourceId:string) {
         if(!response.ok)throw Error('Saved views unavailable');
         const result=await response.json();
         if(!Array.isArray(result))throw Error('Invalid saved views response');
-        return result as {id:string;name:string;target_table:string;source_schema?:string|null;column_order?:string[]}[];
+        return result as {id:string;name:string;target_table:string;source_schema?:string|null;column_order?:string[];binding_columns?:string[]|null;visible_columns?:string[]|null}[];
     }});
 }
 

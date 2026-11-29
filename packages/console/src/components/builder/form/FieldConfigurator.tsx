@@ -3,12 +3,13 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { DndContext, DragEndEvent, closestCenter } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Search, Pencil, Eye, EyeOff } from 'lucide-react';
+import { GripVertical, Search, Pencil } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { FormFieldsHeading } from './FormFieldDialog';
 import { FieldSettingsPopover } from './FieldSettingsPopover';
 import type { ColumnSchema } from '@/types/schema';
 
@@ -20,7 +21,9 @@ const SortableFieldItem = ({
     onToggleVisibility,
     onSaveSettings,
     componentType,
-    dataSourceId
+    dataSourceId,
+    focusRequested,
+    onFocusHandled
 }: {
     id: string,
     column: ColumnSchema,
@@ -28,7 +31,9 @@ const SortableFieldItem = ({
     onToggleVisibility: (visible: boolean) => void,
     onSaveSettings: (settings: any) => void,
     componentType: 'Form' | 'InfoList',
-    dataSourceId?: string
+    dataSourceId?: string;
+    focusRequested?: boolean;
+    onFocusHandled?: () => void;
 }) => {
     const {
         attributes,
@@ -64,6 +69,13 @@ const SortableFieldItem = ({
                 <GripVertical className="w-3.5 h-3.5" />
             </div>
 
+            {/* Visibility Toggle */}
+            <Switch
+                aria-label={'Include '+column.name}
+                checked={isVisible}
+                onCheckedChange={onToggleVisibility}
+                className="scale-75 origin-right"
+            />
             {/* Field Name & Settings Popover (inline) */}
             <FieldSettingsPopover
                 fieldName={column.name}
@@ -72,6 +84,9 @@ const SortableFieldItem = ({
                 componentType={componentType}
                 fkTable={column.is_foreign ? column.foreign_table : undefined}
                 dataSourceId={dataSourceId}
+                defaultRequired={!column.nullable && !column.primary_key}
+                focusRequested={focusRequested}
+                onFocusHandled={onFocusHandled}
                 isBuilderMode={true}
             >
                 <div className="flex-1 min-w-0 flex items-center gap-2 cursor-pointer group">
@@ -90,12 +105,7 @@ const SortableFieldItem = ({
                 </div>
             </FieldSettingsPopover>
 
-            {/* Visibility Toggle */}
-            <Switch
-                checked={isVisible}
-                onCheckedChange={onToggleVisibility}
-                className="scale-75 origin-right"
-            />
+
         </div>
     );
 };
@@ -124,24 +134,6 @@ export const FieldConfigurator: React.FC<FieldConfiguratorProps> = ({
     dataSourceId
 }) => {
     const [search, setSearch] = useState('');
-
-    // Track last processed field to prevent re-processing on re-renders
-    const lastFocusedRef = React.useRef<string | null>(null);
-
-    // Handle focus events from canvas (just mark as handled since popover is inline)
-    React.useEffect(() => {
-        if (focusedField?.fieldName) {
-            const key = `${focusedField.componentId}:${focusedField.fieldName}`;
-            // If it's a new focus event (different from last handled), process it
-            if (lastFocusedRef.current !== key) {
-                lastFocusedRef.current = key;
-                // Notify parent that we've handled this focus event
-                if (onFocusHandled) {
-                    onFocusHandled();
-                }
-            }
-        }
-    }, [focusedField, onFocusHandled]);
 
     // Compute ordered fields
     const orderedFields = React.useMemo(() => {
@@ -242,32 +234,7 @@ export const FieldConfigurator: React.FC<FieldConfiguratorProps> = ({
             </div>
 
             {/* Quick Actions Header */}
-            <div className="flex justify-between items-center px-1">
-                <Label className="text-xs font-medium text-muted-foreground">
-                    {activeCount} Active Fields
-                </Label>
-                <div className="flex gap-1">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => toggleAll(true)}
-                        className="h-6 w-6"
-                        title="Show All"
-                    >
-                        <Eye className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => toggleAll(false)}
-                        className="h-6 w-6"
-                        title="Hide All"
-                    >
-                        <EyeOff className="w-3.5 h-3.5" />
-                    </Button>
-                </div>
-            </div>
-
+            <FormFieldsHeading enabled={activeCount} total={orderedFields.length} change={toggleAll}/>
             <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                 <SortableContext items={filteredFields.map(f => f.name)} strategy={verticalListSortingStrategy}>
                     <div className="border rounded-md divide-y max-h-[400px] overflow-y-auto bg-card">
@@ -281,6 +248,8 @@ export const FieldConfigurator: React.FC<FieldConfiguratorProps> = ({
                                 onSaveSettings={(settings) => updateSettings(col.name, settings)}
                                 componentType={componentType}
                                 dataSourceId={dataSourceId}
+                                focusRequested={focusedField?.fieldName===col.name}
+                                onFocusHandled={onFocusHandled}
                             />
                         ))}
                         {filteredFields.length === 0 && (

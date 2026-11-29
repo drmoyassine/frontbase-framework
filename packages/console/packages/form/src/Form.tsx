@@ -66,6 +66,7 @@ export function Form({
     binding,
     tableName: propTableName,
     recordId: propRecordId,
+    formMode, submitLabel, submitAlign,
     dataSourceId: propDataSourceId,
     title,
     showCard = true,
@@ -89,7 +90,7 @@ export function Form({
     const fieldOverrides = propOverrides || binding.fieldOverrides || {};
     const fieldOrder = propFieldOrder || binding.fieldOrder || [];
     const excludeColumns = propExcludeColumns || binding.excludeColumns || [];
-    const isEditMode = !!recordId;
+    const isEditMode = formMode ? formMode==='edit' : !!recordId;
     const readOnlySet = new Set(readOnlyColumns);
 
     // Cast style to break cross-package csstype version incompatibility
@@ -166,6 +167,7 @@ export function Form({
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if(isEditMode && !recordId)return;
 
         // Sprint 2: validate required fields before submitting
         const { valid, errors } = validateFormData(formData, visibleColumns, fieldOverrides);
@@ -176,11 +178,12 @@ export function Form({
         setValidationErrors({});
 
         try {
-            await submitMutation.mutateAsync({ data: formData, recordId: isEditMode ? recordId : undefined });
+            const writable=Object.fromEntries(visibleColumns.filter(column=>!readOnlySet.has(column.name)&&Object.hasOwn(formData,column.name)).map(column=>[column.name,formData[column.name]]));
+            await submitMutation.mutateAsync({ data: writable, recordId: isEditMode ? recordId : undefined });
             setSuccess(true);
             if (!isEditMode) setFormData({});
             setTimeout(() => setSuccess(false), 3000);
-            onSubmit?.(formData);
+            onSubmit?.(writable);
         } catch (err) {
             // Error is captured by submitMutation.error
         }
@@ -337,7 +340,7 @@ export function Form({
 
     const formContent = (
         <form onSubmit={handleSubmit} className="space-y-4">
-            {visibleColumns.map(column => {
+            <div className="fb-form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">{visibleColumns.map(column => {
                 const override = fieldOverrides[column.name] || {};
                 const fieldType = detectFieldType(column, override);
                 const label = override.label || columnToLabel(column.name);
@@ -347,7 +350,7 @@ export function Form({
                 const isReadOnly = readOnlySet.has(column.name);
 
                 const fieldContent = (
-                    <div className="space-y-1.5">
+                    <div data-form-field={column.name} className={override.width === 'half' ? 'space-y-1.5' : 'space-y-1.5 sm:col-span-2'}>
                         {labelRenderer
                             ? labelRenderer(column.name, label, isRequired)
                             : (
@@ -398,7 +401,7 @@ export function Form({
                 }
 
                 return React.cloneElement(fieldContent, { key: column.name });
-            })}
+            })}</div>
 
             {/* Status messages */}
             {submitMutation.error && (
@@ -413,7 +416,7 @@ export function Form({
             )}
 
             {/* Actions */}
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex gap-2 pt-2" style={{justifyContent:submitAlign??"end"}}>
                 {onCancel && (
                     <button
                         type="button"
@@ -426,13 +429,13 @@ export function Form({
                 )}
                 <button
                     type="submit"
-                    disabled={submitMutation.isPending}
+                    disabled={submitMutation.isPending || (isEditMode && !recordId)}
                     className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                     {submitMutation.isPending && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    {isEditMode ? 'Update' : 'Create'}
+                    {submitLabel || (isEditMode ? 'Update' : 'Create')}
                 </button>
             </div>
         </form>

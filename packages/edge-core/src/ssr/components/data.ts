@@ -192,7 +192,7 @@ function renderDataTable(id: string, props: Record<string, unknown>, propsJson: 
 }
 
 function renderForm(id: string, props: Record<string, unknown>, childrenHtml: string, propsJson: string): string {
-    if (props.publicFormDraft !== undefined) return renderPublicFormDraft(id, props.publicFormDraft);
+    if (props.publicFormDraft !== undefined) return renderPublicFormDraft(id, props.publicFormDraft, undefined, props);
     const binding = props.binding as Record<string, unknown> || {};
     const title = escapeHtml(String(props.title || 'Form'));
     const tableName = (props._tableName as string) || (binding.tableName as string) || props.tableName as string || props.table as string || '';
@@ -219,6 +219,10 @@ function renderForm(id: string, props: Record<string, unknown>, childrenHtml: st
         fieldOverrides,
         fieldOrder,
         title: props.title || '',
+        formMode: props.formMode,
+        recordId: props.recordId,
+        submitAlign: props.submitAlign,
+        submitLabel: props.submitLabel,
         showCard: props.showCard !== false,
     };
     const reactPropsJson = JSON.stringify(reactProps).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
@@ -234,18 +238,18 @@ function renderForm(id: string, props: Record<string, unknown>, childrenHtml: st
             const colName = typeof col === 'string' ? col : col.name;
             const colType = typeof col === 'object' ? col.type : 'text';
             const override = fieldOverrides[colName] || {};
-            if (override.hidden) return '';
+            if (override.hidden || col.primary_key) return '';
             const label = override.label || colName.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
             const isTextarea = colType === 'text' && !override.type;
             const inputClass = "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50";
             const textareaClass = "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50";
             
             return `
-                <div class="space-y-2">
+                <div data-form-field="${escapeHtml(String(colName))}" class="space-y-2 ${override.width === 'half' ? '' : 'sm:col-span-2'}">
                     <label class="text-sm font-medium leading-none">${escapeHtml(label)}</label>
                     ${isTextarea
                         ? `<textarea class="${textareaClass}" placeholder="${escapeHtml(label)}" disabled></textarea>`
-                        : `<input class="${inputClass}" type="${override.type || 'text'}" placeholder="${escapeHtml(label)}" disabled />`}
+                        : `<input class="${inputClass}" type="${escapeHtml(String(override.type || 'text'))}" placeholder="${escapeHtml(label)}" disabled />`}
                 </div>`;
         }).join('');
     } else {
@@ -277,12 +281,12 @@ function renderForm(id: string, props: Record<string, unknown>, childrenHtml: st
         ${headerHtml}
         <div class="${contentPadding}">
             <form class="space-y-4">
-                <div class="space-y-4">
+                <div class="fb-form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
                     ${fieldsHtml}
                 </div>
-                <div class="flex justify-end gap-2 pt-2">
+                <div class="flex ${props.submitAlign === 'center' ? 'justify-center' : props.submitAlign === 'start' ? 'justify-start' : 'justify-end'} gap-2 pt-2">
                     <button type="button" class="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground disabled:opacity-50" disabled>Cancel</button>
-                    <button type="submit" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50" disabled>Submit</button>
+                    <button type="submit" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50" disabled>${escapeHtml(String(props.submitLabel || (props.formMode === 'edit' || props.recordId ? 'Update' : 'Create')))}</button>
                 </div>
             </form>
         </div>

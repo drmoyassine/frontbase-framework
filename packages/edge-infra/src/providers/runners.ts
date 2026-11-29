@@ -119,6 +119,16 @@ export function d1RunnerFromRest(opts: D1RestOpts): DbRunner {
     const headers = { authorization: `Bearer ${opts.apiToken}`, 'content-type': 'application/json' };
     const transport = opts.fetchImpl ?? globalThis.fetch;
     return {
+        async atomicWrite(statements) {
+            if (!statements.length) return;
+            const res = await transport(url, {
+                method: 'POST', headers, body: JSON.stringify({batch: statements}),
+            });
+            const reply = await res.json() as {success?:boolean; result?: {success?:boolean}[]};
+            if (!res.ok || reply.success !== true || !Array.isArray(reply.result) ||
+                reply.result.length !== statements.length || reply.result.some(row => row?.success !== true))
+                throw new Error('d1_batch_unconfirmed');
+        },
         async query(sql, params = []) {
             const res = await transport(url, { method: 'POST', headers, body: JSON.stringify({ sql, params }) });
             const json = await res.json() as { success: boolean; result?: Array<{ results: Record<string, unknown>[] }> };

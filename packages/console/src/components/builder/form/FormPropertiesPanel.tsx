@@ -11,9 +11,11 @@ import { FieldConfigurator } from './FieldConfigurator';
 import type { ColumnSchema, TableSchema } from '@/types/schema';
 import { DataSourceSelector } from '@/components/data-binding/DataSourceSelector';
 import { TableSelector } from '@/components/data-binding/TableSelector';
-import { createPublicFormDraft } from '@frontbase/edge-core';
+import { createInquiryForm, publicFormDraftSchema, type PublicFormDraft } from '@frontbase/edge-core';
+import { FormSubmitActions } from './FormSubmitActions';
 import { PublicFormDraftProperties } from './PublicFormDraftProperties';
 import { Button } from '@/components/ui/button';
+import { SavedFilterEditor } from '@/modules/dbsync/components/SavedFilterEditor';
 
 interface FormPropertiesPanelProps {
     activeTab: string;
@@ -32,6 +34,7 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
 }) => {
     const [schema, setSchema] = useState<TableSchema | null>(null);
     const [loadingSchema, setLoadingSchema] = useState(false);
+    const [recordError,setRecordError] = useState('');
     const focusedField = useBuilderStore(s => s.focusedField);
 
     // Fetch schema when datasource/table changes
@@ -41,37 +44,94 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
             return;
         }
 
+        const controller=new AbortController();
         const fetchSchema = async () => {
             setLoadingSchema(true);
             try {
-                const response = await fetch(`/api/sync/datasources/${encodeURIComponent(props.dataSourceId)}/tables/${encodeURIComponent(props.tableName)}/schema/${props.binding?.sourceSchema!==undefined?'?schema='+encodeURIComponent(props.binding.sourceSchema):''}`);
+                const response = await fetch(`/api/sync/datasources/${encodeURIComponent(props.dataSourceId)}/tables/${encodeURIComponent(props.tableName)}/schema/${props.binding?.sourceSchema!==undefined?'?schema='+encodeURIComponent(props.binding.sourceSchema):''}`,{signal:controller.signal});
                 if (response.ok) {
                     const data = await response.json();
+                    if(controller.signal.aborted)return;
                     setSchema(data);
+                    if(type==='Form' && props.configureRecordOnLoad)configureRecord(data);
                 }
             } catch (error) {
                 console.error('Failed to fetch schema:', error);
             } finally {
-                setLoadingSchema(false);
+                if(!controller.signal.aborted)setLoadingSchema(false);
             }
         };
 
         fetchSchema();
-    }, [props.publicFormDraft, props.dataSourceId, props.tableName,props.binding?.sourceSchema]);
+        return ()=>controller.abort();
+    }, [props.publicFormDraft, props.dataSourceId, props.tableName,props.binding?.sourceSchema,props.configureRecordOnLoad]);
 
     // Derived state for current mode (default to create if not set)
-    const currentMode = props.recordId !== undefined ? 'edit' : 'create';
+    const currentMode = props.formMode ?? (props.recordId !== undefined ? 'edit' : 'create');
 
+    const draft=props.publicFormDraft as PublicFormDraft|undefined;
+    const target=draft?.recordTarget;
+    const modeSelector=<label>Form Mode<select className="block w-full" value={target?.mode??(draft?'custom':currentMode)} onChange={e=>{
+        const next=e.target.value;
+        const update=useBuilderStore.getState().updateComponent;
+        if(next==='custom'){
+            update(componentId,{publicFormDraft:props.savedCustomForm??createInquiryForm(),...(target && {savedRecordForm:draft})});
+        }else{
+            update(componentId,{formMode:next,configureRecordOnLoad:true,...(target && {savedRecordForm:draft}),...(draft && !target && {savedCustomForm:draft}),
+                publicFormDraft:undefined,savedEditRecordId:props.recordId??props.savedEditRecordId,
+                recordId:next==='create'?undefined:props.recordId??props.savedEditRecordId??''});
+        }
+    }}><option value="create">Create Record</option><option value="edit">Edit Record</option><option value="custom">Custom</option></select></label>;
+    function configureRecord(selected:TableSchema|null=schema) {
+        if(!selected || !props.tableName || !props.dataSourceId)return;
+        const columns=selected.columns.filter(column=>!column.primary_key && !props.fieldOverrides?.[column.name]?.hidden);
+        const fields=columns.map((column):PublicFormDraft['fields'][number]=>{
+            const type=String(column.type).toLowerCase();
+            const override=props.fieldOverrides?.[column.name];
+            return {name:column.name,label:override?.label||column.name,
+                required:override?.validation?.required??(!column.nullable && column.default==null),
+                type:/bool/.test(type)?'checkbox':/int|numeric|decimal|real|float/.test(type)?'number':type==='date'?'date':'text',
+                ...(currentMode==='edit' && {defaultValue:'{{ record.'+column.name+' }}'})};
+        });
+        const candidate=publicFormDraftSchema.safeParse({version:1,title:props.title||props.tableName,
+            submitLabel:props.submitLabel||(currentMode==='edit'?'Save changes':'Create record'),submitAlign:props.submitAlign,
+            fields,submission:{kind:'inquiry',receiptMessage:'Record saved.'},recordTarget:{mode:currentMode,
+                datasourceId:props.dataSourceId,table:props.tableName,...(currentMode==='edit'&&{collection:props.tableName})}});
+        if(!candidate.success){setRecordError(candidate.error.issues.map(issue=>issue.path.join('.')+' — '+issue.message).join(' · '));return;}
+        const saved=props.savedRecordForm as PublicFormDraft|undefined;
+        const reuse=saved?.recordTarget?.table===props.tableName && saved.recordTarget?.datasourceId===props.dataSourceId && saved.recordTarget?.mode===currentMode;
+        useBuilderStore.getState().updateComponent(componentId,{publicFormDraft:reuse?saved:candidate.data,configureRecordOnLoad:false});
+    }
     if (type === 'Form' && props.publicFormDraft !== undefined) {
+        if(activeTab==='options') return <div className="space-y-4">{target && draft && target.mode==='create' && <label>Prevent duplicate records by
+            <select multiple value={target.uniqueColumns??[]} onChange={e=>{
+                const keys=Array.from(e.target.selectedOptions,item=>item.value);
+                updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,uniqueColumns:keys.length?keys:undefined}});
+            }}>{draft.fields.filter(field=>field.included!==false && field.required).map(field=><option key={field.name} value={field.name}>{field.label}</option>)}</select>
+            Choose required fields covered by one database unique constraint. Clear the selection to use the database defaults.</label>}
+            <section><h3>Submission protection</h3>
+            {draft?.submission && <label><input type="checkbox" checked={draft.submission.spamTrap!==false}
+                onChange={e=>updateComponentProp('publicFormDraft',{...draft,submission:{...draft.submission,spamTrap:e.target.checked}})}/> Block automated submissions that fill the hidden field</label>}
+            <p>Frontbase verifies the form, its origin and its published field rules on the server. Submissions share a site limit of 60 per minute.</p>
+            {target && <p>Database writes require a signed-in administrator. Frontbase checks column names and passes values as database parameters.</p>}</section></div>;
+        if(activeTab === 'actions')return <FormSubmitActions value={props.publicFormDraft} onChange={value=>updateComponentProp('publicFormDraft',value)}/>;
         return activeTab === 'general'
-            ? <div className="space-y-4"><PublicFormDraftProperties value={props.publicFormDraft} onChange={value => updateComponentProp('publicFormDraft', value)} /><Button variant="outline" onClick={() => updateComponentProp('publicFormDraft', undefined)}>Return to database form</Button></div>
-            : <p className="text-sm text-muted-foreground">Public form draft. Submission actions remain disabled.</p>;
+            ? <div className="space-y-4">{modeSelector}{target && draft && <div>{target.table} · Signed-in administrators
+                {target.mode==='edit' && <fieldset><legend>Record matching</legend><label>Current record collection<Input value={target.collection??''} onChange={e=>updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,collection:e.target.value}})}/></label>
+                    <p>The current page record must also meet these conditions when the form is saved.</p>
+                    <SavedFilterEditor fields={draft.fields.map(field=>field.name)} rules={target.matchFilters??[]} onChange={matchFilters=>updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,matchFilters}})}/>
+                </fieldset>}
+                <Button type="button" variant="outline" onClick={()=>useBuilderStore.getState().updateComponent(componentId,{savedRecordForm:draft,publicFormDraft:undefined})}>Change record target</Button></div>}
+                <PublicFormDraftProperties key={componentId} formId={componentId} value={props.publicFormDraft} onChange={value => updateComponentProp('publicFormDraft', value)} /></div>
+            : null;
     }
 
     if (activeTab === 'general') {
         return (
             <div className="max-h-[calc(100vh-250px)] overflow-y-auto px-1 pb-4 space-y-6">
-                {type === 'Form' && <Button variant="outline" onClick={() => updateComponentProp('publicFormDraft', createPublicFormDraft())}>Use public form draft</Button>}
+                {type==='Form' && <>{modeSelector}<Label>Form title<Input value={props.title??''} onChange={e=>updateComponentProp('title',e.target.value)}/></Label>
+                    <Label>Button label<Input value={props.submitLabel??''} placeholder={currentMode==='edit'?'Update':'Create'} onChange={e=>updateComponentProp('submitLabel',e.target.value)}/></Label>
+                    <label>Button alignment<select value={props.submitAlign??'end'} onChange={e=>updateComponentProp('submitAlign',e.target.value)}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option></select></label></>}
                 {type==='InfoList'?<div className="space-y-4"><LiveSourceSelector binding={props.binding??{componentId,dataSourceId:props.dataSourceId??'',tableName:props.tableName??'',columnOrder:props.fieldOrder??[],columnOverrides:{},pagination:{enabled:false,page:0,pageSize:1},sorting:{enabled:false},filtering:{searchEnabled:false,filters:{}}}} onChange={binding=>useBuilderStore.getState().updateComponent(componentId,{binding,dataSourceId:binding.dataSourceId,tableName:binding.tableName,fieldOrder:binding.columnOrder??[],fieldOverrides:{}})}/>{props.binding&&<RecordFieldPicker binding={props.binding} onChange={binding=>useBuilderStore.getState().updateComponent(componentId,{binding,fieldOrder:binding.columnOrder??[]})}/>}</div>:<>
                 {/* Data Source Configuration */}
                 <div className="space-y-4">
@@ -82,7 +142,7 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
 
                     <TableSelector
                         value={props.tableName}
-                        onValueChange={(value) => updateComponentProp('tableName', value)}
+                        onValueChange={tableName => useBuilderStore.getState().updateComponent(componentId,{tableName,configureRecordOnLoad:type==='Form'})}
                         dataSourceId={props.dataSourceId}
                     />
                 </div>
@@ -93,30 +153,6 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
 
                 {/* Mode & Record ID */}
                 <div className="space-y-4">
-                    {type === 'Form' && (
-                        <div className="space-y-2">
-                            <Label>Form Mode</Label>
-                            <Select
-                                value={currentMode}
-                                onValueChange={(value) => {
-                                    if (value === 'create') {
-                                        updateComponentProp('recordId', undefined); // Clear record ID for create mode
-                                    } else if (value === 'edit' && !props.recordId) {
-                                        updateComponentProp('recordId', ''); // Initialize with empty string to switch mode
-                                    }
-                                }}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="create">Create New Record</SelectItem>
-                                    <SelectItem value="edit">Edit Existing Record</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    )}
-
                     {/* Record ID - Only shown in Edit mode or for InfoList */}
                     {(currentMode === 'edit' || type === 'InfoList') && (
                         <div className="space-y-2">
@@ -127,8 +163,8 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
                                     : "ID of the record to display."}
                             </p>
                             <Input
-                                value={props.recordId || ''}
-                                onChange={(e) => updateComponentProp('recordId', e.target.value || undefined)}
+                                value={props.recordId ?? ''}
+                                onChange={(e) => updateComponentProp('recordId', e.target.value)}
                                 placeholder="e.g. {{params.id}} or 123"
                             />
                         </div>
@@ -155,6 +191,8 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
                 {schema?.columns && (
                     <div className="space-y-2">
                         <Label>Field Configuration</Label>
+                        {type==='Form' && <><Button type="button" variant="outline" onClick={()=>configureRecord()}>Configure transactional record form</Button>
+                            {recordError && <p role="alert">{recordError}</p>}</>}
                         <FieldConfigurator
                             columns={schema.columns}
                             overrides={props.fieldOverrides || {}}
