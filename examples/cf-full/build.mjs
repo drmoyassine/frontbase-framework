@@ -18,7 +18,7 @@ import {vercelNativeBuildMetadata} from '../../scripts/deployment-setup/native-b
 import {hostedAssets} from '../../scripts/deployment-setup/hosted-assets.mjs';
 import { gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, copyFileSync, cpSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { builtinModules } from 'node:module';
@@ -440,7 +440,19 @@ const pgWorkerExternal = {
         build.onResolve({ filter: /^pg$/ }, () => ({ path: './pg-worker.mjs', external: true }));
     },
 };
-await emitEdgeArtifact({ entry: 'src/worker.ts', outfile: 'dist/worker.mjs', external: NODE_BUILTINS, extraPlugins: [pgWorkerExternal, validationPhoneMetadata] });
+// The layout editor is served as JavaScript inside a string. Minify that
+// browser code explicitly: the outer Worker bundler treats it as opaque text.
+const compactLayoutEditor = {
+    name: 'compact-layout-editor',
+    setup(build) {
+        build.onLoad({filter: /[\\/]compat[\\/]frontend-layout-editor\.js$/}, async ({path}) => {
+            const {FRONTEND_LAYOUT_EDITOR} = await import(pathToFileURL(path).href);
+            const {code} = await esbuild.transform(FRONTEND_LAYOUT_EDITOR, {minify: true, charset: 'utf8', target: 'es2022'});
+            return {contents: 'export const FRONTEND_LAYOUT_EDITOR = ' + JSON.stringify(code), loader: 'js'};
+        });
+    },
+};
+await emitEdgeArtifact({ entry: 'src/worker.ts', outfile: 'dist/worker.mjs', external: NODE_BUILTINS, extraPlugins: [pgWorkerExternal, validationPhoneMetadata, compactLayoutEditor] });
 const undiciLicense = readFileSync(join(pkgDir('@frontbase/edge-infra'), 'node_modules/undici/LICENSE'), 'utf8');
 await emitEdgeArtifact({ entry: 'src/vercel.ts', outfile: 'dist/vercel.mjs', platform: 'node', external: NODE_BUILTINS,
     banner: `/*! Bundled Undici license:\n${undiciLicense.replaceAll('*/', '* /')}\n*/\nimport { createRequire as __frontbaseHttpRequire } from 'node:module'; const require = __frontbaseHttpRequire(import.meta.url);`,

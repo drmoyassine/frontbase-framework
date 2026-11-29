@@ -60,6 +60,10 @@ try {
         tile('details', 'Details', binding),
     ] }, { id:'browse', type:'Link', props:{ text:'Browse programs', href:'#tiles', _layerName:'Browse programs' } }] };
     layout.content[0].children[0].children.push({ id: 'about-heading', type: 'Heading', props: { text: 'Campus overview' } });
+    layout.content.push({id:'split',type:'Container',props:{firstColumnPercent:60},children:[
+        tile('main-card','Main card','Overview'),
+        {id:'side',type:'Column',props:{},children:[tile('street','Street address','Street address')]},
+    ]},{id:'test-map',type:'Embed',props:{title:'Map',height:'100px'}});
     const page = await new PagesStore(runner, owner).create({ name: 'Fixture layout', slug: 'shared-layout', layout_data: layout }, crypto.randomUUID(), now());
     const configuration = emptyDirectoryConfiguration();
     configuration.site = { name: 'Test', origin: 'https://example.test', locale: 'en' };
@@ -110,6 +114,54 @@ try {
         await layoutButton(locale).click();
         await expect(front.getByRole('combobox', { name: locale === 'ar' ? 'العنصر' : 'Tile' })).toBeVisible();
     }
+    for (const locale of ['en','ar']) {
+        await openFrontend(locale,1366);
+        for(const id of ['street','test-map']){
+            const element=front.locator('#'+id);
+            const original=await element.evaluate(el=>[el.parentElement.id,el.nextElementSibling?.id]);
+            await front.getByRole('combobox',{name:locale==='ar'?'العنصر':'Tile',exact:true}).selectOption(id);
+            if(id==='street'){
+                const handle=front.locator('[data-fb-layout-handle]');
+                await handle.scrollIntoViewIfNeeded();
+                const grip=await handle.boundingBox(),target=await front.locator('#main-card').boundingBox();
+                await front.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+                await front.mouse.down();
+                await front.mouse.move(target.x+target.width/2,target.y+target.height-2,{steps:8});
+                await front.mouse.up();
+            }else{
+                await front.locator('[data-fb-element-actions]').click();
+                await front.getByRole('combobox',{name:locale==='ar'?'نقل أسفل':'Move below'}).selectOption('main-card');
+            }
+            await expect(front.locator('#main-card + #'+id)).toBeVisible();
+            const widths=await front.locator('#main-card').evaluate(el=>[el.offsetWidth,el.nextElementSibling.offsetWidth]);
+            assert.equal(widths[0],widths[1]);
+            await front.getByRole('button',{name:locale==='ar'?'تراجع عن النقل':'Undo move',exact:true}).click();
+            assert.deepEqual(await element.evaluate(el=>[el.parentElement.id,el.nextElementSibling?.id]),original);
+            await expect(front.locator('#main-card--column')).toHaveCount(0);
+        }
+    }
+    const pages=new PagesStore(runner,owner);
+    const originalLayout=(await pages.get(page.id)).layout_data;
+    await openFrontend('en',1366);
+    await front.getByRole('combobox',{name:'Tile',exact:true}).selectOption('test-map');
+    await front.locator('[data-fb-element-actions]').click();
+    await front.getByRole('combobox',{name:'Move below'}).selectOption('main-card');
+    await front.getByRole('button',{name:'Save layout draft',exact:true}).click();
+    await expect(front.getByText('Layout draft saved',{exact:true})).toBeVisible();
+    const savedLayout=JSON.parse((await pages.get(page.id)).layout_data);
+    assert.deepEqual(savedLayout.content.find(node=>node.id==='split').children[0].children.map(node=>node.id),['main-card','test-map']);
+    const alternate=await context.newPage();
+    await alternate.goto(origin+path('ar'));
+    const alternatePencil=alternate.locator('[data-pencil]');
+    await expect(alternatePencil).toBeEnabled();
+    if(await alternatePencil.getAttribute('aria-expanded')!=='true')await alternatePencil.click();
+    await alternate.locator('[data-fb-layout-open]').click();
+    await expect(alternate.locator('#main-card + #test-map')).toBeVisible();
+    await alternate.close();
+    await front.getByRole('button',{name:'Restore previous draft',exact:true}).click();
+    await expect(front.getByText('Original draft restored',{exact:true})).toBeVisible();
+    assert.equal((await pages.get(page.id)).layout_data,originalLayout);
+    console.log('Cross-column address and map: equal width and exact one-step undo in EN/AR');
     for (const locale of ['en','ar']) {
         const ar = locale === 'ar';
         await front.setViewportSize({ width: ar ? 390 : 1366, height: 860 });

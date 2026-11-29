@@ -57,7 +57,7 @@ export const CanvasOverlay: React.FC<CanvasOverlayProps> = ({ page, rects, hover
     const hasComponents = content.length > 0 && rects.length > 0;
 
     // Resolve insertion indexes from the authored tree, never repeated DOM order.
-    const insertionRects = React.useMemo(() => rects.map(rect => ({rect, loc: findNodeLocation(content, rect.id)})).filter(item => item.loc), [rects, content]);
+    const insertionRects = React.useMemo(() => rects.map(rect => ({rect, loc: findNodeLocation(content, rect.id), splitParent: !!(rect.parentId && findNodeLocation(content, rect.parentId)?.component.props?.firstColumnPercent)})).filter(item => item.loc), [rects, content]);
     const rectById = React.useMemo(() => new Map(rects.map(rect => [rect.id, rect])), [rects]);
     const containerRects = React.useMemo(() => rects.filter((r) => CONTAINER_TYPES.has(r.type)), [rects]);
 
@@ -78,12 +78,13 @@ export const CanvasOverlay: React.FC<CanvasOverlayProps> = ({ page, rects, hover
                 containerRects.map((r) => <ContainerDrop key={`c-${r.instanceId??r.id}`} rect={r} page={page} />)}
 
             {/* Every sibling boundary is usable, including nested Row children. */}
-            {!isPreviewMode && active && insertionRects.map(({rect,loc}) => (
+            {!isPreviewMode && active && insertionRects.map(({rect,loc,splitParent}) => (
                 <React.Fragment key={'strip-'+(rect.instanceId??rect.id)}>
                     {(['before','after'] as const).map(placement => <DropStrip
                         key={placement} id={'drop-'+placement+'-'+(rect.instanceId??rect.id)}
-                        data={{type:'drop-zone',index:loc!.index+(placement==='after'?1:0),pageId:page.id,parentId:loc!.parentId}}
-                        rect={rect} placement={placement} parent={rect.parentId?rectById.get(rect.parentId):undefined}
+                        data={{type:'drop-zone',anchorId:rect.id,index:loc!.index+(placement==='after'?1:0),pageId:page.id,parentId:loc!.parentId}}
+                        rect={rect} placement={placement} parent={rect.parentId ? rectById.get(rect.parentId) : undefined}
+                        stackDrop={splitParent && active.data.current?.type==='existing-component' && active.data.current.parentId!==loc!.parentId}
                     />)}
                 </React.Fragment>
             ))}
@@ -192,15 +193,17 @@ const DropStrip: React.FC<{
     rect: ComponentRect;
     placement: 'before' | 'after';
     parent?: ComponentRect;
-}> = ({ id, data, rect, placement, parent }) => {
+    stackDrop?: boolean;
+}> = ({ id, data, rect, placement, parent, stackDrop }) => {
     const { isOver, setNodeRef } = useDroppable({ id, data });
-    const horizontal=parent?.flow==='horizontal';
-    const leading=(placement==='before') !== Boolean(parent?.reverse);
+    const horizontal=!stackDrop && parent?.flow==='horizontal';
+    const leading=(placement==='before') !== Boolean(!stackDrop && parent?.reverse);
+    const stripHeight=stackDrop && !leading && parent ? Math.max(10,parent.top+parent.height-rect.top-rect.height) : 10;
     const edge=horizontal ? rect.left+(leading?0:rect.width) : rect.top+(leading?0:rect.height);
     return <div ref={setNodeRef} data-drop-placement={placement}
         className="absolute z-20" style={{
             left:horizontal?edge-5:rect.left,top:horizontal?rect.top:edge-5,
-            width:horizontal?10:rect.width,height:horizontal?rect.height:10,pointerEvents:'none',
+            width:horizontal?10:rect.width,height:horizontal?rect.height:stripHeight,pointerEvents:'none',
         }}>
         <div style={{position:'absolute',background:isOver?'#2563eb':'rgba(59,130,246,.5)',
             left:horizontal?4:0,top:horizontal?0:4,width:horizontal?2:'100%',height:horizontal?'100%':2}}/>

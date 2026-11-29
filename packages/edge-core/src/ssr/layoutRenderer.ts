@@ -70,6 +70,11 @@ export function renderLayoutComponent(
         }
     }
 
+    if (type === 'Column' && props._columnFor) {
+        propsAttr += ' data-fb-column-stack';
+        combinedCSS += '<style>[data-fb-column-stack]>:where(:not(style,script,template)){width:100%!important;min-width:0;box-sizing:border-box;justify-self:stretch;margin-inline:0!important}</style>';
+    }
+
     switch (type) {
         case 'Container':
             // Check if this container uses grid layout

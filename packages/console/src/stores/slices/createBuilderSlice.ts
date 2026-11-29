@@ -52,7 +52,7 @@ export interface BuilderSlice {
 
 
 
-    moveComponent: (pageId: string, componentId: string | null, component: ComponentData, targetIndex: number, parentId?: string, sourceParentId?: string) => void;
+    moveComponent: (pageId: string, componentId: string | null, component: ComponentData, targetIndex: number, parentId?: string, sourceParentId?: string, anchorId?: string) => void;
     updateComponentText: (componentId: string, textProperty: string, text: string) => void;
     updateComponent: (componentId: string, propsUpdates: Record<string, any>) => void;
     /**
@@ -193,7 +193,7 @@ const createBuilderSliceImplementation: StateCreator<BuilderState, [], [], Build
         });
     },
 
-    moveComponent: (pageId, componentId, component, targetIndex, parentId) => {
+    moveComponent: (pageId, componentId, component, targetIndex, parentId, _sourceParentId, anchorId) => {
         set((state) => {
             const pageIndex = state.pages.findIndex(p => p.id === pageId);
             if (pageIndex === -1) return state;
@@ -208,7 +208,7 @@ const createBuilderSliceImplementation: StateCreator<BuilderState, [], [], Build
             }
 
             if (componentId) {
-                const next = moveLayoutNode(content, componentId, parentId, targetIndex, state.editingVersions);
+                const next = moveLayoutNode(content, componentId, parentId, targetIndex, state.editingVersions, anchorId);
                 if (!next || next === content) return state;
                 content = next as ComponentData[];
             } else {
