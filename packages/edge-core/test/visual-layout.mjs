@@ -5,6 +5,15 @@ const html=renderLayoutComponent('Row','row',{gap:'12px',align:'center',justify:
 for(const value of ['gap:12px','align-items:center','justify-content:space-between','flex-wrap:wrap','flex-row',child])assert.ok(html.includes(value),value);
 assert.ok(!html.includes('md:flex-row'));
 const defaults=renderLayoutComponent('Row','default',{}, {},child);assert.ok(defaults.includes('flex-col md:flex-row'));
+for (const type of ['Row','Container']) {
+    const split = renderLayoutComponent(type,'split',{firstColumnPercent:60},{gap:'28px'},child);
+    assert.ok(split.includes('--fb-column-tracks:minmax(0,60fr) minmax(0,40fr)'));
+    assert.ok(split.includes('@media(min-width:1024px)'));
+    assert.ok(split.includes('gap:28px'));
+    for (const value of [null,0,100,-10,42.5,'60']) {
+        assert.ok(!renderLayoutComponent(type,'auto',{firstColumnPercent:value},{},child).includes('data-fb-split-columns'));
+    }
+}
 const column=renderLayoutComponent('Column','col',{gap:'8px'}, {}, child);assert.ok(column.includes('gap:8px'));
 const custom=renderLayoutComponent('Row','custom',{gap:'12px'}, {gap:'20px'},child);assert.ok(custom.indexOf('gap:20px')>custom.indexOf('gap:12px'));
 const escaped=renderLayoutComponent('Row','safe',{gap:'" onmouseover="alert(1)'},{},child);assert.ok(!escaped.includes('gap:"'));assert.ok(escaped.includes('&quot;'));

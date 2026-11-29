@@ -18,6 +18,7 @@ import type { StylesData, ViewportType, VisibilitySettings } from '@/lib/styles/
 import { DeleteConfirmationDialog } from '@/components/ui/delete-confirmation-dialog';
 import {findComponent,inheritedVersionOwner} from '@/lib/tree-utils';
 import {applyBlockVersion} from '@frontbase/edge-core/block-versions';
+import { ColumnProportionsControl } from './ColumnProportionsControl';
 
 const VIEWPORT_LABELS: Record<ViewportType, { label: string; icon: React.ElementType }> = {
   desktop: { label: 'Desktop', icon: Monitor },
@@ -330,6 +331,15 @@ export const StylingPanel: React.FC = () => {
           </label>
         </div>
       </div>
+
+      {(selectedComponent.type === 'Row' || selectedComponent.type === 'Container') &&
+        ((selectedComponent.children?.length ?? 0) >= 2 || selectedComponent.props?.firstColumnPercent != null) && (
+          <ColumnProportionsControl
+            key={JSON.stringify([selectedComponent.id, selectedComponent.props?.firstColumnPercent])}
+            value={selectedComponent.props?.firstColumnPercent}
+            onChange={value => update(selectedComponent.id, { firstColumnPercent: value })}
+          />
+        )}
 
       {/* Theme Selector (Only renders for Smart Blocks) */}
       <ThemeSelector

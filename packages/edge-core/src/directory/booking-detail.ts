@@ -107,7 +107,7 @@ function bookingDetail(role: DetailRole, sourcePath = previewPath, prior?: PageC
         ]);
     const detail = query('1', role, [node('2', 'Container', { ...prior?.children?.[0]?.props, _layerName: 'Detail layout' },
         { ...stack, minWidth: '0', gap: 'clamp(14px, 2.5vw, 24px)' }, [
-            cover, header, node('sections', 'Container', { _layerName: 'Detail sections' },
+            cover, header, node('sections', 'Container', { _layerName: 'Detail sections', firstColumnPercent: 60 },
                 { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'clamp(16px, 3vw, 28px)', minWidth: '0' }, [overview, secondary]),
             ...(isInstitution ? [
                 section('highlights'), fact('founded'),

@@ -27,7 +27,7 @@ export function renderLayoutComponent(
     css?: string,
 ): string {
     // Build inline style from both props and styles object
-    const inlineStyle = buildInlineStyles(props, styles);
+    let inlineStyle = buildInlineStyles(props, styles);
     // Avoid naming conflicts with Tailwind (e.g. 'container' limiting max-width) by prefixing type
     const className = buildClassName('fb-layout', `fb-${type.toLowerCase()}`, props.className as string);
 
@@ -44,6 +44,19 @@ export function renderLayoutComponent(
 
     propsAttr += clientVisibilityAttributes(props);
 
+    // A ratio belongs to the parent. Grid subtracts the authored gap before
+    // distributing space, and follows document direction for the first track.
+    const share = props.firstColumnPercent;
+    const splitColumns = (type === 'Row' || type === 'Container') && typeof share === 'number'
+        && Number.isInteger(share) && share > 0 && share < 100;
+    if (splitColumns) {
+        propsAttr += ' data-fb-split-columns';
+        inlineStyle += `;display:grid;--fb-column-tracks:minmax(0,${share}fr) minmax(0,${100 - share}fr)`;
+        combinedCSS += '<style>[data-fb-split-columns]{grid-template-columns:minmax(0,1fr)!important}' +
+            '[data-fb-split-columns] > :where(:not(style,script,template)){width:100%!important;min-width:0!important;box-sizing:border-box}' +
+            '@media(min-width:1024px){[data-fb-split-columns]{grid-template-columns:var(--fb-column-tracks)!important}}</style>';
+    }
+
     // Existing section-link rows keep their authored styles, with progressive overflow controls.
     if (type === 'Row' || type === 'Column') {
         const horizontal = styles.overflowX === 'auto' || styles.viewportOverrides?.mobile?.overflowX === 'auto' || styles.viewportOverrides?.tablet?.overflowX === 'auto';
@@ -59,7 +72,7 @@ export function renderLayoutComponent(
             const containerDisplay = styles.display || '';
             const isGridContainer = containerDisplay === 'grid';
 
-            if (isGridContainer) {
+            if (isGridContainer && !splitColumns) {
                 // Explicit single-track grids are also used to overlay ordinary children.
                 // Adding a second track at tablet width changes the authored layout.
                 if(/^repeat\(\s*1\s*,/.test(String(styles.gridTemplateColumns??'')))return `${combinedCSS}<div id="${elementId}"${propsAttr} class="${className} grid" style="margin:0 auto;width:100%;${inlineStyle}">${childrenHtml}</div>`;
