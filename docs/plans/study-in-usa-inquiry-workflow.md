@@ -125,3 +125,15 @@ Two disposable Cloudflare D1 databases were created and removed for the hosted p
 Chrome checked all four public placements in English and Arabic at 390, 768 and 1,280 CSS pixels. All 24 checks passed with page HTML marked `no-store` and zero browser write requests. Switching Kuwait to the United States changed +965 to +1. In the tablet Builder canvas, the stacked form and About card both measured 691.38 CSS pixels wide with a white surface. The Arabic institution form displayed translated field labels and the country selector had the accessible name «الدولة أو المنطقة».
 
 Workspace checks and builds, eight Builder tests, three public-form mutation cases, the compatibility security suite, record and workflow retry tests, and the conformance inventory ran. The inventory continues to report 252 of 334 measured surfaces and 76 differential cases differing. Existing platform-wide parity gaps are tracked separately.
+
+## Remaining Form work
+
+The four Study-in-USA inquiry placements are live in English and Arabic. The institution Program choice is disabled at the owner's request. Its Saved View and translations are available if the owner enables it again.
+
+| Follow-up | Completion evidence |
+| --- | --- |
+| Qualify other hosted write adapters before extending the support claim. | Repeat the one-row Edit, failed match, concurrent Create and lost-response tests on disposable hosted PostgreSQL/PostgREST and remote libSQL destinations. Hosted D1 REST already passed. |
+| Close the remaining Builder design decisions. | Edit filters currently narrow the signed page record. A form that locates a record from filters alone needs a separate authorization design. Field visibility currently compares against a literal. Add Liquid-backed condition values if the broader authoring requirement is retained. |
+| Check confirmation-email deliverability when the owner resumes that work. | The recipient confirmed delivery to Junk. Inspect authentication and delivery headers from that message before changing sender configuration or sending another inquiry. |
+
+Program prefilling and dependent Institution → Program choices on other placements remain optional site changes. Submit Application and Book Consultation are separate CTAs. The [framework release plan](frontbase-public-release-finalization-20261024.md) tracks broader release qualification.
