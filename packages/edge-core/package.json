@@ -9,6 +9,7 @@
     "./deployment-bootstrap": {"types":"./dist/deployment-bootstrap.d.ts","import":"./dist/deployment-bootstrap.js"},
     "./template-policy": {"types":"./dist/template-policy.d.ts","import":"./dist/template-policy.js"},
     "./browser/images": {"types":"./dist/image-fallback.d.ts","import":"./dist/image-fallback.js"},
+    "./browser/page-actions": {"types":"./dist/page-actions.d.ts","import":"./dist/page-actions.js"},
     "./deployment": {"types":"./dist/deployment.d.ts","import":"./dist/deployment.js"},
     "./localization": {"types":"./dist/localization/index.d.ts","import":"./dist/localization/index.js"},
     "./localization/batches": {"types":"./dist/localization/batches.d.ts","import":"./dist/localization/batches.js"},

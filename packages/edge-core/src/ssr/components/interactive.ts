@@ -9,6 +9,12 @@ import {clientVisibilityAttributes} from '../visibility.js';
 import { escapeHtml } from './lib/utils.js';
 import { resolvePropsStyles } from './lib/attrs.js';
 import { renderInlineLabel } from './lib/inline-label.js';
+import { lucideSvg } from './static.js';
+
+function actionIcon(name: unknown): string {
+    const svg = typeof name === 'string' ? lucideSvg(name) : '';
+    return svg ? `<span aria-hidden="true" style="display:inline-flex;width:1.1em;height:1.1em;flex:none">${svg}</span>` : '';
+}
 
 /**
  * Helper to build common attributes (id, class, style, data-*)
@@ -97,7 +103,7 @@ function renderButton(id: string, props: Record<string, unknown>, propsJson: str
     // Handle action bindings for onClick
     interface ActionBinding {
         trigger: string;
-        actionType: 'scrollToSection' | 'openPage' | 'openModal' | 'runWorkflow' | 'setVariable';
+        actionType: 'scrollToSection' | 'openPage' | 'openModal' | 'runWorkflow' | 'setVariable' | 'sharePage' | 'bookmarkPage';
         config?: {
             sectionId?: string;
             pageUrl?: string;
@@ -153,6 +159,12 @@ function renderButton(id: string, props: Record<string, unknown>, propsJson: str
 
     if (onClickAction) {
         switch (onClickAction.actionType) {
+            case 'sharePage':
+                actionAttrs = 'data-fb-page-action="share"';
+                break;
+            case 'bookmarkPage':
+                actionAttrs = 'data-fb-page-action="bookmark" aria-pressed="false"';
+                break;
             case 'scrollToSection':
                 if (onClickAction.config?.sectionId) {
                     actionAttrs = `data-scroll-to="${escapeHtml(onClickAction.config.sectionId)}"`;
@@ -203,7 +215,7 @@ function renderButton(id: string, props: Record<string, unknown>, propsJson: str
 
     return `<button ${attrs} ${actionAttrs} ${disabled ? 'disabled' : ''}>
         ${loading ? `<span class="fb-spinner" style="margin-right:${loadingGap}">${loadingIndicator}</span>` : ''}
-        ${label}
+        ${props.iconPosition !== 'right' ? actionIcon(props.buttonIcon) : ''}${label}${props.iconPosition === 'right' ? actionIcon(props.buttonIcon) : ''}
     </button>`;
 }
 
@@ -211,6 +223,7 @@ function renderLink(id: string, props: Record<string, unknown>, propsJson: strin
     const text = renderInlineLabel(props) ?? escapeHtml(String(props.text || props.label || props.children || 'Link'));
     const click = (props.actionBindings as Array<{trigger:string;actionType:string;config?:{pageUrl?:string;sectionId?:string;openInNewTab?:boolean}}> | undefined)?.find(action=>action.trigger==='onClick');
     const actionUrl = click?.actionType==='openPage'?click.config?.pageUrl:click?.actionType==='scrollToSection'?click.config?.sectionId:undefined;
+    if (props.hideWithoutHref && !(actionUrl || props.href || props.to)) return '';
     const href = escapeHtml(String(actionUrl || props.href || props.to || '#'));
     const target = click?.actionType==='openPage' ? (click.config?.openInNewTab?'_blank':'_self') : props.target as string || '_self';
     const color = props.color as string || '#3b82f6';
@@ -220,7 +233,7 @@ function renderLink(id: string, props: Record<string, unknown>, propsJson: strin
     const attrs = getCommonAttributes(id, 'fb-link', props, style, 'link', propsJson);
     const accessibleName = typeof props.ariaLabel === 'string' && props.ariaLabel.trim() ? ` aria-label="${escapeHtml(props.ariaLabel)}"` : '';
 
-    return `<a ${attrs} href="${href}" target="${escapeHtml(target)}"${target==='_blank'?' rel="noopener noreferrer"':''}${accessibleName}>${text}</a>`;
+    return `<a ${attrs} href="${href}" target="${escapeHtml(target)}"${target==='_blank'?' rel="noopener noreferrer"':''}${accessibleName}>${actionIcon(props.icon)}${text}</a>`;
 }
 
 function renderTabs(id: string, props: Record<string, unknown>, childrenHtml: string, propsJson: string): string {

@@ -21,7 +21,7 @@ import { renderInlineLabel } from './lib/inline-label.js';
  * (Icon, Badge, Button, …) resolves names consistently — true WYSIWYG with the
  * builder canvas, which renders the same names via lucide-react.
  */
-function lucideSvg(name: string | undefined | null): string {
+export function lucideSvg(name: string | undefined | null): string {
     if (!name) return '';
     const inner = LUCIDE_ICONS[name];
     if (!inner) return '';

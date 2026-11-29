@@ -1,5 +1,23 @@
 import assert from 'node:assert/strict';
 import {renderLayoutComponent} from '../dist/ssr/layoutRenderer.js';
+import {createBookingDetail, addBookingDetailActions} from '../dist/directory/starter.js';
+for (const role of ['institution','program']) {
+    const layout = { root: { bookingForX: {role, version: 1} }, content: createBookingDetail(role) };
+    const detail = layout.content[0].children[0].children[0];
+    const original = detail.children.findIndex(n => n.props._layerName === 'Actions row');
+    assert.ok(original > 0);
+    assert.equal(detail.children[original].children.length, 6);
+    detail.children.splice(original,1);
+    detail.children.push({type:'Form',id:'my.form',props:{publicFormDraft:{}}});
+    const upgraded = addBookingDetailActions(layout, {consultation:'https://example.org/schedule'});
+    const nodes = upgraded.content[0].children[0].children[0].children;
+    const row = nodes[original];
+    assert.equal(nodes[original+1].props.firstColumnPercent, 60);
+    assert.equal(row.children[0].props.href, '#my.form');
+    assert.equal(row.children[2].props.href, 'https://example.org/schedule');
+    assert.deepEqual(nodes.filter(n=>n!==row), detail.children);
+    assert.equal(addBookingDetailActions(upgraded), undefined);
+}
 const child='<span>Icon</span><h2>Title</h2>';
 const html=renderLayoutComponent('Row','row',{gap:'12px',align:'center',justify:'between',stackOnMobile:false,wrap:true},{},child);
 for(const value of ['gap:12px','align-items:center','justify-content:space-between','flex-wrap:wrap','flex-row',child])assert.ok(html.includes(value),value);

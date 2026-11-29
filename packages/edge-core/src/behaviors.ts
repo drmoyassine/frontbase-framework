@@ -1,3 +1,4 @@
+import { startPageActions } from './page-actions.js';
 /**
  * Frontbase Behaviors Runtime — the ONE piece of client JS the Chimera ships
  * on published pages (~10 KB). No React, no hydration, no virtual DOM.
@@ -172,6 +173,7 @@ function dispatch(el: Element, opts: BehaviorsOptions): void {
 export function startBehaviors(opts: BehaviorsOptions = {}): void {
     if (typeof document === 'undefined') return;
     startHeroSlides();
+    startPageActions();
     if ((document as Document & { __frontbaseBehaviors?: boolean }).__frontbaseBehaviors) return;
     (document as Document & { __frontbaseBehaviors?: boolean }).__frontbaseBehaviors = true;
 
