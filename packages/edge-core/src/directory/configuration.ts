@@ -1,6 +1,7 @@
 import {parseDirectorySourceConfiguration} from './source-contract.js';
 export {immutableDirectoryConfiguration} from './source-contract.js';
 import { z } from 'zod';
+import {editorialCoverUrlSchema} from './editorial.js';
 import { detailTextFields, type DetailTextField } from './detail-fields.js';
 export { dateDetailFields, detailTextFields, detailFieldLabels, institutionDetailFields, numericDetailFields, programDetailFields } from './detail-fields.js';
 export {liveViewBindingSchema,liveViewBindings} from './live-list.js';
@@ -50,6 +51,15 @@ const collection = z.object({
 
 export const directoryConfigurationSchema = z.object({
     version: z.literal(1), template: z.literal('education-directory'),
+    discovery:z.object({
+        guideEnabled:z.boolean(),
+        description:z.string().trim().max(500),
+        socialImage:editorialCoverUrlSchema.optional(),
+        crawlerRules:z.array(z.object({agent:z.string().regex(/^(?:\*|[a-zA-Z_-]{1,80})$/),action:z.enum(['Allow','Disallow']),
+            path:z.string().min(1).max(300).regex(/^\/[^\s#\x00-\x1f]*$/)}).strict()).max(32).optional(),
+        links:z.array(z.object({section:z.string().trim().min(1).max(80),label:z.string().trim().min(1).max(150),
+            path:localPath.refine(value=>value.length>0 && !/^\/(?:[a-z]{2,3}\/)?(?:api|admin|frontbase-admin|frontbase-setup|static|health|preview|llms?\.txt|robots\.txt|sitemap[^/]*\.xml)(?:\/|$)/i.test(value))}).strict()).max(12),
+    }).strict().optional(),
     site: z.object({ name: label, destination: label.optional(), origin, locale: z.string().max(35).regex(/^(?:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)?$/) }).strict(),
     datasourceId: z.string().max(128).regex(/^[A-Za-z0-9_-]*$/),
     collections: z.object({ institution: collection, program: collection, city: collection, article: collection, pathway: collection }).strict(),
