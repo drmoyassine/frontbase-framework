@@ -38,6 +38,7 @@ export interface LiveLayoutServingOptions{
     resolveAudience?(owner:string,request:Request):Promise<VerifiedMenuAudience>;
 }
 export interface LiveLayoutSurface{layout:PageLayoutData;pageId:string;locale:string;sourceLocale:string;version:string;lists?:Record<string,{count:number}>;
+    authored?:PageLayoutData;
     detailColumns?:import('@frontbase/edge-core').DetailBindingColumns;
     detailRole?:import('@frontbase/edge-core').DetailBindingRole;detailValues?:Record<string,unknown>}
 export async function resolveLiveLayoutSurface(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions):Promise<LiveLayoutSurface|null>{
@@ -108,7 +109,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         if(surface){
             const detailRole=resolved.context.collection==='institutions'?'institution':resolved.context.collection==='programs'?'program':undefined;
             return surface({layout,pageId:resolved.sourcePageId,locale,sourceLocale,version:active.pointer.hash,lists:resolved.lists,
-                ...(options.bindingEditor&&{detailColumns:reader.detailColumns,detailRole,
+                ...(options.bindingEditor&&{authored:resolved.authored,detailColumns:reader.detailColumns,detailRole,
                     detailValues:detailRole?resolved.record.columns as Record<string,unknown>|undefined:undefined})});
         }
         if(list){

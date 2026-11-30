@@ -62,7 +62,7 @@ try {
     layout.content[0].children[0].children.push({ id: 'about-heading', type: 'Heading', props: { text: 'Campus overview' } });
     layout.content.push({id:'split',type:'Container',props:{firstColumnPercent:60},children:[
         tile('main-card','Main card','Overview'),
-        {id:'side',type:'Column',props:{},children:[tile('street','Street address','Street address')]},
+        {id:'side',type:'Column',props:{},styles:{minHeight:'350px'},children:[tile('street','Street address','Street address')]},
     ]},{id:'test-map',type:'Embed',props:{title:'Map',height:'100px'}});
     const splitFixture=layout.content.find(node=>node.id==='split');
     for(const component of [splitFixture,...splitFixture.children,splitFixture.children[1].children[0]]){
@@ -146,6 +146,49 @@ try {
     }
     const pages=new PagesStore(runner,owner);
     const originalLayout=(await pages.get(page.id)).layout_data;
+    for (const locale of ['en','ar']) {
+        const ar=locale==='ar';
+        await openFrontend(locale,1366);
+        const select=front.getByRole('combobox',{name:ar?'العنصر':'Tile',exact:true});
+        await select.selectOption('street');
+        await front.locator('[data-fb-element-actions]').click();
+        await front.getByRole('combobox',{name:ar?'نقل أسفل':'Move below'}).selectOption('main-card');
+        await select.selectOption('test-map');
+        const handle=front.locator('[data-fb-layout-handle]');
+        await handle.scrollIntoViewIfNeeded();
+        const grip=await handle.boundingBox(), address=await front.locator('#street').boundingBox();
+        await front.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+        await front.mouse.down();
+        await front.mouse.move(address.x+address.width/2,address.y+address.height+30,{steps:10});
+        await front.mouse.up();
+        await expect(front.locator('#main-card + #street + #test-map')).toBeVisible();
+        await front.locator('[data-fb-element-actions]').click();
+        await front.getByRole('button',{name:ar?'حذف العنصر':'Delete element',exact:true}).click();
+        await expect(front.locator('#test-map')).toBeHidden();
+        await front.getByRole('button',{name:ar?'تراجع عن الحذف':'Undo deletion',exact:true}).click();
+        await expect(front.locator('#main-card + #street + #test-map')).toBeVisible();
+        const undo=front.getByRole('button',{name:ar?'تراجع عن النقل':'Undo move',exact:true});
+        await undo.click();await undo.click();
+        await expect(front.locator('#side > #street')).toBeVisible();
+    }
+    await openFrontend('en',1366);
+    await front.getByRole('combobox',{name:'Tile',exact:true}).selectOption('test-map');
+    await front.locator('[data-fb-element-actions]').click();
+    await front.getByRole('button',{name:'Delete element',exact:true}).click();
+    await front.getByRole('button',{name:'Save layout draft',exact:true}).click();
+    await expect(front.getByText('Layout draft saved',{exact:true})).toBeVisible();
+    const otherEditor=await context.newPage();
+    await otherEditor.goto(origin+path('ar'));
+    await expect(otherEditor.locator('#test-map')).toBeVisible();
+    const arPencil=otherEditor.locator('[data-pencil]');
+    await expect(arPencil).toBeEnabled();
+    if(await arPencil.getAttribute('aria-expanded')!=='true')await arPencil.click();
+    await otherEditor.locator('[data-fb-layout-open]').click();
+    await expect(otherEditor.locator('#test-map')).toBeHidden();
+    await otherEditor.close();
+    await front.getByRole('button',{name:'Restore previous draft',exact:true}).click();
+    await expect(front.getByText('Original draft restored',{exact:true})).toBeVisible();
+    assert.equal((await pages.get(page.id)).layout_data,originalLayout);
     await openFrontend('en',1366);
     await front.getByRole('combobox',{name:'Tile',exact:true}).selectOption('test-map');
     await front.locator('[data-fb-element-actions]').click();

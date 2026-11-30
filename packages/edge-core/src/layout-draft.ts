@@ -11,6 +11,7 @@ export type LayoutStyle =
     | { property: 'fontStyle'; value: 'normal' | 'italic' };
 export type InlineEmphasis = { phrase: string; mark: 'bold' | 'italic'; prefix?: string; suffix?: string };
 export type LayoutDraftOperation =
+    | { kind: 'delete'; id: string }
     | { kind: 'move'; id: string; siblingId: string; placement: 'before' | 'after' }
     | { kind: 'resize'; id: string; viewport: LayoutViewport; width: number }
     | { kind: 'match'; id: string; viewport: LayoutViewport; width: number; offset: number }
@@ -39,15 +40,16 @@ export function inlineEmphasis(value: unknown): InlineEmphasis[] {
         .map(({ phrase, mark, prefix, suffix }) => ({ phrase, mark, ...(prefix ? { prefix } : {}), ...(suffix ? { suffix } : {}) }));
 }
 
-export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailBindingColumns) {
+export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailBindingColumns, includeDeleteOnly = false) {
     const scopes = inlineTemplateScopes(layout.content, detailColumns);
-    const tiles: { id: string; elementId: string; parentId: string | null; siblingIndex: number; moveScope?: string; moveOnly?: true; columnEdge?: 'pane' | 'stack'; stackFor?: string; label: string; text: boolean;
+    const tiles: { id: string; elementId: string; parentId: string | null; siblingIndex: number; moveScope?: string; moveOnly?: true; deleteOnly?: true; columnEdge?: 'pane' | 'stack'; stackFor?: string; label: string; text: boolean;
         widths: Partial<Record<LayoutViewport, number>>; formatting: Partial<Record<LayoutViewport, Record<string, unknown>>>;
         emphasis: InlineEmphasis[]; editableText?: string; variables?: { before: string; after: string }; recordFields?: readonly string[];
         composition?: InlineTemplate; inlineQueries?: ListCount[]; detailRole?: DetailBindingRole }[] = [];
     const walk = (nodes: PageComponent[], parentId: string | null, scope?: 'program' | 'institution', moveScope = '$page', parent?: PageComponent) => {
         for (const [siblingIndex, node] of nodes.entries()) {
-            if (node.versions?.length || ['Repeater', 'DataTable', 'DataGrid'].includes(node.type)) continue;
+            const opaque = !!node.versions?.length || ['Repeater', 'DataTable', 'DataGrid'].includes(node.type);
+            if (opaque && !includeDeleteOnly) continue;
             const props = node.props;
             const childScope = props?.directoryQuery || node.binding || props?.recordBindings || props?.tabKey
                 ? node.id : moveScope;
@@ -58,7 +60,8 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
             const directoryScope = query === 'directory.program.detail' ? 'program' : query === 'directory.institution.detail' ? 'institution' : scope;
             const inlineScope = scopes.get(node.id);
             const customCss = node.stylesData?.stylingMode === 'css';
-            if (tileTypes.has(node.type) || (text || composition) && !customCss) {
+            const deleteOnly = opaque || !(tileTypes.has(node.type) || (text || composition) && !customCss);
+            if (includeDeleteOnly || !deleteOnly) {
                 const percent = (value: unknown) => /^\d+(\.\d+)?%$/.test(String(value)) ? Number(String(value).slice(0, -1)) : undefined;
                 const overrides = node.stylesData?.viewportOverrides ?? node.styles?.viewportOverrides;
                 const heading = node.children?.find(child => child.type === 'Heading')?.props;
@@ -68,13 +71,14 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
                 tiles.push({
                     id: node.id, elementId: String(node.props?.anchor || node.id), parentId, siblingIndex, text,
                     ...(tileTypes.has(node.type) && { moveScope, columnEdge }),
-                    ...(customCss && { moveOnly: true as const }),
+                    ...((customCss || deleteOnly) && { moveOnly: true as const }),
+                    ...(deleteOnly && { deleteOnly: true as const }),
                     ...(node.type === 'Column' && typeof props?._columnFor === 'string' && { stackFor: props._columnFor }),
                     label: String(node.props?._layerName || heading?.text || heading?.content || (node.type === 'Embed' && node.props?.title) || node.props?.anchor || node.type).slice(0, 80),
                     formatting: { desktop: formatting({ ...node.styles, ...node.stylesData?.values }),
                         tablet: formatting(overrides?.tablet), mobile: formatting(overrides?.mobile) },
                     emphasis: text ? inlineEmphasis(node.props?.inlineEmphasis) : [],
-                    ...(!customCss && composition && { composition, inlineQueries: inlineScope?.queries, detailRole: inlineScope?.detailRole }),
+                    ...(!customCss && !deleteOnly && composition && { composition, inlineQueries: inlineScope?.queries, detailRole: inlineScope?.detailRole }),
                     ...(text ? { variables: { before: String(node.props?.inlineBefore ?? ''), after: String(node.props?.inlineAfter ?? '') },
                         ...(directoryScope ? {recordFields:inlineScope?.detailRole && detailColumns?.[inlineScope.detailRole] !== undefined
                             ? inlineScope.fields
@@ -87,7 +91,7 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
                     },
                 });
             }
-            if (node.children?.length) walk(node.children, node.id, directoryScope, childScope, node);
+            if (!opaque && node.children?.length) walk(node.children, node.id, directoryScope, childScope, node);
         }
     };
     walk(layout.content, null);
@@ -96,9 +100,16 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
 
 /** Change layout and presentation without altering component identities or live bindings. */
 export function applyLayoutDraftOperation<T extends PageLayoutData>(layout: T, operation: LayoutDraftOperation, detailColumns?: DetailBindingColumns): T | null {
-    const tiles = layoutDraftTiles(layout);
+    const tiles = layoutDraftTiles(layout, undefined, operation.kind === 'delete');
     const tile = tiles.find(candidate => candidate.id === operation.id);
-    if (!tile || tile.moveOnly && operation.kind !== 'move') return null;
+    if (!tile) return null;
+    if (operation.kind === 'delete') {
+        if (tile.stackFor) return null;
+        const remove = (nodes: PageComponent[]): PageComponent[] => nodes.flatMap(node =>
+            node.id === tile.id ? [] : node.children ? [{ ...node, children: remove(node.children) }] : [node]);
+        return { ...layout, content: remove(layout.content) };
+    }
+    if (tile.moveOnly && operation.kind !== 'move') return null;
     if (operation.kind === 'move') {
         const sibling = tiles.find(candidate => candidate.id === operation.siblingId);
         if (!sibling || sibling.id === tile.id) return null;

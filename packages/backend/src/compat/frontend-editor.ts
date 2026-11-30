@@ -48,6 +48,7 @@ style.textContent=[
  '[data-fb-layout-handle]:not(:disabled):is(:hover,:focus-visible),button[data-frontbase-edit-context]:is(:hover,:focus-visible){background:#ffffff24}',
  '[data-fb-layout-drop-layer]{position:fixed;inset:0;z-index:2147483644;pointer-events:none}',
  '[data-fb-layout-drag-source]{opacity:.5!important}',
+ '[data-fb-draft-removed]{display:none!important}',
  '[data-fb-column-stack]>:where(:not(style,script,template)){width:100%!important;max-width:100%!important;box-sizing:border-box;margin-inline:0!important}',
  '[data-fb-layout-drag-preview]{position:absolute;top:0;left:0;box-sizing:border-box;width:max-content;max-width:min(250px,52vw);padding:7px 10px;border:2px solid #64748b;border-radius:8px;background:#0f172a;color:#fff;box-shadow:0 6px 20px #0006;font:13px/1.3 system-ui}',
  '[data-fb-layout-drag-preview][data-valid-drop]{border-color:#60a5fa}',

@@ -36,6 +36,7 @@ const draftIdentity={path:pathSchema,pageId:tileId,revision:z.string().regex(/^[
 const draftInput=z.union([z.object({
     ...draftIdentity,checkpoint:z.boolean().optional(),
     operations:z.array(z.union([
+        z.object({kind:z.literal('delete'),id:tileId}).strict(),
         z.object({kind:z.literal('move'),id:tileId,siblingId:tileId,placement:z.enum(['before','after'])}).strict(),
         z.object({kind:z.literal('resize'),id:tileId,viewport,width:z.number().min(1).max(100)}).strict(),
         z.object({kind:z.literal('match'),id:tileId,viewport,width:z.number().min(1).max(100),offset:z.number().min(0).max(99)}).strict(),
@@ -128,7 +129,13 @@ export function registerFrontendEditRoutes(app:Hono<{Variables:ConsoleAuthVars}>
         });
         const detailValues=Object.fromEntries(Object.entries(surface.detailValues??{}).filter(([,value])=>value!=null)
             .map(([column,value])=>['record.columns.'+column,String(value)]));
-        return {pages,page,layout,revision:await publicationHash(page.layout_data),source:surface.locale===surface.sourceLocale,
+        const publishedTiles=surface.authored?layoutDraftTiles(surface.authored):[];
+        const omitted=(current:PageLayoutData)=>{
+            const ids=new Set<string>();
+            visit(current.content,node=>ids.add(node.id));
+            return publishedTiles.filter(tile=>!ids.has(tile.id)).map(tile=>tile.elementId);
+        };
+        return {pages,page,layout,omitted,revision:await publicationHash(page.layout_data),source:surface.locale===surface.sourceLocale,
             compositionValues,detailRole:surface.detailRole,detailValues,detailColumns:surface.detailColumns};
     }
     app.post('/api/frontend-edit/canvas-preview/',bodyLimit({maxSize:512*1024}),async c=>{
@@ -148,7 +155,7 @@ export function registerFrontendEditRoutes(app:Hono<{Variables:ConsoleAuthVars}>
         if(!path.success)return c.json({detail:'Invalid page path'},400);
         const result=await draft(c.get('tenant'),c.req.raw,path.data);
         if(!result)return c.json({detail:'No separate layout draft is available for this page'},409);
-        return c.json({pageId:result.page.id,revision:result.revision,source:result.source,tiles:layoutDraftTiles(result.layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues});
+        return c.json({pageId:result.page.id,revision:result.revision,source:result.source,omitted:result.omitted(result.layout),tiles:layoutDraftTiles(result.layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues});
     });
     app.put('/api/frontend-edit/layout-draft/',bodyLimit({maxSize:24000}),async c=>{
         const input=draftInput.safeParse(await c.req.json().catch(()=>null));
@@ -173,12 +180,12 @@ export function registerFrontendEditRoutes(app:Hono<{Variables:ConsoleAuthVars}>
                 if(!changed)return c.json({detail:'This change is unavailable for the selected element'},422);
                 layout=changed;
             }
-            if(layout===result.layout)return c.json({pageId,revision,source:result.source,tiles:layoutDraftTiles(layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues});
+            if(layout===result.layout)return c.json({pageId,revision,source:result.source,omitted:result.omitted(layout),tiles:layoutDraftTiles(layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues});
             if(input.data.checkpoint)restoreVersionId=(await result.pages.snapshot(pageId,result.page.layout_data,result.page.content_hash,'Before frontend layout edit',now())).id;
         }
         const saved=await result.pages.setLayout(pageId,exactLayout??layout,now(),result.page.layout_data);
         if(!saved)return c.json({detail:'The layout draft changed. Reload before saving.'},409);
-        return c.json({pageId,revision:await publicationHash(saved.layout_data),source:result.source,tiles:layoutDraftTiles(layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues,restoreVersionId});
+        return c.json({pageId,revision:await publicationHash(saved.layout_data),source:result.source,omitted:result.omitted(layout),tiles:layoutDraftTiles(layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues,restoreVersionId});
     });
     app.get('/api/frontend-edit/inventory/',async c=>{
         try{const path=pathSchema.parse(c.req.query('path')),raw=c.req.query('selection');if(raw&&raw.length>16000)throw Error();const selection=raw?selectionSchema.parse(JSON.parse(raw)):undefined,s=await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,path,selection,translationHost);
