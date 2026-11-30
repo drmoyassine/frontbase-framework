@@ -402,6 +402,12 @@ await esbuild.build({ ...shared, platform: 'browser', format: 'esm', minify: tru
     outfile: join(here, 'console-dist', 'react', 'frontend-rich-text.js'),
 });
 
+// Loaded only when an authenticated author starts a publication review.
+await esbuild.build({...shared,platform:'browser',format:'esm',minify:true,jsx:'automatic',
+    define:{'process.env.NODE_ENV':JSON.stringify('production')},
+    entryPoints:[join(here,'../../packages/console/src/components/builder/directory/frontendPublication.tsx')],
+    outfile:join(REACT_STAGE,'frontend-publication.js')});
+
 // Inline the client bundle as a string constant → used by BuilderEngine.
 const inlineClientPlugin = {
     name: 'inline-client',

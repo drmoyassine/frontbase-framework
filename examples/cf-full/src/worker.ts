@@ -746,9 +746,9 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         }
         return c.text('not_found', 404);
     });
-    app.get('/static/react/frontend-rich-text.js', async c => {
+    app.get('/static/react/:editorAsset{frontend-(?:rich-text|publication)\\.js}', async c => {
         const url = new URL(c.req.url);
-        url.pathname = '/react/frontend-rich-text.js';
+        url.pathname = '/react/' + c.req.param('editorAsset');
         const asset = await assetResponse(new Request(url, c.req.raw), 'no-cache, must-revalidate');
         return asset ?? c.text('not_found', 404);
     });

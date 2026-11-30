@@ -118,6 +118,45 @@ try {
         await layoutButton(locale).click();
         await expect(front.getByRole('combobox', { name: locale === 'ar' ? 'العنصر' : 'Tile' })).toBeVisible();
     }
+    if(process.argv.includes('--publication')){
+        const {SiteConfigurationStore}=await import('../../../packages/backend/dist/compat/site-configuration-store.js');
+        await new SiteConfigurationStore(runner,owner).save(configuration,0,now());
+        await openFrontend('en',1366);
+        await front.getByRole('combobox',{name:'Tile',exact:true}).selectOption('test-map');
+        await elementActions().click();
+        await front.getByRole('combobox',{name:'Move below'}).selectOption('main-card');
+        const publish=front.getByRole('button',{name:'Publish',exact:true});
+        let writes=0;
+        front.on('request',req=>{if(req.url().endsWith('/live-layout/publish/'))writes++;});
+        let prepares=0;
+        front.on('request',req=>{if(req.url().endsWith('/live-layout/prepare/'))prepares++;});
+        await front.route('**/api/frontend-edit/layout-draft/',route=>route.fulfill({status:409,body:'{}'}),{times:1});
+        await publish.click();
+        await expect(front.getByText('The layout draft changed. Reload before saving.')).toBeVisible();
+        assert.equal(prepares,0);assert.equal(writes,0);
+        await publish.click();
+        const dialog=front.getByRole('dialog',{name:'Review publication'});
+        await expect(dialog.getByRole('button',{name:'Publish layout'})).toBeVisible();
+        await expect(front.frameLocator('iframe[title="Preview page"]').locator('#main-card + #test-map')).toBeVisible();
+        await dialog.getByRole('button',{name:'Close'}).click();
+        assert.equal(writes,0);
+        assert.equal((await publication.active()).pointer.hash,hash);
+        await openFrontend('ar',390);
+        await expect(front.locator('#main-card + #test-map')).toBeVisible();
+        await front.getByRole('button',{name:'نشر',exact:true}).click();
+        await front.getByRole('button',{name:'نشر التخطيط',exact:true}).click();
+        await expect(front.getByText('تم نشر التخطيط.',{exact:true})).toBeVisible();
+        assert.equal(writes,1);
+        assert.notEqual((await publication.active()).pointer.hash,hash);
+        const visitor=await browser.newContext({ignoreHTTPSErrors:!!tls});
+        const publicPage=await visitor.newPage();
+        for(const locale of ['en','ar']){
+            await publicPage.goto(origin+path(locale));
+            await expect(publicPage.locator('#main-card + #test-map')).toBeVisible();
+        }
+        await visitor.close();
+        console.log('Frontend publication: saved move, private preview, cancel, reopen, one confirmed publish, public EN/AR passed');
+    }else{
     for (const locale of ['en','ar']) {
         await openFrontend(locale,1366);
         for(const id of ['street','test-map']){
@@ -778,6 +817,7 @@ try {
         assert.equal((await publication.active()).pointer.hash,hash);
     }
     console.log(engineName + ': frontend and Builder round trips in English and Arabic, desktop and mobile widths, preserved bindings and unchanged publication PASS');
+    }
 } finally {
     await browser?.close();
     if (server) await new Promise(resolve => server.close(resolve));

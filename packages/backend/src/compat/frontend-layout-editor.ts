@@ -81,13 +81,26 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
  const openBuilder=document.createElement('a');openBuilder.textContent=words.builder;openBuilder.target='_blank';openBuilder.rel='noopener';
  elementMenu.append(toolbar,format,openBuilder);document.body.append(elementMenu);
  const draftTools=document.createElement('div');draftTools.className='fb-edit-row';draftTools.append(undoMove,saveDraft,discard,exit,restoreDraft,closeComposer,composeControls);
- const publishLink=document.createElement('a');publishLink.target='_blank';publishLink.rel='noopener';
- publishLink.textContent=arabic?'فتح المحرر للنشر':'Open Builder to publish';
- panel.append(scope,chooser,viewportLabel,draftTools,feedback,publishLink);
+ const publish=document.createElement('button');publish.type='button';publish.textContent=arabic?'نشر':'Publish';
+ let reviewing=false;
+ publish.onclick=async()=>{
+  if(reviewing||waiting)return;
+  if(active||pending.size||busy){error=arabic?'احفظ تعديلات السجل أولاً.':'Save or discard record edits first.';update();return;}
+  reviewing=true;publish.disabled=true;
+  try{
+   if(!activeLayout&&!await load())return;
+   if(changes.length&&!await save())return;
+   waiting=true;show();
+   const {reviewLayout}=await import('/static/react/frontend-publication.js');
+   await reviewLayout(dock,draft.pageId,location.pathname+location.search,arabic);
+  }catch{feedback.textContent=arabic?'تعذّر فتح مراجعة النشر.':'Could not open the publication review.';}
+  finally{waiting=false;reviewing=false;show();if(visible)publish.focus({preventScroll:true});}
+ };
+ panel.append(scope,chooser,viewportLabel,draftTools,feedback);
  const open=document.createElement('button');open.type='button';open.textContent=labels.layout;
  open.dataset.fbLayoutOpen='';
  open.onclick=()=>{if(activeLayout){compact=false;show();}else void load();};
- container.append(open,panel);
+ container.append(open,publish,panel);
  const nodes=new Map(), originalSizes=new Map();
  const viewport=()=>matchMedia('(max-width:640px)').matches?'mobile':matchMedia('(max-width:1024px)').matches?'tablet':'desktop';
  const getSelected=()=>tiles.find(tile=>tile.id===selected);
@@ -206,8 +219,7 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
   range.disabled=waiting||!tile||tile.text;range.value=String(tile?width(tile,viewport())??100:100);
   range.setAttribute('aria-label',labels[viewport()]+' · '+(tile?.label??labels.block));
   saveDraft.disabled=waiting||!changes.length;
-  publishLink.hidden=!draft||waiting||!!changes.length;
-  if(draft)publishLink.href='/frontbase-admin/builder/'+encodeURIComponent(draft.pageId)+'?'+new URLSearchParams({previewPath:location.pathname});
+  publish.disabled=waiting||reviewing;
   const lastKind=changes.at(-1)?.kind;
   undoMove.textContent=lastKind==='delete'?undoDelete:moveLabels.undo;
   undoMove.disabled=waiting||!['move','delete'].includes(lastKind);
@@ -569,7 +581,7 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
  }
  async function save(){
   if(waiting||!changes.length)return;
-  await writeDraft({operations:changes.map(({original,...change})=>change),checkpoint:true});
+  return writeDraft({operations:changes.map(({original,...change})=>change),checkpoint:true});
  }
  async function writeDraft(patch){
   if(waiting)return;
@@ -580,6 +592,7 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
    endComposition();draft=await result.json();tiles=draft.tiles;changes=[];moves=[];
    if(patch.restoreVersionId)richTile=null;
    project();feedback.textContent=patch.restoreVersionId?(arabic?'تمت استعادة المسودة':'Original draft restored'):labels.saved;
+   return true;
   }catch{feedback.textContent=labels.failed;}finally{waiting=false;show(true);}
  }
  function select(id){
