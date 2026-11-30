@@ -104,6 +104,23 @@ await (await import('./published-inquiry.fixture.mjs')).verifyPublishedInquiry({
 let response=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),options);
 assert.equal(response.status,200);assert.equal(response.headers.get('X-Frontbase-Data'),'live');
 const preparedHtml=await response.text();assert.match(preparedHtml,/First title/);
+// The private review renders the same public document, with only the supplied draft substituted.
+const seoLayout=structuredClone(templates[2].layout);
+seoLayout.root.templatePolicy={schemaVersion:1,defaults:{values:{
+ title:'Study {{ record.title }}',description:'Study this program',
+ socialTitle:'Share {{ record.title }}',socialDescription:'Social summary',
+ image:'/media/program.jpg',
+},locales:{ar:{title:'العنوان',description:'وصف البرنامج',socialTitle:'للمشاركة',indexing:'noindex'}}},rules:[],overrides:{}};
+const seoDraft={pageId:templates[2].pageId,layout:seoLayout};
+async function inspectSeo(prefix,extra={}) {
+ return renderLiveLayoutPublication(db,'one',new Request('https://live.example'+prefix+'/program/'),{...options,previewDraft:seoDraft,...extra});
+}
+const seoHtml=await (await inspectSeo('')).text();
+assert.match(seoHtml,/<title>Study Program one<\/title>/);
+assert.match(seoHtml,/property="og:title" content="Share Program one"/);
+assert.match(seoHtml,/property="og:description" content="Social summary"/);
+assert.ok(seoHtml.includes('property="og:image" content="'+configuration.site.origin+'/media/program.jpg"'));
+assert.equal((await inspectSeo('',{previewSeoIdentity:'programs:2'})).status,404);
 // Use the installer's Explore conversion with Builder-authored Saved View selections.
 // Both versions share the real public renderer and read only their selected view.
 const directoryPage=structuredClone(templates[0]);
@@ -164,6 +181,16 @@ const versionedOptions={...options,host:versionedHost,prepared:{pointer:{hash:ve
     const wanted=rows.filter(row=>row.id!==9);
     return {rows:wanted,total:wanted.length};
  }};
+const arPreview=await inspectSeo('/ar',{host:versionedHost,previewSeoIdentity:'programs:1'});
+assert.equal(arPreview.status,200);
+const seoPreview=await arPreview.json();
+const arabicSeo=await inspectSeo('/ar',{host:versionedHost});
+assert.equal(arabicSeo.headers.get('X-Robots-Tag'),'noindex, follow');
+const arHtml=await arabicSeo.text();
+assert.equal(seoPreview.title,'العنوان');assert.equal(seoPreview.description,'وصف البرنامج');
+assert.equal(seoPreview.socialTitle,'للمشاركة');
+for(const [property,value] of Object.entries({title:seoPreview.socialTitle,description:seoPreview.socialDescription,image:seoPreview.image,url:seoPreview.canonical}))
+ assert.ok(arHtml.includes('property="og:'+property+'" content="'+value+'"'),property);
 for(const prefix of ['', '/ar']) for(const [type,view,text] of [
  ['', 'usa-institutions', 'First title'], ['?type=program', 'usa-programs', 'Program one'],
 ]){
@@ -193,6 +220,10 @@ programBindingColumns=['campus_motto'];
 const detailColumns={institution:bindingColumns,program:programBindingColumns};
 const customInstitution=structuredClone(templates[1]);
 const customProgram=structuredClone(templates[2]);
+const seoColumnsOnly=structuredClone(customProgram.layout);
+seoColumnsOnly.root.templatePolicy={schemaVersion:1,defaults:{values:{description:'{{ record.columns.campus_motto }}'}},rules:[],overrides:{}};
+assert.deepEqual([...validateDetailBindings(seoColumnsOnly,detailColumns).program],['campus_motto']);
+assert.throws(()=>validateDetailBindings(seoColumnsOnly,{program:[]}),/detail_binding_column_refused/);
 customProgram.layout.content[0].children.push({id:'custom-program-text',type:'Text',props:{text:'Program {{ record.columns.campus_motto }}'}});
 customInstitution.layout.content[0].children.push({id:'custom-text',type:'Text',props:{text:'Campus motto'}});
 assert.deepEqual(layoutDraftTiles(customInstitution.layout,detailColumns).find(tile=>tile.id==='custom-text').recordFields,['columns.campus_motto']);

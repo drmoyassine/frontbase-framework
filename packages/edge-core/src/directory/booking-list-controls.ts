@@ -1,5 +1,6 @@
 import type { PageComponent, PageLayoutData } from '../ssr/types.js';
 import type { DirectoryConfiguration } from './configuration.js';
+import {directorySource} from './source-contract.js';
 import { serializeCondition } from '../conditions.js';
 
 export const bookingProgramFilters = () => [
@@ -44,7 +45,7 @@ export function upgradeBookingListControls(layout: PageLayoutData, config: Direc
         if(related.has(node.id)){
             const {directoryQuery,hideWhenNoRecords,...rest}=props;
             changed=true;
-            return [{...node,props:{...rest,binding:{componentId:node.id,dataSourceId:config.datasourceId,tableName:config.collections.program.table,viewId:view,
+            return [{...node,props:{...rest,binding:{componentId:node.id,dataSourceId:config.datasourceId,tableName:directorySource(config,'program').tableName,viewId:view,
                 pagination:{enabled:true,page:0,pageSize:Math.min(config.browsing.pageSize,(directoryQuery as any).params?.limit??12)},
                 sorting:{enabled:true,column:'title',direction:'asc'},filtering:{searchEnabled:false,filters:{}},
                 columnOrder:['title'],columnOverrides:{},hiddenFilters:[{id:node.id+'-institution',column:'institutionId',operator:'eq',value:{kind:'variable',path:'page.recordId'}}]},

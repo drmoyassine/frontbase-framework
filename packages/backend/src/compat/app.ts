@@ -570,7 +570,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     registerTemplateArtifactRoutes(app);
     registerTemplateInstallRoutes(app,runner,now);
     registerPageRouteAudit(app, runner);
-    registerPagesWorkspaceRoutes(app, runner);
+    registerPagesWorkspaceRoutes(app, runner,{syncFor:syncStoreFor,accountConfigFor,externalFetch});
     registerPagesOrganizationRoutes(app, runner, now, async tenant => new Set((await pagesWorkspace(runner, tenant)).entries.map(entry => entry.id)));
     registerTemplatePreflightRoutes(app, runner, async (tenant, id) => {
         const datasource = await syncStoreFor(tenant).getDatasource(id);

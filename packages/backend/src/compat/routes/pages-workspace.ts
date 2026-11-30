@@ -6,6 +6,8 @@ import {templateUrlSettings,saveTemplateUrlSettings} from '../template-policy.js
 import {templatePolicySchema} from '@frontbase/edge-core/template-policy';
 import {z} from 'zod';
 import {previewTemplateUrl} from '../template-policy-preview.js';
+import type {LiveLayoutHost} from '../live-layout-reader.js';
+import {publicationPathSchema} from '@frontbase/edge-core/directory/publication';
 
 async function readSettingsBody(request:Request){
     const reader=request.body?.getReader();let text='',bytes=0;const decoder=new TextDecoder();
@@ -13,14 +15,14 @@ async function readSettingsBody(request:Request){
     return JSON.parse(text+decoder.decode()) as unknown;
 }
 
-export function registerPagesWorkspaceRoutes(app: Hono<{ Variables: ConsoleAuthVars }>, runner: DbRunner): void {
+export function registerPagesWorkspaceRoutes(app: Hono<{ Variables: ConsoleAuthVars }>, runner: DbRunner,host?:LiveLayoutHost): void {
     const canEdit=(role:string|undefined)=>['owner','admin','tenant_admin','master_admin','master_admin_root'].includes(role??'');
     app.post('/api/project/template-urls/:pageId/preview/',async c=>{
         c.header('Cache-Control','no-store');c.header('X-Robots-Tag','noindex, nofollow');
         if(!canEdit(c.get('principal').user?.role))return c.json({detail:'Administrator access required'},403);
         try{
-            const input=z.object({revision:z.string().regex(/^[a-f0-9]{64}$/),policy:templatePolicySchema,identity:z.string().min(1).max(200),locale:z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/)}).strict().parse(await readSettingsBody(c.req.raw));
-            return c.json(await previewTemplateUrl(runner,c.get('tenant'),c.req.param('pageId'),input,c.req.raw,request=>app.fetch(request)));
+            const input=z.object({revision:z.string().regex(/^[a-f0-9]{64}$/),policy:templatePolicySchema,identity:z.string().min(1).max(200),locale:z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/),path:publicationPathSchema.optional()}).strict().parse(await readSettingsBody(c.req.raw));
+            return c.json(await previewTemplateUrl(runner,c.get('tenant'),c.req.param('pageId'),input,c.req.raw,request=>app.fetch(request),host));
         }catch(error){return c.json({detail:error instanceof Error&&error.message==='template_changed'?'Template changed. Reload before previewing.':'Preview unavailable. Check bindings and source availability; saved settings are preserved.'},422);}
     });
     app.get('/api/project/template-urls/:pageId/',async c=>{
