@@ -4,7 +4,7 @@ import type { DbRunner } from '@frontbase/edge-infra';
 export function inspectNamespacePath(path: string): 'supported' | 'reserved' | 'unsupported' {
     if (typeof path !== 'string' || path.length > 400) return 'unsupported';
     if (/^\/(?:api|admin|frontbase-admin|frontbase-setup|setup|builder|console|health|assets|react|static|sw|builder-sw|sitemap|robots)(?:\/|$)/i.test(path)
-        || /^\/(?:sw\.js|builder-sw\.js|sitemap\.xml|robots\.txt|icon\.png)\/?$/i.test(path)) return 'reserved';
+        || /^\/(?:sw\.js|builder-sw\.js|sitemap\.xml|sitemap-(?:live|v2)-(?:static|institution|program|article|page)-\d+\.xml|llms?\.txt|robots\.txt|icon\.png)\/?$/i.test(path)) return 'reserved';
     return path === '/' || /^\/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?:\/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)*\/?$/.test(path) ? 'supported' : 'unsupported';
 }
 

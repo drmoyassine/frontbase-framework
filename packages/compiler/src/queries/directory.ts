@@ -83,10 +83,14 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
         if ((role === 'article' || role === 'page') && !mapping.tableName) continue;
         const parameters=directoryPreviewSchema.shape.params.removeDefault().extend({
             translatedTitles:z.array(z.tuple([z.string(),z.string()])).max(1000).optional(),
+            sitemap:z.literal(true).optional(),
+            offset:z.number().int().min(0).max(mode==='routes'?6399999:19999).optional(),
+            limit:z.number().int().min(1).max(mode==='routes'?128:48).optional(),
         });
-        const paramsSchema = parameters.default({}).refine(p => (!p.translatedTitles || !authoring && !!p.q && (mode==='list'||mode==='count'))).refine(p => mode === 'detail'
+        const paramsSchema = parameters.default({}).refine(p=>!p.sitemap||mode==='routes'&&!authoring).refine(p => (!p.translatedTitles || !authoring && !!p.q && (mode==='list'||mode==='count'))).refine(p => mode === 'detail'
             ? (Number(!!p.path)+Number(p.id!==undefined)===1) && p.q === undefined && p.offset === undefined && p.limit === undefined && p.institutionId === undefined && p.sort === undefined && p.match === undefined
-            : p.path === undefined && p.id===undefined && (p.institutionId === undefined || role === 'program') && (p.limit ?? c.browsing.pageSize) <= c.browsing.pageSize);
+            : p.path === undefined && p.id===undefined && (p.institutionId === undefined || role === 'program') && (mode==='routes' && p.sitemap===true
+                || (p.limit ?? c.browsing.pageSize) <= c.browsing.pageSize && (p.offset??0)<=19999));
         registry[`directory.${role}.${mode}`] = { scope: 'tenant', ttlSeconds: 0, params: paramsSchema,
             execute: async (raw, ctx, query, viewScope) => {
                 if (ctx.tenant !== owner || authoring&&!ctx.user) throw new Error('principal_context_required');
@@ -187,7 +191,9 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     ...[...selected].map(([key, expression]) => `${expression} AS ${quote(key)}`),
                     ...bindingColumns.map((column,index)=>`${field('d',column)} AS "fb_binding_column_${index}"`),
                 ].join(', ');
-                const rows = await query(`SELECT ${projection} FROM ${quote(mapping.tableName)} d${joins} WHERE ${where.join(' AND ')} ORDER BY ${field('d', mapping.fieldMapping.title)} ${p.sort === 'title-desc' ? 'DESC' : 'ASC'}, ${field('d', mapping.fieldMapping.id)} LIMIT ${bind(mode === 'detail' ? 2 : (p.limit ?? c.browsing.pageSize) + 1)} OFFSET ${bind(p.offset ?? 0)}`, values);
+                const idOrder=field('d',mapping.fieldMapping.id);
+                const order=mode==='routes'&&p.sitemap===true?idOrder:`${field('d', mapping.fieldMapping.title)} ${p.sort === 'title-desc' ? 'DESC' : 'ASC'}, ${idOrder}`;
+                const rows = await query(`SELECT ${projection} FROM ${quote(mapping.tableName)} d${joins} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${bind(mode === 'detail' ? 2 : (p.limit ?? c.browsing.pageSize) + 1)} OFFSET ${bind(p.offset ?? 0)}`, values);
                 if (mode === 'detail' && rows.length > 1) throw new Error('directory_path_ambiguous');
                 // Enforce a narrow bounded projection even if a driver returns extra columns.
                 const keys = [...selected.keys()];
