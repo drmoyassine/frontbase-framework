@@ -13,7 +13,7 @@ interface Props {
 export function ListToolbar({labels,search,sort,children}:Props) {
     const msg=(key:Parameters<typeof listMessage>[1])=>listMessage({_localeLabels:labels},key);
     const choices=sort?.columns.flatMap(col=>(['asc','desc'] as const).map(direction=>({
-        ...col,direction,label:col.label+' · '+(col.name==='title'?(direction==='asc'?'A–Z':'Z–A'):msg(direction==='asc'?'ascending':'descending'))
+        ...col,direction,label:col.label+' · '+(col.name==='title'?(msg(direction==='asc'?'alphabeticalAsc':'alphabeticalDesc')):msg(direction==='asc'?'ascending':'descending'))
     })))??[];
     return <div className="flex flex-wrap items-center gap-2">
         {search&&<label className="relative min-w-0 w-full sm:flex-[1_1_14rem]">

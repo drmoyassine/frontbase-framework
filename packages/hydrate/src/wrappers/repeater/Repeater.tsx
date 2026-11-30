@@ -134,7 +134,7 @@ export function Repeater({
         <div className="fb-repeater space-y-4" style={{gridColumn:'1 / -1',minWidth:0,width:'100%'}} aria-busy={isLoading}>
             <ListToolbar labels={queryBinding._localeLabels} search={(controls.search??binding.filtering?.searchEnabled)&&controls.searchColumn?{
                 label:controls.searchLabel,placeholder:controls.searchPlaceholder,value:search,change:value=>{setSearch(value);setPage(0);}
-            }:undefined} sort={controls.ordering?{column:sortColumn,direction,columns:columnsForSort.map(name=>({name,label:binding.columnOverrides?.[name]?.displayName??(name==='title'?'Name':name)})),
+            }:undefined} sort={controls.ordering?{column:sortColumn,direction,columns:columnsForSort.map(name=>({name,label:binding.columnOverrides?.[name]?.displayName??(name==='title'?listMessage(queryBinding,'name'):name)})),
                 change:(column,dir)=>{setSortColumn(column);setDirection(dir);setPage(0);}
             }:undefined}>
                 <FilterBar compact={controls.compactFilters} onOpen={()=>setOpened(true)} labels={queryBinding._localeLabels} filters={filters} filterValues={filterValues}

@@ -12,7 +12,7 @@
  * entry will re-import createEngine + a sync layer here.
  */
 /// <reference lib="webworker" />
-import { attachServiceWorker } from '@frontbase/edge-core';
+import { attachServiceWorker } from '@frontbase/edge-core/browser/service-worker';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 attachServiceWorker(self as any);

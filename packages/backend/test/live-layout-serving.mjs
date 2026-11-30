@@ -136,6 +136,18 @@ const versionedHost={...host,syncFor:owner=>({
  ?{id,kind:'supabase',config:{url:'https://translations.example.test',serviceKey:'test-only'}}
  :host.syncFor(owner).getDatasource(id)}),externalFetch:async(input,init)=>{
  const request=new Request(input,init);
+ const url=new URL(request.url);
+ if(url.pathname.endsWith('/heads')){
+    assert.equal(url.searchParams.get('tenant_id'),'eq.one');
+    assert.equal(url.searchParams.get('project_id'),'eq.proof-project');
+    assert.equal(url.searchParams.get('locale'),'eq.ar');
+    assert.equal(request.headers.get('accept-profile'),'translations');
+    const sourceRow=(id,title)=>({revisions:{revision:{text:'الإعلان',sourceVersion:1,sourceFingerprint:'source',contextFingerprint:'context'},
+        units:{source:{fingerprint:'source',sourceVersion:1,contextFingerprint:'context',unit:{text:title,resource:{key:[{column:'id',value:id}],propertyPath:['title']}}}}}});
+    const rows=url.searchParams.get('revisions.revision->>text')?.includes('الإعلان')?
+        [sourceRow(1,'Program one'),sourceRow(9,'Program from another parent'),sourceRow(2,'Stale source title')]:[];
+    return Response.json(rows,{headers:{'content-range':'*/'+rows.length}});
+ }
  assert.match(request.url,/\/rpc\/translation_read_batch$/);
  assert.equal((await request.json()).p_operation,'read-current-many');
  return Response.json([]);
@@ -369,6 +381,11 @@ for(const prefix of ['','/ar']){
  }))}}),relatedOptions);
  assert.equal(response.status,200);
  const result=await response.json();assert.equal(result.total,1);assert.equal(result.rows[0].id,1);
+ if(prefix==='/ar'){
+    const translated=await list({filters:[{column:'title',op:'contains',value:'الإعلان'}]});
+    assert.equal(translated.status,200);
+    const page=await translated.json();assert.equal(page.total,1);assert.deepEqual(page.rows.map(row=>row.id),[1]);
+ }
 }
 assert.equal(projectedRows.total,1,'Saved View filters apply to the projected list');
 assert.equal(projectedRows.rows[0].originalPath,'/ar/first/');

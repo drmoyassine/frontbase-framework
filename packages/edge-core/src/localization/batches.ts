@@ -71,7 +71,9 @@ export const batchRetryReviewSchema = batchReviewSchema.extend({ sourceBatchId: 
 /** Private saved-page authoring; no job or provider authority. A selection may name a Block Version
  *  alternative; absent versionId keeps Default identity and serializes exactly as before. The batch
  *  engine's own selection union stays Default-only: it extracts base layouts exclusively. */
-export const translationPageSelectionSchema = batchPageSelectionSchema.extend({ versionId: id.optional() }).strict();
+export const translationPageSelectionSchema = batchPageSelectionSchema.extend({
+    field: z.union([pageField, z.string().max(256).regex(/^(?:list|menu)(?:\.[a-zA-Z0-9_-]+)+$/)]), versionId: id.optional()
+}).strict();
 export const translationPageFieldSchema = z.object({ selection: translationPageSelectionSchema, source: z.string().max(4000),
     translation: z.string().max(4000).nullable(), state: z.enum(['missing','draft','outdated']),
     provenance: z.enum(['ai','manual','import']).nullable(), revisionId: id.nullable(), token: hash }).strict();

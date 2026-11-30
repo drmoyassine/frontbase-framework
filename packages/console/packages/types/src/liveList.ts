@@ -136,7 +136,7 @@ export async function fetchLiveList(binding: LiveListBinding, query: LiveListQue
 }
 
 const arabicListLabels:Partial<Record<keyof typeof listComponentLabels,string>>={
-    filters:'عوامل التصفية',search:'بحث',searchPlaceholder:'بحث',order:'ترتيب حسب',defaultOrder:'الترتيب الافتراضي',
+    name:'الاسم',alphabeticalAsc:'أ–ي',alphabeticalDesc:'ي–أ',filters:'عوامل التصفية',search:'بحث',searchPlaceholder:'بحث',order:'ترتيب حسب',defaultOrder:'الترتيب الافتراضي',
     ascending:'تصاعدي',descending:'تنازلي',range:'{from}–{to} من {count}',count:'عدد النتائج: {count}',countOnPage:'{count} نتيجة في هذه الصفحة',
     showing:'عرض {from}–{to} من {count} (صفحة {page} من {pages})',pageOf:'صفحة {page} من {pages}',page:'صفحة {page}',previous:'السابق',next:'التالي',
     loading:'جارٍ التحميل…',empty:'لا توجد نتائج',error:'تعذّر تحميل النتائج.',noResults:'لا توجد نتائج',refresh:'تحديث',

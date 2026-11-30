@@ -25,6 +25,20 @@ async function req(path,body){return app.request(root+path,{method:body?'POST':'
 async function preview(){const r=await req('home/?locale=ar');assert.equal(r.status,200,await r.clone().text());assert.equal(r.headers.get('cache-control'),'no-store');const v=await r.json();assert.doesNotMatch(JSON.stringify(v),/PRIVATE_|serviceKey|data\.example/);return v;}
 const save=(field,text)=>req('field/',{selection:field.selection,locale:'ar',token:field.token,text});
 try {
+ await pages.create({name:'Browse',slug:'browse',layout_data:{root:{},content:[{
+    id:'courses',type:'Repeater',props:{binding:{tableName:'programs'},controls:{searchPlaceholder:'Search programs',
+       frontendFilters:[{column:'degree',label:'Degree'}]}},children:[
+       {id:'caption',type:'Text',props:{text:'Intakes'}},
+       {id:'variable',type:'Text',props:{text:'{{ record.title }}'}},
+       {id:'fallback',type:'Text',props:{text:'Example title',recordBindings:{text:'title'}}}
+    ]}]}},'browse',now);
+ const listPreview=await req('browse/?locale=ar');
+ assert.equal(listPreview.status,200);
+ const listFields=(await listPreview.json()).fields;
+ assert.deepEqual(listFields.map(field=>field.source).sort(),['Degree','Intakes','Search programs']);
+ const searchField=listFields.find(field=>field.source==='Search programs');
+ assert.equal((await save(searchField,'ابحث عن برنامج')).status,200);
+ assert.equal((await save({...searchField,selection:{...searchField.selection,field:'list.binding.tableName'}},'wrong')).status,409);
  const form=createInquiryForm();
  const nameField=form.fields.find(field=>field.type==='text');
  nameField.pattern='[A-Za-z]+'; nameField.patternMessage='Enter an alphabetic name';

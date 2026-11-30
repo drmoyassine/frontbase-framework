@@ -384,6 +384,7 @@ function projectCompiledDirectory<T extends PageLayoutData>(
         }
         const id = index ? `${node.id}-preview-${index}` : node.id;
         const { recordBindings: _bindings, ...rest } = props;
+        if(index && options.liveDetailRecords)rest.translationTemplateBlockId=node.id;
         let template = rest.inlineTemplate as InlineTemplate | undefined;
         if (!template && row && [rest.text, rest.label, rest.value, rest.content].some(value => typeof value === 'string' && value.includes('record.columns.'))) {
             template = readInlineTemplate(node);
