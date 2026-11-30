@@ -13,7 +13,7 @@
  * already supplies the reset — we want utilities only.
  */
 module.exports = {
-    content: ['src/ssr/**/*.ts'],
+    content: ['src/ssr/**/*.ts', '../console/packages/datatable/src/components/{ListToolbar,FilterBar,SearchableSelect,SearchableMultiSelect,Pagination}.tsx'],
     darkMode: ['class'],
     theme: {
         extend: {
