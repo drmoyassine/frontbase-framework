@@ -81,7 +81,10 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
         if(role==='city'&&mode==='routes')continue;
         const mapping = sources[role === 'page' ? 'article' : role];
         if ((role === 'article' || role === 'page') && !mapping.tableName) continue;
-        const paramsSchema = directoryPreviewSchema.shape.params.refine(p => mode === 'detail'
+        const parameters=directoryPreviewSchema.shape.params.removeDefault().extend({
+            translatedTitles:z.array(z.tuple([z.string(),z.string()])).max(1000).optional(),
+        });
+        const paramsSchema = parameters.default({}).refine(p => (!p.translatedTitles || !authoring && !!p.q && (mode==='list'||mode==='count'))).refine(p => mode === 'detail'
             ? (Number(!!p.path)+Number(p.id!==undefined)===1) && p.q === undefined && p.offset === undefined && p.limit === undefined && p.institutionId === undefined && p.sort === undefined && p.match === undefined
             : p.path === undefined && p.id===undefined && (p.institutionId === undefined || role === 'program') && (p.limit ?? c.browsing.pageSize) <= c.browsing.pageSize);
         registry[`directory.${role}.${mode}`] = { scope: 'tenant', ttlSeconds: 0, params: paramsSchema,
@@ -140,7 +143,19 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     where.push(filter.op === 'eq' ? `${expression} = ${bind(value)}`
                         : `${expression} LIKE ${bind('%'+value.replace(/[!%_]/g, ch=>'!'+ch)+'%')} ESCAPE '!'`);
                 }
-                if (p.q) where.push(`LOWER(CAST(${field('d', mapping.fieldMapping.title)} AS TEXT)) LIKE ${bind((p.match === 'contains' || !p.match ? '%' : '') + p.q.toLowerCase().replace(/[!%_]/g, v => '!' + v) + (p.match === 'equals' ? '' : '%'))} ESCAPE '!'`);
+                if(p.q){
+                    const sourceMatch=`LOWER(CAST(${field('d', mapping.fieldMapping.title)} AS TEXT)) LIKE ${bind((p.match === 'contains' || !p.match ? '%' : '') + p.q.toLowerCase().replace(/[!%_]/g, v => '!' + v) + (p.match === 'equals' ? '' : '%'))} ESCAPE '!'`;
+                    if(!p.translatedTitles?.length)where.push(sourceMatch);
+                    else{
+                        // Confirm both current key and source title in the same scoped list/count query.
+                        const candidates=bind(JSON.stringify(p.translatedTitles));
+                        const id=field('d',mapping.fieldMapping.id),title=field('d',mapping.fieldMapping.title);
+                        const match=dialect==='postgres'
+                            ? `SELECT 1 FROM jsonb_array_elements(${candidates}::jsonb) t WHERE t->>0=CAST(${id} AS TEXT) AND t->>1=${title}`
+                            : `SELECT 1 FROM json_each(${candidates}) t WHERE json_extract(t.value,'$[0]')=CAST(${id} AS TEXT) AND json_extract(t.value,'$[1]')=${title}`;
+                        where.push(`(${sourceMatch} OR EXISTS (${match}))`);
+                    }
+                }
                 if (p.path) where.push(`(${field('d', mapping.fieldMapping.originalPath)} = ${bind(p.path)} OR ${field('d', mapping.fieldMapping.originalPath)} = ${bind(c.site.origin + p.path)})`);
                 if(p.id!==undefined)where.push(`${field('d',mapping.fieldMapping.id)} = ${bind(p.id)}`);
                 if (p.recordIds) where.push(field('d', mapping.fieldMapping.id) + ' IN (' + p.recordIds.map(id=>bind(id)).join(', ') + ')');

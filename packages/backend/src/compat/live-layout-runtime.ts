@@ -51,6 +51,7 @@ export interface LivePageReader{
     close?():void|Promise<void>;
     queries:QueryRegistry;
     liveQuery:PublishedLiveQuery;
+    titleMatches?(collection:string,q:string,match:string):Promise<readonly (readonly [string,string])[]>;
     detailColumns?:import('@frontbase/edge-core').DetailBindingColumns;
     /** Current eligible records only, with ambiguity refusal. No saved route index. */
     resolveRoute(path:string):Promise<LiveRoute|null>;
@@ -85,8 +86,20 @@ export async function resolveLiveLayoutPage(
     if(offset>19999)throw new LivePageRequestError('invalid_page_query');
     const row=route?.row;
     const context={path,locale,siteName:c.site.name,...(row?{recordId:row.id,parentId:row.institutionId??row.cityId??null,collection:role==='institution'?'institutions':role==='program'?'programs':role==='article'?'articles':'pages'}:{})};
+    const searches=new Map<string,ReturnType<NonNullable<LivePageReader['titleMatches']>>>();
     const read=async(id:string,params:Record<string,unknown>)=>{
         const query=reader.queries[id];if(!query)throw Error('live_query_unavailable');
+        const [,role,mode]=id.split('.');
+        if(reader.titleMatches&&typeof params.q==='string'&&params.q&&['count','list'].includes(mode!)&&!params.choices){
+            const collection=role==='article'?'articles':role==='institution'?'institutions':role==='program'?'programs':undefined;
+            if(collection){
+                const match=String(params.match??'contains'),key=JSON.stringify([collection,params.q,match]);
+                let pending=searches.get(key);
+                if(!pending){pending=reader.titleMatches(collection,params.q,match); searches.set(key,pending);}
+                const titles=await pending;
+                if(titles.length)params={...params,translatedTitles:titles};
+            }
+        }
         return query.execute(params,{tenant:owner,request,user});
     };
     const artifact = !previewDraft && loadLayout ? await loadLayout(template) : undefined;

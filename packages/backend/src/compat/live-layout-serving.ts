@@ -75,6 +75,9 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             options.resolveAudience?.(owner,request)??Promise.resolve({authenticated:false}),
         ]);
         close=reader.close;
+        let storageRead:ReturnType<typeof configuredTranslationStorage>|undefined;
+        if(locale!==sourceLocale)reader.titleMatches=async (collection,q,match)=>
+            (await (storageRead??=configuredTranslationStorage(host,db,owner))).titleMatches(collection,locale,sourceLocale,q,match);
         const sitemap=await liveLayoutSitemap(publication,reader,owner,request);if(sitemap)return sitemap;
         const redirect=publication.redirects.find(item=>item.from===sourceUrl.pathname);
         if(redirect){
@@ -99,7 +102,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         let translationStorage:Awaited<ReturnType<typeof configuredTranslationStorage>>|undefined;
         if(locale!==sourceLocale){
             const [storage,menuFields]=await Promise.all([
-                configuredTranslationStorage(host,settings,owner),
+                storageRead??configuredTranslationStorage(host,settings,owner),
                 captureMenuFields(settings,owner,template,layout),
             ]);
             translationStorage=storage;
