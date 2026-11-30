@@ -342,7 +342,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
             ${B}
             ${r}
         </div>
-    </div>`}function apt(t,e,r){let n=e.columns||3,i=Math.min(n||3,4),s="";i===1?s="grid grid-cols-1 gap-4":i===2?s="grid grid-cols-1 md:grid-cols-2 gap-4":i===3?s="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4":s="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4";let o=cw(t,s,e,"","grid",r,`data-react-component="Grid" data-component-id="${t}"`),a=Array(n||3).fill(0).map(()=>`
+    </div>`}function apt(t,e,r){let n=e.columns||3,i=Math.min(n||3,4),s="";i===1?s="grid grid-cols-1 gap-4":i===2?s="grid grid-cols-1 md:grid-cols-2 gap-4":i===3?s="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4":s="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4";let o=cw(t,"",e,"","grid",r,`data-react-component="Grid" data-component-id="${t}"`),a=Array(n||3).fill(0).map(()=>`
         <div class="rounded-lg border bg-card text-card-foreground shadow-sm">
             <div class="pb-3 p-6">
                 <div class="h-4 bg-muted rounded w-3/4 animate-pulse"></div>
@@ -355,7 +355,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
             </div>
         </div>
     `).join("");return`<div ${o}>
-        ${a}
+        <div class="${s}">${a}</div>
     </div>`}function jve(t,e,r,n=""){let i=e.columns||3,o=(e.layout||"grid")==="list"?"flex flex-col gap-4":i<=1?"grid grid-cols-1 gap-4":i===2?"grid grid-cols-1 md:grid-cols-2 gap-4":i===3?"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4":"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4",a=cw(t,"fb-repeater-host",e,"","repeater",r,e.localeReadOnly?"":`data-react-component="Repeater" data-component-id="${X(String(e.componentId||t))}"`),c=Array(Math.min(i||3,4)).fill(0).map(()=>`
         <div class="rounded-lg border bg-card text-card-foreground shadow-sm animate-pulse">
             <div class="h-32 bg-muted rounded-t-lg"></div>
