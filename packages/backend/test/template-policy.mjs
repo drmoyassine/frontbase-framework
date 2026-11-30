@@ -45,7 +45,7 @@ assert.equal(await saveTemplateUrlSettings(db,owner,pageId,settings.revision,pol
 await assert.rejects(()=>templateUrlSettings(db,'foreign',pageId));
 await assert.rejects(()=>saveTemplateUrlSettings(db,owner,pageId,saved.revision,{...policy,overrides:{'programs:private':{values:{title:'forged'}}}},now));
 assert.equal((await new SitePublicationStore(db,owner).activeVersion()).pointer.hash,hash);
-const captured=await new SitePublicationStore(db,owner).getVersion(hash);captured.templates.find(row=>row.pageId===pageId).layout.root.templatePolicy=policy;
+const captured=structuredClone(await new SitePublicationStore(db,owner).getVersion(hash));captured.templates.find(row=>row.pageId===pageId).layout.root.templatePolicy=policy;
 assert.deepEqual(await templateListingIds(db,owner,captured,'programs'),[]);
 const rendered=await resolveChunkPublicationPage(captured,hash,owner,db,new Request('https://public.test/college/program/'),null,undefined,undefined,'ar');
 assert.equal(rendered.page.title,'برنامج عربي');assert.equal(rendered.page.layout.root.publicationRecordContext.settings.notice,'Contact us');
@@ -95,3 +95,7 @@ const articleRecord={id:'article-1',title:'Raw article',summary:'Raw summary'},a
 const firstSeo=templatePolicyPresentation(articleLayout,articleRecord,'articles:article-1','en',articleRoute);assert.equal(firstSeo.values.title,'Raw article · Site');
 const localizedSeo=templatePolicyPresentation(articleLayout,localizedPolicyRecord(articleLayout,firstSeo.record,articleRoute),'articles:article-1','ar',articleRoute);assert.equal(localizedSeo.values.title,'عنوان المقال · Site');
 console.log('article SEO: raw semantic identity, localized visible title, single suffix across locale reprojection PASS');
+const sourceOverview={id:'article-1',summary:'Study overview',body:'Study overview with additional information'};
+const translatedField={blockId:'overview',path:['text'],label:'Overview',text:'نظرة عامة على الدراسة',fieldKey:'body',record:articleLayout.content[0].props.translationRecord};
+assert.equal(localizedPolicyRecord(articleLayout,sourceOverview,articleRoute,[translatedField]).summary,translatedField.text);
+assert.equal(localizedPolicyRecord(articleLayout,{...sourceOverview,summary:'A separate search description'},articleRoute,[translatedField]).summary,'A separate search description');

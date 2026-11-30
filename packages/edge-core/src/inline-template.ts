@@ -165,8 +165,24 @@ export function inlineTemplateScopes(nodes: PageComponent[], detailColumns?: Det
 }
 
 /** Authoring and publication share the same boundary for physical column refs. */
-export function validateDetailBindings(layout: {content: PageComponent[]}, columns?: DetailBindingColumns) {
+export function validateDetailBindings(layout: {content: PageComponent[];root?:Record<string,unknown>}, columns?: DetailBindingColumns) {
     const used = { institution: new Set<string>(), program: new Set<string>() };
+    // A policy can be the only consumer of a column. Collect the same approved
+    // projection for its expressions and conditions as for visible elements.
+    const policyRole=(layout.root?.siteConfiguration as {role?:DetailBindingRole}|undefined)?.role;
+    function policyColumns(value:unknown):void {
+        if(typeof value==='string'){
+            for(const match of value.matchAll(/\brecord\.columns\.([A-Za-z_]\w*)\b/g)){
+                const column=detailBindingColumn(match[0]);
+                if(!column||!policyRole||!detailBindingRoles.includes(policyRole)||!columns?.[policyRole]?.includes(column))
+                    throw Error('detail_binding_column_refused');
+                used[policyRole].add(column);
+            }
+        }else if(value&&typeof value==='object'){
+            for(const child of Object.values(value))policyColumns(child);
+        }
+    }
+    policyColumns(layout.root?.templatePolicy);
     const walk = (nodes: PageComponent[], inherited?: DetailBindingRole) => { for (const node of nodes) {
         const query = node.props?.directoryQuery as {queryId?: string} | undefined;
         const detail = query?.queryId ? detailQueryRole(query.queryId) : inherited;
