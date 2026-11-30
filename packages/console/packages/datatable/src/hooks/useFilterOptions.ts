@@ -1,3 +1,4 @@
+import { requestPageList } from '@frontbase/types';
 import { useQuery } from '@tanstack/react-query';
 import type { FilterConfig, DataRequest } from '../types';
 
@@ -13,6 +14,10 @@ function resolveEnvVars(template: string): string {
     return template;
 }
 
+export function pageListChoices(binding?:{_pageScopedList?:boolean;_localePath?:string;componentId?:string;_blockVersionId?:string}) {
+    if(binding?._pageScopedList&&binding._localePath&&binding.componentId)return {path:binding._localePath,componentId:binding.componentId,versionId:binding._blockVersionId??'default'};
+}
+
 interface UseFilterOptionsOptions {
     mode: 'builder' | 'edge';
     filters: FilterConfig[];
@@ -20,6 +25,7 @@ interface UseFilterOptionsOptions {
     dataSourceId?: string;
     cascadingFilters?: Record<string, any>;
     searchQuery?: string;
+    pageList?:{path:string;componentId:string;versionId:string};
     enabled?: boolean;
 }
 
@@ -34,13 +40,31 @@ export function useFilterOptions({
     dataSourceId,
     cascadingFilters = {},
     searchQuery,
-    enabled = true,
+    pageList, enabled = true,
 }: UseFilterOptionsOptions) {
     return useQuery({
-        queryKey: ['filter-options', mode, dataSourceId, tableName, filters, cascadingFilters, searchQuery],
-        queryFn: async () => {
+        queryKey: ['filter-options', mode, pageList, dataSourceId, tableName, filters, pageList?null:cascadingFilters, pageList?null:searchQuery],
+        queryFn: async ({signal}) => {
             const options: Record<string, { label: string; value: string }[]> = {};
 
+            if(pageList) {
+                const choices=filters.filter(f=>['dropdown','multiselect'].includes(f.filterType)&&!f.options?.length).map(f=>f.column);
+                if(!choices.length)return options;
+                const res=await requestPageList(pageList.path,{componentId:pageList.componentId,versionId:pageList.versionId,page:0,pageSize:1,filters:[],choices},signal);
+                if(!res.ok)throw Error('Filter choices could not be loaded.');
+                const {rows}=await res.json();
+                for(const column of choices) {
+                    const values=new Set<string>();
+                    for(const row of rows){
+                        const raw=row[column];
+                        if(raw==null)continue;
+                        const entries=Array.isArray(raw)?raw:filters.some(f=>f.column===column&&f.filterType==='multiselect')?String(raw).split(','):[String(raw)];
+                        for(const item of entries){const value=String(item).trim();if(value)values.add(value);}
+                    }
+                    options[column]=[...values].sort((a,b)=>a.localeCompare(b)).map(value=>({value,label:value}));
+                }
+                return options;
+            }
             for (const filter of filters) {
                 // Only fetch for dropdown/multiselect with dynamic options
                 if (!['dropdown', 'multiselect'].includes(filter.filterType)) continue;

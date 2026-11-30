@@ -321,10 +321,10 @@ const bootstrapAssetsPlugin={name:"portable-bootstrap-assets",setup(build){build
 // One emit shape for every self-contained edge artifact (the worker and the new
 // per-host bundles): fully bundled (workspaceResolver), same virtual inlines,
 // optional-dep stubs, minified ESM.
-async function emitEdgeArtifact({ entry, outfile, extraPlugins = [], external, platform = shared.platform, banner }) {
+async function emitEdgeArtifact({ entry, outfile, extraPlugins = [], extraDefines = {}, external, platform = shared.platform, banner }) {
     await esbuild.build({
         ...shared,
-        define: {...shared.define, __FRONTBASE_NATIVE_VERCEL__: JSON.stringify(nativeVercelMetadata)},
+        define: {...shared.define, ...extraDefines, __FRONTBASE_NATIVE_VERCEL__: JSON.stringify(nativeVercelMetadata)},
         platform,
         entryPoints: [entry],
         outfile: join(here, outfile),
@@ -446,19 +446,19 @@ const pgWorkerExternal = {
         build.onResolve({ filter: /^pg$/ }, () => ({ path: './pg-worker.mjs', external: true }));
     },
 };
-// The layout editor is served as JavaScript inside a string. Minify that
-// browser code explicitly: the outer Worker bundler treats it as opaque text.
-const compactLayoutEditor = {
-    name: 'compact-layout-editor',
-    setup(build) {
-        build.onLoad({filter: /[\\/]compat[\\/]frontend-layout-editor\.js$/}, async ({path}) => {
-            const {FRONTEND_LAYOUT_EDITOR} = await import(pathToFileURL(path).href);
-            const {code} = await esbuild.transform(FRONTEND_LAYOUT_EDITOR, {minify: true, charset: 'utf8', target: 'es2022'});
-            return {contents: 'export const FRONTEND_LAYOUT_EDITOR = ' + JSON.stringify(code), loader: 'js'};
-        });
-    },
-};
-await emitEdgeArtifact({ entry: 'src/worker.ts', outfile: 'dist/worker.mjs', external: NODE_BUILTINS, extraPlugins: [pgWorkerExternal, validationPhoneMetadata, compactLayoutEditor] });
+// The editor script includes its layout editor. Compile the complete browser closure once
+// so the Worker ships the same script with shared local names minified together.
+const {FRONTEND_EDITOR_SCRIPT} = await import(pathToFileURL(join(pkgDir('@frontbase/backend'),'dist/compat/frontend-editor.js')).href);
+const editorScript = await esbuild.transform(FRONTEND_EDITOR_SCRIPT,{minify:true,charset:'utf8',target:'es2022'});
+// String.raw tagged templates can appear effectful to the bundler. The layout
+// script is a constant already included in the compiled editor above.
+const editorConstants = {name:'editor-constants', setup(build) {
+    build.onResolve({filter:/^\.\/frontend-layout-editor\.js$/}, ({resolveDir}) => ({
+        path:join(resolveDir,'frontend-layout-editor.js'), sideEffects:false
+    }));
+}};
+await emitEdgeArtifact({entry:'src/worker.ts',outfile:'dist/worker.mjs',external:NODE_BUILTINS,
+    extraDefines:{__FRONTBASE_COMPACT_EDITOR__:JSON.stringify(editorScript.code)},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants]});
 const undiciLicense = readFileSync(join(pkgDir('@frontbase/edge-infra'), 'node_modules/undici/LICENSE'), 'utf8');
 await emitEdgeArtifact({ entry: 'src/vercel.ts', outfile: 'dist/vercel.mjs', platform: 'node', external: NODE_BUILTINS,
     banner: `/*! Bundled Undici license:\n${undiciLicense.replaceAll('*/', '* /')}\n*/\nimport { createRequire as __frontbaseHttpRequire } from 'node:module'; const require = __frontbaseHttpRequire(import.meta.url);`,

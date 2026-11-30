@@ -312,6 +312,12 @@ await db.exec('ALTER TABLE institutions ADD COLUMN raw_logo TEXT');
 await db.exec('ALTER TABLE institutions ADD COLUMN private_notes TEXT');
 await db.exec("UPDATE institutions SET raw_logo=' https://media.test/logo.svg ',private_notes='MUST_NOT_LEAK',path='https://live.example/first/' WHERE id=1");
 mapped.collections.institution.fields.logo='raw_logo';
+await db.exec('ALTER TABLE programs ADD COLUMN degree TEXT');
+await db.exec('ALTER TABLE programs ADD COLUMN intakes TEXT');
+await db.exec("UPDATE programs SET degree='Other campus',intakes='Nov' WHERE id<>1");
+await db.exec("UPDATE programs SET degree='Bachelor',intakes='Mar, Jun' WHERE id=1");
+mapped.collections.program.fields.degree='degree';
+mapped.collections.program.fields.intakes='intakes';
 const projectedHash=await store.prepare({...plan,configuration:mapped,templates:[directoryPage,...templates.slice(1)]},'2026-11-15T00:00:00Z');
 const projectedRelease=await store.open(projectedHash);
 const projectedOptions={...versionedOptions,liveQuery:()=>{throw Error('unprojected read');},prepared:{pointer:{hash:projectedHash,generation:3},...projectedRelease}};
@@ -337,6 +343,14 @@ for(const prefix of ['','/ar']){
  const path='https://live.example'+prefix+'/first/';
  const surface=await resolveLiveLayoutSurface(db,'one',new Request(path),relatedOptions);
  const related=surface.layout.content.find(n=>n.id==='related-programs');
+ const list=async input=>(await renderLiveLayoutPublication(db,'one',new Request(path,{headers:{'X-Frontbase-List':encodeURIComponent(JSON.stringify({componentId:'related-programs',page:0,pageSize:1,filters:[],...input}))}}),relatedOptions));
+ const options=await list({choices:['degree','intakes']});
+ assert.equal(options.status,200);
+ assert.deepEqual((await options.json()).rows,[{degree:'Bachelor',intakes:'Mar, Jun'}]);
+ for(const [months,total] of [[['Jun','Nov'],1],[['Ju'],0],[['Nov'],0]]){
+   const result=await list({filters:[{column:'intakes',op:'in',value:months}]});
+   assert.equal((await result.json()).total,total);
+ }
  assert.equal(related.props._pageScopedList,true);
  assert.equal(related.props.initialTotal,surface.lists.programs.count);
  const response=await renderLiveLayoutPublication(db,'one',new Request(path,{headers:{'X-Frontbase-List':encodeURIComponent(JSON.stringify({

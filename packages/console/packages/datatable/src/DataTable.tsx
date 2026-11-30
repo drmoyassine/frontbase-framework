@@ -1,10 +1,11 @@
+import { ListToolbar } from './components/ListToolbar';
 import {listMessage} from '@frontbase/types';
 import {liveListSortAvailable,liveListPageSize} from '@frontbase/types';
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { Search, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import type { DataTableProps, FilterConfig } from './types';
 import { useDataTableData } from './hooks/useDataTableData';
-import { useFilterOptions } from './hooks/useFilterOptions';
+import { pageListChoices,useFilterOptions } from './hooks/useFilterOptions';
 import { TableHeader } from './components/TableHeader';
 import { TableBody } from './components/TableBody';
 import { FilterBar } from './components/FilterBar';
@@ -84,7 +85,7 @@ export function DataTable({
     // Filter options fetching
     const { data: fetchedOptions = {} } = useFilterOptions({
         mode,
-        filters: binding?.frontendFilters || [],
+        pageList:pageListChoices(binding), filters: binding?.frontendFilters || [],
         tableName: binding?.tableName,
         dataSourceId: binding?.dataSourceId,
         cascadingFilters: filterValues,
@@ -162,7 +163,7 @@ export function DataTable({
     }
 
     const pagination=<>            {paginationEnabled && (
-                <Pagination labels={binding?._localeLabels}
+                <Pagination resultLabel={binding?.presentation?.resultLabel} labels={binding?._localeLabels}
                     currentPage={currentPage}
                     pageSize={pageSize}
                     totalCount={totalCount}
@@ -181,27 +182,10 @@ export function DataTable({
             )}
 
             {binding?.presentation?.refresh!==false&&<button type="button" disabled={isLoading} onClick={()=>refetch()}>{listMessage(binding,'refresh')}</button>}
-            {/* Search bar */}
-            {binding?.filtering?.searchEnabled && (
-                <div className="relative max-w-sm">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <input
-                        type="text"
-                        aria-label={binding?.presentation?.searchLabel||listMessage(binding,'search')}
-                        placeholder={binding?.presentation?.searchPlaceholder||listMessage(binding,'searchPlaceholder')}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                    />
-                    {isLoading && (
-                        <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
-                    )}
-                </div>
-            )}
-
-            {!sortingAvailable&&<p role="status">{listMessage(binding,'searchOrder')}</p>}
-            {/* Filter bar */}
-            {binding?.frontendFilters && binding.frontendFilters.length > 0 && (
+            <ListToolbar labels={binding?._localeLabels} search={binding?.filtering?.searchEnabled?{
+                label:binding.presentation?.searchLabel,placeholder:binding.presentation?.searchPlaceholder,value:searchQuery,change:setSearchQuery
+            }:undefined}>
+{binding?.frontendFilters && binding.frontendFilters.length > 0 && (
                 <FilterBar labels={binding?._localeLabels}
                     filters={binding.frontendFilters}
                     filterValues={filterValues}
@@ -210,7 +194,8 @@ export function DataTable({
                     onClearAll={handleClearFilters}
                 />
             )}
-
+            </ListToolbar>
+            {!sortingAvailable&&<p role="status">{listMessage(binding,'searchOrder')}</p>}
             {!paginationEnabled&&binding?.presentation?.count!==false&&<p role="status">{totalCount===undefined?listMessage(binding,'countOnPage',{count:data.length}):listMessage(binding,'count',{count:totalCount})}</p>}
             {(position==='top'||position==='both')&&pagination}
             {error&&<div role="alert" className="rounded border p-4">{binding?.presentation?.errorText||listMessage(binding,'error')}</div>}

@@ -113,6 +113,9 @@ function hydrateReactComponents() {
                 }
             }
 
+            if(props.binding&&props._pageScopedList){
+                props.binding={...props.binding,_pageScopedList:true,_localePath:window.location.pathname,_blockVersionId:props._blockVersionId??'default'};
+            }
             // Table and Grid use the same server-localized seed as Repeaters, without a second first-paint fetch.
             if((componentName==='DataTable'||componentName==='Grid')&&Array.isArray(props.initialRows)){
                 props.initialData=props.initialRows;

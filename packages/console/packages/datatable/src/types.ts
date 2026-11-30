@@ -25,6 +25,7 @@ export interface ColumnOverride {
 // =============================================================================
 
 export interface FilterConfig {
+    operator?: 'eq'|'contains';
     id: string;
     column: string;
     filterType: 'text' | 'dropdown' | 'multiselect' | 'number' | 'dateRange' | 'boolean';
@@ -70,6 +71,7 @@ export interface QueryConfig {
 // =============================================================================
 
 export interface DataTableBinding {
+    _pageScopedList?:boolean;
     _localePath?:string;
     _localeLabels?:Record<string,string>;
     presentation?:import('@frontbase/types').LiveListPresentation;

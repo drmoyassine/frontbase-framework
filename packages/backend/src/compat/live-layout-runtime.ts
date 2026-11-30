@@ -144,6 +144,10 @@ export async function resolveLiveLayoutPage(
         const size=Math.min(query.pageSize,limit);
         const params={q:title?.value??'',match:title?.op==='eq'?'equals':title?.op==='starts_with'?'startsWith':'contains',
             sort:query.direction==='desc'?'title-desc':'title-asc',offset:query.page*size,limit:size,...(parent?{institutionId:parent.value}:{}),...(programFilters.length?{programFilters}:{})};
+        if(query.choices){
+            const rows=await read('directory.'+collection+'.list',{...params,choices:query.choices});
+            return {rows,total:rows.length};
+        }
         const [rows,count]=await Promise.all([read('directory.'+collection+'.list',params),read('directory.'+collection+'.count',params)]);
         return {rows:rows.slice(0,size),total:Number(count[0]!.total)};
     };

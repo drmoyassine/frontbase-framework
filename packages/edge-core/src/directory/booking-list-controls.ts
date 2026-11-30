@@ -3,8 +3,8 @@ import type { DirectoryConfiguration } from './configuration.js';
 import { serializeCondition } from '../conditions.js';
 
 export const bookingProgramFilters = () => [
-    {id:'degree',column:'degree',label:'Degree',operator:'contains',type:'text'},
-    {id:'intake',column:'intakes',label:'Intake',operator:'contains',type:'text'},
+    {id:'degree',column:'degree',label:'Degree',filterType:'dropdown'},
+    {id:'intake',column:'intakes',label:'Intake',filterType:'multiselect'},
 ];
 
 /** Explicit draft upgrade. Retain authored card structure, styles, actions and element IDs. */
@@ -48,23 +48,33 @@ export function upgradeBookingListControls(layout: PageLayoutData, config: Direc
                 pagination:{enabled:true,page:0,pageSize:Math.min(config.browsing.pageSize,(directoryQuery as any).params?.limit??12)},
                 sorting:{enabled:true,column:'title',direction:'asc'},filtering:{searchEnabled:false,filters:{}},
                 columnOrder:['title'],columnOverrides:{},hiddenFilters:[{id:node.id+'-institution',column:'institutionId',operator:'eq',value:{kind:'variable',path:'page.recordId'}}]},
-                controls:{compactFilters:true,count:true,ordering:true,search:true,searchColumn:'title',filters:bookingProgramFilters()}},children:node.children?.map(convertCard)}];
+                controls:{compactFilters:true,count:true,ordering:true,search:true,searchColumn:'title',searchPlaceholder:'Search programs',frontendFilters:bookingProgramFilters()}},children:node.children?.map(convertCard)}];
         }
         if(related.has(String(props.directoryResultsFor))){
             if(props.directoryResultCount===true)return [];
             const {directoryResultsFor,...rest}=props;
             return [{...node,props:rest}];
         }
+        const upgradeControls=(value:any,program:boolean)=>{
+            if(!value||value.frontendFilters)return value;
+            const old=value.filters??[];
+            const retained=old.filter((f:any)=>!(value.searchColumn==='title'&&f.column==='title'&&f.operator==='contains'&&f.label==='Title contains'));
+            const defaults=bookingProgramFilters();
+            const next=retained.map((f:any)=>{
+                const match=program&&defaults.find(d=>d.id===f.id&&d.column===f.column&&d.label===f.label&&f.type==='text'&&f.operator==='contains');
+                return match||{...f,filterType:f.type??'text',operator:f.operator??'eq'};
+            });
+            if(program)for(const filter of defaults)if(!next.some((f:any)=>f.column===filter.column))next.push(filter);
+            if(!program&&old.length===retained.length)return value;
+            changed=true;
+            const {filters,...rest}=value;
+            return {...rest,frontendFilters:next,...(program?{compactFilters:true,searchPlaceholder:value.searchPlaceholder&&value.searchPlaceholder!=='Find a program'?value.searchPlaceholder:'Search programs'}:{})};
+        };
+        if(role==='institution'&&node.type==='Repeater'&&(props.binding as any)?.viewId===view&&props.listAlias==='programs') {
+            return [{...node,props:{...props,controls:upgradeControls(props.controls,true)}}];
+        }
         if(role==='directory'&&node.type==='Repeater'&&node.versions?.some(v=>v.id==='programs')){
-            function clean(value:any,program:boolean){
-                if(!value)return value;
-                const prior=value.filters??[];
-                const filters=prior.filter((f:any)=>!(value.searchColumn==='title'&&f.column==='title'&&f.operator==='contains'&&f.label==='Title contains'));
-                if(program)for(const f of bookingProgramFilters())if(!filters.some((item:any)=>item.column===f.column))filters.push(f);
-                if(JSON.stringify(prior)!==JSON.stringify(filters) || (program && !value.compactFilters))changed=true;
-                return {...value,...(program?{compactFilters:true}:{}),filters};
-            }
-            return [{...node,props:{...props,controls:clean(props.controls,false)},versions:node.versions.map(v=>v.id!=='programs'?v:{...v,overrides:{...v.overrides,props:{...v.overrides.props,controls:clean(v.overrides.props?.controls??props.controls,true)}}})}];
+            return [{...node,props:{...props,controls:upgradeControls(props.controls,false)},versions:node.versions.map(v=>v.id!=='programs'?v:{...v,overrides:{...v.overrides,props:{...v.overrides.props,controls:upgradeControls(v.overrides.props?.controls??props.controls,true)}}})}];
         }
         return [{...node,...(node.children?{children:walk(node.children)}:{})}];
     });

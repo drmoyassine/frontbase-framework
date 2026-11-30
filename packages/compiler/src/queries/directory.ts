@@ -15,7 +15,11 @@ export const directoryPreviewSchema = z.object({
     source: z.enum(['published','connected']).optional(), expectedCapture: z.string().regex(/^[a-f0-9]{64}$/).optional(), expectedRevision: z.number().int().positive(), role: z.enum(roles), mode: z.enum(['list', 'detail']),
     params: z.object({ q: z.string().trim().max(100).optional(), offset: z.number().int().min(0).max(19999).optional(),
         limit: z.number().int().min(1).max(48).optional(), institutionId: z.union([z.string().max(128).min(1), z.number().int().positive()]).optional(),
-        programFilters: z.array(z.object({field:z.enum(['degree','intakes']), value:z.string().trim().min(1).max(100), op:z.enum(['eq','contains'])}).strict()).max(2).optional(),
+        choices: z.array(z.enum(['degree','intakes'])).min(1).max(2).optional(),
+        programFilters: z.array(z.discriminatedUnion('op',[
+            z.object({field:z.enum(['degree','intakes']), value:z.string().trim().min(1).max(100), op:z.enum(['eq','contains'])}).strict(),
+            z.object({field:z.enum(['degree','intakes']), value:z.array(z.string().trim().min(1).max(100)).min(1).max(24), op:z.literal('in')}).strict(),
+        ])).max(2).optional(),
         sort: z.enum(['title-asc','title-desc']).optional(), match: z.enum(['contains','startsWith','equals']).optional(), path: localPath.optional(),
         id:z.union([z.string().min(1).max(128),z.number().int().positive()]).optional() }).strict().default({}),
 }).strict();
@@ -119,6 +123,18 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     const column = mapping.fieldMapping[filter.field];
                     if (!column) throw Error('unmapped_program_filter');
                     const expression = `LOWER(CAST(${field('d',column)} AS TEXT))`;
+                    if (filter.op === 'in') {
+                        // Sources represent month lists as arrays or comma-separated text.
+                        const trim = dialect === 'postgres' ? 'BTRIM' : 'TRIM';
+                        const list = "(',' || REPLACE(" + trim + "(" + expression + ", '{}[]'), ' ', '') || ',')";
+                        const monthList = "REPLACE(" + list + ", '\"', '')";
+                        if(filter.field==='intakes' && filter.value.some(item=>item.includes(',')))throw Error('invalid_intake');
+                        const alternatives = filter.value.map(item => filter.field === 'intakes'
+                            ? (dialect === 'postgres' ? 'STRPOS' : 'INSTR') + '(' + monthList + ', ' + bind(',' + item.toLowerCase().replace(/ /g,'') + ',') + ') > 0'
+                            : expression + ' = ' + bind(item.toLowerCase()));
+                        where.push('(' + alternatives.join(' OR ') + ')');
+                        continue;
+                    }
                     const value = filter.value.toLowerCase();
                     where.push(filter.op === 'eq' ? `${expression} = ${bind(value)}`
                         : `${expression} LIKE ${bind('%'+value.replace(/[!%_]/g, ch=>'!'+ch)+'%')} ESCAPE '!'`);
@@ -126,6 +142,13 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 if (p.q) where.push(`LOWER(CAST(${field('d', mapping.fieldMapping.title)} AS TEXT)) LIKE ${bind((p.match === 'contains' || !p.match ? '%' : '') + p.q.toLowerCase().replace(/[!%_]/g, v => '!' + v) + (p.match === 'equals' ? '' : '%'))} ESCAPE '!'`);
                 if (p.path) where.push(`(${field('d', mapping.fieldMapping.originalPath)} = ${bind(p.path)} OR ${field('d', mapping.fieldMapping.originalPath)} = ${bind(c.site.origin + p.path)})`);
                 if(p.id!==undefined)where.push(`${field('d',mapping.fieldMapping.id)} = ${bind(p.id)}`);
+                if (p.choices) {
+                    if (!programList) throw Error('invalid_choice_source');
+                    const columns = p.choices.map(key => field('d',mapping.fieldMapping[key]!) + ' AS ' + quote(key));
+                    const choices = await query('SELECT DISTINCT ' + columns.join(', ') + ' FROM ' + quote(mapping.tableName) + ' d' + joins + ' WHERE ' + where.join(' AND ') + ' LIMIT 1001',values);
+                    if (choices.length > 1000) throw Error('too_many_filter_choices');
+                    return choices;
+                }
                 if(mode==='count'){
                     const rows=await query(`SELECT COUNT(*) AS total FROM ${quote(mapping.tableName)} d WHERE ${where.join(' AND ')}`,values);
                     const total=Number(rows[0]?.total);

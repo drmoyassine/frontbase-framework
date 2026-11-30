@@ -2,7 +2,8 @@ import {FRONTEND_LAYOUT_EDITOR} from './frontend-layout-editor.js';
 
 /** Public bootstrap contains no credentials, field inventory, owner or private source paths.
  * It remains inert until the host's ordinary session resolver confirms editing privilege. */
-export const FRONTEND_EDITOR_SCRIPT=String.raw`(async()=>{
+declare const __FRONTBASE_COMPACT_EDITOR__:string;
+export const FRONTEND_EDITOR_SCRIPT=typeof __FRONTBASE_COMPACT_EDITOR__==='string'?__FRONTBASE_COMPACT_EDITOR__:String.raw`(async()=>{
 if(window.top!==window.self||document.querySelector('[data-frontbase-editor]'))return;
 const capability=await fetch('/api/frontend-edit/capability/',{credentials:'same-origin',cache:'no-store'}).catch(()=>null);
 if(!capability||!capability.ok||!(await capability.json()).enabled)return;

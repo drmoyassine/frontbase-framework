@@ -27,6 +27,7 @@ export { useFilterOptions } from './hooks/useFilterOptions';
 // Components
 export { SearchableSelect } from './components/SearchableSelect';
 export { SearchableMultiSelect } from './components/SearchableMultiSelect';
+export { repeaterFilters } from './filterConfig';
 export { FilterBar } from './components/FilterBar';
 export { TableHeader } from './components/TableHeader';
 export { TableBody } from './components/TableBody';

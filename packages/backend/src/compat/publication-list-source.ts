@@ -33,7 +33,7 @@ export const publicationListRequestSchema = z.object({ componentId:z.string().mi
     filters:z.array(z.object({column:z.enum(['title','id','parentId','institutionId']),op:z.enum(['eq','neq','gt','gte','lt','lte','contains','in','is_null','not_null']),value:z.unknown().optional()}).strict()).max(50)
 }).strict();
 const liveColumn=z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).max(128);
-export const liveListRequestSchema=publicationListRequestSchema.extend({search:z.string().max(512).default(''),pageSize:z.number().int().min(1).max(100),sortColumn:liveColumn.default('title'),filters:z.array(z.object({column:liveColumn,op:z.enum(['eq','neq','gt','gte','lt','lte','contains','starts_with','ends_with','in','is_null','not_null']),value:z.unknown().optional()}).strict()).max(50)});
+export const liveListRequestSchema=publicationListRequestSchema.extend({choices:z.array(z.enum(['degree','intakes'])).min(1).max(2).optional(),search:z.string().max(512).default(''),pageSize:z.number().int().min(1).max(100),sortColumn:liveColumn.default('title'),filters:z.array(z.object({column:liveColumn,op:z.enum(['eq','neq','gt','gte','lt','lte','contains','starts_with','ends_with','in','is_null','not_null']),value:z.unknown().optional()}).strict()).max(50)});
 export type LiveListRequest=z.infer<typeof liveListRequestSchema>;
 const collections = ['institutions','programs','articles'] as const;
 export const publicationListBindingSchema=z.object({dataSourceId:z.literal('frontbase:publication'),tableName:z.enum(collections),source:z.object({kind:z.literal('publication'),hash:z.string().regex(/^[a-f0-9]{64}$/)}).passthrough()}).passthrough();
@@ -198,9 +198,11 @@ export async function projectPublicationListRows(layout:PageLayoutData,db:DbRunn
             const query={componentId:node.id,versionId,page,...(live?{sourceFilters}:{}),pageSize:binding.pagination?.pageSize??12,sortColumn:binding.sorting?.column??'title',direction,filters};
             if(liveOnly?.list?.componentId===node.id){
                 if(liveOnly.list.versionId!==versionId)throw Error('live_list_version_refused');
+                if(liveOnly.list.choices?.some(column=>!(controls.frontendFilters??binding.frontendFilters??[]).some((f:any)=>f.column===column&&['dropdown','multiselect'].includes(f.filterType))))throw Error('unpublished_filter_choices');
                 Object.assign(query,liveOnly.list,{sourceFilters,filters:[...sourceFilters,...liveOnly.list.filters]});
             }
             const projected=live&&liveOnly?.useDirectoryProjection?.(binding);
+            if(liveOnly?.list?.componentId===node.id&&liveOnly.list.choices&&!projected)throw Error('unsupported_filter_choices');
             const records=projected?await liveOnly!.sourceQuery(owner,binding,query,request):live?(catalog?await readLocalizedLiveList(owner,binding,query,request,liveQuery!,catalog):await liveQuery!(owner,binding,query,request)):liveOnly?await liveOnly.sourceQuery(owner,binding,query,request):await readPublicationList(db,owner,binding,query,catalog,typeof pageContext.locale==='string'?pageContext.locale:undefined);
             if(effective.props?.listAlias && !liveOnly?.list)liveOnly?.onListTotal?.(node.id,records.total);
             const routeFilters=(binding.hiddenFilters??[]).map((filter:any)=>filter.value?.kind==='variable'&&['page.recordId','page.parentId'].includes(filter.value.path)?{...filter,value:routeFilterValue(filter.value,read)??null}:filter);

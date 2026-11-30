@@ -6,6 +6,9 @@ import { SearchableMultiSelect } from './SearchableMultiSelect';
 import { cn } from '../lib/utils';
 
 interface FilterBarProps {
+    compact?:boolean;
+    onOpen?:()=>void;
+    optionsStatus?:string;
     labels?:Record<string,string>;
     filters: FilterConfig[];
     filterValues: Record<string, any>;
@@ -20,7 +23,7 @@ interface FilterBarProps {
  * Renders filters based on their filterType configuration
  */
 export function FilterBar({
-    labels,
+    compact=false,onOpen,optionsStatus,labels,
     filters,
     filterValues,
     fetchedOptions,
@@ -31,10 +34,12 @@ export function FilterBar({
     if (!filters || filters.length === 0) return null;
 
     const message=(key:Parameters<typeof listMessage>[1],values:Record<string,string|number>={})=>listMessage({_localeLabels:labels},key,values);
-    const hasActiveFilters = Object.keys(filterValues).length > 0;
+    const active=filters.filter(f=>{const v=filterValues[f.column];return v!==undefined && v!==null && v!=='' && (!Array.isArray(v)||v.length>0);});
+    const hasActiveFilters = active.length>0;
 
-    return (
+    const fields = (
         <div className={cn('flex flex-wrap gap-3 p-3 rounded-md border bg-muted/30', className)}>
+            {optionsStatus&&<p role="status">{optionsStatus}</p>}
             {filters.map((filter) => {
                 const label =
                     filter.label ||
@@ -64,7 +69,7 @@ export function FilterBar({
                         )}
 
                         {filter.filterType === 'dropdown' && (
-                            <SearchableSelect labels={labels}
+                            <SearchableSelect label={label} labels={labels}
                                 value={value ?? ''}
                                 onChange={(v) => onFilterChange(filter.column, v)}
                                 options={options}
@@ -73,7 +78,7 @@ export function FilterBar({
                         )}
 
                         {filter.filterType === 'multiselect' && (
-                            <SearchableMultiSelect labels={labels}
+                            <SearchableMultiSelect label={label} labels={labels}
                                 value={Array.isArray(value) ? value : []}
                                 onChange={(v) => onFilterChange(filter.column, v)}
                                 options={options}
@@ -83,7 +88,7 @@ export function FilterBar({
 
                         {filter.filterType === 'dateRange' && <div className="flex gap-2"><input type="date" aria-label={message('from',{label})} value={value?.from??''} onChange={event=>onFilterChange(filter.column,{...value,from:event.target.value})}/><input type="date" aria-label={message('to',{label})} value={value?.to??''} onChange={event=>onFilterChange(filter.column,{...value,to:event.target.value})}/></div>}
                         {filter.filterType === 'boolean' && (
-                            <select
+                            <select aria-label={label}
                                 value={value === undefined ? '' : String(value)}
                                 onChange={(e) =>
                                     onFilterChange(
@@ -120,7 +125,7 @@ export function FilterBar({
 
             {hasActiveFilters && (
                 <button
-                    onClick={onClearAll}
+                    type="button" onClick={onClearAll}
                     className="self-end px-3 py-1.5 text-xs rounded border border-input hover:bg-muted"
                 >
                     {message('clearFilters')}
@@ -128,4 +133,12 @@ export function FilterBar({
             )}
         </div>
     );
+    return <>{compact ? <details className="relative" onToggle={event=>{if(event.currentTarget.open)onOpen?.();}}>
+        <summary className="cursor-pointer rounded-md border bg-background px-3 py-2 text-sm">{message('filters')}{active.length?' ('+active.length+')':''}</summary>
+        <div className="mt-2 sm:absolute sm:start-0 z-30 rounded-md bg-background shadow-lg">{fields}</div>
+    </details> : fields}{active.map(f=>{
+        const value=filterValues[f.column];
+        const display=Array.isArray(value)?value.join(', '):typeof value==='object'?Object.values(value).filter(Boolean).join(' – '):String(value);
+        return <button key={f.id} type="button" className="rounded-full border px-3 py-1 text-sm" onClick={()=>onFilterChange(f.column,undefined)}>{f.label||f.column}: {display} ×</button>;
+    })}</>;
 }

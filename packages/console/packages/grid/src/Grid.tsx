@@ -1,6 +1,7 @@
+import {ListToolbar} from '../../datatable/src/components/ListToolbar';
 import {listMessage} from '@frontbase/types';
 import {liveListSortAvailable,liveListPageSize} from '@frontbase/types';
-import {useFilterOptions} from '../../datatable/src/hooks/useFilterOptions';
+import {pageListChoices,useFilterOptions} from '../../datatable/src/hooks/useFilterOptions';
 import {FilterBar} from '../../datatable/src/components/FilterBar';
 import {Pagination} from '../../datatable/src/components/Pagination';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
@@ -39,18 +40,19 @@ export function Grid({
     useEffect(()=>{if(previousSource.current===sourceKey)return;previousSource.current=sourceKey;setPage(0);setSearch('');setFilters({});setSortColumn(binding?.sorting?.column??'');setDirection(binding?.sorting?.direction??'asc');},[sourceKey]);
     const queryBinding=useMemo(()=>({...binding,componentId,dataSourceId:binding?.dataSourceId??'',tableName:binding?.tableName??'',columnOverrides:binding?.columnOverrides??{},pagination:{enabled:binding?.pagination?.enabled??true,pageSize:liveListPageSize(binding?.pagination?.pageSize,12),page},sorting:{...binding?.sorting,enabled:binding?.sorting?.enabled??false,column:sortColumn,direction},filtering:{...binding?.filtering,searchEnabled:binding?.filtering?.searchEnabled??false,filters:{...binding?.filtering?.filters,...filters,search}}}),[binding,componentId,page,sortColumn,direction,filters,search]);
     const {data,isLoading:loading,error,totalCount,refetch}=useGridQuery({mode,binding:queryBinding,initialData,initialTotal,enabled:!!binding?.tableName});
-    const {data:fetchedOptions={}}=useFilterOptions({mode,filters:binding?.frontendFilters??[],tableName:binding?.tableName,dataSourceId:binding?.dataSourceId,cascadingFilters:filters,searchQuery:search,enabled:!!binding?.tableName});
+    const {data:fetchedOptions={}}=useFilterOptions({mode,pageList:pageListChoices(binding),filters:binding?.frontendFilters??[],tableName:binding?.tableName,dataSourceId:binding?.dataSourceId,cascadingFilters:filters,searchQuery:search,enabled:!!binding?.tableName});
     const sortingAvailable=!binding||liveListSortAvailable(binding,search);
     const position=binding?.presentation?.paginationPosition??'bottom';
-    const pagination=binding?.pagination?.enabled?<Pagination labels={binding?._localeLabels} currentPage={page} pageSize={queryBinding.pagination.pageSize} totalCount={totalCount} loadedCount={data?.length??0} showCount={binding?.presentation?.count!==false} loading={loading} onPageChange={setPage}/>:null;
+    const pagination=binding?.pagination?.enabled?<Pagination resultLabel={binding?.presentation?.resultLabel} labels={binding?._localeLabels} currentPage={page} pageSize={queryBinding.pagination.pageSize} totalCount={totalCount} loadedCount={data?.length??0} showCount={binding?.presentation?.count!==false} loading={loading} onPageChange={setPage}/>:null;
     const renderShell=(content:React.ReactNode)=><div className="space-y-4" aria-busy={loading}>
-        <div className="flex flex-wrap gap-3 items-end">
-            {binding?.filtering?.searchEnabled&&<label className="text-sm">{binding?.presentation?.searchLabel||listMessage(binding,'search')}<input type="search" aria-label={binding?.presentation?.searchLabel||listMessage(binding,'search')} placeholder={binding?.presentation?.searchPlaceholder||listMessage(binding,'search')} className="block rounded border bg-background p-2" value={search} onChange={event=>{setSearch(event.target.value);setPage(0);}}/></label>}
-            {binding?.sorting?.enabled&&<><label className="text-sm">{listMessage(binding,'order')}<select disabled={!sortingAvailable} aria-label={listMessage(binding,'order')} className="block rounded border bg-background p-2" value={sortColumn} onChange={event=>{setSortColumn(event.target.value);setPage(0);}}><option value="">{listMessage(binding,'defaultOrder')}</option>{(binding.columnOrder?.length?binding.columnOrder:Object.keys(data?.[0]??{})).map(column=><option key={column} value={column}>{binding.columnOverrides?.[column]?.displayName??column}</option>)}</select></label><label className="text-sm">{listMessage(binding,'direction')}<select disabled={!sortingAvailable} aria-label={listMessage(binding,'direction')} className="block rounded border bg-background p-2" value={direction} onChange={event=>{setDirection(event.target.value as 'asc'|'desc');setPage(0);}}><option value="asc">{listMessage(binding,'ascending')}</option><option value="desc">{listMessage(binding,'descending')}</option></select></label></>}
-            {binding?.presentation?.refresh!==false&&<button type="button" disabled={loading} onClick={()=>refetch()}>{listMessage(binding,'refresh')}</button>}
-        </div>
-        {!sortingAvailable&&<p role="status">{listMessage(binding,'searchOrder')}</p>}
+        <ListToolbar labels={binding?._localeLabels} search={binding?.filtering?.searchEnabled?{value:search,label:binding.presentation?.searchLabel,placeholder:binding.presentation?.searchPlaceholder,change:value=>{setSearch(value);setPage(0);}}:undefined}
+            sort={binding?.sorting?.enabled?{column:sortColumn,direction,disabled:!sortingAvailable,columns:(binding.columnOrder?.length?binding.columnOrder:Object.keys(data?.[0]??{})).map(name=>({name,label:binding.columnOverrides?.[name]?.displayName??name})),
+                change:(column,dir)=>{setSortColumn(column);setDirection(dir);setPage(0);}
+            }:undefined}>
         {!!binding?.frontendFilters?.length&&<FilterBar labels={binding?._localeLabels} filters={binding.frontendFilters} filterValues={filters} fetchedOptions={fetchedOptions} onFilterChange={(column,value)=>{setFilters(old=>({...old,[column]:value}));setPage(0);}} onClearAll={()=>{setFilters({});setPage(0);}}/>}
+            {binding?.presentation?.refresh!==false&&<button type="button" disabled={loading} onClick={()=>refetch()}>{listMessage(binding,'refresh')}</button>}
+        </ListToolbar>
+        {!sortingAvailable&&<p role="status">{listMessage(binding,'searchOrder')}</p>}
         {binding?.presentation?.count!==false&&!binding?.pagination?.enabled&&<p role="status">{totalCount===undefined?listMessage(binding,'countOnPage',{count:data?.length??0}):listMessage(binding,'count',{count:totalCount})}</p>}
         {(position==='top'||position==='both')&&pagination}
         {content}
