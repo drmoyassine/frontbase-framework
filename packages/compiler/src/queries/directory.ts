@@ -15,6 +15,7 @@ export const directoryPreviewSchema = z.object({
     source: z.enum(['published','connected']).optional(), expectedCapture: z.string().regex(/^[a-f0-9]{64}$/).optional(), expectedRevision: z.number().int().positive(), role: z.enum(roles), mode: z.enum(['list', 'detail']),
     params: z.object({ q: z.string().trim().max(100).optional(), offset: z.number().int().min(0).max(19999).optional(),
         limit: z.number().int().min(1).max(48).optional(), institutionId: z.union([z.string().max(128).min(1), z.number().int().positive()]).optional(),
+        programFilters: z.array(z.object({field:z.enum(['degree','intakes']), value:z.string().trim().min(1).max(100), op:z.enum(['eq','contains'])}).strict()).max(2).optional(),
         sort: z.enum(['title-asc','title-desc']).optional(), match: z.enum(['contains','startsWith','equals']).optional(), path: localPath.optional(),
         id:z.union([z.string().min(1).max(128),z.number().int().positive()]).optional() }).strict().default({}),
 }).strict();
@@ -82,6 +83,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
             execute: async (raw, ctx, query, viewScope) => {
                 if (ctx.tenant !== owner || authoring&&!ctx.user) throw new Error('principal_context_required');
                 const p = paramsSchema.parse(raw);
+                if (p.programFilters?.length && (role !== 'program' || !['list','count'].includes(mode))) throw Error('invalid_program_filter');
                 const values: unknown[] = []; const bind = (v: unknown) => { values.push(v); return dialect === 'postgres' ? `$${values.length}` : '?'; };
                 const field = (alias: string, name: string) => `${alias}.${quote(name)}`;
                 const scoped = (alias: string, m: typeof mapping, recordRole?: 'institution'|'program'|'article') => {
@@ -113,6 +115,14 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     }
                 }
                 if (p.institutionId !== undefined) where.push(`${field('d', mapping.fieldMapping.institutionId)} = ${bind(p.institutionId)}`);
+                for (const filter of p.programFilters ?? []) {
+                    const column = mapping.fieldMapping[filter.field];
+                    if (!column) throw Error('unmapped_program_filter');
+                    const expression = `LOWER(CAST(${field('d',column)} AS TEXT))`;
+                    const value = filter.value.toLowerCase();
+                    where.push(filter.op === 'eq' ? `${expression} = ${bind(value)}`
+                        : `${expression} LIKE ${bind('%'+value.replace(/[!%_]/g, ch=>'!'+ch)+'%')} ESCAPE '!'`);
+                }
                 if (p.q) where.push(`LOWER(CAST(${field('d', mapping.fieldMapping.title)} AS TEXT)) LIKE ${bind((p.match === 'contains' || !p.match ? '%' : '') + p.q.toLowerCase().replace(/[!%_]/g, v => '!' + v) + (p.match === 'equals' ? '' : '%'))} ESCAPE '!'`);
                 if (p.path) where.push(`(${field('d', mapping.fieldMapping.originalPath)} = ${bind(p.path)} OR ${field('d', mapping.fieldMapping.originalPath)} = ${bind(c.site.origin + p.path)})`);
                 if(p.id!==undefined)where.push(`${field('d',mapping.fieldMapping.id)} = ${bind(p.id)}`);

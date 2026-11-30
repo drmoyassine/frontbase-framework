@@ -134,17 +134,20 @@ export async function resolveLiveLayoutPage(
         if(!collection)throw Error('live_source_refused');
         // Legacy source markers are resolved against the live configured source, never their hash.
         const filters=query.filters??[];
-        if(filters.some((filter:any)=>!['title','institutionId'].includes(filter.column)))throw Error('live_source_filter_unsupported');
+        if(filters.some((filter:any)=>!['title','institutionId','degree','intakes'].includes(filter.column)))throw Error('live_source_filter_unsupported');
         const title=filters.find((filter:any)=>filter.column==='title');
         const parent=filters.find((filter:any)=>filter.column==='institutionId');
         if(title&&!['eq','contains','starts_with'].includes(title.op)||parent&&parent.op!=='eq')throw Error('live_source_filter_unsupported');
+        const programFilters=filters.filter((filter:any)=>filter.column==='degree'||filter.column==='intakes')
+            .map((filter:any)=>({field:filter.column,op:filter.op,value:filter.value}));
+        if(programFilters.length && collection!=='program')throw Error('live_source_filter_unsupported');
         const size=Math.min(query.pageSize,limit);
         const params={q:title?.value??'',match:title?.op==='eq'?'equals':title?.op==='starts_with'?'startsWith':'contains',
-            sort:query.direction==='desc'?'title-desc':'title-asc',offset:query.page*size,limit:size,...(parent?{institutionId:parent.value}:{})};
+            sort:query.direction==='desc'?'title-desc':'title-asc',offset:query.page*size,limit:size,...(parent?{institutionId:parent.value}:{}),...(programFilters.length?{programFilters}:{})};
         const [rows,count]=await Promise.all([read('directory.'+collection+'.list',params),read('directory.'+collection+'.count',params)]);
         return {rows:rows.slice(0,size),total:Number(count[0]!.total)};
     };
-    projected=await projectPublicationListRows(projected,db,owner,request,user,reader.liveQuery,undefined,context,{sourceQuery,list,directoryListing:listing==='directory',
+    projected=await projectPublicationListRows(projected,db,owner,request,user,reader.liveQuery,undefined,context,{sourceQuery,list,directoryListing:listing==='directory',onListTotal:(id,total)=>totals.set(id,total),
         useDirectoryProjection:binding=>!!c.directoryViewProjection&&!!directoryViewRole(c,binding as any),
         translationCollection:binding=>{
             const role=directoryViewRole(c,binding as any);
@@ -159,7 +162,7 @@ export async function resolveLiveLayoutPage(
     const presentation=templatePolicyPresentation(projected,row,row?context.collection+':'+row.id:'',locale,context);
     const title=presentation.values.title||String(row?.title??template.title),description=presentation.values.description||String(row?.summary??template.description);
     const canonicalUrl=new URL(locale===c.site.locale?path:'/'+locale+path,c.site.origin).href;
-    const lists = totals.size ? Object.fromEntries(counts!.counts.flatMap(({id,alias}) => {
+    const lists = totals.size ? Object.fromEntries((counts?.counts ?? listCounts(layout.content)).flatMap(({id,alias}) => {
         const count = totals.get(id);
         return Number.isSafeInteger(count) && count! >= 0 ? [[alias, { count: count! }]] : [];
     })) : undefined;

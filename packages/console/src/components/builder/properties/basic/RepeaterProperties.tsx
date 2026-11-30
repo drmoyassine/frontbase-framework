@@ -161,6 +161,7 @@ export const RepeaterProperties: React.FC<RepeaterPropertiesProps> = ({
                         </fieldset>
                         <fieldset disabled={!canEditProperty('controls')} className="space-y-3 rounded border p-4" aria-label="Visible filters">
                             <Label className="font-medium">Visible filters</Label>
+                            <label className="flex items-center justify-between text-sm">Collapse filter controls<input type="checkbox" checked={!!controls.compactFilters} onChange={event=>updateControls({compactFilters:event.target.checked})}/></label>
                             {(controls.filters ?? []).map((filter:any,index:number)=>{
                                 const change=(patch:Record<string,unknown>)=>updateControls({filters:controls.filters.map((value:any,i:number)=>i===index?{...value,...patch}:value)});
                                 return <div key={filter.id} className="space-y-2 border-t pt-2">

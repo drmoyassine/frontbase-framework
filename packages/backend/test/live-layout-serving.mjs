@@ -321,6 +321,30 @@ const requestList=new Request('https://live.example/ar/explore/',{headers:{'X-Fr
 const projectedResponse=await renderLiveLayoutPublication(db,'one',requestList,projectedOptions);
 assert.equal(projectedResponse.status,200);
 const projectedRows=await projectedResponse.json();
+const {upgradeBookingListControls}=await import('@frontbase/edge-core/directory/starter');
+const institutionDraft=structuredClone(templates.find(page=>page.role==='institution'));
+institutionDraft.layout.root.bookingForX={version:1,role:'institution'};
+institutionDraft.layout.content.push({...block('related-programs','directory.program.list'),props:{
+ listAlias:'programs',directoryQuery:{version:1,queryId:'directory.program.list',params:{limit:1}},
+}});
+institutionDraft.layout=upgradeBookingListControls(institutionDraft.layout,mapped);
+assert.ok(institutionDraft.layout);
+assert.equal(upgradeBookingListControls(institutionDraft.layout,mapped),undefined);
+const relatedHash=await store.prepare({...plan,configuration:mapped,templates:[directoryPage,institutionDraft,templates[2]]},'2026-11-15T00:00:00Z');
+const relatedRelease=await store.open(relatedHash);
+const relatedOptions={...projectedOptions,prepared:{pointer:{hash:relatedHash,generation:3},...relatedRelease}};
+for(const prefix of ['','/ar']){
+ const path='https://live.example'+prefix+'/first/';
+ const surface=await resolveLiveLayoutSurface(db,'one',new Request(path),relatedOptions);
+ const related=surface.layout.content.find(n=>n.id==='related-programs');
+ assert.equal(related.props._pageScopedList,true);
+ assert.equal(related.props.initialTotal,surface.lists.programs.count);
+ const response=await renderLiveLayoutPublication(db,'one',new Request(path,{headers:{'X-Frontbase-List':encodeURIComponent(JSON.stringify({
+   componentId:'related-programs',page:0,pageSize:1,filters:[{column:'title',op:'contains',value:'Program one'}],
+ }))}}),relatedOptions);
+ assert.equal(response.status,200);
+ const result=await response.json();assert.equal(result.total,1);assert.equal(result.rows[0].id,1);
+}
 assert.equal(projectedRows.total,1,'Saved View filters apply to the projected list');
 assert.equal(projectedRows.rows[0].originalPath,'/ar/first/');
 assert.equal(projectedRows.rows[0].logo,'https://media.test/logo.png');

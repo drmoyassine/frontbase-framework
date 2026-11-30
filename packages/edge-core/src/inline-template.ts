@@ -70,11 +70,11 @@ export function listCounts(nodes: PageComponent[]): ListCount[] {
     const collect = (children: PageComponent[]) => { for (const node of children) {
         const query = (node.props?.directoryQuery as { queryId?: string } | undefined)?.queryId;
         const collection = /^directory\.(institution|program|article|city)\.list$/.exec(query ?? '')?.[1];
-        if (node.type === 'Repeater' && collection && /^[\w-]+$/.test(node.id)) {
-            const base = collection === 'city' ? 'cities' : collection + 's';
-            const requested = node.props?.listAlias;
-            const explicit = typeof requested === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(requested) &&
-                !['constructor', 'prototype'].includes(requested);
+        const requested = node.props?.listAlias;
+        const explicit = typeof requested === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(requested) &&
+            !['constructor', 'prototype'].includes(requested);
+        if (node.type === 'Repeater' && (collection || (explicit && node.props?.binding)) && /^[\w-]+$/.test(node.id)) {
+            const base = explicit ? requested : collection === 'city' ? 'cities' : collection + 's';
             candidates.push({ id: node.id, alias: explicit ? requested : base, base, explicit,
                 label: String(node.props?._layerName || node.id).slice(0, 160) });
         }

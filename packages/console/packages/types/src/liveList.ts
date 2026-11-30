@@ -45,7 +45,7 @@ export function liveListPageSize(value?:number,fallback=20) {
 }
 
 export function liveListIdentity(binding: LiveListBinding) {
-    return [binding._localePath,binding.dataSourceId, binding.sourceSchema, binding.tableName, binding.viewId, binding.dataRequest, binding.searchColumns, binding.frontendFilters, binding.filtering?.filters];
+    return [binding._localePath,binding.componentId,binding.dataSourceId, binding.sourceSchema, binding.tableName, binding.viewId, binding.dataRequest, binding.searchColumns, binding.frontendFilters, binding.filtering?.filters];
 }
 
 export function liveListSortAvailable(binding:LiveListBinding,search?:string) {

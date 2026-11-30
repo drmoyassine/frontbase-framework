@@ -6,7 +6,7 @@ import { escapeHtml } from './lib/utils.js';
 /** Native GET browsing: no hydration, credentials, datasource access or arbitrary form target. */
 export function renderDirectoryBrowsing(props: Record<string, unknown>): string {
     const options = directoryBrowsingSchema.parse(props.directoryBrowsing);
-    if (props.directoryBrowsingState === undefined) return '<p>Visitor browsing controls appear in the prepared site preview.</p>';
+    if (props.directoryBrowsingState === undefined) return '';
     const [state] = directoryBrowsingStateSchema.parse(props.directoryBrowsingState);
     const labels = { ...directoryBrowsingLabels, ...state.labels };
     const action = state.previewHash ? '/api/project/site-configuration/publication/render/' : state.path;

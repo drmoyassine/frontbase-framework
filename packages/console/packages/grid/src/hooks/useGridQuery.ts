@@ -39,7 +39,7 @@ export function useGridQuery({
             if(binding.source?.kind==='publication')return fetchSnapshot(binding,hidden,signal);
             return fetchLiveList(binding,{page:binding.pagination?.page??0,pageSize:binding.pagination?.enabled?binding.pagination.pageSize:100,sortColumn:binding.sorting?.column,sortDirection:binding.sorting?.direction,search:binding.filtering?.searchEnabled?String(binding.filtering?.filters?.search??''):'',hidden},mode==='builder'||isBuilderCanvas()?'builder':'edge',signal);
         },
-        initialData: hidden.length || (initialData?.length??0)>liveListPageSize(binding.pagination?.enabled?binding.pagination.pageSize:100) || identity!==seed.current.identity || !initialData || initialData!==seed.current.rows ? undefined : { rows: initialData, total: initialTotal },
+        initialData: (hidden.length && !binding._localePath) || (initialData?.length??0)>liveListPageSize(binding.pagination?.enabled?binding.pagination.pageSize:100) || identity!==seed.current.identity || !initialData || initialData!==seed.current.rows ? undefined : { rows: initialData, total: initialTotal },
         enabled: enabled && !!binding.tableName,
         staleTime: 5 * 60 * 1000,
         refetchInterval: binding.refreshInterval && binding.refreshInterval > 0
