@@ -413,9 +413,9 @@ function projectCompiledDirectory<T extends PageLayoutData>(
                 const children:PageComponent[] = [];
                 for (const [name,value] of Object.entries(profiles).slice(0,32)) {
                     const href = httpsUrl(value);
-                    if (href && /^[a-z0-9 ._-]{1,40}$/i.test(name)) children.push({id:id+'-profile-'+children.length,type:'Link',props:{text:name,href,target:'_blank'}});
+                    if (href && /^[a-z0-9 ._-]{1,40}$/i.test(name)) children.push({id:id+'-profile-'+children.length,type:'Link',props:{text:name,href,target:'_blank',socialIcon:name,underline:false,color:'inherit'}});
                 }
-                return children.length ? {...node,id,props:rest,children} : hidden();
+                return children.length ? {...node,id,props:{...rest,socialProfileGroup:true},children} : hidden();
             }
             if (b.blocks) { const children = projectEditorialBody(row.body, id); projected += children.reduce((n,c) => n + 1 + (c.children?.length ?? 0), 0); if (projected > 4000) throw new Error('directory_projection_size'); return { ...node, id, props: rest, children }; }
             const hasText = (field: string) => numericFields.has(field)

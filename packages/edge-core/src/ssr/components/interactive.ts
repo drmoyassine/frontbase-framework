@@ -8,6 +8,7 @@ import {clientVisibilityAttributes} from '../visibility.js';
 
 import { escapeHtml } from './lib/utils.js';
 import { resolvePropsStyles } from './lib/attrs.js';
+import { renderSocialIcon } from './lib/socialIcon.js';
 import { renderInlineLabel } from './lib/inline-label.js';
 import { lucideSvg } from './static.js';
 
@@ -235,7 +236,8 @@ function renderLink(id: string, props: Record<string, unknown>, propsJson: strin
     const attrs = getCommonAttributes(id, 'fb-link', props, style, 'link', propsJson);
     const accessibleName = typeof props.ariaLabel === 'string' && props.ariaLabel.trim() ? ` aria-label="${escapeHtml(props.ariaLabel)}"` : '';
 
-    return `<a ${attrs} href="${href}" target="${escapeHtml(target)}"${target==='_blank'?' rel="noopener noreferrer"':''}${accessibleName}>${actionIcon(props.icon)}${text}</a>`;
+    const icon = typeof props.socialIcon === 'string' ? renderSocialIcon(props.socialIcon) : actionIcon(props.icon);
+    return `<a ${attrs} href="${href}" target="${escapeHtml(target)}"${target==='_blank'?' rel="noopener noreferrer"':''}${accessibleName}>${icon}${text}</a>`;
 }
 
 function renderTabs(id: string, props: Record<string, unknown>, childrenHtml: string, propsJson: string): string {

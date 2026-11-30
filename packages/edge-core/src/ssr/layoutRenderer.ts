@@ -70,6 +70,17 @@ export function renderLayoutComponent(
         }
     }
 
+    if (type === 'Container' && props.socialProfileGroup === true) {
+        propsAttr += ' data-fb-social-profiles';
+        combinedCSS += `<style>
+[data-fb-social-profiles]{display:flex;flex-wrap:wrap;align-items:center;gap:8px;box-sizing:border-box;padding:12px 16px;border:1px solid hsl(var(--border,214 32% 88%));border-radius:12px;background:#fff;color:var(--fb-template-primary,#123052)}
+[data-fb-social-profiles]>a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;box-sizing:border-box;max-width:100%;gap:8px;padding:0 12px;border:1px solid hsl(var(--border,214 32% 88%));border-radius:999px;font-weight:600;overflow-wrap:anywhere}
+[data-fb-social-profiles]>a>svg{flex:none}
+[data-fb-social-profiles]>a:hover{background:hsl(var(--background,210 40% 97%))}
+[data-fb-social-profiles]>a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+</style>`;
+    }
+
     if (type === 'Column' && props._columnFor) {
         propsAttr += ' data-fb-column-stack';
         combinedCSS += '<style>[data-fb-column-stack]>:where(:not(style,script,template)){width:100%!important;min-width:0;box-sizing:border-box;justify-self:stretch;margin-inline:0!important}</style>';
