@@ -31,6 +31,7 @@ export const directoryRecordBindingSchema = z.object({
     sectionText: z.enum(['body', 'summary', ...detailTextFields]).optional(),
     mapCoordinates: z.literal(true).optional(),
     socialProfiles: z.literal(true).optional(),
+    includeWebsite: z.boolean().optional(),
     blocks: z.literal('body').optional(),
     ariaLabel: z.literal('title').optional(),
     src: z.enum(['cover', 'logo']).optional(), alt: z.enum(['title','coverAlt']).optional(),
@@ -122,6 +123,7 @@ function compileDirectoryInstructions(layout: PageLayoutData, publishNode?: Publ
                 if (record.text && !['Text', 'Heading', 'Paragraph', 'Link', 'Badge'].includes(node.type)
                     || record.fallbackText && (record.text ?? record.sectionText) !== 'body'
                     || record.sectionText && (node.type !== 'Container' || Object.keys(record).length !== (record.fallbackText ? 2 : 1))
+                    || record.includeWebsite !== undefined && !record.socialProfiles
                     || record.mapCoordinates && node.type !== 'Embed' || record.socialProfiles && node.type !== 'Container'
                     || record.format === 'date' && !dateFields.has(record.text ?? '')
                     || record.format === 'number' && !numericFields.has(record.text ?? '')
@@ -407,13 +409,22 @@ function projectCompiledDirectory<T extends PageLayoutData>(
                 return { ...node, id, props: { ...rest, embedType:'iframe', src:'https://www.openstreetmap.org/export/embed.html?bbox='+bounds.join(',')+'&layer=mapnik&marker='+lat+','+lon } };
             }
             if (b.socialProfiles) {
+                const children: PageComponent[] = [];
+                const addLink = (key: string, label: string, href: string, icon: string) => {
+                    children.push({id: id + '-' + key, type: 'Link', props: {
+                        text: label, ariaLabel: label, href, target: '_blank', socialIcon: icon, underline: false, color: 'inherit',
+                    }});
+                };
+                const website = b.includeWebsite === false ? '' : httpsUrl(row.website);
+                if (website) addLink('website', options.locale?.startsWith('ar') ? 'موقع المؤسسة' : 'Institution website', website, 'website');
                 let profiles = row.socialProfiles;
-                if (typeof profiles === 'string') { try { profiles = JSON.parse(profiles); } catch { return hidden(); } }
-                if (!profiles || typeof profiles !== 'object' || Array.isArray(profiles)) return hidden();
-                const children:PageComponent[] = [];
-                for (const [name,value] of Object.entries(profiles).slice(0,32)) {
-                    const href = httpsUrl(value);
-                    if (href && /^[a-z0-9 ._-]{1,40}$/i.test(name)) children.push({id:id+'-profile-'+children.length,type:'Link',props:{text:name,href,target:'_blank',socialIcon:name,underline:false,color:'inherit'}});
+                if (typeof profiles === 'string') { try { profiles = JSON.parse(profiles); } catch { profiles = null; } }
+                if (profiles && typeof profiles === 'object' && !Array.isArray(profiles)) {
+                    let index = 0;
+                    for (const [name,value] of Object.entries(profiles).slice(0,32)) {
+                        const href = httpsUrl(value);
+                        if (href && href !== website && /^[a-z0-9 ._-]{1,40}$/i.test(name)) addLink('profile-' + index++, name, href, name);
+                    }
                 }
                 return children.length ? {...node,id,props:{...rest,socialProfileGroup:true},children} : hidden();
             }

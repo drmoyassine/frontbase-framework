@@ -81,7 +81,9 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
  const openBuilder=document.createElement('a');openBuilder.textContent=words.builder;openBuilder.target='_blank';openBuilder.rel='noopener';
  elementMenu.append(toolbar,format,openBuilder);document.body.append(elementMenu);
  const draftTools=document.createElement('div');draftTools.className='fb-edit-row';draftTools.append(undoMove,saveDraft,discard,exit,restoreDraft,closeComposer,composeControls);
- panel.append(scope,chooser,viewportLabel,draftTools,feedback);
+ const publishLink=document.createElement('a');publishLink.target='_blank';publishLink.rel='noopener';
+ publishLink.textContent=arabic?'فتح المحرر للنشر':'Open Builder to publish';
+ panel.append(scope,chooser,viewportLabel,draftTools,feedback,publishLink);
  const open=document.createElement('button');open.type='button';open.textContent=labels.layout;
  open.dataset.fbLayoutOpen='';
  open.onclick=()=>{if(activeLayout){compact=false;show();}else void load();};
@@ -204,6 +206,8 @@ function installLayoutEditor({dock,container,boxChip,onSelection,recordTile,befo
   range.disabled=waiting||!tile||tile.text;range.value=String(tile?width(tile,viewport())??100:100);
   range.setAttribute('aria-label',labels[viewport()]+' · '+(tile?.label??labels.block));
   saveDraft.disabled=waiting||!changes.length;
+  publishLink.hidden=!draft||waiting||!!changes.length;
+  if(draft)publishLink.href='/frontbase-admin/builder/'+encodeURIComponent(draft.pageId)+'?'+new URLSearchParams({previewPath:location.pathname});
   const lastKind=changes.at(-1)?.kind;
   undoMove.textContent=lastKind==='delete'?undoDelete:moveLabels.undo;
   undoMove.disabled=waiting||!['move','delete'].includes(lastKind);

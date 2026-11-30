@@ -236,8 +236,10 @@ function renderLink(id: string, props: Record<string, unknown>, propsJson: strin
     const attrs = getCommonAttributes(id, 'fb-link', props, style, 'link', propsJson);
     const accessibleName = typeof props.ariaLabel === 'string' && props.ariaLabel.trim() ? ` aria-label="${escapeHtml(props.ariaLabel)}"` : '';
 
-    const icon = typeof props.socialIcon === 'string' ? renderSocialIcon(props.socialIcon) : actionIcon(props.icon);
-    return `<a ${attrs} href="${href}" target="${escapeHtml(target)}"${target==='_blank'?' rel="noopener noreferrer"':''}${accessibleName}>${icon}${text}</a>`;
+    const profile = typeof props.socialIcon === 'string' && accessibleName;
+    const title = profile ? ` title="${escapeHtml(String(props.ariaLabel))}"` : '';
+    const contents = profile ? renderSocialIcon(String(props.socialIcon)) : actionIcon(props.icon) + text;
+    return `<a ${attrs} href="${href}" target="${escapeHtml(target)}"${target==='_blank'?' rel="noopener noreferrer"':''}${accessibleName}${title}>${contents}</a>`;
 }
 
 function renderTabs(id: string, props: Record<string, unknown>, childrenHtml: string, propsJson: string): string {

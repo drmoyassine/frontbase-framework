@@ -239,11 +239,14 @@ function profileIcon(href, name) {
     assert.ok(link, name);
     assert.match(link[0], /rel="noopener noreferrer"/);
     assert.match(link[1], /<svg aria-hidden="true"/);
-    assert.ok(link[1].endsWith('</svg>' + name));
+    assert.ok(link[0].includes('aria-label="'+name+'"'));
+    assert.ok(link[1].endsWith('</svg>'));
     return link[1].split('</svg>')[0];
 }
 assert.equal(new Set([profileIcon('https://x.com/campus', 'X'), profileIcon('https://facebook.com/campus', 'Facebook'), profileIcon('https://alumni.example.org/profile', 'Alumni')]).size, 3);
 assert.ok(profiles.includes(' data-fb-social-profiles '));
 assert.ok(!profiles.includes('javascript:void(0)'));
+const websiteOnly = await renderInstitution({website:'https://campus.example.org/',socialProfiles:'malformed'},0);
+assert.match(websiteOnly, /aria-label="Institution website" title="Institution website"><svg/);
 const sparseInstitution = await renderInstitution({latitude:'',longitude:42,socialProfiles:{invalid:'not a URL'}},0);
 assert.doesNotMatch(sparseInstitution,/data-fb-social-profiles|openstreetmap.org|Iframe URL not set|>Students<|>Founded<|>Tagline</);
