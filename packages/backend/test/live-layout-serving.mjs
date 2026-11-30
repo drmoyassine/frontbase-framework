@@ -352,6 +352,9 @@ for(const prefix of ['','/ar']){
  const surface=await resolveLiveLayoutSurface(db,'one',new Request(path),relatedOptions);
  const related=surface.layout.content.find(n=>n.id==='related-programs');
  const list=async input=>(await renderLiveLayoutPublication(db,'one',new Request(path,{headers:{'X-Frontbase-List':encodeURIComponent(JSON.stringify({componentId:'related-programs',page:0,pageSize:1,filters:[],...input}))}}),relatedOptions));
+ const visibleIds=await list({sortColumn:'id',filters:[{column:'id',op:'in',value:['1','9']}]});
+ assert.equal(visibleIds.status,200);
+ assert.deepEqual((await visibleIds.json()).rows.map(row=>row.id),[1],'Editor inventory includes only records belonging to this parent');
  const options=await list({choices:['degree','intakes']});
  assert.equal(options.status,200);
  assert.deepEqual((await options.json()).rows,[{degree:'Bachelor',intakes:'Mar, Jun'}]);

@@ -15,6 +15,7 @@ export const directoryPreviewSchema = z.object({
     source: z.enum(['published','connected']).optional(), expectedCapture: z.string().regex(/^[a-f0-9]{64}$/).optional(), expectedRevision: z.number().int().positive(), role: z.enum(roles), mode: z.enum(['list', 'detail']),
     params: z.object({ q: z.string().trim().max(100).optional(), offset: z.number().int().min(0).max(19999).optional(),
         limit: z.number().int().min(1).max(48).optional(), institutionId: z.union([z.string().max(128).min(1), z.number().int().positive()]).optional(),
+        recordIds: z.array(z.string().min(1).max(160)).min(1).max(100).optional(),
         choices: z.array(z.enum(['degree','intakes'])).min(1).max(2).optional(),
         programFilters: z.array(z.discriminatedUnion('op',[
             z.object({field:z.enum(['degree','intakes']), value:z.string().trim().min(1).max(100), op:z.enum(['eq','contains'])}).strict(),
@@ -142,6 +143,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 if (p.q) where.push(`LOWER(CAST(${field('d', mapping.fieldMapping.title)} AS TEXT)) LIKE ${bind((p.match === 'contains' || !p.match ? '%' : '') + p.q.toLowerCase().replace(/[!%_]/g, v => '!' + v) + (p.match === 'equals' ? '' : '%'))} ESCAPE '!'`);
                 if (p.path) where.push(`(${field('d', mapping.fieldMapping.originalPath)} = ${bind(p.path)} OR ${field('d', mapping.fieldMapping.originalPath)} = ${bind(c.site.origin + p.path)})`);
                 if(p.id!==undefined)where.push(`${field('d',mapping.fieldMapping.id)} = ${bind(p.id)}`);
+                if (p.recordIds) where.push(field('d', mapping.fieldMapping.id) + ' IN (' + p.recordIds.map(id=>bind(id)).join(', ') + ')');
                 if (p.choices) {
                     if (!programList) throw Error('invalid_choice_source');
                     const columns = p.choices.map(key => field('d',mapping.fieldMapping[key]!) + ' AS ' + quote(key));

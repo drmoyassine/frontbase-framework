@@ -134,16 +134,19 @@ export async function resolveLiveLayoutPage(
         if(!collection)throw Error('live_source_refused');
         // Legacy source markers are resolved against the live configured source, never their hash.
         const filters=query.filters??[];
-        if(filters.some((filter:any)=>!['title','institutionId','degree','intakes'].includes(filter.column)))throw Error('live_source_filter_unsupported');
+        if(filters.some((filter:any)=>!['title','institutionId','degree','intakes','id'].includes(filter.column)))throw Error('live_source_filter_unsupported');
         const title=filters.find((filter:any)=>filter.column==='title');
         const parent=filters.find((filter:any)=>filter.column==='institutionId');
         if(title&&!['eq','contains','starts_with'].includes(title.op)||parent&&parent.op!=='eq')throw Error('live_source_filter_unsupported');
+        // The frontend editor re-reads the visible card IDs after search, sorting or pagination.
+        const selection=filters.filter((filter:any)=>filter.column==='id');
+        if(selection.length>1||selection.length&&selection[0].op!=='in')throw Error('live_source_filter_unsupported');
         const programFilters=filters.filter((filter:any)=>filter.column==='degree'||filter.column==='intakes')
             .map((filter:any)=>({field:filter.column,op:filter.op,value:filter.value}));
         if(programFilters.length && collection!=='program')throw Error('live_source_filter_unsupported');
         const size=Math.min(query.pageSize,limit);
         const params={q:title?.value??'',match:title?.op==='eq'?'equals':title?.op==='starts_with'?'startsWith':'contains',
-            sort:query.direction==='desc'?'title-desc':'title-asc',offset:query.page*size,limit:size,...(parent?{institutionId:parent.value}:{}),...(programFilters.length?{programFilters}:{})};
+            sort:query.direction==='desc'?'title-desc':'title-asc',offset:query.page*size,limit:size,...(parent?{institutionId:parent.value}:{}),...(selection.length?{recordIds:selection[0].value}:{}),...(programFilters.length?{programFilters}:{})};
         if(query.choices){
             const rows=await read('directory.'+collection+'.list',{...params,choices:query.choices});
             return {rows,total:rows.length};
