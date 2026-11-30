@@ -336,6 +336,14 @@ institutionDraft.layout.content.push({...block('related-programs','directory.pro
 institutionDraft.layout=upgradeBookingListControls(institutionDraft.layout,mapped);
 assert.ok(institutionDraft.layout);
 assert.equal(upgradeBookingListControls(institutionDraft.layout,mapped),undefined);
+// Earlier upgrades identified the related list through its parent predicate, without an alias.
+const priorControls=structuredClone(institutionDraft.layout);
+const flattenRelated=nodes=>nodes.flatMap(node=>[node,...flattenRelated(node.children??[])]);
+const related=flattenRelated(priorControls.content).find(node=>node.type==='Repeater'&&node.props?.binding?.hiddenFilters?.some(f=>f.column==='institutionId'));
+delete related.props.listAlias;
+related.props.controls={search:true,searchColumn:'title',filters:[]};
+assert.ok(upgradeBookingListControls(priorControls,mapped));
+
 const relatedHash=await store.prepare({...plan,configuration:mapped,templates:[directoryPage,institutionDraft,templates[2]]},'2026-11-15T00:00:00Z');
 const relatedRelease=await store.open(relatedHash);
 const relatedOptions={...projectedOptions,prepared:{pointer:{hash:relatedHash,generation:3},...relatedRelease}};

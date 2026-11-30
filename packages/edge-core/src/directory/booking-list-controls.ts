@@ -70,7 +70,9 @@ export function upgradeBookingListControls(layout: PageLayoutData, config: Direc
             const {filters,...rest}=value;
             return {...rest,frontendFilters:next,...(program?{compactFilters:true,searchPlaceholder:value.searchPlaceholder&&value.searchPlaceholder!=='Find a program'?value.searchPlaceholder:'Search programs'}:{})};
         };
-        if(role==='institution'&&node.type==='Repeater'&&(props.binding as any)?.viewId===view&&props.listAlias==='programs') {
+        const binding=props.binding as {viewId?:string;hiddenFilters?:{column?:string;operator?:string;value?:{path?:string}}[]}|undefined;
+        const parentScoped=binding?.hiddenFilters?.some(f=>f.column==='institutionId'&&f.operator==='eq'&&f.value?.path==='page.recordId');
+        if(role==='institution'&&node.type==='Repeater'&&binding?.viewId===view&&(props.listAlias==='programs'||parentScoped)) {
             return [{...node,props:{...props,controls:upgradeControls(props.controls,true)}}];
         }
         if(role==='directory'&&node.type==='Repeater'&&node.versions?.some(v=>v.id==='programs')){

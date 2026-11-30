@@ -157,7 +157,6 @@ function compileDisplayNode(node:PageComponent):DisplayNodeProgram{
         nested(['binding','presentation'],['resultLabel','searchLabel','searchPlaceholder','loadingText','emptyText','errorText']);
         nested(['binding','columnOverrides'],['displayName','label']);
         nested(['binding','frontendFilters'],['label']);
-        nested(['controls','frontendFilters'],['label']);
             const displayOnly=['Repeater','Card'].includes(node.type)&&!!node.children?.length;
             const columns=new Set<string>(displayOnly?[]:['title','summary','coverAlt',...(Array.isArray((p.binding as any)?.columnOrder)?(p.binding as any).columnOrder:[])]);
             // Only authored display properties admit editable/translatable record fields.
