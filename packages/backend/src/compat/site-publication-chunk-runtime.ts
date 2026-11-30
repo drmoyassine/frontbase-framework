@@ -1,3 +1,5 @@
+import {documentStructuredData} from './document-structured-data.js';
+import {publicImage} from './live-document-seo.js';
 import {templateListingIds} from './template-listing.js';
 import {templateRoute} from './template-route.js';
 import {templatePolicyPresentation} from './template-policy-runtime.js';
@@ -76,5 +78,6 @@ const params:Record<string,unknown>=mode==='detail'?{path:parentPath??path}:role
     const canonicalUrl=new URL(path,artifact.configuration.site.origin).href;
     const documentLanguage=typeof row?.language==='string'?row.language:artifact.configuration.site.locale||'en';
     return {browsingState,templateRecord:presentation.record,sourcePageId:template.pageId,page:built.pages[path]!,version:built.version,cacheKey:JSON.stringify([owner,hash,path,normalized]),document:{faviconUrl:'',language:documentLanguage,direction:localeDirection(documentLanguage),canonicalUrl,robots:url.searchParams.size||seo.indexing==='noindex'?'noindex, follow':'index, follow',
+        structuredData:seo.entityType ? documentStructuredData(seo,{title,description,canonical:canonicalUrl,locale:documentLanguage,image:publicImage(seo.image||row?.cover,canonicalUrl)}) : undefined,
         openGraph:{title:seo.socialTitle||title,description:seo.socialDescription||description,url:canonicalUrl,type:role==='article'?'article':'website',siteName:artifact.configuration.site.name,locale:documentLanguage,...(typeof (seo.image||row?.cover)==='string'?{image:seo.image||row!.cover as string,imageAlt:typeof row?.coverAlt==='string'?row.coverAlt:''}:{})}}};
 }

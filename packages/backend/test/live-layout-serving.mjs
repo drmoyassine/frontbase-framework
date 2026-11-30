@@ -109,6 +109,7 @@ const seoLayout=structuredClone(templates[2].layout);
 seoLayout.root.templatePolicy={schemaVersion:1,defaults:{values:{
  title:'Study {{ record.title }}',description:'Study this program',
  socialTitle:'Share {{ record.title }}',socialDescription:'Social summary',
+ entityType:'Article',entityName:'{{ record.title }}',authorName:'Jane </script> Example',publicationDate:'2024-02-29',modificationDate:'2024-02-31',
  image:'/media/program.jpg',
 },locales:{ar:{title:'العنوان',description:'وصف البرنامج',socialTitle:'للمشاركة',indexing:'noindex'}}},rules:[],overrides:{}};
 const seoDraft={pageId:templates[2].pageId,layout:seoLayout};
@@ -189,6 +190,18 @@ assert.equal(arabicSeo.headers.get('X-Robots-Tag'),'noindex, follow');
 const arHtml=await arabicSeo.text();
 assert.equal(seoPreview.title,'العنوان');assert.equal(seoPreview.description,'وصف البرنامج');
 assert.equal(seoPreview.socialTitle,'للمشاركة');
+const serialized = arHtml.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
+assert.ok(serialized,'JSON-LD is server rendered and contains no unescaped markup');
+const graph = JSON.parse(serialized);
+assert.deepEqual(graph, seoPreview.structuredData);
+const entity = graph['@graph'][1];
+assert.equal(entity['@type'],'Article');
+assert.equal(entity['@id'],seoPreview.canonical+'#entity');
+assert.equal(graph['@graph'][0].mainEntity['@id'],entity['@id']);
+assert.equal(entity.author.name,'Jane </script> Example');
+assert.equal(entity.datePublished,'2024-02-29');
+assert.equal(entity.dateModified,undefined);
+assert.equal(entity.inLanguage,'ar');
 for(const [property,value] of Object.entries({title:seoPreview.socialTitle,description:seoPreview.socialDescription,image:seoPreview.image,url:seoPreview.canonical}))
  assert.ok(arHtml.includes('property="og:'+property+'" content="'+value+'"'),property);
 for(const prefix of ['', '/ar']) for(const [type,view,text] of [

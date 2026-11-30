@@ -40,7 +40,7 @@ export interface EngineOptions {
     /** Console API sub-router, mounted at /api/console (Phase 2). */
     console?: Hono;
     /** Request/capture-bound document metadata. Empty favicon explicitly disables host lookup. */
-    document?: Pick<ShellOptions, 'frontendEditing' | 'uiEventWorkflows' | 'faviconUrl' | 'language' | 'direction' | 'alternates' | 'canonicalUrl' | 'robots' | 'openGraph' | 'localesAlternate'>;
+    document?: Pick<ShellOptions, 'frontendEditing' | 'uiEventWorkflows' | 'faviconUrl' | 'language' | 'direction' | 'alternates' | 'canonicalUrl' | 'structuredData' | 'robots' | 'openGraph' | 'localesAlternate'>;
     /** Resolve a published page by URL path. When set, dynamic CMS pages override
      *  the baked manifest (the manifest becomes a last-resort fallback). Injected
      *  by the host so the engine stays DB-blind. Returns null when no such page.
@@ -149,6 +149,7 @@ export async function renderResolvedPageDocument(
         direction: opts.document?.direction,
         alternates: opts.document?.alternates,
         canonicalUrl: opts.document?.canonicalUrl,
+        structuredData: opts.document?.structuredData,
         robots: opts.document?.robots,
         openGraph: opts.document?.openGraph,
         localesAlternate: opts.document?.localesAlternate,

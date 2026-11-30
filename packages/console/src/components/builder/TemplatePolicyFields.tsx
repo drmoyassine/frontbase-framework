@@ -1,13 +1,26 @@
 import React from 'react';
 import {VariableInput} from './VariableInput';
-import type {TemplatePatch} from '@frontbase/edge-core/template-policy';
+import {documentEntityTypes,type TemplatePatch} from '@frontbase/edge-core/template-policy';
 import {Button} from '@/components/ui/button';
 
-export function TemplatePolicyFields({value,onChange,section,columns=[]}:{value:TemplatePatch;onChange:(value:TemplatePatch)=>void;section:'seo'|'exceptions';columns?:string[]}){
+export function TemplatePolicyFields({value,onChange,section,columns=[],fallbacks={}}:{value:TemplatePatch;onChange:(value:TemplatePatch)=>void;section:'seo'|'exceptions';columns?:string[];fallbacks?:{title?:string|null;description?:string|null}}){
     const set=(key:keyof TemplatePatch,next:unknown)=>{const patch={...value,[key]:next};if(next===undefined)delete patch[key];onChange(patch);};
-    const field=(key:keyof TemplatePatch,label:string)=><div className="space-y-1" key={key}><div className="flex items-center justify-between gap-2"><span className="text-sm font-medium">{label}</span>{value[key]!==undefined&&<Button size="sm" variant="ghost" onClick={()=>set(key,undefined)}>Reset</Button>}</div><VariableInput ariaLabel={label} value={String(value[key]??'')} onChange={next=>set(key,next)} showFiltersOnPipe={false} allowedGroups={['record','page']} recordColumns={columns} placeholder="Inherited · type @ to bind a field" multiline={key==='description'||key==='notice'}/></div>;
+    const field=(key:keyof TemplatePatch,label:string)=><div className="space-y-1" key={key}><div className="flex items-center justify-between gap-2"><span className="text-sm font-medium">{label}</span>{value[key]!==undefined&&<Button size="sm" variant="ghost" onClick={()=>set(key,undefined)}>Reset</Button>}</div><VariableInput ariaLabel={label} value={String(value[key]??'')} onChange={next=>set(key,next)} showFiltersOnPipe={false} allowedGroups={['record','page']} recordColumns={columns} placeholder={(key==='title'||key==='description')&&fallbacks[key]||'Inherited · type @ to bind a field'} multiline={key==='description'||key==='notice'}/></div>;
     return <div className="space-y-4">{section==='seo'?<>
         {field('title','SEO title')}{field('description','Meta description')}
+        <details><summary className="cursor-pointer text-sm font-medium">Structured data</summary>
+            <div className="mt-3 space-y-3"><label className="block text-sm">What does this page describe?
+                <select className="mt-1 w-full rounded border bg-background p-2" value={value.entityType??''} onChange={e=>set('entityType',e.target.value||undefined)}>
+                    <option value="">Inherited</option><option value="none">No structured data</option>
+                    {documentEntityTypes.map(type=><option key={type}>{type}</option>)}
+                </select></label>
+                {value.entityType && value.entityType !== 'none' && <>
+                    {field('entityName','Name')}{field('entityDescription','Description')}
+                    <p className="text-xs text-muted-foreground">Defaults to the resolved page title and description.</p>
+                    {value.entityType==='Article' && <>{field('authorName','Author (person)')}{field('publicationDate','Date published')}{field('modificationDate','Date modified')}
+                        <p className="text-xs text-muted-foreground">Use a date or an ISO timestamp with a time zone.</p></>}
+                </>}
+            </div></details>
         <details><summary className="cursor-pointer text-sm font-medium">Social sharing & indexing</summary><div className="mt-3 space-y-4">{field('socialTitle','Social title')}{field('socialDescription','Social description')}{field('image','Social image')}<label className="block text-sm">Search indexing<select aria-label="Search indexing" className="mt-1 w-full rounded border bg-background p-2" value={value.indexing??''} onChange={e=>set('indexing',e.target.value||undefined)}><option value="">Inherited</option><option value="index">Allow indexing</option><option value="noindex">No index</option></select></label></div></details>
     </>:<>
         {field('notice','Notice text')}<p className="text-xs text-muted-foreground">Design the notice with ordinary builder elements bound to page.settings.notice. Use Conditions or Block Versions for visibility.</p>

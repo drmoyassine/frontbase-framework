@@ -34,6 +34,7 @@ export interface ShellOptions {
     direction?: 'ltr' | 'rtl';
     alternates?: { language: string; href: string }[];
     canonicalUrl?: string;
+    structuredData?: {'@context':string;'@graph':Record<string,unknown>[]};
     robots?: string;
     openGraph?: { title: string; description?: string; url: string; type: 'website' | 'article'; siteName: string; image?: string; imageAlt?: string; locale?: string };
     /** Other published locales for THIS path; emitted as og:locale:alternate beside the content locale.
@@ -43,6 +44,7 @@ export interface ShellOptions {
 
 export function renderDocument(page: PageEntry, bodyHtml: string, opts: ShellOptions): string {
     const metadata = [
+        ...(opts.structuredData ? [`<script type="application/ld+json">${JSON.stringify(opts.structuredData).replace(/</g,'\\u003c')}</script>`] : []),
         ...(opts.alternates??[]).map(link=>`<link rel="alternate" hreflang="${escapeHtml(link.language)}" href="${escapeHtml(link.href)}">`),
         ...(opts.robots ? [`<meta name="robots" content="${escapeHtml(opts.robots)}">`] : []),
         ...Object.entries(opts.openGraph ? { title: opts.openGraph.title, description: opts.openGraph.description, url: opts.openGraph.url, type: opts.openGraph.type, site_name: opts.openGraph.siteName, image: opts.openGraph.image, 'image:alt': opts.openGraph.image ? opts.openGraph.imageAlt : undefined, locale: opts.openGraph.locale } : {})
