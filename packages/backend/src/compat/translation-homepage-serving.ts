@@ -1,3 +1,5 @@
+import {documentStructuredData} from './document-structured-data.js';
+import {publicImage} from './live-document-seo.js';
 import {templatePolicyPresentation,localizedPolicyRecord} from './template-policy-runtime.js';
 import {SitePublicationManifestStore} from './site-publication-manifest.js';
 import {verifyManifestEditorial} from './site-publication-approval-check.js';
@@ -226,6 +228,7 @@ export async function resolveHomepageLanguageRequest(db:DbRunner,tenant:string,r
     // keep the source locale's lang/dir so untranslated bodies never claim the page language.
     const contentLocale=pageRelease||isHomepage&&selected?current:sourceLocale;
     resolved.document={...resolved.document,language:contentLocale,direction:localeDirection(contentLocale),canonicalUrl:canonical.href,alternates,
+        structuredData:templateSeo.entityType ? documentStructuredData(templateSeo,{title:resolved.page.title,description:resolved.page.description,canonical:canonical.href,locale:contentLocale,image:publicImage(resolved.document.openGraph?.image,canonical.href)}) : undefined,
         // SEO GAP-2: merge, never replace — the source document's image/imageAlt/type (and any
         // future keys) survive the localized serve; only identity fields are overridden.
         openGraph:{...resolved.document.openGraph,title:templateSeo.socialTitle||resolved.page.title,description:templateSeo.socialDescription||resolved.page.description,url:canonical.href,siteName:resolved.document.openGraph?.siteName??'',type:resolved.document.openGraph?.type??'website',locale:contentLocale},

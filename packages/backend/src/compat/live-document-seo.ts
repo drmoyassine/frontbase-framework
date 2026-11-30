@@ -1,7 +1,8 @@
 import {editorialCoverUrlSchema} from '@frontbase/edge-core/directory/configuration';
 import type {TemplatePatch} from '@frontbase/edge-core/template-policy';
+import {documentStructuredData} from './document-structured-data.js';
 
-function publicImage(value:unknown,canonical:string):string|undefined {
+export function publicImage(value:unknown,canonical:string):string|undefined {
     if(typeof value!=='string'||!value.trim())return;
     try{
         const url=new URL(value,canonical);
@@ -16,7 +17,7 @@ export function resolveLiveDocumentSeo(values:TemplatePatch,record:Record<string
     const description=values.description||String(record.summary??fallback.description??'');
     const override=publicImage(values.image,canonical);
     const image=override??publicImage(record.cover,canonical);
-    return {title,description,canonical,locale,socialTitle:values.socialTitle||title,
+    return {title,description,canonical,locale,structuredData:documentStructuredData(values,{title,description,canonical,locale,image}),socialTitle:values.socialTitle||title,
         socialDescription:values.socialDescription||description,image:image??'',
         imageAlt:!override&&image&&typeof record.coverAlt==='string'?record.coverAlt:undefined};
 }
