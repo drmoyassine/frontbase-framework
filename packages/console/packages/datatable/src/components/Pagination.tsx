@@ -35,12 +35,12 @@ export function Pagination({
     return (
         <div
             className={cn(
-                'flex flex-col md:flex-row items-start md:items-center justify-between gap-2 py-4',
+                'flex w-full flex-col gap-2 py-4',
                 className
             )}
         >
             {showCount&&<ListCount labels={labels} resultLabel={resultLabel} currentPage={currentPage} pageSize={pageSize} totalCount={totalCount} loadedCount={loadedCount}/>}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                     type="button" aria-label={message('previous')}
                     onClick={() => onPageChange(Math.max(0, currentPage - 1))}

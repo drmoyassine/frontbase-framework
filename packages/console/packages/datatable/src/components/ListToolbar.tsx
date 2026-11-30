@@ -16,7 +16,7 @@ export function ListToolbar({labels,search,sort,children}:Props) {
         ...col,direction,label:col.label+' · '+(col.name==='title'?(direction==='asc'?'A–Z':'Z–A'):msg(direction==='asc'?'ascending':'descending'))
     })))??[];
     return <div className="flex flex-wrap items-center gap-2">
-        {search&&<label className="relative min-w-0 w-full sm:w-auto sm:flex-1 sm:max-w-md">
+        {search&&<label className="relative min-w-0 w-full sm:flex-[1_1_14rem]">
             <span className="sr-only">{search.label||msg('search')}</span>
             <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
             <input type="search" className="w-full rounded-md border bg-background py-2 ps-9 pe-3 text-sm" value={search.value} placeholder={search.placeholder||search.label||msg('searchPlaceholder')} onChange={event=>search.change(event.target.value)}/>
