@@ -99,10 +99,13 @@ export async function verifyNativeForms({plan,options}) {
     assert.match(en.section,/First title/);
     assert.match(en.section,/option value="Jan"/);
     assert.match(en.section,/International Passport/);
+    assert.match(en.section,/<section data-form-step="1" hidden>/);
+    assert.match(en.section,/<div [^>]+ data-form-submit hidden><button type="submit" disabled/);
     const ar=await get('native-application','/ar/program/');
     assert.match(ar.section,/يناير/);
     assert.match(ar.section,/نوع المستند/);
     const first=await get('native-consultation'),second=await get('native-consultation','/ar/program/');
+    assert.match(first.section,/<div [^>]+ data-form-submit hidden><button type="submit" disabled/);
     const post=(path,body,type)=>app.request(origin+path,{method:'POST',body,
         headers:{Origin:origin,...(type && {'Content-Type':type})}});
     const availability=await post('/api/public/inquiries/availability',JSON.stringify({ticket:first.token,month:'2026-12',zone:'America/New_York'}),'application/json');
@@ -207,20 +210,58 @@ async function verifyBrowser({view,app,clock}) {
                 await page.locator('#bfx-program-actions-application').click();
                 await application.locator('[data-form-progress]').waitFor({state:'visible'});
                 assert.match(await application.locator('[data-form-progress]').innerText(),locale==='ar'?/الخطوة/:/Step 1 of 3/);
+                assert.equal(await application.locator('[data-form-progress]').evaluate(e=>getComputedStyle(e).textAlign),'center');
+                const appSubmit=application.locator('[data-form-submit] button');
+                assert.equal(await appSubmit.isVisible(),false);
+                assert.equal(await appSubmit.isDisabled(),true);
                 assert.equal(await page.locator('html').getAttribute('dir'),locale==='ar'?'rtl':'ltr');
                 await application.locator('[name="intake"]').selectOption('Jan');
                 await application.locator('[data-form-next]').click();
+                assert.equal(await appSubmit.isVisible(),false);
+                assert.equal(await application.locator('[data-form-navigation]').evaluate(e=>{
+                    const {left,right}=e.getBoundingClientRect();
+                    return e.querySelector('[data-form-back]').getBoundingClientRect().left===left &&
+                        e.querySelector('[data-form-next]').getBoundingClientRect().right===right;
+                }),true);
+                const dropzone=application.locator('[data-document-dropzone]');
+                const count=application.locator('[data-document-count]');
+                assert.equal(await count.innerText(),'0/6');
+                async function drop(name, mimeType) {
+                    const data=await page.evaluateHandle(({name,mimeType})=>{
+                        const transfer=new DataTransfer();
+                        transfer.items.add(new File(['%PDF-1.4 dropped document'],name,{type:mimeType}));
+                        return transfer;
+                    },{name,mimeType});
+                    await dropzone.dispatchEvent('dragover',{dataTransfer:data});
+                    assert.equal(await dropzone.getAttribute('data-drag-over'),'');
+                    await dropzone.dispatchEvent('drop',{dataTransfer:data});
+                    await data.dispose();
+                    assert.equal(await dropzone.getAttribute('data-drag-over'),null);
+                }
+                await drop('bad.exe','application/octet-stream');
+                assert.equal(await count.innerText(),'0/6');
+                assert.notEqual(await application.locator('[data-document-status]').innerText(),'');
+                await drop('drop.pdf','application/pdf');
+                assert.equal(await count.innerText(),'1/6');
+                const rows=application.locator('[data-document-rows] tr');
+                assert.equal(await rows.locator('[data-document-name]').innerText(),'drop.pdf');
+                await rows.locator('[data-remove-document]').click();
+                assert.equal(await count.innerText(),'0/6');
+                assert.equal(await application.locator('[data-document-table]').isVisible(),false);
                 await application.locator('[name="documents"]').setInputFiles(['one','two'].map(name=>({
                     name:name+'.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 sample '+name),
                 })));
-                const rows=application.locator('[data-document-rows] article');
                 assert.equal(await rows.count(),2);
+                assert.equal(await count.innerText(),'2/6');
+                assert.equal(await application.locator('[data-document-table]').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
                 await rows.nth(0).locator('select').selectOption('passport');
                 await rows.nth(1).locator('select').selectOption('bachelor_transcript');
                 await rows.nth(1).locator('textarea').fill('Fixture note');
                 await application.locator('[data-form-next]').click();
+                assert.equal(await appSubmit.isVisible(),true);
                 await application.locator('[name="first_name"]').fill('Test');
                 await application.locator('[data-form-back]').click();
+                assert.equal(await appSubmit.isVisible(),false);
                 assert.equal(await rows.nth(1).locator('textarea').inputValue(),'Fixture note');
                 await application.locator('[data-form-next]').click();
                 assert.equal(await application.locator('[name="first_name"]').inputValue(),'Test');
@@ -236,19 +277,23 @@ async function verifyBrowser({view,app,clock}) {
                 const calendar=consultation.locator('[data-appointment-days]');
                 await calendar.locator('button[data-day]:not(:disabled)').first().waitFor();
                 const zone=consultation.locator('[data-visitor-zone]');
+                const bookingSubmit=consultation.locator('[data-form-submit] button');
+                assert.equal(await bookingSubmit.isVisible(),false);
+                assert.equal((await consultation.locator('.fb-appointment-month').innerText()).replace(/\s/g,''),locale==='ar'?'›‹':'‹›');
+                assert.equal(await zone.evaluate(e=>e.tagName),'SELECT');
                 assert.equal(await zone.inputValue(),'America/New_York');
                 await calendar.locator('button[data-day]:not(:disabled)').first().click();
                 const options=consultation.locator('[name="appointment"] option:not([value=""])');
                 const instant=await options.first().getAttribute('value');
                 const newYork=await options.first().innerText();
                 await consultation.locator('[name="appointment"]').selectOption(instant);
-                await zone.fill('Asia/Kuwait');
-                await zone.press('Tab');
+                await zone.selectOption('Asia/Kuwait');
                 await page.waitForFunction(expected=>document.querySelector('#native-consultation [name="appointment"]').value===expected,instant);
                 const kuwait=await consultation.locator('[name="appointment"] option:checked').innerText();
                 assert.notEqual(kuwait,newYork);
                 assert.equal(await consultation.locator('[name="appointment"]').inputValue(),instant);
                 await consultation.locator('[data-form-next]').click();
+                assert.equal(await bookingSubmit.isVisible(),true);
                 assert.match(await consultation.innerText(),/Asia\/Kuwait/);
                 await consultation.locator('[name="first_name"]').fill('Test');
                 await consultation.locator('[name="last_name"]').fill('Visitor');

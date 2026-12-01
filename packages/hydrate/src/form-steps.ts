@@ -3,21 +3,26 @@ type Slot = {start: number; end: number};
 
 function documentFields(form: HTMLFormElement, arabic: boolean) {
     for (const input of form.querySelectorAll<HTMLInputElement>('[data-form-documents]')) {
-        const wrapper=input.parentElement!;
+        const wrapper=input.closest<HTMLElement>('[data-document-field]')!;
+        const dropzone=wrapper.querySelector<HTMLElement>('[data-document-dropzone]')!;
         const template=wrapper.querySelector<HTMLTemplateElement>('[data-document-template]')!;
         const rows=wrapper.querySelector<HTMLElement>('[data-document-rows]')!;
         const status=wrapper.querySelector<HTMLElement>('[data-document-status]')!;
+        const table=wrapper.querySelector<HTMLTableElement>('[data-document-table]')!;
+        const count=wrapper.querySelector<HTMLElement>('[data-document-count]')!;
         const files=new Map<HTMLElement,File>();
         const required=input.required;
         input.required=false;
         const max=Number(input.dataset.formDocuments), size=Number(input.dataset.fileKib)*1024;
+        const allowed=input.accept.toLowerCase().split(',');
         function checkCount() {
             input.setCustomValidity(required && !files.size?(arabic?'أضف مستندًا.':'Add a document.'):'');
+            count.textContent=files.size+'/'+max;
+            table.hidden=files.size===0;
         }
-        input.addEventListener('change',()=>{
+        function addFiles(selected:File[]) {
+            if(input.disabled || !selected.length)return;
             status.textContent='';
-            const selected=Array.from(input.files??[]);
-            const allowed=input.accept.toLowerCase().split(',');
             if(selected.length>max || max>1 && selected.length+files.size>max) {
                 status.textContent=arabic?'تم تجاوز عدد الملفات.':'The file count limit was exceeded.';
             } else if(selected.some(file=>!file.size || file.size>size || !allowed.some(extension=>file.name.toLowerCase().endsWith(extension)))) {
@@ -25,16 +30,37 @@ function documentFields(form: HTMLFormElement, arabic: boolean) {
             } else {
                 if(max===1 && selected.length){files.clear();rows.replaceChildren();}
                 for(const file of selected){
-                    const row=document.createElement('article'), name=document.createElement('strong');
-                    name.textContent=file.name;
-                    row.append(name,template.content.cloneNode(true));
-                    row.querySelector('button')!.addEventListener('click',()=>{
+                    const row=template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+                    row.querySelector('[data-document-name]')!.textContent=file.name;
+                    const remove=row.querySelector<HTMLButtonElement>('[data-remove-document]')!;
+                    remove.setAttribute('aria-label',(arabic?'إزالة ':'Remove ')+file.name);
+                    remove.addEventListener('click',()=>{
                         files.delete(row);row.remove();checkCount();input.focus();
                     });
                     files.set(row,file);rows.append(row);
                 }
             }
-            input.value='';checkCount();
+            checkCount();
+        }
+        input.addEventListener('change',()=>{
+            addFiles(Array.from(input.files??[]));
+            input.value='';
+        });
+        dropzone.addEventListener('dragover',event=>{
+            if(!event.dataTransfer?.types.includes('Files'))return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect=input.disabled?'none':'copy';
+            if(!input.disabled)dropzone.setAttribute('data-drag-over','');
+        });
+        dropzone.addEventListener('dragleave',event=>{
+            if(!(event.relatedTarget instanceof Node) || !dropzone.contains(event.relatedTarget))
+                dropzone.removeAttribute('data-drag-over');
+        });
+        dropzone.addEventListener('drop',event=>{
+            if(!event.dataTransfer?.types.includes('Files'))return;
+            event.preventDefault();
+            dropzone.removeAttribute('data-drag-over');
+            addFiles(Array.from(event.dataTransfer.files));
         });
         checkCount();
         form.addEventListener('formdata',event=>{
@@ -54,11 +80,11 @@ function documentFields(form: HTMLFormElement, arabic: boolean) {
 function appointmentField(form: HTMLFormElement, locale: string, arabic: boolean) {
     const field=form.querySelector<HTMLElement>('[data-appointment-zone]');
     if(!field)return undefined;
-    const zone=field.querySelector<HTMLInputElement>('[data-visitor-zone]')!;
+    const zone=field.querySelector<HTMLSelectElement>('[data-visitor-zone]')!;
     const month=field.querySelector<HTMLInputElement>('[data-appointment-month]')!;
     const days=field.querySelector<HTMLElement>('[data-appointment-days]')!;
     const status=field.querySelector<HTMLElement>('[data-appointment-result]')!;
-    const times=field.querySelector<HTMLSelectElement>('select')!;
+    const times=field.querySelector<HTMLSelectElement>('[data-appointment-time]')!;
     const duration=field.dataset.appointmentDuration;
     const formats=new Map<string,Intl.DateTimeFormat>();
     const dateKey=(time:number,timeZone:string)=>{
@@ -70,14 +96,16 @@ function appointmentField(form: HTMLFormElement, locale: string, arabic: boolean
         const parts=format.formatToParts(time);
         return ['year','month','day'].map(key=>parts.find(part=>part.type===key)!.value).join('-');
     };
-    zone.value=Intl.DateTimeFormat().resolvedOptions().timeZone || field.dataset.appointmentZone!;
-    const supported=(Intl as typeof Intl & {supportedValuesOf?(key:string):string[]}).supportedValuesOf?.('timeZone')??[];
-    if(supported.length){
-        const list=document.createElement('datalist');
-        list.id=form.id+'-timezones';
-        for(const item of ['UTC',...supported])list.append(new Option(item,item));
-        field.append(list);zone.setAttribute('list',list.id);
+    const scheduleZone=field.dataset.appointmentZone!;
+    const visitorZone=Intl.DateTimeFormat().resolvedOptions().timeZone || scheduleZone;
+    const supported=Intl.supportedValuesOf?.('timeZone')??[
+        'America/Los_Angeles','America/New_York','America/Sao_Paulo','Europe/London','Europe/Paris',
+        'Africa/Cairo','Asia/Dubai','Asia/Kolkata','Asia/Kuwait','Asia/Singapore','Asia/Tokyo','Australia/Sydney',
+    ];
+    for(const item of new Set(['UTC',visitorZone,...supported])){
+        if(item!==scheduleZone)zone.add(new Option(item,item));
     }
+    zone.value=visitorZone;
     month.value=dateKey(Date.now(),zone.value).slice(0,7);
     let controller:AbortController|undefined;
     let slots=new Map<string,Slot[]>();
@@ -192,6 +220,7 @@ export function initializeFormSteps(root: ParentNode) {
         const progress=form.querySelector<HTMLElement>('[data-form-progress]')!;
         const status=form.querySelector<HTMLElement>('[data-form-status]')!;
         const selectedTime=document.createElement('p');
+        selectedTime.dataset.formSelection='';
         progress.after(selectedTime);
         documentFields(form,arabic);
         const appointment=appointmentField(form,locale,arabic);
@@ -199,7 +228,11 @@ export function initializeFormSteps(root: ParentNode) {
         function show(index:number,focus=true){
             step=index;
             steps.forEach((section,i)=>{section.hidden=index!==i;});
-            back.hidden=index===0;next.hidden=index===steps.length-1;actions.hidden=!next.hidden;
+            const last=index===steps.length-1;
+            back.hidden=index===0;
+            next.hidden=last;
+            actions.hidden=!last;
+            submit.disabled=!last;
             progress.textContent=steps.length<2?'':arabic?'الخطوة '+(step+1)+' من '+steps.length:'Step '+(step+1)+' of '+steps.length;
             selectedTime.textContent=index>0?appointment?.describe()??'':'';
             if(focus)steps[index]!.querySelector<HTMLElement>('h3')?.focus();
@@ -236,7 +269,7 @@ export function initializeFormSteps(root: ParentNode) {
                     show(0);void appointment?.refresh();
                 }
             }catch{status.textContent=arabic?'تعذر تأكيد الإرسال. حاول مرة أخرى.':'Submission could not be confirmed. Try again.';}
-            finally{sending=false;submit.disabled=false;}
+            finally{sending=false;submit.disabled=actions.hidden;}
         });
     }
 }
