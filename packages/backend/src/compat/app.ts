@@ -12,6 +12,7 @@ import {frontendEditorAllowed} from './frontend-copy.js';
 import {FRONTEND_EDITOR_SCRIPT} from './frontend-editor.js';
 import {registerAppUserRoutes} from './routes/app-users.js';
 import { registerInquiryRoute, registerInquiryInbox, deliverInquiry, type InquiryActions } from './routes/inquiries.js';
+import { createAttachmentScanner, verifyFormTurnstile, type FormBotProtection } from './form-protection.js';
 import {writePublishedForm} from './form-record-write.js';
 import { resolveDatasourceConfig } from './credential-resolver.js';
 import { supabasePostgrestHeaders } from '@frontbase/edge-infra/supabase-http';
@@ -120,6 +121,12 @@ export interface CreateCompatAppDeps {
     /** Optional: session secret for the auth compat surface (login/logout). When
      *  absent, auth routes stay as 501 stubs. */
     sessionSecret?: string;
+    formSecurity?: {
+        visitor?: (request: Request) => string | undefined;
+        scannerUrl?: string;
+        scannerToken?: string;
+        turnstile?: FormBotProtection;
+    };
     /** Optional: user store factory for login credential lookup. */
     userStoreFor?: (tenant: string) => UserStore;
     /** Standalone/spec mode: register the product's JSON GET /. The combined CMS
@@ -385,12 +392,32 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
                 await deps.inquiryMail!({to:email,subject:body,text:body,html:'<p>'+body+'</p>'});
             }),
         };
+    const attachmentScanner=createAttachmentScanner(deps.formSecurity?.scannerUrl,deps.formSecurity?.scannerToken,externalFetch);
     if (deps.sessionSecret) registerInquiryRoute(app, runner, secretCipher, now,
         deps.requestTenant ?? (async () => deps.cloudMode ? undefined : '_root'), phase2For, externalFetch,
         (owner,request,inquiry) => renderLiveLayoutPublication(runner,owner,request,{
             host:{syncFor:syncStoreFor,accountConfigFor,externalFetch}, liveQuery:publishedLiveQuery(input=>app.fetch(input)), inquiry,
             resolveAudience:configuredMenuAudienceResolver(runner,secretCipher,externalFetch,()=>Date.parse(now()),true),
-        }), inquiryActions, attachmentStorage);
+        }), {
+            secret:deps.sessionSecret,
+            visitor:deps.formSecurity?.visitor,
+            scan:attachmentScanner,
+            verify:(secret,token,hostname)=>verifyFormTurnstile(secret,token,hostname,externalFetch),
+            async bot(owner) {
+                const settings=kvFor(owner);
+                const config=await settings.getJson<Record<string,unknown>>('auth_security_bot',{});
+                if(config.protect_public_forms===undefined && deps.formSecurity?.turnstile)return deps.formSecurity.turnstile;
+                if(config.enabled!==true || config.protect_public_forms!==true)return false;
+                if(config.provider!=='cloudflare')return null;
+                if(config.useDeploymentKey===true)return deps.formSecurity?.turnstile??null;
+                const encrypted=await settings.getJson('auth_security_bot_secret','');
+                if(typeof config.site_key!=='string' || !config.site_key || !secretCipher.isEncrypted(encrypted))return null;
+                try {
+                    const secret=await secretCipher.decrypt(encrypted);
+                    return secret?{siteKey:config.site_key,secret}:null;
+                } catch { return null; }
+            },
+        }, inquiryActions, attachmentStorage);
     // 2. Client hydration data plane (product parity — public route, no systemKeyAuth)
     registerDataExecuteRoute(
         app, runner, syncStoreFor, kvFor, externalFetch, now,
@@ -524,12 +551,12 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     // Validate protected requests only after authentication, preserving default-
     // deny semantics (anonymous callers receive 401, not schema-oracle 422s).
     app.use('*', contractRequestValidation());
-    registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord);
+    registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,attachmentScanner);
     registerFrontendEditRoutes(app,runner,now,{pagesFor,syncFor:syncStoreFor,accountsFor:phase2For,externalFetch,accountConfigFor});
 
     // AUTHENTICATED auth ops (me + security) — behind the guard (RULE 2).
     if (deps.sessionSecret && deps.userStoreFor) {
-        registerAuthCompatAuthedRoutes(app, kvFor, secretCipher, now);
+        registerAuthCompatAuthedRoutes(app, kvFor, secretCipher, now, deps.formSecurity?.turnstile?.siteKey);
         registerAccountRoutes(app,{db:runner,users:deps.userStoreFor,now,mail:deps.accountMail,mfa:deps.adminMfa,requireMfa:deps.requireAdminMfa});
         if (passkeys) registerPasskeyRoutes(app,passkeys,'account');
     }

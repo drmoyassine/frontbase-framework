@@ -1,3 +1,5 @@
+import {formChallenge,showFormSubmitError,submitForm} from './form-protection';
+
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 type Slot = {start: number; end: number};
 
@@ -255,11 +257,10 @@ export function initializeFormSteps(root: ParentNode) {
                 if(error){show(index);error.reportValidity();return;}
             }
             sending=true;submit.disabled=true;
+            back.disabled=true;
             status.textContent=arabic?'جارٍ الإرسال…':'Submitting…';
             try{
-                const data=new FormData(form);
-                const payload=form.enctype==='multipart/form-data'?data:new URLSearchParams(Array.from(data,([key,value])=>[key,String(value)]));
-                const result=await fetch(form.action,{method:'POST',body:payload,headers:{Accept:'text/plain'}});
+                const result=await submitForm(form,await formChallenge(form));
                 status.textContent=await result.text();
                 if(result.ok){
                     for(const section of steps)section.hidden=true;
@@ -268,8 +269,8 @@ export function initializeFormSteps(root: ParentNode) {
                 }else if(result.status===409 && result.headers.get('X-Frontbase-Booking')==='slot_unavailable'){
                     show(0);void appointment?.refresh();
                 }
-            }catch{status.textContent=arabic?'تعذر تأكيد الإرسال. حاول مرة أخرى.':'Submission could not be confirmed. Try again.';}
-            finally{sending=false;submit.disabled=actions.hidden;}
+            }catch(error){showFormSubmitError(status,error);}
+            finally{sending=false;submit.disabled=actions.hidden;back.disabled=false;}
         });
     }
 }

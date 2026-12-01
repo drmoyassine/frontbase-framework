@@ -124,7 +124,8 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
             <section><h3>Submission protection</h3>
             {draft?.submission && <label><input type="checkbox" checked={draft.submission.spamTrap!==false}
                 onChange={e=>updateComponentProp('publicFormDraft',{...draft,submission:{...draft.submission,spamTrap:e.target.checked}})}/> Block automated submissions that fill the hidden field</label>}
-            <p>Frontbase verifies the form, its origin and its published field rules on the server. Submissions share a site limit of 60 per minute.</p>
+            <p>Frontbase checks the form, origin and field rules on the server. Submissions are limited to 60 per minute per site and 12 per visitor when the host identifies visitors.</p>
+            <p>Manage Turnstile in Settings → Security → Bot Protection. Uploaded documents need a clean scan before staff can download them.</p>
             {target && <p>Database writes require a signed-in administrator. Frontbase checks column names and passes values as database parameters.</p>}</section>
             {draft?.submission && draft.submission.kind!=='inquiry' && <NativeFormRecords form={draft} formId={componentId}/>}</div>;
         if(activeTab === 'actions')return <FormSubmitActions value={props.publicFormDraft} onChange={value=>updateComponentProp('publicFormDraft',value)}/>;

@@ -68,6 +68,13 @@ if(process.env.FRONTBASE_TEST_POSTGRES_URL){
   assert.deepEqual(await runner.query('SELECT id FROM public_inquiries WHERE tenant_slug=?',[owner]),[{id:winner.id}]);
   assert.equal(await bookAppointment(runner,booking('adjacent',(winner.slot.busyEnd-start)/minute)),'booked');
   console.log('PASS real PostgreSQL booking: one overlapping request accepted, one refused, retry reused receipt and adjacent time accepted');
+  const {allowFormRequest}=await import('../packages/backend/dist/compat/form-protection.js');
+  const rate=(address,time=Date.parse(at))=>allowFormRequest(runner,'http-form-visitor-fixture','submit',time,address,'isolated-http-form-key');
+  const allowances=await Promise.all(Array.from({length:18},()=>rate('192.0.2.1')));
+  assert.equal(allowances.filter(Boolean).length,12);
+  assert.equal(await rate('192.0.2.2'),true);
+  assert.equal(await rate('192.0.2.1',Date.parse(at)+60000),true);
+  console.log('PASS real PostgreSQL public form rate limits: concurrent cap, visitor isolation and window reset');
   await db.query('CREATE TABLE IF NOT EXISTS public._http_state_private(secret text)');
   await assert.rejects(runner.query('SELECT * FROM public._http_state_private'),/SQL refused|permission denied for table _http_state_private/,'invoker RPC cannot borrow the function owner privileges');
   assert.equal((await db.query("SELECT count(*)::int AS n FROM pg_tables WHERE schemaname='public' AND tablename='sample'")).rows[0].n,0,'runtime writes stay in selected schema');

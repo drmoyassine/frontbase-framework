@@ -1,20 +1,20 @@
 import {prepareAttachments,storeAttachments,downloadAttachment,type AttachmentStorage} from '../inquiry-attachments.js';
 import type { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { appointmentSlots, isAppointmentZone, readInquiryFields, type AppointmentSlot, type Principal, type PublicFormDraft, type FormChoiceOptions, type FormValues } from '@frontbase/edge-core';
+import { appointmentSlots, isAppointmentZone, readInquiryFields, formWorkflowFields, type AppointmentSlot, type PublicFormDraft, type FormChoiceOptions, type FormValues } from '@frontbase/edge-core';
 import { appointmentConflicts, blockAppointment, bookAppointment, canBookAppointments, cancelAppointment, moveAppointment } from '../appointments.js';
 import { executeWorkflow } from '@frontbase/edge-core/workflow';
-import { rateLimitGuard, type DbRunner } from '@frontbase/edge-infra';
+import type { DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import { requireRole } from '../../auth/roles.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import type { CompatFetch } from '../external-http.js';
-import { createD1RateLimitCache } from '../rate-limit-store.js';
+import { allowFormRequest, verifyFormTurnstile, type AttachmentScanner, type FormBotProtection } from '../form-protection.js';
 import { openInquiryTicket, type InquiryContext, type PublishedInquiryIssuer } from '../inquiries.js';
 import { sameAppOrigin } from './app-users.js';
 import { publicationHash } from '../publication-hash.js';
-import { authoringExecutors, authoringGraph, workflowVersion } from '../workflow-authoring.js';
+import { authoringExecutors, authoringGraph, formSubmittedTrigger, workflowVersion } from '../workflow-authoring.js';
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
 type Workflow = NonNullable<NonNullable<PublicFormDraft['submission']>['workflow']>;
@@ -31,6 +31,13 @@ export interface InquiryActions {
     record(owner:string, datasourceId:string, event:InquiryEvent):Promise<boolean>;
     confirm?(email:string, submissionId:string, locale:string):Promise<void>;
 }
+interface FormProtection {
+    secret: string;
+    visitor?: (request: Request) => string | undefined;
+    bot: (owner: string) => Promise<FormBotProtection | null | false>;
+    scan?: AttachmentScanner;
+    verify?: typeof verifyFormTurnstile;
+}
 export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, externalFetch: CompatFetch, actions?:InquiryActions, reconcile=false) {
     const selected = event.workflow!;
     const [workflow, version] = await Promise.all([store.getWorkflow(selected.id), workflowVersion(store, selected.id, selected.versionId)]);
@@ -40,10 +47,17 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
     // Visitor values can enter a workflow only through a trigger. An HTTP or agent
     // node at the root would otherwise inherit visitor parameters directly.
     const roots = nodes.filter(node => !edges.some(edge => edge.target === node.id));
-    if (roots.length !== 1 || !['trigger','manual_trigger'].includes(roots[0]!.type)) return 'needs_review';
+    if (roots.length !== 1 || !['trigger','manual_trigger',formSubmittedTrigger].includes(roots[0]!.type)) return 'needs_review';
     // A submission may populate an HTTP body. Its destination and credentials
     // must come from the workflow author, including after a transform node.
     const httpNodes = new Set(nodes.filter(node=>node.type === 'http_request').map(node=>node.id));
+    if(roots[0]!.type===formSubmittedTrigger){
+        for(const edge of edges.filter(edge=>edge.source===roots[0]!.id)){
+            if(edge.sourceOutput==='output')edge.sourceOutput='payload';
+            if(httpNodes.has(edge.target) && edge.targetInput==='input')edge.targetInput='body';
+            if(nodes.some(node=>node.id===edge.target && node.type==='inquiry_crm') && edge.targetInput==='input')edge.targetInput='inquiry';
+        }
+    }
     if (edges.some(edge=>httpNodes.has(edge.target) && edge.targetInput !== 'body')) return 'needs_review';
     const crm = nodes.filter(node=>node.type === 'inquiry_crm');
     const mail = nodes.filter(node=>node.type === 'inquiry_confirmation');
@@ -52,7 +66,7 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
     if(event.type!=='inquiry.submitted' && (crm.length || mail.length))return 'needs_review';
     const repeatableHttp=event.type==='record.saved' && selected.idempotentHttp===true && httpNodes.size===1;
     if (reconcile && (event.type==='record.saved'
-        ? nodes.some(node=>!(repeatableHttp && node.type==='http_request') && !['trigger','manual_trigger','transform','condition','output','log'].includes(node.type))
+        ? nodes.some(node=>!(repeatableHttp && node.type==='http_request') && !['trigger','manual_trigger',formSubmittedTrigger,'transform','condition','output','log'].includes(node.type))
         : nodes.length!==3 || edges.length!==2 || crm.length!==1 || mail.length!==1)) return 'needs_review';
     // The canvas also serializes unnamed single handles as output -> input.
     for(const edge of edges) {
@@ -99,8 +113,19 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
                 return {accepted:true};
             }});
         }
-        const triggerInput = event.type==='record.saved'?{record:event}:event.type==='application.submitted'?{application:event}:
-            event.type==='appointment.booked'?{appointment:event}:{inquiry:event};
+        const source=event.source;
+        const {appointment,documents,submissionId}=event;
+        const fields=Object.fromEntries(formWorkflowFields(event.fieldDefinitions).flatMap(({name})=>Object.hasOwn(event.fields,name)?[[name,event.fields[name]]]:[]));
+        const submission={type:event.type,submissionId,formId:source.formId,path:source.path,locale:source.locale,
+            recordId:source.recordId??null,fields,appointment:appointment??null,
+            documents:documents?.map(({field,details})=>({field,details}))??[]};
+        // The typed executor closes over the recorded event. Manual runs never register it.
+        executors.register({types:[formSubmittedTrigger],async execute(){
+            return {...submission,payload:submission};
+        }});
+        const triggerInput = roots[0]!.type===formSubmittedTrigger?{}:
+            event.type==='record.saved'?{record:event}:event.type==='application.submitted'?{application:event}:
+                event.type==='appointment.booked'?{appointment:event}:{inquiry:event};
         const result = await executeWorkflow(event.submissionId, graph, triggerInput, {
             tenantSlug:event.source.owner, executors,
             settings:{log_level:'none',execution_timeout_ms:21000},
@@ -110,19 +135,31 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
 }
 export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, now:()=>string,
     ownerFor:(request:Request)=>Promise<string|undefined>, phase2For:(owner:string)=>Phase2Store, externalFetch:CompatFetch,
-    renderPublished:(owner:string,request:Request,inspect:PublishedInquiryIssuer)=>Promise<Response|null>, actions?:InquiryActions, attachmentStorage?:AttachmentStorage) {
-    const cache = createD1RateLimitCache(db,60,()=>Date.parse(now()));
+    renderPublished:(owner:string,request:Request,inspect:PublishedInquiryIssuer)=>Promise<Response|null>, protection:FormProtection,
+    actions?:InquiryActions, attachmentStorage?:AttachmentStorage) {
+    const allowed=(request:Request,owner:string,operation:'submit'|'availability')=>
+        allowFormRequest(db,owner,operation,Date.parse(now()),protection.visitor?.(request),protection.secret);
     app.use('/api/public/inquiries',async(c,next)=>{
         c.header('Cache-Control','no-store'); c.header('X-Robots-Tag','noindex');
         c.header('Referrer-Policy','no-referrer'); return next();
+    });
+    app.get('/api/public/inquiries/protection',async c=>{
+        c.header('Cache-Control','no-store');
+        const owner=await ownerFor(c.req.raw);
+        if(!owner)return c.notFound();
+        const bot=await protection.bot(owner);
+        if(bot===null)return c.json({error:'verification_unavailable'},503);
+        return c.json(bot?{siteKey:bot.siteKey}:{siteKey:null});
     });
     app.post('/api/public/inquiries/availability',bodyLimit({maxSize:12_000}),async c=>{
         c.header('Cache-Control','no-store');
         if(!sameAppOrigin(c.req.raw) || !canBookAppointments(db))return c.notFound();
         const owner=await ownerFor(c.req.raw);
         if(!owner)return c.notFound();
-        if(await rateLimitGuard({limit:60,windowSeconds:60,cache},{tenant:'availability:'+owner,user:{id:'public'}} as Principal))
+        if(!await allowed(c.req.raw,owner,'availability')){
+            c.header('Retry-After','60');
             return c.json({error:'rate_limited'},429);
+        }
         const value=await c.req.json().catch(()=>null);
         if(typeof value?.ticket!=='string' || typeof value.month!=='string' || !/^20\d\d-(0[1-9]|1[0-2])$/.test(value.month) ||
             typeof value.zone!=='string' || value.zone.length>80 || !isAppointmentZone(value.zone))
@@ -148,14 +185,20 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         const busy=await appointmentConflicts(db,owner,schedule.resource,start-edge,end+edge);
         return c.json({slots:appointmentSlots(schedule,{start,end},time,busy).map(slot=>({start:slot.start,end:slot.end}))});
     });
-    app.post('/api/public/inquiries',bodyLimit({maxSize:8*1024*1024}),async c=>{
+    app.post('/api/public/inquiries',async(c,next)=>{
         if (!sameAppOrigin(c.req.raw)) return c.text('Submit from the original form.',403);
+        const owner=await ownerFor(c.req.raw);
+        if(!owner)return c.text('Form unavailable.',404);
+        if(!await allowed(c.req.raw,owner,'submit')){
+            c.header('Retry-After','60');
+            return c.text('Please try again in a minute.',429);
+        }
+        c.set('publicFormOwner',owner);
+        return next();
+    },bodyLimit({maxSize:8*1024*1024}),async c=>{
         const encoding = c.req.header('content-type')?.split(';')[0];
         if (encoding !== 'application/x-www-form-urlencoded' && encoding !== 'multipart/form-data') return c.text('Unsupported form encoding.',415);
-        const owner = await ownerFor(c.req.raw);
-        if (!owner) return c.text('Form unavailable.',404);
-        if (await rateLimitGuard({limit:60,windowSeconds:60,cache},{tenant:'inquiry:'+owner,user:{id:'public'}} as Principal))
-            return c.text('Please try again in a minute.',429);
+        const owner=c.get('publicFormOwner')!;
         const body = new URLSearchParams();
         const files = new Map<string,File[]>();
         let bytes=0;
@@ -182,6 +225,14 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         const ticket = tokens.length === 1 && await openInquiryTicket(cipher,tokens[0]!,owner,Date.parse(at));
         if (!ticket) return c.text('Reopen the form and try again.',409);
         body.delete('_ticket');
+        const ar=ticket.context.locale.startsWith('ar');
+        const challenge=body.getAll('cf-turnstile-response');
+        body.delete('cf-turnstile-response');
+        const bot=await protection.bot(owner);
+        const verify=protection.verify??verifyFormTurnstile;
+        const verdict=bot===null?'unavailable':bot?await verify(bot.secret,challenge.length===1?challenge[0]!:'',new URL(c.req.url).hostname):'valid';
+        if(verdict==='unavailable')return c.text(ar?'التحقق الأمني غير متاح مؤقتًا.':'Security verification is temporarily unavailable.',503);
+        if(verdict!=='valid')return c.text(ar?'أعد التحقق الأمني ثم حاول الإرسال مجددًا.':'Complete the security check and try again.',422);
         const target = new URL(ticket.context.path,c.req.url);
         if (target.origin !== new URL(c.req.url).origin || target.search || target.hash) return c.text('Form unavailable.',404);
         target.search=ticket.context.search;
@@ -197,7 +248,6 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         });
         if (!page?.ok || !matched?.submission) return c.text('This form has changed. Reopen it and try again.',409);
         const kind=matched.submission.kind;
-        const ar=ticket.context.locale.startsWith('ar');
         if(kind==='inquiry' && bytes>1024*1024)return c.text('Form too large.',413);
         if(kind==='application' && (ticket.context.collection!=='programs' || !ticket.context.recordId))
             return c.text('Application program unavailable.',409);
@@ -213,7 +263,7 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         let attachments:Awaited<ReturnType<typeof prepareAttachments>>;
         try { attachments=await prepareAttachments(matched,body,files,owner,ticket.id); }
         catch { return c.text(ticket.context.locale.startsWith('ar')?'تحقق من نوع الملف وحجمه.':'Check the attachment type and size.',422); }
-        if(attachments.length && !attachmentStorage)return c.text('Private storage unavailable.',503);
+        if(attachments.length && (!attachmentStorage || !protection.scan))return c.text(ar?'فحص المستندات غير متاح مؤقتًا.':'Document scanning is temporarily unavailable.',503);
         const changed=targetRecord?.mode==='edit'?new Set(body.getAll('_changed')):undefined;
         if(changed){
             body.delete('_changed');
@@ -260,21 +310,39 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         await db.exec('DELETE FROM public_inquiries WHERE tenant_slug=? AND expires_at <= ?',[owner,at]);
         const ready=event.workflow?'pending':'recorded';
         const afterFiles=targetRecord?'awaiting_record':kind==='application'?'awaiting_application':ready;
+        const findReceipt=async()=>(await db.query('SELECT payload_hash,workflow_status FROM public_inquiries WHERE tenant_slug=? AND id=?',[owner,ticket.id]))[0];
+        const saveReceipt=async()=>{
+            await db.exec(`INSERT INTO public_inquiries (tenant_slug,id,form_id,payload_hash,encrypted_payload,workflow_status,created_at,expires_at)
+                VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(tenant_slug,id) DO NOTHING`,
+                [owner,ticket.id,ticket.context.formId,digest,encrypted,attachments.length?'awaiting_files':afterFiles,at,expires]);
+            return findReceipt();
+        };
+        const changedSubmission=()=>c.text('This form was already submitted with different values.',409);
+        let receipt:Awaited<ReturnType<typeof findReceipt>>;
         if(slot && schedule){
             const booked=await bookAppointment(db,{owner,id:ticket.id,formId:ticket.context.formId,schedule,slot,zone:visitorZone,
                 digest,encrypted,status:ready,at,expires});
             if(booked==='slot_unavailable')return unavailable();
-            if(booked==='submission_changed')return c.text('This form was already submitted with different values.',409);
-        } else await db.exec(`INSERT INTO public_inquiries (tenant_slug,id,form_id,payload_hash,encrypted_payload,workflow_status,created_at,expires_at)
-            VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(tenant_slug,id) DO NOTHING`,
-            [owner,ticket.id,ticket.context.formId,digest,encrypted,attachments.length?'awaiting_files':afterFiles,at,expires]);
-        const [receipt] = await db.query('SELECT payload_hash,workflow_status FROM public_inquiries WHERE tenant_slug=? AND id=?',[owner,ticket.id]);
-        if (receipt?.payload_hash !== digest) return c.text('This form was already submitted with different values.',409);
-        if (attachments.length && receipt.workflow_status === 'awaiting_files') {
-            try { await storeAttachments(attachments,owner,ticket.id,c.req.raw,attachmentStorage!,cipher); }
-            catch { return c.text('Private upload unavailable. Retry the same submission.',503); }
-            await db.exec("UPDATE public_inquiries SET workflow_status=? WHERE tenant_slug=? AND id=? AND workflow_status='awaiting_files'",[afterFiles,owner,ticket.id]);
+            if(booked==='submission_changed')return changedSubmission();
+            receipt=await findReceipt();
+        } else receipt=attachments.length?await findReceipt():await saveReceipt();
+        if(receipt && receipt.payload_hash!==digest)return changedSubmission();
+        if(attachments.length && (!receipt || receipt.workflow_status==='awaiting_files')){
+            let released:boolean;
+            try {
+                released=await storeAttachments(attachments,owner,ticket.id,c.req.raw,attachmentStorage!,cipher,protection.scan!,async()=>{
+                    receipt=await saveReceipt();
+                    return receipt?.payload_hash===digest && receipt.workflow_status==='awaiting_files';
+                });
+            }
+            catch(error) {
+                if(error instanceof Error && error.message==='attachment_rejected')
+                    return c.text(ar?'تعذّر قبول أحد المستندات. اختر ملفات أخرى.':'A document was rejected. Choose different files.',422);
+                return c.text(ar?'تعذّر فحص المستندات. أعد محاولة الإرسال.':'Document scanning is temporarily unavailable. Retry the same submission.',503);
+            }
+            if(released)await db.exec("UPDATE public_inquiries SET workflow_status=? WHERE tenant_slug=? AND id=? AND workflow_status='awaiting_files'",[afterFiles,owner,ticket.id]);
         }
+        if(receipt?.payload_hash!==digest)return changedSubmission();
         if(targetRecord && (receipt.workflow_status==='awaiting_record' || receipt.workflow_status==='awaiting_files')) {
             try { await actions!.writeRecord!(targetRecord,fields,ticket.context,ticket.id,digest); }
             catch { return c.text('Record save unconfirmed. Retry the same form or check its record mapping and unique key.',409); }
@@ -314,7 +382,7 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
     });
 }
 export function registerInquiryInbox(app:App,db:DbRunner,cipher:SecretCipher,now:()=>string,
-    reconcile?:(owner:string,event:InquiryEvent,replay:boolean)=>Promise<string>, attachmentStorage?:AttachmentStorage,writeRecord?:InquiryActions['writeRecord']) {
+    reconcile?:(owner:string,event:InquiryEvent,replay:boolean)=>Promise<string>, attachmentStorage?:AttachmentStorage,writeRecord?:InquiryActions['writeRecord'],scan?:AttachmentScanner) {
     const admin=requireRole('owner','admin','tenant_admin','master_admin','master_admin_root');
     app.get('/api/project/appointments/',admin,async c=>{
         c.header('Cache-Control','no-store');
@@ -370,7 +438,7 @@ export function registerInquiryInbox(app:App,db:DbRunner,cipher:SecretCipher,now
             const document=event.documents?.[Number(index)];
             const field=event.fieldDefinitions.find(item=>item.name===document?.field && item.upload);
             if(!field || !document || event.source.owner!==owner || event.submissionId!==id)return c.notFound();
-            return await downloadAttachment(field,document.hash,owner,id,c.req.raw,attachmentStorage,cipher);
+            return await downloadAttachment(field,document.hash,owner,id,c.req.raw,attachmentStorage,cipher,scan);
         }catch{return c.notFound();}
     });
     if(attachmentStorage) app.get('/api/inquiries/:id/attachments/:field',admin,async c=>{
@@ -381,7 +449,7 @@ export function registerInquiryInbox(app:App,db:DbRunner,cipher:SecretCipher,now
             const event:InquiryEvent=JSON.parse(await cipher.decrypt(String(row.encrypted_payload)));
             const field=event.fieldDefinitions.find(f=>f.name===c.req.param('field') && f.upload);
             if(!field || event.source.owner!==owner || event.submissionId!==id)return c.notFound();
-            return await downloadAttachment(field,String(event.fields[field.name]),owner,id,c.req.raw,attachmentStorage,cipher);
+            return await downloadAttachment(field,String(event.fields[field.name]),owner,id,c.req.raw,attachmentStorage,cipher,scan);
         } catch { return c.notFound(); }
     });
     if(reconcile)app.post('/api/inquiries/:id/reconcile',admin,async c=>{

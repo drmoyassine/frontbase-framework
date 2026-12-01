@@ -29,6 +29,13 @@ const nodeTypes: NodeTypeConfig[] = [
         category: 'triggers',
     },
     {
+        type: 'form_submitted_trigger',
+        label: 'Form submitted',
+        description: 'Start after accepting a published form submission',
+        icon: <Zap className="w-4 h-4" />,
+        category: 'triggers',
+    },
+    {
         type: 'webhook_trigger',
         label: 'Webhook',
         description: 'Trigger via HTTP webhook',

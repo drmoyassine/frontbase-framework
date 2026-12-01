@@ -25,6 +25,7 @@ import { parseEnvServices, envServiceDescriptor, ENV_CARD_LABELS } from '@frontb
 import { createDiskAssets } from './assets-disk.js';
 import { resolveStateDb } from './state-db.js';
 import { createCmsEngine, readTranslationExecutionEnabled } from './worker.js';
+import { formSecurityFromEnv } from './form-security-env.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CONSOLE_ROOT = join(here, '..', 'console-dist');
@@ -90,6 +91,7 @@ const envServices = parseEnvServices(env);
 const externalFetch = createNodeHttpTransport();
 const engine = await createCmsEngine({
     externalFetch,
+    formSecurity: formSecurityFromEnv(env),
     mailEnv: env,
     publicOrigin:env.FRONTBASE_PUBLIC_ORIGIN,
     providerOAuthEnv:env,

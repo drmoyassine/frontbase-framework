@@ -25,6 +25,6 @@ export type { SiteManifest, PageEntry, RegisteredQuery, QueryContext } from './m
 export { renderDocument, type ShellOptions } from './shell.js';
 export { attachServiceWorker } from './sw.js';
 export { startBehaviors, type VarScope } from './behaviors.js';
-export { publicFormDraftSchema, createPublicFormDraft, createInquiryForm, createApplicationForm, createConsultationForm, readInquiryFields, type PublicFormDraft, type FormChoiceOptions, type FormValues } from './forms/public-form.js';
+export { publicFormDraftSchema, createPublicFormDraft, createInquiryForm, createApplicationForm, createConsultationForm, readInquiryFields, formWorkflowFields, type PublicFormDraft, type FormChoiceOptions, type FormValues } from './forms/public-form.js';
 export { appointmentSlots, appointmentScheduleSchema, isAppointmentZone, defaultAppointmentSchedule, type AppointmentSchedule, type AppointmentSlot } from './forms/appointment.js';
 export * from './conditions.js';

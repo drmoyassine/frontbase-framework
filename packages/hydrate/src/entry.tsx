@@ -1,5 +1,6 @@
 import {initializeDependentChoices} from './form-choices';
 import {initializeFormSteps} from './form-steps';
+import {initializeSimpleFormProtection} from './form-protection';
 import {evaluateCondition,contextReader} from '@frontbase/edge-core/conditions';
 import {startBlockVersions} from '@frontbase/edge-core/browser/block-versions';
 import {browserFilterUrlVariables,isBuilderCanvas} from '@frontbase/types';
@@ -295,6 +296,7 @@ if (typeof window !== 'undefined') {
     const initAll = () => {
         initializeDependentChoices(document);
         initializeFormSteps(document);
+        initializeSimpleFormProtection(document);
         hydrateReactComponents();
         initMobileMenuToggle();
         initSmoothScroll();

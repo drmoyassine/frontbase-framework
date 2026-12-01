@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {publicFormDraftSchema,type PublicFormDraft} from '@frontbase/edge-core';
+import {formWorkflowFields,publicFormDraftSchema,type PublicFormDraft} from '@frontbase/edge-core';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {ConfigureActionDialog} from '@/components/actions/triggers/ConfigureActionDialog';
@@ -31,6 +31,14 @@ export function FormSubmitActions({value,onChange}:{value:unknown;onChange(form:
         <ConfigureActionDialog open={open} close={()=>setOpen(false)}>
             <p>On submit → Run workflow</p>
             {open && <InquiryWorkflowPicker value={pending} onChange={setPending}/>}
+            <details>
+                <summary>Form submitted fields</summary>
+                <ul className="space-y-1 text-sm">
+                    {formWorkflowFields(form.fields).map(field=><li key={field.name}><code>fields.{field.name}</code> · {field.type}</li>)}
+                    {form.fields.some(field=>field.included!==false && field.upload) && <li><code>documents</code> · Document details</li>}
+                    {form.fields.some(field=>field.included!==false && field.appointment) && <li><code>appointment</code> · Booked time and resource</li>}
+                </ul>
+            </details>
             {form.recordTarget && pending && <label><input type="checkbox" checked={pending.idempotentHttp===true} onChange={e=>setPending({...pending,idempotentHttp:e.target.checked?true:undefined})}/>
                 Retry a single HTTP action whose destination honors Idempotency-Key</label>}
             <div className="flex gap-2 justify-end">{pin && <Button variant="outline" onClick={()=>save(undefined)}>Remove action</Button>}

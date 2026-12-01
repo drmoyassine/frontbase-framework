@@ -1,10 +1,13 @@
 import type {PublicFormDraft} from '@frontbase/edge-core';
 import type {StorageProvider} from '@frontbase/edge-infra';
 import type {SecretCipher} from '../db/secret-cipher.js';
+import type {AttachmentScanner} from './form-protection.js';
 
 export type AttachmentStorage = (tenant:string,providerId:string,request:Request)=>Promise<StorageProvider>;
 type Field = PublicFormDraft['fields'][number];
 const encode = (bytes:Uint8Array) => {
+    const native=bytes as Uint8Array & {toBase64?:()=>string};
+    if(native.toBase64)return native.toBase64();
     let raw = '';
     for (let i=0;i<bytes.length;i+=4096) raw += String.fromCharCode(...bytes.subarray(i,i+4096));
     return btoa(raw);
@@ -72,19 +75,39 @@ export async function prepareAttachments(form:PublicFormDraft,body:URLSearchPara
     if([...files.keys()].some(name=>!pending.some(file=>file.field.name===name))) throw Error('invalid_attachment');
     return pending;
 }
-export async function storeAttachments(pending:Awaited<ReturnType<typeof prepareAttachments>>,owner:string,id:string,request:Request,resolve:AttachmentStorage,cipher:SecretCipher) {
-    for(const {field,bytes,key} of pending) {
-        const {providerId,bucket}=field.upload!;
-        const client=await resolve(owner,providerId,request);
-        const buckets=await client.listBuckets?.();
-        if (!buckets?.some(entry=>entry.id===bucket && entry.public===false) || (await client.getBucket?.(bucket))?.public!==false)
-            throw Error('private_bucket_required');
-        const encrypted=await cipher.encrypt(JSON.stringify({owner,id,field:field.name,bytes:encode(new Uint8Array(bytes))}));
-        if(!cipher.isEncrypted(encrypted))throw Error('attachment_encryption_unavailable');
-        await client.put({bucket,key,bytes:new TextEncoder().encode(encrypted),contentType:'application/octet-stream'});
+export async function storeAttachments(pending:Awaited<ReturnType<typeof prepareAttachments>>,owner:string,id:string,request:Request,resolve:AttachmentStorage,
+    cipher:SecretCipher,scan:AttachmentScanner,beforeRelease:()=>Promise<boolean>) {
+    const attempt=crypto.randomUUID();
+    const staged:{client:Awaited<ReturnType<AttachmentStorage>>;bucket:string;quarantine:string;release:()=>Promise<unknown>}[]=[];
+    try {
+        for(const {field,bytes,key} of pending) {
+            const {providerId,bucket}=field.upload!;
+            const client=await resolve(owner,providerId,request);
+            const buckets=await client.listBuckets?.();
+            if (!buckets?.some(entry=>entry.id===bucket && entry.public===false) || (await client.getBucket?.(bucket))?.public!==false)
+                throw Error('private_bucket_required');
+            const contents={owner,id,field:field.name,bytes:encode(new Uint8Array(bytes))};
+            const quarantine='frontbase-quarantine/'+attempt+'/'+key;
+            const put=async(path:string,clean:boolean)=>{
+                const encrypted=await cipher.encrypt(JSON.stringify({...contents,...(clean && {scan:'clean'})}));
+                if(!cipher.isEncrypted(encrypted))throw Error('attachment_encryption_unavailable');
+                return client.put({bucket,key:path,bytes:new TextEncoder().encode(encrypted),contentType:'application/octet-stream'});
+            };
+            staged.push({client,bucket,quarantine,release:()=>put(key,true)});
+            await put(quarantine,false);
+        }
+        for(const {bytes} of pending) {
+            if(await scan(bytes)!=='clean')throw Error('attachment_rejected');
+        }
+        if(!await beforeRelease())return false;
+        for(const {release} of staged) await release();
+        return true;
+    } finally {
+        const cleanup=await Promise.allSettled(staged.map(async ({client,bucket,quarantine})=>client.delete(bucket,quarantine)));
+        if(cleanup.some(result=>result.status==='rejected'))console.warn('[frontbase] private upload quarantine cleanup pending');
     }
 }
-export async function downloadAttachment(field:Field,hash:string,owner:string,id:string,request:Request,resolve:AttachmentStorage,cipher:SecretCipher) {
+export async function downloadAttachment(field:Field,hash:string,owner:string,id:string,request:Request,resolve:AttachmentStorage,cipher:SecretCipher,scan?:AttachmentScanner) {
     if(!field.upload || !/^[0-9a-f]{64}$/.test(hash))throw Error('invalid_attachment');
     const client=await resolve(owner,field.upload.providerId,request);
     const object=await client.get(field.upload.bucket,objectKey(owner,id,field.name,hash));
@@ -92,8 +115,10 @@ export async function downloadAttachment(field:Field,hash:string,owner:string,id
     if(!cipher.isEncrypted(encrypted))throw Error('invalid_attachment');
     const contents=JSON.parse(await cipher.decrypt(encrypted));
     if(contents.owner!==owner || contents.id!==id || contents.field!==field.name)throw Error('invalid_attachment');
-    const bytes=Uint8Array.from(atob(contents.bytes),c=>c.charCodeAt(0));
+    const native=Uint8Array as typeof Uint8Array & {fromBase64?:(value:string)=>Uint8Array<ArrayBuffer>};
+    const bytes=native.fromBase64?.(contents.bytes)??Uint8Array.from(atob(contents.bytes),c=>c.charCodeAt(0));
     if(await digest(bytes.buffer)!==hash)throw Error('invalid_attachment');
+    if(contents.scan!=='clean' && (!scan || await scan(bytes.buffer)!=='clean'))throw Error('invalid_attachment');
     const type=mime(bytes);
     return new Response(bytes,{headers:{'Content-Type':'application/octet-stream',
         'Content-Disposition':`attachment; filename="${field.name}.${type==='application/pdf'?'pdf':type==='image/png'?'png':'jpg'}"`,

@@ -11,6 +11,7 @@ import {SyncStore} from '../dist/compat/sync-store.js';
 import {LiveLayoutPublicationStore} from '../dist/compat/live-layout-publication.js';
 import {renderLiveLayoutPublication} from '../dist/compat/live-layout-serving.js';
 import {inquiryTickets} from '../dist/compat/inquiries.js';
+import {KeyValueStore} from '../dist/compat/store.js';
 
 export async function verifyNativeForms({plan,options}) {
     const owner='native-forms', origin='https://live.example', secret='isolated-native-forms-fixture';
@@ -62,24 +63,42 @@ export async function verifyNativeForms({plan,options}) {
     const sync=new SyncStore(db,owner,cipher);
     await sync.createDatasource({...datasource,name:'Fixture'},datasource.id,now());
     await sync.createDatasource(translation,translation.id,now());
+    const objects=new Map();
+    const verifiedTokens=new Set();
+    let scanResult=204;
     const externalFetch=async(input,init)=>{
         const request=new Request(input,init);
+        const url=new URL(request.url);
+        if(url.hostname==='scanner.example.test'){
+            assert.equal(request.headers.get('Authorization'),'Bearer synthetic-scanner-access-token-only');
+            assert.ok([...objects.keys()].some(key=>key.startsWith('frontbase-quarantine/')));
+            assert.ok((await request.arrayBuffer()).byteLength>0);
+            return new Response(null,{status:scanResult});
+        }
+        if(url.hostname==='challenges.cloudflare.com'){
+            assert.equal(url.pathname,'/turnstile/v0/siteverify');
+            const {secret,response}=await request.json();
+            assert.equal(secret,'synthetic-private-turnstile-fixture');
+            const success=response.startsWith('approved-') && !verifiedTokens.has(response);
+            verifiedTokens.add(response);
+            return Response.json({success,hostname:response.startsWith('approved-browser-')?'127.0.0.1':'live.example',action:'frontbase_form'});
+        }
         assert.equal(new URL(request.url).hostname,'translations.example.test');
         const operation=await request.json();
         assert.equal(operation.p_operation,'read-current-many');
         return Response.json([]);
     };
     const host={...options.host,syncFor:()=>sync,externalFetch};
-    const objects=new Map();
     let tenant=owner,authenticated=false;
     const app=await createCompatApp({makeRunner:()=>db,sessionSecret:secret,now,
         requestTenant:async()=>tenant,resolvePrincipal:async()=>({tenant,user:authenticated?{role:'owner',id:'staff'}:null}),
-        externalFetch,
+        externalFetch,formSecurity:{scannerUrl:'https://scanner.example.test/scan',scannerToken:'synthetic-scanner-access-token-only'},
         storageProviderFor:()=>({
             async listBuckets(){return [{id:'private',public:false}];},
             async getBucket(){return {public:false};},
             async put({key,bytes}){objects.set(key,bytes);},
             async get(_bucket,key){return {bytes:objects.get(key)};},
+            async delete(_bucket,key){objects.delete(key);},
         }),
     });
     const view=async(path='/program/')=>renderLiveLayoutPublication(db,owner,new Request(origin+path),{...options,host,inquiry:inquiryTickets(cipher,()=>clock)});
@@ -129,9 +148,33 @@ export async function verifyNativeForms({plan,options}) {
     assert.equal((await post('/api/public/inquiries',multipart)).status,422);
     assert.equal(objects.size,0);
     multipart.set('_documents',meta('bachelor_transcript'));
+    scanResult=503;
+    assert.equal((await post('/api/public/inquiries',multipart)).status,503);
+    assert.equal(objects.size,0);
+    assert.equal((await db.query('SELECT id FROM applications')).length,1);
+    assert.equal((await db.query("SELECT id FROM public_inquiries WHERE workflow_status='awaiting_files'")).length,0);
+    scanResult=422;
+    assert.equal((await post('/api/public/inquiries',multipart)).status,422);
+    assert.equal(objects.size,0);
+    assert.equal((await db.query('SELECT id FROM applications')).length,1);
+    assert.equal((await db.query("SELECT id FROM public_inquiries WHERE workflow_status='awaiting_files'")).length,0);
+    scanResult=204;
     assert.equal((await post('/api/public/inquiries',multipart)).status,200);
     assert.equal((await post('/api/public/inquiries',multipart)).status,200);
     assert.equal(objects.size,2);
+    const settings=new KeyValueStore(db,owner);
+    const bot={enabled:true,provider:'cloudflare',site_key:'synthetic-site-key',protect_public_forms:true};
+    await settings.setJson('auth_security_bot',bot,now());
+    assert.equal((await app.request(origin+'/api/public/inquiries/protection')).status,503);
+    await settings.setJson('auth_security_bot_secret',await cipher.encrypt('synthetic-private-turnstile-fixture'),now());
+    assert.deepEqual(await (await app.request(origin+'/api/public/inquiries/protection')).json(),{siteKey:'synthetic-site-key'});
+    const protectedForm=await get('native-application');
+    assert.equal((await submit(protectedForm.token,{intake:'Jan'})).status,422);
+    assert.equal((await submit(protectedForm.token,{intake:'Jan','cf-turnstile-response':'forged'})).status,422);
+    assert.equal((await submit(protectedForm.token,{intake:'Jan','cf-turnstile-response':'approved-test'})).status,200);
+    assert.equal((await submit(protectedForm.token,{intake:'Jan','cf-turnstile-response':'approved-test'})).status,422);
+    assert.equal((await submit(protectedForm.token,{intake:'Jan','cf-turnstile-response':'approved-retry'})).status,200);
+    await settings.setJson('auth_security_bot',{...bot,enabled:false},now());
     const slot={appointment:new Date(expected[0].start).toISOString(),_zone:'America/New_York'};
     const overlap={appointment:new Date(expected[1].start).toISOString(),_zone:'Asia/Kuwait'};
     const responses=await Promise.all([submit(first.token,slot),submit(second.token,overlap)]);
@@ -169,7 +212,11 @@ export async function verifyNativeForms({plan,options}) {
     authenticated=false;
     assert.ok([401,403].includes((await app.request(origin+'/api/project/applications/'+withDocs.id+'/documents/1/')).status));
     console.log('PASS native application and appointment forms, localized live intake, retry and overlap guard');
-    if(process.env.FRONTBASE_TEST_CHROME)await verifyBrowser({view,app,clock});
+    if(process.env.FRONTBASE_TEST_CHROME){
+        await settings.setJson('auth_security_bot',bot,now());
+        await verifyBrowser({view,app,clock});
+        assert.equal([...verifiedTokens].filter(token=>token.startsWith('approved-browser-')).length,8);
+    }
 }
 
 async function verifyBrowser({view,app,clock}) {
@@ -200,6 +247,15 @@ async function verifyBrowser({view,app,clock}) {
             try{
                 await context.addInitScript(at=>{Date.now=()=>at;},clock+12*3600000);
                 const page=await context.newPage();
+                await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',route=>route.fulfill({
+                    contentType:'text/javascript',
+                    body:`window.turnstile={
+                        render(container,options){
+                            if(options.action!=='frontbase_form' || options.language!==document.documentElement.lang)throw Error('widget config');
+                            setTimeout(()=>options.callback('approved-browser-'+crypto.randomUUID()),0);
+                            return 'fixture-widget';
+                        },remove(){}};`,
+                }));
                 const path=(locale==='ar'?'/ar':'')+'/program/';
                 let availabilityRequests=0;
                 page.on('request',request=>{if(request.url().endsWith('/availability'))availabilityRequests++;});

@@ -257,6 +257,12 @@ export function createInquiryForm(): PublicFormDraft {
 
 export type FormChoiceOptions = Record<string,readonly {value:string;label:string;parent?:string}[]>;
 export type FormValues = Record<string,string|string[]|boolean>;
+export function formWorkflowFields(fields: PublicFormDraft['fields']) {
+    return fields.filter(field=>field.included!==false && !field.upload).flatMap(field=>{
+        const type=field.multiple?'string[]':['consent','checkbox','switch'].includes(field.type)?'boolean':'string';
+        return [{name:field.name,label:field.label,type},...(field.other?[{name:field.name+'_other',label:field.other.label??'Other',type:'string'}]:[])];
+    });
+}
 export function readInquiryFields(form: PublicFormDraft, entries: URLSearchParams, options:FormChoiceOptions = {}): FormValues | null {
     const values:FormValues = Object.create(null);
     const active = form.fields.filter(field=>field.included!==false && (!field.showWhen || entries.get(field.showWhen.field)===field.showWhen.equals));
