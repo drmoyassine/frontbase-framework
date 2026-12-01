@@ -35,7 +35,8 @@ export async function verifyFormTurnstile(secret: string, token: string, hostnam
     if (!token || token.length > 2048) return 'invalid';
     try {
         const response = await http('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
+            // Workers without fetch_redirect_error still refuse 3xx via manual mode.
+            method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000),
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ secret, response: token }),
         });
@@ -55,7 +56,7 @@ export function createAttachmentScanner(url: string | undefined, token: string |
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw Error('invalid_scanner_endpoint');
     return async bytes => {
         const response = await http(endpoint, {
-            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12_000),
+            method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12_000),
             headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/octet-stream' },
             body: bytes,
         });

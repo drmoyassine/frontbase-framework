@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { migrateUp } from '../dist/db/migrations.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
-import { allowFormRequest, verifyFormTurnstile } from '../dist/compat/form-protection.js';
+import { allowFormRequest, createAttachmentScanner, verifyFormTurnstile } from '../dist/compat/form-protection.js';
 import { inquiryTickets } from '../dist/compat/inquiries.js';
 import { deliverInquiry, registerInquiryRoute } from '../dist/compat/routes/inquiries.js';
 import { authoringGraph, formSubmittedTrigger, runAuthoringWorkflow, snapshotWorkflow } from '../dist/compat/workflow-authoring.js';
@@ -25,7 +25,7 @@ assert.ok((await db.query('SELECT bucket_key FROM rate_limit_counters')).every(r
 const verify = (overrides={}) => verifyFormTurnstile('fixture-site-secret','fixture-token','forms.example',
     async(input,init)=>{
         assert.equal(input,'https://challenges.cloudflare.com/turnstile/v0/siteverify');
-        assert.equal(init.redirect,'error');
+        assert.equal(init.redirect,'manual');
         return Response.json({success:true,hostname:'forms.example',action:'frontbase_form',...overrides});
     });
 assert.equal(await verify(),'valid');
@@ -34,6 +34,12 @@ assert.equal(await verify({action:'another_form'}),'invalid');
 assert.equal(await verify({'error-codes':['internal-error']}),'unavailable');
 assert.equal(await verify({'error-codes':['timeout-or-duplicate'],success:false}),'invalid');
 assert.equal(await verifyFormTurnstile('key','x'.repeat(2049),'forms.example',async()=>{throw Error('unexpected');}),'invalid');
+const redirect=async(_input,init)=>{
+    assert.equal(init.redirect,'manual');
+    return new Response(null,{status:302,headers:{Location:'https://redirect.example'}});
+};
+assert.equal(await verifyFormTurnstile('key','fixture-token','forms.example',redirect),'unavailable');
+await assert.rejects(createAttachmentScanner('https://scanner.example/scan','fixture-token',redirect)(new ArrayBuffer(12)),/scanner_unavailable/);
 
 const owner='typed-fixture', origin='https://forms.example';
 const cipher=await createSecretCipher(secret);
