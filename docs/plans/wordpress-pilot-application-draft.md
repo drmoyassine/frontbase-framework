@@ -1,8 +1,53 @@
 # Simpler application: reusable authoring increment
 
-Owner direction, 2026-10-10: keep `/apply-2/`, redesign the experience. The legacy application is reference material, not a parity target. Initial contact, selected institution/program and preferred intake suffice; document uploads and further steps can follow later.
+The October 10 draft preserved `/apply-2/` and deferred document uploads. The December 1 program detail plan below includes uploads and uses the live program record.
 
-## Implemented boundary
+## December 1 plan for program detail
+
+**Start Application** opens the existing Application tab on the Booking for X program detail layout. Use the live program and institution already resolved by the page. The protected form ticket carries the program and parent identifiers. Treat the older `/apply-2/` draft and legacy links as a separate compatibility review.
+
+| Step | Applicant flow |
+| --- | --- |
+| 1. Confirm program and choose intake | Show program name, degree, institution, country, tuition with currency and billing period when known, and any applicable application fee. Use read-only values from the live records. Require one intake from the program’s offered choices, with no option preselected. Show a year or exact date when the source provides one. A missing fee is unknown. |
+| 2. Add documents | Enable multiple files on the reusable File Upload field. Show one row per file with its filename, a required **Document type** dropdown, any configured text fields, and a remove action. Allow more than one file of the same type. Authors can configure required document types. Otherwise applicants can skip uploads and provide documents later, as they could in WordPress. Show the privacy notice before applicants select files. |
+| 3. Enter contact details and submit | Collect first name, last name, international phone number, email address and preferred contact method. Reuse the existing form fields and validation. Put any approved declaration and consent beside Submit. Show the application reference and what to expect after recording. |
+
+### File Upload field details
+
+Keep **Maximum file size** (per file), **Accepted extensions**, and **Allow multiple files** in the existing File Upload field details. Show **Maximum files** when multiple uploads are enabled. Use the saved settings to guide the file picker and validate every file on the server, including that its contents match an allowed type. Enable multiple uploads for the application form. Keep its document type options editable and translatable, with stable values shared by both languages.
+
+Add **Fields per file** in the same details screen. Reuse the existing field editor for Dropdown, Short text and Text area with translatable labels and help text, required or optional settings, and text length limits. Frontbase repeats the configured fields for each file. For Study-in-USA, start with the required **Document type** dropdown and an optional **Notes** field. Validate each file’s values against the published configuration, keep them attached to that file through retry and removal, and pass them alongside the private document reference to the application workflow.
+
+Use this order for the application dropdown:
+
+1. International Passport
+2. Highschool Certificate
+3. Highschool Transcript
+4. Bachelor Transcript
+5. Bachelor Certificate
+6. Master Transcript
+7. Master Certificate
+8. Language Proficiency Certificate
+9. CV
+10. Personal Statement
+11. Photo
+12. Other
+
+### Implementation order
+
+1. **Add optional steps to the existing Builder Form.** In General, let authors name and order steps and assign fields to them. Keep the field editor, validation settings and On submit action. Forms without steps continue to render as one screen. Keep entered values and selected files while moving between steps in the same page. Validate the active step on Next and the full application on the server. Show accessible progress and focus, and localize labels and errors in EN/AR. Provide a single-page fallback for step navigation and explicit upload feedback when the upload interaction is unavailable.
+2. **Bind the summary and intake picker to the current record.** Use the existing Builder bindings and normalize choices from the same live field as the intake badges. Check which source field contains the application fee and its currency before mapping it. Store stable intake values with localized labels. Resolve the program and institution via the protected form ticket. Recheck the intake and material changes to displayed fees on submission. If confirmation is needed again, return to step 1 and preserve the remaining answers and file selections. With no available intakes, explain that and offer Inquiry.
+3. **Add a reusable multi-document field and private upload path.** The current form accepts one file per field, up to 512 KiB per file and 1 MiB per request. Check representative scans and configure realistic per-file, count and per-application limits. Keep selections in the page until final Submit, then transfer files individually to private staged storage using short-lived authorization bound to the application. Check the chosen document type against published configuration, validate file size and contents, and keep uploads quarantined until they pass the file checks. Reuse the storage adapter and protected download pattern. Give only authorized staff access and expire abandoned uploads. Announce per-file progress and let applicants retry a failed upload without reselecting successful files.
+4. **Configure a dedicated application workflow.** Check Studygram’s application destination, required fields and allowed statuses. Configure the pinned **On submit** workflow to associate the contact, record one application with the authoritative program and intake, link validated document references, and create the admissions follow-up. Reuse the existing transaction and receipt patterns so retries produce one application. Store the submission language and consent. Keep files and contact details out of public URLs and telemetry. Email a reference after the commit using an approved sender, and keep files out of the email.
+5. **Verify privately before publishing.** Test EN/AR on desktop and mobile with isolated storage, CRM and email. Cover programs with and without a fee, missing or changed intakes, the dropdown order, single and multiple file settings, multiple files of the same type, disallowed and mismatched extensions, configured size and count limits, failed upload recovery, abandoned upload expiry, staff versus public download access, and Back/Next without lost answers. Prove one application and one follow-up after retries. Confirm the existing Inquiry flow and the public Start Application button still work. Verify the live placement after reviewed publication using reads only unless a production test is authorized.
+
+### Local implementation checkpoint
+
+Choose the Program application preset in Builder’s Custom Form mode to create the three steps on the shared Form. Summary values can bind to the existing public program projection, intake choices are rechecked against the current record, and approved Saved View columns can supply values such as the application fee. Map that fee explicitly where the live source exposes it.
+
+The File Upload editor supports maximum size, allowed extensions, file count and configurable fields per file. The application starts with the twelve document types and an optional Notes field. Local submission tests use encrypted private storage and staff-authorized downloads. The current implementation submits files with the form in one bounded multipart request, with an 8 MiB request ceiling. Individually staged uploads, file scanning, automatic abandoned-object cleanup and rules requiring particular document types are open before hosted applicant-document collection. Staff can already review application records through the existing form’s Options tab. The Studygram workflow, private bucket and application summary mappings still need site configuration.
+
+## Implemented boundary of the original draft
 
 The existing Form component accepts optional strict `publicFormDraft` v1 configuration. The existing Form property panel offers **Use public form draft** and an editable field list: title/button label, field labels/types, required switches, add/remove. **Return to database form** preserves the existing database properties. No separate admin or renderer was introduced. Five generic defaults contain name, email, optional phone, preferred intake and message. Consent is an available field type; consumer-approved wording is still required before collecting data.
 

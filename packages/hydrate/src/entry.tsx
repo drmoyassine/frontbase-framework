@@ -1,4 +1,5 @@
 import {initializeDependentChoices} from './form-choices';
+import {initializeFormSteps} from './form-steps';
 import {evaluateCondition,contextReader} from '@frontbase/edge-core/conditions';
 import {startBlockVersions} from '@frontbase/edge-core/browser/block-versions';
 import {browserFilterUrlVariables,isBuilderCanvas} from '@frontbase/types';
@@ -293,6 +294,7 @@ class VariableStore {
 if (typeof window !== 'undefined') {
     const initAll = () => {
         initializeDependentChoices(document);
+        initializeFormSteps(document);
         hydrateReactComponents();
         initMobileMenuToggle();
         initSmoothScroll();

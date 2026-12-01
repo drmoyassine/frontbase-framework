@@ -1,7 +1,8 @@
 import {prepareAttachments,storeAttachments,downloadAttachment,type AttachmentStorage} from '../inquiry-attachments.js';
 import type { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { readInquiryFields, type Principal, type PublicFormDraft, type FormChoiceOptions, type FormValues } from '@frontbase/edge-core';
+import { appointmentSlots, isAppointmentZone, readInquiryFields, type AppointmentSlot, type Principal, type PublicFormDraft, type FormChoiceOptions, type FormValues } from '@frontbase/edge-core';
+import { appointmentConflicts, blockAppointment, bookAppointment, canBookAppointments, cancelAppointment, moveAppointment } from '../appointments.js';
 import { executeWorkflow } from '@frontbase/edge-core/workflow';
 import { rateLimitGuard, type DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
@@ -18,9 +19,11 @@ import { authoringExecutors, authoringGraph, workflowVersion } from '../workflow
 type App = Hono<{Variables:ConsoleAuthVars}>;
 type Workflow = NonNullable<NonNullable<PublicFormDraft['submission']>['workflow']>;
 export type InquiryEvent = {
-    type: 'inquiry.submitted'|'record.saved'; submissionId: string; source: InquiryContext;
+    type: 'inquiry.submitted'|'record.saved'|'application.submitted'|'appointment.booked'; submissionId: string; source: InquiryContext;
     fields: FormValues; fieldDefinitions: PublicFormDraft['fields']; workflow?: Workflow;
     recordTarget?: PublicFormDraft['recordTarget'];
+    documents?: {field:string; hash:string; details:Record<string,string>}[];
+    appointment?: {start:number;end:number;zone:string;resource:string};
 };
 export interface InquiryActions {
     canWriteRecord?(owner:string,request:Request):Promise<boolean>;
@@ -46,7 +49,7 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
     const mail = nodes.filter(node=>node.type === 'inquiry_confirmation');
     // Only the transaction-backed preset is safe to reconcile. The existing
     // receipt prevents a second email even if the previous send was uncertain.
-    if(event.type==='record.saved' && (crm.length || mail.length))return 'needs_review';
+    if(event.type!=='inquiry.submitted' && (crm.length || mail.length))return 'needs_review';
     const repeatableHttp=event.type==='record.saved' && selected.idempotentHttp===true && httpNodes.size===1;
     if (reconcile && (event.type==='record.saved'
         ? nodes.some(node=>!(repeatableHttp && node.type==='http_request') && !['trigger','manual_trigger','transform','condition','output','log'].includes(node.type))
@@ -96,7 +99,9 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
                 return {accepted:true};
             }});
         }
-        const result = await executeWorkflow(event.submissionId, graph, event.type==='record.saved'?{record:event}:{inquiry:event}, {
+        const triggerInput = event.type==='record.saved'?{record:event}:event.type==='application.submitted'?{application:event}:
+            event.type==='appointment.booked'?{appointment:event}:{inquiry:event};
+        const result = await executeWorkflow(event.submissionId, graph, triggerInput, {
             tenantSlug:event.source.owner, executors,
             settings:{log_level:'none',execution_timeout_ms:21000},
         });
@@ -111,7 +116,39 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         c.header('Cache-Control','no-store'); c.header('X-Robots-Tag','noindex');
         c.header('Referrer-Policy','no-referrer'); return next();
     });
-    app.post('/api/public/inquiries',bodyLimit({maxSize:1024*1024}),async c=>{
+    app.post('/api/public/inquiries/availability',bodyLimit({maxSize:12_000}),async c=>{
+        c.header('Cache-Control','no-store');
+        if(!sameAppOrigin(c.req.raw) || !canBookAppointments(db))return c.notFound();
+        const owner=await ownerFor(c.req.raw);
+        if(!owner)return c.notFound();
+        if(await rateLimitGuard({limit:60,windowSeconds:60,cache},{tenant:'availability:'+owner,user:{id:'public'}} as Principal))
+            return c.json({error:'rate_limited'},429);
+        const value=await c.req.json().catch(()=>null);
+        if(typeof value?.ticket!=='string' || typeof value.month!=='string' || !/^20\d\d-(0[1-9]|1[0-2])$/.test(value.month) ||
+            typeof value.zone!=='string' || value.zone.length>80 || !isAppointmentZone(value.zone))
+            return c.json({error:'invalid_calendar_view'},422);
+        const time=Date.parse(now());
+        const ticket=await openInquiryTicket(cipher,value.ticket,owner,time);
+        if(!ticket)return c.notFound();
+        const target=new URL(ticket.context.path,c.req.url);
+        target.search=ticket.context.search;
+        const expected=await publicationHash(ticket.context);
+        let schedule:NonNullable<PublicFormDraft['fields'][number]['appointment']>|undefined;
+        const page=await renderPublished(owner,new Request(target,{headers:{cookie:c.req.header('Cookie')??''}}),async(context,form)=>{
+            if(form.submission?.kind==='appointment' && context.formId===ticket.context.formId &&
+                await publicationHash(context)===expected && await publicationHash(form)===ticket.formHash)
+                schedule=form.fields.find(field=>field.included!==false && field.appointment)?.appointment;
+            return undefined;
+        });
+        if(!page?.ok || !schedule)return c.notFound();
+        const [year,month]=value.month.split('-').map(Number);
+        const start=Date.UTC(year,month-1,-1),end=Date.UTC(year,month,3);
+        const edge=24*60*60_000;
+        if(end<time || start>time+(schedule.horizon+2)*edge)return c.json({slots:[]});
+        const busy=await appointmentConflicts(db,owner,schedule.resource,start-edge,end+edge);
+        return c.json({slots:appointmentSlots(schedule,{start,end},time,busy).map(slot=>({start:slot.start,end:slot.end}))});
+    });
+    app.post('/api/public/inquiries',bodyLimit({maxSize:8*1024*1024}),async c=>{
         if (!sameAppOrigin(c.req.raw)) return c.text('Submit from the original form.',403);
         const encoding = c.req.header('content-type')?.split(';')[0];
         if (encoding !== 'application/x-www-form-urlencoded' && encoding !== 'multipart/form-data') return c.text('Unsupported form encoding.',415);
@@ -120,14 +157,17 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         if (await rateLimitGuard({limit:60,windowSeconds:60,cache},{tenant:'inquiry:'+owner,user:{id:'public'}} as Principal))
             return c.text('Please try again in a minute.',429);
         const body = new URLSearchParams();
-        const files = new Map<string,File>();
+        const files = new Map<string,File[]>();
+        let bytes=0;
         try {
             if (encoding === 'multipart/form-data') {
                 for (const [key,value] of (await c.req.formData()).entries()) {
                     if (typeof value === 'string') body.append(key,value);
                     else if (value.name || value.size) {
-                        if (files.has(key)) return c.text('One file per field.',422);
-                        files.set(key,value as File);
+                        bytes+=value.size;
+                        const group=files.get(key)??[];
+                        if(group.length>=12 || files.size>=24 && !files.has(key))return c.text('Too many documents.',422);
+                        group.push(value as File);files.set(key,group);
                     }
                 }
             } else {
@@ -156,6 +196,14 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
             return undefined;
         });
         if (!page?.ok || !matched?.submission) return c.text('This form has changed. Reopen it and try again.',409);
+        const kind=matched.submission.kind;
+        const ar=ticket.context.locale.startsWith('ar');
+        if(kind==='inquiry' && bytes>1024*1024)return c.text('Form too large.',413);
+        if(kind==='application' && (ticket.context.collection!=='programs' || !ticket.context.recordId))
+            return c.text('Application program unavailable.',409);
+        const zones=body.getAll('_zone');body.delete('_zone');
+        if(zones.length && (kind!=='appointment'||zones.length!==1||zones[0]!.length>80||!isAppointmentZone(zones[0]!)))
+            return c.text('Invalid time zone.',422);
         if (matched.submission.spamTrap !== false) {
             if (body.getAll('_fb_optional').some(value=>value.trim())) return c.text('Form unavailable.',422);
             body.delete('_fb_optional');
@@ -173,7 +221,7 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
                 return c.text('Choose a field to edit before saving.',422);
         }
         const fields = readInquiryFields(matched,body,options);
-        if (!fields) return c.text('Check the form fields and try again.',422);
+        if (!fields) return c.text(ar?'تحقق من الحقول وحاول مرة أخرى.':'Check the form fields and try again.',422);
         if(changed){
             for(const field of matched.fields)if(!changed.has(field.name)){
                 delete fields[field.name];
@@ -181,16 +229,43 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
             }
             if(!Object.keys(fields).length || attachments.some(file=>!changed.has(file.field.name)))return c.text('No changed fields.',422);
         }
-        const event:InquiryEvent = {type:targetRecord?'record.saved':'inquiry.submitted',submissionId:ticket.id,source:ticket.context,fields,
-            fieldDefinitions:matched.fields,workflow:matched.submission.workflow,...(targetRecord && {recordTarget:targetRecord})};
+        const bookingField=matched.fields.find(field=>field.included!==false && field.appointment);
+        const schedule=bookingField?.appointment;
+        let slot:AppointmentSlot|undefined;
+        const visitorZone=zones[0]??schedule?.timeZone??'UTC';
+        const unavailable=()=>{
+            c.header('X-Frontbase-Booking','slot_unavailable');
+            return c.text(ar?'هذا الموعد لم يعد متاحًا. اختر وقتًا آخر.':'That time is no longer available. Choose another time.',409);
+        };
+        if(schedule && bookingField){
+            if(!canBookAppointments(db) || attachments.length)return c.text('Booking unavailable.',503);
+            const start=Date.parse(String(fields[bookingField.name]));
+            const [existing]=await db.query('SELECT starts_at,ends_at,busy_start,busy_end,resource_key FROM appointments WHERE tenant_slug=? AND id=?',[owner,ticket.id]);
+            if(existing && (Number(existing.starts_at)!==start || existing.resource_key!==schedule.resource))
+                return c.text('This form was already submitted with different values.',409);
+            slot=existing?{start,end:Number(existing.ends_at),busyStart:Number(existing.busy_start),busyEnd:Number(existing.busy_end)}:
+                appointmentSlots(schedule,{start,end:start+1},Date.parse(at))[0];
+            if(!slot)return unavailable();
+        }
+        const documents=attachments.flatMap(file=>file.details?[{field:file.field.name,hash:file.hash,details:file.details}]:[]);
+        const event:InquiryEvent = {type:targetRecord?'record.saved':kind==='application'?'application.submitted':
+            kind==='appointment'?'appointment.booked':'inquiry.submitted',submissionId:ticket.id,source:ticket.context,fields,
+            fieldDefinitions:matched.fields,workflow:matched.submission.workflow,...(targetRecord && {recordTarget:targetRecord}),
+            ...(documents.length && {documents}),
+            ...(slot && schedule && {appointment:{start:slot.start,end:slot.end,zone:visitorZone,resource:schedule.resource}})};
         const encrypted = await cipher.encrypt(JSON.stringify(event));
         if (!cipher.isEncrypted(encrypted)) return c.text('Form unavailable.',503);
-        const digest = await publicationHash([ticket.id,fields]);
+        const digest = await publicationHash([ticket.id,fields,...(documents.length?[documents]:[]),...(event.appointment?[event.appointment]:[])]);
         const expires = new Date(Date.parse(at)+30*86400000).toISOString();
         await db.exec('DELETE FROM public_inquiries WHERE tenant_slug=? AND expires_at <= ?',[owner,at]);
         const ready=event.workflow?'pending':'recorded';
-        const afterFiles=targetRecord?'awaiting_record':ready;
-        await db.exec(`INSERT INTO public_inquiries (tenant_slug,id,form_id,payload_hash,encrypted_payload,workflow_status,created_at,expires_at)
+        const afterFiles=targetRecord?'awaiting_record':kind==='application'?'awaiting_application':ready;
+        if(slot && schedule){
+            const booked=await bookAppointment(db,{owner,id:ticket.id,formId:ticket.context.formId,schedule,slot,zone:visitorZone,
+                digest,encrypted,status:ready,at,expires});
+            if(booked==='slot_unavailable')return unavailable();
+            if(booked==='submission_changed')return c.text('This form was already submitted with different values.',409);
+        } else await db.exec(`INSERT INTO public_inquiries (tenant_slug,id,form_id,payload_hash,encrypted_payload,workflow_status,created_at,expires_at)
             VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(tenant_slug,id) DO NOTHING`,
             [owner,ticket.id,ticket.context.formId,digest,encrypted,attachments.length?'awaiting_files':afterFiles,at,expires]);
         const [receipt] = await db.query('SELECT payload_hash,workflow_status FROM public_inquiries WHERE tenant_slug=? AND id=?',[owner,ticket.id]);
@@ -204,6 +279,11 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
             try { await actions!.writeRecord!(targetRecord,fields,ticket.context,ticket.id,digest); }
             catch { return c.text('Record save unconfirmed. Retry the same form or check its record mapping and unique key.',409); }
             await db.exec("UPDATE public_inquiries SET workflow_status=? WHERE tenant_slug=? AND id=? AND workflow_status='awaiting_record'",[ready,owner,ticket.id]);
+        }
+        if(kind==='application' && (receipt.workflow_status==='awaiting_application' || receipt.workflow_status==='awaiting_files')){
+            await db.exec(`INSERT INTO applications (tenant_slug,id,form_id,encrypted_payload,created_at)
+                VALUES (?,?,?,?,?) ON CONFLICT(tenant_slug,id) DO NOTHING`,[owner,ticket.id,ticket.context.formId,encrypted,at]);
+            await db.exec("UPDATE public_inquiries SET workflow_status=? WHERE tenant_slug=? AND id=? AND workflow_status='awaiting_application'",[ready,owner,ticket.id]);
         }
         // A lost response or a second concurrent request cannot dispatch a second time.
         const lease=targetRecord?'processing:'+at:'processing';
@@ -227,12 +307,72 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
             try { ctx=c.executionCtx; } catch { /* Node request without execution context */ }
             if (ctx?.waitUntil) ctx.waitUntil(dispatch()); else await dispatch();
         }
-        return c.text(matched.submission.receiptMessage ?? (targetRecord?'Record saved.':'Thank you. Your inquiry has been received.'),200);
+        const message=matched.submission.receiptMessage ?? (targetRecord?'Record saved.':kind==='application'
+            ?(ar?'تم استلام طلبك.':'Your application has been received.')
+            :kind==='appointment'?(ar?'تم تأكيد موعدك.':'Your appointment is confirmed.'):'Thank you. Your inquiry has been received.');
+        return c.text(kind==='inquiry'?message:message+' · '+ticket.id,200);
     });
 }
 export function registerInquiryInbox(app:App,db:DbRunner,cipher:SecretCipher,now:()=>string,
     reconcile?:(owner:string,event:InquiryEvent,replay:boolean)=>Promise<string>, attachmentStorage?:AttachmentStorage,writeRecord?:InquiryActions['writeRecord']) {
     const admin=requireRole('owner','admin','tenant_admin','master_admin','master_admin_root');
+    app.get('/api/project/appointments/',admin,async c=>{
+        c.header('Cache-Control','no-store');
+        const owner=c.get('tenant');
+        const from=c.req.query('from')?Date.parse(c.req.query('from')!):Date.parse(now());
+        if(!Number.isFinite(from))return c.json({error:'invalid_date'},422);
+        const resource=c.req.query('resource');
+        const rows=await db.query(`SELECT id,resource_key,starts_at,ends_at,visitor_zone,schedule_zone,status,encrypted_payload
+            FROM appointments WHERE tenant_slug=? AND ends_at>?`+(resource?' AND resource_key=?':'')+' ORDER BY starts_at LIMIT 100',
+            resource?[owner,from,resource]:[owner,from]);
+        return c.json({appointments:await Promise.all(rows.map(async ({encrypted_payload,...row})=>({
+            ...row, ...(encrypted_payload ? {booking:JSON.parse(await cipher.decrypt(String(encrypted_payload)))} : {}),
+        })))});
+    });
+    app.post('/api/project/appointments/block/',admin,bodyLimit({maxSize:4096}),async c=>{
+        if(!sameAppOrigin(c.req.raw) || !canBookAppointments(db))return c.notFound();
+        const data=await c.req.json().catch(()=>null);
+        const start=Date.parse(data?.start??''),end=Date.parse(data?.end??'');
+        if(typeof data?.resource!=='string' || !/^[a-z0-9][a-z0-9_-]{0,79}$/.test(data.resource) ||
+            !Number.isFinite(start+end) || start>=end || end-start>31*86400000)
+            return c.json({error:'invalid_block'},422);
+        const id=await blockAppointment(db,c.get('tenant'),data.resource,{start,end},now());
+        return id?c.json({id},201):c.json({error:'block_conflicts_with_appointment'},409);
+    });
+    app.post('/api/project/appointments/:id/cancel/',admin,async c=>{
+        if(!sameAppOrigin(c.req.raw) || !canBookAppointments(db))return c.notFound();
+        return await cancelAppointment(db,c.get('tenant'),c.req.param('id'))?c.json({status:'cancelled'}):c.notFound();
+    });
+    app.post('/api/project/appointments/:id/reschedule/',admin,bodyLimit({maxSize:4096}),async c=>{
+        if(!sameAppOrigin(c.req.raw) || !canBookAppointments(db))return c.notFound();
+        const data=await c.req.json().catch(()=>null);
+        const start=Date.parse(data?.start??''),expected=Date.parse(data?.expected??'');
+        if(!Number.isFinite(start+expected)||start<Date.parse(now())||start===expected)return c.json({error:'invalid_time'},422);
+        const result=await moveAppointment(db,c.get('tenant'),c.req.param('id'),start,expected);
+        return result==='moved'?c.json({status:'confirmed'}):result==='missing'?c.notFound():c.json({error:'appointment_changed_or_conflict'},409);
+    });
+    app.get('/api/project/applications/',admin,async c=>{
+        c.header('Cache-Control','no-store');
+        const owner=c.get('tenant'), form=c.req.query('form');
+        const rows=await db.query('SELECT id,created_at,encrypted_payload FROM applications WHERE tenant_slug=?'+
+            (form?' AND form_id=?':'')+' ORDER BY created_at DESC,id DESC LIMIT 50',form?[owner,form]:[owner]);
+        return c.json({applications:await Promise.all(rows.map(async row=>({
+            id:row.id,createdAt:row.created_at,application:JSON.parse(await cipher.decrypt(String(row.encrypted_payload))),
+        })))});
+    });
+    if(attachmentStorage) app.get('/api/project/applications/:id/documents/:index/',admin,async c=>{
+        const owner=c.get('tenant'),id=c.req.param('id'),index=c.req.param('index');
+        if(!/^\d{1,3}$/.test(index))return c.notFound();
+        const [row]=await db.query('SELECT encrypted_payload FROM applications WHERE tenant_slug=? AND id=?',[owner,id]);
+        try{
+            if(!row)return c.notFound();
+            const event:InquiryEvent=JSON.parse(await cipher.decrypt(String(row.encrypted_payload)));
+            const document=event.documents?.[Number(index)];
+            const field=event.fieldDefinitions.find(item=>item.name===document?.field && item.upload);
+            if(!field || !document || event.source.owner!==owner || event.submissionId!==id)return c.notFound();
+            return await downloadAttachment(field,document.hash,owner,id,c.req.raw,attachmentStorage,cipher);
+        }catch{return c.notFound();}
+    });
     if(attachmentStorage) app.get('/api/inquiries/:id/attachments/:field',admin,async c=>{
         const owner=c.get('tenant'),id=c.req.param('id');
         const [row]=await db.query("SELECT encrypted_payload FROM public_inquiries WHERE tenant_slug=? AND id=? AND expires_at>? AND workflow_status<>'awaiting_files'",[owner,id,now()]);

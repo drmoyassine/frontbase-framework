@@ -321,6 +321,21 @@ export const MIGRATIONS: Migration[] = [
             expires_at TEXT NOT NULL, PRIMARY KEY (tenant_slug,id))`,
         'CREATE INDEX IF NOT EXISTS inquiry_expiry ON public_inquiries(expires_at)',
     ],down:['DROP TABLE public_inquiries']},
+    {version:30,name:'native_appointments',up:[
+        `CREATE TABLE IF NOT EXISTS appointment_resources (
+            tenant_slug TEXT NOT NULL, resource_key TEXT NOT NULL, PRIMARY KEY (tenant_slug,resource_key))`,
+        `CREATE TABLE IF NOT EXISTS appointments (
+            tenant_slug TEXT NOT NULL, id TEXT NOT NULL, resource_key TEXT NOT NULL,
+            starts_at BIGINT NOT NULL, ends_at BIGINT NOT NULL, busy_start BIGINT NOT NULL, busy_end BIGINT NOT NULL,
+            schedule_zone TEXT NOT NULL, visitor_zone TEXT NOT NULL, status TEXT NOT NULL, payload_hash TEXT NOT NULL,
+            encrypted_payload TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (tenant_slug,id))`,
+        'CREATE INDEX IF NOT EXISTS appointments_resource_time ON appointments(tenant_slug,resource_key,status,busy_start,busy_end)',
+    ],down:['DROP TABLE appointments','DROP TABLE appointment_resources']},
+    {version:31,name:'native_applications',up:[
+        `CREATE TABLE IF NOT EXISTS applications (
+            tenant_slug TEXT NOT NULL, id TEXT NOT NULL, form_id TEXT NOT NULL, encrypted_payload TEXT NOT NULL,
+            created_at TEXT NOT NULL, PRIMARY KEY (tenant_slug,id))`,
+    ],down:['DROP TABLE applications']},
 ];
 
 const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS _migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)`;

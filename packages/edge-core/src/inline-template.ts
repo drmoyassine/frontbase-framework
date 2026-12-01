@@ -165,12 +165,28 @@ export function inlineTemplateScopes(nodes: PageComponent[], detailColumns?: Det
 }
 
 /** Authoring and publication share the same boundary for physical column refs. */
-export function validateDetailBindings(layout: {content: PageComponent[]}, columns?: DetailBindingColumns) {
+export function validateDetailBindings(layout: {content: PageComponent[]; root?: Record<string, unknown>}, columns?: DetailBindingColumns) {
     const used = { institution: new Set<string>(), program: new Set<string>() };
+    const formRole = (layout.root?.siteConfiguration as {role?: DetailBindingRole} | undefined)?.role;
+    function collectFormColumns(value: string, role?: DetailBindingRole): void {
+        for (const match of value.matchAll(/\brecord\.columns\.([A-Za-z_]\w*)\b/g)) {
+            const column = detailBindingColumn(match[0]);
+            if (!column || !role || !detailBindingRoles.includes(role) || !columns?.[role]?.includes(column))
+                throw Error('detail_binding_column_refused');
+            used[role].add(column);
+        }
+    }
     const walk = (nodes: PageComponent[], inherited?: DetailBindingRole) => { for (const node of nodes) {
         const query = node.props?.directoryQuery as {queryId?: string} | undefined;
         const detail = query?.queryId ? detailQueryRole(query.queryId) : inherited;
         const role = (node.props?.recordBindings as {relatedQuery?: string} | undefined)?.relatedQuery ? 'institution' : detail;
+        if(node.type==='Form'){
+            const form=node.props?.publicFormDraft as {steps?:{summary?:{value?:unknown}[]}[];fields?:{recordChoices?:unknown;included?:boolean}[]}|undefined;
+            if(Array.isArray(form?.steps))for(const step of form.steps)if(Array.isArray(step?.summary))
+                for(const item of step.summary)if(typeof item?.value==='string')collectFormColumns(item.value, role ?? formRole);
+            if(Array.isArray(form?.fields))for(const field of form.fields)
+                if(field?.included!==false && typeof field?.recordChoices==='string')collectFormColumns('record.' + field.recordChoices, role ?? formRole);
+        }
         const parts = readInlineTemplate(node);
         for (const part of parts ?? []) if ('variable' in part && part.variable.startsWith('record.columns.')) {
             const column = detailBindingColumn(part.variable);

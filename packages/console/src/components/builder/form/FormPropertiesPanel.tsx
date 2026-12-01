@@ -11,9 +11,10 @@ import { FieldConfigurator } from './FieldConfigurator';
 import type { ColumnSchema, TableSchema } from '@/types/schema';
 import { DataSourceSelector } from '@/components/data-binding/DataSourceSelector';
 import { TableSelector } from '@/components/data-binding/TableSelector';
-import { createInquiryForm, publicFormDraftSchema, type PublicFormDraft } from '@frontbase/edge-core';
+import { createApplicationForm, createConsultationForm, createInquiryForm, publicFormDraftSchema, type PublicFormDraft } from '@frontbase/edge-core';
 import { FormSubmitActions } from './FormSubmitActions';
 import { PublicFormDraftProperties } from './PublicFormDraftProperties';
+import { NativeFormRecords } from './NativeFormRecords';
 import { Button } from '@/components/ui/button';
 import { SavedFilterEditor } from '@/modules/dbsync/components/SavedFilterEditor';
 
@@ -71,17 +72,28 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
 
     const draft=props.publicFormDraft as PublicFormDraft|undefined;
     const target=draft?.recordTarget;
-    const modeSelector=<label>Form Mode<select className="block w-full" value={target?.mode??(draft?'custom':currentMode)} onChange={e=>{
-        const next=e.target.value;
+    const authoringMode=target?.mode??(draft?.submission?.kind==='application'?'application':
+        draft?.submission?.kind==='appointment'?'appointment':draft?'custom':currentMode);
+    const changeMode=(next:string)=>{
         const update=useBuilderStore.getState().updateComponent;
-        if(next==='custom'){
-            update(componentId,{publicFormDraft:props.savedCustomForm??createInquiryForm(),...(target && {savedRecordForm:draft})});
+        const prior=target?{savedRecordForm:draft}:authoringMode==='application'?{savedApplicationForm:draft}:
+            authoringMode==='appointment'?{savedAppointmentForm:draft}:draft?{savedCustomForm:draft}:{};
+        if(next==='custom'||next==='application'||next==='appointment'){
+            const form=next==='application'?(props.savedApplicationForm??createApplicationForm()):
+                next==='appointment'?(props.savedAppointmentForm??createConsultationForm()):(props.savedCustomForm??createInquiryForm());
+            update(componentId,{...prior,publicFormDraft:form,configureRecordOnLoad:false});
         }else{
-            update(componentId,{formMode:next,configureRecordOnLoad:true,...(target && {savedRecordForm:draft}),...(draft && !target && {savedCustomForm:draft}),
+            update(componentId,{formMode:next,configureRecordOnLoad:true,...prior,
                 publicFormDraft:undefined,savedEditRecordId:props.recordId??props.savedEditRecordId,
                 recordId:next==='create'?undefined:props.recordId??props.savedEditRecordId??''});
         }
-    }}><option value="create">Create Record</option><option value="edit">Edit Record</option><option value="custom">Custom</option></select></label>;
+    };
+    const modeSelector=<label>Form Mode<select className="block w-full" value={target?.mode??(draft?'custom':currentMode)}
+        onChange={e=>changeMode(e.target.value)}><option value="create">Create Record</option><option value="edit">Edit Record</option>
+        <option value="custom">Custom</option></select></label>;
+    const presetSelector=draft && !target && <label>Form preset<select className="block w-full" value={authoringMode}
+        onChange={e=>changeMode(e.target.value)}><option value="custom">Custom inquiry</option>
+        <option value="application">Program application</option><option value="appointment">Consultation booking</option></select></label>;
     function configureRecord(selected:TableSchema|null=schema) {
         if(!selected || !props.tableName || !props.dataSourceId)return;
         const columns=selected.columns.filter(column=>!column.primary_key && !props.fieldOverrides?.[column.name]?.hidden);
@@ -113,10 +125,11 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
             {draft?.submission && <label><input type="checkbox" checked={draft.submission.spamTrap!==false}
                 onChange={e=>updateComponentProp('publicFormDraft',{...draft,submission:{...draft.submission,spamTrap:e.target.checked}})}/> Block automated submissions that fill the hidden field</label>}
             <p>Frontbase verifies the form, its origin and its published field rules on the server. Submissions share a site limit of 60 per minute.</p>
-            {target && <p>Database writes require a signed-in administrator. Frontbase checks column names and passes values as database parameters.</p>}</section></div>;
+            {target && <p>Database writes require a signed-in administrator. Frontbase checks column names and passes values as database parameters.</p>}</section>
+            {draft?.submission && draft.submission.kind!=='inquiry' && <NativeFormRecords form={draft} formId={componentId}/>}</div>;
         if(activeTab === 'actions')return <FormSubmitActions value={props.publicFormDraft} onChange={value=>updateComponentProp('publicFormDraft',value)}/>;
         return activeTab === 'general'
-            ? <div className="space-y-4">{modeSelector}{target && draft && <div>{target.table} · Signed-in administrators
+            ? <div className="space-y-4">{modeSelector}{presetSelector}{target && draft && <div>{target.table} · Signed-in administrators
                 {target.mode==='edit' && <fieldset><legend>Record matching</legend><label>Current record collection<Input value={target.collection??''} onChange={e=>updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,collection:e.target.value}})}/></label>
                     <p>The current page record must also meet these conditions when the form is saved.</p>
                     <SavedFilterEditor fields={draft.fields.map(field=>field.name)} rules={target.matchFilters??[]} onChange={matchFilters=>updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,matchFilters}})}/>

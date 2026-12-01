@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { it, expect, afterEach, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as testingRender, screen, fireEvent, cleanup } from '@testing-library/react';
-import { createInquiryForm, createPublicFormDraft } from '@frontbase/edge-core';
+import { createApplicationForm, createConsultationForm, createInquiryForm, createPublicFormDraft } from '@frontbase/edge-core';
 const ids = vi.hoisted(()=>({workflow:'004703a5-43b7-47fe-8390-2fc85c33ed02', version:'cec63a00-c0f6-40c5-a512-112234567890'}));
 vi.mock('@/stores/actions',()=>({
     useWorkflowDrafts:()=>({data:{drafts:[{id:ids.workflow,name:'CRM follow-up',is_active:true,is_published:true},{id:'draft',name:'Draft workflow',is_active:true,is_published:false}]}}),
@@ -10,8 +10,58 @@ vi.mock('@/stores/actions',()=>({
 }));
 import {FormSubmitActions} from './FormSubmitActions';
 import { PublicFormDraftProperties } from './PublicFormDraftProperties';
+import { FormPropertiesPanel } from './FormPropertiesPanel';
+import { useBuilderStore } from '@/stores/builder';
 const render = (element: React.ReactElement) => testingRender(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
 afterEach(cleanup);
+it('opens either native preset from a normal Form and restores its draft when switching back',()=>{
+    const update=vi.spyOn(useBuilderStore.getState(),'updateComponent').mockImplementation(()=>{});
+    try{
+        const Panel=(props:Record<string,unknown>)=><QueryClientProvider client={new QueryClient()}>
+            <FormPropertiesPanel activeTab="general" componentId="fixture" type="Form" props={props} updateComponentProp={()=>{}}/>
+        </QueryClientProvider>;
+        const first=testingRender(<Panel/>);
+        fireEvent.change(screen.getByLabelText('Form Mode'),{target:{value:'custom'}});
+        first.rerender(<Panel publicFormDraft={update.mock.lastCall?.[1].publicFormDraft}/>);
+        fireEvent.change(screen.getByLabelText('Form preset'),{target:{value:'application'}});
+        const application=update.mock.lastCall?.[1].publicFormDraft;
+        expect(application.submission.kind).toBe('application');
+        application.title='Saved custom application';
+        first.rerender(<Panel publicFormDraft={application}/>);
+        fireEvent.change(screen.getByLabelText('Form preset'),{target:{value:'appointment'}});
+        const change=update.mock.lastCall?.[1];
+        expect(change.publicFormDraft.submission.kind).toBe('appointment');
+        expect(change.savedApplicationForm.title).toBe('Saved custom application');
+        first.rerender(<Panel publicFormDraft={change.publicFormDraft} savedApplicationForm={change.savedApplicationForm}/>);
+        fireEvent.change(screen.getByLabelText('Form preset'),{target:{value:'application'}});
+        expect(update.mock.lastCall?.[1].publicFormDraft.title).toBe('Saved custom application');
+    }finally{update.mockRestore();}
+});
+it('authors appointment hours and duration in the existing field dialog',()=>{
+    const form=createConsultationForm(),change=vi.fn();
+    render(<PublicFormDraftProperties value={form} onChange={change}/>);
+    fireEvent.click(screen.getByRole('button',{name:/^Appointment \*/}));
+    fireEvent.change(screen.getByLabelText('Schedule time zone'),{target:{value:'Asia/Kuwait'}});
+    fireEvent.change(screen.getByLabelText('Duration (minutes)'),{target:{value:'45'}});
+    fireEvent.click(screen.getAllByRole('button',{name:'Add hours',hidden:true})[0]!);
+    fireEvent.click(screen.getByRole('button',{name:'Save field'}));
+    expect(change.mock.lastCall[0].fields[0].appointment).toMatchObject({
+        timeZone:'Asia/Kuwait',duration:45,weekly:[[{start:'09:00',end:'12:00'}],[],[],[],[],[],[]],
+    });
+});
+it('keeps native application upload settings and the ordered vocabulary editable',()=>{
+    const form=createApplicationForm(),change=vi.fn();
+    render(<PublicFormDraftProperties value={form} onChange={change}/>);
+    fireEvent.click(screen.getByRole('button',{name:/^Upload documents/}));
+    fireEvent.change(screen.getByLabelText('Maximum files'),{target:{value:'3'}});
+    fireEvent.click(screen.getByLabelText('.png'));
+    fireEvent.click(screen.getByRole('button',{name:'Save field'}));
+    const upload=change.mock.lastCall[0].fields[1].upload;
+    expect(upload.maxFiles).toBe(3);
+    expect(upload.extensions).toEqual(['pdf','jpg','jpeg']);
+    expect(upload.details[0].choices[0].label).toBe('International Passport');
+    expect(upload.details[0].choices.at(-1).label).toBe('Other');
+});
 it('maps stable inquiry keys and pins only an explicitly selected workflow version',()=>{
     const changed=vi.fn();
     function Editor(){const [value,set]=useState(createInquiryForm());const edit=(next:typeof value)=>{changed(next);set(next);};return <><PublicFormDraftProperties value={value} onChange={edit}/><FormSubmitActions value={value} onChange={edit}/></>;}

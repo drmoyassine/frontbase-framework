@@ -58,10 +58,12 @@ for(const [role,table] of [['city','cities'],['institution','institutions'],['pr
  Object.assign(mapping.fields,{id:'id',title:'title',...(role==='city'?{}:{originalPath:'path'})});
 }
 configuration.collections.institution.fields.cityId='city_id';
-Object.assign(configuration.collections.program.fields,{institutionId:'institution_id',tuition:'tuition_amount',updatedAt:'last_changed'});
+Object.assign(configuration.collections.program.fields,{institutionId:'institution_id',tuition:'tuition_amount',updatedAt:'last_changed',intakes:'intakes'});
 await db.exec('ALTER TABLE programs ADD COLUMN tuition_amount INTEGER');
 await db.exec('ALTER TABLE programs ADD COLUMN last_changed TEXT');
+await db.exec('ALTER TABLE programs ADD COLUMN intakes TEXT');
 await db.exec('UPDATE programs SET tuition_amount=?, last_changed=? WHERE id=1',[25702,'2026-11-20T09:00:00Z']);
+await db.exec('UPDATE programs SET intakes=? WHERE id=1',['Jan,Mar,Sep']);
 const block=(id,queryId)=>({id,type:queryId.endsWith('.list')?'Repeater':'Container',props:{directoryQuery:{version:1,queryId,params:queryId.endsWith('.detail')?{path:'/sample/'}:{}}},children:[{id:id+'title',type:'Heading',props:{recordBindings:{text:'title'}}}]});
 const templates=['directory','institution','program'].map((role,i)=>({pageId:'00000000-0000-4000-8000-00000000000'+i,role,title:role,description:'',layout:{root:{siteConfiguration:{version:1,role}},content:[block(role,role==='directory'?'directory.institution.list':'directory.'+role+'.detail')]}}));
 templates[2].layout.content[0].children.push(
@@ -101,6 +103,7 @@ assert.doesNotMatch(JSON.stringify(artifact.translationIds),/Browse institutions
 const host={syncFor:()=>({getDatasource:async()=>({id:'source',kind:'sqlite',config:{url:databaseUrl}})}),accountConfigFor:async()=>null,externalFetch:async()=>{throw Error('unexpected network');}};
 const options={host,liveQuery:async()=>{throw Error('unexpected view');}};
 await (await import('./published-inquiry.fixture.mjs')).verifyPublishedInquiry({db,plan,options});
+await (await import('./native-forms.fixture.mjs')).verifyNativeForms({plan,options});
 let response=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),options);
 assert.equal(response.status,200);assert.equal(response.headers.get('X-Frontbase-Data'),'live');
 const preparedHtml=await response.text();assert.match(preparedHtml,/First title/);
@@ -325,7 +328,6 @@ await db.exec('ALTER TABLE institutions ADD COLUMN private_notes TEXT');
 await db.exec("UPDATE institutions SET raw_logo=' https://media.test/logo.svg ',private_notes='MUST_NOT_LEAK',path='https://live.example/first/' WHERE id=1");
 mapped.collections.institution.fields.logo='raw_logo';
 await db.exec('ALTER TABLE programs ADD COLUMN degree TEXT');
-await db.exec('ALTER TABLE programs ADD COLUMN intakes TEXT');
 await db.exec("UPDATE programs SET degree='Other campus',intakes='Nov' WHERE id<>1");
 await db.exec("UPDATE programs SET degree='Bachelor',intakes='Mar, Jun' WHERE id=1");
 mapped.collections.program.fields.degree='degree';

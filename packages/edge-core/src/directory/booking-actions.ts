@@ -1,4 +1,5 @@
 import type { PageComponent, PageLayoutData } from '../ssr/types.js';
+import {createApplicationForm,createConsultationForm} from '../forms/public-form.js';
 
 type DetailRole = 'institution' | 'program';
 interface Destinations { application?: string; consultation?: string }
@@ -49,7 +50,9 @@ export function bookingContactTabs(role: DetailRole, form: PageComponent, urls: 
             const target = c.key === 'application' ? urls.application : urls.consultation;
             const content: PageComponent = target
                 ? {id:id+'-'+c.key+'-link',type:'Link',props:{text:c.key==='consultation'?'Choose a time':'Continue application',href:target}}
-                : {id:id+'-'+c.key+'-notice',type:'Text',props:{text:c.key==='consultation'?'Online booking is currently unavailable.':'Online applications are currently unavailable.'}};
+                : c.key==='consultation'||role==='program'
+                    ? {id:id+'-'+c.key+'-form',type:'Form',props:{publicFormDraft:c.key==='consultation'?createConsultationForm():createApplicationForm()}}
+                    : {id:id+'-'+c.key+'-notice',type:'Text',props:{text:'Choose a program to start an application.'}};
             return {id:id+'-'+c.key,type:'Container',props:{_layerName:c.label+' panel',tabKey:c.key,tabLabelledBy:id+'-tab-'+c.key,tabDefault:c.key==='inquiry'},
                 styles:{minWidth:'0',paddingBlock:'8px'},children:[c.key==='inquiry'?form:content]};
         })]};

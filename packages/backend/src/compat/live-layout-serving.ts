@@ -138,6 +138,16 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const branding=await readProjectSettings(settings,owner);
         const document={...resolved.document,frontendEditing:options.frontendEditing,faviconUrl:typeof branding.faviconUrl==='string'&&branding.faviconUrl?branding.faviconUrl:'/static/icon.png'};
         const optionLists=new Map<string,Promise<{value:string;label:string}[]>>();
+        let formRecord:Record<string,unknown>|undefined;
+        function readFormRecord(){
+            const parent=resolved!.relatedInstitution;
+            if(formRecord || !parent)return formRecord??policy.record;
+            const institution=locale!==sourceLocale?localizedPolicyRecord(layout,parent,{
+                collection:'institutions',recordId:resolved!.context.parentId,
+            },localizedFields):parent;
+            return formRecord={...policy.record,institutionName:institution.title??policy.record.institutionName,
+                country:institution.country??policy.record.country};
+        }
         async function loadChoices(id:string){
             const rows=await resolved!.readChoices(id);
             const collection=resolved!.choiceCollection(id);
@@ -162,13 +172,28 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const html = await renderResolvedPageDocument(page, request, {
             manifest, environment: 'edge', document, swBundle: options.swBundle,
             interpolations: displayPlanInterpolations(displayPlan),
+            formRecord:readFormRecord,
             lists: resolved.lists,
             issueInquiry: options.inquiry || options.prepared || options.previewDraft
                 ? async (formId, form) => {
-                    const fields=form.fields.filter(field=>field.included!==false && (field.listId || field.savedView));
+                    const fields=form.fields.filter(field=>field.included!==false && (field.listId || field.savedView || field.recordChoices));
                     const choices:import('@frontbase/edge-core').FormChoiceOptions=Object.create(null);
                     try{
                         await Promise.all(fields.map(async field=>{
+                            if(field.recordChoices){
+                                const read=(record:Record<string,unknown>)=>field.recordChoices!.split('.').reduce<unknown>(
+                                    (value,key)=>value && typeof value==='object' && Object.hasOwn(value,key)?(value as Record<string,unknown>)[key]:undefined,record);
+                                const raw=read(resolved!.record);
+                                const values=[...new Set((Array.isArray(raw)?raw:typeof raw==='string'?raw.split(','):[])
+                                    .filter((item):item is string=>typeof item==='string').map(item=>item.trim()).filter(item=>item && item.length<=80 && item!=='__other__'))].slice(0,64);
+                                const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+                                const format=new Intl.DateTimeFormat(locale,{timeZone:'UTC',month:'long',calendar:'gregory'});
+                                choices[field.name]=values.map(value=>{
+                                    const month=field.recordChoices==='intakes'?months.indexOf(value.toLowerCase().slice(0,3)):-1;
+                                    return {value,label:month>=0 && /^[a-z]{3,9}$/i.test(value)?format.format(Date.UTC(2024,month,1)):value};
+                                });
+                                return;
+                            }
                             if (field.savedView) {
                                 const source=field.savedView;
                                 const rows=await savedFormChoices(host,owner,source);
