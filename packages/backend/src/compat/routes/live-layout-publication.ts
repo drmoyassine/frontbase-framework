@@ -13,7 +13,7 @@ import {consoleDataAdministrator,protectPublishedLiveSource} from '../published-
 import {TranslationGenerationStore} from '../translation-generation.js';
 import {liveLayoutReader,resolveDirectoryViewScope,type LiveLayoutHost} from '../live-layout-reader.js';
 import {renderLiveLayoutPublication} from '../live-layout-serving.js';
-import {publicationBindingDiagnostics} from '../publication-binding-diagnostics.js';
+import {publicationBindingDiagnostics,publicationUploadIssues} from '../publication-binding-diagnostics.js';
 import {publishedLiveQuery} from '../published-live-query.js';
 
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
@@ -74,10 +74,16 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
         if(reader){while(true){const chunk=await reader.read();if(chunk.done)break;size+=chunk.value.byteLength;if(size>65536){await reader.cancel();return c.json({detail:'Request is too large'},413);}text+=decoder.decode(chunk.value,{stream:true});}text+=decoder.decode();}
         let input:unknown;try{input=JSON.parse(text);}catch{return c.json({detail:'Invalid request'},422);}
         const owner=c.get('tenant'),store=new LiveLayoutPublicationStore(db,owner);
+        const readResource=async(path:string)=>{
+            const headers=new Headers();for(const name of ['cookie','authorization']){const value=c.req.header(name);if(value)headers.set(name,value);}
+            const response=await app.fetch(new Request(new URL(path,c.req.url),{headers}));if(!response.ok)throw Error('binding_resource_unavailable');return response.json();
+        };
         try{
             if(action==='publish'){
                 const parsed=publish.safeParse(input);if(!parsed.success)return c.json({detail:'Invalid publication request'},422);
                 const layout=await store.get(parsed.data.hash);if(!layout)return c.json({detail:'Prepared layout not found'},404);
+                const uploadIssues=await publicationUploadIssues([...layout.templates,...layout.staticPages].map(page=>({pageId:page.pageId,layout:page.layout as unknown as PageLayoutData})),readResource);
+                if(uploadIssues.length)return c.json({detail:'Resolve the listed upload security settings before publishing.',code:'publication_elements_incomplete',elementIssues:uploadIssues},422);
                 try{
                     const viewScope=await resolveDirectoryViewScope(host,owner,layout.configuration);
                     for(const page of [...layout.templates,...layout.staticPages]){
@@ -117,10 +123,8 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
                 else if(layout.root?.siteConfiguration!==undefined)return c.json({detail:'Invalid template reference'},422);
                 else staticPages.push({...base,originalPath:page.is_homepage?'/':'/'+page.slug.replace(/^\/+|\/+$/g,'')+'/'});
             }
-            const elementIssues=await publicationBindingDiagnostics(authoredPages,async path=>{
-                const headers=new Headers();for(const name of ['cookie','authorization']){const value=c.req.header(name);if(value)headers.set(name,value);}
-                const response=await app.fetch(new Request(new URL(path,c.req.url),{headers}));if(!response.ok)throw Error('binding_resource_unavailable');return response.json();
-            },draft.configuration);
+            const elementIssues=await publicationUploadIssues(authoredPages,readResource);
+            if(!elementIssues.length)elementIssues.push(...await publicationBindingDiagnostics(authoredPages,readResource,draft.configuration));
             if(elementIssues.length)return c.json({detail:'Resolve the listed element bindings before publishing.',code:'publication_elements_incomplete',elementIssues},422);
             if(previous){
                 const selected=parsed.data.pageIds[0];

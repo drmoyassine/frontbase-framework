@@ -1,4 +1,4 @@
-import {prepareAttachments,storeAttachments,downloadAttachment,type AttachmentStorage} from '../inquiry-attachments.js';
+import {prepareAttachments,storeAttachments,downloadAttachment,type AttachmentStorage,type AttachmentScannerFor} from '../inquiry-attachments.js';
 import type { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { appointmentSlots, isAppointmentZone, readInquiryFields, formWorkflowFields, type AppointmentSlot, type PublicFormDraft, type FormChoiceOptions, type FormValues } from '@frontbase/edge-core';
@@ -10,7 +10,7 @@ import { requireRole } from '../../auth/roles.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import type { CompatFetch } from '../external-http.js';
-import { allowFormRequest, verifyFormTurnstile, type AttachmentScanner, type FormBotProtection } from '../form-protection.js';
+import { allowFormRequest, verifyFormTurnstile, type FormBotProtection } from '../form-protection.js';
 import { openInquiryTicket, type InquiryContext, type PublishedInquiryIssuer } from '../inquiries.js';
 import { sameAppOrigin } from './app-users.js';
 import { publicationHash } from '../publication-hash.js';
@@ -35,7 +35,7 @@ interface FormProtection {
     secret: string;
     visitor?: (request: Request) => string | undefined;
     bot: (owner: string) => Promise<FormBotProtection | null | false>;
-    scan?: AttachmentScanner;
+    scanFor?: AttachmentScannerFor;
     verify?: typeof verifyFormTurnstile;
 }
 export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, externalFetch: CompatFetch, actions?:InquiryActions, reconcile=false) {
@@ -263,7 +263,7 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         let attachments:Awaited<ReturnType<typeof prepareAttachments>>;
         try { attachments=await prepareAttachments(matched,body,files,owner,ticket.id); }
         catch { return c.text(ticket.context.locale.startsWith('ar')?'تحقق من نوع الملف وحجمه.':'Check the attachment type and size.',422); }
-        if(attachments.length && (!attachmentStorage || !protection.scan))return c.text(ar?'فحص المستندات غير متاح مؤقتًا.':'Document scanning is temporarily unavailable.',503);
+        if(attachments.length && (!attachmentStorage || !protection.scanFor))return c.text(ar?'فحص المستندات غير متاح مؤقتًا.':'Document scanning is temporarily unavailable.',503);
         const changed=targetRecord?.mode==='edit'?new Set(body.getAll('_changed')):undefined;
         if(changed){
             body.delete('_changed');
@@ -330,7 +330,7 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         if(attachments.length && (!receipt || receipt.workflow_status==='awaiting_files')){
             let released:boolean;
             try {
-                released=await storeAttachments(attachments,owner,ticket.id,c.req.raw,attachmentStorage!,cipher,protection.scan!,async()=>{
+                released=await storeAttachments(attachments,owner,ticket.id,c.req.raw,attachmentStorage!,cipher,protection.scanFor!,async()=>{
                     receipt=await saveReceipt();
                     return receipt?.payload_hash===digest && receipt.workflow_status==='awaiting_files';
                 });
@@ -382,7 +382,7 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
     });
 }
 export function registerInquiryInbox(app:App,db:DbRunner,cipher:SecretCipher,now:()=>string,
-    reconcile?:(owner:string,event:InquiryEvent,replay:boolean)=>Promise<string>, attachmentStorage?:AttachmentStorage,writeRecord?:InquiryActions['writeRecord'],scan?:AttachmentScanner) {
+    reconcile?:(owner:string,event:InquiryEvent,replay:boolean)=>Promise<string>, attachmentStorage?:AttachmentStorage,writeRecord?:InquiryActions['writeRecord'],scanFor?:AttachmentScannerFor) {
     const admin=requireRole('owner','admin','tenant_admin','master_admin','master_admin_root');
     app.get('/api/project/appointments/',admin,async c=>{
         c.header('Cache-Control','no-store');
@@ -438,7 +438,7 @@ export function registerInquiryInbox(app:App,db:DbRunner,cipher:SecretCipher,now
             const document=event.documents?.[Number(index)];
             const field=event.fieldDefinitions.find(item=>item.name===document?.field && item.upload);
             if(!field || !document || event.source.owner!==owner || event.submissionId!==id)return c.notFound();
-            return await downloadAttachment(field,document.hash,owner,id,c.req.raw,attachmentStorage,cipher,scan);
+            return await downloadAttachment(field,document.hash,owner,id,c.req.raw,attachmentStorage,cipher,scanFor);
         }catch{return c.notFound();}
     });
     if(attachmentStorage) app.get('/api/inquiries/:id/attachments/:field',admin,async c=>{
@@ -449,7 +449,7 @@ export function registerInquiryInbox(app:App,db:DbRunner,cipher:SecretCipher,now
             const event:InquiryEvent=JSON.parse(await cipher.decrypt(String(row.encrypted_payload)));
             const field=event.fieldDefinitions.find(f=>f.name===c.req.param('field') && f.upload);
             if(!field || event.source.owner!==owner || event.submissionId!==id)return c.notFound();
-            return await downloadAttachment(field,String(event.fields[field.name]),owner,id,c.req.raw,attachmentStorage,cipher,scan);
+            return await downloadAttachment(field,String(event.fields[field.name]),owner,id,c.req.raw,attachmentStorage,cipher,scanFor);
         } catch { return c.notFound(); }
     });
     if(reconcile)app.post('/api/inquiries/:id/reconcile',admin,async c=>{

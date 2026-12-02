@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { uploadSecurityBucketParam, uploadSecurityProviderParam } from '@/lib/bucket-upload-security';
 import {
     Bucket,
     StorageFile,
@@ -21,6 +22,16 @@ export function useFileBrowserState() {
     const currentPath = searchParams.get('path') || '';
     const rawPage = searchParams.get('page');
     const page = rawPage ? Math.max(0, parseInt(rawPage, 10) - 1) : 0;
+    const providerId = searchParams.get(uploadSecurityProviderParam);
+    const bucketId = searchParams.get(uploadSecurityBucketParam);
+    const uploadSecurityTarget = providerId && bucketId ? { providerId, bucketId } : undefined;
+    const clearUploadSecurityTarget = () => {
+        if (!uploadSecurityTarget) return;
+        const params = new URLSearchParams(searchParams);
+        params.delete(uploadSecurityProviderParam);
+        params.delete(uploadSecurityBucketParam);
+        setSearchParams(params, { replace: true });
+    };
 
     const setCurrentBucket = (bucket: string | null) => {
         const params = new URLSearchParams(searchParams);
@@ -269,6 +280,8 @@ export function useFileBrowserState() {
     };
 
     return {
+        uploadSecurityTarget,
+        clearUploadSecurityTarget,
         // Navigation
         currentBucket,
         setCurrentBucket,

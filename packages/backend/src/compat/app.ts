@@ -12,7 +12,9 @@ import {frontendEditorAllowed} from './frontend-copy.js';
 import {FRONTEND_EDITOR_SCRIPT} from './frontend-editor.js';
 import {registerAppUserRoutes} from './routes/app-users.js';
 import { registerInquiryRoute, registerInquiryInbox, deliverInquiry, type InquiryActions } from './routes/inquiries.js';
-import { createAttachmentScanner, verifyFormTurnstile, type FormBotProtection } from './form-protection.js';
+import { verifyFormTurnstile, type FormBotProtection } from './form-protection.js';
+import { createBucketUploadSecurity } from './bucket-upload-security.js';
+import { registerBucketUploadSecurityRoutes } from './routes/bucket-upload-security.js';
 import {writePublishedForm} from './form-record-write.js';
 import { resolveDatasourceConfig } from './credential-resolver.js';
 import { supabasePostgrestHeaders } from '@frontbase/edge-infra/supabase-http';
@@ -392,7 +394,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
                 await deps.inquiryMail!({to:email,subject:body,text:body,html:'<p>'+body+'</p>'});
             }),
         };
-    const attachmentScanner=createAttachmentScanner(deps.formSecurity?.scannerUrl,deps.formSecurity?.scannerToken,externalFetch);
+    const uploadSecurity=createBucketUploadSecurity(phase2For,secretCipher,externalFetch,now,deps.formSecurity,!deps.cloudMode);
     if (deps.sessionSecret) registerInquiryRoute(app, runner, secretCipher, now,
         deps.requestTenant ?? (async () => deps.cloudMode ? undefined : '_root'), phase2For, externalFetch,
         (owner,request,inquiry) => renderLiveLayoutPublication(runner,owner,request,{
@@ -401,7 +403,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
         }), {
             secret:deps.sessionSecret,
             visitor:deps.formSecurity?.visitor,
-            scan:attachmentScanner,
+            scanFor:uploadSecurity.scanFor,
             verify:(secret,token,hostname)=>verifyFormTurnstile(secret,token,hostname,externalFetch),
             async bot(owner) {
                 const settings=kvFor(owner);
@@ -551,7 +553,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     // Validate protected requests only after authentication, preserving default-
     // deny semantics (anonymous callers receive 401, not schema-oracle 422s).
     app.use('*', contractRequestValidation());
-    registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,attachmentScanner);
+    registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);
     registerFrontendEditRoutes(app,runner,now,{pagesFor,syncFor:syncStoreFor,accountsFor:phase2For,externalFetch,accountConfigFor});
 
     // AUTHENTICATED auth ops (me + security) — behind the guard (RULE 2).
@@ -622,6 +624,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     registerRlsRoutes(app, kvFor, syncStoreFor, externalFetch);
     // Wave 2
     registerStorageRoutes(app, phase2For, kvFor, secretCipher, deps.storageProvider, now, externalFetch, deps.storageProviderFor);
+    registerBucketUploadSecurityRoutes(app,uploadSecurity,attachmentStorage);
     // RAG routes are framework-only (outside the 334-op community surface) and
     // console-authed like the storage routes they sit beside.
     registerRagRoutes(app, ragDeps);

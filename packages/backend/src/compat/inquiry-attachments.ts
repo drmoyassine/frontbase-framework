@@ -4,6 +4,7 @@ import type {SecretCipher} from '../db/secret-cipher.js';
 import type {AttachmentScanner} from './form-protection.js';
 
 export type AttachmentStorage = (tenant:string,providerId:string,request:Request)=>Promise<StorageProvider>;
+export type AttachmentScannerFor = (tenant:string,providerId:string,bucket:string)=>Promise<AttachmentScanner|undefined>;
 type Field = PublicFormDraft['fields'][number];
 const encode = (bytes:Uint8Array) => {
     const native=bytes as Uint8Array & {toBase64?:()=>string};
@@ -76,12 +77,17 @@ export async function prepareAttachments(form:PublicFormDraft,body:URLSearchPara
     return pending;
 }
 export async function storeAttachments(pending:Awaited<ReturnType<typeof prepareAttachments>>,owner:string,id:string,request:Request,resolve:AttachmentStorage,
-    cipher:SecretCipher,scan:AttachmentScanner,beforeRelease:()=>Promise<boolean>) {
+    cipher:SecretCipher,scanFor:AttachmentScannerFor,beforeRelease:()=>Promise<boolean>) {
     const attempt=crypto.randomUUID();
-    const staged:{client:Awaited<ReturnType<AttachmentStorage>>;bucket:string;quarantine:string;release:()=>Promise<unknown>}[]=[];
+    const staged:{client:Awaited<ReturnType<AttachmentStorage>>;bucket:string;quarantine:string;release:()=>Promise<unknown>;check:()=>Promise<'clean'|'infected'>}[]=[];
+    const scanners=new Map<string,AttachmentScanner>();
     try {
         for(const {field,bytes,key} of pending) {
             const {providerId,bucket}=field.upload!;
+            const target=JSON.stringify([providerId,bucket]);
+            const scan=scanners.get(target)??await scanFor(owner,providerId,bucket);
+            if(!scan)throw Error('scanner_unavailable');
+            scanners.set(target,scan);
             const client=await resolve(owner,providerId,request);
             const buckets=await client.listBuckets?.();
             if (!buckets?.some(entry=>entry.id===bucket && entry.public===false) || (await client.getBucket?.(bucket))?.public!==false)
@@ -93,11 +99,11 @@ export async function storeAttachments(pending:Awaited<ReturnType<typeof prepare
                 if(!cipher.isEncrypted(encrypted))throw Error('attachment_encryption_unavailable');
                 return client.put({bucket,key:path,bytes:new TextEncoder().encode(encrypted),contentType:'application/octet-stream'});
             };
-            staged.push({client,bucket,quarantine,release:()=>put(key,true)});
+            staged.push({client,bucket,quarantine,release:()=>put(key,true),check:()=>scan(bytes)});
             await put(quarantine,false);
         }
-        for(const {bytes} of pending) {
-            if(await scan(bytes)!=='clean')throw Error('attachment_rejected');
+        for(const {check} of staged) {
+            if(await check()!=='clean')throw Error('attachment_rejected');
         }
         if(!await beforeRelease())return false;
         for(const {release} of staged) await release();
@@ -107,7 +113,7 @@ export async function storeAttachments(pending:Awaited<ReturnType<typeof prepare
         if(cleanup.some(result=>result.status==='rejected'))console.warn('[frontbase] private upload quarantine cleanup pending');
     }
 }
-export async function downloadAttachment(field:Field,hash:string,owner:string,id:string,request:Request,resolve:AttachmentStorage,cipher:SecretCipher,scan?:AttachmentScanner) {
+export async function downloadAttachment(field:Field,hash:string,owner:string,id:string,request:Request,resolve:AttachmentStorage,cipher:SecretCipher,scanFor?:AttachmentScannerFor) {
     if(!field.upload || !/^[0-9a-f]{64}$/.test(hash))throw Error('invalid_attachment');
     const client=await resolve(owner,field.upload.providerId,request);
     const object=await client.get(field.upload.bucket,objectKey(owner,id,field.name,hash));
@@ -118,7 +124,10 @@ export async function downloadAttachment(field:Field,hash:string,owner:string,id
     const native=Uint8Array as typeof Uint8Array & {fromBase64?:(value:string)=>Uint8Array<ArrayBuffer>};
     const bytes=native.fromBase64?.(contents.bytes)??Uint8Array.from(atob(contents.bytes),c=>c.charCodeAt(0));
     if(await digest(bytes.buffer)!==hash)throw Error('invalid_attachment');
-    if(contents.scan!=='clean' && (!scan || await scan(bytes.buffer)!=='clean'))throw Error('invalid_attachment');
+    if(contents.scan!=='clean'){
+        const scan=await scanFor?.(owner,field.upload.providerId,field.upload.bucket);
+        if(!scan || await scan(bytes.buffer)!=='clean')throw Error('invalid_attachment');
+    }
     const type=mime(bytes);
     return new Response(bytes,{headers:{'Content-Type':'application/octet-stream',
         'Content-Disposition':`attachment; filename="${field.name}.${type==='application/pdf'?'pdf':type==='image/png'?'png':'jpg'}"`,

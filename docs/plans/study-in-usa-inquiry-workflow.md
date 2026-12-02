@@ -156,3 +156,11 @@ Production checks confirmed health, the English and Arabic homepages and detail 
 Cloudflare version and alias previews are disabled for the production Worker because older versions share the same database and could accept submissions under their previous rules. The main URL remains enabled. The old version URL and the test alias stopped serving traffic, and the production health and Turnstile checks passed again. Keep `preview_urls = false` in future Study-in-USA production uploads and use isolated state and storage for version testing.
 
 The EasyPanel scanner now runs as `frontbase/calmav`. Its [OpenAPI document](https://frontbase-calmav.4ky7uo.easypanel.host/openapi.json) describes the public specification route and authenticated file scan. The Worker still calls its original scan URL, which EasyPanel now routes to `calmav`. The old Compose service is stopped and retained as a rollback configuration. Both hostnames cleared a synthetic PDF after the cutover, an invalid token returned 401, and production health and Turnstile configuration passed on the existing Worker version.
+
+### Bucket upload security
+
+- Add or test a **Malware scanner** in **Settings → Connected Accounts**. The HTTPS scan endpoint and bearer token are stored in the existing encrypted account vault.
+- In **File Storage**, open the private bucket’s actions and choose **Upload security**. Saving an assignment first sends a synthetic PDF to check the connection. On a self-hosted installation, **Use deployment scanner** imports the existing connection server-side. Unassigned buckets can still use the deployment scanner.
+- In **Builder → Form → Upload field**, selecting a private bucket shows the effective policy and links to its settings. Review and publishing report an upload field that lacks an available scanner. Submissions require a clean scan from the selected scanner, even after publication.
+
+Workspace checks and builds, the live-layout suite with isolated English and Arabic Chrome form checks, six storage UI tests, and the compatibility security and database-security suites passed. The compatibility inventory reported 252 of 334 operations measured and 76 existing differential cases. Five guarded HTTP and dispatch mutations passed before the unrelated legacy password-reset mutation stopped at a stale compiled-file reference.

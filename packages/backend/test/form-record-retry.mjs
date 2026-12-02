@@ -62,7 +62,7 @@ const storage={async listBuckets(){return [{id:'private',public:false}]},async g
     async delete(_bucket,key){objects.delete(key)}};
 const cipher=await createSecretCipher('a-test-secret-for-isolated-form-attachments');
 const resolve=async()=>storage;
-const scanner=async()=> 'clean',authorizeRelease=async()=>true;
+const scanner=async()=>async()=> 'clean',authorizeRelease=async()=>true;
 await storeAttachments(attachments,'tenant','test',request,resolve,cipher,scanner,authorizeRelease);
 await storeAttachments(attachments,'tenant','test',request,resolve,cipher,scanner,authorizeRelease);
 assert.equal(objects.size,1);

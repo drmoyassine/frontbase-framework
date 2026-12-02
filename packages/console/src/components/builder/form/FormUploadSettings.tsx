@@ -2,6 +2,7 @@ import {useQuery} from '@tanstack/react-query';
 import type {PublicFormDraft} from '@frontbase/edge-core';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
+import {bucketUploadSecurity,bucketUploadSecurityHref,bucketUploadSecurityKey,uploadSecurityLabel} from '@/lib/bucket-upload-security';
 
 type Upload = NonNullable<PublicFormDraft['fields'][number]['upload']>;
 type Item = {id:string;name:string;public?:boolean};
@@ -17,12 +18,21 @@ export function FormUploadSettings({value,change,image=false}:{value:Upload;chan
         const response=await read('/api/storage/buckets?provider_id='+encodeURIComponent(value.providerId),signal);
         return response.buckets.filter((b:Item)=>b.public===false);
     }});
+    const hasDestination=!!value.providerId && value.providerId!=='unconfigured' && !!value.bucket;
+    const security=useQuery({
+        queryKey:bucketUploadSecurityKey(value.providerId,value.bucket),enabled:hasDestination,
+        queryFn:({signal})=>bucketUploadSecurity(value.providerId,value.bucket,{signal}),
+    });
     const supported = image?['png','jpg','jpeg'] as const:['pdf','png','jpg','jpeg'] as const;
     const details=value.details??[];
     const update=(index:number,patch:Partial<Detail>)=>change({...value,details:details.map((detail,i)=>i===index?{...detail,...patch}:detail)});
     return <>
         <label>Storage connection<select value={value.providerId} onChange={e=>change({...value,providerId:e.target.value,bucket:''})}><option value="">Choose storage</option>{providers.data?.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label>Private bucket<select value={value.bucket} onChange={e=>change({...value,bucket:e.target.value})}><option value="">Choose a private bucket</option>{buckets.data?.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+        {hasDestination && <div className="space-y-1 text-sm">
+            <p role="status">{security.data ? uploadSecurityLabel(security.data) : security.isError ? 'Could not load upload security.' : 'Checking upload security…'}</p>
+            <a className="underline" href={bucketUploadSecurityHref(value.providerId,value.bucket)} target="_blank" rel="noopener noreferrer">Manage bucket upload security</a>
+        </div>}
         <label>Maximum file size (KiB)<Input type="number" min={1} max={value.extensions||value.details||value.maxFiles?4096:512} value={value.maxKiB} onChange={e=>change({...value,maxKiB:Number(e.target.value)})}/></label>
         <fieldset><legend>Accepted extensions</legend><div className="flex flex-wrap gap-2">{supported.map(extension=>
             <label key={extension}><input type="checkbox" checked={(value.extensions??supported).includes(extension)} onChange={e=>change({...value,

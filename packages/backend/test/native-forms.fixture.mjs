@@ -66,13 +66,18 @@ export async function verifyNativeForms({plan,options}) {
     const objects=new Map();
     const verifiedTokens=new Set();
     let scanResult=204;
+    const scanRequests=[];
     const externalFetch=async(input,init)=>{
         const request=new Request(input,init);
         const url=new URL(request.url);
-        if(url.hostname==='scanner.example.test'){
+        if(url.hostname==='scanner.example.test' || url.hostname==='bucket-scanner.example.test'){
             assert.equal(request.headers.get('Authorization'),'Bearer synthetic-scanner-access-token-only');
-            assert.ok([...objects.keys()].some(key=>key.startsWith('frontbase-quarantine/')));
-            assert.ok((await request.arrayBuffer()).byteLength>0);
+            const body=await request.text();
+            assert.ok(body.length>0);
+            if(!body.includes('Frontbase scanner connection check')){
+                assert.ok([...objects.keys()].some(key=>key.startsWith('frontbase-quarantine/')));
+                scanRequests.push(url.hostname);
+            }
             return new Response(null,{status:scanResult});
         }
         if(url.hostname==='challenges.cloudflare.com'){
@@ -153,6 +158,37 @@ export async function verifyNativeForms({plan,options}) {
     assert.equal(objects.size,0);
     assert.equal((await db.query('SELECT id FROM applications')).length,1);
     assert.equal((await db.query("SELECT id FROM public_inquiries WHERE workflow_status='awaiting_files'")).length,0);
+    const policyPath='/api/storage/buckets/private/upload-security?provider_id='+encodeURIComponent(NATIVE_R2_PROVIDER_ID);
+    const setPolicy=(scannerAccountId,requestOrigin=origin)=>app.request(origin+policyPath,{
+        method:'PUT',headers:{Origin:requestOrigin,'Content-Type':'application/json'},
+        body:JSON.stringify({scannerAccountId}),
+    });
+    assert.ok([401,403].includes((await app.request(origin+policyPath)).status));
+    authenticated=true;
+    assert.deepEqual(await (await app.request(origin+policyPath)).json(),{source:'deployment',canImport:true});
+    assert.equal((await setPolicy('deployment','https://another.example')).status,403);
+    assert.equal((await setPolicy('deployment')).status,422);
+    scanResult=204;
+    const imported=await setPolicy('deployment');
+    assert.equal(imported.status,200,await imported.clone().text());
+    let selected=await imported.json();
+    assert.equal(selected.source,'bucket');
+    assert.equal(selected.accountName,'Deployment malware scanner');
+    assert.doesNotMatch(JSON.stringify(selected),/access_token|https:/);
+    const createScanner=(api_url)=>post('/api/edge-providers/',JSON.stringify({
+        name:'Bucket scanner',provider:'malware_scanner',config:{api_url,access_token:'synthetic-scanner-access-token-only'},
+    }),'application/json');
+    assert.equal((await createScanner('https://127.0.0.1/scan')).status,422);
+    const created=await createScanner('https://bucket-scanner.example.test/scan');
+    assert.ok(created.ok,await created.clone().text());
+    const scanner=await created.json();
+    assert.equal((await setPolicy(scanner.id)).status,200);
+    assert.equal((await app.request(origin+'/api/edge-providers/'+scanner.id,{method:'DELETE'})).status,409);
+    assert.equal((await app.request(origin+policyPath.replace('/private/','/public/'))).status,404);
+    selected=await (await app.request(origin+policyPath)).json();
+    assert.equal(selected.accountId,scanner.id);
+    assert.equal(selected.accountName,'Bucket scanner');
+    authenticated=false;
     scanResult=422;
     assert.equal((await post('/api/public/inquiries',multipart)).status,422);
     assert.equal(objects.size,0);
@@ -162,6 +198,12 @@ export async function verifyNativeForms({plan,options}) {
     assert.equal((await post('/api/public/inquiries',multipart)).status,200);
     assert.equal((await post('/api/public/inquiries',multipart)).status,200);
     assert.equal(objects.size,2);
+    assert.equal(scanRequests[0],'scanner.example.test');
+    assert.ok(scanRequests.slice(1).every(hostname=>hostname==='bucket-scanner.example.test'));
+    const { publicationUploadIssues }=await import('../dist/compat/publication-binding-diagnostics.js');
+    const pages=[{pageId:'program',layout:program.layout}];
+    assert.deepEqual(await publicationUploadIssues(pages,async()=>selected),[]);
+    assert.deepEqual((await publicationUploadIssues(pages,async()=>({source:'unavailable'}))).map(issue=>issue.code),['form_scanner_required']);
     const settings=new KeyValueStore(db,owner);
     const bot={enabled:true,provider:'cloudflare',site_key:'synthetic-site-key',protect_public_forms:true};
     await settings.setJson('auth_security_bot',bot,now());
