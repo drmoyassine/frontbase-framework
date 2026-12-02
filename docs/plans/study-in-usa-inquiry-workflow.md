@@ -183,7 +183,7 @@ Each workflow should send its own localized confirmation after CRM recording suc
 
 The current Inquiry CRM and confirmation actions deliberately accept inquiry events. Application and Consultation already expose typed submission events and can pin distinct workflows. Their Studygram mapping, provider delivery to arbitrary applicant addresses, and the corresponding isolated retry and delivery verification remain open.
 
-Builder's **Styling** panel provides responsive visual styles and CSS declarations for the Form container. Published Form rendering now consumes its authored desktop declarations locally, along with existing breakpoint overrides. CTA buttons have their own separate Builder styling. Field controls, calendar cells, step navigation and the file dropzone still use the shared Form styles and theme.
+Builder's **Styling** panel provides responsive visual styles and CSS declarations for the Form container. The current Study-in-USA Worker applies the authored desktop declarations and breakpoint overrides on published Forms. CTA buttons have their own separate Builder styling. Field controls, calendar cells, step navigation and the file dropzone use the shared Form styles and theme.
 
 Booking for X institution layouts generate only Inquiry and Consultation tabs. On Study-in-USA, the saved Institution detail draft was compared with the published Case Western Reserve University page before editing. The scoped private preview comparison showed removal of the Application button, panel and placeholder. The English and Arabic reviews showed the two remaining tabs, then the Institution detail layout was published. Program detail keeps its Application tab.
 
