@@ -86,6 +86,7 @@ const nativeStyle = `<style>
 .fb-native-form .fb-document-dropzone[data-drag-over]{background:hsl(var(--primary,212 63% 20%)/.12)}
 .fb-native-form .fb-document-dropzone svg{color:hsl(var(--primary,212 63% 20%))}
 .fb-native-form [data-remove-document]{min-block-size:3rem;min-inline-size:3rem}
+@media(max-width:640px){.fb-page:has(.fb-native-form)>[data-fb-page-badge]{position:static!important;display:flex;justify-content:flex-end;padding:.75rem 1rem}}
 </style>`;
 
 const uploadIcon='<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>';

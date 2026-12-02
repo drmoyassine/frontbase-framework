@@ -304,6 +304,8 @@ async function verifyBrowser({view,app,clock}) {
                 let availabilityRequests=0;
                 page.on('request',request=>{if(request.url().endsWith('/availability'))availabilityRequests++;});
                 assert.equal((await page.goto(origin+path)).status(),200);
+                const badge=page.locator('[data-fb-page-badge]').filter({has:page.locator('a')});
+                assert.equal(await badge.evaluate(e=>getComputedStyle(e).position),width<640?'static':'fixed');
                 const application=page.locator('#native-application');
                 await page.waitForFunction(()=>document.querySelector('#native-application')?.dataset.formStepsReady==='true');
                 assert.equal(availabilityRequests,0);
@@ -403,9 +405,19 @@ async function verifyBrowser({view,app,clock}) {
                 await consultation.locator('[name="first_name"]').fill('Test');
                 await consultation.locator('[name="last_name"]').fill('Visitor');
                 await consultation.locator('[name="email"]').fill('consultation-'+locale+'-'+width+'@example.test');
-                const bookingResponse=page.waitForResponse(response=>response.url().endsWith('/inquiries') && response.request().method()==='POST');
-                await consultation.locator('button[type="submit"]').click();
-                assert.equal((await bookingResponse).status(),200);
+                const [bookingResponse]=await Promise.all([
+                    page.waitForResponse(response=>response.url().endsWith('/inquiries') && response.request().method()==='POST',{timeout:14000}),
+                    bookingSubmit.click({timeout:10000}),
+                ])
+                    .catch(async cause=>{
+                        const formState=await consultation.evaluate(form=>({
+                            invalid:Array.from(form.elements).filter(element=>element.validity?.valid===false).map(element=>element.name),
+                            progress:form.querySelector('[data-form-progress]').textContent,
+                            status:form.querySelector('[data-form-status]').textContent,
+                        }));
+                        throw new Error('Consultation '+locale+' at '+width+'px: '+JSON.stringify(formState),{cause});
+                    });
+                assert.equal(bookingResponse.status(),200);
                 await consultation.locator('[data-form-status]').filter({hasText:locale==='ar'?'تم تأكيد موعدك':'Your appointment is confirmed'}).waitFor();
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page fits the viewport');
                 console.log('PASS browser application and consultation',locale,width);
