@@ -161,6 +161,9 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
             if (styles) {
                 resolvedProps.style = styles;
             }
+            if (type === 'Form' && props?.publicFormDraft !== undefined && component.stylesData?.stylingMode === 'css') {
+                resolvedProps.style = component.stylesData;
+            }
 
             // Ensure className is passed through
             if (props && props.className) {
@@ -230,7 +233,7 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
                                 const formContext=budget.formRecord&&form.steps?.some(step=>step.summary?.length)?{...context,record:budget.formRecord()}:context;
                                 return Promise.resolve(resolvePropsValue(display,formContext,budget.interpolations,budget.recordScopes)).then(async copy=>{
                                     const result=await budget.issueInquiry!(id, localizedPublicForm(form,copy));
-                                    return combinedCSS + renderPublicFormDraft(id,form,typeof result==='object'?result.ticket:result,copy,typeof result==='object'?result.choices:undefined,locale);
+                                    return combinedCSS + renderPublicFormDraft(id,form,typeof result==='object'?result.ticket:result,copy,typeof result==='object'?result.choices:undefined,locale,resolvedProps);
                                 });
                             }
                         }

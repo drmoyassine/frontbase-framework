@@ -1,6 +1,9 @@
 import { publicFormDraftSchema, localizedPublicForm, formDisplayText, type FormChoiceOptions } from '../../forms/public-form.js';
 import { phoneCountries } from '../../forms/international-phone.js';
 import { escapeHtml } from './lib/utils.js';
+import { resolvePropsStyles } from './lib/attrs.js';
+import { stylesDataToCSS, type StylesData } from './lib/styles.js';
+import { clientVisibilityAttributes } from '../visibility.js';
 
 const style = `<style>
 @supports selector(:has(*)){[data-form-field]:not(:has(option[value="__other__"]:checked,input[type="radio"][value="__other__"]:checked))>.fb-form-other{display:none}
@@ -57,18 +60,45 @@ const style = `<style>
 .fb-form-grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
 @container (min-width:18rem){.fb-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fb-form-grid>[data-width="full"]{grid-column:1/-1}
-}
+</style>`;
+
+const nativeStyle = `<style>
+.fb-native-form{border-radius:var(--fb-form-radius,.875rem);padding:var(--fb-form-padding,clamp(1rem,4vw,1.5rem));box-shadow:0 1px 2px hsl(var(--foreground,222 47% 11%)/.06)}
+.fb-native-form>h2{margin:0;font-size:clamp(1.125rem,4vw,1.375rem);line-height:1.3;letter-spacing:-.015em}
+.fb-native-form [data-form-progress]:not(:empty){margin-block:1rem;padding:.35rem .75rem;border-radius:999px;background:hsl(var(--primary,212 63% 20%)/.08);color:inherit;font-size:.8125rem;font-weight:600}
+.fb-native-form [data-form-step]>h3{margin-block:0 .875rem;font-size:1rem;font-weight:600}
+.fb-native-form .fb-form-facts{margin-block:.625rem 1.125rem;padding:.875rem;gap:.75rem 1rem;border:1px solid hsl(var(--border,214 32% 86%));border-radius:.625rem;background:hsl(var(--primary,212 63% 20%)/.045)}
+.fb-native-form .fb-form-facts dt{color:hsl(var(--muted-foreground,215 16% 39%));font-size:.8125rem}
+.fb-native-form .fb-form-facts dd{margin:.2rem 0 0;font-weight:600;overflow-wrap:anywhere}
+.fb-native-form :is(input:not([type=checkbox],[type=radio],[type=file],[type=hidden]),select,textarea){font-size:max(1rem,1em);min-block-size:3rem}
+.fb-native-form :is(button,input,select,textarea):focus-visible{outline:2px solid hsl(var(--primary,212 63% 20%));outline-offset:2px}
+.fb-native-form :is([data-form-navigation] button,[data-form-submit] button){min-block-size:3rem;border-radius:.625rem;padding-inline:1rem;font-weight:600}
+.fb-native-form :is([data-form-next],[data-form-submit] button){background:hsl(var(--primary,212 63% 20%));color:hsl(var(--primary-foreground,0 0% 100%))}
+.fb-native-form [data-form-navigation]:not([hidden]){margin-block:1.125rem .25rem;border-block-start:1px solid hsl(var(--border,214 32% 86%));padding-block-start:.875rem}
+.fb-native-form .fb-appointment-picker>div{min-inline-size:0;padding:.75rem;border:1px solid hsl(var(--border,214 32% 86%));border-radius:.625rem;background:hsl(var(--primary,212 63% 20%)/.035)}
+.fb-native-form .fb-appointment-month input{max-inline-size:100%;flex:1 1 auto;color:inherit;text-align:center}
+.fb-native-form .fb-appointment-month button{min-block-size:3rem}
+.fb-native-form .fb-appointment-days button{min-block-size:2.75rem;font-variant-numeric:tabular-nums}
+.fb-native-form .fb-appointment-days button:not(:disabled):not([aria-pressed=true]){background:hsl(var(--background,0 0% 100%))}
+.fb-native-form .fb-appointment-time-heading{flex-wrap:wrap;min-block-size:3rem}
+.fb-native-form .fb-appointment-time-heading select{margin-inline-start:auto;max-inline-size:100%;font-size:.875rem}
+.fb-native-form .fb-document-dropzone{padding-block:1.5rem;background:hsl(var(--primary,212 63% 20%)/.045);border-radius:.75rem}
+.fb-native-form .fb-document-dropzone[data-drag-over]{background:hsl(var(--primary,212 63% 20%)/.12)}
+.fb-native-form .fb-document-dropzone svg{color:hsl(var(--primary,212 63% 20%))}
+.fb-native-form [data-remove-document]{min-block-size:3rem;min-inline-size:3rem}
 </style>`;
 
 const uploadIcon='<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>';
 const removeIcon='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
 
 /** The shared preview stays inert unless the published host supplies its sealed ticket. */
-export function renderPublicFormDraft(id: string, value: unknown, ticket?: string, copy: Record<string,unknown> = {}, options:FormChoiceOptions = {}, locale = 'en'): string {
+export function renderPublicFormDraft(id: string, value: unknown, ticket?: string, copy: Record<string,unknown> = {}, options:FormChoiceOptions = {}, locale = 'en', appearance = copy): string {
     const result = publicFormDraftSchema.safeParse(value);
     if (!result.success) return '<div role="status">Application form configuration needs review.</div>';
     const form = localizedPublicForm(result.data,copy);
     const live = Boolean(form.submission && ticket);
+    const native = form.submission?.kind==='application' || form.submission?.kind==='appointment';
+    const formStyle = native ? style+nativeStyle : style;
     const ar=locale.startsWith('ar');
     const multiStep=(form.steps?.length??0)>1;
     const visible = form.fields.filter(f=>f.included!==false);
@@ -185,8 +215,13 @@ export function renderPublicFormDraft(id: string, value: unknown, ticket?: strin
     }).join('') : `<div class="fb-form-grid"${enhanced?' data-form-step="0"':''}>${fields.join('')}</div>`;
     const navigation=enhanced && live ? `<div data-form-navigation hidden><button type="button" dir="auto" data-form-back hidden>${escapeHtml(formDisplayText(copy,'formBackLabel',ar?'رجوع':'Back'))}</button><button type="button" dir="auto" data-form-next${multiStep?'':' hidden'}>${escapeHtml(formDisplayText(copy,'formNextLabel',ar?'التالي':'Next'))}</button></div>` : '';
     const alignment = `style="justify-content:${form.submitAlign??'start'}"`;
-    if (live) return `<form id="${escapeHtml(id)}" method="post"${form.recordTarget?.mode==='edit'?' data-record-edit=""':''}${form.fields.some(f=>f.included!==false && f.upload)?' enctype="multipart/form-data"':''} action="/api/public/inquiries" aria-labelledby="${escapeHtml(id)}-title" class="fb-form-shell w-full min-w-0 rounded-lg border bg-card p-6 space-y-4">
-        ${style}<h2 id="${escapeHtml(id)}-title" class="text-xl font-semibold">${escapeHtml(form.title)}</h2>
+    const baseClass = 'fb-form-shell w-full min-w-0 rounded-lg border bg-card p-6 space-y-4'+(native?' fb-native-form':'');
+    const {className,styleString}=resolvePropsStyles(live ? baseClass : baseClass+' text-card-foreground',appearance);
+    const authoredStyle=appearance.style as StylesData|undefined;
+    const inlineStyle=authoredStyle?.stylingMode==='css' && authoredStyle.rawCSS ? stylesDataToCSS(authoredStyle) : styleString;
+    const attrs=`id="${escapeHtml(id)}" class="${escapeHtml(className)}"${inlineStyle?' style="'+escapeHtml(inlineStyle)+'"':''}${clientVisibilityAttributes(appearance)}`;
+    if (live) return `<form ${attrs} method="post"${form.recordTarget?.mode==='edit'?' data-record-edit=""':''}${form.fields.some(f=>f.included!==false && f.upload)?' enctype="multipart/form-data"':''} action="/api/public/inquiries" aria-labelledby="${escapeHtml(id)}-title">
+        ${formStyle}<h2 id="${escapeHtml(id)}-title" class="text-xl font-semibold">${escapeHtml(form.title)}</h2>
         <input type="hidden" name="_ticket" value="${escapeHtml(ticket!)}">
         ${form.submission?.spamTrap===false?'':'<div aria-hidden="true" style="position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden"><label>Leave empty<input name="_fb_optional" tabindex="-1" autocomplete="off"></label></div>'}
         ${multiStep?`<noscript>${ar?'فعّل JavaScript للمتابعة إلى الخطوة التالية.':'Enable JavaScript to continue to the next step.'}</noscript>`:''}
@@ -196,8 +231,8 @@ export function renderPublicFormDraft(id: string, value: unknown, ticket?: strin
     </form>`;
     // Deliberately no <form>, action, hydration marker or enabled submit: draft
     // authoring must never send applicant data in an accidental GET/navigation.
-    return `<section id="${escapeHtml(id)}" class="fb-form-shell w-full min-w-0 rounded-lg border bg-card text-card-foreground p-6 space-y-4" data-fb-public-form-draft="1">
-        ${style}<h2 class="text-xl font-semibold">${escapeHtml(form.title)}</h2>
+    return `<section ${attrs} data-fb-public-form-draft="1">
+        ${formStyle}<h2 class="text-xl font-semibold">${escapeHtml(form.title)}</h2>
         <p role="status" class="text-sm text-muted-foreground">${form.submission ? 'Inquiry submission is unavailable in this view.' : 'Preview only. Applications are not being collected.'}</p>
         <fieldset disabled aria-label="${escapeHtml(form.title)}" class="min-w-0">${grid}</fieldset>
         <div ${alignment} data-form-submit><button type="button" disabled class="rounded-md bg-primary px-4 py-2 text-primary-foreground opacity-50">${escapeHtml(form.submitLabel)}</button></div>

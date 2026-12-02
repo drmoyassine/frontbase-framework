@@ -14,6 +14,22 @@ import { FormPropertiesPanel } from './FormPropertiesPanel';
 import { useBuilderStore } from '@/stores/builder';
 const render = (element: React.ReactElement) => testingRender(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
 afterEach(cleanup);
+it('edits the on-screen confirmation in Options and retains the workflow pin',()=>{
+    const workflow={id:ids.workflow,versionId:ids.version};
+    const inquiry=createInquiryForm();
+    const form={...inquiry,submission:{...inquiry.submission!,workflow}};
+    const update=vi.fn();
+    const panel=(activeTab:string)=><FormPropertiesPanel activeTab={activeTab} componentId="fixture"
+        type="Form" props={{publicFormDraft:form}} updateComponentProp={update}/>;
+    const view=render(panel('options'));
+    fireEvent.change(screen.getByLabelText('On-screen confirmation'),{target:{value:'Your inquiry has been received.'}});
+    expect(update).toHaveBeenCalledWith('publicFormDraft',expect.objectContaining({
+        submission:expect.objectContaining({receiptMessage:'Your inquiry has been received.',workflow}),
+    }));
+    view.rerender(<QueryClientProvider client={new QueryClient()}>{panel('actions')}</QueryClientProvider>);
+    expect(screen.queryByLabelText('On-screen confirmation')).toBeNull();
+    expect(screen.getByText(/Run workflow · CRM follow-up/)).toBeTruthy();
+});
 it('opens either native preset from a normal Form and restores its draft when switching back',()=>{
     const update=vi.spyOn(useBuilderStore.getState(),'updateComponent').mockImplementation(()=>{});
     try{

@@ -168,3 +168,23 @@ Workspace checks and builds, the live-layout suite with isolated English and Ara
 Study-in-USA serves `df17fa34-a56d-4b86-8e9f-87bb291b20e1` from `fe44cbf3` at 100% traffic with all 22 bindings. Cloudflare’s deployment API confirmed the active version after the upload command's promotion readback reported an error. The deployed console matched the built asset. Health, English and Arabic home and detail pages, private storage access, and the Turnstile configuration passed. Public HTML returned `no-store` and Version URLs remained disabled.
 
 In the signed-in console, **File Storage → files → Upload security** adopted the existing ClamAV connection after it cleared a synthetic PDF. The setting persisted after a reload. **Deployment malware scanner** appeared in Connected Accounts and in the Program detail application form’s **Upload documents** field. This uses the private R2 bucket `docs`. It did not require publishing a layout or creating a production application. The prior Worker version is `d9ebdeb9-6038-49c6-8a89-62e251af7277`. The deployment scanner configuration remains present for rollback and unassigned buckets.
+
+### Confirmations, workflows and CTA follow-up
+
+The on-screen confirmation belongs to **Form → Options**. The author chooses the email and CRM workflow under **Form → Actions → On submit**. Preserve the recorded submission, workflow pin and saved translations when moving the Options field.
+
+| Workflow | CRM result after Frontbase records the submission |
+| --- | --- |
+| Inquiry follow-up | Find or create the contact, record the inbound communication and create an inquiry follow-up activity. Keep the existing stable receipt. |
+| Application follow-up | Find or create the contact, record the communication, create one CRM application with the verified program and intake, and create an admissions follow-up activity. Keep document access private and tied to the native receipt. |
+| Consultation follow-up | Find or create the contact, record the communication and create the consultation activity linked to the committed booking reference. Keep calendar availability and conflict checks in Frontbase. |
+
+Each workflow should send its own localized confirmation after CRM recording succeeds. Reuse the existing organization-scoped contact match by normalized email. Flag ambiguous contacts for staff. Use the Frontbase submission ID to make CRM writes repeatable. Track email outcome separately so retries avoid re-creating records or sending a second confirmation after a confirmed send. The table assumes an admissions application is created by Application. Confirm the desired CRM record if Inquiry or Consultation should also open an admissions case.
+
+The current Inquiry CRM and confirmation actions deliberately accept inquiry events. Application and Consultation already expose typed submission events and can pin distinct workflows. Their Studygram mapping, provider delivery to arbitrary applicant addresses, and the corresponding isolated retry and delivery verification remain open.
+
+Builder's **Styling** panel provides responsive visual styles and CSS declarations for the Form container. Published Form rendering now consumes its authored desktop declarations locally, along with existing breakpoint overrides. CTA buttons have their own separate Builder styling. Field controls, calendar cells, step navigation and the file dropzone still use the shared Form styles and theme.
+
+Booking for X institution layouts generate only Inquiry and Consultation tabs. On Study-in-USA, the saved Institution detail draft was compared with the published Case Western Reserve University page before editing. The scoped private preview comparison showed removal of the Application button, panel and placeholder. The English and Arabic reviews showed the two remaining tabs, then the Institution detail layout was published. Program detail keeps its Application tab.
+
+Application and Consultation share theme-based styling for the progress indicator, program summary, step buttons, upload area and calendar. The Form container can override padding and radius through Builder Styling. The calendar groups wrap according to the available form width. The styling applies to the published forms and their preview.

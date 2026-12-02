@@ -53,7 +53,8 @@ export async function verifyNativeForms({plan,options}) {
     const tabs=bookingContactTabs('program',{id:'fixture-inquiry',type:'Form',props:{publicFormDraft:createInquiryForm()}});
     for(const [key,form] of [['application',application],['consultation',consultation]]){
         const panel=tabs.children.find(node=>node.props.tabKey===key);
-        panel.children=[{id:'native-'+key,type:'Form',props:{publicFormDraft:form}}];
+        panel.children=[{id:'native-'+key,type:'Form',props:{publicFormDraft:form},
+            ...(key==='application' && {stylesData:{stylingMode:'visual',values:{borderRadius:'17px'}}})}];
     }
     program.layout.content[0].children.push(bookingActionsRow('program'),tabs);
     const store=new LiveLayoutPublicationStore(db,owner);
@@ -118,6 +119,7 @@ export async function verifyNativeForms({plan,options}) {
         return {token,section};
     };
     const en=await get('native-application');
+    assert.match(en.section,/^[^>]*style="border-radius:17px"/);
     assert.match(en.section,/Confirm program and intake/);
     assert.match(en.section,/Program one/);
     assert.match(en.section,/First title/);
@@ -309,6 +311,8 @@ async function verifyBrowser({view,app,clock}) {
                 await application.locator('[data-form-progress]').waitFor({state:'visible'});
                 assert.match(await application.locator('[data-form-progress]').innerText(),locale==='ar'?/الخطوة/:/Step 1 of 3/);
                 assert.equal(await application.locator('[data-form-progress]').evaluate(e=>getComputedStyle(e).textAlign),'center');
+                assert.equal(await application.locator('[data-form-next]').evaluate(e=>e.getBoundingClientRect().height>=48),true);
+                assert.equal(await application.locator('.fb-form-facts').evaluate(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'),false);
                 const appSubmit=application.locator('[data-form-submit] button');
                 assert.equal(await appSubmit.isVisible(),false);
                 assert.equal(await appSubmit.isDisabled(),true);
@@ -322,6 +326,7 @@ async function verifyBrowser({view,app,clock}) {
                         e.querySelector('[data-form-next]').getBoundingClientRect().right===right;
                 }),true);
                 const dropzone=application.locator('[data-document-dropzone]');
+                assert.equal(await dropzone.evaluate(e=>getComputedStyle(e).borderRadius),'12px');
                 const count=application.locator('[data-document-count]');
                 assert.equal(await count.innerText(),'0/6');
                 async function drop(name, mimeType) {
@@ -372,6 +377,8 @@ async function verifyBrowser({view,app,clock}) {
                 assert.equal(availabilityRequests,0);
                 await page.locator('#bfx-program-actions-consultation').click();
                 const consultation=page.locator('#native-consultation');
+                assert.equal(await consultation.locator('.fb-appointment-picker').evaluate(e=>
+                    e.scrollWidth<=e.clientWidth+1 && getComputedStyle(e.firstElementChild).borderRadius==='10px'),true);
                 const calendar=consultation.locator('[data-appointment-days]');
                 await calendar.locator('button[data-day]:not(:disabled)').first().waitFor();
                 const zone=consultation.locator('[data-visitor-zone]');

@@ -1,6 +1,6 @@
 import {LiveSourceSelector} from '@/components/builder/data-binding/LiveSourceSelector';
 import {RecordFieldPicker} from '@/components/builder/data-binding/RecordFieldPicker';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { useBuilderStore } from '@/stores/builder';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -36,6 +36,7 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
     const [schema, setSchema] = useState<TableSchema | null>(null);
     const [loadingSchema, setLoadingSchema] = useState(false);
     const [recordError,setRecordError] = useState('');
+    const receiptMessageId = useId();
     const focusedField = useBuilderStore(s => s.focusedField);
 
     // Fetch schema when datasource/table changes
@@ -115,7 +116,18 @@ export const FormPropertiesPanel: React.FC<FormPropertiesPanelProps> = ({
         useBuilderStore.getState().updateComponent(componentId,{publicFormDraft:reuse?saved:candidate.data,configureRecordOnLoad:false});
     }
     if (type === 'Form' && props.publicFormDraft !== undefined) {
-        if(activeTab==='options') return <div className="space-y-4">{target && draft && target.mode==='create' && <label>Prevent duplicate records by
+        if(activeTab==='options') return <div className="space-y-4">
+            {draft?.submission && <section className="space-y-2">
+                <Label htmlFor={receiptMessageId}>On-screen confirmation</Label>
+                <Input id={receiptMessageId} aria-describedby={receiptMessageId+'-help'} maxLength={300}
+                    value={draft.submission.receiptMessage??''}
+                    onChange={e=>updateComponentProp('publicFormDraft',{...draft,
+                        submission:{...draft.submission,receiptMessage:e.target.value||undefined}})}/>
+                <p id={receiptMessageId+'-help'} className="text-sm text-muted-foreground">
+                    Shown after the submission is recorded. Leave blank to use the default message.
+                </p>
+            </section>}
+            {target && draft && target.mode==='create' && <label>Prevent duplicate records by
             <select multiple value={target.uniqueColumns??[]} onChange={e=>{
                 const keys=Array.from(e.target.selectedOptions,item=>item.value);
                 updateComponentProp('publicFormDraft',{...draft,recordTarget:{...target,uniqueColumns:keys.length?keys:undefined}});

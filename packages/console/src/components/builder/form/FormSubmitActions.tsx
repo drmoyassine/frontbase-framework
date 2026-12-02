@@ -1,7 +1,6 @@
 import {useState} from 'react';
 import {formWorkflowFields,publicFormDraftSchema,type PublicFormDraft} from '@frontbase/edge-core';
 import {Button} from '@/components/ui/button';
-import {Input} from '@/components/ui/input';
 import {ConfigureActionDialog} from '@/components/actions/triggers/ConfigureActionDialog';
 import {useWorkflowDrafts,useWorkflowVersions} from '@/stores/actions';
 import {InquiryWorkflowPicker} from './InquiryWorkflowPicker';
@@ -27,7 +26,6 @@ export function FormSubmitActions({value,onChange}:{value:unknown;onChange(form:
         <h3 className="font-medium">On submit</h3>
         <p className="text-sm">{pin?`Run workflow · ${name??'Saved workflow'}${version?' · v'+version:''}`:'Record only'}</p>
         <Button variant="outline" onClick={()=>{setPending(pin);setOpen(true);}}>{pin?'Edit action':'Add Action'}</Button>
-        <label className="block">On-screen confirmation<Input maxLength={300} placeholder="Thank you. Your inquiry has been received." value={submission.receiptMessage??''} onChange={e=>onChange({...form,submission:{...submission,receiptMessage:e.target.value||undefined}})}/></label>
         <ConfigureActionDialog open={open} close={()=>setOpen(false)}>
             <p>On submit → Run workflow</p>
             {open && <InquiryWorkflowPicker value={pending} onChange={setPending}/>}
