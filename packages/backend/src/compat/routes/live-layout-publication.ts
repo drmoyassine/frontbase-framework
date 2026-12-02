@@ -17,7 +17,8 @@ import {publicationBindingDiagnostics,publicationUploadIssues} from '../publicat
 import {publishedLiveQuery} from '../published-live-query.js';
 
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
-const prepare=z.object({baseHash:hash.optional(),pageIds:z.array(z.string().uuid()).min(1).max(1000),locales:z.array(z.string()).min(1).max(40),expectedConfigurationRevision:z.number().int().positive()}).strict();
+const prepare=z.object({baseHash:hash.optional(),pageIds:z.array(z.string().uuid()).max(1000),locales:z.array(z.string()).min(1).max(40),expectedConfigurationRevision:z.number().int().positive(),institutionRoutesOnly:z.literal(true).optional()}).strict()
+    .refine(input=>input.institutionRoutesOnly?!!input.baseHash&&input.pageIds.length===0:input.pageIds.length>0);
 const publish=z.object({hash,expected:z.object({hash,generation:z.number().int().positive()}).strict().nullable()}).strict();
 
 /** Publishing stores structure only. Data and translation heads are read at request time. */
@@ -100,6 +101,31 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
             const parsed=prepare.safeParse(input);if(!parsed.success)return c.json({detail:'Invalid layout request'},422);
             const draft=await new SiteConfigurationStore(db,owner).get();
             if(!draft||draft.revision!==parsed.data.expectedConfigurationRevision)return c.json({detail:'Configuration changed. Reload and review.'},409);
+            if(parsed.data.institutionRoutesOnly){
+                const previous=await store.activeForServing();
+                if(!previous||previous.pointer.hash!==parsed.data.baseHash)return c.json({detail:'The published layout changed. Review again.'},409);
+                if(!previous.layout.templates.some(page=>page.role==='institution'))return c.json({detail:'Publish an institution detail layout before reviewing its routes.'},422);
+                const saved=draft.configuration;
+                const active=previous.layout.configuration;
+                if(saved.datasourceId!==active.datasourceId||stableStringify(saved.collections.institution)!==stableStringify(active.collections.institution)||saved.detailViews?.institution!==active.detailViews?.institution)
+                    return c.json({detail:'The institution source has pending changes. Review them in the site publication first.'},409);
+                const {institutionSlug:_,...routes}=active.routes;
+                const route=saved.routes.institutionSlug;
+                const configuration={...active,routes:route?{...routes,institutionSlug:route}:routes};
+                const prefix=route?.pattern.split('/')[1];
+                if(prefix&&[...previous.layout.locales,'api','frontbase-admin','health','static','assets','_frontbase'].includes(prefix))
+                    return c.json({detail:'Choose a route outside the language and system URL prefixes.'},422);
+                if(route){
+                    const routeReader=await liveLayoutReader(host,owner,{...previous.layout,configuration},publishedLiveQuery(request=>app.fetch(request)));
+                    try {
+                        await routeReader.queries['directory.institution.routes']!.execute({limit:1},{tenant:owner});
+                    } catch {
+                        return c.json({detail:'The slug field could not be read from the configured institution source.'},422);
+                    } finally {await routeReader.close?.();}
+                }
+                const id=await store.prepareInstitutionRoutes(previous.pointer.hash,configuration,now());
+                return c.json({hash:id,mode:'live',pageCount:previous.layout.templates.length+previous.layout.staticPages.length});
+            }
             if(new Set(parsed.data.pageIds).size!==parsed.data.pageIds.length)return c.json({detail:'Duplicate page'},422);
             let viewScope;
             try{viewScope=await resolveDirectoryViewScope(host,owner,draft.configuration);}

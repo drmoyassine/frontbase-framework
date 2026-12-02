@@ -5,6 +5,7 @@ import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/conf
 import { SiteConfigurationForm } from './SiteConfigurationForm';
 
 vi.mock('@/hooks/data/useBindingColumns',()=>({useBindingColumns:()=>[{name:'id'},{name:'original_path'},{name:'permalink'}]}));
+vi.mock('@/components/builder/data-binding/LiveSourceSelector',()=>({useSavedViews:()=>({data:[],isPending:false})}));
 vi.mock('@/components/builder/directory/DirectoryConfigurationPanel', () => ({ DirectoryConfigurationPanel: ({ value, onChange, persistenceScope }: any) => <div>
     <span>{persistenceScope}</span><input aria-label="Shared site name" value={value?.site.name || ''} onChange={e => { const c = value || emptyDirectoryConfiguration(); onChange({ ...c, site: { ...c.site, name: e.target.value } }); }} />
 </div> }));

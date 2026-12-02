@@ -29,3 +29,12 @@ export async function publishReviewedLayout(target:string,expected:PublicationSt
     catch { /* The response can be lost after the publication commits. */ }
     return readPublicationState();
 }
+
+export async function prepareInstitutionRoutes(revision:number,publication:PublicationState) {
+    if(!publication.pointer)throw Error('Publish an institution layout first.');
+    const result=await readPublication('/api/project/live-layout/prepare/',{
+        pageIds:[],locales:publication.locales,expectedConfigurationRevision:revision,
+        baseHash:publication.pointer.hash,institutionRoutesOnly:true,
+    });
+    return hash.parse(result.hash);
+}

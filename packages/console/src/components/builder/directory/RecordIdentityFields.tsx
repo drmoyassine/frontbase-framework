@@ -1,12 +1,19 @@
-import React,{useEffect} from 'react';
+import React,{useEffect,useId} from 'react';
 import {focusBindingSetting} from './BindingReadiness';
-import type {DirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
+import {institutionSlugRouteSchema,type DirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
 import {useSavedViews} from '@/components/builder/data-binding/LiveSourceSelector';
 import {useBindingColumns} from '@/hooks/data/useBindingColumns';
 export type RecordIdentityRole='institution'|'program'|'article';
 /** Edit the existing shared contract, never a second copy in the template layout. */
 export function RecordIdentityFields({configuration,role,onChange}:{configuration:DirectoryConfiguration;role:RecordIdentityRole;onChange:(value:DirectoryConfiguration)=>void}) {
     const mapping=configuration.collections[role];
+    const routeHint=useId();
+    const slugRoute=configuration.routes.institutionSlug;
+    const slugValid=slugRoute&&institutionSlugRouteSchema.safeParse(slugRoute).success;
+    const setSlugRoute=(route:DirectoryConfiguration['routes']['institutionSlug'])=>{
+        const {institutionSlug:_,...routes}=configuration.routes;
+        onChange({...configuration,routes:route?{...routes,institutionSlug:route}:routes});
+    };
     useEffect(()=>{const id=window.location.hash.slice(1);if(id.startsWith('binding-collections-'+role+'-fields-'))focusBindingSetting(id);},[role]);
     const columns=useBindingColumns(mapping.table||undefined,configuration.datasourceId||undefined);
     const views=useSavedViews(configuration.datasourceId);
@@ -34,6 +41,26 @@ export function RecordIdentityFields({configuration,role,onChange}:{configuratio
             <select id={'binding-collections-'+role+'-fields-'+field} aria-label={field==='id'?'Record ID field':'Original URL field'} disabled={!mapping.table||!configuration.datasourceId} className="w-full rounded border bg-background p-2" value={mapping.fields[field]} onChange={event=>onChange({...configuration,collections:{...configuration.collections,[role]:{...mapping,fields:{...mapping.fields,[field]:event.target.value}}}})}>
                 <option value="">Select a field</option>{options.map(name=><option key={name} value={name}>{name}</option>)}
             </select></label>)}
+        {role==='institution'&&<fieldset className="space-y-3 rounded-md border p-3">
+            <legend className="px-1 text-sm font-medium">New institution URLs</legend>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!slugRoute}
+                onChange={event=>setSlugRoute(event.target.checked?{field:columns.some(column=>column.name==='slug')?'slug':'',pattern:'/{slug}/'}:undefined)}/>
+                Build a URL from a slug when the original URL is empty</label>
+            {slugRoute&&<>
+                <label className="block space-y-1 text-sm">Slug field
+                    <select className="w-full rounded border bg-background p-2" required value={slugRoute.field}
+                        onChange={event=>setSlugRoute({...slugRoute,field:event.target.value})}>
+                        <option value="">Select a field</option>{[...new Set([...options,slugRoute.field].filter(Boolean))].map(name=><option key={name} value={name}>{name}</option>)}
+                    </select>
+                </label>
+                <label className="block space-y-1 text-sm">Route pattern
+                    <input className="w-full rounded border bg-background p-2" required maxLength={160} spellCheck={false}
+                        aria-describedby={routeHint} value={slugRoute.pattern} onChange={event=>setSlugRoute({...slugRoute,pattern:event.target.value})}/>
+                </label>
+                <p id={routeHint} className="text-xs text-muted-foreground">Use <code>{'/{slug}/'}</code> or add a prefix such as <code>{'/institutions/{slug}/'}</code>.
+                    {slugValid&&<> Example URL <code>{slugRoute.pattern.replace('{slug}','example-university')}</code>.</>}</p>
+            </>}
+        </fieldset>}
         {mapping.table&&!columns.length&&<p className="text-sm text-muted-foreground">Field discovery is unavailable or empty. Existing selections are retained. Check the datasource connection before changing fields.</p>}
         <p className="text-sm text-muted-foreground">These fields identify records and preserve their original URLs. Changes remain drafts until reviewed publication. Existing publication filters and translations are preserved.</p>
     </div>;

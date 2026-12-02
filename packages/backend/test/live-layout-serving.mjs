@@ -167,6 +167,29 @@ const versionedOptions={...options,host:versionedHost,prepared:{pointer:{hash:ve
     const wanted=rows.filter(row=>row.id!==9);
     return {rows:wanted,total:wanted.length};
  }};
+// Review a slug route without re-reading drafts or replacing a published URL.
+await db.exec('ALTER TABLE institutions ADD COLUMN slug TEXT');
+await db.exec('UPDATE institutions SET slug=? WHERE id=1',['different-slug']);
+await db.exec('INSERT INTO institutions(id,title,path,city_id,country,slug) VALUES(2,?,NULL,1,22,?)',['New campus','new-campus']);
+const slugConfiguration={...configuration,routes:{...configuration.routes,institutionSlug:{field:'slug',pattern:'/schools/{slug}/'}}};
+const slugHash=await store.prepareInstitutionRoutes(id,slugConfiguration,'2026-11-15T00:00:00Z');
+const slugRelease=await store.open(slugHash);
+assert.deepEqual(slugRelease.layout.templates,open.layout.templates,'route review preserves all published template artifact hashes');
+assert.deepEqual(slugRelease.layout.staticPages,open.layout.staticPages);
+const reviewedOptions={...versionedOptions,prepared:{pointer:{hash:slugHash,generation:1},...slugRelease}};
+for(const prefix of ['','/ar']){
+ const old=await renderLiveLayoutPublication(db,'one',new Request('https://live.example'+prefix+'/first/'),reviewedOptions);
+ assert.equal(old?.status,200);assert.match(await old.text(),/First title/);
+ const added=await renderLiveLayoutPublication(db,'one',new Request('https://live.example'+prefix+'/schools/new-campus/'),reviewedOptions);
+ assert.equal(added?.status,200);assert.match(await added.text(),/New campus/);
+}
+assert.equal((await renderLiveLayoutPublication(db,'one',new Request('https://live.example/schools/different-slug/'),reviewedOptions))?.status,404);
+assert.equal((await renderLiveLayoutPublication(db,'one',new Request('https://live.example/schools/new-campus/'),options))?.status,404,'private route review leaves traffic untouched');
+const slugQueries=createLiveDirectoryQueries(slugConfiguration,'one','sqlite',db.query.bind(db));
+const paths=await slugQueries['directory.institution.routes'].execute({},{tenant:'one'});
+assert.deepEqual(paths.filter(row=>row.id<9).map(({originalPath})=>originalPath),['/first/','/schools/new-campus/']);
+await db.exec('DELETE FROM institutions WHERE id=2');
+await db.exec('UPDATE institutions SET slug=NULL WHERE id=1');
 for(const prefix of ['', '/ar']) for(const [type,view,text] of [
  ['', 'usa-institutions', 'First title'], ['?type=program', 'usa-programs', 'Program one'],
 ]){

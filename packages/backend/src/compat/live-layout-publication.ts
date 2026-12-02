@@ -246,6 +246,16 @@ export class LiveLayoutPublicationStore{
         if (!release) throw Error('published_layout_unavailable');
         return {pointer, ...release};
     }
+    /** Reuse the published page artifacts for a route-only configuration change. */
+    async prepareInstitutionRoutes(baseHash:string,configuration:LiveLayoutIndex['configuration'],now:string){
+        const base=await this.open(baseHash);
+        if(!base)throw Error('layout_route_base_unavailable');
+        if(!('format' in base.layout))return this.prepare({...base.layout,configuration},now);
+        const raw=stableStringify(manifestSchema.parse({...base.layout,configuration}));
+        const id=await bytesHash(raw);
+        await this.save(manifestKey(id),raw,now);
+        return id;
+    }
     async active(){
         const raw=await this.raw(LIVE_LAYOUT_ACTIVE);if(raw===null)return null;
         const pointer=liveLayoutPointer(JSON.parse(raw)),layout=await this.get(pointer.hash);

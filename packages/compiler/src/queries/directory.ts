@@ -7,6 +7,7 @@ import type { DetailBindingColumns } from '@frontbase/edge-core';
 const roles = ['institution', 'program', 'city', 'article', 'page'] as const;
 const detailOnlyFields = new Set<string>(['body', 'gallery', 'website', ...detailTextFields]);
 const programListFields = new Set(['degree', 'duration', 'durationUnit', 'tuition', 'currency', 'intakes']);
+const institutionSlugValue = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const localPath = z.string().max(400).refine(v => {
     try { const d = decodeURIComponent(v); return v.startsWith('/') && !d.startsWith('//') && !/[\\?#\s\x00-\x20]/.test(d) && !d.split('/').some(p => p === '.' || p === '..'); }
     catch { return false; }
@@ -69,6 +70,10 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
     const {configuration:c,sources}=compiled??requireDirectorySourceConfiguration(input);
     const quote = (name: string) => { if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error('invalid_mapping'); return `"${name}"`; };
     const city = sources.city, institution = sources.institution;
+    const slugRoute = c.routes.institutionSlug;
+    const slugPrefix = slugRoute?.pattern.slice(0, -'{slug}/'.length);
+    const setSlugPath = (value: unknown) => typeof value === 'string' && value.length <= 120 && institutionSlugValue.test(value)
+        ? slugPrefix + value + '/' : null;
     const logos = c.directoryViewProjection && new Map(c.directoryViewProjection.logoReplacements.map(rule=>[rule.from,rule.to]));
     // Cache only validated compiler definitions. Runners, credentials, principals and
     // rows are injected per call and are never retained in this plan cache.
@@ -94,6 +99,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 if (p.programFilters?.length && (role !== 'program' || !['list','count'].includes(mode))) throw Error('invalid_program_filter');
                 const values: unknown[] = []; const bind = (v: unknown) => { values.push(v); return dialect === 'postgres' ? `$${values.length}` : '?'; };
                 const field = (alias: string, name: string) => `${alias}.${quote(name)}`;
+                const institutionSlug = role === 'institution' ? slugRoute : undefined;
                 const scoped = (alias: string, m: typeof mapping, recordRole?: 'institution'|'program'|'article') => {
                     const base = `${field(alias, m.filter.column)} = ${bind(m.filter.value)}`;
                     const extra = recordRole && viewScope?.(recordRole, alias);
@@ -156,7 +162,17 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                         where.push(`(${sourceMatch} OR EXISTS (${match}))`);
                     }
                 }
-                if (p.path) where.push(`(${field('d', mapping.fieldMapping.originalPath)} = ${bind(p.path)} OR ${field('d', mapping.fieldMapping.originalPath)} = ${bind(c.site.origin + p.path)})`);
+                if (p.path) {
+                    const originalPath = field('d', mapping.fieldMapping.originalPath);
+                    let predicate = `${originalPath} = ${bind(p.path)} OR ${originalPath} = ${bind(c.site.origin + p.path)}`;
+                    if (institutionSlug && p.path.startsWith(slugPrefix!)) {
+                        const slug = p.path.slice(slugPrefix!.length, -1);
+                        if (setSlugPath(slug) === p.path) {
+                            predicate += ` OR (NULLIF(TRIM(${originalPath}), '') IS NULL AND ${field('d', institutionSlug.field)} = ${bind(slug)})`;
+                        }
+                    }
+                    where.push(`(${predicate})`);
+                }
                 if(p.id!==undefined)where.push(`${field('d',mapping.fieldMapping.id)} = ${bind(p.id)}`);
                 if (p.recordIds) where.push(field('d', mapping.fieldMapping.id) + ' IN (' + p.recordIds.map(id=>bind(id)).join(', ') + ')');
                 if (p.choices) {
@@ -185,6 +201,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 const bindingColumns=mode==='detail'&&(role==='institution'||role==='program')?viewScope?.detailColumns?.[role]??[]:[];
                 const projection = [
                     ...[...selected].map(([key, expression]) => `${expression} AS ${quote(key)}`),
+                    ...(institutionSlug ? [`${field('d', institutionSlug.field)} AS "fb_institution_slug"`] : []),
                     ...bindingColumns.map((column,index)=>`${field('d',column)} AS "fb_binding_column_${index}"`),
                 ].join(', ');
                 const rows = await query(`SELECT ${projection} FROM ${quote(mapping.tableName)} d${joins} WHERE ${where.join(' AND ')} ORDER BY ${field('d', mapping.fieldMapping.title)} ${p.sort === 'title-desc' ? 'DESC' : 'ASC'}, ${field('d', mapping.fieldMapping.id)} LIMIT ${bind(mode === 'detail' ? 2 : (p.limit ?? c.browsing.pageSize) + 1)} OFFSET ${bind(p.offset ?? 0)}`, values);
@@ -206,7 +223,11 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                         const gallery = JSON.stringify(v.slice(0, 24));
                         return [key, gallery.length <= 12000 ? gallery : null];
                     }
-                    return [key, key === 'originalPath' ? directoryOriginalPath(v, c.site.origin) : typeof v === 'string' ? v.slice(0, key === 'body' ? 60000 : key === 'gallery' ? 12000 : key === 'summary' ? 1000 : 2048) : typeof v === 'number' && Number.isFinite(v) ? v : null];
+                    if (key === 'originalPath') {
+                        const empty = v == null || typeof v === 'string' && !v.trim();
+                        return [key, institutionSlug && empty ? setSlugPath(row.fb_institution_slug) : directoryOriginalPath(v, c.site.origin)];
+                    }
+                    return [key, typeof v === 'string' ? v.slice(0, key === 'body' ? 60000 : key === 'gallery' ? 12000 : key === 'summary' ? 1000 : 2048) : typeof v === 'number' && Number.isFinite(v) ? v : null];
                     }));
                     if(bindingColumns.length)record.columns=Object.fromEntries(bindingColumns.map((column,index)=>{
                         const value=row['fb_binding_column_'+index];

@@ -3,12 +3,12 @@ import {z} from 'zod';
 import type {SiteConfigurationDraft} from '@frontbase/edge-core/directory/configuration';
 import {Button} from '@/components/ui/button';
 
-import {prepareLayouts,publishReviewedLayout,readPublication,readPublicationState,type PublicationState} from './layoutPublicationClient';
+import {prepareInstitutionRoutes,prepareLayouts,publishReviewedLayout,readPublication,readPublicationState,type PublicationState} from './layoutPublicationClient';
 
 const pagesSchema=z.object({data:z.array(z.object({id:z.string().uuid(),name:z.string(),isPublic:z.boolean(),layoutData:z.object({root:z.record(z.unknown())})}))});
 
 /** Publish authored layouts once; record membership and text remain live. */
-export function LiveLayoutPublicationPanel({draft,disabled=false}:{draft:SiteConfigurationDraft;disabled?:boolean}){
+export function LiveLayoutPublicationPanel({draft,disabled=false,institutionRoutesOnly=false}:{draft:SiteConfigurationDraft;disabled?:boolean;institutionRoutesOnly?:boolean}){
     const [pages,setPages]=useState<{id:string;name:string}[]>([]),[selected,setSelected]=useState<string[]>([]),[state,setState]=useState<PublicationState>();
     const [locales,setLocales]=useState<string[]>([]),[candidate,setCandidate]=useState<string>(),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
     const generation=useRef(0),inFlight=useRef(false);
@@ -34,17 +34,24 @@ export function LiveLayoutPublicationPanel({draft,disabled=false}:{draft:SiteCon
         setCandidate(undefined);
         const current=await publishReviewedLayout(target,state.pointer);
         if(id!==generation.current)return;
-        setState(current);setMessage(current.pointer?.hash===target?'Layouts published. Database edits appear without republishing.':'The selected layout is not confirmed live. Reload and review before trying again.');
+        setState(current);setMessage(current.pointer?.hash===target?(institutionRoutesOnly?'Institution routes published.':'Layouts published. Database edits appear without republishing.'):'The selected publication is not confirmed live. Reload and review before trying again.');
+    });
+    const reviewRoutes=()=>operation(async id=>{
+        const next=await readPublicationState();
+        const reviewed=await prepareInstitutionRoutes(draft.revision,next);
+        if(id!==generation.current)return;
+        setState(next);setCandidate(reviewed);setMessage('Institution routes are ready for private preview.');
     });
     const [previewPath,setPreviewPath]=useState('/');
     const toggle=(value:string,values:string[],set:(items:string[])=>void)=>{set(values.includes(value)?values.filter(item=>item!==value):[...values,value]);setCandidate(undefined);};
     return <section className="space-y-3 rounded-lg border p-3" aria-label="Publish live layouts">
+        {institutionRoutesOnly?<><h4 className="font-medium">Publish institution routes</h4><Button variant="outline" disabled={busy||disabled} onClick={()=>void reviewRoutes()}>Review institution routes</Button></>:<>
         <h4 className="font-medium">Publish layouts</h4><p className="text-sm text-muted-foreground">Save your builder changes first. Record values, relationships and translations are read from the connected databases when visitors open a page.</p>
         <Button variant="outline" disabled={busy||disabled} onClick={()=>void load()}>Choose saved layouts</Button>
         {state&&<><fieldset disabled={busy||disabled} className="space-y-2"><legend className="font-medium">Included layouts</legend><div className="max-h-56 space-y-2 overflow-auto">{pages.map(page=><label key={page.id} className="flex gap-2"><input type="checkbox" checked={selected.includes(page.id)} onChange={()=>toggle(page.id,selected,setSelected)}/>{page.name}</label>)}</div></fieldset>
         <fieldset disabled={busy||disabled} className="flex flex-wrap gap-3"><legend className="font-medium">Languages</legend>{state.availableLocales.map(locale=><label key={locale} className="flex gap-2"><input type="checkbox" disabled={locale===draft.configuration.site.locale} checked={locales.includes(locale)} onChange={()=>toggle(locale,locales,setLocales)}/>{locale}</label>)}</fieldset>
-        <Button disabled={busy||disabled||!selected.length} onClick={()=>void prepare()}>Review saved layouts</Button>
-        {candidate&&<><label className="block">Preview page URL path<input className="block w-full rounded border bg-background p-2" value={previewPath} onChange={event=>setPreviewPath(event.target.value)}/></label><a className="block underline" target="_blank" rel="noopener noreferrer" href={'/api/project/live-layout/render/?'+new URLSearchParams({hash:candidate,path:previewPath})}>Preview reviewed page</a><Button disabled={busy||disabled} onClick={()=>void publish()}>Publish reviewed layouts</Button></>}</>}
+        <Button disabled={busy||disabled||!selected.length} onClick={()=>void prepare()}>Review saved layouts</Button></>}</>}
+        {candidate&&<><label className="block">Preview page URL path<input className="block w-full rounded border bg-background p-2" value={previewPath} onChange={event=>setPreviewPath(event.target.value)}/></label><a className="block underline" target="_blank" rel="noopener noreferrer" href={'/api/project/live-layout/render/?'+new URLSearchParams({hash:candidate,path:previewPath})}>Preview reviewed page</a><Button disabled={busy||disabled} onClick={()=>void publish()}>{institutionRoutesOnly?'Publish reviewed institution routes':'Publish reviewed layouts'}</Button></>}
         <p role="status" className="text-sm">{busy?'Workingâ€¦':message}</p>
     </section>;
 }

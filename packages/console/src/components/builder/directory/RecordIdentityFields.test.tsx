@@ -28,3 +28,14 @@ it('retains a saved field when unavailable in current discovery and blocks confi
  render(<RecordIdentityFields configuration={configuration} role="program" onChange={()=>{}}/>);
  expect(screen.getByLabelText('Original URL field')).toHaveValue('existing_wp_url');expect(screen.getByLabelText('Original URL field')).toBeDisabled();
 });
+it('configures an institution slug field and pattern while preserving the original URL mapping',()=>{
+ const configuration=emptyDirectoryConfiguration();configuration.datasourceId='owned';
+ configuration.collections.institution.table='institutions';configuration.collections.institution.fields.originalPath='canonical_path';
+ function Harness(){const [draft,setDraft]=useState(configuration);return <RecordIdentityFields configuration={draft} role="institution" onChange={setDraft}/>;}
+ render(<Harness/>);
+ fireEvent.click(screen.getByRole('checkbox',{name:/Build a URL from a slug/}));
+ fireEvent.change(screen.getByLabelText('Slug field'),{target:{value:'record_key'}});
+ fireEvent.change(screen.getByLabelText('Route pattern'),{target:{value:'/schools/{slug}/'}});
+ expect(screen.getByText('/schools/example-university/')).toBeTruthy();
+ expect(screen.getByLabelText('Original URL field')).toHaveValue('canonical_path');
+});
