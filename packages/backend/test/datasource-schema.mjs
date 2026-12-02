@@ -12,7 +12,9 @@ const externalFetch=async(input,init)=>{
  assert.ok(['GET','HEAD'].includes(request.method));assert.equal(request.headers.get('authorization'),'Bearer PRIVATE_KEY');
  if(!['public','translations','alternate'].includes(schema))return Response.json({message:'PRIVATE_KEY'},{status:406});
  if(url.pathname==='/'||url.pathname==='/rest/v1/')return Response.json({swagger:'2.0',paths:{'/items':{get:{}}},definitions:{items:{required:['id'],properties}}});
- assert.ok(url.pathname.endsWith('/items'));return new Response(request.method==='HEAD'?null:JSON.stringify([{id:1,name:schema}]),{headers:{'content-type':'application/json','content-range':'0-0/1'}});
+ assert.ok(url.pathname.endsWith('/items'));
+ const id=url.searchParams.get('or')?.includes('id.eq.22')?22:1;
+ return new Response(request.method==='HEAD'?null:JSON.stringify([{id,name:schema}]),{headers:{'content-type':'application/json','content-range':'0-0/1'}});
 };
 const app=await createCompatApp({makeRunner:()=>db,sessionSecret:'schema-test',externalFetch,resolvePrincipal:async()=>({tenant,user:{id:'u',role}})});
 const req=(path,method='GET',body)=>app.request('/api/sync/'+path,{method,...body?{headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{}});
@@ -30,14 +32,31 @@ try{
  await req(base+'/tables/items/session/?schema=alternate','DELETE');assert.deepEqual((await (await req(base+'/tables/items/session/?schema=translations')).json()).filters,['translations']);
  let before=calls.length;for(const schema of ['bad\nheader','a,b','x'.repeat(64),'']){const response=await req(base+'/tables/?schema='+encodeURIComponent(schema));assert.notEqual(response.status,200);}assert.equal(calls.length,before);
  let response=await req(base+'/tables/?schema=private');assert.equal(response.status,502);assert.ok(!JSON.stringify(await response.json()).includes('PRIVATE_KEY'));
- response=await req(base+'/views/','POST',{name:'Pinned',target_table:'items',source_schema:'alternate',visible_columns:['id','name']});const view=await response.json();assert.equal(response.status,201);assert.equal(view.source_schema,'alternate');
+ const savedFilters=[{field:'id',operator:'eq',value:1}];
+ response=await req(base+'/views/','POST',{name:'Pinned',target_table:'items',source_schema:'alternate',visible_columns:['id','name'],filters:savedFilters});const view=await response.json();assert.equal(response.status,201);assert.equal(view.source_schema,'alternate');
  response=await req(base+'/views/','POST',{name:'Default pinned',target_table:'items'});assert.equal((await response.json()).source_schema,'translations');
  response=await req(base+'/views/','POST',{name:'Denied',target_table:'items',source_schema:'private'});assert.equal(response.status,422);
  assert.equal((await (await req('views/'+view.id+'/')).json()).source_schema,'alternate');
  await req(base+'/','PUT',{schema:'public'});
- response=await req('views/'+view.id+'/preview/','POST',{page:1});assert.equal(response.status,200);assert.equal((await response.json()).rows[0].name,'alternate');
+ const preview='views/'+view.id+'/preview/';
+ response=await req(preview,'POST',{page:1});assert.equal(response.status,200);assert.deepEqual((await response.json()).rows,[{id:1,name:'alternate'}]);
+ assert.equal(new URL(calls.at(-1).url).searchParams.get('or'),'(and(id.eq.1))');
+ const draftFilters=[{field:'id',operator:'eq',value:22}];
+ response=await req(preview,'POST',{page:1,filters:draftFilters});assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
+ assert.deepEqual((await response.json()).rows,[{id:22,name:'alternate'}]);
+ assert.equal(new URL(calls.at(-1).url).searchParams.get('or'),'(and(id.eq.22))');
+ response=await req(preview,'POST',{page:1,filters:[]});assert.equal(response.status,200);assert.equal(new URL(calls.at(-1).url).searchParams.get('or'),null);
+ const unchanged=await (await req('views/'+view.id+'/')).json();assert.deepEqual(unchanged.filters,savedFilters);assert.equal(unchanged.updated_at,view.updated_at);
+ before=calls.length;response=await req(preview,'POST',{page:1,filters:{field:'id',operator:'eq',value:22}});assert.equal(response.status,422);assert.equal(calls.length,before);
+ role='viewer';response=await req(preview,'POST',{page:1,filters:[]});assert.equal(response.status,403);assert.equal(calls.length,before);role='owner';
+ tenant='beta';response=await req(preview,'POST',{page:1,filters:[]});assert.equal(response.status,404);assert.equal(calls.length,before);tenant='alpha';
+ response=await req(preview,'POST',{page:1,filters:[{field:'unknown',operator:'eq',value:22}]});assert.equal(response.status,422);assert.equal(calls.length,before+1);
  response=await req('views/'+view.id+'/records/?schema=translations');assert.equal((await response.json()).records[0].name,'alternate');
- response=await req('views/'+view.id+'/','PATCH',{name:'Still pinned',expected_updated_at:view.updated_at});assert.equal(response.status,200);assert.equal((await response.json()).source_schema,'alternate');
+ response=await req('views/'+view.id+'/','PATCH',{name:'Still pinned',filters:draftFilters,expected_updated_at:view.updated_at});
+ assert.equal(response.status,200);const saved=await response.json();assert.equal(saved.source_schema,'alternate');assert.deepEqual(saved.filters,draftFilters);
+ assert.deepEqual((await (await req('views/'+view.id+'/')).json()).filters,draftFilters);
+ response=await req(preview,'POST',{page:1});assert.equal(response.status,200);assert.deepEqual((await response.json()).rows,[{id:22,name:'alternate'}]);
+ response=await req('views/'+view.id+'/','PATCH',{filters:savedFilters,expected_updated_at:view.updated_at});assert.equal(response.status,409);
  response=await req('views/'+view.id+'/','PATCH',{source_schema:'private'});assert.equal(response.status,422);
  const request={fetchStrategy:'proxy',datasourceId:ds.id,viewId:view.id,sourceSchema:'alternate',body};
  response=await execute(request);assert.equal(response.status,200);assert.equal((await response.json()).data[0].name,'alternate');
@@ -48,5 +67,5 @@ try{
  // Standard Supabase uses the same profile-aware HTTP implementation when selected.
  response=await req('datasources/','POST',{name:'Supabase',type:'supabase',api_url:'https://project.example.test',service_role_key:'PRIVATE_KEY'});const standard=await response.json();
  response=await req('datasources/'+standard.id+'/tables/items/data/?schema=alternate');assert.equal(response.status,200);assert.equal((await response.json()).records[0].name,'alternate');assert.ok(calls.at(-1).url.includes('/rest/v1/items'));
- console.log('datasource-schema PASS: HTTP profiles, same-table isolation, independent sessions, validated exposure, pinned views/default changes, proxy bindings, override denial, mutation refusal, tenant isolation and Supabase/native parity');
+ console.log('datasource-schema PASS: scoped profiles, draft filter preview, stored filters, independent sessions, proxy bindings, override denial, mutation refusal, tenant isolation and Supabase/native parity');
 }finally{client.close();}

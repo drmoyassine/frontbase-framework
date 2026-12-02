@@ -18,7 +18,7 @@ const asset:any={id:'selected',name:'USA institutions',datasource_id:'source',da
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 function wrapper(node:React.ReactNode){
  mocks.tables.mockResolvedValue({data:['institutions']});
- mocks.schema.mockResolvedValue({data:{columns:[{name:'id',type:'number'},{name:'title',type:'text'}]}});
+ mocks.schema.mockResolvedValue({data:{columns:[{name:'id',type:'number'},{name:'title',type:'text'},{name:'country_id',type:'number'}]}});
  mocks.post.mockResolvedValue({data:{rows:[{id:1,title:'Campus'}],total:1,pageSize:25}});
  return render(<MemoryRouter initialEntries={['/data-studio/saved-views?view=selected']}><QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}>{node}</QueryClientProvider></MemoryRouter>);
 }
@@ -30,16 +30,48 @@ it('uses the existing inspector header, sidebar and results for a saved view wit
  expect(screen.getByRole('button',{name:'Save View'})).toBeTruthy();
  expect(screen.getByRole('link',{name:'Explore · Default'}).getAttribute('href')).toContain('/builder/explore');
  expect(screen.getByPlaceholderText('Filter tables...')).toBeTruthy();
- expect(mocks.post).toHaveBeenCalledWith('/views/selected/preview/',{page:1});
+ expect(mocks.post).toHaveBeenCalledWith('/views/selected/preview/',{page:1},expect.objectContaining({signal:expect.anything()}));
  expect(mocks.session).not.toHaveBeenCalled();
  expect(mocks.saveSession).not.toHaveBeenCalled();
 });
 it('typed nested filters remain editable',async()=>{
  function Harness(){const [rules,setRules]=useState<any[]>(asset.filters);return <><SavedFilterEditor rules={rules} fields={['id']} onChange={setRules}/><output>{JSON.stringify(rules)}</output></>;}
  wrapper(<Harness/>);
- fireEvent.click(screen.getByText('Selected IDs · Match any · 1 rules'));
+ fireEvent.click(screen.getByText('Selected IDs · Match any · 1 rule'));
  fireEvent.change(await screen.findByRole('textbox',{name:'Filter value as JSON'}),{target:{value:'[2,3]'}});
  expect(screen.getByRole('status').textContent).toContain('[2,3]');
+});
+it('previews edited filters immediately and saves the selection with one click',async()=>{
+ const country={field:'country_id',operator:'eq',value:22};
+ const view={...asset,filters:[country,...asset.filters]};
+ let persisted=view.filters;
+ wrapper(<SavedViewInspector view={view} onClose={()=>{}}/>);
+ mocks.post.mockImplementation(async (_url,body)=>{
+  const rules=body.filters??persisted;
+  const rows=[{id:1,title:'Campus'},...(rules.length===1?[{id:2,title:'Additional campus'}]:[])];
+  return {data:{rows,total:rows.length,pageSize:25}};
+ });
+ mocks.patch.mockImplementation(async (_id,body)=>{
+  persisted=body.filters;
+  return {data:{...view,filters:persisted,updated_at:'revision-b'}};
+ });
+ await screen.findByText('Campus');
+ const search=screen.getByPlaceholderText(/Search current page/);
+ const columns=screen.getByRole('button',{name:/Columns/});
+ fireEvent.click(screen.getByRole('button',{name:/Remove Selected IDs/}));
+ expect(await screen.findByText('Additional campus')).toBeTruthy();
+ expect(mocks.post.mock.lastCall?.[1]).toEqual({page:1,filters:[country]});
+ expect(screen.getByPlaceholderText(/Search current page/)).toBe(search);
+ expect(screen.getByRole('button',{name:/Columns/})).toBe(columns);
+ expect(mocks.patch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'country_id = 22'}));
+ expect(screen.getByRole('option',{name:'= · Equals'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Save View'}));
+ await waitFor(()=>expect(mocks.patch).toHaveBeenCalledOnce());
+ expect(mocks.patch.mock.lastCall?.[1]).toMatchObject({filters:[country],expected_updated_at:'revision-a'});
+ expect(await screen.findByText('View saved.')).toBeTruthy();
+ expect(mocks.post.mock.lastCall?.[1]).toEqual({page:1});
+ expect(await screen.findByText('Additional campus')).toBeTruthy();
 });
 it('saves selected institution binding columns separately from displayed columns',async()=>{
  mocks.patch.mockResolvedValue({data:{...asset,detail_binding:true,binding_columns:['id'],updated_at:'revision-b'}});
@@ -48,6 +80,7 @@ it('saves selected institution binding columns separately from displayed columns
  const fields=within(screen.getByRole('group',{name:'Detail binding fields'}));
  const title=await fields.findByRole('checkbox',{name:'title'});
  const id=fields.getByRole('checkbox',{name:'id'});
+ const country=fields.getByRole('checkbox',{name:'country_id'});
  expect(title).toHaveProperty('checked',true);
  expect(id).toHaveProperty('checked',true);
  fireEvent.click(fields.getByRole('button',{name:'Deselect all'}));
@@ -57,15 +90,15 @@ it('saves selected institution binding columns separately from displayed columns
  expect(title).toHaveProperty('checked',true);
  expect(id).toHaveProperty('checked',true);
  fireEvent.click(title);
+ fireEvent.click(country);
  expect(mocks.patch).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'Save View'}));
- fireEvent.click(screen.getByRole('button',{name:'Confirm Save'}));
  await waitFor(()=>expect(mocks.patch).toHaveBeenCalled());
  expect(mocks.patch.mock.calls[0][1]).toMatchObject({
   binding_columns:['id'],visible_columns:['title'],filters:asset.filters,expected_updated_at:'revision-a'
  });
 });
-it.each([['reviewed defaults',['id','title']],['closed fields',undefined],['saved empty selection',[]]] as const)('preserves the binding save boundary for %s',async(mode,expected)=>{
+it.each([['reviewed defaults',['id','title','country_id']],['closed fields',undefined],['saved empty selection',[]]] as const)('preserves the binding save boundary for %s',async(mode,expected)=>{
  const view={...asset,detail_binding:true,...(mode==='saved empty selection'?{binding_columns:[]}:{} )};
  mocks.patch.mockResolvedValue({data:{...view,binding_columns:expected,updated_at:'revision-b'}});
  wrapper(<SavedViewInspector view={view} onClose={()=>{}}/>);
@@ -75,7 +108,6 @@ it.each([['reviewed defaults',['id','title']],['closed fields',undefined],['save
   expect(await group.findByRole('checkbox',{name:'title'})).toHaveProperty('checked',mode==='reviewed defaults');
  }
  fireEvent.click(screen.getByRole('button',{name:'Save View'}));
- fireEvent.click(screen.getByRole('button',{name:'Confirm Save'}));
  await waitFor(()=>expect(mocks.patch).toHaveBeenCalledOnce());
  const payload=mocks.patch.mock.calls[0][1];
  if(expected===undefined)expect(payload).not.toHaveProperty('binding_columns');
@@ -85,7 +117,7 @@ it('the shared Save View preserves nested filters, metadata and the loaded revis
  mocks.patch.mockRejectedValue({response:{data:{detail:'View changed. Reload before saving.'}}});
  wrapper(<SavedViewInspector view={asset} onClose={()=>{}}/>);
  await screen.findByText('Campus');
- fireEvent.click(screen.getByRole('button',{name:'Save View'}));
+ fireEvent.click(screen.getByTitle('Rename View'));
  const name=screen.getByPlaceholderText('e.g., Active Institutions, Marketing Feed...');
  fireEvent.change(name,{target:{value:'My changed view'}});
  fireEvent.click(screen.getByRole('button',{name:'Confirm Save'}));
@@ -119,7 +151,6 @@ it('switching the table clears source-specific filters, mappings and ordering be
  await screen.findByText('Campus');
  fireEvent.click(screen.getByRole('button',{name:'programs'}));
  fireEvent.click(screen.getByRole('button',{name:'Save View'}));
- fireEvent.click(screen.getByRole('button',{name:'Confirm Save'}));
  await waitFor(()=>expect(mocks.patch).toHaveBeenCalled());
  expect(mocks.patch.mock.calls[0][1]).toMatchObject({target_table:'programs',filters:[],field_mappings:{},default_sort:null,expected_updated_at:'revision-a'});
 });
