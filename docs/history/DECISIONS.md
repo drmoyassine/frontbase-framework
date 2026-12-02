@@ -1679,3 +1679,7 @@ Use the existing Builder Liquid picker and authenticated variable registry in bo
 ### Database Form commits and follow-up workflows (2026-11-29)
 
 A transactional Builder Form requires a recoverable receipt in its destination database. The receipt and the change to the record commit together. Frontbase retains the encrypted input and pinned workflow version in its own state so an administrator can recover a lost acknowledgement. A successful save authorizes one follow-up run. Replaying an external HTTP action requires a destination that honors the submission’s idempotency key. Existing public inquiry forms keep their existing contract. [Implementation and verification](../plans/study-in-usa-inquiry-workflow.md#transactional-record-forms-and-dependent-choices).
+
+### Institution slug routes (2026-12-03)
+
+The existing Record source & URLs panel can bind an institution slug field to a local pattern. The pattern fills empty original URLs. Existing source paths keep priority. The detail resolver, directory link projection and sitemap use the same scoped directory queries and stable record IDs. Route-only review starts from the active page artifacts and publishes the route setting independently of layout drafts. Translation units retain their existing field identities. [Hosted verification](PUBLIC-RELEASE-AUDIT.md).
