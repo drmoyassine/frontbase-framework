@@ -6,6 +6,58 @@ const maxBytes = 8 * 1024 * 1024;
 const token = process.env.SCANNER_TOKEN;
 const clamdHost = process.env.CLAMD_HOST || 'clamav';
 const clamdPort = Number(process.env.CLAMD_PORT || 3310);
+const scanPath = '/scan';
+const specPath = '/openapi.json';
+const mediaType = 'application/octet-stream';
+const openApi = JSON.stringify({
+    openapi: '3.0.3',
+    info: {
+        title: 'ClamAV document scanner',
+        version: '1.0.0',
+        description: 'Scans a single file and returns a verdict. The service does not retain the uploaded file.',
+    },
+    servers: [{ url: '/' }],
+    paths: {
+        [scanPath]: {
+            post: {
+                operationId: 'scanDocument',
+                summary: 'Scan a file',
+                security: [{ scannerToken: [] }],
+                parameters: [{
+                    in: 'header', name: 'Content-Length', required: true,
+                    description: 'Byte length of the request body. HTTP clients typically set this automatically.',
+                    schema: { type: 'integer', minimum: 1, maximum: maxBytes },
+                }],
+                requestBody: {
+                    required: true,
+                    content: { [mediaType]: { schema: { type: 'string', format: 'binary' } } },
+                },
+                responses: {
+                    204: { description: 'ClamAV cleared the file.' },
+                    400: { description: 'Incomplete request body.' },
+                    401: { description: 'Valid scanner bearer token required.' },
+                    413: { description: 'File size is missing, invalid or above 8 MiB.' },
+                    415: { description: 'Expected application/octet-stream.' },
+                    422: { description: 'ClamAV rejected the file.' },
+                    503: { description: 'Scanner is busy or could not determine a verdict. Retry later.' },
+                },
+            },
+        },
+        [specPath]: {
+            get: {
+                operationId: 'getOpenApi',
+                summary: 'Read the scanner API specification',
+                responses: {
+                    200: {
+                        description: 'OpenAPI 3 document describing the public HTTP interface.',
+                        content: { 'application/json': { schema: { type: 'object' } } },
+                    },
+                },
+            },
+        },
+    },
+    components: { securitySchemes: { scannerToken: { type: 'http', scheme: 'bearer' } } },
+}, null, 2);
 
 export function scanWithClamd(bytes, host = clamdHost, port = clamdPort) {
     return new Promise((resolve, reject) => {
@@ -43,14 +95,19 @@ export function createScannerServer(secret, scan = scanWithClamd) {
     let running = 0;
     return createServer({ requestTimeout: 10_000, headersTimeout: 5000 }, async (request, response) => {
         response.setHeader('Cache-Control', 'no-store');
+        response.setHeader('X-Content-Type-Options', 'nosniff');
         const finish = code => { response.statusCode = code; response.end(); };
+        if (request.method === 'GET' && request.url === specPath) {
+            response.setHeader('Content-Type', 'application/json; charset=utf-8');
+            return response.end(openApi);
+        }
         const auth = Buffer.from(request.headers.authorization || '');
-        if (request.method !== 'POST' || request.url !== '/scan') return finish(404);
+        if (request.method !== 'POST' || request.url !== scanPath) return finish(404);
         if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) {
             response.setHeader('Connection', 'close');
             return finish(401);
         }
-        if (request.headers['content-type'] !== 'application/octet-stream') return finish(415);
+        if (request.headers['content-type'] !== mediaType) return finish(415);
         const size = Number(request.headers['content-length']);
         if (!Number.isSafeInteger(size) || size < 1 || size > maxBytes) return finish(413);
         if (running >= 4) return finish(503);
