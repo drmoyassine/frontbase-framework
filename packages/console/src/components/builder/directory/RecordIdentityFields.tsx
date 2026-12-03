@@ -31,7 +31,9 @@ export function RecordIdentityFields({configuration,role,onChange}:{configuratio
         else delete detailViews[role];
         onChange({...configuration,detailViews});
     };
-    const options=[...new Set([...columns.map(column=>column.name),mapping.fields.id,mapping.fields.originalPath].filter(Boolean))];
+    const identityFields={id:'Record ID field',title:'Public name field',originalPath:'Original URL field'} as const;
+    const fieldKeys=['id','title','originalPath'] as const;
+    const options=[...new Set([...columns.map(column=>column.name),...fieldKeys.map(key=>mapping.fields[key])].filter(Boolean))];
     return <div className="space-y-4">
         <p className="break-words text-sm">Source table: {mapping.table||'Not selected'}</p>
         <label className="block space-y-1 text-sm">Saved View
@@ -43,8 +45,8 @@ export function RecordIdentityFields({configuration,role,onChange}:{configuratio
         </label>
         {views.error&&<p role="alert">Saved Views could not be loaded. <button type="button" onClick={()=>void views.refetch()}>Retry</button></p>}
         <a className="text-sm underline" href={'/frontbase-admin/data-studio/saved-views'+(selected?'?view='+encodeURIComponent(selected):'')}>{selected?'Edit Saved View':'Browse Saved Views'}</a>
-        {(['id','originalPath'] as const).map(field=><label key={field} className="block space-y-1 text-sm">{field==='id'?'Record ID field':'Original URL field'}
-            <select id={'binding-collections-'+role+'-fields-'+field} aria-label={field==='id'?'Record ID field':'Original URL field'} disabled={!mapping.table||!configuration.datasourceId} className="w-full rounded border bg-background p-2" value={mapping.fields[field]} onChange={event=>onChange({...configuration,collections:{...configuration.collections,[role]:{...mapping,fields:{...mapping.fields,[field]:event.target.value}}}})}>
+        {fieldKeys.map(field=><label key={field} className="block space-y-1 text-sm">{identityFields[field]}
+            <select id={'binding-collections-'+role+'-fields-'+field} disabled={!mapping.table||!configuration.datasourceId} className="w-full rounded border bg-background p-2" value={mapping.fields[field]} onChange={event=>onChange({...configuration,collections:{...configuration.collections,[role]:{...mapping,fields:{...mapping.fields,[field]:event.target.value}}}})}>
                 <option value="">Select a field</option>{options.map(name=><option key={name} value={name}>{name}</option>)}
             </select></label>)}
         {role!=='article'&&<fieldset className="space-y-3 rounded-md border p-3">

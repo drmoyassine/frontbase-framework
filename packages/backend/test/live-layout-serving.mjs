@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {createVersionedExploreDraft,emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
-import {homepageDisplayFields} from '@frontbase/edge-core/localization';
+import {homepageDisplayFields,messageSourceFingerprint,translationUnitId} from '@frontbase/edge-core/localization';
 import {createLiveDirectoryQueries,createDirectoryQueries} from '@frontbase/compiler/queries/directory';
 import {createEngine,directProvider,applyLayoutDraftOperation,layoutDraftTiles,validateDetailBindings} from '@frontbase/edge-core';
 import {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from '../dist/compat/live-layout-publication.js';
@@ -16,6 +16,7 @@ import {registerFrontendEditRoutes} from '../dist/compat/routes/frontend-edit.js
 import {FrontendCopyStore} from '../dist/compat/frontend-copy.js';
 import {publicationHash} from '../dist/compat/publication-hash.js';
 import {requestLiveLayoutHost} from '../dist/compat/live-layout-reader.js';
+import {displayTranslationUnit} from '../dist/compat/live-translation-identities.js';
 
 let credentialVersion=1,connectionReads=0;
 const credentialHost={syncFor:owner=>({getDatasource:async id=>{
@@ -203,6 +204,8 @@ for(const [path,expected] of [['/program/',1],['/schools/new-campus/programs/des
 assert.deepEqual(await programQueries['directory.program.detail'].execute({path:'/first/programs/unused-legacy-slug/'},{tenant:'one'}),[]);
 const programPaths=await programQueries['directory.program.routes'].execute({},{tenant:'one'});
 assert.deepEqual(programPaths.map(row=>row.originalPath).sort(),['/first/programs/design/','/program/','/schools/new-campus/programs/design/']);
+const exceptionCandidates=await programQueries['directory.program.routes'].execute({includeRouteTitle:true,recordIds:['2','4'],limit:2},{tenant:'one'});
+assert.deepEqual(exceptionCandidates,[{id:2,title:'New campus program',originalPath:'/schools/new-campus/programs/design/'}],'picker and save checks stay inside the public parent scope');
 await db.exec('DELETE FROM programs WHERE id IN (2,3,4)');
 await db.exec('DELETE FROM institutions WHERE id=2');
 await db.exec('UPDATE institutions SET slug=NULL WHERE id=1');
@@ -247,12 +250,29 @@ assert.doesNotThrow(()=>validateDetailBindings(customInstitution.layout,detailCo
 assert.throws(()=>validateDetailBindings(customInstitution.layout,{program:programBindingColumns}),/detail_binding_column_refused/);
 assert.throws(()=>validateDetailBindings(customProgram.layout,{institution:bindingColumns}),/detail_binding_column_refused/);
 customInstitution.layout.content[0].children.push({id:'raw-motto',type:'Link',props:{text:'Raw {{ record.columns.campus_motto }}',href:'#custom-text'}});
+customInstitution.layout.content[0].children.push({id:'institution-tagline',type:'Text',props:{recordBindings:{text:'tagline'}}});
+customInstitution.layout.root.templatePolicy={schemaVersion:1,defaults:{values:{
+ socialTitle:'Study at {{ record.title }}',socialDescription:'{{ record.columns.campus_motto }}',image:'/media/institution.jpg',
+},locales:{ar:{socialTitle:'ادرس في {{ record.title }}'}}},rules:[],overrides:{}};
 // A stored historical draft becoming unavailable must render no value, even
 // when its selected field reappears among other names in the actual table.
 await assert.rejects(()=>store.prepare({...plan,institutionBindingColumns:bindingColumns,configuration:scopedConfiguration,templates:[templates[0],customInstitution,customProgram]},'2026-11-27T00:00:00Z'),/detail_binding_column_refused/);
-const customHash=await store.prepare({...plan,institutionBindingColumns:bindingColumns,programBindingColumns,configuration:scopedConfiguration,templates:[templates[0],customInstitution,customProgram]},'2026-11-27T00:00:00Z');
+const customConfiguration=structuredClone(scopedConfiguration);
+Object.assign(customConfiguration.collections.institution.fields,{tagline:'title',summary:'title'});
+const customHash=await store.prepare({...plan,institutionBindingColumns:bindingColumns,programBindingColumns,configuration:customConfiguration,templates:[templates[0],customInstitution,customProgram]},'2026-11-27T00:00:00Z');
 const customRelease=await store.open(customHash);
-const customOptions={...versionedOptions,prepared:{pointer:{hash:customHash,generation:2},...customRelease}};
+const scope={tenantId:'one',projectId:'proof-project'};
+const unit=displayTranslationUnit({fieldKey:'tagline',text:'First title',record:{connectionId:'frontbase:publication',collection:'institutions',key:[{column:'id',value:1}]}},scope,templates[1].pageId,'en');
+const unitId=await translationUnitId(scope,unit.resource),fingerprint=await messageSourceFingerprint(unit),contextFingerprint='a'.repeat(64);
+const customOptions={...versionedOptions,prepared:{pointer:{hash:customHash,generation:2},...customRelease},host:{...versionedHost,externalFetch:async(input,init)=>{
+ const request=new Request(input,init);
+ if(!new URL(request.url).pathname.endsWith('/translation_read_batch'))return versionedHost.externalFetch(input,init);
+ const {p_input}=await request.json();
+ return Response.json(p_input.unitIds.includes(unitId)?[{unitId,snapshot:{version:2,
+  source:{unit:{scope},sourceVersion:1,fingerprint,contextFingerprint},
+  head:{scope,unitId,locale:'ar',sourceVersion:1,sourceFingerprint:fingerprint,contextFingerprint,text:'شعار الجامعة'},
+ }}]:[]);
+}}};
 for(const locale of ['', '/ar']){
  const rendered=await renderLiveLayoutPublication(db,'one',new Request('https://live.example'+locale+'/first/'),customOptions);
  assert.equal(rendered.status,200);
@@ -263,6 +283,11 @@ for(const locale of ['', '/ar']){
  assert.ok(!/never-print-contract|private_contract/.test(markup),'unselected column is absent from the response');
  assert.ok(!text.includes('record.columns'),'Liquid references do not appear as visible text');
  assert.ok(!markup.includes('Program-only sample'),'institution page never projects the program value');
+ assert.match(markup,/<title>First title<\/title>/,'social settings preserve the search title');
+ assert.ok(markup.includes(`<meta name="description" content="${locale?'شعار الجامعة':'First title'}">`),'the shared summary follows the localized tagline');
+ assert.ok(markup.includes(`<meta property="og:title" content="${locale?'ادرس في':'Study at'} First title">`));
+ assert.match(markup,/<meta property="og:description" content="Knowledge &amp; service">/);
+ assert.match(markup,/<meta property="og:image" content="https:\/\/live\.example\/media\/institution\.jpg">/);
  const program=await renderLiveLayoutPublication(db,'one',new Request('https://live.example'+locale+'/program/'),customOptions);
  assert.equal(program.status,200);
  assert.match((await program.text()).replace(/<[^>]+>/g,''),/Program Program-only sample/);

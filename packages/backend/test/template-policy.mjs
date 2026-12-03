@@ -45,7 +45,7 @@ assert.equal(await saveTemplateUrlSettings(db,owner,pageId,settings.revision,pol
 await assert.rejects(()=>templateUrlSettings(db,'foreign',pageId));
 await assert.rejects(()=>saveTemplateUrlSettings(db,owner,pageId,saved.revision,{...policy,overrides:{'programs:private':{values:{title:'forged'}}}},now));
 assert.equal((await new SitePublicationStore(db,owner).activeVersion()).pointer.hash,hash);
-const captured=await new SitePublicationStore(db,owner).getVersion(hash);captured.templates.find(row=>row.pageId===pageId).layout.root.templatePolicy=policy;
+const captured=structuredClone(await new SitePublicationStore(db,owner).getVersion(hash));captured.templates.find(row=>row.pageId===pageId).layout.root.templatePolicy=policy;
 assert.deepEqual(await templateListingIds(db,owner,captured,'programs'),[]);
 const rendered=await resolveChunkPublicationPage(captured,hash,owner,db,new Request('https://public.test/college/program/'),null,undefined,undefined,'ar');
 assert.equal(rendered.page.title,'برنامج عربي');assert.equal(rendered.page.layout.root.publicationRecordContext.settings.notice,'Contact us');

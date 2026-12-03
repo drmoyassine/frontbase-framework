@@ -72,6 +72,21 @@ describe('site pages workspace',()=>{
     expect(await screen.findByRole('dialog')).toHaveTextContent('Template template: urls');
     expect(vi.mocked(fetch).mock.calls.every(([,options])=>!options?.method)).toBe(true);
   });
+  it('opens the URL manager from the public address in both page views',async()=>{
+    const layouts=[{id:'institution',pageId:'institution',name:'Institution detail',kind:'layout',role:'institution',publicationStatus:'published',paths:[],source:'saved'}];
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url.includes('pages-workspace')?{schemaVersion:1,publication:null,entries:layouts}:org))));
+    const edit=vi.fn();
+    const props={scope:'owner:1',pages,search:'',filterStatus:'all',edit,actions:()=>null} as const;
+    const mounted=render(<MemoryRouter><PagesWorkspace {...props}/></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button',{name:'Multiple URLs for Institution detail'}));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Template institution: urls');
+    mounted.unmount();
+    localStorage.setItem('frontbase:pages:view:owner:1','list');
+    render(<MemoryRouter><PagesWorkspace {...props}/></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button',{name:'Multiple URLs for Institution detail'}));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Template institution: urls');
+    expect(edit).not.toHaveBeenCalled();
+  });
 
   it.each([1,2])('opens only an unambiguous template from the diagnostic link (%i matches)',async(count)=>{
     const layouts=Array.from({length:count},(_,i)=>({id:'template'+i,pageId:'template'+i,name:'Programs '+i,kind:'layout',role:'program',publicationStatus:'draft',paths:[],source:'saved'}));

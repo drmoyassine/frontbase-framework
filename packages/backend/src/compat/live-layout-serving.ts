@@ -100,14 +100,14 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false)).layout;
         let localizedFields:LiveDisplayField[]|undefined;
         let translationStorage:Awaited<ReturnType<typeof configuredTranslationStorage>>|undefined;
+        const institutionFields=publication.configuration.collections.institution.fields;
+        const preferInstitutionTagline=!!institutionFields.tagline&&institutionFields.tagline===institutionFields.summary;
         if(locale!==sourceLocale){
             const [storage,menuFields]=await Promise.all([
                 storageRead??configuredTranslationStorage(host,settings,owner),
                 captureMenuFields(settings,owner,template,layout),
             ]);
             translationStorage=storage;
-            const institutionFields=publication.configuration.collections.institution.fields;
-            const preferInstitutionTagline=!!institutionFields.tagline&&institutionFields.tagline===institutionFields.summary;
             layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,resolvedFields:fields=>{localizedFields=fields;}});
         }
         layout=addHomepageLanguageLinks(layout,sourceLocale,publication.locales.filter(code=>code!==sourceLocale),locale,sourceUrl.pathname+url.search,[publication.configuration.site.origin,url.origin]);
@@ -130,11 +130,21 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             return new Response(JSON.stringify(result??{error:'list_not_available'}),{status:result?200:404,headers});
         }
         const localizedRecord=locale===sourceLocale||resolved.context.recordId===undefined?resolved.record:localizedPolicyRecord(layout,resolved.record,resolved.context,localizedFields);
+        if(locale!==sourceLocale&&preferInstitutionTagline&&resolved.context.collection==='institutions'&&localizedRecord.tagline!==resolved.record.tagline){
+            localizedRecord.summary=localizedRecord.tagline;
+        }
         const policy=templatePolicyPresentation(layout,localizedRecord,resolved.context.recordId?resolved.context.collection+':'+resolved.context.recordId:'',locale,resolved.context);
         const title=policy.values.title||String(policy.record.title??resolved.page.title);
         const description=policy.values.description||String(policy.record.summary??resolved.page.description??'');
         resolved.page={...resolved.page,title,description};
-        if(resolved.document.openGraph)resolved.document={...resolved.document,openGraph:{...resolved.document.openGraph,title,description}};
+        if(resolved.document.openGraph){
+            const candidate=policy.values.image||policy.record.cover;
+            const imageUrl=typeof candidate==='string'&&/^(https?:\/\/|\/(?!\/))/i.test(candidate)
+                ? URL.parse(candidate,resolved.document.canonicalUrl) : null;
+            resolved.document={...resolved.document,openGraph:{...resolved.document.openGraph,
+                title:policy.values.socialTitle||title,description:policy.values.socialDescription||description,
+                image:imageUrl?.href,imageAlt:!policy.values.image&&typeof policy.record.coverAlt==='string'?policy.record.coverAlt:undefined}};
+        }
         const page = { ...resolved.page, layout };
         const manifest = { version: active.pointer.hash, pages: {}, queries: {} };
         const branding=await readProjectSettings(settings,owner);

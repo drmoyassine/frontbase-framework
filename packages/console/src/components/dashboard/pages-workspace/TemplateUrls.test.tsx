@@ -6,7 +6,8 @@ import {TemplateUrls} from './TemplateUrls';
 import {emptyTemplatePolicy} from '@frontbase/edge-core/template-policy';
 vi.mock('@/components/dashboard/settings/shared/SiteConfigurationForm',()=>({SiteConfigurationForm:({identityRole,onDirtyChange}:any)=><div><span>Source role: {identityRole}</span><button onClick={()=>onDirtyChange(true)}>Change URL field</button></div>}));
 vi.mock('@/hooks/data/useRecordFields',()=>({useRecordFields:()=>({fields:[{name:'tuition'},{name:'institutions.title'}]})}));
-vi.mock('@/components/builder/VariableInput',()=>({VariableInput:({value,onChange,ariaLabel}:any)=><input aria-label={ariaLabel} value={value} onChange={e=>onChange(e.target.value)}/>}));
+vi.mock('@/hooks/useVariables',()=>({useVariables:()=>({detailColumns:{program:['program_note']}})}));
+vi.mock('@/components/builder/VariableInput',()=>({VariableInput:({value,onChange,ariaLabel,recordColumns}:any)=><input aria-label={ariaLabel} data-record-columns={recordColumns.join(',')} value={value} onChange={e=>onChange(e.target.value)}/>}));
 const data={pageId:'program',name:'Program detail',role:'program',revision:'a'.repeat(64),policy:emptyTemplatePolicy(),locale:'en',records:[{identity:'programs:1',id:1,title:'Psychology',path:'/psychology/'}],columns:['id','title']};
 beforeEach(()=>{vi.stubGlobal('fetch',vi.fn(async(url:string,options?:any)=>new Response(JSON.stringify(options?.method==='POST'?{title:'Resolved title',description:'Resolved description',canonical:'https://public.test/psychology/'}:url.includes('translation-generation')?{configuration:{targetLocales:['ar']}}:options?.method==='PUT'?{...data,revision:'b'.repeat(64),policy:JSON.parse(options.body).policy}:data))));});
 describe('clean template URLs editor',()=>{
@@ -25,6 +26,7 @@ describe('clean template URLs editor',()=>{
         fireEvent.click(await screen.findByRole('button',{name:/Psychology/}));
         expect(screen.queryByLabelText('SEO title')).not.toBeInTheDocument();
         fireEvent.change(screen.getByLabelText('Editing language'),{target:{value:'ar'}});await userEvent.click(screen.getByRole('tab',{name:'SEO'}));
+        expect(await screen.findByLabelText('SEO title')).toHaveAttribute('data-record-columns','id,title,tuition,institutions.title,columns.program_note');
         fireEvent.change(await screen.findByLabelText('SEO title'),{target:{value:'{{ record.title }} · الدراسة'}});
         fireEvent.click(screen.getByRole('button',{name:'Save settings'}));
         await waitFor(()=>expect(vi.mocked(fetch).mock.calls.some(([,options])=>options?.method==='PUT')).toBe(true));
@@ -42,6 +44,24 @@ describe('clean template URLs editor',()=>{
         fireEvent.click(await screen.findByRole('button',{name:/Psychology/}));await userEvent.click(screen.getByRole('tab',{name:'SEO'}));
         fireEvent.click(screen.getByText('Search preview'));fireEvent.click(screen.getByRole('button',{name:'Update preview'}));
         expect(await screen.findByText('Resolved title')).toBeInTheDocument();expect(vi.mocked(fetch).mock.calls.some(([,options])=>options?.method==='PUT')).toBe(false);
+    });
+    it('adds a live-record exception through the existing draft save',async()=>{
+        vi.stubGlobal('fetch',vi.fn(async(url:string,options?:RequestInit)=>new Response(JSON.stringify(
+            url.includes('/live-layout/records/')?{records:[{id:'31',title:'New program',path:'/college/new-program/'}],nextOffset:null}:
+            url.includes('translation-generation')?{}:options?.method==='PUT'?{...data,revision:'b'.repeat(64),policy:JSON.parse(String(options.body)).policy}:{...data,records:[]},
+        ))));
+        render(<TemplateUrls pageId="program" name="Program detail" liveRecords onClose={()=>{}} onSaved={()=>{}} design={()=>{}}/>);
+        await userEvent.click(await screen.findByRole('button',{name:'Exceptions (0)'}));
+        await userEvent.click(screen.getByRole('button',{name:'Add exception'}));
+        await userEvent.click(await screen.findByRole('button',{name:/New program/}));
+        fireEvent.change(screen.getByLabelText('Notice text'),{target:{value:'Applications closed'}});
+        await userEvent.click(screen.getByRole('button',{name:'Save settings'}));
+        await screen.findByRole('button',{name:'Exceptions (1)'});
+        await userEvent.click(screen.getByRole('button',{name:'Exceptions (1)'}));
+        expect(await screen.findByRole('button',{name:/New program/})).toBeInTheDocument();
+        const writes=vi.mocked(fetch).mock.calls.filter(([,options])=>options?.method==='PUT');
+        expect(writes).toHaveLength(1);
+        expect(JSON.parse(String(writes[0][1]?.body)).policy.overrides).toEqual({'programs:31':{values:{notice:'Applications closed'}}});
     });
 
 });

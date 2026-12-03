@@ -38,21 +38,24 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
     });
     app.get('/api/project/live-layout/records/:id/',async c=>{
         const offset=Number(c.req.query('offset')??0);
-        if(!Number.isSafeInteger(offset)||offset<0||offset>=20000)return c.json({detail:'Invalid record offset'},422);
+        const q=(c.req.query('q')??'').trim();
+        const recordIds=c.req.queries('id');
+        if(!Number.isSafeInteger(offset)||offset<0||offset>=20000||q.length>100
+            ||recordIds&&(recordIds.length>48||recordIds.some(id=>!/^[^\s:]{1,128}$/.test(id))))return c.json({detail:'Invalid record search'},422);
         const owner=c.get('tenant');
         try {
             const active=await new LiveLayoutPublicationStore(db,owner).activeForServing();
             const template=active?.layout.templates.find(page=>page.pageId===c.req.param('id'));
             if(!active||!template)return c.json({detail:'Published template unavailable'},404);
-            const limit=Math.min(25,active.layout.configuration.browsing.pageSize);
+            const limit=recordIds?.length??Math.min(25,active.layout.configuration.browsing.pageSize);
             const reader=await liveLayoutReader(host,owner,active.layout,publishedLiveQuery(request=>app.fetch(request)));
             try {
                 const role=template.role==='editorial'?'page':template.role;
                 const query=reader.queries['directory.'+role+'.routes'];
                 if(!query)return c.json({detail:'This page has no record URLs'},404);
-                const rows=await query.execute({offset,limit},{tenant:owner});
-                const records=rows.flatMap(row=>typeof row.originalPath==='string'&&row.id!=null?[{id:String(row.id),path:row.originalPath}]:[]);
-                return c.json({records,nextOffset:rows.length===limit&&offset+limit<20000?offset+limit:null});
+                const rows=await query.execute({offset,limit,includeRouteTitle:true,...(q?{q}:{}),...(recordIds?{recordIds}:{})},{tenant:owner});
+                const records=rows.slice(0,limit).flatMap(row=>typeof row.originalPath==='string'&&row.id!=null?[{id:String(row.id),path:row.originalPath,title:typeof row.title==='string'?row.title:undefined}]:[]);
+                return c.json({records,nextOffset:!recordIds&&rows.length>limit&&offset+limit<20000?offset+limit:null});
             } finally {await reader.close?.();}
         } catch {return c.json({detail:'Published record URLs are unavailable. Try again.'},503);}
     });
