@@ -247,7 +247,7 @@ export class LiveLayoutPublicationStore{
         return {pointer, ...release};
     }
     /** Reuse the published page artifacts for a route-only configuration change. */
-    async prepareInstitutionRoutes(baseHash:string,configuration:LiveLayoutIndex['configuration'],now:string){
+    async prepareRecordRoutes(baseHash:string,configuration:LiveLayoutIndex['configuration'],now:string){
         const base=await this.open(baseHash);
         if(!base)throw Error('layout_route_base_unavailable');
         if(!('format' in base.layout))return this.prepare({...base.layout,configuration},now);

@@ -77,7 +77,7 @@ export function SiteConfigurationForm({section='all', onSaved,identityRole,onDir
                 <Button variant="outline" disabled={pending} onClick={() => void load()}>Reload saved settings (discard edits)</Button></div>
             {revision !== null && <p className="text-sm text-muted-foreground">Saved revision: {revision}</p>}
             {message && <p role="status">{message}</p>}
-            {identityRole==='institution'&&configuration&&revision!==null&&revision>0&&<LiveLayoutPublicationPanel
-                draft={{schemaVersion:1,revision,configuration}} disabled={pending||dirty||conflict} institutionRoutesOnly/>}
+            {(identityRole==='institution'||identityRole==='program')&&configuration&&revision!==null&&revision>0&&<LiveLayoutPublicationPanel
+                draft={{schemaVersion:1,revision,configuration}} disabled={pending||dirty||conflict} recordRoutesOnly={identityRole}/>}
         </CardContent></Card>;
 }

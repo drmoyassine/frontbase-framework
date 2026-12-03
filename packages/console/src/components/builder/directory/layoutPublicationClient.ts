@@ -30,11 +30,11 @@ export async function publishReviewedLayout(target:string,expected:PublicationSt
     return readPublicationState();
 }
 
-export async function prepareInstitutionRoutes(revision:number,publication:PublicationState) {
-    if(!publication.pointer)throw Error('Publish an institution layout first.');
+export async function prepareRecordRoutes(revision:number,publication:PublicationState,role:'institution'|'program') {
+    if(!publication.pointer)throw Error(`Publish a ${role} layout first.`);
     const result=await readPublication('/api/project/live-layout/prepare/',{
         pageIds:[],locales:publication.locales,expectedConfigurationRevision:revision,
-        baseHash:publication.pointer.hash,institutionRoutesOnly:true,
+        baseHash:publication.pointer.hash,recordRoutesOnly:role,
     });
     return hash.parse(result.hash);
 }

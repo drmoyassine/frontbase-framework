@@ -172,7 +172,7 @@ await db.exec('ALTER TABLE institutions ADD COLUMN slug TEXT');
 await db.exec('UPDATE institutions SET slug=? WHERE id=1',['different-slug']);
 await db.exec('INSERT INTO institutions(id,title,path,city_id,country,slug) VALUES(2,?,NULL,1,22,?)',['New campus','new-campus']);
 const slugConfiguration={...configuration,routes:{...configuration.routes,institutionSlug:{field:'slug',pattern:'/schools/{slug}/'}}};
-const slugHash=await store.prepareInstitutionRoutes(id,slugConfiguration,'2026-11-15T00:00:00Z');
+const slugHash=await store.prepareRecordRoutes(id,slugConfiguration,'2026-11-15T00:00:00Z');
 const slugRelease=await store.open(slugHash);
 assert.deepEqual(slugRelease.layout.templates,open.layout.templates,'route review preserves all published template artifact hashes');
 assert.deepEqual(slugRelease.layout.staticPages,open.layout.staticPages);
