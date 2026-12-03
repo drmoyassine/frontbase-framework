@@ -19,6 +19,8 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
     resolvedFields?:(fields:LiveDisplayField[])=>void;
     /** Resolve detached choice labels without patching a page layout. */
     fieldsOnly?:boolean;
+    /** The published directory maps its institution summary and tagline to one column. */
+    preferInstitutionTagline?:boolean;
 }):Promise<PageLayoutData>{
     const layout=homepageDisplayLayout(input);
     if(options.locale===options.sourceLocale)return layout;
@@ -41,14 +43,16 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
         else existing.push(index);
     };
     const pendingFields:Promise<void>[]=[];
-    for(const [index,field] of fields.entries()){
+    const preferredIds=new Map<number,string>();
+    const register=(index:number, field:LiveDisplayField, preferred=false)=>{
+        const remember=(id:string)=>{group(id,index);if(preferred)preferredIds.set(index,id);};
         const compiled=!field.menu&&!field.record&&prepared?.get(displayFieldKey(field));
-        if(compiled){group(compiled,index);continue;}
+        if(compiled){remember(compiled);return;}
         const unit = displayTranslationUnit(field, options.scope, options.pageId, options.sourceLocale);
         // Cache identities only. Current source and translated text stay request-local.
         const key = JSON.stringify([options.scope, unit.resource]);
         const cached = identityIds.get(key);
-        if (cached){group(cached,index);continue;}
+        if (cached){remember(cached);return;}
         let pending = pendingIds.get(key);
         if (!pending) {
             pending = (unitIdFor??=translationUnitIdForScope(options.scope))(unit.resource).then(id => {
@@ -58,22 +62,30 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
             });
             pendingIds.set(key, pending);
         }
-        pendingFields.push(pending.then(id=>group(id,index)));
+        pendingFields.push(pending.then(remember));
+    };
+    for(const [index,field] of fields.entries()){
+        register(index,field);
+        if(options.preferInstitutionTagline&&field.record?.connectionId==='frontbase:publication'&&field.record.collection==='institutions'
+            &&field.path.includes('initialRows')&&field.path.at(-1)==='summary'){
+            register(index,{...field,fieldKey:'tagline'},true);
+        }
     }
     if(pendingFields.length)await Promise.all(pendingFields);
     const ids=[...groups.keys()];
-    let heads:Map<string,CurrentTranslationValue>;
-    if(options.reader.readCurrentHeads)heads=await options.reader.readCurrentHeads(options.scope,ids,options.locale);
-    else{
+    const readHeads=async (batch:string[])=>{
+        if(options.reader.readCurrentHeads)return options.reader.readCurrentHeads(options.scope,batch,options.locale);
         // The compatibility adapter still uses ordered slots. Condense them once.
-        const rows=await (options.reader.readCurrentMany?.(options.scope,ids,options.locale)??options.reader.readMany(options.scope,ids,options.locale));
-        if(rows.length!==ids.length)throw Error('live_translation_response_invalid');
-        heads=new Map();
-        for(const [index,row] of rows.entries())if(row.head&&row.source)heads.set(ids[index]!,row);
-    }
+        const rows=await (options.reader.readCurrentMany?.(options.scope,batch,options.locale)??options.reader.readMany(options.scope,batch,options.locale));
+        if(rows.length!==batch.length)throw Error('live_translation_response_invalid');
+        const result=new Map<string,CurrentTranslationValue>();
+        for(const [index,row] of rows.entries())if(row.head&&row.source)result.set(batch[index]!,row);
+        return result;
+    };
+    const heads=ids.length<=500?await readHeads(ids):new Map((await Promise.all([readHeads(ids.slice(0,500)),readHeads(ids.slice(500))])).flatMap(batch=>[...batch]));
     if(!heads.size){options.resolvedFields?.(fields);return layout;}
     const values = new Map<string, string>();
-    const translated:DisplayField[]=[];
+    const matches=new Map<number,string>();
     const resolved=options.resolvedFields&&fields.slice();
     const patchWork:Promise<void>[]=[];
     for (const [id,{head,source}] of heads) {
@@ -97,14 +109,19 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
             }
             patchWork.push(fingerprint.then(current=>{
                 if(current!==source.fingerprint)return;
-                const text=translationDisplayText(field.text,head.text);
-                translated.push(field);
-                values.set(displayFieldKey(field),text);
-                if(resolved)resolved[index]={...field,text};
+                const preferred=preferredIds.get(index)===id;
+                if(preferred||!matches.has(index))matches.set(index,translationDisplayText(field.text,head.text));
             }));
         }
     }
     if (patchWork.length) await Promise.all(patchWork);
+    const translated:DisplayField[]=[];
+    for(const [index,text] of matches){
+        const field=fields[index]!;
+        translated.push(field);
+        values.set(displayFieldKey(field),text);
+        if(resolved)resolved[index]={...field,text};
+    }
     if(resolved)options.resolvedFields?.(resolved);
     return values.size&&!options.fieldsOnly?applyHomepageDisplayFields(layout,values,{partial:true,fields:translated}):layout;
 }

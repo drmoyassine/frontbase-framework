@@ -188,6 +188,22 @@ assert.equal((await renderLiveLayoutPublication(db,'one',new Request('https://li
 const slugQueries=createLiveDirectoryQueries(slugConfiguration,'one','sqlite',db.query.bind(db));
 const paths=await slugQueries['directory.institution.routes'].execute({},{tenant:'one'});
 assert.deepEqual(paths.filter(row=>row.id<9).map(({originalPath})=>originalPath),['/first/','/schools/new-campus/']);
+await db.exec('ALTER TABLE programs ADD COLUMN slug TEXT');
+await db.exec('UPDATE programs SET slug=? WHERE id=1',['unused-legacy-slug']);
+await db.exec('INSERT INTO programs(id,title,path,institution_id,country,slug) VALUES(2,?,NULL,2,22,?),(3,?,NULL,1,22,?),(4,?,NULL,9,22,?)',
+ ['New campus program','design','Existing campus program','design','Excluded campus program','design']);
+const programConfiguration={...slugConfiguration,routes:{...slugConfiguration.routes,programSlug:{field:'slug',pattern:'{institutionPath}programs/{slug}/'}}};
+const programQueries=createLiveDirectoryQueries(programConfiguration,'one','sqlite',db.query.bind(db),
+ (role,alias)=>role==='institution'?{sql:`${alias}.id <> ?`,params:[9]}:undefined);
+for(const [path,expected] of [['/program/',1],['/schools/new-campus/programs/design/',2],['/first/programs/design/',3]]){
+ const result=await programQueries['directory.program.detail'].execute({path},{tenant:'one'});
+ assert.equal(result[0]?.id,expected);
+ assert.equal(result[0]?.originalPath,path);
+}
+assert.deepEqual(await programQueries['directory.program.detail'].execute({path:'/first/programs/unused-legacy-slug/'},{tenant:'one'}),[]);
+const programPaths=await programQueries['directory.program.routes'].execute({},{tenant:'one'});
+assert.deepEqual(programPaths.map(row=>row.originalPath).sort(),['/first/programs/design/','/program/','/schools/new-campus/programs/design/']);
+await db.exec('DELETE FROM programs WHERE id IN (2,3,4)');
 await db.exec('DELETE FROM institutions WHERE id=2');
 await db.exec('UPDATE institutions SET slug=NULL WHERE id=1');
 for(const prefix of ['', '/ar']) for(const [type,view,text] of [

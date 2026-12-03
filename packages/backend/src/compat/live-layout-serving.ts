@@ -106,7 +106,9 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 captureMenuFields(settings,owner,template,layout),
             ]);
             translationStorage=storage;
-            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,resolvedFields:fields=>{localizedFields=fields;}});
+            const institutionFields=publication.configuration.collections.institution.fields;
+            const preferInstitutionTagline=!!institutionFields.tagline&&institutionFields.tagline===institutionFields.summary;
+            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,resolvedFields:fields=>{localizedFields=fields;}});
         }
         layout=addHomepageLanguageLinks(layout,sourceLocale,publication.locales.filter(code=>code!==sourceLocale),locale,sourceUrl.pathname+url.search,[publication.configuration.site.origin,url.origin]);
         if(surface){

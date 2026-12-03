@@ -7,7 +7,9 @@ import type { DetailBindingColumns } from '@frontbase/edge-core';
 const roles = ['institution', 'program', 'city', 'article', 'page'] as const;
 const detailOnlyFields = new Set<string>(['body', 'gallery', 'website', ...detailTextFields]);
 const programListFields = new Set(['degree', 'duration', 'durationUnit', 'tuition', 'currency', 'intakes']);
-const institutionSlugValue = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const validSlug = (value: unknown): value is string =>
+    typeof value === 'string' && value.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+const missingPath = (value: unknown) => value == null || typeof value === 'string' && !value.trim();
 const localPath = z.string().max(400).refine(v => {
     try { const d = decodeURIComponent(v); return v.startsWith('/') && !d.startsWith('//') && !/[\\?#\s\x00-\x20]/.test(d) && !d.split('/').some(p => p === '.' || p === '..'); }
     catch { return false; }
@@ -72,8 +74,10 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
     const city = sources.city, institution = sources.institution;
     const slugRoute = c.routes.institutionSlug;
     const slugPrefix = slugRoute?.pattern.slice(0, -'{slug}/'.length);
-    const setSlugPath = (value: unknown) => typeof value === 'string' && value.length <= 120 && institutionSlugValue.test(value)
+    const setSlugPath = (value: unknown) => slugPrefix !== undefined && validSlug(value)
         ? slugPrefix + value + '/' : null;
+    const programRoute = c.routes.programSlug;
+    const programPrefix = programRoute?.pattern.slice('{institutionPath}'.length, -'{slug}/'.length) ?? '';
     const logos = c.directoryViewProjection && new Map(c.directoryViewProjection.logoReplacements.map(rule=>[rule.from,rule.to]));
     // Cache only validated compiler definitions. Runners, credentials, principals and
     // rows are injected per call and are never retained in this plan cache.
@@ -100,6 +104,19 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 const values: unknown[] = []; const bind = (v: unknown) => { values.push(v); return dialect === 'postgres' ? `$${values.length}` : '?'; };
                 const field = (alias: string, name: string) => `${alias}.${quote(name)}`;
                 const institutionSlug = role === 'institution' ? slugRoute : undefined;
+                const programSlug = role === 'program' && mode !== 'count' ? programRoute : undefined;
+                const originalPathMatch = (column: string, path: string) =>
+                    `${column} = ${bind(path)} OR ${column} = ${bind(c.site.origin + path)}`;
+                const institutionPathMatch = (alias: string, path: string) => {
+                    const column = field(alias, institution.fieldMapping.originalPath);
+                    let predicate = originalPathMatch(column, path);
+                    if (slugRoute && path.startsWith(slugPrefix!)) {
+                        const slug = path.slice(slugPrefix!.length, -1);
+                        if (setSlugPath(slug) === path)
+                            predicate += ` OR (NULLIF(TRIM(${column}), '') IS NULL AND ${field(alias, slugRoute.field)} = ${bind(slug)})`;
+                    }
+                    return predicate;
+                };
                 const scoped = (alias: string, m: typeof mapping, recordRole?: 'institution'|'program'|'article') => {
                     const base = `${field(alias, m.filter.column)} = ${bind(m.filter.value)}`;
                     const extra = recordRole && viewScope?.(recordRole, alias);
@@ -124,6 +141,9 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     if (programList) {
                         joins = ` JOIN ${quote(institution.tableName)} di ON ${parentKey} JOIN ${quote(city.tableName)} dc ON ${field('dc', city.fieldMapping.id)} = ${field('di', institution.fieldMapping.cityId)}`;
                         where.push(scoped('di', institution, 'institution'), scoped('dc', city));
+                    } else if (programSlug) {
+                        joins = ` JOIN ${quote(institution.tableName)} di ON ${parentKey}`;
+                        where.push(scoped('di', institution, 'institution'), cityExists('di'));
                     } else {
                         where.push(`EXISTS (SELECT 1 FROM ${quote(institution.tableName)} di WHERE ${parentKey} AND ${scoped('di', institution, 'institution')} AND ${cityExists('di')})`);
                     }
@@ -164,11 +184,14 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 }
                 if (p.path) {
                     const originalPath = field('d', mapping.fieldMapping.originalPath);
-                    let predicate = `${originalPath} = ${bind(p.path)} OR ${originalPath} = ${bind(c.site.origin + p.path)}`;
-                    if (institutionSlug && p.path.startsWith(slugPrefix!)) {
-                        const slug = p.path.slice(slugPrefix!.length, -1);
-                        if (setSlugPath(slug) === p.path) {
-                            predicate += ` OR (NULLIF(TRIM(${originalPath}), '') IS NULL AND ${field('d', institutionSlug.field)} = ${bind(slug)})`;
+                    let predicate = role === 'institution' ? institutionPathMatch('d', p.path) : originalPathMatch(originalPath,p.path);
+                    if (programSlug && p.path.endsWith('/')) {
+                        const separator = p.path.lastIndexOf('/',p.path.length-2);
+                        const slug = p.path.slice(separator+1,-1);
+                        const prefix = p.path.slice(0,separator+1);
+                        const parentPath = prefix.slice(0,prefix.length-programPrefix.length);
+                        if (parentPath.length>1 && prefix.endsWith(programPrefix) && validSlug(slug)) {
+                            predicate += ` OR (NULLIF(TRIM(${originalPath}), '') IS NULL AND ${field('d',programSlug.field)} = ${bind(slug)} AND (${institutionPathMatch('di',parentPath)}))`;
                         }
                     }
                     where.push(`(${predicate})`);
@@ -202,6 +225,11 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 const projection = [
                     ...[...selected].map(([key, expression]) => `${expression} AS ${quote(key)}`),
                     ...(institutionSlug ? [`${field('d', institutionSlug.field)} AS "fb_institution_slug"`] : []),
+                    ...(programSlug ? [
+                        `${field('d',programSlug.field)} AS "fb_program_slug"`,
+                        `${field('di',institution.fieldMapping.originalPath)} AS "fb_parent_path"`,
+                        ...(slugRoute ? [`${field('di',slugRoute.field)} AS "fb_parent_slug"`] : []),
+                    ] : []),
                     ...bindingColumns.map((column,index)=>`${field('d',column)} AS "fb_binding_column_${index}"`),
                 ].join(', ');
                 const rows = await query(`SELECT ${projection} FROM ${quote(mapping.tableName)} d${joins} WHERE ${where.join(' AND ')} ORDER BY ${field('d', mapping.fieldMapping.title)} ${p.sort === 'title-desc' ? 'DESC' : 'ASC'}, ${field('d', mapping.fieldMapping.id)} LIMIT ${bind(mode === 'detail' ? 2 : (p.limit ?? c.browsing.pageSize) + 1)} OFFSET ${bind(p.offset ?? 0)}`, values);
@@ -224,8 +252,16 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                         return [key, gallery.length <= 12000 ? gallery : null];
                     }
                     if (key === 'originalPath') {
-                        const empty = v == null || typeof v === 'string' && !v.trim();
-                        return [key, institutionSlug && empty ? setSlugPath(row.fb_institution_slug) : directoryOriginalPath(v, c.site.origin)];
+                        if (missingPath(v)) {
+                            if (institutionSlug) return [key,setSlugPath(row.fb_institution_slug)];
+                            if (programSlug && validSlug(row.fb_program_slug)) {
+                                const parentPath = missingPath(row.fb_parent_path) ? setSlugPath(row.fb_parent_slug)
+                                    : directoryOriginalPath(row.fb_parent_path,c.site.origin);
+                                if (parentPath?.endsWith('/'))
+                                    return [key,directoryOriginalPath(parentPath+programPrefix+row.fb_program_slug+'/',c.site.origin)];
+                            }
+                        }
+                        return [key,directoryOriginalPath(v,c.site.origin)];
                     }
                     return [key, typeof v === 'string' ? v.slice(0, key === 'body' ? 60000 : key === 'gallery' ? 12000 : key === 'summary' ? 1000 : 2048) : typeof v === 'number' && Number.isFinite(v) ? v : null];
                     }));
