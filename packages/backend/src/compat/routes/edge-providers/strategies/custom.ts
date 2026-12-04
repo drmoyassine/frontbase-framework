@@ -96,6 +96,26 @@ export const customStrategyRegistry = new Map<string, ProviderTestStrategy>();
  * Initialize custom strategy registry.
  */
 export function initCustomStrategies(externalFetch: CompatFetch): void {
+    customStrategyRegistry.set('kaggle', {
+        provider: 'kaggle',
+        async test(credentials) {
+            const token = credentials.api_token;
+            if (typeof token !== 'string' || !token.trim()) return { success: false, detail: 'Kaggle API token required' };
+            try {
+                const response = await guardedExternalFetch(externalFetch, 'https://www.kaggle.com/api/v1/oauth2/introspect', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token }),
+                });
+                if (response.ok && (await response.json() as { active?: boolean }).active === true) {
+                    return { success: true, detail: 'Kaggle token verified' };
+                }
+            } catch {
+                return { success: false, detail: 'Kaggle token verification unavailable' };
+            }
+            return { success: false, detail: 'Kaggle token verification failed' };
+        },
+    });
     // Real implementations
     customStrategyRegistry.set('ollama', new OllamaStrategy(externalFetch));
     customStrategyRegistry.set('wordpress_rest', new WpRestStrategy(externalFetch));

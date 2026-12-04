@@ -15,6 +15,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
     API_BASE,
+    GPU_CAPABLE_PROVIDERS,
+    LLM_CAPABLE_PROVIDERS,
     PROVIDER_ICONS,
     PROVIDER_CONFIGS,
     KNOWN_EDGE_PROVIDERS,
@@ -38,6 +40,11 @@ describe('PROVIDER_CONFIGS', () => {
         'cloudflare', 'supabase', 'upstash', 'vercel', 'netlify', 'deno',
         'neon', 'postgres', 'mysql', 'wordpress_rest', 'turso',
     ];
+
+    it('separates GPU accounts from inference accounts', () => {
+        expect([...GPU_CAPABLE_PROVIDERS]).toEqual(['kaggle']);
+        expect([...LLM_CAPABLE_PROVIDERS].sort()).toEqual(['anthropic', 'cloudflare', 'ollama', 'openai', 'openrouter']);
+    });
 
     it('has all core providers', () => {
         const keys = Object.keys(PROVIDER_CONFIGS);

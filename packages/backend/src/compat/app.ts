@@ -91,6 +91,8 @@ import { registerAdminTenantsRoutes } from './routes/admin-tenants.js';
 import type { SystemEdgeDescriptor, SystemResourcesDescriptor } from './routes/edge-shapes.js';
 import { registerEdgeGenericRoutes } from './routes/edge-generic.js';
 import { registerEdgeProvidersRoutes } from './routes/edge-providers.js';
+import { registerKaggleDeployments, registerKaggleHeartbeat } from './routes/kaggle-deployments.js';
+import { registerKaggleInference } from './routes/kaggle-inference.js';
 import { registerEdgeMiscRoutes } from './routes/edge-misc.js';
 import { registerSystemQueueRoutes } from './routes/system-queue.js';
 import { registerEmailInboundRoutes } from './routes/email-inbound.js';
@@ -337,6 +339,8 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     // UNAUTHENTICATED routes — registered BEFORE default-deny:
     // 1. Meta (health/liveness)
     registerMetaRoutes(app, runner, deps.includeProductRoot);
+    registerKaggleHeartbeat(app, tenant => new Phase2Store(runner, tenant, secretCipher), now);
+    registerKaggleInference(app, tenant => new Phase2Store(runner, tenant, secretCipher), externalFetch, now);
     if(deps.providerOAuth){const configuration={
         ...deps.providerOAuth,store:providerOAuthStore(runner,secretCipher),fetch:externalFetch as typeof fetch,
         authorize:async (request:Request)=>{const principal=await resolvePrincipal(request);const user=principal.user as {id?:string;sub?:string;role?:string}|null;
@@ -673,6 +677,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
             };
         });
     registerEdgeProvidersRoutes(app, phase2For, kvFor, secretCipher, externalFetch, now, deps.providerOAuth?.clients,managementConfig);
+    registerKaggleDeployments(app, phase2For, externalFetch, now);
     registerEdgeGenericRoutes(app, phase2For, secretCipher, externalFetch, now, systemResources, systemEdge, onEdgeResourceMutation,
         // The adopted is_default row is the one registry row the system engine
         // actually uses — its card renders "1 engine: <Local Edge>" (product

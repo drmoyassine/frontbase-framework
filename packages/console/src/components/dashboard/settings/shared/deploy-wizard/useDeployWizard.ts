@@ -20,7 +20,7 @@ import {
     API_BASE,
     KNOWN_EDGE_PROVIDERS,
     PROVIDER_CONFIGS,
-    GPU_CAPABLE_PROVIDERS,
+    LLM_CAPABLE_PROVIDERS,
     fetchGPUCatalog,
     deployGPUModel,
 } from '../edgeConstants';
@@ -61,10 +61,10 @@ export function useDeployWizard() {
         [providers]
     );
 
-    // Filtered by compute type: GPU → only GPU-capable, CPU → all edge providers
+    // The model-inference flow requires a deployable engine host with inference support.
     const filteredProviders = useMemo(
         () => computeType === 'gpu'
-            ? validProviders.filter(p => GPU_CAPABLE_PROVIDERS.has(p.provider))
+            ? validProviders.filter(p => LLM_CAPABLE_PROVIDERS.has(p.provider))
             : validProviders,
         [validProviders, computeType]
     );

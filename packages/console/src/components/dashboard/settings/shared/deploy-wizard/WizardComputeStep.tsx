@@ -45,7 +45,7 @@ export function WizardComputeStep({ computeType, selectComputeAndProceed }: Depl
             >
                 <div className="flex flex-wrap items-center gap-1.5">
                     <Brain className="w-5 h-5 text-purple-500 shrink-0" />
-                    <span className="font-semibold text-sm">GPU</span>
+                    <span className="font-semibold text-sm">Model inference</span>
                     <Badge variant="secondary" className="text-[10px] h-4 py-0 bg-purple-500/10 text-purple-500 ml-auto sm:ml-0">AI</Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-tight">
