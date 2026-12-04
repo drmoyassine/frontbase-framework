@@ -6,6 +6,7 @@ import { createCompatApp } from '../dist/compat/app.js';
 const db = sqliteRunner(':memory:');
 await migrateUp(db);
 let script, streaming, submissions = 0, polls = 0, cancels = 0, time = Date.now();
+let remoteStatus = 'RUNNING';
 const upstreamKey = 'TEST'.repeat(12);
 const jobId = crypto.randomUUID();
 const app = await createCompatApp({
@@ -38,7 +39,7 @@ const app = await createCompatApp({
         }
         assert.ok(req.url.endsWith('/GetKernelSessionStatus'));
         assert.equal(body.userName, 'owner');
-        return Response.json({ status: 'RUNNING' });
+        return Response.json({ status: remoteStatus });
     },
 });
 async function call(path, body, role = 'owner', tenant = 'acme', headers = {}) {
@@ -121,6 +122,11 @@ assert.notEqual(rotated.api_key, credentials.api_key);
 assert.equal((await call(inference + '/models', undefined, null, '', { authorization: 'Bearer ' + rotated.api_key })).status, 200);
 const orphan = { ...data, id: crypto.randomUUID() };
 assert.equal((await call(list, orphan)).status, 201);
+const early = list + '/' + orphan.id + '/restart';
+assert.equal((await call(early, {})).status, 409);
+remoteStatus = 'ERROR';
+assert.equal((await call(early, {})).status, 201);
+assert.equal((await call(early, {})).status, 409, 'stale provider status cannot restart the new generation');
 const token = script.match(/AUTH = .*"Bearer " \+ "([\w-]+)"/)[1];
 await db.exec('DELETE FROM edge_resources WHERE id = ? AND tenant_slug = ?', [account.id, 'acme']);
 const detached = await call('/api/kaggle-session/acme/' + orphan.id, { phase: 'starting' }, null, '', { authorization: 'Bearer ' + token });

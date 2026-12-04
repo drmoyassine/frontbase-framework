@@ -210,7 +210,8 @@ export function registerKaggleDeployments(app: App, stores: Stores, request: Com
         if (rt?.status !== 'stopped' && rt?.status !== 'failed' && Date.parse(now()) < Number(old.expires)) {
             // A newly submitted version can briefly report the preceding version's terminal
             // state. Require a heartbeat from this generation before consulting remote status.
-            if (!rt) return c.json({ detail: 'Notebook submission is still pending' }, 409);
+            // The initial generation owns a fresh random slug and has no preceding version.
+            if (!rt && old.generation) return c.json({ detail: 'Notebook submission is still pending' }, 409);
             const remote = await rpc(token, kernels + 'GetKernelSessionStatus', { userName: owner, kernelSlug: title });
             if (!['2','3','5','COMPLETE','ERROR','CANCEL_ACKNOWLEDGED'].includes(String(remote.status))) return c.json({ detail: 'Notebook session is still active' }, 409);
         }
