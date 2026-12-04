@@ -34,6 +34,10 @@ const app = await createCompatApp({
             assert.equal(body.isPrivate, true);
             assert.deepEqual(body.modelDataSources, ['owner/chat/gguf/q4/2']);
             assert.ok(!body.text.includes('test-kaggle-pat'));
+            assert.equal(body.enableInternet, true);
+            assert.equal(body.enableGpu, true);
+            assert.match(body.text, /--list-devices/);
+            assert.match(body.text, /if digest.hexdigest\(\) != expected:/);
             script = body.text;
             return Response.json({ ref: body.slug, versionNumber: 1 });
         }
