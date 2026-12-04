@@ -430,12 +430,12 @@ export function EdgeEnginesSection() {
                                     const name = run.file?.split('/').pop()?.replace(/\.gguf$/i, '') || run.model;
                                     return <EdgeResourceRow key={account.id + '/' + run.id}
                                         icon={<Cpu className="h-5 w-5" />} name={name} showSelectSpacer
-                                        subtitle={'Kaggle GPU · ' + account.name}
+                                        subtitle={'Kaggle GPU - ' + account.name}
                                         badges={<Badge variant="outline">{run.expired && !['stopped', 'failed'].includes(run.status) ? 'expired' : run.status}</Badge>}
                                         actions={<Dialog><DialogTrigger asChild><Button size="sm" variant="outline">Manage</Button></DialogTrigger>
                                             <DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader>
                                                 <DialogTitle>{name}</DialogTitle>
-                                                <DialogDescription>Kaggle GPU · {account.name}</DialogDescription>
+                                                <DialogDescription>Kaggle GPU - {account.name}</DialogDescription>
                                             </DialogHeader><KaggleSession key={run.generation} account={account.id} run={run} refresh={refresh} /></DialogContent>
                                         </Dialog>} />;
                                 })}
