@@ -74,7 +74,7 @@ function Session({ account, run, refresh }: { account: string; run: Run; refresh
     </section>;
 }
 
-function DeploymentForm({ account }: {account: string}) {
+export function KaggleDeploymentForm({ account }: {account: string}) {
     const [search, setSearch] = useState(''), [query, setQuery] = useState('');
     const [mine, setMine] = useState(true), [page, setPage] = useState(''), [filePage, setFilePage] = useState('');
     const [ref, setRef] = useState(''), [file, setFile] = useState('');
@@ -125,6 +125,6 @@ export function KaggleDeployments({ account }: {account: string}) {
         <DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader>
             <DialogTitle>Kaggle model deployments</DialogTitle>
             <DialogDescription>Each notebook has a persistent inference URL and API key. Start its GPU session to serve chat completions, including streaming requests.</DialogDescription>
-        </DialogHeader>{open && <DeploymentForm account={account} />}</DialogContent>
+        </DialogHeader>{open && <KaggleDeploymentForm account={account} />}</DialogContent>
     </Dialog>;
 }

@@ -10,7 +10,7 @@ import { Plus } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectSeparator } from '@/components/ui/select';
 import { ConnectProviderDialog } from '../ConnectProviderDialog';
-import { LLM_CAPABLE_PROVIDERS, KNOWN_EDGE_PROVIDERS } from '../edgeConstants';
+import { GPU_CAPABLE_PROVIDERS, KNOWN_EDGE_PROVIDERS } from '../edgeConstants';
 import type { DeployWizardState } from './useDeployWizard';
 
 const CONNECT_NEW_VALUE = '__connect_new__';
@@ -21,7 +21,7 @@ export function WizardProviderStep({ filteredProviders, selectedProviderId, setS
     // Match the existing-account filter when connecting a new model-inference host.
     const connectAllowedProviders = useMemo(
         () => computeType === 'gpu'
-            ? [...LLM_CAPABLE_PROVIDERS].filter(key => KNOWN_EDGE_PROVIDERS.has(key))
+            ? [...GPU_CAPABLE_PROVIDERS]
             : [...KNOWN_EDGE_PROVIDERS],
         [computeType]
     );

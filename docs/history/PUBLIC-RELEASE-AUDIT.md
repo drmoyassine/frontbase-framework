@@ -1970,3 +1970,5 @@ Study-in-USA production: source 0a6923b7d307, version 29feb04a-3732-4d21-9e01-21
 2026-12-05 · Native Kaggle OAuth implementation, production rollout and connected-account acceptance in progress.
 
 Study-in-USA deployed Kaggle OAuth integration 8cfd905d58ce at 100% on Worker version 2d37b3c3-7b27-4cc0-9904-65552a12e25c. Previous version 29feb04a-3732-4d21-9e01-219fcf3771f9. All 22 bindings and runtime settings matched. Fifteen checks passed at zero traffic and after promotion, covering the exact console asset, callback, operator and inference access controls, health and EN/AR pages. Workspace check/build, six connection-dialog tests, Kaggle provider/lifecycle/direct and relay-installed OAuth tests, Python bridge, compat security/conformance and sixteen OAuth mutation checks passed locally. Production has no Kaggle organization-client bindings. Dynamic registration refused the HTTPS callback. Personal-token connection is available. Live consent, model deployment, VPS inference and operator stop remain credential-gated. No GPU session started.
+
+2026-12-05 · Claimed the Deploy Engine CPU and GPU wizard refactor for Study in USA.

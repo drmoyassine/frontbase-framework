@@ -32,7 +32,7 @@ export function WizardComputeStep({ computeType, selectComputeAndProceed }: Depl
                     <span className="font-semibold text-sm">CPU</span>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-tight">
-                    Deploy SSR pages, workflows, automations, and API gateway — no AI inference.
+                    Run pages, workflows, automations, and API routes.
                 </p>
             </button>
             <button
@@ -45,11 +45,11 @@ export function WizardComputeStep({ computeType, selectComputeAndProceed }: Depl
             >
                 <div className="flex flex-wrap items-center gap-1.5">
                     <Brain className="w-5 h-5 text-purple-500 shrink-0" />
-                    <span className="font-semibold text-sm">Model inference</span>
-                    <Badge variant="secondary" className="text-[10px] h-4 py-0 bg-purple-500/10 text-purple-500 ml-auto sm:ml-0">AI</Badge>
+                    <span className="font-semibold text-sm">GPU</span>
+
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-tight">
-                    Everything in CPU + AI model inference via Workers AI (LLMs, embeddings, vision…).
+                    Deploy a model on a GPU notebook and serve it through an OpenAI-compatible endpoint.
                 </p>
             </button>
             {showCommunity && (
