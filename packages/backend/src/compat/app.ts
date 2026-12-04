@@ -347,7 +347,14 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
             if(deps.cloudMode||!principal.tenant||!user||!['master_admin','owner','admin'].includes(user.role??''))return null;
             const subject=user.id??user.sub;return subject?{tenant:principal.tenant,subject}:null;
         },
-    };app.route('/',deps.providerOAuth.relay?createProviderRelayClient({...configuration,...deps.providerOAuth.relay,mode:'authenticated',cipher:secretCipher}):createProviderOAuth(configuration));
+    };
+    if (deps.providerOAuth.relay) {
+        const local = createProviderOAuth({...configuration,clients:{...(configuration.clients.kaggle && {kaggle:configuration.clients.kaggle})}});
+        for (const path of ['callback.js','kaggle/callback','kaggle/start','kaggle/finish']) {
+            app.on(['GET','POST'],'/api/provider-oauth/'+path,c=>local.fetch(c.req.raw));
+        }
+    }
+    app.route('/',deps.providerOAuth.relay?createProviderRelayClient({...configuration,...deps.providerOAuth.relay,localKaggleAvailable:!!configuration.clients.kaggle,mode:'authenticated',cipher:secretCipher}):createProviderOAuth(configuration));
     // Read-only supabase discovery for setup surfaces, authorized identically and reading the
     // same tenant-scoped encrypted provider records the /status endpoint lists.
     const bindingGrant=async(actor:import('../provider-oauth.js').OAuthActor,provider:import('../provider-oauth.js').OAuthProvider):Promise<import('../provider-oauth.js').OAuthAuthorization|null>=>{
@@ -677,7 +684,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
             };
         });
     registerEdgeProvidersRoutes(app, phase2For, kvFor, secretCipher, externalFetch, now, deps.providerOAuth?.clients,managementConfig);
-    registerKaggleDeployments(app, phase2For, externalFetch, now);
+    registerKaggleDeployments(app, phase2For, externalFetch, now, deps.providerOAuth?.clients.kaggle);
     registerEdgeGenericRoutes(app, phase2For, secretCipher, externalFetch, now, systemResources, systemEdge, onEdgeResourceMutation,
         // The adopted is_default row is the one registry row the system engine
         // actually uses — its card renders "1 engine: <Local Edge>" (product

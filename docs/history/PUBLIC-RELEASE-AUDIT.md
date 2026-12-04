@@ -1966,3 +1966,5 @@ Production database transaction proofs and authenticated Study-in-USA browser ch
 2026-12-05 · Authorized Study-in-USA native Kaggle production release and dedicated notebook acceptance in progress, based on deployed 8b0a1f3d.
 
 Study-in-USA production: source 0a6923b7d307, version 29feb04a-3732-4d21-9e01-219fcf3771f9 at 100%, rollback 4a37fb3b-10fb-446c-a16e-7d3ba37ea091. All 22 bindings and runtime metadata matched. Workspace check/build, provider registry (50), notebook lifecycle, Python bridge, compat security and conformance passed. Zero-traffic and post-promotion production probes passed for health, console bundle, notebook authentication, heartbeat authentication, and EN/AR home, institution and program pages. Authenticated GPU lifecycle acceptance pending.
+
+2026-12-05 · Native Kaggle OAuth implementation, production rollout and connected-account acceptance in progress.

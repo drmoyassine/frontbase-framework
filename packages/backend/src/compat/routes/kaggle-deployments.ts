@@ -1,3 +1,6 @@
+import type { ProviderOAuthClient, OAuthAuthorization } from '../../provider-oauth.js';
+import { expiringAuthorization, refreshOAuthAuthorization } from '../../provider-oauth-refresh.js';
+import { providerAuthorizationConfig } from '../../provider-oauth-store.js';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { timingSafeEqual } from '@frontbase/edge-infra';
@@ -50,7 +53,7 @@ export function registerKaggleHeartbeat(app: App, stores: Stores, now: () => str
     });
 }
 
-export function registerKaggleDeployments(app: App, stores: Stores, request: CompatFetch, now: () => string) {
+export function registerKaggleDeployments(app: App, stores: Stores, request: CompatFetch, now: () => string, client?: ProviderOAuthClient) {
     const api = new Hono<{ Variables: ConsoleAuthVars }>();
     api.onError((error, c) => error instanceof HTTPException
         ? c.json({ detail: error.message }, error.status)
@@ -58,9 +61,26 @@ export function registerKaggleDeployments(app: App, stores: Stores, request: Com
     async function tokenFor(store: Phase2Store, account: string) {
         const row = await store.getEdgeResource(account);
         if (row?.kind !== 'provider' || row.provider !== 'kaggle') throw new HTTPException(404, { message: 'Kaggle account not found' });
-        const cfg = await store.getEdgeResourceConfig(account);
+        const cfg = await store.decodeEdgeResourceConfig(row.config);
         if (typeof cfg?.api_token !== 'string') throw new HTTPException(409, { message: 'Reconnect the Kaggle account' });
-        return cfg.api_token;
+        const meta = cfg.oauth as ReturnType<typeof providerAuthorizationConfig>['oauth'] | undefined;
+        if (!meta) return cfg.api_token;
+        const grant: OAuthAuthorization = {provider:'kaggle',accessToken:cfg.api_token,accounts:meta.accounts,scopes:meta.scopes,
+            refreshToken:meta.refresh_token ?? undefined,expiresAt:meta.expires_at ?? undefined};
+        const clock = () => Date.parse(now());
+        if (!expiringAuthorization(grant, clock())) return grant.accessToken;
+        if (client && meta.provider === 'kaggle') {
+            const renewed = await refreshOAuthAuthorization(client, grant, {fetch:request, now:clock}).catch(() => null);
+            if (renewed && await store.transitionEdgeResource(account,String(row.config),String(row.status),now(),
+                {...cfg,...providerAuthorizationConfig(renewed)})) return renewed.accessToken;
+            const latest = await store.getEdgeResource(account);
+            if (latest?.kind === 'provider' && latest.provider === 'kaggle' && latest.config !== row.config) {
+                const current = await store.decodeEdgeResourceConfig(latest.config);
+                const oauth = current?.oauth as typeof meta | undefined;
+                if (typeof current?.api_token === 'string' && (!oauth || Number(oauth.expires_at) > clock())) return current.api_token;
+            }
+        }
+        throw new HTTPException(409, {message:'Reconnect the Kaggle account'});
     }
     async function rpc(token: string, method: string, body: object) {
         const res = await guardedExternalFetch(request, 'https://api.kaggle.com/v1/' + method, {

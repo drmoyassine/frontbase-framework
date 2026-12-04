@@ -78,7 +78,7 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
         handleGenericSave,
         resetForm,
     } = state;
-    const supportsOAuth = ['cloudflare', 'vercel', 'supabase', 'upstash'].includes(effectiveProvider);
+    const supportsOAuth = ['cloudflare', 'vercel', 'supabase', 'upstash', 'kaggle'].includes(effectiveProvider);
     const authorization = useQuery({
         queryKey: ['provider-oauth-status'],
         queryFn: () => readProviderConnections(),
@@ -90,7 +90,7 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
         provider => provider.provider === effectiveProvider && provider.available,
     );
     const authorizationPending = supportsOAuth && authorization.isPending;
-    const manualAvailable = !oauthAvailable && !authorizationPending && !(supportsOAuth && authorization.isError);
+    const manualAvailable = effectiveProvider === 'kaggle' || !oauthAvailable && !authorizationPending && !(supportsOAuth && authorization.isError);
 
     // Neon
     const [neonOrgs, setNeonOrgs] = useState<{ id: string; name: string }[]>([]);
@@ -255,7 +255,12 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
                     {authorizationPending && <p role="status">Checking connection options…</p>}
                     {supportsOAuth && authorization.isError && <p role="alert">Connection options could not be loaded. <Button variant="link" onClick={() => void authorization.refetch()}>Retry</Button></p>}
                     {oauthAvailable && effectiveProvider === 'supabase' && !editProvider && <p className="text-sm text-muted-foreground">After authorization, choose the Supabase project for your datasource.</p>}
-                    {oauthAvailable&&<Button type="button" onClick={()=>void connectProvider(effectiveProvider as 'cloudflare'|'vercel'|'supabase'|'upstash',CONNECTED_ACCOUNTS_PATH,editProvider?.id).catch(()=>setError('Could not start provider authorization. Please try again.'))}>Connect to {currentConfig.label}</Button>}
+                    {oauthAvailable&&<Button type="button" onClick={()=>void connectProvider(effectiveProvider as 'cloudflare'|'vercel'|'supabase'|'upstash'|'kaggle',CONNECTED_ACCOUNTS_PATH,editProvider?.id).catch(()=>setError('Could not start provider authorization. Please try again.'))}>Connect to {currentConfig.label}</Button>}
+                    {effectiveProvider === 'kaggle' && <>
+                        {!oauthAvailable && <Button type="button" disabled>Connect to Kaggle</Button>}
+                        {!oauthAvailable && !authorizationPending && !authorization.isError && <p className="text-sm text-muted-foreground">This site needs a registered Kaggle organization client to enable authorization.</p>}
+                        <p className="text-sm font-medium">Connect with an API token</p>
+                    </>}
                     {manualAvailable&&currentConfig.fields.map(field => (
                         <div key={field.key} className="space-y-2">
                             <Label>{field.label}{!editProvider && field.required && ' *'}</Label>

@@ -20,11 +20,11 @@ export function providerOAuthStore(runner:DbRunner,cipher:SecretCipher,now=Date.
         async connections(actor){
             const store=new Phase2Store(runner,actor.tenant,cipher),result=[];
             for(const row of await store.listEdgeResources('provider')){
-                if(!['cloudflare','vercel','supabase','upstash'].includes(String(row.provider)))continue;
+                if(!['cloudflare','vercel','supabase','upstash','kaggle'].includes(String(row.provider)))continue;
                 const config=await store.getEdgeResourceConfig(String(row.id));
                 if(!config?.oauth||typeof config.oauth!=='object')continue;
                 const metadata=config.oauth as {expires_at?:number;capabilities?:Array<'vectorize'>};
-                result.push({id:String(row.id),provider:row.provider as 'cloudflare'|'vercel'|'supabase'|'upstash',label:String(row.name),accountId:String(config.account_id??''),reconnectRequired:typeof metadata.expires_at==='number'&&metadata.expires_at<=now(),...(metadata.capabilities?.includes('vectorize')?{capabilities:['vectorize' as const]}:{})});
+                result.push({id:String(row.id),provider:row.provider as 'cloudflare'|'vercel'|'supabase'|'upstash'|'kaggle',label:String(row.name),accountId:String(config.account_id??''),reconnectRequired:typeof metadata.expires_at==='number'&&metadata.expires_at<=now(),...(metadata.capabilities?.includes('vectorize')?{capabilities:['vectorize' as const]}:{})});
             }return result;
         },
         async put(id,pending){

@@ -1,9 +1,9 @@
 /** Server-only provider connection protocol shared by setup and installed hosts. */
 import { Hono } from 'hono';
 import { timingSafeEqual } from '@frontbase/edge-infra';
-export type OAuthProvider = 'cloudflare' | 'vercel' | 'supabase' | 'upstash';
+export type OAuthProvider = 'cloudflare' | 'vercel' | 'supabase' | 'upstash' | 'kaggle';
 export interface ProviderOAuthClient {
-    provider: OAuthProvider; clientId: string; clientSecret?: string; integrationSlug?:string; integrationTeamSlug?:string;
+    provider: OAuthProvider; clientId: string; clientSecret?: string; ownerUsername?: string; integrationSlug?:string; integrationTeamSlug?:string;
     /** Exact registered callback; derived from the trusted host origin, never request headers. */
     redirectUri: string; scopes: string[];
 }
@@ -30,12 +30,12 @@ export interface ProviderOAuthDeps {
     authorize(request: Request): Promise<OAuthActor | null>;
     store: ProviderOAuthStore; fetch: typeof fetch; now?: ()=>number;
 }
-const providers: OAuthProvider[] = ['cloudflare','vercel','supabase','upstash'];
+const providers: OAuthProvider[] = ['cloudflare','vercel','supabase','upstash','kaggle'];
 const encode=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const random=()=>encode(crypto.getRandomValues(new Uint8Array(32)));
 const digest=async(raw:string)=>encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))));
 const same=(a:string,b:string)=>timingSafeEqual(new TextEncoder().encode(a),new TextEncoder().encode(b));
-export const endpoints={upstash:{authorize:'https://auth.upstash.com/authorize',token:'https://auth.upstash.com/oauth/token'},cloudflare:{authorize:'https://dash.cloudflare.com/oauth2/auth',token:'https://dash.cloudflare.com/oauth2/token'},vercel:{authorize:'https://vercel.com/integrations/',token:'https://api.vercel.com/v2/oauth/access_token'},supabase:{authorize:'https://api.supabase.com/v1/oauth/authorize',token:'https://api.supabase.com/v1/oauth/token'}};
+export const endpoints={kaggle:{authorize:"https://www.kaggle.com/api/v1/oauth2/authorize",token:"https://www.kaggle.com/api/v1/oauth2/token"},upstash:{authorize:'https://auth.upstash.com/authorize',token:'https://auth.upstash.com/oauth/token'},cloudflare:{authorize:'https://dash.cloudflare.com/oauth2/auth',token:'https://dash.cloudflare.com/oauth2/token'},vercel:{authorize:'https://vercel.com/integrations/',token:'https://api.vercel.com/v2/oauth/access_token'},supabase:{authorize:'https://api.supabase.com/v1/oauth/authorize',token:'https://api.supabase.com/v1/oauth/token'}};
 const base='/api/provider-oauth';
 const safePath=(value:unknown):value is string=>typeof value==='string'&&value.startsWith('/')&&!value.startsWith('//')&&!/[\\\r\n#]/.test(value)&&new URL(value,'https://frontbase.invalid').origin==='https://frontbase.invalid';
 /** Body and provider responses are bounded; provider errors/tokens never enter responses or logs. */
@@ -46,6 +46,7 @@ export async function json(response:Response,limit=65536):Promise<any>{
 }
 function validClient(client:ProviderOAuthClient,origin:string){
     if(!providers.includes(client.provider)||!client.clientId||client.clientId.length>256||client.redirectUri!==origin+base+'/'+client.provider+'/callback'||!Array.isArray(client.scopes)||client.scopes.some(s=>!s||/\s/.test(s)))throw Error('invalid_oauth_configuration');
+    if(client.provider==='kaggle' && (!/^org:[a-z0-9_-]+$/i.test(client.clientId) || !client.clientSecret || !/^[\w-]+$/.test(client.ownerUsername ?? "") || client.scopes.join(" ") !== "models.get:* kernels.get:* kernels.update:*"))throw Error("invalid_oauth_configuration");
     // Vercel deployment permissions use an Integration, not an OIDC identity token.
     if(client.provider==='vercel'&&(!client.clientSecret||!client.integrationSlug||!/^[a-z0-9-]{1,100}$/.test(client.integrationSlug)))throw Error('invalid_oauth_configuration');
     if(client.integrationTeamSlug!==undefined&&(client.provider!=='vercel'||!/^[a-z0-9-]{1,100}$/.test(client.integrationTeamSlug)))throw Error('invalid_oauth_configuration');
@@ -77,10 +78,11 @@ export function createProviderOAuth(deps:ProviderOAuthDeps){
         await deps.store.put(await digest(state),{...actor,provider,verifier,expires,returnPath:input.returnPath,accountId:input.accountId});
         const cookie=(origin.protocol==='https:'?'__Host-':'')+'fb_oauth_'+provider;
         c.header('Set-Cookie',cookie+'='+state+'; Path=/; HttpOnly; '+(origin.protocol==='https:'?'Secure; ':'')+'SameSite=Lax; Max-Age=600');
-        const url=new URL(provider==='cloudflare'?endpoints.cloudflare.authorize:provider==='supabase'?endpoints.supabase.authorize:provider==='upstash'?endpoints.upstash.authorize:client.integrationTeamSlug?'https://vercel.com/'+client.integrationTeamSlug+'/~/integrations/'+client.integrationSlug:endpoints.vercel.authorize+client.integrationSlug+'/new');
+        const url=new URL(provider!=='vercel'?endpoints[provider].authorize:client.integrationTeamSlug?'https://vercel.com/'+client.integrationTeamSlug+'/~/integrations/'+client.integrationSlug:endpoints.vercel.authorize+client.integrationSlug+'/new');
         if(provider==='upstash')url.searchParams.set('audience','upstash-api');
         url.searchParams.set('state',state);url.searchParams.set('redirect_uri',client.redirectUri);
-        if(provider!=='vercel'){url.searchParams.set('client_id',client.clientId);url.searchParams.set('response_type','code');/* Supabase scopes are fixed at app registration; the authorize-time scope parameter is deprecated there. */if(client.scopes.length)url.searchParams.set('scope',client.scopes.join(' '));url.searchParams.set('code_challenge',await digest(verifier));url.searchParams.set('code_challenge_method','S256');}
+        if(provider!=='vercel'){url.searchParams.set('client_id',client.clientId);url.searchParams.set('response_type','code');/* Supabase scopes are fixed at app registration; the authorize-time scope parameter is deprecated there. */if(client.scopes.length)url.searchParams.set('scope',client.scopes.join(' '));if(provider==='kaggle')url.searchParams.set('response_mode','query');
+            else {url.searchParams.set('code_challenge',await digest(verifier));url.searchParams.set('code_challenge_method','S256');}}
         return c.json({url:url.href});
     });
     app.post(base+'/:provider/finish',async c=>{
@@ -93,12 +95,23 @@ export function createProviderOAuth(deps:ProviderOAuthDeps){
         const pending=await deps.store.consume(await digest(input.state),actor,provider,now());if(!pending)return c.json({error:'oauth_refused'},403);
         c.header('Set-Cookie',cookie+'=; Path=/; HttpOnly; '+(origin.protocol==='https:'?'Secure; ':'')+'SameSite=Lax; Max-Age=0');
         const params=new URLSearchParams({grant_type:'authorization_code',code:input.code,client_id:client.clientId,redirect_uri:client.redirectUri});
-        if(provider!=='vercel')params.set('code_verifier',pending.verifier);
-        if(client.clientSecret)params.set('client_secret',client.clientSecret);
-        const token=await json(await deps.fetch(endpoints[provider].token,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:params.toString(),redirect:'manual',signal:AbortSignal.timeout(20000)}));
+        if(provider!=='vercel' && provider!=='kaggle')params.set('code_verifier',pending.verifier);
+        const exchangeHeaders = new Headers({'content-type':'application/x-www-form-urlencoded'});
+        if(provider==='kaggle')exchangeHeaders.set('authorization','Basic '+btoa(client.ownerUsername+':'+client.clientSecret));
+        else if(client.clientSecret)params.set('client_secret',client.clientSecret);
+        const token=await json(await deps.fetch(endpoints[provider].token,{method:'POST',headers:exchangeHeaders,body:params.toString(),redirect:'manual',signal:AbortSignal.timeout(20000)}));
         if(typeof token.access_token!=='string'||!token.access_token||token.access_token.length>16384||(token.token_type&&token.token_type.toLowerCase()!=='bearer'))throw Error('oauth_refused');
         const headers={authorization:'Bearer '+token.access_token};let management:OAuthAuthorization['management'];let accounts:Array<{id:string;name:string}>;
-        if(provider==='cloudflare'){
+        if(provider==='kaggle'){
+            const identity = await json(await deps.fetch('https://www.kaggle.com/api/v1/oauth2/introspect',{
+                method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:token.access_token}),
+                redirect:'manual',signal:AbortSignal.timeout(15000)
+            }));
+            if(identity.active!==true || typeof identity.username!=='string' || !/^[\w-]{1,100}$/.test(identity.username)
+                || !Number.isFinite(token.expires_in) || token.expires_in<=0 || typeof token.refresh_token!=='string'
+                || !token.refresh_token || token.refresh_token.length>16384)throw Error('oauth_refused');
+            accounts=[{id:identity.username,name:identity.username}];
+        }else if(provider==='cloudflare'){
             const result=await json(await deps.fetch('https://api.cloudflare.com/client/v4/accounts?per_page=50',{headers,redirect:'manual',signal:AbortSignal.timeout(15000)}));
             if(result.success!==true||!Array.isArray(result.result))throw Error('oauth_refused');accounts=result.result.map((a:any)=>({id:a.id,name:a.name}));
         }else if(provider==='supabase'){

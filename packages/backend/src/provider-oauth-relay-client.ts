@@ -3,6 +3,7 @@ import type {SecretCipher} from './db/secret-cipher.js';
 import type {OAuthActor,OAuthAuthorization,OAuthProvider,ProviderOAuthStore} from './provider-oauth.js';
 import type {OAuthRelayTarget} from './provider-oauth-relay.js';
 export interface ProviderRelayClientDeps {
+    localKaggleAvailable?:boolean;
     origin:string;relayOrigin:string;target:OAuthRelayTarget;fetch:typeof fetch;
     authorize(request:Request):Promise<OAuthActor|null>;store?:ProviderOAuthStore;cipher?:SecretCipher;
     mode:'authenticated'|'native-install'|'setup-renewal';now?:()=>number;registrationKey?:string;enrollReceiver?:boolean;
@@ -43,7 +44,9 @@ export function createProviderRelayClient(deps:ProviderRelayClientDeps){
         const [response,retained]=await Promise.all([deps.fetch(deps.relayOrigin+'/health',{redirect:'manual',signal:AbortSignal.timeout(10000)}),connections]);
         if(!response.ok)throw Error('relay_unavailable');
         const status=await json(response);
-        return c.json({providers:['cloudflare','vercel','supabase','upstash'].map(provider=>({provider,available:Array.isArray(status.providers)&&status.providers.includes(provider)})),connections:retained});
+        const providers=['cloudflare','vercel','supabase','upstash'].map(provider=>({provider,available:Array.isArray(status.providers)&&status.providers.includes(provider)}));
+        if(deps.localKaggleAvailable!==undefined)providers.push({provider:'kaggle',available:deps.localKaggleAvailable});
+        return c.json({providers,connections:retained});
     });
     app.post(base+'/:provider/start',async c=>{
         const provider=c.req.param('provider')??'';if(!['cloudflare','vercel','supabase','upstash'].includes(provider))return c.json({error:'relay_refused'},400);
