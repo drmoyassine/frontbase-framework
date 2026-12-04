@@ -15,7 +15,7 @@ async function request<T>(path: string, body?: object): Promise<T> {
 }
 
 type Page = { items: string[]; next: string | null };
-type Run = { id: string; model: string; file?: string; status: string; notebook: string; generation: string; expired?: boolean };
+type Run = { id: string; base_url?: string; model: string; file?: string; status: string; notebook: string; generation: string; expired?: boolean };
 type Credentials = { base_url: string; api_key: string; model: string };
 
 export function kaggleDeploymentQuery(account: string) {

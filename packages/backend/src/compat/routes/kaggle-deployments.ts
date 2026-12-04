@@ -168,9 +168,14 @@ export function registerKaggleDeployments(app: App, stores: Stores, request: Com
             const fresh = runtime && Date.parse(now()) - Date.parse(String(runtime.updated_at)) < 90000;
             const ended = runtime?.status === 'stopped' || runtime?.status === 'failed';
             const status = ended ? String(runtime.status) : r.status === 'stopping' ? 'stop requested' : fresh ? String(runtime.status) : runtime ? 'heartbeat lost' : 'submitted';
-            return { id: r.id, model: r.name, file: typeof config.file === 'string' ? config.file : undefined, status, generation: config.generation ?? 'initial', expired: Date.parse(now()) >= Number(config.expires), notebook: 'https://www.kaggle.com/code/' + config.slug };
+            return { id: r.id, base_url: inferenceBaseUrl(c, String(r.id)), model: r.name, file: typeof config.file === 'string' ? config.file : undefined, status, generation: config.generation ?? 'initial', expired: Date.parse(now()) >= Number(config.expires), notebook: 'https://www.kaggle.com/code/' + config.slug };
         })));
     });
+    function inferenceBaseUrl(c: Context, id: string) {
+        const origin = new URL(c.req.url);
+        origin.protocol = 'https:';
+        return origin.origin + '/api/kaggle-inference/' + encodeURIComponent(c.get('tenant')) + '/' + encodeURIComponent(id) + '/v1';
+    }
     async function owned(store: Phase2Store, account: string, id: string) {
         const row = await store.getEdgeResource(id);
         if (row?.kind !== kind || row.provider !== account) throw new HTTPException(404, { message: 'Deployment not found' });
@@ -189,9 +194,28 @@ export function registerKaggleDeployments(app: App, stores: Stores, request: Com
         c.header('Cache-Control', 'no-store');
         const { account, id } = c.req.param(), store = stores(c.get('tenant'));
         await owned(store, account, id);
-        const origin = new URL(c.req.url); origin.protocol = 'https:';
         const key = await notebookCredential(store, id, now());
-        return c.json({ base_url: origin.origin + '/api/kaggle-inference/' + encodeURIComponent(c.get('tenant')) + '/' + id + '/v1', api_key: key, model: 'model' });
+        return c.json({ base_url: inferenceBaseUrl(c, id), api_key: key, model: 'model' });
+    });
+    api.post('/:account/deployments/:id/test', async c => {
+        const { account, id } = c.req.param();
+        const store = stores(c.get('tenant'));
+        await owned(store, account, id);
+        const key = await notebookCredential(store, id, now());
+        const started = Date.now();
+        // Dispatch through the notebook's normal authenticated route inside this app.
+        const result = await app.fetch(new Request(inferenceBaseUrl(c, id) + '/chat/completions', {
+            method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+            signal: AbortSignal.timeout(60000),
+            body: JSON.stringify({ model: 'model', messages: [{role:'user',content:'Say hi. /no_think'}], max_tokens:16, stream:false }),
+        }));
+        if (!result.ok) {
+            await result.body?.cancel();
+            return c.json({detail: result.status === 503 ? 'Notebook offline or busy' : 'Notebook inference failed'}, result.status === 503 ? 503 : 502);
+        }
+        const data = await result.json() as {choices?: unknown[]};
+        if (!Array.isArray(data.choices) || !data.choices.length) return c.json({detail:'Notebook returned no completion'}, 502);
+        return c.json({success:true, latency_ms: Date.now() - started});
     });
     api.post('/:account/deployments/:id/rotate', async c => {
         const { account, id } = c.req.param(), store = stores(c.get('tenant'));

@@ -1984,3 +1984,5 @@ Authenticated Study in USA GPU acceptance completed. Worker a047b8d2-1245-4eb5-a
 2026-12-05 · Claimed Kaggle deployment inventory visibility and lifecycle actions in Edge Compute.
 
 Study in USA deployed GPU inventory 88f8ecd7 and account label correction a47e3721 (active Worker 1c24fc2c-9b9b-46af-b6ab-f6fc646ddb5b). Workspace check/build, GPU-only list/search/management regression, wizard tests and Kaggle backend suite passed. Fifteen probes passed at zero and full traffic. Authenticated Edge Compute showed Local Edge and the stopped Qwen3-1.7B-Q8_0 notebook under the saved Kaggle account. Manage opened its endpoint/key and restart controls. No GPU session was started.
+
+2026-12-05 · Claimed capability-aware Local Edge and Kaggle deployment and endpoint inspectors in Edge Compute.

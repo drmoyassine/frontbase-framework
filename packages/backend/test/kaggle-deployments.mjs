@@ -21,7 +21,7 @@ const app = await createCompatApp({
             if (req.url.endsWith('/jobs')) { polls = 0; streaming = body.stream === true; return Response.json({ id: jobId }, { status: 201 }); }
             if (req.url.endsWith('/cancel')) { cancels++; return Response.json({}); }
             assert.ok(req.url.endsWith('/' + jobId + '/poll'));
-            if (!streaming) return Response.json({ parts: [{status: 200, sse: false}, {data: btoa('{"choices":[]}')}, {done: true}] });
+            if (!streaming) return Response.json({ parts: [{status: 200, sse: false}, {data: btoa('{"choices":[{"message":{"content":"hi"}}]}')}, {done: true}] });
             const parts = ++polls === 1 ? [{status: 200, sse: true}, {data: btoa('data: first\n\n')}]
                 : [{data: btoa('data: [DONE]\n\n')}, {done: true}];
             return Response.json({ parts });
@@ -64,6 +64,12 @@ const results = await Promise.all([call(list, data), call(list, data)]);
 assert.deepEqual(results.map(r => r.status).sort(), [200, 201]);
 assert.equal(submissions, 1);
 const credentials = await (await call(run + '/credentials', {})).json();
+const [listing] = await (await call(list)).json();
+assert.equal(listing.base_url,credentials.base_url);
+assert.ok(!JSON.stringify(listing).includes(credentials.api_key));
+assert.equal((await call(run + '/test', {}, 'member')).status,403);
+assert.equal((await call(run + '/test', {}, 'owner','other')).status,404);
+assert.equal((await call(run + '/test', {})).status,503);
 const inference = new URL(credentials.base_url).pathname;
 const chat = (apiKey = credentials.api_key) => call(inference + '/chat/completions', { model: 'model', stream: true, messages: [] }, null, '', { authorization: 'Bearer ' + apiKey });
 assert.equal((await chat()).status, 503);
@@ -81,13 +87,16 @@ assert.equal((await call(callback, ready, null)).status, 403);
 assert.equal((await call(callback, ready, null, '', { authorization: 'Bearer ' + 'a'.repeat(72) })).status, 403);
 assert.equal((await beat({ ...ready, endpoint: 'https://localhost/v1' })).status, 400);
 assert.equal((await beat(ready)).status, 200);
+const probe = await call(run + '/test', {});
+assert.equal(probe.status,200);
+assert.deepEqual(Object.keys(await probe.json()).sort(), ['latency_ms','success']);
 assert.ok(!(await (await call(list)).text()).includes(key));
 const reveal = await call(run + '/credentials', {});
 assert.equal(reveal.headers.get('cache-control'), 'no-store');
 assert.deepEqual(await reveal.json(), credentials);
 assert.notEqual(credentials.api_key, key);
 const batch = await call(inference + '/chat/completions', { model: 'model', messages: [] }, null, '', { authorization: 'Bearer ' + credentials.api_key });
-assert.deepEqual(await batch.json(), {choices: []});
+assert.deepEqual(await batch.json(), {choices: [{message:{content:'hi'}}]});
 const streamed = await chat();
 assert.equal(streamed.status, 200);
 assert.match(streamed.headers.get('content-type'), /text\/event-stream/);

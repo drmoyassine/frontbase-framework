@@ -515,22 +515,7 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
 
     // ─── Dialog ─────────────────────────────────────────────────────────
 
-    return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" title="Inspect deployment">
-                    <Search className="h-4 w-4" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-[90vw] w-[90vw] h-[90vh] max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
-                {/* Header */}
-                <DialogHeader className="px-4 py-3 border-b border-border shrink-0">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <DialogTitle className="text-sm flex items-center gap-2">
-                                <Search className="h-4 w-4 text-primary" />
-                                Inspect: {workerName}
-                            </DialogTitle>
+    return <InspectorShell open={open} onOpenChange={setOpen} title={workerName} summary={(
                             <div className="flex items-center gap-2 mt-1">
                                 <Badge variant="outline" className="text-[10px]">{engine.provider || 'cloudflare'}</Badge>
                                 <Badge variant="outline" className="text-[10px]">{engine.adapter_type}</Badge>
@@ -550,10 +535,7 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
                                     );
                                 })()}
                             </div>
-                        </div>
-
-                        {/* Toolbar — health check always visible, IDE actions when source loaded */}
-                        <div className="flex items-center gap-2 pr-6">
+    )} toolbar={<>
                             {sourceData && (
                             <>
                                 {/* Status message */}
@@ -600,12 +582,7 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
 
                             {/* Health check — always visible */}
                             <HealthCheckPopover engineId={engine.id} engineUrl={engine.url} variant="pill" />
-                        </div>
-                    </div>
-                </DialogHeader>
-
-                {/* Split pane */}
-                <div className="flex flex-1 min-h-0 overflow-hidden">
+    </>}>
                     <InspectorNavPanel
                         sourceData={sourceData}
                         loadingSource={loadingSource}
@@ -630,8 +607,42 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
                         engineId={engine.id}
                     />
                     {renderRightPanel()}
-                </div>
-            </DialogContent>
-        </Dialog>
-    );
+    </InspectorShell>;
 };
+
+function InspectorShell({open, onOpenChange, title, summary, toolbar, children}: {
+    open: boolean; onOpenChange: (open: boolean) => void; title: string;
+    summary?: React.ReactNode; toolbar?: React.ReactNode; children: React.ReactNode;
+}) {
+    return <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogTrigger asChild><Button variant="ghost" size="icon" title="Inspect deployment" aria-label={'Inspect ' + title}>
+            <Search className="h-4 w-4" />
+        </Button></DialogTrigger>
+        <DialogContent aria-describedby={undefined} className="max-w-[90vw] w-[90vw] h-[90vh] max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
+            <DialogHeader className="px-4 py-3 border-b border-border shrink-0">
+                <div className="flex items-center justify-between">
+                    <div><DialogTitle className="text-sm flex items-center gap-2"><Search className="h-4 w-4 text-primary" />Inspect: {title}</DialogTitle>{summary}</div>
+                    <div className="flex items-center gap-2 pr-6">{toolbar}</div>
+                </div>
+            </DialogHeader>
+            <div className="flex flex-1 min-h-0 overflow-hidden">{children}</div>
+        </DialogContent>
+    </Dialog>;
+}
+
+export function ReadOnlyEdgeInspector({name, provider, sections, diagnostics}: {
+    name:string; provider:string; sections: {label:string; content:React.ReactNode}[]; diagnostics?:React.ReactNode;
+}) {
+    const [open,setOpen] = useState(false);
+    const [selected,setSelected] = useState(0);
+    const section = sections[selected] || sections[0];
+    return <InspectorShell open={open} onOpenChange={setOpen} title={name} summary={<Badge variant="outline">{provider}</Badge>} toolbar={diagnostics}>
+        <nav aria-label="Inspector sections" className="w-32 sm:w-48 border-r p-2 space-y-1">
+            {sections.map((item,index) => <Button key={item.label} variant={section === item ? 'secondary' : 'ghost'}
+                aria-current={section === item ? 'page' : undefined} className="w-full justify-start" onClick={() => setSelected(index)}>{item.label}</Button>)}
+        </nav>
+        <section className="flex-1 min-w-0 overflow-auto space-y-4 p-4">
+            <h3 className="text-sm font-semibold">{section.label}</h3>{section.content}
+        </section>
+    </InspectorShell>;
+}

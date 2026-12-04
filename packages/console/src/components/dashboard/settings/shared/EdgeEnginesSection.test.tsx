@@ -14,7 +14,7 @@ afterEach(() => {cleanup(); vi.unstubAllGlobals();});
 it('lists a stopped GPU-only deployment, filters on its filename, and opens its session controls', async () => {
     const fetcher=vi.fn(async (url: string) => {
         if(!url.endsWith('/api/edge-kaggle/test-account/deployments')) throw Error('Unexpected request');
-        return Response.json([{id:'example',generation:'first',status:'stopped',file:'Qwen3-1.7B-Q8_0.gguf',
+        return Response.json([{id:'example',base_url:'https://frontbase.test/api/kaggle-inference/acme/example/v1',generation:'first',status:'stopped',file:'Qwen3-1.7B-Q8_0.gguf',
             model:'qwen-lm/qwen-3/gguf/1.7b/1',notebook:'https://www.kaggle.com/code/example/test'}]);
     });
     vi.stubGlobal('fetch',fetcher);
@@ -25,6 +25,11 @@ it('lists a stopped GPU-only deployment, filters on its filename, and opens its 
     fireEvent.change(search,{target:{value:'missing'}});
     expect(screen.getByText('No engines match your filters.')).toBeVisible();
     fireEvent.change(search,{target:{value:'q8_0'}});
+    fireEvent.click(screen.getByRole('button',{name:'Inspect endpoint for Qwen3-1.7B-Q8_0'}));
+    expect(screen.getByTitle('Test inference')).toBeDisabled();
+    expect(screen.getByText(/curl -X POST/)).toHaveTextContent('https://frontbase.test/api/kaggle-inference/acme/example/v1/chat/completions');
+    expect(screen.queryByText('/api/agents/v1/responses')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Close'}));
     fireEvent.click(screen.getByRole('button',{name:'Manage'}));
     expect(await screen.findByRole('button',{name:'Start notebook again'})).toBeVisible();
     expect(fetcher).toHaveBeenCalledTimes(1);

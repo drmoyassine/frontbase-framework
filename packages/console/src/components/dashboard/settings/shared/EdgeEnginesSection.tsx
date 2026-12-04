@@ -21,7 +21,7 @@ import { useEdgeEngineActions, timeAgo } from '@/hooks/useEdgeEngineActions';
 import { PROVIDER_ICONS, ENGINE_PROVIDER_LABELS, ProviderBadge } from './edgeConstants';
 import { DeleteResourceDialog, BulkDeleteResourceDialog, PROVIDER_LABELS } from './DeleteResourceDialog';
 import { ReconfigureEngineDialog } from './ReconfigureEngineDialog';
-import { EdgeInspectorDialog } from './EdgeInspectorDialog';
+import { EdgeInspectorDialog, ReadOnlyEdgeInspector } from './EdgeInspectorDialog';
 import { RotationDialog } from './RotationDialog';
 
 import { kaggleDeploymentQuery, KaggleSession } from './KaggleDeployments';
@@ -330,7 +330,20 @@ export function EdgeEnginesSection() {
                                             }
                                             actions={
                                                 <div className="flex items-center space-x-2">
-                                                    {engine.is_system && <DeploymentBindingsDialog client={api}/>}
+                                                    {engine.is_system && <>
+                                                        <DeploymentBindingsDialog client={api}/>
+                                                        <ReadOnlyEdgeInspector name={engine.name} provider={engine.provider || 'Local'}
+                                                            diagnostics={<HealthCheckPopover engineId={engine.id} engineUrl={engine.url} variant="pill" />}
+                                                            sections={[
+                                                                {label:'Endpoint', content:<><p className="break-all text-sm">{engine.url}</p><EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id} /></>},
+                                                                {label:'Bindings', content:<dl className="space-y-2 text-sm">{[
+                                                                    ['Database',engine.edge_db_name],['Cache',engine.edge_cache_name],['Queue',engine.edge_queue_name],
+                                                                    ['Auth',engine.edge_auth_id],['Storage',engine.storages?.map(s=>s.name).join(', ')],
+                                                                    ['Data sources',engine.datasources?.map(s=>s.name).join(', ')],
+                                                                ].map(([label,value])=><div key={label}><dt className="font-medium">{label}</dt><dd>{value || 'None'}</dd></div>)}</dl>},
+                                                            ]} />
+                                                        <EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id}/>
+                                                    </>}
                                                     {engine.move_status === 'moved_out' ? (
                                                         <MoveResolutionControls engine={engine} />
                                                     ) : (
@@ -428,16 +441,25 @@ export function EdgeEnginesSection() {
                                 })}
                                 {visibleNotebooks.map(({run, account, refresh}) => {
                                     const name = run.file?.split('/').pop()?.replace(/\.gguf$/i, '') || run.model;
+                                    const status = run.expired && !['stopped', 'failed'].includes(run.status) ? 'expired' : run.status;
+                                    const endpoint = run.base_url && <AITestDialog
+                                        gpuModels={[{id:run.id,name,slug:'model',model_type:'llm',endpoint_url:run.base_url}]}
+                                        notebook={{baseUrl:run.base_url,status,ready:status === 'ready',
+                                            testPath:'/api/edge-kaggle/' + encodeURIComponent(account.id) + '/deployments/' + encodeURIComponent(run.id) + '/test'}}
+                                        trigger={<Button size="icon" variant="ghost" title="Inspect endpoint" aria-label={'Inspect endpoint for ' + name}><Brain className="h-4 w-4" /></Button>} />;
                                     return <EdgeResourceRow key={account.id + '/' + run.id}
                                         icon={<Cpu className="h-5 w-5" />} name={name} showSelectSpacer
                                         subtitle={'Kaggle GPU - ' + account.name}
-                                        badges={<Badge variant="outline">{run.expired && !['stopped', 'failed'].includes(run.status) ? 'expired' : run.status}</Badge>}
-                                        actions={<Dialog><DialogTrigger asChild><Button size="sm" variant="outline">Manage</Button></DialogTrigger>
+                                        badges={<Badge variant="outline">{status}</Badge>}
+                                        actions={<><ReadOnlyEdgeInspector name={name} provider="Kaggle GPU" sections={[
+                                            {label:'Notebook',content:<div className="space-y-2 text-sm"><p>{account.name}</p><p>{run.model}</p><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></div>},
+                                            ...(endpoint ? [{label:'Endpoint',content:<><p className="break-all text-sm">{run.base_url}</p>{endpoint}</>}] : []),
+                                        ]} />{endpoint}<Dialog><DialogTrigger asChild><Button size="sm" variant="outline">Manage</Button></DialogTrigger>
                                             <DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader>
                                                 <DialogTitle>{name}</DialogTitle>
                                                 <DialogDescription>Kaggle GPU - {account.name}</DialogDescription>
                                             </DialogHeader><KaggleSession key={run.generation} account={account.id} run={run} refresh={refresh} /></DialogContent>
-                                        </Dialog>} />;
+                                        </Dialog></>} />;
                                 })}
                             </div>
                         )
