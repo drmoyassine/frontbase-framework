@@ -1992,3 +1992,5 @@ Study in USA shipped inspector revision 40afb53e, Worker c496515c-4646-4da1-aa53
 2026-12-05 · Claimed restoration of the inspector file explorer and Monaco source view for notebook and system cards.
 
 Study in USA shipped dba1f20a, Worker fb1357b5-339b-448d-bd3e-e42610458cb9. Authenticated inspection showed both Worker files under src and notebook.py for the stopped Qwen notebook. The notebook is a redacted current-template preview. Workspace build and check, the console regression, native notebook suite including source redaction and tenant isolation, and 15 staged and 15 live HTTP checks passed. All 22 bindings were retained.
+
+2026-12-05 · Claimed full inspector navigation and screen parity for Local Edge and Kaggle.

@@ -7,6 +7,7 @@ import type { EdgeEngine } from '@/hooks/useEdgeInfrastructure';
 // ─── API Response Types ─────────────────────────────────────────────────────
 
 export interface SourceSnapshotResponse {
+    description?: string;
     success: boolean;
     files: Record<string, string>;
     file_count: number;
@@ -122,7 +123,7 @@ export function formatBytes(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function extractWorkerName(engine: EdgeEngine): string {
+export function extractWorkerName(engine: Pick<EdgeEngine, 'engine_config' | 'name'>): string {
     try {
         const cfg = typeof engine.engine_config === 'string'
             ? JSON.parse(engine.engine_config)
@@ -137,7 +138,7 @@ export function getEndpointsForAdapter(adapterType: string): EndpointDef[] {
     return isFullAdapter ? [...LITE_ENDPOINTS, ...FULL_EXTRA_ENDPOINTS] : LITE_ENDPOINTS;
 }
 
-export function getWorkerBaseUrl(engine: EdgeEngine): string {
+export function getWorkerBaseUrl(engine: Pick<EdgeEngine, 'url'>): string {
     if (!engine.url) return '';
     const url = engine.url.startsWith('http') ? engine.url : `https://${engine.url}`;
     return url.replace(/\/$/, '');

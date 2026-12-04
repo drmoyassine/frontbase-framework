@@ -430,10 +430,27 @@ export function registerEdgeEnginesRoutes(
     app.get("/api/edge-engines/:engine_id/inspect/source", refuseRemoteEngine);
 
     // GET /api/edge-engines/{engine_id}/inspect/settings
-    app.get("/api/edge-engines/:engine_id/inspect/settings", refuseRemoteEngine);
+    app.get("/api/edge-engines/:engine_id/inspect/settings", async c => {
+        if (!isSystemEngine(c.req.param('engine_id'))) return refuseRemoteEngine(c);
+        const paths: Record<string, Record<string, {summary:string}>> = {'/health':{get:{summary:'Host health'}}};
+        for (const route of app.routes) {
+            if (!route.path.startsWith('/api/') || route.path.includes('*') || route.handler === refuseRemoteEngine ||
+                !['GET','POST','PUT','PATCH','DELETE'].includes(route.method)) continue;
+            const path = route.path.replace(/:([a-zA-Z0-9_]+)/g,'{$1}');
+            (paths[path] ??= {})[route.method.toLowerCase()] = {summary:route.method + ' ' + path};
+        }
+        return c.json({paths});
+    });
 
     // GET /api/edge-engines/{engine_id}/inspect/secrets
-    app.get("/api/edge-engines/:engine_id/inspect/secrets", refuseRemoteEngine);
+    app.get("/api/edge-engines/:engine_id/inspect/secrets", async c => {
+        if (!isSystemEngine(c.req.param('engine_id'))) return refuseRemoteEngine(c);
+        const role = c.get('principal')?.user?.role;
+        if (c.get('tenant') !== '_root' || (role !== 'owner' && role !== 'master_admin')) {
+            return c.json({detail:'Host bindings require the root workspace owner.'},403);
+        }
+        return c.json({success:true,secrets:systemEdge.bindingNames ?? [],imported_notice:'Host binding names only. Cloudflare manages their values.'});
+    });
 
     // GET /api/edge-engines/{engine_id}/inspect/domains
     app.get("/api/edge-engines/:engine_id/inspect/domains", refuseRemoteEngine);
@@ -450,7 +467,7 @@ export function registerEdgeEnginesRoutes(
     // GET /api/edge-engines/{engine_id}/agent-profiles
     app.get('/api/edge-engines/:engine_id/agent-profiles', async (c) => {
         const engine = await p2(c.get('tenant')).getEdgeResource(c.req.param('engine_id'));
-        if (!engine || engine.kind !== 'engine') {
+        if (!isSystemEngine(c.req.param('engine_id')) && (!engine || engine.kind !== 'engine')) {
             return c.json({ detail: 'Edge engine not found' }, 404);
         }
         const kv = kvFor(c.get('tenant'));

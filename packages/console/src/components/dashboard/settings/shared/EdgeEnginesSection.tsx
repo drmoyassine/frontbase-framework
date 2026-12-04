@@ -21,7 +21,7 @@ import { useEdgeEngineActions, timeAgo } from '@/hooks/useEdgeEngineActions';
 import { PROVIDER_ICONS, ENGINE_PROVIDER_LABELS, ProviderBadge } from './edgeConstants';
 import { DeleteResourceDialog, BulkDeleteResourceDialog, PROVIDER_LABELS } from './DeleteResourceDialog';
 import { ReconfigureEngineDialog } from './ReconfigureEngineDialog';
-import { EdgeInspectorDialog, ReadOnlyEdgeInspector } from './EdgeInspectorDialog';
+import { EdgeInspectorDialog } from './EdgeInspectorDialog';
 import { RotationDialog } from './RotationDialog';
 
 import { kaggleDeploymentQuery, KaggleSession } from './KaggleDeployments';
@@ -42,6 +42,13 @@ import { useAuthStore } from '@/stores/auth';
 const Info = ({ className }: { className?: string }) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
 );
+
+function inspectorPage(title: string, content: React.ReactNode) {
+    return <><h3 className="border-b bg-muted/50 px-4 py-2 text-xs font-medium">{title}</h3>
+        <div className="space-y-3 p-4 text-sm">{content}</div></>;
+}
+
+const cloudflareDashboard = <a className="text-primary underline" href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer">Open Cloudflare dashboard</a>;
 
 export function EdgeEnginesSection() {
     const { data: engines = [], isLoading: loadingEngines, refetch: refetchEngines } = useEdgeEngines();
@@ -332,16 +339,23 @@ export function EdgeEnginesSection() {
                                                 <div className="flex items-center space-x-2">
                                                     {engine.is_system && <>
                                                         <DeploymentBindingsDialog client={api}/>
-                                                        <ReadOnlyEdgeInspector sourcePath={'/api/edge-engines/' + encodeURIComponent(engine.id) + '/source'} name={engine.name} provider={engine.provider || 'Local'}
-                                                            diagnostics={<HealthCheckPopover engineId={engine.id} engineUrl={engine.url} variant="pill" />}
-                                                            sections={[
-                                                                {label:'Endpoint', content:<><p className="break-all text-sm">{engine.url}</p><EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id} /></>},
-                                                                {label:'Bindings', content:<dl className="space-y-2 text-sm">{[
+                                                        <EdgeInspectorDialog engine={engine} providerId={engine.provider} snapshot={{
+                                                            sourcePath:'/api/edge-engines/' + encodeURIComponent(engine.id) + '/source',
+                                                            deploymentNote:'Local Edge source is captured at build time. Deploy source changes through the host build.',
+                                                            diagnostics:<HealthCheckPopover engineId={engine.id} engineUrl={engine.url} variant="pill" />,
+                                                            endpoints:{'/health':{get:{summary:'Check host health'}}, '/api/edge-engines':{get:{summary:'List workspace engines'}}},
+                                                            panels:{
+                                                                manager:inspectorPage('Manage Domains',<><p>{new URL(engine.url,window.location.origin).hostname}</p><p>Manage Worker routes and custom domains in Cloudflare.</p>{cloudflareDashboard}</>),
+                                                                viewer:inspectorPage('Runtime Logs',<><p>Open this Worker in Cloudflare and select Observability to view runtime logs.</p>{cloudflareDashboard}</>),
+                                                            },
+                                                            sections:[
+                                                                {key:'endpoint',label:'Endpoint', content:<><p className="break-all text-sm">{engine.url}</p><EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id} /></>},
+                                                                {key:'bindings',label:'Bindings', content:<dl className="space-y-2 text-sm">{[
                                                                     ['Database',engine.edge_db_name],['Cache',engine.edge_cache_name],['Queue',engine.edge_queue_name],
                                                                     ['Auth',engine.edge_auth_id],['Storage',engine.storages?.map(s=>s.name).join(', ')],
                                                                     ['Data sources',engine.datasources?.map(s=>s.name).join(', ')],
                                                                 ].map(([label,value])=><div key={label}><dt className="font-medium">{label}</dt><dd>{value || 'None'}</dd></div>)}</dl>},
-                                                            ]} />
+                                                            ]}} />
                                                         <EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id}/>
                                                     </>}
                                                     {engine.move_status === 'moved_out' ? (
@@ -451,10 +465,23 @@ export function EdgeEnginesSection() {
                                         icon={<Cpu className="h-5 w-5" />} name={name} showSelectSpacer
                                         subtitle={'Kaggle GPU - ' + account.name}
                                         badges={<Badge variant="outline">{status}</Badge>}
-                                        actions={<><ReadOnlyEdgeInspector sourcePath={'/api/edge-kaggle/' + encodeURIComponent(account.id) + '/deployments/' + encodeURIComponent(run.id) + '/source'} name={name} provider="Kaggle GPU" sections={[
-                                            {label:'Notebook',content:<div className="space-y-2 text-sm"><p>{account.name}</p><p>{run.model}</p><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></div>},
-                                            ...(endpoint ? [{label:'Endpoint',content:<><p className="break-all text-sm">{run.base_url}</p>{endpoint}</>}] : []),
-                                        ]} />{endpoint}<Dialog><DialogTrigger asChild><Button size="sm" variant="outline">Manage</Button></DialogTrigger>
+                                        actions={<><EdgeInspectorDialog providerId={account.id}
+                                            engine={{id:run.id,name,provider:'kaggle',adapter_type:'Model inference',url:run.base_url || ''}}
+                                            snapshot={{sourcePath:'/api/edge-kaggle/' + encodeURIComponent(account.id) + '/deployments/' + encodeURIComponent(run.id) + '/source',
+                                            deploymentNote:'The notebook is generated by Frontbase. Session controls are available under Notebook.',
+                                            diagnostics:endpoint,
+                                            endpoints:{'/models':{get:{summary:'List the served model'}},'/chat/completions':{post:{summary:'Create a chat completion'}}},
+                                            panels:{
+                                                'api-keys':inspectorPage('API Keys',<KaggleSession account={account.id} run={run} refresh={refresh}/>),
+                                                'env-vars':inspectorPage('Environment Variables',<p>Frontbase generates the session callback and its scoped credential when submitting the notebook. The source preview redacts that credential.</p>),
+                                                profiles:inspectorPage('Agent Profiles',<p>This notebook serves model inference. Agent profiles belong to the application calling its endpoint.</p>),
+                                                manager:inspectorPage('Manage Domains',<><p className="break-all">{run.base_url}</p><p>The notebook uses the Frontbase inference URL. Its hostname follows the Frontbase deployment.</p></>),
+                                                viewer:inspectorPage('Runtime Logs',<><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></>),
+                                            },
+                                            sections:[
+                                            {key:'notebook',label:'Notebook',content:<div className="space-y-2 text-sm"><p>{account.name}</p><p>{run.model}</p><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></div>},
+                                            ...(endpoint ? [{key:'endpoint',label:'Endpoint',content:<><p className="break-all text-sm">{run.base_url}</p>{endpoint}</>}] : []),
+                                        ]}} />{endpoint}<Dialog><DialogTrigger asChild><Button size="sm" variant="outline">Manage</Button></DialogTrigger>
                                             <DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader>
                                                 <DialogTitle>{name}</DialogTitle>
                                                 <DialogDescription>Kaggle GPU - {account.name}</DialogDescription>

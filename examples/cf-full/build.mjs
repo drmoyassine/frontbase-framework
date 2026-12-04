@@ -461,6 +461,15 @@ await emitEdgeArtifact({entry:'src/worker.ts',outfile:'dist/worker.mjs',external
     extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:JSON.stringify(Object.fromEntries(
         ['src/worker.ts','src/tenancy.ts'].map(path => [path, readFileSync(join(here,path),'utf8')])
     )),__FRONTBASE_COMPACT_EDITOR__:JSON.stringify(editorScript.code)},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants]});
+// A final minification pass can shorten cross-module identifiers after bundling.
+const workerPath = join(here,'dist/worker.mjs');
+const bundledWorker = readFileSync(workerPath,'utf8');
+if (gzipSync(bundledWorker,{level:9}).length > 1024 * 1024) {
+    const compact = await esbuild.transform(bundledWorker,{minify:true,target:'es2022',legalComments:'eof'});
+    if (gzipSync(compact.code,{level:9}).length < gzipSync(bundledWorker,{level:9}).length) {
+        writeFileSync(workerPath,compact.code);
+    }
+}
 const undiciLicense = readFileSync(join(pkgDir('@frontbase/edge-infra'), 'node_modules/undici/LICENSE'), 'utf8');
 await emitEdgeArtifact({ entry: 'src/vercel.ts', outfile: 'dist/vercel.mjs', platform: 'node', external: NODE_BUILTINS,
     banner: `/*! Bundled Undici license:\n${undiciLicense.replaceAll('*/', '* /')}\n*/\nimport { createRequire as __frontbaseHttpRequire } from 'node:module'; const require = __frontbaseHttpRequire(import.meta.url);`,

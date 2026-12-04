@@ -16,8 +16,9 @@ import type { EdgeEngine } from '@/hooks/useEdgeInfrastructure';
 import { getWorkerBaseUrl } from './types';
 
 interface EndpointsPanelProps {
-    engine: EdgeEngine;
+    engine: Pick<EdgeEngine, 'url'>;
     openApiSpec: any;
+    showDocs?: boolean;
 }
 
 interface ParsedEndpoint {
@@ -70,7 +71,7 @@ function parseEndpointsFromSpec(spec: any): ParsedEndpoint[] {
     return endpoints;
 }
 
-export const EndpointsPanel: React.FC<EndpointsPanelProps> = ({ engine, openApiSpec }) => {
+export const EndpointsPanel: React.FC<EndpointsPanelProps> = ({ engine, openApiSpec, showDocs = true }) => {
     const workerBaseUrl = getWorkerBaseUrl(engine);
     const endpoints = useMemo(() => parseEndpointsFromSpec(openApiSpec), [openApiSpec]);
 
@@ -83,7 +84,7 @@ export const EndpointsPanel: React.FC<EndpointsPanelProps> = ({ engine, openApiS
                     <p className="text-sm text-muted-foreground">No endpoint spec available</p>
                     <p className="text-xs text-muted-foreground">
                         This engine doesn't serve an OpenAPI spec at <code className="bg-muted px-1 rounded">/api/openapi.json</code>.
-                        {workerBaseUrl && (
+                        {showDocs && workerBaseUrl && (
                             <> Try <a href={`${workerBaseUrl}/api/openapi.json`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">opening it directly</a>.</>
                         )}
                     </p>
@@ -108,7 +109,7 @@ export const EndpointsPanel: React.FC<EndpointsPanelProps> = ({ engine, openApiS
                 </div>
                 <div className="flex items-center gap-2">
                     <Badge variant="outline" className="text-[10px]">{specTitle}</Badge>
-                    {workerBaseUrl && (
+                    {showDocs && workerBaseUrl && (
                         <a
                             href={`${workerBaseUrl}/api/docs`}
                             target="_blank"

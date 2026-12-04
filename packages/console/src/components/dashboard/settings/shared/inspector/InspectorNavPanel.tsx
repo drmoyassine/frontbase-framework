@@ -53,6 +53,8 @@ interface InspectorNavPanelProps {
     loadingDomains?: boolean;
     // Engine context (for API keys query)
     engineId: string;
+    extraSettings?: {key:string;label:string}[];
+    notebook?: boolean;
 }
 
 export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
@@ -63,7 +65,7 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
     selectedItem, setSelectedItem,
     dirtyFiles, openApiSpec,
     domainsData, loadingDomains,
-    engineId,
+    engineId, extraSettings, notebook,
 }) => {
     const isSelected = (section: NavSection, key: string) =>
         selectedItem.section === section && selectedItem.key === key;
@@ -75,7 +77,7 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
     const hasSecrets = isCF || isVercel || isSupabase || isNetlify;
 
     // Fetch API key count for this engine
-    const { data: apiKeys = [] } = useEdgeAPIKeys(engineId);
+    const { data: apiKeys = [] } = useEdgeAPIKeys(engineId, !notebook);
 
     // Parse endpoint count from live spec
     const endpointCount = React.useMemo(() => {
@@ -103,6 +105,7 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
 
                     {/* ── Secrets Section ───────────────────────────── */}
                     <button
+                        aria-expanded={expandedSections.has('secrets')}
                         onClick={() => toggleSection('secrets')}
                         className="w-full flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors mt-1"
                     >
@@ -154,6 +157,7 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
 
                     {/* ── Agents Section ──────────────────────────── */}
                     <button
+                        aria-expanded={expandedSections.has('agents')}
                         onClick={() => toggleSection('agents')}
                         className="w-full flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors mt-1"
                     >
@@ -178,6 +182,7 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
 
                     {/* ── Settings Section ──────────────────────────── */}
                     <button
+                        aria-expanded={expandedSections.has('settings')}
                         onClick={() => toggleSection('settings')}
                         className="w-full flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors mt-1"
                     >
@@ -249,7 +254,7 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
                             ))}
 
                             {/* Non-CF, no settings loaded */}
-                            {!isCF && !isVercel && !settings && !loadingSettings && (
+                            {!extraSettings && !isCF && !isVercel && !settings && !loadingSettings && (
                                 <div className="px-3 py-1.5 text-[10px] text-muted-foreground flex items-center gap-1.5">
                                     <Info className="h-3 w-3 shrink-0" />
                                     Settings not available for {providerLabel}
@@ -262,6 +267,12 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
                                     <Skeleton className="h-4 w-3/4" />
                                 </div>
                             )}
+
+                            {extraSettings?.map(item => <button key={item.key}
+                                onClick={() => setSelectedItem({section:'settings',key:item.key})}
+                                className={`w-full flex items-center gap-2 px-3 py-1 text-xs rounded-md ${isSelected('settings',item.key) ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-accent'}`}>
+                                <Settings2 className="h-3 w-3" />{item.label}
+                            </button>)}
 
                             {/* Manage Domains (all providers) */}
                             <button

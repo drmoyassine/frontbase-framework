@@ -156,6 +156,7 @@ export interface CmsEngineOptions {
     deploymentManifest?: unknown;
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
+    systemBindingNames?: string[];
     systemEdge?: { provider: string; name?: string; db?: string | null; cache?: string | null; queue?: string | null };
     /** Platform truth for the Edge Resources tabs (database/cache/queue/vector
      *  system cards). Defaults to the Cloudflare worker's reality: only D1 is
@@ -482,7 +483,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // The system edge is THIS process. The default describes the Cloudflare
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
-        systemEdge: opts.systemEdge ?? { provider: 'cloudflare', name: 'Local Edge', db: 'Cloudflare D1' },
+        systemEdge: { ...(opts.systemEdge ?? {provider:'cloudflare',name:'Local Edge',db:'Cloudflare D1'}), bindingNames:opts.systemBindingNames },
         // Resource-tab truth for the same reason: this worker binds only D1 —
         // no KV/Queues/Vectorize — so the database tab gets a system card and
         // the other three render env-derived cards when FRONTBASE_* wiring
@@ -1100,6 +1101,7 @@ const worker = {
                     // Host-side env parse (Workers have no process.env). Memoized
                     // on the raw strings — only actual secret changes recompute.
                     envServices,
+                    systemBindingNames:Object.keys(env).sort(),
                     nativeCache: env.FRONTBASE_KV ? kvCache(env.FRONTBASE_KV) : undefined,
                     dispatcher: (work) => { if (currentCtx) currentCtx.waitUntil(work()); else void work(); },
                     r2Binding: env.FRONTBASE_R2,

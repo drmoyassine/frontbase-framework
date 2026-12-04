@@ -13,16 +13,17 @@ import { sqliteRunner } from '@frontbase/edge-infra';
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
-async function harness(envServices) {
+async function harness(envServices, role = 'master_admin') {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     let tenant = 'tenant-a';
     const app = await createCompatApp({
         makeRunner: async () => runner,
-        resolvePrincipal: async () => ({ user: { id: `${tenant}-owner`, role: 'master_admin' }, tenant }),
+        resolvePrincipal: async () => ({ user: { id: `${tenant}-owner`, role }, tenant }),
         sessionSecret: 'system-display-test-secret',
         now: () => new Date(0).toISOString(),
         envServices,
+        systemEdge:{provider:'cloudflare',db:'Cloudflare D1',bindingNames:['TEST_BINDING']},
     });
     const req = (method, path, body) => app.fetch(new Request(`http://display.local${path}`, {
         method,
@@ -36,6 +37,21 @@ async function harness(envServices) {
     };
     return { req, systemCard, setTenant: (t) => { tenant = t; } };
 }
+
+test('system inspector lists registered routes and scopes host binding names to root operators', async () => {
+    const h = await harness({});
+    const source = '/api/edge-engines/local-edge/inspect/';
+    assert.equal((await h.req('GET',source + 'secrets')).status,403);
+    h.setTenant('_root');
+    const names = await (await h.req('GET',source + 'secrets')).json();
+    assert.deepEqual(names.secrets,['TEST_BINDING']);
+    const catalog = await (await h.req('GET',source + 'settings')).json();
+    assert.ok(catalog.paths['/api/edge-engines/{engine_id}/agent-profiles'].get);
+    assert.equal((await h.req('GET','/api/edge-engines/local-edge/agent-profiles')).status,200);
+    const member = await harness({},'member');
+    member.setTenant('_root');
+    assert.equal((await member.req('GET',source + 'secrets')).status,403);
+});
 
 test('engine card: adopted row names beat env labels; cards are per tenant', async () => {
     const h = await harness({ cache: { provider: 'upstash', url: 'https://env.upstash.io', token: 'env-tok' } });

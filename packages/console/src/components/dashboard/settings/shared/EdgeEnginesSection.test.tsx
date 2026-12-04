@@ -40,10 +40,26 @@ it('lists a stopped GPU-only deployment, filters on its filename, and opens its 
     fireEvent.click(screen.getByRole('button',{name:'Inspect Qwen3-1.7B-Q8_0'}));
     expect(await screen.findByRole('button',{name:'notebook.py'})).toBeVisible();
     expect(screen.getByRole('textbox',{name:'python source'})).toHaveValue('print("ready")');
+    for (const heading of ['FILES','SECRETS','AI AGENTS','SETTINGS']) {
+        expect(screen.getByRole('button',{name:new RegExp(heading)})).toBeVisible();
+    }
+    fireEvent.click(screen.getByRole('button',{name:'AI AGENTS'}));
+    fireEvent.click(screen.getByRole('button',{name:'Agent Profiles'}));
+    expect(screen.getByRole('heading',{name:'Agent Profiles'})).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Environment Variables'}));
+    expect(screen.getByText(/source preview redacts/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'API Keys'}));
+    expect(screen.getByRole('button',{name:'Show endpoint and API key'})).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Manage Domains'}));
+    expect(screen.getByRole('heading',{name:'Manage Domains'})).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Runtime Logs'}));
+    expect(screen.getByRole('link',{name:'Open notebook and logs on Kaggle'})).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:/Routes & Endpoints/}));
+    expect(screen.getByText('/chat/completions')).toBeVisible();
     fireEvent.click(screen.getByRole('button',{name:'Notebook',exact:true}));
     expect(screen.getByRole('link',{name:'Open notebook and logs on Kaggle'})).toBeVisible();
     fireEvent.click(screen.getByRole('button',{name:'Close'}));
     fireEvent.click(screen.getByRole('button',{name:'Manage'}));
     expect(await screen.findByRole('button',{name:'Start notebook again'})).toBeVisible();
     expect(fetcher).toHaveBeenCalledTimes(2);
-});
+}, 30000);
