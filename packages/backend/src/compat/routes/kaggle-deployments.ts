@@ -181,6 +181,15 @@ export function registerKaggleDeployments(app: App, stores: Stores, request: Com
         if (row?.kind !== kind || row.provider !== account) throw new HTTPException(404, { message: 'Deployment not found' });
         return row;
     }
+    api.get('/:account/deployments/:id/source', async c => {
+        const {account, id} = c.req.param();
+        const store = stores(c.get('tenant'));
+        await owned(store, account, id);
+        const cfg = await store.getEdgeResourceConfig(id);
+        const callback = new URL(c.req.url).origin + '/api/kaggle-session/' + encodeURIComponent(c.get('tenant')) + '/' + id;
+        const source = kaggleNotebook(callback, '<redacted>', String(cfg?.file), Number(cfg?.minutes));
+        return c.json({files: {'notebook.py': source}, description: 'Generated notebook preview using the current Frontbase template'});
+    });
     api.get('/:account/deployments/:id/status', async c => {
         const { account, id } = c.req.param(), store = stores(c.get('tenant'));
         await owned(store, account, id);

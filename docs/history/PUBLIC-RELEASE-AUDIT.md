@@ -1988,3 +1988,5 @@ Study in USA deployed GPU inventory 88f8ecd7 and account label correction a47e37
 2026-12-05 · Claimed capability-aware Local Edge and Kaggle deployment and endpoint inspectors in Edge Compute.
 
 Study in USA shipped inspector revision 40afb53e, Worker c496515c-4646-4da1-aa53-c9daaaf49229. Workspace check and build, the Edge Compute regression, and the native Kaggle backend suite passed. All 15 HTTP checks passed at zero and full traffic with 22 bindings preserved. In the authenticated console, Local Edge displayed its database binding and passed its live endpoint test (109 ms). Qwen showed the notebook and logs link, persistent base URL, chat completions example and disabled inference test while stopped. A ready-session fixture covered successful inference. The production notebook stayed stopped.
+
+2026-12-05 · Claimed restoration of the inspector file explorer and Monaco source view for notebook and system cards.

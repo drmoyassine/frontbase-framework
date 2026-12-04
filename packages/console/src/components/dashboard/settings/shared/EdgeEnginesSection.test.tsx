@@ -8,11 +8,18 @@ vi.mock('@/hooks/useEdgeInfrastructure', async original => ({
     useEdgeEngines: () => ({data: []}),
     useEdgeProviders: () => ({data: [{id:'test-account',provider:'kaggle',name:'My Kaggle',is_active:true}]}),
 }));
+vi.mock('@monaco-editor/react', () => ({
+    default: ({value,language,options}: {value:string;language:string;options:{readOnly:boolean}}) =>
+        <textarea aria-label={language + ' source'} value={value} readOnly={options.readOnly} />,
+}));
 vi.mock('./DeployEngineWizard', () => ({DeployEngineWizard: () => null}));
 vi.mock('./ImportEngineMenu', () => ({ImportEngineMenu: () => null}));
 afterEach(() => {cleanup(); vi.unstubAllGlobals();});
 it('lists a stopped GPU-only deployment, filters on its filename, and opens its session controls', async () => {
     const fetcher=vi.fn(async (url: string) => {
+        if (url.endsWith('/test-account/deployments/example/source')) {
+            return Response.json({files:{'notebook.py':'print("ready")'}, description:'Notebook preview'});
+        }
         if(!url.endsWith('/api/edge-kaggle/test-account/deployments')) throw Error('Unexpected request');
         return Response.json([{id:'example',base_url:'https://frontbase.test/api/kaggle-inference/acme/example/v1',generation:'first',status:'stopped',file:'Qwen3-1.7B-Q8_0.gguf',
             model:'qwen-lm/qwen-3/gguf/1.7b/1',notebook:'https://www.kaggle.com/code/example/test'}]);
@@ -30,7 +37,13 @@ it('lists a stopped GPU-only deployment, filters on its filename, and opens its 
     expect(screen.getByText(/curl -X POST/)).toHaveTextContent('https://frontbase.test/api/kaggle-inference/acme/example/v1/chat/completions');
     expect(screen.queryByText('/api/agents/v1/responses')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Close'}));
+    fireEvent.click(screen.getByRole('button',{name:'Inspect Qwen3-1.7B-Q8_0'}));
+    expect(await screen.findByRole('button',{name:'notebook.py'})).toBeVisible();
+    expect(screen.getByRole('textbox',{name:'python source'})).toHaveValue('print("ready")');
+    fireEvent.click(screen.getByRole('button',{name:'Notebook',exact:true}));
+    expect(screen.getByRole('link',{name:'Open notebook and logs on Kaggle'})).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Close'}));
     fireEvent.click(screen.getByRole('button',{name:'Manage'}));
     expect(await screen.findByRole('button',{name:'Start notebook again'})).toBeVisible();
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
 });

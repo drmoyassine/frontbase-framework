@@ -332,7 +332,7 @@ export function EdgeEnginesSection() {
                                                 <div className="flex items-center space-x-2">
                                                     {engine.is_system && <>
                                                         <DeploymentBindingsDialog client={api}/>
-                                                        <ReadOnlyEdgeInspector name={engine.name} provider={engine.provider || 'Local'}
+                                                        <ReadOnlyEdgeInspector sourcePath={'/api/edge-engines/' + encodeURIComponent(engine.id) + '/source'} name={engine.name} provider={engine.provider || 'Local'}
                                                             diagnostics={<HealthCheckPopover engineId={engine.id} engineUrl={engine.url} variant="pill" />}
                                                             sections={[
                                                                 {label:'Endpoint', content:<><p className="break-all text-sm">{engine.url}</p><EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id} /></>},
@@ -451,7 +451,7 @@ export function EdgeEnginesSection() {
                                         icon={<Cpu className="h-5 w-5" />} name={name} showSelectSpacer
                                         subtitle={'Kaggle GPU - ' + account.name}
                                         badges={<Badge variant="outline">{status}</Badge>}
-                                        actions={<><ReadOnlyEdgeInspector name={name} provider="Kaggle GPU" sections={[
+                                        actions={<><ReadOnlyEdgeInspector sourcePath={'/api/edge-kaggle/' + encodeURIComponent(account.id) + '/deployments/' + encodeURIComponent(run.id) + '/source'} name={name} provider="Kaggle GPU" sections={[
                                             {label:'Notebook',content:<div className="space-y-2 text-sm"><p>{account.name}</p><p>{run.model}</p><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></div>},
                                             ...(endpoint ? [{label:'Endpoint',content:<><p className="break-all text-sm">{run.base_url}</p>{endpoint}</>}] : []),
                                         ]} />{endpoint}<Dialog><DialogTrigger asChild><Button size="sm" variant="outline">Manage</Button></DialogTrigger>

@@ -49,18 +49,20 @@ export const SourceViewer: React.FC<SourceViewerProps> = ({
                     )}
                 </div>
                 <Badge variant={isDirty ? 'default' : 'secondary'} className="text-[10px]">
-                    {isDirty ? 'Modified' : 'Saved'}
+                    {!onContentChange ? 'Read only' : isDirty ? 'Modified' : 'Saved'}
                 </Badge>
             </div>
             {/* Monaco Editor */}
             <div className="flex-1 min-h-0">
                 <Editor
                     height="100%"
-                    language="typescript"
+                    language={filePath.endsWith('.py') ? 'python' : filePath.endsWith('.json') ? 'json' : 'typescript'}
+                    loading={<textarea aria-label={filePath} readOnly value={content} className="w-full h-full p-2 font-mono text-xs" />}
                     theme={isDark ? 'vs-dark' : 'light'}
                     value={content}
                     onChange={handleChange}
                     options={{
+                        readOnly: !onContentChange,
                         fontSize: 12,
                         fontFamily: "'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace",
                         minimap: { enabled: false },

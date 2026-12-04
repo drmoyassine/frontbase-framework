@@ -89,61 +89,6 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
         return count;
     }, [openApiSpec]);
 
-    // ── Render a single file item ─────────────────────────────────────
-    const renderFile = (filePath: string, indent: number) => {
-        const fileName = filePath.includes('/') ? filePath.substring(filePath.lastIndexOf('/') + 1) : filePath;
-        return (
-            <button
-                key={filePath}
-                onClick={() => setSelectedItem({ section: 'files', key: filePath })}
-                className={`w-full flex items-center gap-1.5 pr-2 py-0.5 text-[11px] rounded-sm transition-colors ${isSelected('files', filePath)
-                    ? 'bg-primary/10 text-primary font-medium'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                    }`}
-                style={{ paddingLeft: `${indent * 12 + 8}px` }}
-            >
-                <File className="h-3 w-3 shrink-0" />
-                <span className="truncate font-mono">{fileName}</span>
-                {dirtyFiles?.has(filePath) && (
-                    <Circle className="h-1.5 w-1.5 fill-amber-500 text-amber-500 ml-auto shrink-0" />
-                )}
-            </button>
-        );
-    };
-
-    // ── Render a folder with toggle and children ──────────────────────
-    const renderDir = (dirName: string, dirKey: string, node: HierNode, indent: number) => {
-        const isOpen = expandedDirs.has(dirKey);
-        const fileCount = node.rootFiles.length + Array.from(node.subdirs.values())
-            .reduce((sum, sub) => sum + sub.rootFiles.length, 0);
-        return (
-            <div key={dirKey}>
-                <button
-                    onClick={() => toggleDir(dirKey)}
-                    className="w-full flex items-center gap-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
-                    style={{ paddingLeft: `${indent * 12 + 8}px` }}
-                >
-                    {isOpen ? <ChevronDown className="h-2.5 w-2.5" /> : <ChevronRight className="h-2.5 w-2.5" />}
-                    <Folder className="h-3 w-3 shrink-0 text-blue-400" />
-                    <span className="truncate">{dirName}</span>
-                    <Badge variant="secondary" className="ml-auto text-[9px] h-3.5 px-1">{fileCount}</Badge>
-                </button>
-                {isOpen && (
-                    <>
-                        {/* Direct files in this dir */}
-                        {node.rootFiles.map(fp => renderFile(fp, indent + 1))}
-                        {/* Subdirectories */}
-                        {Array.from(node.subdirs.entries())
-                            .sort(([a], [b]) => a.localeCompare(b))
-                            .map(([subName, subNode]) =>
-                                renderDir(subName, `${dirKey}/${subName}`, subNode, indent + 1)
-                            )}
-                    </>
-                )}
-            </div>
-        );
-    };
-
     return (
         <div className="w-[220px] min-w-[220px] border-r border-border flex flex-col bg-muted/30">
             {/* Header */}
@@ -154,42 +99,7 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
             <ScrollArea className="flex-1">
                 <div className="py-1">
                     {/* ── Files Section (provider-agnostic source snapshot) ── */}
-                    <button
-                        onClick={() => toggleSection('files')}
-                        className="w-full flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                        {expandedSections.has('files') ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                        <FileCode className="h-3.5 w-3.5" />
-                        FILES
-                        {sourceData && (
-                            <Badge variant="secondary" className="ml-auto text-[10px] h-4 px-1.5">{sourceData.file_count}</Badge>
-                        )}
-                        {loadingSource && <Loader2 className="h-3 w-3 animate-spin ml-auto" />}
-                    </button>
-                    {expandedSections.has('files') && (
-                        <div className="ml-1">
-                            {sourceData ? (
-                                <>
-                                    {/* Root-level files (including README.md hoisted from frontbase-core/) */}
-                                    {fileTree.rootFiles.map(fp => renderFile(fp, 1))}
-                                    {/* Top-level directories (frontbase-core, etc.) */}
-                                    {Array.from(fileTree.subdirs.entries())
-                                        .sort(([a], [b]) => a.localeCompare(b))
-                                        .map(([dirName, node]) =>
-                                            renderDir(dirName, dirName, node, 1)
-                                        )}
-                                </>
-                            ) : loadingSource ? (
-                                <div className="px-3 py-1 space-y-1">
-                                    <Skeleton className="h-3 w-full" />
-                                    <Skeleton className="h-3 w-3/4" />
-                                    <Skeleton className="h-3 w-5/6" />
-                                </div>
-                            ) : (
-                                <div className="px-3 py-1 text-[10px] text-muted-foreground italic">No source snapshot — deploy to capture</div>
-                            )}
-                        </div>
-                    )}
+                    <InspectorFiles {...{sourceData, loadingSource, fileTree, expandedDirs, toggleDir, expandedSections, toggleSection, selectedItem, setSelectedItem, dirtyFiles}} />
 
                     {/* ── Secrets Section ───────────────────────────── */}
                     <button
@@ -386,3 +296,102 @@ export const InspectorNavPanel: React.FC<InspectorNavPanelProps> = ({
         </div>
     );
 };
+
+export function InspectorFiles({sourceData, loadingSource, fileTree, expandedDirs, toggleDir, expandedSections, toggleSection, selectedItem, setSelectedItem, dirtyFiles}: Pick<InspectorNavPanelProps,
+    'sourceData' | 'loadingSource' | 'fileTree' | 'expandedDirs' | 'toggleDir' | 'expandedSections' | 'toggleSection' | 'selectedItem' | 'setSelectedItem' | 'dirtyFiles'>) {
+    // ── Render a single file item ─────────────────────────────────────
+    const renderFile = (filePath: string, indent: number) => {
+        const fileName = filePath.includes('/') ? filePath.substring(filePath.lastIndexOf('/') + 1) : filePath;
+        return (
+            <button
+                key={filePath}
+                onClick={() => setSelectedItem({ section: 'files', key: filePath })}
+                className={`w-full flex items-center gap-1.5 pr-2 py-0.5 text-[11px] rounded-sm transition-colors ${selectedItem.section === 'files' && selectedItem.key === filePath
+                    ? 'bg-primary/10 text-primary font-medium'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                    }`}
+                style={{ paddingLeft: `${indent * 12 + 8}px` }}
+            >
+                <File className="h-3 w-3 shrink-0" />
+                <span className="truncate font-mono">{fileName}</span>
+                {dirtyFiles?.has(filePath) && (
+                    <Circle className="h-1.5 w-1.5 fill-amber-500 text-amber-500 ml-auto shrink-0" />
+                )}
+            </button>
+        );
+    };
+
+    // ── Render a folder with toggle and children ──────────────────────
+    const renderDir = (dirName: string, dirKey: string, node: HierNode, indent: number) => {
+        const isOpen = expandedDirs.has(dirKey);
+        const fileCount = node.rootFiles.length + Array.from(node.subdirs.values())
+            .reduce((sum, sub) => sum + sub.rootFiles.length, 0);
+        return (
+            <div key={dirKey}>
+                <button
+                    aria-expanded={isOpen}
+                    onClick={() => toggleDir(dirKey)}
+                    className="w-full flex items-center gap-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                    style={{ paddingLeft: `${indent * 12 + 8}px` }}
+                >
+                    {isOpen ? <ChevronDown className="h-2.5 w-2.5" /> : <ChevronRight className="h-2.5 w-2.5" />}
+                    <Folder className="h-3 w-3 shrink-0 text-blue-400" />
+                    <span className="truncate">{dirName}</span>
+                    <Badge variant="secondary" className="ml-auto text-[9px] h-3.5 px-1">{fileCount}</Badge>
+                </button>
+                {isOpen && (
+                    <>
+                        {/* Direct files in this dir */}
+                        {node.rootFiles.map(fp => renderFile(fp, indent + 1))}
+                        {/* Subdirectories */}
+                        {Array.from(node.subdirs.entries())
+                            .sort(([a], [b]) => a.localeCompare(b))
+                            .map(([subName, subNode]) =>
+                                renderDir(subName, `${dirKey}/${subName}`, subNode, indent + 1)
+                            )}
+                    </>
+                )}
+            </div>
+        );
+    };
+
+    return <>
+        <button
+            aria-expanded={expandedSections.has('files')}
+            onClick={() => toggleSection('files')}
+            className="w-full flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+        >
+            {expandedSections.has('files') ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+            <FileCode className="h-3.5 w-3.5" />
+            FILES
+            {sourceData && (
+                <Badge variant="secondary" className="ml-auto text-[10px] h-4 px-1.5">{sourceData.file_count}</Badge>
+            )}
+            {loadingSource && <Loader2 className="h-3 w-3 animate-spin ml-auto" />}
+        </button>
+        {expandedSections.has('files') && (
+            <div className="ml-1">
+                {sourceData ? (
+                    <>
+                        {/* Root-level files (including README.md hoisted from frontbase-core/) */}
+                        {fileTree.rootFiles.map(fp => renderFile(fp, 1))}
+                        {/* Top-level directories (frontbase-core, etc.) */}
+                        {Array.from(fileTree.subdirs.entries())
+                            .sort(([a], [b]) => a.localeCompare(b))
+                            .map(([dirName, node]) =>
+                                renderDir(dirName, dirName, node, 1)
+                            )}
+                    </>
+                ) : loadingSource ? (
+                    <div className="px-3 py-1 space-y-1">
+                        <Skeleton className="h-3 w-full" />
+                        <Skeleton className="h-3 w-3/4" />
+                        <Skeleton className="h-3 w-5/6" />
+                    </div>
+                ) : (
+                    <div className="px-3 py-1 text-[10px] text-muted-foreground italic">No source snapshot — deploy to capture</div>
+                )}
+            </div>
+        )}
+    </>;
+}

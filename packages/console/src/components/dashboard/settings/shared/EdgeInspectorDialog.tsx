@@ -22,7 +22,7 @@ import {
 import type { EdgeEngine } from '@/hooks/useEdgeInfrastructure';
 
 // Sub-components
-import { InspectorNavPanel } from './inspector/InspectorNavPanel';
+import { InspectorNavPanel, InspectorFiles } from './inspector/InspectorNavPanel';
 import { SourceViewer } from './inspector/SourceViewer';
 import { SecretViewer } from './inspector/SecretViewer';
 import { SettingsPanel } from './inspector/SettingsPanel';
@@ -630,19 +630,56 @@ function InspectorShell({open, onOpenChange, title, summary, toolbar, children}:
     </Dialog>;
 }
 
-export function ReadOnlyEdgeInspector({name, provider, sections, diagnostics}: {
-    name:string; provider:string; sections: {label:string; content:React.ReactNode}[]; diagnostics?:React.ReactNode;
+export function ReadOnlyEdgeInspector({name, provider, sourcePath, sections, diagnostics}: {
+    name: string; provider: string; sourcePath: string; sections: {label:string; content:React.ReactNode}[]; diagnostics?: React.ReactNode;
 }) {
-    const [open,setOpen] = useState(false);
-    const [selected,setSelected] = useState(0);
-    const section = sections[selected] || sections[0];
+    const [open, setOpen] = useState(false);
+    const [selected, setSelected] = useState<SelectedItem>({section:'files', key:''});
+    const [sectionIndex, setSectionIndex] = useState(0);
+    const [filesOpen, setFilesOpen] = useState(true);
+    const [collapsed, setCollapsed] = useState<string[]>([]);
+    const source = useQuery({
+        queryKey: ['inspector-source', sourcePath],
+        enabled: open,
+        retry: false,
+        queryFn: async () => {
+            const response = await fetch(API_BASE + sourcePath);
+            if (!response.ok) throw new Error('Source unavailable for this deployment.');
+            return await response.json() as {files:Record<string,string>; description:string};
+        },
+    });
+    const files = source.data?.files;
+    const paths = Object.keys(files || {}).sort();
+    const root: HierNode = {rootFiles:[], subdirs:new Map()};
+    const expandedDirs = new Set<string>();
+    for (const path of paths) {
+        let node = root;
+        let prefix = '';
+        for (const folder of path.split('/').slice(0,-1)) {
+            prefix = prefix ? prefix + '/' + folder : folder;
+            if (!collapsed.includes(prefix)) expandedDirs.add(prefix);
+            if (!node.subdirs.has(folder)) node.subdirs.set(folder,{rootFiles:[], subdirs:new Map()});
+            node = node.subdirs.get(folder)!;
+        }
+        node.rootFiles.push(path);
+    }
+    const file = selected.key || paths[0];
+    const section = sections[sectionIndex] || sections[0];
     return <InspectorShell open={open} onOpenChange={setOpen} title={name} summary={<Badge variant="outline">{provider}</Badge>} toolbar={diagnostics}>
-        <nav aria-label="Inspector sections" className="w-32 sm:w-48 border-r p-2 space-y-1">
-            {sections.map((item,index) => <Button key={item.label} variant={section === item ? 'secondary' : 'ghost'}
-                aria-current={section === item ? 'page' : undefined} className="w-full justify-start" onClick={() => setSelected(index)}>{item.label}</Button>)}
+        <nav aria-label="Inspector sections" className="w-[220px] shrink-0 overflow-y-auto border-r bg-muted/30 py-2">
+            <InspectorFiles sourceData={files && {files, success:true, file_count:paths.length, total_size:0}}
+                loadingSource={source.isLoading} fileTree={root} expandedDirs={expandedDirs}
+                toggleDir={dir => setCollapsed(prev => prev.includes(dir) ? prev.filter(x => x !== dir) : [...prev,dir])}
+                expandedSections={new Set(filesOpen ? ['files'] : [])} toggleSection={() => setFilesOpen(!filesOpen)}
+                selectedItem={{...selected,key:file}} setSelectedItem={setSelected} />
+            {sections.map((item,index) => <Button key={item.label} variant={selected.section !== 'files' && index === sectionIndex ? 'secondary' : 'ghost'}
+                className="w-full justify-start" onClick={() => {setSectionIndex(index); setSelected({section:'settings',key:''});}}>{item.label}</Button>)}
         </nav>
-        <section className="flex-1 min-w-0 overflow-auto space-y-4 p-4">
+        {selected.section === 'files' ? <div className="flex flex-1 min-w-0 flex-col">
+            <p className="px-4 py-2 text-xs text-muted-foreground">{source.error?.message || source.data?.description || 'Loading source…'}</p>
+            {files && file && <SourceViewer filePath={file} content={files[file]} />}
+        </div> : <section className="flex-1 min-w-0 overflow-auto space-y-4 p-4">
             <h3 className="text-sm font-semibold">{section.label}</h3>{section.content}
-        </section>
+        </section>}
     </InspectorShell>;
 }
