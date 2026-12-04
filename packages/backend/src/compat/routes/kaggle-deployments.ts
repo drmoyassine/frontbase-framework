@@ -168,7 +168,7 @@ export function registerKaggleDeployments(app: App, stores: Stores, request: Com
             const fresh = runtime && Date.parse(now()) - Date.parse(String(runtime.updated_at)) < 90000;
             const ended = runtime?.status === 'stopped' || runtime?.status === 'failed';
             const status = ended ? String(runtime.status) : r.status === 'stopping' ? 'stop requested' : fresh ? String(runtime.status) : runtime ? 'heartbeat lost' : 'submitted';
-            return { id: r.id, model: r.name, status, generation: config.generation ?? 'initial', expired: Date.parse(now()) >= Number(config.expires), notebook: 'https://www.kaggle.com/code/' + config.slug };
+            return { id: r.id, model: r.name, file: typeof config.file === 'string' ? config.file : undefined, status, generation: config.generation ?? 'initial', expired: Date.parse(now()) >= Number(config.expires), notebook: 'https://www.kaggle.com/code/' + config.slug };
         })));
     });
     async function owned(store: Phase2Store, account: string, id: string) {

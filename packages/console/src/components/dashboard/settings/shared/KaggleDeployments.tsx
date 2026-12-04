@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -15,10 +15,19 @@ async function request<T>(path: string, body?: object): Promise<T> {
 }
 
 type Page = { items: string[]; next: string | null };
-type Run = { id: string; model: string; status: string; notebook: string; generation: string; expired?: boolean };
+type Run = { id: string; model: string; file?: string; status: string; notebook: string; generation: string; expired?: boolean };
 type Credentials = { base_url: string; api_key: string; model: string };
 
-function Session({ account, run, refresh }: { account: string; run: Run; refresh: () => void }) {
+export function kaggleDeploymentQuery(account: string) {
+    return queryOptions({
+        queryKey: ['kaggle-deployments', account],
+        queryFn: () => request<Run[]>(account + '/deployments'),
+        refetchInterval: query => query.state.data?.some(run =>
+            !run.expired && !['stopped', 'failed'].includes(run.status)) ? 10000 : false,
+    });
+}
+
+export function KaggleSession({ account, run, refresh }: { account: string; run: Run; refresh: () => void }) {
     const path = account + '/deployments/' + run.id;
     const [credentials, setCredentials] = useState<Credentials>();
     const [error, setError] = useState('');
@@ -84,7 +93,7 @@ export function KaggleDeploymentForm({ account }: {account: string}) {
         request<Page>(account + '/models?' + new URLSearchParams({ q: query, mine: mine ? '1' : '0', page })) });
     const files = useQuery({ queryKey: ['kaggle-model-files', account, ref, filePage], enabled: !!ref, queryFn: () =>
         request<Page>(account + '/files?' + new URLSearchParams({ ref, page: filePage })) });
-    const runs = useQuery({ queryKey: ['kaggle-deployments', account], queryFn: () => request<Run[]>(account + '/deployments'), refetchInterval: 10000 });
+    const runs = useQuery(kaggleDeploymentQuery(account));
     function select(value: string) { setRef(value); setFile(''); setFilePage(''); }
     async function deploy() {
         setBusy(true); setError('');
@@ -114,7 +123,7 @@ export function KaggleDeploymentForm({ account }: {account: string}) {
         <label className="block">GPU session limit (minutes)<Input type="number" min={15} max={180} value={minutes} onChange={e => setMinutes(Number(e.target.value))} /></label>
         <Button disabled={busy || !ref || !file || minutes < 15 || minutes > 180} onClick={() => void deploy()}>{busy ? 'Submitting…' : 'Deploy on Kaggle'}</Button>
         {(error || catalog.error || files.error || runs.error) && <p role="alert">{error || String(catalog.error || files.error || runs.error)}</p>}
-        {runs.data?.map(run => <Session key={run.id + run.generation} account={account} run={run} refresh={() => void runs.refetch()} />)}
+        {runs.data?.map(run => <KaggleSession key={run.id + run.generation} account={account} run={run} refresh={() => void runs.refetch()} />)}
     </div>;
 }
 

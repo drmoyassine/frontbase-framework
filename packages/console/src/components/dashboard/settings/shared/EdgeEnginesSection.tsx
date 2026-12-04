@@ -1,7 +1,7 @@
 import api from '@/services/api-service';
 import { DeploymentBindingsDialog } from './DeploymentBindingsDialog';
 import React, { useState, useMemo } from 'react';
-import { useQueryClient, useQuery } from '@tanstack/react-query';
+import { useQueryClient, useQueries } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +24,8 @@ import { ReconfigureEngineDialog } from './ReconfigureEngineDialog';
 import { EdgeInspectorDialog } from './EdgeInspectorDialog';
 import { RotationDialog } from './RotationDialog';
 
+import { kaggleDeploymentQuery, KaggleSession } from './KaggleDeployments';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DeployEngineWizard } from './DeployEngineWizard';
 import { AITestDialog } from './AITestDialog';
 import { EdgeEndpointDialog } from './EdgeEndpointDialog';
@@ -43,7 +45,7 @@ const Info = ({ className }: { className?: string }) => (
 
 export function EdgeEnginesSection() {
     const { data: engines = [], isLoading: loadingEngines, refetch: refetchEngines } = useEdgeEngines();
-    const { data: providers = [] } = useEdgeProviders();
+    const { data: providers = [], isLoading: loadingProviders, isError: providerError } = useEdgeProviders();
     const queryClient = useQueryClient();
 
     const user = useAuthStore((s) => s.user);
@@ -89,10 +91,23 @@ export function EdgeEnginesSection() {
         });
     }, [engines, searchQuery, filterProvider, filterStatus]);
 
-    const providerOptions = useMemo(
-        () => [...new Set(engines.map(e => e.provider).filter(Boolean))],
-        [engines]
-    );
+    const accounts = providers.filter(p => p.provider === 'kaggle');
+    const inventories = useQueries({ queries: accounts.map(p => kaggleDeploymentQuery(p.id)) });
+    const notebooks = inventories.flatMap((query, i) => (query.data ?? []).map(run => ({
+        run, account: accounts[i], refresh: () => { void query.refetch(); },
+    })));
+    const visibleNotebooks = notebooks.filter(({run, account}) => {
+        const active = !run.expired && ['submitted', 'starting', 'ready', 'stop requested'].includes(run.status);
+        const text = [run.file, run.model, run.id, account.name, 'Kaggle GPU'].join(' ').toLowerCase();
+        return (filterProvider === 'all' || filterProvider === 'kaggle')
+            && (filterStatus === 'all' || active === (filterStatus === 'active'))
+            && text.includes(searchQuery.trim().toLowerCase());
+    });
+    const providerOptions = [...new Set([...engines.map(e => e.provider).filter(Boolean),
+        ...(notebooks.length ? ['kaggle'] : [])])];
+    const pending = loadingProviders || inventories.some(q => q.isPending);
+    const inventoryError = providerError || inventories.some(q => q.isError);
+    const empty = !pending && !inventoryError && engines.length === 0 && notebooks.length === 0;
 
     const selectableEngines = filteredEngines.filter(e => !e.is_system);
     const allSelected = selectableEngines.length > 0 && selectableEngines.every(e => selectedIds.has(e.id));
@@ -103,7 +118,7 @@ export function EdgeEnginesSection() {
             <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <div>
                     <CardTitle>Edge Engines</CardTitle>
-                    <CardDescription>Deploys of the Unified Runtime Engine across your providers.</CardDescription>
+                    <CardDescription>Runtime engines and GPU notebook deployments.</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
                     <ImportEngineMenu />
@@ -111,7 +126,7 @@ export function EdgeEnginesSection() {
                 </div>
             </CardHeader>
             <CardContent>
-                {validProviders.length === 0 && engines.length === 0 && (
+                {validProviders.length === 0 && !accounts.length && empty && (
                     <Alert className="mb-6 bg-blue-500/10 text-blue-500 border-none">
                         <Info className="h-4 w-4" />
                         <AlertDescription>
@@ -120,9 +135,10 @@ export function EdgeEnginesSection() {
                     </Alert>
                 )}
 
-                {loadingEngines ? (
+                {inventoryError && <p role="alert" className="mb-3 text-sm">GPU deployment inventory could not be loaded.</p>}
+                {loadingEngines || (pending && !engines.length) ? (
                     <div className="flex justify-center p-6"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-                ) : engines.length === 0 ? (
+                ) : empty ? (
                     <div className="text-center p-8 border border-dashed rounded-lg bg-muted/20">
                         <Server className="w-8 h-8 text-muted-foreground mx-auto mb-3 opacity-50" />
                         <h3 className="text-sm font-medium">No Engines Deployed</h3>
@@ -135,6 +151,7 @@ export function EdgeEnginesSection() {
                             <div className="relative flex-1 min-w-[200px]">
                                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                                 <Input
+                                    aria-label="Search engines and GPU deployments"
                                     placeholder="Search engines..."
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
@@ -226,7 +243,7 @@ export function EdgeEnginesSection() {
                             )}
                         </div>
 
-                        {filteredEngines.length === 0 ? (
+                        {filteredEngines.length === 0 && visibleNotebooks.length === 0 && !pending && !inventoryError ? (
                             <div className="text-center p-6 text-sm text-muted-foreground">No engines match your filters.</div>
                         ) : (
                             <div className="space-y-3">
@@ -408,6 +425,19 @@ export function EdgeEnginesSection() {
                                             </div>
                                         </EdgeResourceRow>
                                     );
+                                })}
+                                {visibleNotebooks.map(({run, account, refresh}) => {
+                                    const name = run.file?.split('/').pop()?.replace(/\.gguf$/i, '') || run.model;
+                                    return <EdgeResourceRow key={account.id + '/' + run.id}
+                                        icon={<Cpu className="h-5 w-5" />} name={name} showSelectSpacer
+                                        subtitle={'Kaggle GPU · ' + account.name}
+                                        badges={<Badge variant="outline">{run.expired && !['stopped', 'failed'].includes(run.status) ? 'expired' : run.status}</Badge>}
+                                        actions={<Dialog><DialogTrigger asChild><Button size="sm" variant="outline">Manage</Button></DialogTrigger>
+                                            <DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader>
+                                                <DialogTitle>{name}</DialogTitle>
+                                                <DialogDescription>Kaggle GPU · {account.name}</DialogDescription>
+                                            </DialogHeader><KaggleSession key={run.generation} account={account.id} run={run} refresh={refresh} /></DialogContent>
+                                        </Dialog>} />;
                                 })}
                             </div>
                         )

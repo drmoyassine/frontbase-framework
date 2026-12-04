@@ -106,7 +106,9 @@ assert.deepEqual(await (await call(run + '/credentials', {})).json(), credential
 assert.equal((await call(run + '/stop', {})).status, 202);
 assert.deepEqual(await (await beat(ready)).json(), { stop: true });
 await beat({ phase: 'stopped' });
-assert.equal((await (await call(list)).json())[0].status, 'stopped');
+const [saved] = await (await call(list)).json();
+assert.equal(saved.status, 'stopped');
+assert.equal(saved.file, data.file);
 assert.deepEqual(await (await call(run + '/credentials', {})).json(), credentials);
 const firstSlug = (await (await call(list)).json())[0].notebook;
 const restarted = await Promise.all([call(run + '/restart', {}), call(run + '/restart', {})]);
