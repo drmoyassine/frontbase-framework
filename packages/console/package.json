@@ -22,6 +22,7 @@
   "dependencies": {
     "@frontbase/edge-core": "workspace:*",
     "@simplewebauthn/browser": "^13.3.0",
+    "@wllama/wllama": "4.0.0",
     "qrcode-generator": "2.0.4"
   },
   "devDependencies": {

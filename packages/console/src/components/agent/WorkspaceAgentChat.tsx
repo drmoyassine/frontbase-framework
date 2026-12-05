@@ -32,9 +32,12 @@ interface SSEHandlers {
     onEvent?: (event: SSEEvent) => void;
 }
 
-function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers) {
+const deviceId = 'browser-cpu-wasm';
+const deviceModel = 'Qwen3.5-0.8B Q4_K_M';
+function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers, device?: {context:number;inventory:boolean}) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
     // Keep the latest handler without churning the append callback identity.
     const handlerRef = useRef(handlers?.onEvent);
@@ -67,6 +70,13 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 content: m.content,
             }));
 
+            if (device) {
+                const { generateOnDevice } = await import('./deviceInference');
+                await generateOnDevice(allMessages, device.context, device.inventory, controller.signal, setProgress, content => {
+                    setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
+                });
+                return;
+            }
             const response = await fetch(apiUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -174,8 +184,9 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             });
         } finally {
             setIsLoading(false);
+            setProgress('');
         }
-    }, [apiUrl, bodyPayload, messages]);
+    }, [apiUrl, bodyPayload, messages, device]);
 
     const reset = useCallback(() => {
         abortRef.current?.abort();
@@ -183,7 +194,8 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         setIsLoading(false);
     }, []);
 
-    return { messages, append, isLoading, reset };
+    useEffect(() => () => abortRef.current?.abort(), []);
+    return { messages, append, isLoading, reset, progress, cancel: () => abortRef.current?.abort() };
 }
 
 // =============================================================================
@@ -224,7 +236,9 @@ export const WorkspaceAgentChat: React.FC<{
     const catalog=useQuery({queryKey:['workspace-model-sources'],enabled:isOpen && !cloud,
         queryFn:()=>modelRequest<{sources:WorkspaceSource[];selection:ModelChoice|null}>(modelApi),
         refetchInterval:isOpen && !cloud ? (queued ? 4000 : 30000) : false,retry:false});
-    const sources=catalog.data?.sources || [];
+    const sources: WorkspaceSource[] = [...(catalog.data?.sources || []), {id:deviceId,provider:'browser',name:'This device - CPU (WASM)',kind:'CPU',model:deviceModel}];
+    const [context,setContext] = useState(8192);
+    const [inventory,setInventory] = useState(false);
     const preferred=choice || catalog.data?.selection;
     const active=sources.find(s=>s.id===preferred?.source) || sources.find(s=>s.status==='ready') || sources.find(s=>s.kind==='GPU') || sources[0];
     const discovered=useQuery({queryKey:['workspace-model-list',active?.id],enabled:!!active && !active.model && isOpen && !cloud,
@@ -235,7 +249,9 @@ export const WorkspaceAgentChat: React.FC<{
     const offline=active?.kind==='GPU' && active.status!=='ready';
     const restartable=offline && active?.provider==='kaggle' && ['failed','expired','stopped','heartbeat lost'].includes(active!.status || '');
     const persist=async (next:ModelChoice)=>{
-        setChoice(next);setNotice('');setSaving(true);
+        setChoice(next);setNotice('');
+        if(next.source===deviceId)return;
+        setSaving(true);
         try {await modelRequest(modelApi+'/selection',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(next)});}
         catch {setNotice('Could not save the workspace default.');}
         finally{setSaving(false);}
@@ -296,7 +312,8 @@ export const WorkspaceAgentChat: React.FC<{
         }
     }, []);
 
-    const { messages, append, isLoading } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent });
+    const device = !cloud && active?.id===deviceId;
+    const { messages, append, isLoading, progress, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, device ? {context,inventory} : undefined);
 
     useEffect(()=>{
         if(!queued || !isOpen || active?.id!==queued.source || isLoading)return;
@@ -323,6 +340,8 @@ export const WorkspaceAgentChat: React.FC<{
             return;
         }
 
+        // Keep local turns on this device when the remote catalog refreshes.
+        if (device) setChoice({source: deviceId, model: deviceModel});
         append({ role: 'user', content: trimmed });
         setLocalInput('');
     };
@@ -382,6 +401,7 @@ export const WorkspaceAgentChat: React.FC<{
                     <div className="flex min-w-0 flex-wrap gap-1 text-xs">
                         <select aria-label="Model source" className="max-w-36 bg-background border rounded" value={active?.id}
                             disabled={isLoading || starting || saving} onChange={e=>{const source=sources.find(s=>s.id===e.target.value)!;setQueued(undefined);
+                                if (source.id===deviceId || device) {reset();setInventory(false);}
                                 if(source.model)void persist({source:source.id,model:source.model});else setChoice({source:source.id,model:''});}}>
                             {(['LLM Provider','GPU','CPU'] as const).map(kind=><optgroup key={kind} label={kind}>{sources.filter(s=>s.kind===kind)
                                 .map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
@@ -416,6 +436,14 @@ export const WorkspaceAgentChat: React.FC<{
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
+                    {device && <div className="space-y-1 text-xs">
+                        <label>Context window <select aria-label="Context window" disabled={isLoading} value={context} onChange={e=>setContext(Number(e.target.value))}>
+                            <option value={8192}>8K</option><option value={32768}>32K (experimental)</option>
+                        </select></label>
+                        <p>First use downloads the model to this browser. Replies run on your CPU.</p>
+                        <label><input type="checkbox" checked={inventory} disabled={isLoading} onChange={e=>setInventory(e.target.checked)} /> Include current edge engine inventory</label>
+                        {isLoading && <button type="button" onClick={cancel}>Stop generation</button>}
+                    </div>}
                     {offline && <div className="p-2 text-sm">{active?.provider==='lightning'?'Lightning GPU':active?.provider==='huggingface'?'Hugging Face Space':'Notebook'}: {active?.status}. {restartable ?
                         <Button type="button" size="sm" disabled={starting} onClick={()=>void startNotebook()}>Start notebook</Button> :
                         <span>{queued ? <>Your message will send when ready. <button onClick={()=>setQueued(undefined)}>Cancel pending send</button></> : active?.provider==='lightning' && ['rejected','stopped'].includes(active.status||'')?'Deploy Qwen from Edge Compute to start a new session.':'Waiting for readiness.'}</span>}</div>}
@@ -498,7 +526,7 @@ export const WorkspaceAgentChat: React.FC<{
                         <div className="flex justify-start">
                             <div className="bg-muted/50 border border-border rounded-lg p-3 text-sm text-muted-foreground">
                                 <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
-                                <span>Thinking...</span>
+                                <span>{progress || 'Thinking...'}</span>
                             </div>
                         </div>
                     )}

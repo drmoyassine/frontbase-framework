@@ -85,9 +85,19 @@ function validateShellStage(consoleRoot, basePath, stageLabel) {
     }
     const assetsDir = join(consoleRoot, 'assets');
     if (!existsSync(assetsDir)) throw new Error(`console bundles missing (${stageLabel}): run \`pnpm console:build\``);
-    const onDisk = readdirSync(assetsDir).filter((f) => /\.(js|css)$/.test(f)).sort();
-    const onlyInShell = referenced.filter((f) => !onDisk.includes(f));
-    const onlyOnDisk = onDisk.filter((f) => !referenced.includes(f));
+    // Vite emits relative import specifiers for lazy JS chunks and base-relative
+    // URLs for their WASM assets. Validate the complete reachable set.
+    const reachable = new Set(referenced);
+    for (const file of reachable) {
+        if (!/^[\w.-]+\.js$/.test(file) || !existsSync(join(assetsDir, file))) continue;
+        const js = readFileSync(join(assetsDir, file), 'utf8');
+        for (const match of js.matchAll(/(?:import\(\s*|from\s*)["']\.\/([\w.-]+\.js)["']/g)) reachable.add(match[1]);
+        const wasmUrl = new RegExp('["\']' + basePath + 'assets/([\\w.-]+\\.wasm)["\']', 'g');
+        for (const match of js.matchAll(wasmUrl)) reachable.add(match[1]);
+    }
+    const onDisk = readdirSync(assetsDir).filter((f) => /\.(js|css|wasm)$/.test(f)).sort();
+    const onlyInShell = [...reachable].filter((f) => !onDisk.includes(f));
+    const onlyOnDisk = onDisk.filter((f) => !reachable.has(f));
     if (onlyInShell.length > 0 || onlyOnDisk.length > 0) {
         throw new Error(
             `console shell and staged bundles disagree (${stageLabel}) — stale or partial stage: ` +
