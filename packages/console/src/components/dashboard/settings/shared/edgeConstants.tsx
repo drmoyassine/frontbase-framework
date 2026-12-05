@@ -393,7 +393,12 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
             {key:'project_id',label:'Teamspace ID',placeholder:'Teamspace UUID',required:true},
             {key:'cluster_id',label:'Cloud account ID',placeholder:'Lightning cluster UUID',required:true},
         ],
-        helpText: <>Use a service account with deployment access in this teamspace.</>,
+        helpText: <span className="space-y-1 block">
+            <span className="block">Use a Lightning service account key with deployment access. Ask your teamspace admin for one if needed. <a href="https://platform.lightning.ai" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">Open Lightning AI</a></span>
+            <span className="block">To get both IDs, run this in a Python cell in the Lightning Studio whose teamspace and cloud account you want to use.</span>
+            <code className="block whitespace-pre-wrap">{'from lightning_sdk import Studio, Teamspace\nprint(Teamspace().id)\nprint(Studio().cloud_account)'}</code>
+            <span className="block">The first value is the <a href="https://lightning.ai/docs/sdk/stable/api/teamspace" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">Teamspace ID</a>. The second is the <a href="https://lightning.ai/docs/sdk/stable/api/studio" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">Cloud account ID</a>.</span>
+        </span>,
     },
     openai: {
         label: 'OpenAI',
