@@ -1,7 +1,7 @@
 import api from '@/services/api-service';
 import { DeploymentBindingsDialog } from './DeploymentBindingsDialog';
 import React, { useState, useMemo } from 'react';
-import { useQueryClient, useQueries } from '@tanstack/react-query';
+import { useQueryClient, useQueries, useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -42,6 +42,19 @@ import { useAuthStore } from '@/stores/auth';
 const Info = ({ className }: { className?: string }) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
 );
+
+function RuntimeLogView({path}:{path:string}){
+    const logs=useQuery({queryKey:['runtime-logs',path],queryFn:async()=>{
+        const res=await fetch(path,{cache:'no-store'});
+        if(!res.ok)throw Error('Could not load runtime logs.');
+        return res.json() as Promise<{source:string;notice?:string;entries:{time:string;message:string}[]}>;
+    },retry:false});
+    return <section className="space-y-3"><Button variant="outline" size="sm" disabled={logs.isFetching} onClick={()=>void logs.refetch()}>Refresh logs</Button>
+        <p>{logs.data?.source}</p>{logs.data?.notice && <p className="text-muted-foreground">{logs.data.notice}</p>}
+        {logs.error && <p role="alert">{logs.error.message}</p>}
+        {logs.isLoading ? <p>Loading logs…</p> : logs.data && !logs.data.entries.length ? <p>No recent log entries.</p> :
+        <ol className="space-y-1 font-mono text-xs">{logs.data?.entries.map((e,i)=><li key={i}><time>{e.time}</time> {e.message}</li>)}</ol>}</section>;
+}
 
 function inspectorPage(title: string, content: React.ReactNode) {
     return <><h3 className="border-b bg-muted/50 px-4 py-2 text-xs font-medium">{title}</h3>
@@ -346,7 +359,7 @@ export function EdgeEnginesSection() {
                                                             endpoints:{'/health':{get:{summary:'Check host health'}}, '/api/edge-engines':{get:{summary:'List workspace engines'}}},
                                                             panels:{
                                                                 manager:inspectorPage('Manage Domains',<><p>{new URL(engine.url,window.location.origin).hostname}</p><p>Manage Worker routes and custom domains in Cloudflare.</p>{cloudflareDashboard}</>),
-                                                                viewer:inspectorPage('Runtime Logs',<><p>Open this Worker in Cloudflare and select Observability to view runtime logs.</p>{cloudflareDashboard}</>),
+                                                                viewer:inspectorPage('Runtime Logs',<RuntimeLogView path="/api/edge-engines/local-edge/runtime-logs"/>),
                                                             },
                                                             sections:[
                                                                 {key:'endpoint',label:'Endpoint', content:<><p className="break-all text-sm">{engine.url}</p><EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id} /></>},
@@ -476,7 +489,7 @@ export function EdgeEnginesSection() {
                                                 'env-vars':inspectorPage('Environment Variables',<p>Frontbase generates the session callback and its scoped credential when submitting the notebook. The source preview redacts that credential.</p>),
                                                 profiles:inspectorPage('Agent Profiles',<p>This notebook serves model inference. Agent profiles belong to the application calling its endpoint.</p>),
                                                 manager:inspectorPage('Manage Domains',<><p className="break-all">{run.base_url}</p><p>The notebook uses the Frontbase inference URL. Its hostname follows the Frontbase deployment.</p></>),
-                                                viewer:inspectorPage('Runtime Logs',<><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></>),
+                                                viewer:inspectorPage('Runtime Logs',<><RuntimeLogView path={'/api/edge-kaggle/'+encodeURIComponent(account.id)+'/deployments/'+encodeURIComponent(run.id)+'/logs'}/><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></>),
                                             },
                                             sections:[
                                             {key:'notebook',label:'Notebook',content:<div className="space-y-2 text-sm"><p>{account.name}</p><p>{run.model}</p><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></div>},

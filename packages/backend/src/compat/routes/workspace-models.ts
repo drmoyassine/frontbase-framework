@@ -1,0 +1,147 @@
+import type { Hono } from 'hono';
+import { z } from 'zod';
+import type { ConsoleAuthVars } from '../../mw/auth.js';
+import type { Phase2Store } from '../../db/phase2-store.js';
+import type { KeyValueStore } from '../store.js';
+import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { translationModels } from '../translation-models.js';
+import { notebookCredential, runtimeId } from './kaggle-inference.js';
+
+type App = Hono<{Variables:ConsoleAuthVars}>;
+export interface WorkspaceAI {run(model:string, input:{messages:{role:string;content:string}[];stream:true;max_tokens:number}):Promise<ReadableStream<Uint8Array>>}
+type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string};
+const selection = z.object({source:z.string().min(1).max(400), model:z.string().min(1).max(200)});
+const chat = selection.extend({messages:z.array(z.object({role:z.enum(['user','assistant']),content:z.string().min(1).max(32000)})).min(1).max(100)});
+const cfModel = '@cf/meta/llama-3.1-8b-instruct';
+const providers = new Set(['openai','openrouter','anthropic','ollama','google','openai_compatible','workers_ai','cloudflare']);
+const pref = 'workspace-chat-model-v1';
+
+export async function cloudflareConnection(config:Record<string,unknown>, request:CompatFetch) {
+    let account = String(config.account_id ?? config.accountId ?? '');
+    const token = String(config.access_token ?? config.api_token ?? config.apiToken ?? config.token ?? config.accessToken ?? '');
+    if(!token)throw Error('Missing Cloudflare token');
+    if(!account){
+        const response=await guardedExternalFetch(request,'https://api.cloudflare.com/client/v4/accounts?per_page=2',{headers:{authorization:'Bearer '+token}});
+        const data=await response.json() as {result?:{id:string}[]};
+        if(!response.ok || data.result?.length!==1)throw Error('Select a Cloudflare account');
+        account=data.result[0]!.id;
+    }
+    if(!/^[a-f0-9]{32}$/.test(account))throw Error('Invalid Cloudflare account');
+    return {account,token};
+}
+export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
+    request:CompatFetch, now:()=>string, binding?:WorkspaceAI) {
+    async function inventory(tenant:string) {
+        const store=stores(tenant);
+        const [accounts, notebooks, runtimes, attachments, engines]=await Promise.all(
+            ['provider','kaggle-deployment','kaggle-runtime','gpu','engine'].map(kind=>store.listEdgeResources(kind)));
+        const sources:Source[]=[];
+        const active=accounts!.filter(a=>a.status==='active');
+        for(const a of active) {
+            const provider=String(a.provider);
+            if(providers.has(provider)) sources.push({id:'account:'+a.id,name:String(a.name),kind:'LLM Provider',provider,account:String(a.id)});
+        }
+        for(const row of notebooks!) {
+            if(!active.some(a=>a.id===row.provider && a.provider==='kaggle'))continue;
+            const config=await store.decodeEdgeResourceConfig(row.config);
+            const rt=runtimes!.find(r=>r.id===runtimeId(String(row.id),config));
+            const terminal=rt?.status==='failed'||rt?.status==='stopped';
+            const status=terminal?String(rt.status):Date.parse(now())>=Number(config.expires)?'expired':row.status==='stopping'?'stopping':
+                rt && Date.parse(now())-Date.parse(String(rt.updated_at))<90000?String(rt.status):rt?'heartbeat lost':'submitted';
+            sources.push({id:'notebook:'+row.id,name:String(config.file||row.name),kind:'GPU',provider:'kaggle',model:'model',account:String(row.provider),status});
+        }
+        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:cfModel});
+        for(const row of attachments!) {
+            if(row.provider!=='workers_ai')continue;
+            const cfg=await store.decodeEdgeResourceConfig(row.config);
+            if(cfg.model_type!=='llm'||typeof cfg.model_id!=='string')continue;
+            const engine=engines!.find(e=>e.id===cfg.edge_engine_id);
+            if(!engine)continue;
+            const ec=await store.decodeEdgeResourceConfig(engine.config);
+            const a=active.find(a=>a.id===ec.edge_provider_id && a.provider==='cloudflare');
+            if(a)sources.push({id:'attachment:'+row.id,name:String(engine.name)+' · '+row.name,provider:'cloudflare',kind:'CPU',model:cfg.model_id,account:String(a.id)});
+        }
+        return sources;
+    }
+    async function connection(tenant:string, source:Source) {
+        const cfg=await stores(tenant).getEdgeResourceConfig(source.account!);
+        if(!cfg)throw Error();
+        const key=String(cfg.api_key??cfg.token??cfg.apiKey??'');
+        let base:string;
+        const headers:Record<string,string>={'Content-Type':'application/json'};
+        switch(source.provider) {
+            case 'cloudflare': case 'workers_ai': {
+                const cf=await cloudflareConnection(cfg,request);
+                base='https://api.cloudflare.com/client/v4/accounts/'+cf.account+'/ai/v1';
+                headers.Authorization='Bearer '+cf.token;break;
+            }
+            case 'openai':base='https://api.openai.com/v1';break;
+            case 'openrouter':base='https://openrouter.ai/api/v1';break;
+            case 'google':base='https://generativelanguage.googleapis.com/v1beta/openai';break;
+            case 'anthropic':base='https://api.anthropic.com/v1';headers['x-api-key']=key;headers['anthropic-version']='2023-06-01';break;
+            case 'ollama':base=String(cfg.base_url??'').replace(/\/+$/,'')+'/v1';break;
+            case 'openai_compatible':base=String(cfg.base_url??'').replace(/\/+$/,'');break;
+            default:throw Error();
+        }
+        if(!headers.Authorization && source.provider!=='anthropic' && key)headers.Authorization='Bearer '+key;
+        return {base,headers};
+    }
+    async function models(tenant:string, source:Source) {
+        if(source.model)return [source.model];
+        if(source.provider==='openai'||source.provider==='openrouter'){
+            const list=await translationModels({accountsFor:stores,externalFetch:request},tenant,source.account!);
+            return list.models.map(m=>m.id).filter(id=>!/(embed|whisper|tts|moderation|dall-e|transcribe|realtime|image-|^babbage|^davinci)/i.test(id));
+        }
+
+        const {base,headers}=await connection(tenant,source);
+        if(source.provider==='cloudflare'||source.provider==='workers_ai'){
+            const res=await guardedExternalFetch(request,base.replace(/\/v1$/,'')+'/models/search?task=Text%20Generation&per_page=100',{headers});
+            const data=await res.json() as {result?:{name:string;task?:{name?:string}}[]};
+            if(!res.ok || !Array.isArray(data.result))throw Error();
+            return data.result.filter(m=>!m.task?.name || m.task.name==='Text Generation').map(m=>m.name);
+        }
+        const res=await guardedExternalFetch(request,base+'/models',{headers});
+        if(!res.ok)throw Error();
+        const data=await res.json() as {data:{id:string}[]};
+        return data.data.map(m=>m.id).filter(id=>typeof id==='string' && id.length<=200).slice(0,3000);
+    }
+    const list='/api/edge-workspace-models';
+    app.get(list,async c=>c.json({sources:await inventory(c.get('tenant')),selection:await kv(c.get('tenant')).getJson(pref,null)}));
+    app.get(list+'/:id/models',async c=>{
+        const t=c.get('tenant'),source=(await inventory(t)).find(s=>s.id===c.req.param('id'));
+        if(!source)return c.json({detail:'Model source unavailable'},404);
+        try{return c.json({models:await models(t,source)});}catch{return c.json({detail:'Could not list models. Check the connected account and its permissions.'},502);}
+    });
+    app.put(list+'/selection',async c=>{
+        const t=c.get('tenant'), body=selection.safeParse(await c.req.json().catch(()=>null));
+        if(!body.success)return c.json({detail:'Invalid selection'},400);
+        const source=(await inventory(t)).find(s=>s.id===body.data.source);
+        if(!source || (source.model && source.model!==body.data.model))return c.json({detail:'Model source unavailable'},404);
+        await kv(t).setJson(pref,body.data,now());return c.body(null,204);
+    });
+    app.post(list+'/chat',async c=>{
+        const body=chat.safeParse(await c.req.json().catch(()=>null));
+        if(!body.success || body.data.messages.reduce((n,m)=>n+m.content.length,0)>100000)return c.json({detail:'Conversation is too large or invalid'},400);
+        const t=c.get('tenant'), source=(await inventory(t)).find(s=>s.id===body.data.source);
+        if(!source || (source.model && source.model!==body.data.model))return c.json({detail:'Model source unavailable'},404);
+        const input={messages:body.data.messages,stream:true as const,max_tokens:1024},model=body.data.model;
+        try {
+            let res:Response;
+            if(source.provider==='kaggle'){
+                if(source.status!=='ready')return c.json({detail:'Notebook is '+source.status},409);
+                const id=source.id.slice(9), key=await notebookCredential(stores(t),id,now());
+                const url=new URL('/api/kaggle-inference/'+encodeURIComponent(t)+'/'+encodeURIComponent(id)+'/v1/chat/completions',c.req.url);
+                res=await app.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({...input,model}),signal:c.req.raw.signal}));
+            }else if(source.provider==='binding'){
+                res=new Response(await binding!.run(model,input),{headers:{'content-type':'text/event-stream'}});
+            }else{
+                const {base,headers}=await connection(t,source);
+                res=await guardedExternalFetch(request,base+(source.provider==='anthropic'?'/messages':'/chat/completions'),{method:'POST',headers,body:JSON.stringify({...input,model}),signal:c.req.raw.signal},{streamingInference:true});
+            }
+            if(!res.ok || !res.body || !res.headers.get('content-type')?.includes('text/event-stream')){
+                await res.body?.cancel();return c.json({detail:'Model rejected the chat request ('+res.status+')'},502);
+            }
+            return new Response(res.body,{headers:{'content-type':'text/event-stream','cache-control':'no-store'}});
+        }catch{return c.json({detail:'Model connection unavailable'},502);}
+    });
+}

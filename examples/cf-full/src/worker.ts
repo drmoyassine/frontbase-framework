@@ -67,7 +67,9 @@ function liveServingOptions(runner:DbRunner,cipher:SecretCipher,externalFetch:ty
 // Host config: there is no process.env on Workers — supply edition/env explicitly.
 configureEngine({ edition: 'community', nodeEnv: 'production' });
 
+type WorkspaceAI = NonNullable<Parameters<typeof createCompatApp>[0]['workspaceAI']>;
 export interface CmsEnv extends TransactionalEmailEnv {
+    AI?: WorkspaceAI;
     DB: D1Database;
     FRONTBASE_KV?: KVNamespaceBinding;
     FRONTBASE_R2?: R2BucketBinding;
@@ -156,6 +158,7 @@ export interface CmsEngineOptions {
     deploymentManifest?: unknown;
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
+    workspaceAI?: WorkspaceAI;
     systemBindingNames?: string[];
     systemEdge?: { provider: string; name?: string; db?: string | null; cache?: string | null; queue?: string | null };
     /** Platform truth for the Edge Resources tabs (database/cache/queue/vector
@@ -483,6 +486,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // The system edge is THIS process. The default describes the Cloudflare
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
+        workspaceAI: opts.workspaceAI,
         systemEdge: { ...(opts.systemEdge ?? {provider:'cloudflare',name:'Local Edge',db:'Cloudflare D1'}), bindingNames:opts.systemBindingNames },
         // Resource-tab truth for the same reason: this worker binds only D1 —
         // no KV/Queues/Vectorize — so the database tab gets a system card and
@@ -1101,6 +1105,7 @@ const worker = {
                     // Host-side env parse (Workers have no process.env). Memoized
                     // on the raw strings — only actual secret changes recompute.
                     envServices,
+                    workspaceAI:typeof env.AI?.run==='function' ? env.AI : undefined,
                     systemBindingNames:Object.keys(env).sort(),
                     nativeCache: env.FRONTBASE_KV ? kvCache(env.FRONTBASE_KV) : undefined,
                     dispatcher: (work) => { if (currentCtx) currentCtx.waitUntil(work()); else void work(); },

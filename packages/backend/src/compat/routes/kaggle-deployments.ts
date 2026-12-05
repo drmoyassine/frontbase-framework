@@ -25,6 +25,11 @@ const heartbeat = z.discriminatedUnion('phase', [
     z.object({ phase: z.literal('failed') }),
     z.object({ phase: z.literal('ready'), transport: z.literal('jobs-v1').optional(), key: z.string().regex(/^[\w-]{40,80}$/), endpoint: z.string().regex(/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/v1$/) }),
 ]);
+// Only protocol-defined diagnostics are accepted. Raw model output, URLs and prompts never enter the log store.
+const notebookEvents = z.array(z.object({at:z.number().int().positive().max(8640000000000000),event:z.enum([
+    'Starting notebook','Installing runtime','CUDA device detected','Loading model','Model loaded','Inference completed',
+    'Inference error','Waiting for tunnel','Endpoint ready','Notebook failed','Notebook stopped'
+])})).max(80);
 const encoder = new TextEncoder();
 
 export function registerKaggleHeartbeat(app: App, stores: Stores, now: () => string) {
@@ -36,7 +41,10 @@ export function registerKaggleHeartbeat(app: App, stores: Stores, now: () => str
         const row = await store.getEdgeResource(id);
         const cfg = row?.kind === kind ? await store.decodeEdgeResourceConfig(row.config) : null;
         if (!cfg || !timingSafeEqual(encoder.encode(presented), encoder.encode('Bearer ' + cfg.capability))) return c.json({ detail: 'Forbidden' }, 403);
-        const data = heartbeat.safeParse(await c.req.json().catch(() => null));
+        const input = await c.req.json().catch(() => null);
+        const data = heartbeat.safeParse(input);
+        const events = notebookEvents.optional().safeParse(input?.events);
+        if (!events.success) return c.json({detail:'Invalid log batch'},400);
         if (!data.success) return c.json({ detail: 'Invalid session update' }, 400);
         const terminal = data.data.phase === 'stopped' || data.data.phase === 'failed';
         if (Date.parse(now()) > Number(cfg.expires) || (!terminal && row?.status === 'stopping')) return c.json({ stop: true });
@@ -48,7 +56,7 @@ export function registerKaggleHeartbeat(app: App, stores: Stores, now: () => str
         const previous = await store.getEdgeResource(rtId);
         if (previous?.status === 'stopped' || previous?.status === 'failed') return c.json({ stop: true });
         // Separate row: an in-flight heartbeat can never undo a concurrent stop request.
-        await store.upsertEdgeResource({ id: rtId, kind: 'kaggle-runtime', provider: id, name: 'Runtime', status: data.data.phase, config: JSON.stringify(data.data) }, now());
+        await store.upsertEdgeResource({ id: rtId, kind: 'kaggle-runtime', provider: id, name: 'Runtime', status: data.data.phase, config: JSON.stringify({...data.data, events:events.data}) }, now());
         return c.json({ stop: false });
     });
 }
@@ -181,6 +189,18 @@ export function registerKaggleDeployments(app: App, stores: Stores, request: Com
         if (row?.kind !== kind || row.provider !== account) throw new HTTPException(404, { message: 'Deployment not found' });
         return row;
     }
+    api.get('/:account/deployments/:id/logs', async c=>{
+        const {account,id}=c.req.param(), store=stores(c.get('tenant'));
+        const deployment=await owned(store,account,id);
+        const cfg=await store.getEdgeResourceConfig(id);
+        const rt=await store.getEdgeResource(runtimeId(id,cfg ?? {}));
+        const current=rt ? await store.decodeEdgeResourceConfig(rt.config) : {};
+        const parsed=notebookEvents.safeParse(current.events);
+        const entries:{time:string;message:string}[]=parsed.success ? parsed.data.map(e=>({time:new Date(e.at).toISOString(),message:e.event})) : [];
+        if(!entries.length)entries.push({time:String(rt?.updated_at ?? deployment.updated_at),message:'Last recorded session state: '+(rt?.status ?? deployment.status)});
+        c.header('Cache-Control','no-store');
+        return c.json({entries,source:parsed.success?'Notebook runtime':'Session history (runtime capture begins on the next notebook run)'});
+    });
     api.get('/:account/deployments/:id/source', async c => {
         const {account, id} = c.req.param();
         const store = stores(c.get('tenant'));

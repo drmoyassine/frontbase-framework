@@ -17,6 +17,7 @@ vi.mock('./ImportEngineMenu', () => ({ImportEngineMenu: () => null}));
 afterEach(() => {cleanup(); vi.unstubAllGlobals();});
 it('lists a stopped GPU-only deployment, filters on its filename, and opens its session controls', async () => {
     const fetcher=vi.fn(async (url: string) => {
+        if (url.endsWith('/logs')) return Response.json({source:'Notebook runtime', entries:[{time:'12:00',message:'Model loaded'}]});
         if (url.endsWith('/test-account/deployments/example/source')) {
             return Response.json({files:{'notebook.py':'print("ready")'}, description:'Notebook preview'});
         }
@@ -61,5 +62,5 @@ it('lists a stopped GPU-only deployment, filters on its filename, and opens its 
     fireEvent.click(screen.getByRole('button',{name:'Close'}));
     fireEvent.click(screen.getByRole('button',{name:'Manage'}));
     expect(await screen.findByRole('button',{name:'Start notebook again'})).toBeVisible();
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(3);
 }, 30000);

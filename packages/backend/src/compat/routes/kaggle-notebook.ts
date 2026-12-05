@@ -16,8 +16,27 @@ stop = threading.Event()
 phase = {"phase": "starting"}
 session_deadline = time.monotonic() + ${minutes * 60}
 
+from collections import deque
+events = deque(maxlen=80)
+event_lock = threading.Lock()
+
+def note(event):
+    with event_lock:
+        events.append({"at": int(time.time() * 1000), "event": event})
+
+def read_server_log(pipe):
+    for line in pipe:
+        text = line.lower()
+        if "model loaded" in text or "server is listening" in text:
+            note("Model loaded")
+        elif "post /v1/chat/completions" in text:
+            note("Inference completed" if " 200" in text else "Inference error")
+
+note("Starting notebook")
 def heartbeat():
-    response = requests.post(CALLBACK, headers=AUTH, json=phase.copy(), timeout=8, allow_redirects=False)
+    with event_lock:
+        payload = {**phase, "events": list(events)}
+    response = requests.post(CALLBACK, headers=AUTH, json=payload, timeout=8, allow_redirects=False)
     response.raise_for_status()
     return response.json()["stop"]
 
@@ -90,15 +109,20 @@ else:
         candidates = [p for p in Path("/kaggle/input").rglob(Path(FILE).name) if p.as_posix().endswith("/" + FILE)]
         if len(candidates) != 1:
             raise ValueError("Expected one matching GGUF file in the mounted model")
+        note("Installing runtime")
         binary, env = cuda_server()
+        note("CUDA device detected")
+        note("Loading model")
         key = secrets.token_urlsafe(36)
         server = launch([binary, "-m", str(candidates[0]), "-ngl", "99", "-c", "4096", "--no-webui", "--host", "127.0.0.1", "--port", "8080", "--alias", "model"],
-                        env={**env, "LLAMA_API_KEY": key})
+                        env={**env, "LLAMA_API_KEY": key}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        threading.Thread(target=read_server_log, args=(server.stdout,), daemon=True).start()
         start_bridge()
         tunnel_bin = work / "cloudflared"
         url = "https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-amd64"
         download(url, tunnel_bin, "55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef")
         tunnel_bin.chmod(0o700)
+        note("Waiting for tunnel")
         with open("tunnel.log", "w") as log:
             tunnel = launch([str(tunnel_bin), "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8081"], stderr=log, stdout=log)
         deadline = time.monotonic() + 360
@@ -143,6 +167,7 @@ else:
             time.sleep(3)
         else:
             raise RuntimeError("Public inference readiness timed out")
+        note("Endpoint ready")
         phase = {"phase": "ready", "endpoint": base, "key": key, "transport": "jobs-v1"}
         while not stop.wait(2):
             if server.poll() is not None or tunnel.poll() is not None:
@@ -150,6 +175,7 @@ else:
     except InterruptedError:
         pass
     except Exception:
+        note("Notebook failed")
         phase = {"phase": "failed"}
         raise
     finally:
@@ -159,6 +185,7 @@ else:
             if proc.poll() is None:
                 os.killpg(proc.pid, signal.SIGKILL)
         if phase["phase"] != "failed":
+            note("Notebook stopped")
             phase = {"phase": "stopped"}
         heartbeat()
 `;

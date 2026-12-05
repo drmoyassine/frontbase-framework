@@ -92,6 +92,8 @@ import type { SystemEdgeDescriptor, SystemResourcesDescriptor } from './routes/e
 import { registerEdgeGenericRoutes } from './routes/edge-generic.js';
 import { registerEdgeProvidersRoutes } from './routes/edge-providers.js';
 import { registerKaggleDeployments, registerKaggleHeartbeat } from './routes/kaggle-deployments.js';
+import {localLogBuffer,registerLocalLogs} from './routes/workspace-logs.js';
+import {registerWorkspaceModels, type WorkspaceAI} from './routes/workspace-models.js';
 import { registerKaggleInference } from './routes/kaggle-inference.js';
 import { registerEdgeMiscRoutes } from './routes/edge-misc.js';
 import { registerSystemQueueRoutes } from './routes/system-queue.js';
@@ -168,6 +170,7 @@ export interface CreateCompatAppDeps {
      *  host (worker entry) owns it because it knows the platform (Cloudflare now;
      *  Deno/Vercel/Netlify entries later) and the real binding (D1). Defaults to a
      *  Cloudflare/D1 descriptor. */
+    workspaceAI?: WorkspaceAI;
     systemEdge?: SystemEdgeDescriptor;
     /** Platform truth for the Edge Resources tabs (database/cache/queue/vector
      *  system cards). Host-owned like systemEdge: it knows which services are
@@ -335,6 +338,8 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
         }
         return next();
     });
+
+    const recentRuntimeLogs=localLogBuffer(app);
 
     // UNAUTHENTICATED routes — registered BEFORE default-deny:
     // 1. Meta (health/liveness)
@@ -704,6 +709,8 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     // default identity = self-host byte-identical.
     registerAdminPlansRoutes(app, (t) => phase2For(deps.adminPlansTenant?.(t) ?? t), now);
     // Wave 5 — workspace agent
+    registerLocalLogs(app,phase2For,externalFetch,recentRuntimeLogs);
+    if (!deps.cloudMode) registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI);
     registerAgentCompatRoutes(app, runner, kvFor, secretCipher, externalFetch);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);

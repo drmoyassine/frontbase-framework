@@ -16,7 +16,7 @@
 import * as esbuild from 'esbuild';
 import {vercelNativeBuildMetadata} from '../../scripts/deployment-setup/native-build-metadata.mjs';
 import {hostedAssets} from '../../scripts/deployment-setup/hosted-assets.mjs';
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, copyFileSync, cpSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -457,10 +457,13 @@ const editorConstants = {name:'editor-constants', setup(build) {
         path:join(resolveDir,'frontend-layout-editor.js'), sideEffects:false
     }));
 }};
+// Preserve the exact inspected sources. Decode only for an authenticated source request.
+const inspectorArchive=brotliCompressSync(JSON.stringify(Object.fromEntries(
+    ['src/worker.ts','src/tenancy.ts'].map(path=>[path,readFileSync(join(here,path),'utf8')])
+))).toString('base64');
 await emitEdgeArtifact({entry:'src/worker.ts',outfile:'dist/worker.mjs',external:NODE_BUILTINS,
-    extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:JSON.stringify(Object.fromEntries(
-        ['src/worker.ts','src/tenancy.ts'].map(path => [path, readFileSync(join(here,path),'utf8')])
-    )),__FRONTBASE_COMPACT_EDITOR__:JSON.stringify(editorScript.code)},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants]});
+    banner:`import {brotliDecompressSync} from 'node:zlib';import {Buffer} from 'node:buffer';const decodeText=data=>brotliDecompressSync(Buffer.from(data,'base64')).toString();const inspectHostSource=()=>JSON.parse(decodeText('${inspectorArchive}'));const readCompactEditor=()=>decodeText('${brotliCompressSync(editorScript.code).toString('base64')}');`,
+    extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:'inspectHostSource',__FRONTBASE_HAS_COMPACT_EDITOR__:'true',__FRONTBASE_COMPACT_EDITOR__:'readCompactEditor'},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants]});
 // A final minification pass can shorten cross-module identifiers after bundling.
 const workerPath = join(here,'dist/worker.mjs');
 const bundledWorker = readFileSync(workerPath,'utf8');

@@ -1996,3 +1996,5 @@ Study in USA shipped dba1f20a, Worker fb1357b5-339b-448d-bd3e-e42610458cb9. Auth
 2026-12-05 · Claimed full inspector navigation and screen parity for Local Edge and Kaggle.
 
 Study in USA runs 414b0b67 (Worker 5c9477c1-e5c7-4852-bd4d-985ee95a4077). Both cards use the original shared EdgeInspectorDialog and InspectorNavPanel. Authenticated production inspection opened every visible menu destination on both cards. Local Edge showed 22 binding names, 515 registered routes, workspace keys and the profile viewer. Kaggle showed two inference routes, notebook/key controls and linked logs while stopped. Both source snapshots are read-only. Domain management and log ingestion remain provider-specific. Workspace check/build, the inspector UI test, system-display and native Kaggle suites, host smoke and 15 checks at both staged and full traffic passed. Final host bundle 1022.7 KiB gzip.
+
+2026-12-05 · Claimed inline runtime logs and workspace chat model discovery and invocation across connected accounts, notebook deployments and Workers AI.
