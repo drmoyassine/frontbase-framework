@@ -1,0 +1,36 @@
+import { createDeviceSession } from './deviceRuntimeSessions';
+import type { DeviceRuntime } from './deviceInference';
+import type { ZigTurn } from './zigTokenizer';
+
+type Request = { engine: DeviceRuntime; messages: ZigTurn[]; context: number; url: string };
+
+window.addEventListener('message', event => {
+    if (window.parent === window || event.source !== window.parent || event.origin !== location.origin
+        || event.data !== 'frontbase-device-connect' || !event.ports[0]) return;
+    const channel = event.ports[0];
+    const session = createDeviceSession();
+    let active: AbortController | undefined;
+    channel.onmessage = async ({ data, ports }: MessageEvent<Request>) => {
+        const response = ports[0];
+        if (!response) return;
+        try {
+            if (active) throw new Error('Device inference is busy.');
+            if (!['wllama', 'zig'].includes(data.engine) || ![4096, 8192, 32768].includes(data.context)
+                || new URL(data.url, location.origin).href !== location.origin + '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf')
+                throw new Error('Invalid device inference configuration.');
+            const controller = new AbortController();
+            active = controller;
+            response.onmessage = e => { if (e.data === 'abort') controller.abort(); };
+            try {
+                await session.generate(data.engine, data.messages, data.context, data.url, controller.signal,
+                    text => response.postMessage({ kind: 'status', text }),
+                    text => response.postMessage({ kind: 'reply', text }));
+                response.postMessage({ kind: 'done' });
+            } finally { active = undefined; }
+        } catch (error) {
+            response.postMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
+        } finally { response.close(); }
+    };
+    window.addEventListener('pagehide', () => { active?.abort(); session.close(); channel.close(); }, { once: true });
+    channel.postMessage({ ready: true, isolated: crossOriginIsolated });
+});

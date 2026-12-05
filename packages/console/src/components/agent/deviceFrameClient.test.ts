@@ -1,0 +1,90 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MessageChannel as NativeChannel } from 'node:worker_threads';
+import { createDeviceFrameSession } from './deviceFrameClient';
+
+const direct = vi.hoisted(() => ({ generate: vi.fn(), close: vi.fn() }));
+vi.mock('./deviceRuntimeSessions', () => ({ createDeviceSession: () => direct }));
+
+function submit(session: ReturnType<typeof createDeviceFrameSession>, signal: AbortSignal, render = vi.fn()) {
+    return session.generate('wllama', [{ role: 'user', content: 'ping' }], 4096, '/model.gguf', signal, vi.fn(), render);
+}
+
+function accept(frame: HTMLIFrameElement, isolated = true) {
+    const connected = new Promise<MessagePort>(resolve => {
+        vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation((_, origin, transfer) => {
+            expect(origin).toBe(location.origin);
+            const host = transfer![0] as MessagePort;
+            host.postMessage({ ready: true, isolated });
+            resolve(host);
+        });
+    });
+    frame.dispatchEvent(new Event('load'));
+    return connected;
+}
+
+const frame = () => document.querySelector('iframe')!;
+
+describe('device inference frame', () => {
+    beforeEach(() => {
+        vi.stubGlobal('MessageChannel', NativeChannel);
+        direct.generate.mockReset();
+        direct.close.mockReset();
+    });
+    afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals(); });
+
+    it('aborts a pending handshake immediately and reconnects on the next turn', async () => {
+        const session = createDeviceFrameSession();
+        const controller = new AbortController();
+        const pending = submit(session, controller.signal);
+        expect(frame()).toBeTruthy();
+        controller.abort();
+        await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+        expect(frame()).toBeNull();
+        expect(direct.generate).not.toHaveBeenCalled();
+        const render = vi.fn();
+        const next = submit(session, new AbortController().signal, render);
+        const host = await accept(frame());
+        host.onmessage = event => {
+            event.ports[0].postMessage({ kind: 'reply', text: 'pong' });
+            event.ports[0].postMessage({ kind: 'done' });
+            event.ports[0].close();
+        };
+        await next;
+        expect(render).toHaveBeenCalledWith('pong');
+        session.close();
+        host.close();
+    });
+
+    it('discards the executing frame on abort so an immediate retry gets a fresh host', async () => {
+        const session = createDeviceFrameSession();
+        const controller = new AbortController();
+        const first = submit(session, controller.signal);
+        const oldFrame = frame();
+        const oldHost = await accept(oldFrame);
+        const oldReply = await new Promise<MessagePort>(resolve => { oldHost.onmessage = e => resolve(e.ports[0]); });
+        controller.abort();
+        const next = submit(session, new AbortController().signal);
+        expect(frame()).not.toBe(oldFrame);
+        await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+        const newHost = await accept(frame());
+        newHost.onmessage = e => { e.ports[0].postMessage({ kind: 'done' }); e.ports[0].close(); };
+        await next;
+        session.close();
+        oldReply.close(); oldHost.close(); newHost.close();
+    });
+
+    it('cancels and closes the single-thread fallback exactly once, even during an unfinished turn', async () => {
+        const session = createDeviceFrameSession();
+        const controller = new AbortController();
+        direct.generate.mockImplementation(() => new Promise<void>(() => {}));
+        const running = submit(session, controller.signal);
+        const host = await accept(frame(), false);
+        await vi.waitFor(() => expect(direct.generate).toHaveBeenCalledOnce());
+        session.close();
+        session.close();
+        await expect(running).rejects.toMatchObject({ name: 'AbortError' });
+        expect(direct.close).toHaveBeenCalledOnce();
+        expect(frame()).toBeNull();
+        host.close();
+    });
+});

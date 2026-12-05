@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { generateWithZig } from './zigInference';
+import { createZigSession } from './zigInference';
 import type { ZigEvent } from './zigRuntime';
 import type { ZigRequest } from './zigWorker';
+
+import standard from '../../../zig/qwen35.wasm?url';
+import standardShared from '../../../zig/qwen35-smp.wasm?url';
+import standardKernel from '../../../zig/qwen35-worker.wasm?url';
+import relaxed from '../../../zig/qwen35-rdot.wasm?url';
+import relaxedShared from '../../../zig/qwen35-smp-rdot.wasm?url';
+import relaxedKernel from '../../../zig/qwen35-worker-rdot.wasm?url';
 
 const { getModelOrDownload } = vi.hoisted(() => ({ getModelOrDownload: vi.fn() }));
 vi.mock('@wllama/wllama', () => ({
@@ -20,33 +27,61 @@ const weights = new Blob(['fixture']);
 const path = '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf';
 
 describe('Zig Workspace Agent inference', () => {
+    let session: ReturnType<typeof createZigSession>;
     beforeEach(() => {
         workers.length = 0;
+        session = createZigSession();
         getModelOrDownload.mockReset().mockResolvedValue({ open: async () => [weights] });
         vi.stubGlobal('Worker', TestWorker);
     });
-    afterEach(() => vi.unstubAllGlobals());
+    afterEach(() => { session.close(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
     it('opens the shared model URL, forwards the selected context and streams accumulated text', async () => {
         const render = vi.fn();
         const signal = new AbortController().signal;
-        const done = generateWithZig(turns, 32768, path, signal, vi.fn(), render);
+        const done = session.generate(turns, 32768, path, signal, vi.fn(), render);
         await vi.waitFor(() => expect(workers).toHaveLength(1));
         const worker = workers[0];
-        expect(getModelOrDownload).toHaveBeenCalledWith({ url: new URL(path, location.origin).href }, expect.objectContaining({ signal }));
+        expect(getModelOrDownload).toHaveBeenCalledWith({ url: new URL(path, location.origin).href }, expect.objectContaining({ signal: expect.any(AbortSignal) }));
         expect(worker.postMessage).toHaveBeenCalledWith(expect.objectContaining({ context: 32768, weights, messages: turns }));
         worker.onmessage!({ data: { kind: 'delta', text: 'Local' } });
         worker.onmessage!({ data: { kind: 'delta', text: ' Edge' } });
         expect(render.mock.calls).toEqual([['Local'], ['Local Edge']]);
-        worker.onmessage!({ data: { kind: 'done', promptTokens: 24, generatedTokens: 2 } });
-        await done;
+        worker.onmessage!({ data: { kind: 'done', promptTokens: 24, generatedTokens: 2, decodeSteps: 1, prefillMs: 5, decodeMs: 2, threads: 1, warm: false } });
+        await expect(done).resolves.toMatchObject({ warm: false });
+        const warm = session.generate(turns, 4096, path, signal, vi.fn(), render);
+        expect(workers).toHaveLength(1);
+        expect(getModelOrDownload).toHaveBeenCalledTimes(1);
+        expect(worker.postMessage.mock.lastCall?.[0].weights).toBeUndefined();
+        worker.onmessage!({ data: { kind: 'delta', text: 'New turn' } });
+        worker.onmessage!({ data: { kind: 'done', promptTokens: 24, generatedTokens: 1, decodeSteps: 0, prefillMs: 5, decodeMs: 0, threads: 1, warm: true } });
+        await expect(warm).resolves.toMatchObject({ warm: true });
+        expect(render).toHaveBeenLastCalledWith('New turn');
+        expect(worker.terminate).not.toHaveBeenCalled();
+        session.close();
         expect(worker.terminate).toHaveBeenCalledOnce();
+    });
+
+    it.each([true, false])('selects matching modules when relaxed dot support is %s', async supported => {
+        const validate = vi.spyOn(WebAssembly, 'validate').mockReturnValue(supported);
+        const selected = createZigSession();
+        const result = selected.generate(turns, 4096, path, new AbortController().signal, vi.fn(), vi.fn());
+        await vi.waitFor(() => expect(workers).toHaveLength(1));
+        const [request] = workers[0].postMessage.mock.calls[0];
+        const absolute = (asset: string) => new URL(asset, document.baseURI).href;
+        expect(validate).toHaveBeenCalled();
+        expect(request.wasmUrl).toBe(absolute(supported ? relaxed : standard));
+        expect(request.assets?.sharedWasmUrl).toBe(absolute(supported ? relaxedShared : standardShared));
+        expect(request.assets?.kernelWasmUrl).toBe(absolute(supported ? relaxedKernel : standardKernel));
+        const closed = expect(result).rejects.toMatchObject({ name: 'AbortError' });
+        selected.close();
+        await closed;
     });
 
     it('terminates the inference worker immediately when prefill is cancelled', async () => {
         const controller = new AbortController();
         const render = vi.fn();
-        const done = generateWithZig(turns, 8192, path, controller.signal, vi.fn(), render);
+        const done = session.generate(turns, 8192, path, controller.signal, vi.fn(), render);
         await vi.waitFor(() => expect(workers).toHaveLength(1));
         controller.abort();
         await expect(done).rejects.toMatchObject({ name: 'AbortError' });
@@ -56,8 +91,27 @@ describe('Zig Workspace Agent inference', () => {
 
     it('reports a model download failure before creating a worker', async () => {
         getModelOrDownload.mockRejectedValue(new Error('Model could not be downloaded.'));
-        await expect(generateWithZig(turns, 8192, path, new AbortController().signal, vi.fn(), vi.fn()))
+        await expect(session.generate(turns, 8192, path, new AbortController().signal, vi.fn(), vi.fn()))
             .rejects.toThrow('Model could not be downloaded.');
         expect(workers).toHaveLength(0);
+    });
+    it('closes a pending turn, rejects overlapping turns and permits a fresh worker immediately', async () => {
+        const controller = new AbortController();
+        const first = session.generate(turns, 4096, path, controller.signal, vi.fn(), vi.fn());
+        await vi.waitFor(() => expect(workers).toHaveLength(1));
+        await expect(session.generate(turns, 4096, path, controller.signal, vi.fn(), vi.fn())).rejects.toThrow('already running');
+        const closing = expect(first).rejects.toMatchObject({ name: 'AbortError' });
+        session.close();
+        const render = vi.fn();
+        const second = session.generate(turns, 4096, path, controller.signal, vi.fn(), render);
+        await closing;
+        await vi.waitFor(() => expect(workers).toHaveLength(2));
+        expect(workers[0].terminate).toHaveBeenCalledOnce();
+        const oldHandler = workers[0].onmessage;
+        oldHandler?.({ data: { kind: 'delta', text: 'Old result' } });
+        expect(render).not.toHaveBeenCalled();
+        workers[1].onmessage!({ data: { kind: 'error', text: 'Backend error' } });
+        await expect(second).rejects.toThrow('Backend error');
+        expect(workers[1].terminate).toHaveBeenCalledOnce();
     });
 });

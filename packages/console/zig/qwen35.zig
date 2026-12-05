@@ -1,4 +1,4 @@
-//! Qwen3.5 single-token CPU decoder for the Frontbase Q4_K_M model profile.
+//! Qwen3.5 CPU decoder for the Frontbase Q4_K_M model profile.
 //! Adapted from scripts/qwen35/ref_numpy.py in alesha-pro/llm.asm (MIT).
 //! GGUF stores the final normalization weights and the transformed SSM decay.
 const std = @import("std");
@@ -165,55 +165,41 @@ fn cached(layer: usize, pos: usize) *KV {
     return &pages[pos / chunk_size].?[layer / 4][pos % chunk_size];
 }
 
-fn attention(layer: usize, input: []const f32, output: []f32) void {
-    var qg: [query_heads * head * 2]f32 = undefined;
-    var combined: [query_heads * head]f32 = undefined;
-    tensor(layer, .query).matvec(input, &qg);
-    const kv = cached(layer, position);
-    tensor(layer, .key).matvec(input, &kv.k);
-    tensor(layer, .value).matvec(input, &kv.v);
+fn attend(layer: usize, pos: usize, queries: *[query_heads * head * 2]f32, attended: *[query_heads * head]f32) void {
+    const kv = cached(layer, pos);
     for (0..kv_heads) |h| {
         const k = kv.k[h * head ..][0..head];
         norm(k, tensor(layer, .k_norm));
         rope(k);
     }
     for (0..query_heads) |h| {
-        const q = qg[h * head * 2 ..][0..head];
-        const gate = qg[h * head * 2 + head ..][0..head];
-        const out = combined[h * head ..][0..head];
+        const q = queries[h * head * 2 ..][0..head];
+        const gate = queries[h * head * 2 + head ..][0..head];
+        const out = attended[h * head ..][0..head];
         norm(q, tensor(layer, .q_norm));
         rope(q);
         const offset = (h / (query_heads / kv_heads)) * head;
         var peak: f32 = -math.inf(f32);
-        for (0..position + 1) |i| {
+        for (0..pos + 1) |i| {
             scores[i] = dot(q, cached(layer, i).k[offset..][0..head]) / 16.0;
             peak = @max(peak, scores[i]);
         }
         @memset(out, 0);
         var denom: f32 = 0;
-        for (scores[0 .. position + 1], 0..) |score, i| {
+        for (scores[0 .. pos + 1], 0..) |score, i| {
             const p = @exp(score - peak);
             denom += p;
             for (out, cached(layer, i).v[offset..][0..head]) |*y, v| y.* += p * v;
         }
         for (out, gate) |*value, g| value.* *= sigmoid(g) / denom;
     }
-    tensor(layer, .attn_output).matvec(&combined, output);
 }
 
-fn deltaAttention(layer: usize, input: []const f32, output: []f32) void {
+fn updateDelta(layer: usize, pos: usize, mixture: *[conv_channels]f32, z: *[inner]f32, a: *[delta_heads]f32, b: *[delta_heads]f32) void {
     const memory = &recurrence[layer - layer / 4];
-    var mixed: [conv_channels]f32 = undefined;
-    var z: [inner]f32 = undefined;
-    var a: [delta_heads]f32 = undefined;
-    var b: [delta_heads]f32 = undefined;
-    tensor(layer, .qkv).matvec(input, &mixed);
-    tensor(layer, .z).matvec(input, &z);
-    tensor(layer, .alpha).matvec(input, &a);
-    tensor(layer, .beta).matvec(input, &b);
     const weights = floats(tensor(layer, .conv));
-    const oldest = position % 3;
-    for (&mixed, 0..) |*cur, i| {
+    const oldest = pos % 3;
+    for (mixture, 0..) |*cur, i| {
         const w = weights[i * 4 ..][0..4];
         const y = w[0] * memory.history[oldest][i] + w[1] * memory.history[(oldest + 1) % 3][i] +
             w[2] * memory.history[(oldest + 2) % 3][i] + w[3] * cur.*;
@@ -221,9 +207,9 @@ fn deltaAttention(layer: usize, input: []const f32, output: []f32) void {
         cur.* = silu(y);
     }
     for (0..delta_heads) |h| {
-        const q = mixed[h * delta_dim ..][0..delta_dim];
-        const k = mixed[inner + h * delta_dim ..][0..delta_dim];
-        const v = mixed[2 * inner + h * delta_dim ..][0..delta_dim];
+        const q = mixture[h * delta_dim ..][0..delta_dim];
+        const k = mixture[inner + h * delta_dim ..][0..delta_dim];
+        const v = mixture[2 * inner + h * delta_dim ..][0..delta_dim];
         const z_head = z[h * delta_dim ..][0..delta_dim];
         const qscale = 1.0 / @sqrt((dot(q, q) + eps) * delta_dim);
         const kscale = 1.0 / @sqrt(dot(k, k) + eps);
@@ -253,47 +239,121 @@ fn deltaAttention(layer: usize, input: []const f32, output: []f32) void {
         norm(&y, tensor(layer, .delta_norm));
         for (z_head, y) |*gate, out| gate.* = silu(gate.*) * out;
     }
-    tensor(layer, .delta_output).matvec(&z, output);
 }
 
 export fn logitsPtr() u32 {
     return @intFromPtr(&logits);
 }
 
-export fn step(token: u32, want_logits: u32) i32 {
-    if (!initialized or position >= capacity or token >= vocab) return -1;
-    const p = position / chunk_size;
-    if (pages[p] == null) pages[p] = allocator.create(Page) catch return -1;
+const batch_size = kernels.max_batch;
+var tokens: [batch_size]u32 = undefined;
+var hidden: [batch_size][width]f32 = undefined;
+var normalized: [batch_size][width]f32 = undefined;
+var residuals: [batch_size][width]f32 = undefined;
+var gates: [batch_size][ff]f32 = undefined;
+var ups: [batch_size][ff]f32 = undefined;
+var qg: [batch_size][query_heads * head * 2]f32 = undefined;
+var combined: [batch_size][query_heads * head]f32 = undefined;
+var keys: [batch_size][kv_heads * head]f32 = undefined;
+var values: [batch_size][kv_heads * head]f32 = undefined;
+var mixed: [batch_size][conv_channels]f32 = undefined;
+var zs: [batch_size][inner]f32 = undefined;
+var alphas: [batch_size][delta_heads]f32 = undefined;
+var betas: [batch_size][delta_heads]f32 = undefined;
+
+fn flat(comptime cols: usize, data: *[batch_size][cols]f32, count: usize) []f32 {
+    return @as([*]f32, @ptrCast(data))[0 .. count * cols];
+}
+
+fn updateRope(pos: usize) void {
     for (0..32) |i| {
-        const angle = @as(f32, @floatFromInt(position)) * math.pow(f32, 1.0e7, -@as(f32, @floatFromInt(i)) / 32.0);
+        const angle = @as(f32, @floatFromInt(pos)) * math.pow(f32, 1.0e7, -@as(f32, @floatFromInt(i)) / 32.0);
         rope_cos[i] = @cos(angle);
         rope_sin[i] = @sin(angle);
     }
-    var x: [width]f32 = undefined;
-    var n: [width]f32 = undefined;
-    var residual: [width]f32 = undefined;
-    var gate: [ff]f32 = undefined;
-    var up: [ff]f32 = undefined;
-    globals[0].?.row(token, &x);
-    for (0..layers) |layer| {
-        kernels.rmsNorm(&x, floats(tensor(layer, .attn_norm)), &n, eps);
-        if (layer % 4 == 3) attention(layer, &n, &residual) else deltaAttention(layer, &n, &residual);
-        for (&x, &residual) |*y, r| y.* += r;
-        kernels.rmsNorm(&x, floats(tensor(layer, .post_norm)), &n, eps);
-        tensor(layer, .ffn_gate).matvec(&n, &gate);
-        tensor(layer, .ffn_up).matvec(&n, &up);
-        for (&gate, &up) |*g, u| g.* = silu(g.*) * u;
-        tensor(layer, .ffn_down).matvec(&gate, &residual);
-        for (&x, &residual) |*y, r| y.* += r;
+}
+
+fn attentionBatch(layer: usize, count: usize) void {
+    const inputs = flat(width, &normalized, count);
+    tensor(layer, .query).matBatch(inputs, flat(query_heads * head * 2, &qg, count), count);
+    tensor(layer, .key).matBatch(inputs, flat(kv_heads * head, &keys, count), count);
+    tensor(layer, .value).matBatch(inputs, flat(kv_heads * head, &values, count), count);
+    for (0..count) |t| {
+        const pos = position + t;
+        const kv = cached(layer, pos);
+        kv.k = keys[t];
+        kv.v = values[t];
+        updateRope(pos);
+        attend(layer, pos, &qg[t], &combined[t]);
     }
-    position += 1;
+    tensor(layer, .attn_output).matBatch(flat(query_heads * head, &combined, count), flat(width, &residuals, count), count);
+}
+
+fn deltaBatch(layer: usize, count: usize) void {
+    const inputs = flat(width, &normalized, count);
+    tensor(layer, .qkv).matBatch(inputs, flat(conv_channels, &mixed, count), count);
+    tensor(layer, .z).matBatch(inputs, flat(inner, &zs, count), count);
+    tensor(layer, .alpha).matBatch(inputs, flat(delta_heads, &alphas, count), count);
+    tensor(layer, .beta).matBatch(inputs, flat(delta_heads, &betas, count), count);
+    for (0..count) |t| updateDelta(layer, position + t, &mixed[t], &zs[t], &alphas[t], &betas[t]);
+    tensor(layer, .delta_output).matBatch(flat(inner, &zs, count), flat(width, &residuals, count), count);
+}
+
+export fn tokenBuffer() u32 {
+    return @intFromPtr(&tokens);
+}
+
+export fn step(token: u32, want_logits: u32) i32 {
+    tokens[0] = token;
+    return prefill(1, want_logits);
+}
+
+export fn prefill(count: u32, want_logits: u32) i32 {
+    if (!initialized or count == 0 or count > batch_size or count > capacity - position) return -1;
+    // Validate the entire chunk before changing the autoregressive state.
+    for (tokens[0..count]) |id| if (id >= vocab) return -1;
+    for (tokens[0..count], 0..) |id, t| {
+        const p = (position + t) / chunk_size;
+        if (pages[p] == null) pages[p] = allocator.create(Page) catch return -1;
+        globals[0].?.row(id, &hidden[t]);
+    }
+    for (0..layers) |layer| {
+        for (0..count) |t| kernels.rmsNorm(&hidden[t], floats(tensor(layer, .attn_norm)), &normalized[t], eps);
+        if (layer % 4 == 3) attentionBatch(layer, count) else deltaBatch(layer, count);
+        for (0..count) |t| {
+            for (&hidden[t], &residuals[t]) |*x, r| x.* += r;
+            kernels.rmsNorm(&hidden[t], floats(tensor(layer, .post_norm)), &normalized[t], eps);
+        }
+        const inputs = flat(width, &normalized, count);
+        const gate = flat(ff, &gates, count);
+        const up = flat(ff, &ups, count);
+        tensor(layer, .ffn_gate).matBatch(inputs, gate, count);
+        tensor(layer, .ffn_up).matBatch(inputs, up, count);
+        for (gate, up) |*g, u| g.* = silu(g.*) * u;
+        tensor(layer, .ffn_down).matBatch(gate, flat(width, &residuals, count), count);
+        for (0..count) |t| {
+            for (&hidden[t], &residuals[t]) |*x, r| x.* += r;
+        }
+    }
+    position += count;
     if (want_logits == 0) return 0;
-    kernels.rmsNorm(&x, floats(globals[1].?), &n, eps);
-    (globals[2] orelse globals[0].?).matvec(&n, &logits);
+    kernels.rmsNorm(&hidden[count - 1], floats(globals[1].?), &normalized[count - 1], eps);
+    (globals[2] orelse globals[0].?).matvec(&normalized[count - 1], &logits);
     var best: usize = 0;
     for (&logits, 0..) |score, i| {
         if (!math.isFinite(score)) return -1;
         if (score > logits[best]) best = i;
     }
     return @intCast(best);
+}
+
+// Each helper instance owns a downward-growing WASM stack in coordinator memory.
+// Only its computeRows export runs concurrently; the model state is serialized.
+var worker_stacks: [if (kernels.sharedTarget()) 5 else 0][65536]u8 align(16) = undefined;
+export fn workerStackTop(index: usize) usize {
+    if (index >= worker_stacks.len) return 0;
+    return @intFromPtr(&worker_stacks[index]) + worker_stacks[index].len;
+}
+export fn computeRows(job: *const kernels.RowsJob, start: usize, end: usize) void {
+    kernels.compute(job, start, end);
 }

@@ -22,7 +22,9 @@ const consoleRoot = join(here, '..', 'console-dist', 'frontbase-admin');
 const assetBinding = {
     async fetch(request: Request): Promise<Response> {
         const path = decodeURIComponent(new URL(request.url).pathname).replace(/^\//, '');
-        const file = join(here, '..', 'console-dist', ...path.split('/'));
+        if (path === 'frontbase-admin/device-inference.html')
+            return Response.redirect(new URL('/frontbase-admin/device-inference', request.url), 307);
+        const file = join(here, '..', 'console-dist', ...(path === 'frontbase-admin/device-inference' ? path + '.html' : path).split('/'));
         if (!existsSync(file)) return new Response('not_found', { status: 404 });
         const type = file.endsWith('.js') ? 'text/javascript'
             : file.endsWith('.css') ? 'text/css'
@@ -93,6 +95,14 @@ await check('GET /console → 301 redirect to /frontbase-admin', async () => {
 });
 
 // ---- /frontbase-admin SPA shell ----
+await check('isolated inference frame resolves the canonical asset without isolating the console', async () => {
+    const frame = await req('/frontbase-admin/device-inference.html');
+    const shell = await req('/frontbase-admin');
+    return frame.ok && frame.headers.get('Document-Isolation-Policy') === 'isolate-and-credentialless'
+        && frame.headers.get('Content-Security-Policy')?.includes("frame-ancestors 'self'") === true
+        && (await frame.text()).includes('Frontbase on-device inference')
+        && !shell.headers.has('Document-Isolation-Policy');
+});
 await check('GET /frontbase-admin serves the SPA shell', async () => {
     const r = await req('/frontbase-admin');
     const ct = r.headers.get('content-type') ?? '';
