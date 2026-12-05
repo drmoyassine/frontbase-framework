@@ -7,7 +7,7 @@ import { testProvider } from '../dist/compat/routes/edge-providers/strategies/in
 const db = sqliteRunner(':memory:');
 await migrateUp(db);
 const project = crypto.randomUUID(),
-    cluster = crypto.randomUUID(),
+    cluster = 'lightning-cloud',
     remoteId = crypto.randomUUID();
 const credentials = { project_id: project, cluster_id: cluster, api_key: 'fixture-service-secret' };
 let remote,
@@ -45,7 +45,7 @@ const app = await createCompatApp({
         if (req.url === 'https://platform.lightning.ai/v1/memberships?filterByUserId=true')
             return Response.json({memberships:[{name:'GPU lab',projectId:project}],totalCount:'1'});
         if (req.url === 'https://platform.lightning.ai/v1/projects/'+project+'/projectclustersbindings')
-            return Response.json({clusters:[{clusterId:cluster,clusterName:'Lightning US',saKey:'private-upstream-field'}]});
+            return Response.json({clusters:[{clusterId:cluster,clusterName:'Lightning US',clusterRegion:null,saKey:'private-upstream-field'}]});
         if (req.url === base + '?limit=1') return Response.json({ deployments: [] });
         if (req.url === base && req.method === 'POST') {
             creates++;
@@ -81,6 +81,7 @@ const call = (path, method = 'GET', body, tenant = '_root') =>
         }),
     );
 assert.equal((await testProvider('lightning', credentials)).success, true);
+assert.equal((await testProvider('lightning',{...credentials,cluster_id:'different-cloud'})).success,false);
 const account = await (
     await call('/api/edge-providers/', 'POST', { name: 'GPU', provider: 'lightning', config: credentials })
 ).json();

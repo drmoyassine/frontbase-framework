@@ -142,10 +142,13 @@ async function lightningClient(config: Config, request: CompatFetch) {
 }
 
 export async function verifyLightning(config: Config, request: CompatFetch) {
-    const api = await lightningClient(config, request);
-    const response = await api.call('?limit=1');
-    await response.body?.cancel();
-    return response.ok;
+    const selected = credentials.safeParse(config);
+    if (!selected.success) return {success:false,detail:'Select a Lightning teamspace and cloud account.'};
+    const result = await discoverLightning(selected.data,request);
+    if(!result.success)return {success:false,detail:result.detail || 'Could not verify the Lightning cloud account.'};
+    return result.resources?.some(resource=>resource.id===selected.data.cluster_id)
+        ? {success:true,detail:'Lightning teamspace and cloud account verified'}
+        : {success:false,detail:'The selected cloud account is unavailable in this teamspace.'};
 }
 
 async function accountConfig(store: Phase2Store, id: string) {

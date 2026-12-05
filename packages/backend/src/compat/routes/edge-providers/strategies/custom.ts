@@ -97,10 +97,7 @@ export const customStrategyRegistry = new Map<string, ProviderTestStrategy>();
  * Initialize custom strategy registry.
  */
 export function initCustomStrategies(externalFetch: CompatFetch): void {
-    customStrategyRegistry.set('lightning', {provider:'lightning', async test(config) {
-        try { if(await verifyLightning(config,externalFetch))return {success:true,detail:'Lightning teamspace verified'}; } catch {}
-        return {success:false,detail:'Check the Lightning service account key and teamspace permissions.'};
-    }});
+    customStrategyRegistry.set('lightning', {provider:'lightning',test:config=>verifyLightning(config,externalFetch)});
     customStrategyRegistry.set('kaggle', {
         provider: 'kaggle',
         async test(credentials) {
