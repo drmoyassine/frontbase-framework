@@ -42,6 +42,10 @@ const app = await createCompatApp({
         }
         assert.equal(req.headers.get('authorization'), 'Bearer mock-access');
         const base = 'https://platform.lightning.ai/v1/projects/' + project + '/deployments';
+        if (req.url === 'https://platform.lightning.ai/v1/memberships?filterByUserId=true')
+            return Response.json({memberships:[{name:'GPU lab',projectId:project}],totalCount:'1'});
+        if (req.url === 'https://platform.lightning.ai/v1/projects/'+project+'/projectclustersbindings')
+            return Response.json({clusters:[{clusterId:cluster,clusterName:'Lightning US',saKey:'private-upstream-field'}]});
         if (req.url === base + '?limit=1') return Response.json({ deployments: [] });
         if (req.url === base && req.method === 'POST') {
             creates++;
@@ -82,6 +86,15 @@ const account = await (
 ).json();
 assert.ok(account.id);
 assert.ok(!JSON.stringify(account).includes(credentials.api_key));
+for(const saved of [false,true]){
+    for(const project_id of [undefined,project]){
+        const path=saved?'/api/edge-providers/discover-by-account/'+account.id:'/api/edge-providers/discover';
+        const input=saved?{project_id}:{provider:'lightning',credentials:{api_key:credentials.api_key,project_id}};
+        const result=await (await call(path,'POST',input)).json();
+        assert.deepEqual(result,{success:true,resources:project_id?[{id:cluster,name:'Lightning US',type:'cloud_account'}]:[{id:project,name:'GPU lab',type:'teamspace'}]});
+        if(saved)assert.equal((await call(path,'POST',input,'other')).status,404);
+    }
+}
 const path = '/api/edge-lightning/' + account.id + '/deployments',
     id = crypto.randomUUID();
 assert.equal((await call(path, 'POST', { id })).status, 202);

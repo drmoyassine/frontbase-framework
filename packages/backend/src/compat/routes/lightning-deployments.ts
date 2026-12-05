@@ -28,13 +28,7 @@ const remoteSchema = z.object({
 type Stores = (tenant: string) => Phase2Store;
 type Config = Record<string, unknown>;
 
-async function lightningClient(config: Config, request: CompatFetch) {
-    const parsed = credentials.safeParse(config);
-    if (!parsed.success)
-        throw new HTTPException(400, {
-            message: 'Enter the Lightning service account key, teamspace UUID and cloud account UUID.',
-        });
-    const { api_key, project_id, cluster_id } = parsed.data;
+async function lightningToken(api_key: string, request: CompatFetch) {
     const auth = await guardedExternalFetch(request, origin + '/oidc/token', {
         method: 'POST',
         body: new URLSearchParams({ grant_type: 'client_credentials', client_secret: api_key }),
@@ -42,13 +36,99 @@ async function lightningClient(config: Config, request: CompatFetch) {
     const grant = auth.ok && ((await auth.json()) as { access_token?: string });
     if (!grant || typeof grant.access_token !== 'string')
         throw new HTTPException(403, { message: 'Lightning rejected the service account key.' });
+    return grant.access_token;
+}
+
+export async function discoverLightning(config: Config, request: CompatFetch) {
+    try {
+        const key = z.string().min(1).parse(config.api_key);
+        const project = z.string().uuid().optional().parse(config.project_id);
+        const token = await lightningToken(key, request);
+        const get = async (path: string) => {
+            const response = await guardedExternalFetch(request, origin + path, {
+                headers: { Authorization: 'Bearer ' + token },
+            });
+            if (!response.ok)
+                throw new HTTPException(502, {
+                    message:
+                        'Lightning discovery returned HTTP ' +
+                        response.status +
+                        '. Check the service account permissions.',
+                });
+            return response.json();
+        };
+        const uuid = z.string().uuid();
+        if (project) {
+            const data = z
+                .object({
+                    clusters: z
+                        .array(
+                            z.object({
+                                clusterId: uuid,
+                                clusterName: z.string().optional(),
+                                clusterRegion: z.string().optional(),
+                            }),
+                        )
+                        .default([]),
+                })
+                .parse(await get('/v1/projects/' + project + '/projectclustersbindings'));
+            return {
+                success: true,
+                resources: data.clusters.map((c) => ({
+                    id: c.clusterId,
+                    name: [c.clusterName || c.clusterId, c.clusterRegion].filter(Boolean).join(' · '),
+                    type: 'cloud_account',
+                })),
+            };
+        }
+        // The memberships API returns all rows when page is omitted, as in the Lightning SDK.
+        const { memberships } = z
+            .object({
+                memberships: z
+                    .array(
+                        z.object({
+                            projectId: uuid,
+                            name: z.string().optional(),
+                            displayName: z.string().optional(),
+                        }),
+                    )
+                    .default([]),
+            })
+            .parse(await get('/v1/memberships?filterByUserId=true'));
+        return {
+            success: true,
+            resources: memberships.map((m) => ({
+                id: m.projectId,
+                name: m.displayName || m.name || m.projectId,
+                type: 'teamspace',
+            })),
+        };
+    } catch (e) {
+        return {
+            success: false,
+            detail:
+                e instanceof HTTPException
+                    ? e.message
+                    : 'Could not discover Lightning resources. Check the key and teamspace permissions.',
+        };
+    }
+}
+
+async function lightningClient(config: Config, request: CompatFetch) {
+    const parsed = credentials.safeParse(config);
+    if (!parsed.success)
+        throw new HTTPException(400, {
+            message: 'Enter the Lightning service account key, teamspace UUID and cloud account UUID.',
+        });
+    const { api_key, project_id, cluster_id } = parsed.data;
+    const token = await lightningToken(api_key, request);
     return {
         cluster_id,
         project_id,
         call: (suffix: string, method = 'GET', body?: object) =>
             guardedExternalFetch(request, origin + '/v1/projects/' + project_id + '/deployments' + suffix, {
                 method,
-                headers: { Authorization: 'Bearer ' + grant.access_token, 'Content-Type': 'application/json' },
+                headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
                 body: body && JSON.stringify(body),
             }),
     };
