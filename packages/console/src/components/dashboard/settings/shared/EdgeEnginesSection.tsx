@@ -24,6 +24,7 @@ import { ReconfigureEngineDialog } from './ReconfigureEngineDialog';
 import { EdgeInspectorDialog } from './EdgeInspectorDialog';
 import { RotationDialog } from './RotationDialog';
 
+import { lightningDeploymentQuery, LightningStop } from './LightningDeployment';
 import { kaggleDeploymentQuery, KaggleSession } from './KaggleDeployments';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DeployEngineWizard } from './DeployEngineWizard';
@@ -111,6 +112,12 @@ export function EdgeEnginesSection() {
         });
     }, [engines, searchQuery, filterProvider, filterStatus]);
 
+    const lightningAccounts = providers.filter(p=>p.provider==='lightning');
+    const lightningQueries = useQueries({queries:lightningAccounts.map(a=>lightningDeploymentQuery(a.id))});
+    const lightning = lightningQueries.flatMap((q,i)=>(q.data??[]).map(run=>({run,account:lightningAccounts[i]})));
+    const visibleLightning = lightning.filter(({run,account})=>(filterProvider==='all'||filterProvider==='lightning')
+        && (filterStatus==='all'||(filterStatus==='active')===!['stopped','rejected'].includes(run.status))
+        && [run.model,account.name,'Lightning AI GPU'].join(' ').toLowerCase().includes(searchQuery.trim().toLowerCase()));
     const accounts = providers.filter(p => p.provider === 'kaggle');
     const inventories = useQueries({ queries: accounts.map(p => kaggleDeploymentQuery(p.id)) });
     const notebooks = inventories.flatMap((query, i) => (query.data ?? []).map(run => ({
@@ -124,10 +131,10 @@ export function EdgeEnginesSection() {
             && text.includes(searchQuery.trim().toLowerCase());
     });
     const providerOptions = [...new Set([...engines.map(e => e.provider).filter(Boolean),
-        ...(notebooks.length ? ['kaggle'] : [])])];
-    const pending = loadingProviders || inventories.some(q => q.isPending);
-    const inventoryError = providerError || inventories.some(q => q.isError);
-    const empty = !pending && !inventoryError && engines.length === 0 && notebooks.length === 0;
+        ...(lightning.length ? ['lightning'] : []), ...(notebooks.length ? ['kaggle'] : [])])];
+    const pending = loadingProviders || lightningQueries.some(q=>q.isPending) || inventories.some(q => q.isPending);
+    const inventoryError = providerError || lightningQueries.some(q=>q.isError) || inventories.some(q => q.isError);
+    const empty = !pending && !inventoryError && engines.length === 0 && lightning.length === 0 && notebooks.length === 0;
 
     const selectableEngines = filteredEngines.filter(e => !e.is_system);
     const allSelected = selectableEngines.length > 0 && selectableEngines.every(e => selectedIds.has(e.id));
@@ -138,7 +145,7 @@ export function EdgeEnginesSection() {
             <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <div>
                     <CardTitle>Edge Engines</CardTitle>
-                    <CardDescription>Runtime engines and GPU notebook deployments.</CardDescription>
+                    <CardDescription>Runtime engines and GPU deployments.</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
                     <ImportEngineMenu />
@@ -146,7 +153,7 @@ export function EdgeEnginesSection() {
                 </div>
             </CardHeader>
             <CardContent>
-                {validProviders.length === 0 && !accounts.length && empty && (
+                {validProviders.length === 0 && !accounts.length && !lightningAccounts.length && empty && (
                     <Alert className="mb-6 bg-blue-500/10 text-blue-500 border-none">
                         <Info className="h-4 w-4" />
                         <AlertDescription>
@@ -263,7 +270,7 @@ export function EdgeEnginesSection() {
                             )}
                         </div>
 
-                        {filteredEngines.length === 0 && visibleNotebooks.length === 0 && !pending && !inventoryError ? (
+                        {filteredEngines.length === 0 && visibleLightning.length === 0 && visibleNotebooks.length === 0 && !pending && !inventoryError ? (
                             <div className="text-center p-6 text-sm text-muted-foreground">No engines match your filters.</div>
                         ) : (
                             <div className="space-y-3">
@@ -466,6 +473,9 @@ export function EdgeEnginesSection() {
                                         </EdgeResourceRow>
                                     );
                                 })}
+                                {visibleLightning.map(({run,account})=><EdgeResourceRow key={run.id} icon={<Cpu className="h-5 w-5"/>} showSelectSpacer
+                                    name={run.model} subtitle={'Lightning AI GPU · '+account.name} badges={<Badge variant="outline">{run.status}</Badge>}
+                                    actions={<LightningStop account={account.id} run={run}/>}/>)}
                                 {visibleNotebooks.map(({run, account, refresh}) => {
                                     const name = run.file?.split('/').pop()?.replace(/\.gguf$/i, '') || run.model;
                                     const status = run.expired && !['stopped', 'failed'].includes(run.status) ? 'expired' : run.status;

@@ -1,12 +1,14 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
+import { LightningDeploy } from './LightningDeployment';
 import { EdgeEnginesSection } from './EdgeEnginesSection';
 
+const fixture=vi.hoisted(()=>({provider:'kaggle'}));
 vi.mock('@/hooks/useEdgeInfrastructure', async original => ({
     ...await original<typeof import('@/hooks/useEdgeInfrastructure')>(),
     useEdgeEngines: () => ({data: []}),
-    useEdgeProviders: () => ({data: [{id:'test-account',provider:'kaggle',name:'My Kaggle',is_active:true}]}),
+    useEdgeProviders: () => ({data: [{id:'test-account',provider:fixture.provider,name:'My GPU Account',is_active:true}]}),
 }));
 vi.mock('@monaco-editor/react', () => ({
     default: ({value,language,options}: {value:string;language:string;options:{readOnly:boolean}}) =>
@@ -14,7 +16,7 @@ vi.mock('@monaco-editor/react', () => ({
 }));
 vi.mock('./DeployEngineWizard', () => ({DeployEngineWizard: () => null}));
 vi.mock('./ImportEngineMenu', () => ({ImportEngineMenu: () => null}));
-afterEach(() => {cleanup(); vi.unstubAllGlobals();});
+afterEach(() => {cleanup(); fixture.provider="kaggle"; vi.unstubAllGlobals();});
 it('lists a stopped GPU-only deployment, filters on its filename, and opens its session controls', async () => {
     const fetcher=vi.fn(async (url: string) => {
         if (url.endsWith('/logs')) return Response.json({source:'Notebook runtime', entries:[{time:'12:00',message:'Model loaded'}]});
@@ -63,4 +65,33 @@ it('lists a stopped GPU-only deployment, filters on its filename, and opens its 
     fireEvent.click(screen.getByRole('button',{name:'Manage'}));
     expect(await screen.findByRole('button',{name:'Start notebook again'})).toBeVisible();
     expect(fetcher).toHaveBeenCalledTimes(3);
+}, 30000);
+
+it('deploys Lightning Qwen and stops the discovered GPU from Edge Compute', async () => {
+    fixture.provider='lightning';
+    const base='/api/edge-lightning/test-account/deployments';
+    let id='',status='starting';
+    const close=vi.fn();
+    vi.stubGlobal('fetch',vi.fn(async(url:string, init?:RequestInit)=>{
+        if(url.endsWith(base) && init?.method==='POST'){
+            id=JSON.parse(String(init.body)).id;
+            status='ready';
+            return Response.json({id,status:'starting'},{status:202});
+        }
+        if(id && url.endsWith(base+'/'+id+'/stop') && init?.method==='POST'){
+            status='stopped';
+            return Response.json({status:'stopping'});
+        }
+        if(url.endsWith(base))return Response.json(id?[{id,model:'Qwen/Qwen3-1.7B',status}]:[]);
+        throw Error('Unexpected request');
+    }));
+    render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>
+        <LightningDeploy account="test-account" close={close}/><EdgeEnginesSection/>
+    </QueryClientProvider>);
+    fireEvent.click(screen.getByRole('button',{name:'Deploy Qwen'}));
+    expect(await screen.findByText('Qwen/Qwen3-1.7B')).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Stop GPU'}));
+    expect(await screen.findByText('stopped')).toBeVisible();
+    expect(close).toHaveBeenCalled();
+    expect(screen.queryByRole('button',{name:'Stop GPU'})).toBeNull();
 }, 30000);

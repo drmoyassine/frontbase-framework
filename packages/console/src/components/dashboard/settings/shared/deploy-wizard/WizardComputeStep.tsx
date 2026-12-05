@@ -49,7 +49,7 @@ export function WizardComputeStep({ computeType, selectComputeAndProceed }: Depl
 
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-tight">
-                    Deploy a model on a GPU notebook and serve it through an OpenAI-compatible endpoint.
+                    Deploy a model on a connected GPU and serve it through an OpenAI-compatible endpoint.
                 </p>
             </button>
             {showCommunity && (

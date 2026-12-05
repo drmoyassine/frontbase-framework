@@ -50,6 +50,7 @@ const LUCIDE_FALLBACKS: Record<string, React.FC<any>> = {
     google_sheets: Table,
     turso: Cloud,
     kaggle: Cpu,
+    lightning: Cpu,
     openai: Bot,
     openrouter: Bot,
     anthropic: Cpu,
@@ -384,6 +385,15 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
             { key: 'api_token', label: 'API Token', placeholder: 'Kaggle API token', type: 'password', required: true },
         ],
         helpText: <>Use an active token from your Kaggle account settings.</>,
+    },
+    lightning: {
+        label: 'Lightning AI', defaultName: 'Lightning AI Account', capabilities: ['gpu'],
+        fields: [
+            {key:'api_key',label:'Service account key',placeholder:'Lightning service account key',type:'password',required:true},
+            {key:'project_id',label:'Teamspace ID',placeholder:'Teamspace UUID',required:true},
+            {key:'cluster_id',label:'Cloud account ID',placeholder:'Lightning cluster UUID',required:true},
+        ],
+        helpText: <>Use a service account with deployment access in this teamspace.</>,
     },
     openai: {
         label: 'OpenAI',

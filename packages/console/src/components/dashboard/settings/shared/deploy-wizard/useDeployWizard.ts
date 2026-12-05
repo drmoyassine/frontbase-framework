@@ -269,7 +269,7 @@ export function useDeployWizard() {
             case 'provider': return 'Select Provider';
             case 'engine-config': return `${providerLabel} Engine Configuration`;
             case 'ai-model': return 'Select Workers AI Models';
-            case 'gpu-model': return 'Kaggle GPU Deployment';
+            case 'gpu-model': return selectedProvider?.provider === 'lightning' ? 'Lightning AI GPU Deployment' : 'Kaggle GPU Deployment';
             case 'deploying': return 'Deploying...';
         }
     };

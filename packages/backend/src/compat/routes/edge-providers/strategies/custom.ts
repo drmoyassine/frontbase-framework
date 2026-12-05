@@ -7,6 +7,7 @@
  *  - postgres/mysql: unclosable (raw TCP wire protocol) — documented limitation
  *  - google_sheets: OAuth flow, not a credential test — Wave 4 territory
  */
+import { verifyLightning } from '../../lightning-deployments.js';
 import type { ProviderTestStrategy, ProviderTestResult } from './types.js';
 import type { CompatFetch } from '../../../external-http.js';
 import { guardedExternalFetch } from '../../../external-http.js';
@@ -96,6 +97,10 @@ export const customStrategyRegistry = new Map<string, ProviderTestStrategy>();
  * Initialize custom strategy registry.
  */
 export function initCustomStrategies(externalFetch: CompatFetch): void {
+    customStrategyRegistry.set('lightning', {provider:'lightning', async test(config) {
+        try { if(await verifyLightning(config,externalFetch))return {success:true,detail:'Lightning teamspace verified'}; } catch {}
+        return {success:false,detail:'Check the Lightning service account key and teamspace permissions.'};
+    }});
     customStrategyRegistry.set('kaggle', {
         provider: 'kaggle',
         async test(credentials) {

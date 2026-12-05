@@ -190,7 +190,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
 // Available Models (static list for UI selectors — self-host mode only)
 // =============================================================================
 
-type WorkspaceSource = {id:string;name:string;kind:'CPU'|'GPU'|'LLM Provider';model?:string;account?:string;status?:string};
+type WorkspaceSource = {id:string;provider:string;name:string;kind:'CPU'|'GPU'|'LLM Provider';model?:string;account?:string;status?:string};
 type ModelChoice = {source:string;model:string};
 const modelApi = '/api/edge-workspace-models';
 async function modelRequest<T>(url:string, init?:RequestInit):Promise<T> {
@@ -233,7 +233,7 @@ export const WorkspaceAgentChat: React.FC<{
     const selectedModelId=preferred?.source===active?.id && availableModels.includes(preferred?.model || '') ? preferred!.model : availableModels[0] || '';
     const providerStatus=cloud || active ? 'ok' : catalog.isLoading ? 'checking' : 'missing';
     const offline=active?.kind==='GPU' && active.status!=='ready';
-    const restartable=offline && ['failed','expired','stopped','heartbeat lost'].includes(active!.status || '');
+    const restartable=offline && active?.provider==='kaggle' && ['failed','expired','stopped','heartbeat lost'].includes(active!.status || '');
     const persist=async (next:ModelChoice)=>{
         setChoice(next);setNotice('');setSaving(true);
         try {await modelRequest(modelApi+'/selection',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(next)});}
@@ -416,9 +416,9 @@ export const WorkspaceAgentChat: React.FC<{
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
-                    {offline && <div className="p-2 text-sm">Notebook: {active?.status}. {restartable ?
+                    {offline && <div className="p-2 text-sm">{active?.provider==='lightning'?'Lightning GPU':'Notebook'}: {active?.status}. {restartable ?
                         <Button type="button" size="sm" disabled={starting} onClick={()=>void startNotebook()}>Start notebook</Button> :
-                        <span>{queued ? <>Your message will send when ready. <button onClick={()=>setQueued(undefined)}>Cancel pending send</button></> : 'Waiting for readiness.'}</span>}</div>}
+                        <span>{queued ? <>Your message will send when ready. <button onClick={()=>setQueued(undefined)}>Cancel pending send</button></> : active?.provider==='lightning' && ['rejected','stopped'].includes(active.status||'')?'Deploy Qwen from Edge Compute to start a new session.':'Waiting for readiness.'}</span>}</div>}
                     {providerStatus === 'checking' && (
                         <div className="flex justify-center py-10">
                             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />

@@ -12,6 +12,7 @@ import { useDeployWizard } from './deploy-wizard/useDeployWizard';
 import { WizardProviderStep } from './deploy-wizard/WizardProviderStep';
 import { WizardComputeStep } from './deploy-wizard/WizardComputeStep';
 import { WizardConfigStep } from './deploy-wizard/WizardConfigStep';
+import { LightningDeploy } from './LightningDeployment';
 import { KaggleDeploymentForm } from './KaggleDeployments';
 import { WizardAIModelStep } from './deploy-wizard/WizardAIModelStep';
 
@@ -62,6 +63,7 @@ export function DeployEngineWizard() {
                         {step === 'provider' && <WizardProviderStep {...wizard} />}
                         {step === 'engine-config' && <WizardConfigStep {...wizard} />}
                         {step === 'gpu-model' && selectedProvider?.provider === 'kaggle' && <KaggleDeploymentForm key={selectedProvider.id} account={selectedProvider.id} />}
+                        {step === 'gpu-model' && selectedProvider?.provider === 'lightning' && <LightningDeploy key={selectedProvider.id} account={selectedProvider.id} close={()=>handleOpenChange(false)} />}
                         {step === 'ai-model' && <WizardAIModelStep {...wizard} />}
 
                         {step === 'deploying' && (

@@ -7,6 +7,8 @@ import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
 
+import { lightningKind, listLightning } from './lightning-deployments.js';
+
 type App = Hono<{Variables:ConsoleAuthVars}>;
 export interface WorkspaceAI {run(model:string, input:{messages:{role:string;content:string}[];stream:true;max_tokens:number}):Promise<ReadableStream<Uint8Array>>}
 type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string};
@@ -33,8 +35,8 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
     request:CompatFetch, now:()=>string, binding?:WorkspaceAI) {
     async function inventory(tenant:string) {
         const store=stores(tenant);
-        const [accounts, notebooks, runtimes, attachments, engines]=await Promise.all(
-            ['provider','kaggle-deployment','kaggle-runtime','gpu','engine'].map(kind=>store.listEdgeResources(kind)));
+        const [accounts, notebooks, runtimes, attachments, engines, deployments]=await Promise.all(
+            ['provider','kaggle-deployment','kaggle-runtime','gpu','engine',lightningKind].map(kind=>store.listEdgeResources(kind)));
         const sources:Source[]=[];
         const active=accounts!.filter(a=>a.status==='active');
         for(const a of active) {
@@ -49,6 +51,10 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const status=terminal?String(rt.status):Date.parse(now())>=Number(config.expires)?'expired':row.status==='stopping'?'stopping':
                 rt && Date.parse(now())-Date.parse(String(rt.updated_at))<90000?String(rt.status):rt?'heartbeat lost':'submitted';
             sources.push({id:'notebook:'+row.id,name:String(config.file||row.name),kind:'GPU',provider:'kaggle',model:'model',account:String(row.provider),status});
+        }
+        for(const a of active.filter(a=>a.provider==='lightning')) {
+            const rows=await listLightning(store,a,deployments!,request,now,false);
+            for(const row of rows) sources.push({id:'lightning:'+row.id,name:row.model,kind:'GPU',provider:'lightning',model:row.model,account:String(a.id),status:row.status});
         }
         if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:cfModel});
         for(const row of attachments!) {
@@ -70,6 +76,15 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         let base:string;
         const headers:Record<string,string>={'Content-Type':'application/json'};
         switch(source.provider) {
+            case 'lightning': {
+                if(source.status!=='ready')throw Error('Deployment unavailable');
+                const row=await stores(tenant).getEdgeResource(source.id.slice('lightning:'.length));
+                if(row?.kind!==lightningKind || row.provider!==source.account || row.status!=='ready')throw Error();
+                const deployment=await stores(tenant).decodeEdgeResourceConfig(row.config);
+                base=String(deployment.base);
+                headers.Authorization='Bearer '+deployment.key;
+                break;
+            }
             case 'cloudflare': case 'workers_ai': {
                 const cf=await cloudflareConnection(cfg,request);
                 base='https://api.cloudflare.com/client/v4/accounts/'+cf.account+'/ai/v1';

@@ -42,7 +42,7 @@ describe('PROVIDER_CONFIGS', () => {
     ];
 
     it('separates GPU accounts from inference accounts', () => {
-        expect([...GPU_CAPABLE_PROVIDERS]).toEqual(['kaggle']);
+        expect([...GPU_CAPABLE_PROVIDERS]).toEqual(['kaggle','lightning']);
         expect([...LLM_CAPABLE_PROVIDERS].sort()).toEqual(['anthropic', 'cloudflare', 'ollama', 'openai', 'openrouter']);
     });
 
