@@ -27,8 +27,8 @@ const app = await createCompatApp({
             assert.equal((await req.formData()).get('client_secret'), credentials.api_key);
             return Response.json({ access_token: 'mock-access' });
         }
-        if (req.url === 'https://model.example.org/v1/chat/completions') {
-            assert.equal(req.headers.get('authorization'), 'Bearer ' + inferenceKey);
+        if (req.url === 'https://model.example.org/v1/chat/completions' || req.url===studioBase+'/v1/chat/completions') {
+            assert.equal(req.headers.get('authorization'), 'Bearer ' + (req.url.startsWith(studioBase)?studioKey:inferenceKey));
             const input = await req.json();
             assert.equal(input.stream, true);
             assert.equal(input.model, 'Qwen/Qwen3-1.7B');
@@ -157,13 +157,22 @@ assert.equal((await deployStudio(studio)).status,202);
 const refresh=async()=>(await (await call(path)).json()).find(x=>x.id===studio).status;
 assert.equal(await refresh(),'loading'); assert.equal(await refresh(),'ready');
 const connection=await (await call(url+'/connection')).json();
+async function verifyStudioChat(){
+    const response=await call(models+'/chat','POST',{source:'lightning:'+studio,model:'Qwen/Qwen3-1.7B',messages:[{role:'user',content:'Hello'}]});
+    assert.equal(response.status,200);
+    const reader=response.body.getReader();
+    assert.match(new TextDecoder().decode((await reader.read()).value),/Hi/);
+    stream.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));stream.close();
+    assert.match(new TextDecoder().decode((await reader.read()).value),/DONE/);
+}
+await verifyStudioChat();
 assert.deepEqual(connection,{base_url:studioBase+'/v1',api_key:studioKey});
 assert.equal((await call(url+'/connection','GET',undefined,'other')).status,404);
 for(const action of ['stop','start','stop']){
     assert.equal((await call(url+'/'+action,'POST',{},'other')).status,404);
     assert.ok((await call(url+'/'+action,'POST',{})).ok);
     if(action==='start'){assert.equal(await refresh(),'loading');assert.equal(await refresh(),'ready');
-        assert.deepEqual(await (await call(url+'/connection')).json(),connection);}
+        assert.deepEqual(await (await call(url+'/connection')).json(),connection); await verifyStudioChat();}
     else assert.equal(await refresh(),'stopped');
 }
 assert.equal(boots,2);assert.equal(gpuOn,false);console.log('Studio access preflight, tenant boundaries, stop/restart and persistent connection passed');
