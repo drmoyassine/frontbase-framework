@@ -2004,3 +2004,5 @@ Study in USA deployed 4b860e69 (Worker 1f26af84-2edd-4a71-8190-661a8c434b33). Th
 Workspace check and build passed. The full Worker measured 1022.5 KiB gzip, retained all 22 production bindings, and passed the host smoke and all 15 probes at both staged and full traffic. Production rejected anonymous model catalogue and runtime-log requests. The workspace-models integration suite exercised connected-provider chat, local and attached Workers AI chat, saved selection, tenant isolation, and filtered Cloudflare history using test transports. The native Kaggle deployment and Python streaming bridge suites, system-display suite, inspector UI regression, and all 16 external-request checks passed.
 
 All five external-request mutation cases detected their injected fault and passed after restoration. The harness normalizes fault anchors for Windows line endings and verified byte-exact source restoration.
+
+2026-12-05 · Claimed rollback of Kaggle notebook runtime event tracking and production retest.
