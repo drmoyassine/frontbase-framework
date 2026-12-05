@@ -149,11 +149,12 @@ assert.notEqual((await chat()).status, 200);
 console.log('Lightning account verification, idempotent deploy, tenant isolation, chat streaming and stop passed');
 
 const deployStudio=id=>call(path,'POST',{id,studioCloud:cluster});
-assert.equal((await deployStudio(crypto.randomUUID())).status,502);
+const studio=crypto.randomUUID(), url=path+'/'+studio;
+assert.equal((await deployStudio(studio)).status,502);
+assert.equal((await (await call(path)).json()).find(r=>r.id===studio).retryEndpoint,true);
 assert.equal(gpuOn,false);
 endpointAllowed=true;
-const studio=crypto.randomUUID(), url=path+'/'+studio;
-assert.equal((await deployStudio(studio)).status,202);
+assert.equal((await call(url+'/start','POST',{})).status,202);
 const refresh=async()=>(await (await call(path)).json()).find(x=>x.id===studio).status;
 assert.equal(await refresh(),'loading'); assert.equal(await refresh(),'ready');
 const connection=await (await call(url+'/connection')).json();

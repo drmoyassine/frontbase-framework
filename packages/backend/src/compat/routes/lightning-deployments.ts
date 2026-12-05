@@ -5,7 +5,7 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from '../external-http.js';
 
-import { provisionStudio, refreshStudio, startStudio, studioClouds } from './lightning-studio.js';
+import { configureStudioEndpoint, provisionStudio, refreshStudio, startStudio, studioClouds } from './lightning-studio.js';
 
 const origin = 'https://platform.lightning.ai';
 export const lightningModel = 'Qwen/Qwen3-1.7B';
@@ -226,6 +226,10 @@ async function reconcileLightning(
     return status;
 }
 
+function studioFlags(config:Config,status:string) {
+    return config.mode==='studio'?{studio:true, retryEndpoint:!!config.remoteId && !config.base && ['endpoint blocked','rejected'].includes(status)}:{};
+}
+
 export async function listLightning(
     store: Phase2Store,
     account: Record<string, unknown>,
@@ -236,7 +240,7 @@ export async function listLightning(
 ) {
     const owned = rows.filter((row) => row.provider === account.id);
     const refresh = (row: Record<string, unknown>) =>
-        !['rejected', 'stopped'].includes(String(row.status)) &&
+        !['rejected', 'stopped','endpoint blocked'].includes(String(row.status)) &&
         (fresh || Date.parse(now()) - Date.parse(String(row.updated_at)) > 10000);
     const remote = owned.some(refresh)
         ? await lightningClient(await store.decodeEdgeResourceConfig(account.config), request).catch(() => null)
@@ -245,7 +249,7 @@ export async function listLightning(
         owned.map(async (row) => ({
             id: String(row.id),
             model: lightningModel,
-            ...((await store.decodeEdgeResourceConfig(row.config)).mode==='studio' && {studio:true}),
+            ...studioFlags(await store.decodeEdgeResourceConfig(row.config),String(row.status)),
             status: refresh(row)
                 ? remote
                     ? await reconcileLightning(store, row, remote, now).catch(() => 'unavailable')
@@ -315,7 +319,10 @@ export function registerLightning(
             try {return c.json({id,status:await provisionStudio(store,row,remote.projectCall,now)},202);}
             catch(e){
                 const current=await owned(store,account,id);
-                if(['submitting','configuring'].includes(String(current.status))) await store.transitionEdgeResource(id,String(current.config),'rejected',now(),await store.decodeEdgeResourceConfig(current.config));
+                if(['submitting','configuring'].includes(String(current.status))) {
+                    const blocked=e instanceof HTTPException && e.message.startsWith('Lightning Studio endpoint creation returned HTTP 403');
+                    await store.transitionEdgeResource(id,String(current.config),blocked?'endpoint blocked':'rejected',now(),await store.decodeEdgeResourceConfig(current.config));
+                }
                 throw e;
             }
         }
@@ -374,6 +381,13 @@ export function registerLightning(
         const cfg=await store.decodeEdgeResourceConfig(row.config);
         const remote=await lightningClient(await accountConfig(store,account),request);
         if(cfg.mode!=='studio'||cfg.project_id!==remote.project_id) throw new HTTPException(409);
+        // Older Studio attempts stored a definitive endpoint refusal as rejected.
+        if(['endpoint blocked','rejected'].includes(String(row.status)) && cfg.remoteId && !cfg.base) {
+            if(!await store.transitionEdgeResource(id,String(row.config),'configuring',now(),cfg)) throw new HTTPException(409);
+            const current=await owned(store,account,id);
+            try {return c.json({status:await configureStudioEndpoint(store,current,remote.projectCall,now)},202);}
+            catch(e){await store.transitionEdgeResource(id,String(current.config),'endpoint blocked',now(),cfg);throw e;}
+        }
         return c.json({status:await startStudio(store,row,remote.projectCall,now)},202);
     });
     api.get('/:account/deployments/:id/connection',async c=>{

@@ -3,8 +3,8 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { API_BASE } from './edgeConstants';
 
-type Run = { id: string; model: string; status: string; studio?:boolean };
-const finished = (status: string) => status === 'stopped' || status === 'rejected';
+type Run = { id: string; model: string; status: string; retryEndpoint?:boolean; studio?:boolean };
+const finished = (status: string) => status === 'stopped' || status === 'rejected' || status === 'endpoint blocked';
 
 async function request<T>(account: string, suffix: string, body?: object): Promise<T> {
     const response = await fetch(
@@ -64,7 +64,7 @@ export function LightningDeploy({ account, close }: { account: string; close: ()
                 <option value="studio">Lightning Studio</option><option value="deployment">Managed deployment</option>
             </select></label>
             {mode==='studio' && <label className="block">Studio cloud account <select disabled={busy || !clouds.data?.length} value={selected ?? ''} onChange={e=>{setCloud(e.target.value);id.current=crypto.randomUUID();setError('')}}>
-                {!clouds.data?.length && <option>{clouds.isPending?'Loading cloud accounts�':'No AWS or GCP account available'}</option>}
+                {!clouds.data?.length && <option>{clouds.isPending?'Loading cloud accounts…':'No AWS or GCP account available'}</option>}
                 {clouds.data?.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
             </select></label>}
             {mode==='studio' && clouds.isError && <p role="alert">{String(clouds.error)}</p>}
@@ -84,7 +84,7 @@ export function LightningStop({ account, run }: { account: string; run: Run }) {
     const [busy, setBusy] = useState(false),
         [error, setError] = useState('');
     const cache = useQueryClient();
-    const restarting=run.studio && run.status==='stopped';
+    const restarting=run.retryEndpoint || (run.studio && run.status==='stopped');
     async function stop() {
         setBusy(true);
         setError('');
@@ -105,7 +105,7 @@ export function LightningStop({ account, run }: { account: string; run: Run }) {
         <>
             {(restarting || !finished(run.status)) && (
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => void stop()}>
-                    {busy ? 'Stopping…' : 'Stop GPU'}
+                    {busy ? 'Updating...' : run.retryEndpoint ? 'Retry endpoint setup' : restarting ? 'Restart GPU' : 'Stop GPU'}
                 </Button>
             )}
             {run.studio && ['stopped','ready'].includes(run.status) && <Button size="sm" variant="outline" onClick={async()=>{

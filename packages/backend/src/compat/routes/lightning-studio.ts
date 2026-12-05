@@ -15,8 +15,13 @@ const boot = [
 
 async function requireOk(response: Response, step: string) {
     if (!response.ok) {
-        await response.body?.cancel();
-        throw new HTTPException(502, {message: 'Lightning ' + step + ' returned HTTP ' + response.status});
+        const error = await response.json().catch(()=>null) as {message?:unknown} | null;
+        const text=String(error?.message ?? '').toLowerCase();
+        // Map upstream diagnostics to fixed messages. Raw bodies may contain credentials.
+        const hint=/maintenance|recovery|temporarily|restricted mode|disabled during/.test(text)?' The provider reports a temporary restriction.':
+            /upgrade|paid plan|subscription|enterprise plan/.test(text)?' The provider requires a different plan.':
+            /permission|forbidden|not authorized/.test(text)?' The provider denied this operation.':'';
+        throw new HTTPException(502, {message: 'Lightning ' + step + ' returned HTTP ' + response.status + '.' + hint});
     }
     return response;
 }
@@ -44,15 +49,21 @@ export async function provisionStudio(store:Phase2Store, row:Row, call:ProjectCa
     const current=(await store.getEdgeResource(String(row.id)))!;
     const path='/cloudspaces/'+studio.id;
     await (await requireOk(await call(path+'/runs','POST',{clusterId:cfg.cluster,localSource:true}), 'Studio setup')).body?.cancel();
+    return configureStudioEndpoint(store,current,call,now);
+}
+
+export async function configureStudioEndpoint(store:Phase2Store,current:Row,call:ProjectCall,now:()=>string) {
+    const cfg=await store.decodeEdgeResourceConfig(current.config);
+    const studioId=segment.parse(cfg.remoteId);
     const endpoint=await requireOk(await call('/endpoints','POST',{
         name:cfg.name, ports:['8000'],auth:{enabled:true,token:cfg.key},
-        cloudspace:{cloudspaceId:studio.id,port:'8000',type:'ENDPOINT_PLUGIN_PORT',autoStart:false},
+        cloudspace:{cloudspaceId:studioId,port:'8000',type:'ENDPOINT_PLUGIN_PORT',autoStart:false},
     }), 'Studio endpoint creation');
     const exposed=z.object({urls:z.array(z.string()).min(1),cloudspace:z.object({cloudspaceId:segment})}).parse(await endpoint.json());
-    if(exposed.cloudspace.cloudspaceId!==studio.id) throw new HTTPException(409);
+    if(exposed.cloudspace.cloudspaceId!==studioId) throw new HTTPException(409);
     cfg.base=checkedExternalUrl(exposed.urls[0]!).href.replace(/\/+$/,'')+'/v1';
-    if(!await store.transitionEdgeResource(String(row.id),String(current.config),'stopped',now(),cfg)) throw new HTTPException(409);
-    return startStudio(store,(await store.getEdgeResource(String(row.id)))!,call,now);
+    if(!await store.transitionEdgeResource(String(current.id),String(current.config),'stopped',now(),cfg)) throw new HTTPException(409);
+    return startStudio(store,(await store.getEdgeResource(String(current.id)))!,call,now);
 }
 
 export async function startStudio(store:Phase2Store,row:Row,call:ProjectCall,now:()=>string) {
