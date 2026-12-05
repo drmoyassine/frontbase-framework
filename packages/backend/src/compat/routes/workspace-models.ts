@@ -7,6 +7,7 @@ import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
 
+import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
@@ -35,8 +36,8 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
     request:CompatFetch, now:()=>string, binding?:WorkspaceAI) {
     async function inventory(tenant:string) {
         const store=stores(tenant);
-        const [accounts, notebooks, runtimes, attachments, engines, deployments]=await Promise.all(
-            ['provider','kaggle-deployment','kaggle-runtime','gpu','engine',lightningKind].map(kind=>store.listEdgeResources(kind)));
+        const [accounts, notebooks, runtimes, attachments, engines, deployments, spaces]=await Promise.all(
+            ['provider','kaggle-deployment','kaggle-runtime','gpu','engine',lightningKind,spaceKind].map(kind=>store.listEdgeResources(kind)));
         const sources:Source[]=[];
         const active=accounts!.filter(a=>a.status==='active');
         for(const a of active) {
@@ -55,6 +56,10 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         for(const a of active.filter(a=>a.provider==='lightning')) {
             const rows=await listLightning(store,a,deployments!,request,now,false);
             for(const row of rows) sources.push({id:'lightning:'+row.id,name:row.model,kind:'GPU',provider:'lightning',model:row.model,account:String(a.id),status:row.status});
+        }
+        for(const account of active.filter(a=>a.provider==='huggingface')){
+            const rows=await listSpaces(store,account,spaces!,request,now);
+            for(const row of rows) sources.push({id:'space:'+row.id,name:row.model,kind:'GPU',provider:'huggingface',account:String(account.id),model:row.model,status:row.status});
         }
         if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:cfModel});
         for(const row of attachments!) {
@@ -147,6 +152,9 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 const id=source.id.slice(9), key=await notebookCredential(stores(t),id,now());
                 const url=new URL('/api/kaggle-inference/'+encodeURIComponent(t)+'/'+encodeURIComponent(id)+'/v1/chat/completions',c.req.url);
                 res=await app.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({...input,model}),signal:c.req.raw.signal}));
+            }else if(source.provider==='huggingface'){
+                if(source.status!=='ready')return c.json({detail:'Space is '+source.status},409);
+                res=await spaceChat(stores(t),source.account!,source.id.slice(6),body.data.messages,request,c.req.raw.signal);
             }else if(source.provider==='binding'){
                 res=new Response(await binding!.run(model,input),{headers:{'content-type':'text/event-stream'}});
             }else{

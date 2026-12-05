@@ -51,6 +51,7 @@ const LUCIDE_FALLBACKS: Record<string, React.FC<any>> = {
     turso: Cloud,
     kaggle: Cpu,
     lightning: Cpu,
+    huggingface: Cpu,
     openai: Bot,
     openrouter: Bot,
     anthropic: Cpu,
@@ -394,6 +395,11 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
             {key:'cluster_id',label:'Cloud account ID',placeholder:'Lightning cluster UUID',required:true},
         ],
         helpText: <>Use a service account key with deployment access, then choose a teamspace and cloud account. <a href="https://platform.lightning.ai" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">Open Lightning AI</a></>,
+    },
+    huggingface: {
+        label: 'Hugging Face Spaces', defaultName: 'Hugging Face Account', capabilities: ['gpu'],
+        fields: [{key:'api_token',label:'Access token',placeholder:'Hugging Face write token',type:'password',required:true}],
+        helpText: <>Use a token with permission to create and manage Spaces in your personal account. <a href="https://huggingface.co/settings/tokens" rel="noopener noreferrer" target="_blank" className="underline">Manage Hugging Face tokens</a></>,
     },
     openai: {
         label: 'OpenAI',

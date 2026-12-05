@@ -6,9 +6,9 @@ import { API_BASE } from './edgeConstants';
 type Run = { id: string; model: string; status: string; retryEndpoint?:boolean; studio?:boolean };
 const finished = (status: string) => status === 'stopped' || status === 'rejected' || status === 'endpoint blocked';
 
-async function request<T>(account: string, suffix: string, body?: object): Promise<T> {
+async function request<T>(account: string, suffix: string, body?: object, provider='lightning'): Promise<T> {
     const response = await fetch(
-        API_BASE + '/api/edge-lightning/' + encodeURIComponent(account) + '/deployments' + suffix,
+        API_BASE + '/api/edge-'+provider+'/' + encodeURIComponent(account) + '/deployments' + suffix,
         {
             method: body ? 'POST' : 'GET',
             cache: 'no-store',
@@ -21,19 +21,19 @@ async function request<T>(account: string, suffix: string, body?: object): Promi
     return data;
 }
 
-export function lightningDeploymentQuery(account: string) {
+export function lightningDeploymentQuery(account: string, provider='lightning') {
     return queryOptions({
-        queryKey: ['lightning-deployments', account],
-        queryFn: () => request<Run[]>(account, ''),
+        queryKey: [provider+'-deployments', account],
+        queryFn: () => request<Run[]>(account, '', undefined, provider),
         refetchInterval: (query) => (query.state.data?.some((run) => !finished(run.status)) ? 10000 : false),
     });
 }
 
-export function LightningDeploy({ account, close }: { account: string; close: () => void }) {
+export function LightningDeploy({ account, close, provider='lightning' }: { account: string; close: () => void; provider?:string }) {
     const [busy, setBusy] = useState(false),
         [error, setError] = useState('');
     const [mode,setMode]=useState('studio'),[cloud,setCloud]=useState('');
-    const clouds=useQuery({queryKey:['lightning-studio-clouds',account],enabled:mode==='studio',queryFn:async()=>{
+    const clouds=useQuery({queryKey:['lightning-studio-clouds',account],enabled:provider==='lightning' && mode==='studio',queryFn:async()=>{
         const response=await fetch(API_BASE+'/api/edge-lightning/'+encodeURIComponent(account)+'/studio-clouds',{cache:'no-store'});
         if(!response.ok) throw Error('Could not load Studio cloud accounts.');
         return await response.json() as {id:string;name:string}[];
@@ -45,10 +45,10 @@ export function LightningDeploy({ account, close }: { account: string; close: ()
         setBusy(true);
         setError('');
         try {
-            await request(account, '', { id: id.current, ...(mode==='studio'&&{studioCloud:selected}) });
-            await cache.cancelQueries({ queryKey: ['lightning-deployments', account] });
+            await request(account, '', { id: id.current, ...(provider==='lightning' && mode==='studio'&&{studioCloud:selected}) },provider);
+            await cache.cancelQueries({ queryKey: [provider+'-deployments', account] });
             await Promise.all([
-                cache.invalidateQueries({ queryKey: ['lightning-deployments', account] }),
+                cache.invalidateQueries({ queryKey: [provider+'-deployments', account] }),
                 cache.invalidateQueries({ queryKey: ['workspace-model-sources'] }),
             ]);
             close();
@@ -60,6 +60,7 @@ export function LightningDeploy({ account, close }: { account: string; close: ()
     }
     return (
         <div className="space-y-3">
+            {provider==='huggingface' ? <p>Deploy Qwen3-1.7B as a private Gradio Space on ZeroGPU. GPU time is allocated per request. Pause the Space in Edge Compute when finished.</p> : <>
             <label className="block">Run Qwen on <select disabled={busy} value={mode} onChange={e=>{setMode(e.target.value);id.current=crypto.randomUUID();setError('')}}>
                 <option value="studio">Lightning Studio</option><option value="deployment">Managed deployment</option>
             </select></label>
@@ -72,7 +73,8 @@ export function LightningDeploy({ account, close }: { account: string; close: ()
             <p className="text-sm text-muted-foreground">
                 {mode==='studio'?'The GPU stops after 30 minutes. Restart this Studio to reuse its API connection.':'One GPU replica runs until you stop the deployment.'} Lightning bills GPU time to the selected cloud account.
             </p>
-            <Button disabled={busy || (mode==='studio' && !selected)} onClick={() => void deploy()}>
+            </>}
+            <Button disabled={busy || (provider==='lightning' && mode==='studio' && !selected)} onClick={() => void deploy()}>
                 {busy ? 'Submitting…' : 'Deploy Qwen'}
             </Button>
             {error && <p role="alert">{error}</p>}
@@ -80,7 +82,7 @@ export function LightningDeploy({ account, close }: { account: string; close: ()
     );
 }
 
-export function LightningStop({ account, run }: { account: string; run: Run }) {
+export function LightningStop({ account, run, provider='lightning' }: { account: string; run: Run; provider?:string }) {
     const [busy, setBusy] = useState(false),
         [error, setError] = useState('');
     const cache = useQueryClient();
@@ -89,10 +91,10 @@ export function LightningStop({ account, run }: { account: string; run: Run }) {
         setBusy(true);
         setError('');
         try {
-            await request(account, '/' + encodeURIComponent(run.id) + (restarting?'/start':'/stop'), {});
-            await cache.cancelQueries({ queryKey: ['lightning-deployments', account] });
+            await request(account, '/' + encodeURIComponent(run.id) + (restarting?'/start':'/stop'), {},provider);
+            await cache.cancelQueries({ queryKey: [provider+'-deployments', account] });
             await Promise.all([
-                cache.invalidateQueries({ queryKey: ['lightning-deployments', account] }),
+                cache.invalidateQueries({ queryKey: [provider+'-deployments', account] }),
                 cache.invalidateQueries({ queryKey: ['workspace-model-sources'] }),
             ]);
         } catch (e) {

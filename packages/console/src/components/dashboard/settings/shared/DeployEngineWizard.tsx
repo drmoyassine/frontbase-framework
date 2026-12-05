@@ -63,7 +63,7 @@ export function DeployEngineWizard() {
                         {step === 'provider' && <WizardProviderStep {...wizard} />}
                         {step === 'engine-config' && <WizardConfigStep {...wizard} />}
                         {step === 'gpu-model' && selectedProvider?.provider === 'kaggle' && <KaggleDeploymentForm key={selectedProvider.id} account={selectedProvider.id} />}
-                        {step === 'gpu-model' && selectedProvider?.provider === 'lightning' && <LightningDeploy key={selectedProvider.id} account={selectedProvider.id} close={()=>handleOpenChange(false)} />}
+                        {step === 'gpu-model' && (selectedProvider?.provider === 'lightning' || selectedProvider?.provider === 'huggingface') && <LightningDeploy provider={selectedProvider.provider} key={selectedProvider.id} account={selectedProvider.id} close={()=>handleOpenChange(false)} />}
                         {step === 'ai-model' && <WizardAIModelStep {...wizard} />}
 
                         {step === 'deploying' && (

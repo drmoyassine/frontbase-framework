@@ -416,7 +416,7 @@ export const WorkspaceAgentChat: React.FC<{
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
-                    {offline && <div className="p-2 text-sm">{active?.provider==='lightning'?'Lightning GPU':'Notebook'}: {active?.status}. {restartable ?
+                    {offline && <div className="p-2 text-sm">{active?.provider==='lightning'?'Lightning GPU':active?.provider==='huggingface'?'Hugging Face Space':'Notebook'}: {active?.status}. {restartable ?
                         <Button type="button" size="sm" disabled={starting} onClick={()=>void startNotebook()}>Start notebook</Button> :
                         <span>{queued ? <>Your message will send when ready. <button onClick={()=>setQueued(undefined)}>Cancel pending send</button></> : active?.provider==='lightning' && ['rejected','stopped'].includes(active.status||'')?'Deploy Qwen from Edge Compute to start a new session.':'Waiting for readiness.'}</span>}</div>}
                     {providerStatus === 'checking' && (

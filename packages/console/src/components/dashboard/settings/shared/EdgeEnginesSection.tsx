@@ -112,12 +112,12 @@ export function EdgeEnginesSection() {
         });
     }, [engines, searchQuery, filterProvider, filterStatus]);
 
-    const lightningAccounts = providers.filter(p=>p.provider==='lightning');
-    const lightningQueries = useQueries({queries:lightningAccounts.map(a=>lightningDeploymentQuery(a.id))});
+    const lightningAccounts = providers.filter(p=>p.provider==='lightning'||p.provider==='huggingface');
+    const lightningQueries = useQueries({queries:lightningAccounts.map(a=>lightningDeploymentQuery(a.id,a.provider))});
     const lightning = lightningQueries.flatMap((q,i)=>(q.data??[]).map(run=>({run,account:lightningAccounts[i]})));
-    const visibleLightning = lightning.filter(({run,account})=>(filterProvider==='all'||filterProvider==='lightning')
+    const visibleLightning = lightning.filter(({run,account})=>(filterProvider==='all'||filterProvider===account.provider)
         && (filterStatus==='all'||(filterStatus==='active')===!['stopped','rejected'].includes(run.status))
-        && [run.model,account.name,'Lightning AI GPU'].join(' ').toLowerCase().includes(searchQuery.trim().toLowerCase()));
+        && [run.model,account.name,account.provider==='huggingface'?'Hugging Face Spaces':'Lightning AI GPU'].join(' ').toLowerCase().includes(searchQuery.trim().toLowerCase()));
     const accounts = providers.filter(p => p.provider === 'kaggle');
     const inventories = useQueries({ queries: accounts.map(p => kaggleDeploymentQuery(p.id)) });
     const notebooks = inventories.flatMap((query, i) => (query.data ?? []).map(run => ({
@@ -131,7 +131,7 @@ export function EdgeEnginesSection() {
             && text.includes(searchQuery.trim().toLowerCase());
     });
     const providerOptions = [...new Set([...engines.map(e => e.provider).filter(Boolean),
-        ...(lightning.length ? ['lightning'] : []), ...(notebooks.length ? ['kaggle'] : [])])];
+        ...lightning.map(x=>x.account.provider), ...(notebooks.length ? ['kaggle'] : [])])];
     const pending = loadingProviders || lightningQueries.some(q=>q.isPending) || inventories.some(q => q.isPending);
     const inventoryError = providerError || lightningQueries.some(q=>q.isError) || inventories.some(q => q.isError);
     const empty = !pending && !inventoryError && engines.length === 0 && lightning.length === 0 && notebooks.length === 0;
@@ -474,8 +474,8 @@ export function EdgeEnginesSection() {
                                     );
                                 })}
                                 {visibleLightning.map(({run,account})=><EdgeResourceRow key={run.id} icon={<Cpu className="h-5 w-5"/>} showSelectSpacer
-                                    name={run.model} subtitle={'Lightning AI GPU · '+account.name} badges={<Badge variant="outline">{run.status}</Badge>}
-                                    actions={<LightningStop account={account.id} run={run}/>}/>)}
+                                    name={run.model} subtitle={(account.provider==='huggingface'?'Hugging Face Spaces':'Lightning AI GPU')+' · '+account.name} badges={<Badge variant="outline">{run.status}</Badge>}
+                                    actions={<LightningStop provider={account.provider} account={account.id} run={run}/>}/>)}
                                 {visibleNotebooks.map(({run, account, refresh}) => {
                                     const name = run.file?.split('/').pop()?.replace(/\.gguf$/i, '') || run.model;
                                     const status = run.expired && !['stopped', 'failed'].includes(run.status) ? 'expired' : run.status;

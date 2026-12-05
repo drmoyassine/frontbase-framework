@@ -7,6 +7,7 @@
  *  - postgres/mysql: unclosable (raw TCP wire protocol) — documented limitation
  *  - google_sheets: OAuth flow, not a credential test — Wave 4 territory
  */
+import { verifySpaceAccount } from '../../huggingface-spaces.js';
 import { verifyLightning } from '../../lightning-deployments.js';
 import type { ProviderTestStrategy, ProviderTestResult } from './types.js';
 import type { CompatFetch } from '../../../external-http.js';
@@ -97,6 +98,7 @@ export const customStrategyRegistry = new Map<string, ProviderTestStrategy>();
  * Initialize custom strategy registry.
  */
 export function initCustomStrategies(externalFetch: CompatFetch): void {
+    customStrategyRegistry.set('huggingface',{provider:'huggingface',test:config=>verifySpaceAccount(config,externalFetch)});
     customStrategyRegistry.set('lightning', {provider:'lightning',test:config=>verifyLightning(config,externalFetch)});
     customStrategyRegistry.set('kaggle', {
         provider: 'kaggle',

@@ -94,6 +94,7 @@ import { registerEdgeProvidersRoutes } from './routes/edge-providers.js';
 import { registerKaggleDeployments, registerKaggleHeartbeat } from './routes/kaggle-deployments.js';
 import {localLogBuffer,registerLocalLogs} from './routes/workspace-logs.js';
 import {registerWorkspaceModels, type WorkspaceAI} from './routes/workspace-models.js';
+import { registerSpaces } from './routes/huggingface-spaces.js';
 import { registerLightning } from './routes/lightning-deployments.js';
 import { registerKaggleInference } from './routes/kaggle-inference.js';
 import { registerEdgeMiscRoutes } from './routes/edge-misc.js';
@@ -690,6 +691,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
             };
         });
     registerEdgeProvidersRoutes(app, phase2For, kvFor, secretCipher, externalFetch, now, deps.providerOAuth?.clients,managementConfig);
+    registerSpaces(app, phase2For, externalFetch, now);
     registerLightning(app, phase2For, externalFetch, now);
     registerKaggleDeployments(app, phase2For, externalFetch, now, deps.providerOAuth?.clients.kaggle);
     registerEdgeGenericRoutes(app, phase2For, secretCipher, externalFetch, now, systemResources, systemEdge, onEdgeResourceMutation,
