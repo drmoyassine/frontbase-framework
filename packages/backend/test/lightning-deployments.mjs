@@ -15,6 +15,8 @@ let remote,
     creates = 0,
     deletes = 0,
     stream;
+let studioName, studioKey, gpuOn=false, boots=0, instance=0, endpointAllowed=false;
+const studioId='studio-owned', studioBase='https://studio.example.org';
 const app = await createCompatApp({
     makeRunner: async () => db,
     sessionSecret: 'lightning-test-fixture-fake-secret-0123456789',
@@ -40,12 +42,36 @@ const app = await createCompatApp({
                 { headers: { 'content-type': 'text/event-stream' } },
             );
         }
+        if(req.url===studioBase+'/v1/models'){
+            assert.equal(req.headers.get('authorization'),'Bearer '+studioKey);
+            return Response.json({data:[{id:'Qwen/Qwen3-1.7B'}]});
+        }
         assert.equal(req.headers.get('authorization'), 'Bearer mock-access');
+        const route=new URL(req.url).pathname.split('/'+project)[1];
+
+        if(route==='/cloudspaces' && req.method==='POST'){
+            const cfg=await req.json();assert.equal(cfg.disableSecrets,true); 
+            studioName=cfg.name;return Response.json({id:studioId,name:studioName});
+        }
+        if(route==='/endpoints' && req.method==='POST'){
+            if(!endpointAllowed)return new Response(null,{status:403});
+            const endpoint=await req.json();assert.equal(endpoint.auth.enabled,true);assert.equal(endpoint.cloudspace.autoStart,false);
+            studioKey=endpoint.auth.token;return Response.json({urls:[studioBase],cloudspace:endpoint.cloudspace});
+        }
+        if(route?.startsWith('/cloudspaces/'+studioId+'/')){
+            switch(route.split('/').pop()){
+                case 'runs':return Response.json({});
+                case 'start':assert.equal((await req.json()).computeConfig.requestedRunDurationSeconds,'1800');gpuOn=true;instance++;return Response.json({});
+                case 'stop':gpuOn=false;return Response.json({});
+                case 'execute':boots++;return Response.json({sessionName:'qwen'});
+                case 'codestatus':return Response.json({inUse:gpuOn?{phase:'CLOUD_SPACE_INSTANCE_STATE_RUNNING',cloudSpaceInstanceId:String(instance)}:null});
+            }
+        }
         const base = 'https://platform.lightning.ai/v1/projects/' + project + '/deployments';
         if (req.url === 'https://platform.lightning.ai/v1/memberships?filterByUserId=true')
             return Response.json({memberships:[{name:'GPU lab',projectId:project}],totalCount:'1'});
         if (req.url === 'https://platform.lightning.ai/v1/projects/'+project+'/projectclustersbindings')
-            return Response.json({clusters:[{clusterId:cluster,clusterName:'Lightning US',clusterRegion:null,saKey:'private-upstream-field'}]});
+            return Response.json({clusters:[{clusterId:cluster,clusterName:'gcp-public',clusterRegion:null,saKey:'private-upstream-field'}]});
         if (req.url === base + '?limit=1') return Response.json({ deployments: [] });
         if (req.url === base && req.method === 'POST') {
             creates++;
@@ -92,7 +118,7 @@ for(const saved of [false,true]){
         const path=saved?'/api/edge-providers/discover-by-account/'+account.id:'/api/edge-providers/discover';
         const input=saved?{project_id}:{provider:'lightning',credentials:{api_key:credentials.api_key,project_id}};
         const result=await (await call(path,'POST',input)).json();
-        assert.deepEqual(result,{success:true,resources:project_id?[{id:cluster,name:'Lightning US',type:'cloud_account'}]:[{id:project,name:'GPU lab',type:'teamspace'}]});
+        assert.deepEqual(result,{success:true,resources:project_id?[{id:cluster,name:'gcp-public',type:'cloud_account'}]:[{id:project,name:'GPU lab',type:'teamspace'}]});
         if(saved)assert.equal((await call(path,'POST',input,'other')).status,404);
     }
 }
@@ -121,3 +147,23 @@ assert.equal((await (await call(path)).json())[0].status, 'stopped');
 assert.equal(deletes, 1);
 assert.notEqual((await chat()).status, 200);
 console.log('Lightning account verification, idempotent deploy, tenant isolation, chat streaming and stop passed');
+
+const deployStudio=id=>call(path,'POST',{id,studioCloud:cluster});
+assert.equal((await deployStudio(crypto.randomUUID())).status,502);
+assert.equal(gpuOn,false);
+endpointAllowed=true;
+const studio=crypto.randomUUID(), url=path+'/'+studio;
+assert.equal((await deployStudio(studio)).status,202);
+const refresh=async()=>(await (await call(path)).json()).find(x=>x.id===studio).status;
+assert.equal(await refresh(),'loading'); assert.equal(await refresh(),'ready');
+const connection=await (await call(url+'/connection')).json();
+assert.deepEqual(connection,{base_url:studioBase+'/v1',api_key:studioKey});
+assert.equal((await call(url+'/connection','GET',undefined,'other')).status,404);
+for(const action of ['stop','start','stop']){
+    assert.equal((await call(url+'/'+action,'POST',{},'other')).status,404);
+    assert.ok((await call(url+'/'+action,'POST',{})).ok);
+    if(action==='start'){assert.equal(await refresh(),'loading');assert.equal(await refresh(),'ready');
+        assert.deepEqual(await (await call(url+'/connection')).json(),connection);}
+    else assert.equal(await refresh(),'stopped');
+}
+assert.equal(boots,2);assert.equal(gpuOn,false);console.log('Studio access preflight, tenant boundaries, stop/restart and persistent connection passed');

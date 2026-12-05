@@ -88,6 +88,7 @@ it('deploys Lightning Qwen and stops the discovered GPU from Edge Compute', asyn
     render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>
         <LightningDeploy account="test-account" close={close}/><EdgeEnginesSection/>
     </QueryClientProvider>);
+    fireEvent.change(screen.getByLabelText(/Run Qwen on/),{target:{value:'deployment'}});
     fireEvent.click(screen.getByRole('button',{name:'Deploy Qwen'}));
     expect(await screen.findByText('Qwen/Qwen3-1.7B')).toBeVisible();
     fireEvent.click(screen.getByRole('button',{name:'Stop GPU'}));

@@ -5,6 +5,8 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from '../external-http.js';
 
+import { provisionStudio, refreshStudio, startStudio, studioClouds } from './lightning-studio.js';
+
 const origin = 'https://platform.lightning.ai';
 export const lightningModel = 'Qwen/Qwen3-1.7B';
 export const lightningKind = 'lightning-deployment';
@@ -15,7 +17,7 @@ const credentials = z.object({
     project_id: lightningId,
     cluster_id: lightningId,
 });
-const deployInput = z.object({ id: z.string().uuid() });
+const deployInput = z.object({ id: z.string().uuid(), studioCloud:lightningId.optional() });
 const remoteSchema = z.object({
     id: z.string().uuid(),
     name: z.string(),
@@ -129,7 +131,11 @@ async function lightningClient(config: Config, request: CompatFetch) {
         });
     const { api_key, project_id, cluster_id } = parsed.data;
     const token = await lightningToken(api_key, request);
+    const projectCall = (path:string, method='GET', body?:object) => guardedExternalFetch(request, origin+'/v1/projects/'+project_id+path,{
+        method, headers:{Authorization:'Bearer '+token,Accept:'application/json','Content-Type':'application/json'},body:body && JSON.stringify(body),
+    });
     return {
+        projectCall, request,
         cluster_id,
         project_id,
         call: (suffix: string, method = 'GET', body?: object) =>
@@ -174,6 +180,7 @@ async function reconcileLightning(
         throw new HTTPException(409, {
             message: 'Restore the original Lightning teamspace to manage this deployment.',
         });
+    if(cfg.mode==='studio') return refreshStudio(store,row,remote.projectCall,remote.request,now,stop);
     const lookup = await remote.call(
         cfg.remoteId
             ? '/' + encodeURIComponent(String(cfg.remoteId))
@@ -238,6 +245,7 @@ export async function listLightning(
         owned.map(async (row) => ({
             id: String(row.id),
             model: lightningModel,
+            ...((await store.decodeEdgeResourceConfig(row.config)).mode==='studio' && {studio:true}),
             status: refresh(row)
                 ? remote
                     ? await reconcileLightning(store, row, remote, now).catch(() => 'unavailable')
@@ -266,6 +274,10 @@ export function registerLightning(
             throw new HTTPException(404, { message: 'Deployment unavailable' });
         return row;
     }
+    api.get('/:account/studio-clouds', async c=>{
+        const remote=await lightningClient(await accountConfig(stores(c.get('tenant')),c.req.param('account')),request);
+        return c.json(await studioClouds(remote.projectCall));
+    });
     api.post(path, async (c) => {
         const input = deployInput.safeParse(await c.req.json().catch(() => null));
         if (!input.success) return c.json({ detail: 'Invalid deployment ID' }, 400);
@@ -275,7 +287,9 @@ export function registerLightning(
         const remote = await lightningClient(await accountConfig(store, account), request);
         const name = 'fb-' + crypto.randomUUID(),
             key = 'fb_llm_' + crypto.randomUUID() + crypto.randomUUID();
-        const cfg = { name, key, project_id: remote.project_id };
+        const cluster=input.data.studioCloud;
+        if(cluster && !(await studioClouds(remote.projectCall)).some(c=>c.id===cluster)) return c.json({detail:'Choose an available Studio cloud.'},400);
+        const cfg = { name, key, project_id: remote.project_id, ...(cluster && {mode:'studio',cluster}) };
         await store.upsertEdgeResource(
             {
                 id,
@@ -296,6 +310,14 @@ export function registerLightning(
                     409,
                 );
             return c.json({ id, status: row.status }, 200);
+        }
+        if(cluster){
+            try {return c.json({id,status:await provisionStudio(store,row,remote.projectCall,now)},202);}
+            catch(e){
+                const current=await owned(store,account,id);
+                if(['submitting','configuring'].includes(String(current.status))) await store.transitionEdgeResource(id,String(current.config),'rejected',now(),await store.decodeEdgeResourceConfig(current.config));
+                throw e;
+            }
         }
         const response = await remote.call('', 'POST', {
             name,
@@ -346,6 +368,20 @@ export function registerLightning(
         return c.json(
             await listLightning(store, provider, await store.listEdgeResources(lightningKind), request, now, true),
         );
+    });
+    api.post('/:account/deployments/:id/start', async c=>{
+        const {account,id}=c.req.param(),store=stores(c.get('tenant')),row=await owned(store,account,id);
+        const cfg=await store.decodeEdgeResourceConfig(row.config);
+        const remote=await lightningClient(await accountConfig(store,account),request);
+        if(cfg.mode!=='studio'||cfg.project_id!==remote.project_id) throw new HTTPException(409);
+        return c.json({status:await startStudio(store,row,remote.projectCall,now)},202);
+    });
+    api.get('/:account/deployments/:id/connection',async c=>{
+        const {account,id}=c.req.param(),store=stores(c.get('tenant')),row=await owned(store,account,id);
+        const cfg=await store.decodeEdgeResourceConfig(row.config);
+        if(cfg.mode!=='studio'||!cfg.base) throw new HTTPException(409);
+        c.header('Cache-Control','no-store');
+        return c.json({base_url:cfg.base,api_key:cfg.key});
     });
     api.post('/:account/deployments/:id/stop', async (c) => {
         const store = stores(c.get('tenant')),
