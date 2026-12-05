@@ -8,10 +8,12 @@ import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from '../e
 const origin = 'https://platform.lightning.ai';
 export const lightningModel = 'Qwen/Qwen3-1.7B';
 export const lightningKind = 'lightning-deployment';
+// Lightning identifiers are opaque path segments.
+const lightningId = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/);
 const credentials = z.object({
     api_key: z.string().min(1),
-    project_id: z.string().uuid(),
-    cluster_id: z.string().uuid(),
+    project_id: lightningId,
+    cluster_id: lightningId,
 });
 const deployInput = z.object({ id: z.string().uuid() });
 const remoteSchema = z.object({
@@ -31,22 +33,26 @@ type Config = Record<string, unknown>;
 async function lightningToken(api_key: string, request: CompatFetch) {
     const auth = await guardedExternalFetch(request, origin + '/oidc/token', {
         method: 'POST',
-        body: new URLSearchParams({ grant_type: 'client_credentials', client_secret: api_key }),
+        headers: { 'content-type':'application/x-www-form-urlencoded', accept:'application/json' },
+        body: new URLSearchParams({ grant_type: 'client_credentials', client_secret: api_key.trim() }).toString(),
     });
-    const grant = auth.ok && ((await auth.json()) as { access_token?: string });
+    if (!auth.ok) throw new HTTPException(403, {message:'Lightning key exchange returned HTTP '+auth.status});
+    const grant = await auth.json().catch(()=>null) as { access_token?: string } | null;
     if (!grant || typeof grant.access_token !== 'string')
         throw new HTTPException(403, { message: 'Lightning rejected the service account key.' });
     return grant.access_token;
 }
 
 export async function discoverLightning(config: Config, request: CompatFetch) {
+    let stage='service account key exchange';
     try {
         const key = z.string().min(1).parse(config.api_key);
-        const project = z.string().uuid().optional().parse(config.project_id);
+        const project = lightningId.optional().parse(config.project_id);
         const token = await lightningToken(key, request);
+        stage = project ? 'cloud account list' : 'teamspace list';
         const get = async (path: string) => {
             const response = await guardedExternalFetch(request, origin + path, {
-                headers: { Authorization: 'Bearer ' + token },
+                headers: { Authorization: 'Bearer ' + token, Accept:'application/json' },
             });
             if (!response.ok)
                 throw new HTTPException(502, {
@@ -57,7 +63,7 @@ export async function discoverLightning(config: Config, request: CompatFetch) {
                 });
             return response.json();
         };
-        const uuid = z.string().uuid();
+        const uuid = lightningId;
         if (project) {
             const data = z
                 .object({
@@ -65,8 +71,8 @@ export async function discoverLightning(config: Config, request: CompatFetch) {
                         .array(
                             z.object({
                                 clusterId: uuid,
-                                clusterName: z.string().optional(),
-                                clusterRegion: z.string().optional(),
+                                clusterName: z.string().nullish(),
+                                clusterRegion: z.string().nullish(),
                             }),
                         )
                         .default([]),
@@ -88,8 +94,8 @@ export async function discoverLightning(config: Config, request: CompatFetch) {
                     .array(
                         z.object({
                             projectId: uuid,
-                            name: z.string().optional(),
-                            displayName: z.string().optional(),
+                            name: z.string().nullish(),
+                            displayName: z.string().nullish(),
                         }),
                     )
                     .default([]),
@@ -109,7 +115,8 @@ export async function discoverLightning(config: Config, request: CompatFetch) {
             detail:
                 e instanceof HTTPException
                     ? e.message
-                    : 'Could not discover Lightning resources. Check the key and teamspace permissions.',
+                    : e instanceof z.ZodError ? 'Unexpected Lightning '+stage+' format ('+e.issues[0]?.path.join('.')+').' :
+                    'Lightning '+stage+' failed ('+(e instanceof SyntaxError?'non-JSON response':e instanceof Error && ['provider_redirect_rejected','TimeoutError','AbortError'].includes(e.message)?e.message:'transport error')+').',
         };
     }
 }
