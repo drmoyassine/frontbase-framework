@@ -2026,3 +2026,11 @@ Workspace check/build, the three Edge Compute UI tests, the simulated provider l
 Claimed Hugging Face Spaces GPU provider integration and Study in USA acceptance.
 
 Study in USA now runs Spaces integration 03e69ec0 on Worker dc0e8a95-9fe8-4623-b3ab-e6f576ee2f97. All 19 staged and 19 live HTTP probes passed, including authentication on the new lifecycle routes. The rollout retained all 22 bindings. The live Connected Accounts picker offers Hugging Face Spaces under GPU. Workspace check and build, 53 console tests, the provider lifecycle/streaming fixture, credential encryption, external HTTP security, Lightning regressions and compatibility conformance (zero violations) passed. The full Worker size diagnostic was 1027.6 KB against the repository's 1024 KB target. Production GPU acceptance is pending token entry in the authenticated browser, followed by deployment, a streamed Workspace Agent reply, and provider-confirmed pause.
+
+Claimed CPU WASM Workspace Agent, Study in USA 8K acceptance and 32K device evaluation.
+
+Study in USA Worker 39ce4c2a-cc39-4c50-b2c6-27dfff9f4747 served the CPU-only Qwen3.5-0.8B Q4_K_M option through Workspace Agent. The authenticated 8,192-context chat downloaded the pinned 508 MiB GGUF through the same-origin route. With edge inventory enabled, the visible partial reply “The” grew into a completed answer identifying Local Edge, cloudflare, active. The prompt used a short live inventory. The read-only inventory attachment covers the existing edge-engine registry. Separate GPU deployments are outside that registry.
+
+On the i7-1165G7 laptop, a single-thread CPU-only Chrome short-prompt benchmark at 8K measured 8.12 s from loaded model to first chunk and 2.09 generated tokens/s. A cached 32,768-token context initialized in 8.83 s. A roughly 30,000-token retrieval prompt produced no completed answer within 4 min 27 s and the test was stopped. Keep 8K as default and 32K experimental.
+
+Workspace check and build, 53 console tests, the weight-route test, compatibility conformance (334 operations, zero violations), and external-request mutation checks (5/5, source restored) passed. Production HTTP probes and JS/WASM integrity checks passed after propagation. Cloudflare accepted the full Worker at 1028.0 KB gzip, above the repository's 1024 KB advisory target.
