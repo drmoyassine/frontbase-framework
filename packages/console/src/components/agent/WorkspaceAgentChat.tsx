@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { isCloud } from '@/lib/edition';
 import { agentApi, type MyAgentCredits } from '@/services/agentApi';
 import { WorkspaceAgentSettingsModal } from './WorkspaceAgentSettingsModal';
+import type { DeviceRuntime } from './deviceInference';
 
 // =============================================================================
 // SSE Chat Hook — parses plain SSE events from the PydanticAI backend
@@ -34,7 +35,7 @@ interface SSEHandlers {
 
 const deviceId = 'browser-cpu-wasm';
 const deviceModel = 'Qwen3.5-0.8B Q4_K_M';
-function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers, device?: {context:number;inventory:boolean}) {
+function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers, device?: {context:number;inventory:boolean;runtime:DeviceRuntime}) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [progress, setProgress] = useState('');
@@ -74,7 +75,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 const { generateOnDevice } = await import('./deviceInference');
                 await generateOnDevice(allMessages, device.context, device.inventory, controller.signal, setProgress, content => {
                     setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
-                });
+                }, device.runtime);
                 return;
             }
             const response = await fetch(apiUrl, {
@@ -238,6 +239,7 @@ export const WorkspaceAgentChat: React.FC<{
         refetchInterval:isOpen && !cloud ? (queued ? 4000 : 30000) : false,retry:false});
     const sources: WorkspaceSource[] = [...(catalog.data?.sources || []), {id:deviceId,provider:'browser',name:'This device - CPU (WASM)',kind:'CPU',model:deviceModel}];
     const [context,setContext] = useState(8192);
+    const [runtime, setRuntime] = useState<DeviceRuntime>('wllama');
     const [inventory,setInventory] = useState(false);
     const preferred=choice || catalog.data?.selection;
     const active=sources.find(s=>s.id===preferred?.source) || sources.find(s=>s.status==='ready') || sources.find(s=>s.kind==='GPU') || sources[0];
@@ -313,7 +315,7 @@ export const WorkspaceAgentChat: React.FC<{
     }, []);
 
     const device = !cloud && active?.id===deviceId;
-    const { messages, append, isLoading, progress, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, device ? {context,inventory} : undefined);
+    const { messages, append, isLoading, progress, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, device ? {context,inventory,runtime} : undefined);
 
     useEffect(()=>{
         if(!queued || !isOpen || active?.id!==queued.source || isLoading)return;
@@ -437,6 +439,10 @@ export const WorkspaceAgentChat: React.FC<{
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {device && <div className="space-y-1 text-xs">
+                        <label>CPU runtime <select aria-label="CPU runtime" disabled={isLoading} value={runtime} onChange={e => setRuntime(e.target.value === 'zig' ? 'zig' : 'wllama')}>
+                            <option value="wllama">wllama</option>
+                            <option value="zig">Frontbase Zig (experimental)</option>
+                        </select></label>
                         <label>Context window <select aria-label="Context window" disabled={isLoading} value={context} onChange={e=>setContext(Number(e.target.value))}>
                             <option value={8192}>8K</option><option value={32768}>32K (experimental)</option>
                         </select></label>
