@@ -67,14 +67,17 @@ it('lists a stopped GPU-only deployment, filters on its filename, and opens its 
     expect(fetcher).toHaveBeenCalledTimes(3);
 }, 30000);
 
-it('deploys Lightning Qwen and stops the discovered GPU from Edge Compute', async () => {
+it.each(['studio','deployment'])('deploys Qwen with Lightning %s and stops the GPU from Edge Compute', async mode => {
     fixture.provider='lightning';
     const base='/api/edge-lightning/test-account/deployments';
     let id='',status='starting';
     const close=vi.fn();
     vi.stubGlobal('fetch',vi.fn(async(url:string, init?:RequestInit)=>{
+        if(url.endsWith('/studio-clouds'))return Response.json([{id:'gcp-test',name:'GCP test account'}]);
         if(url.endsWith(base) && init?.method==='POST'){
-            id=JSON.parse(String(init.body)).id;
+            const submission=JSON.parse(String(init.body));
+            expect(submission.studioCloud).toBe(mode==='studio'?'gcp-test':undefined);
+            id=submission.id;
             status='ready';
             return Response.json({id,status:'starting'},{status:202});
         }
@@ -82,17 +85,19 @@ it('deploys Lightning Qwen and stops the discovered GPU from Edge Compute', asyn
             status='stopped';
             return Response.json({status:'stopping'});
         }
-        if(url.endsWith(base))return Response.json(id?[{id,model:'Qwen/Qwen3-1.7B',status}]:[]);
+        if(url.endsWith(base))return Response.json(id?[{id,studio:mode==='studio',model:'Qwen/Qwen3-1.7B',status}]:[]);
         throw Error('Unexpected request');
     }));
     render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>
         <LightningDeploy account="test-account" close={close}/><EdgeEnginesSection/>
     </QueryClientProvider>);
-    fireEvent.change(screen.getByLabelText(/Run Qwen on/),{target:{value:'deployment'}});
+    if(mode==='deployment')fireEvent.change(screen.getByLabelText(/Run Qwen on/),{target:{value:'deployment'}});
+    else expect(await screen.findByRole('option',{name:'GCP test account'})).toBeVisible();
     fireEvent.click(screen.getByRole('button',{name:'Deploy Qwen'}));
     expect(await screen.findByText('Qwen/Qwen3-1.7B')).toBeVisible();
     fireEvent.click(screen.getByRole('button',{name:'Stop GPU'}));
     expect(await screen.findByText('stopped')).toBeVisible();
+    if(mode==='studio')expect(screen.getByRole('button',{name:'Restart GPU'})).toBeVisible();
     expect(close).toHaveBeenCalled();
     expect(screen.queryByRole('button',{name:'Stop GPU'})).toBeNull();
 }, 30000);
