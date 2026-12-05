@@ -2006,3 +2006,5 @@ Workspace check and build passed. The full Worker measured 1022.5 KiB gzip, reta
 All five external-request mutation cases detected their injected fault and passed after restoration. The harness normalizes fault anchors for Windows line endings and verified byte-exact source restoration.
 
 2026-12-05 · Claimed rollback of Kaggle notebook runtime event tracking and production retest.
+
+Study in USA deployed 1e626942 (Worker 00c8f278-245e-4c4b-bcf4-154674a613a5). The Kaggle template matches 414b0b67 byte-for-byte in Git. Full workspace check/build, native Kaggle lifecycle, workspace models, Python streaming bridge, host smoke, and 15 staged plus 15 live deployment probes passed. Starting Qwen from Workspace Agent submitted Kaggle version 6 (scriptVersionId 378397700). Its saved source showed the original status-only heartbeat and no added logger. The inspector displayed Session status. The dual-T4 run stayed queued for the 15-minute comparison and never accepted the pending prompt. Frontbase requested stop, and direct provider cancellation returned CANCEL_ACKNOWLEDGED. Kaggle recorded zero seconds of execution. Live inference remains unverified.
