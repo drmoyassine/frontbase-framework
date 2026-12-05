@@ -2,7 +2,7 @@ import { Wllama } from '@wllama/wllama';
 import wasmUrl from '@wllama/wllama/esm/wasm/wllama.wasm?url';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 
-const modelUrl = 'https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf';
+const modelPath = '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf';
 type Turn = { role: 'assistant' | 'user'; content: string };
 
 export async function generateOnDevice(
@@ -19,7 +19,7 @@ export async function generateOnDevice(
     const runtime = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, allowOffline: true });
     try {
         status('Loading Qwen on this device…');
-        await runtime.loadModelFromUrl(modelUrl, {
+        await runtime.loadModelFromUrl(new URL(modelPath, window.location.origin).href, {
             n_ctx: context, n_gpu_layers: 0, offload_kqv: false, token_embd_on_gpu: false, n_parallel: 1,
             n_threads: crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1,
             warmup: false, ctx_shift: false, signal,

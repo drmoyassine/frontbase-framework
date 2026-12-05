@@ -126,6 +126,31 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         return data.data.map(m=>m.id).filter(id=>typeof id==='string' && id.length<=200).slice(0,3000);
     }
     const list='/api/edge-workspace-models';
+    // Serve one immutable public model to browsers that cannot follow Hub CDN
+    // redirects. Incoming cookies and account credentials stay at Frontbase.
+    app.get(list+'/weights/qwen35-08b-q4km-v1.gguf', async c => {
+        const hub = 'https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf';
+        const bytes = 532517120;
+        const range = c.req.header('Range');
+        if (range && !/^bytes=\d+-\d*$/.test(range)) return c.body(null,416);
+        const metadata = await guardedExternalFetch(request, hub, {method:'HEAD',signal:c.req.raw.signal}, {followRedirects:true});
+        if (!metadata.ok || Number(metadata.headers.get('content-length')) !== bytes) return c.body(null,502);
+        const headers = new Headers({'Content-Type':'application/octet-stream','Content-Length':String(bytes),
+            'Accept-Ranges':'bytes','Cache-Control':'private, max-age=31536000, immutable','ETag':'"qwen35-08b-q4km-v1"'});
+        if (c.req.method === 'HEAD') return new Response(null,{headers});
+        const target = new URL(metadata.url);
+        if (target.hostname !== 'huggingface.co' && !target.hostname.endsWith('.hf.co')) return c.body(null,502);
+        const weights = await guardedExternalFetch(request,target,{headers:range ? {Range:range} : {},signal:c.req.raw.signal},{streamingInference:true});
+        if (!weights.ok || (range && weights.status !== 206)) {
+            await weights.body?.cancel();
+            return c.body(null,weights.status === 416 ? 416 : 502);
+        }
+        for (const key of ['Content-Length','Content-Range']) {
+            const value = weights.headers.get(key);
+            if (value) headers.set(key,value);
+        }
+        return new Response(weights.body,{status:weights.status,headers});
+    });
     app.get(list,async c=>c.json({sources:await inventory(c.get('tenant')),selection:await kv(c.get('tenant')).getJson(pref,null)}));
     app.get(list+'/:id/models',async c=>{
         const t=c.get('tenant'),source=(await inventory(t)).find(s=>s.id===c.req.param('id'));
