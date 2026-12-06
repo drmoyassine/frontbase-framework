@@ -58,15 +58,17 @@ await assert.rejects(prepareAttachments(form,body,new Map(),'tenant','test'));
 await assert.rejects(prepareAttachments(form,new URLSearchParams(),new Map([['photo',new File(['%PDF-'], 'a.png',{type:'image/png'})]]),'tenant','test'));
 const objects=new Map(),request=new Request('https://test.invalid');
 const storage={async listBuckets(){return [{id:'private',public:false}]},async getBucket(){return {public:false}},
-    async put({key,bytes}){objects.set(key,bytes)},async get(bucket,key){return {bytes:objects.get(key)}}};
+    async put({key,bytes}){objects.set(key,bytes)},async get(bucket,key){return {bytes:objects.get(key)}},
+    async delete(_bucket,key){objects.delete(key)}};
 const cipher=await createSecretCipher('a-test-secret-for-isolated-form-attachments');
 const resolve=async()=>storage;
-await storeAttachments(attachments,'tenant','test',request,resolve,cipher);
-await storeAttachments(attachments,'tenant','test',request,resolve,cipher);
+const scanner=async()=>async()=> 'clean',authorizeRelease=async()=>true;
+await storeAttachments(attachments,'tenant','test',request,resolve,cipher,scanner,authorizeRelease);
+await storeAttachments(attachments,'tenant','test',request,resolve,cipher,scanner,authorizeRelease);
 assert.equal(objects.size,1);
 const response=await downloadAttachment(field,body.get('photo'),'tenant','test',request,resolve,cipher);
 assert.equal(response.headers.get('x-content-type-options'),'nosniff');
 assert.deepEqual(new Uint8Array(await response.arrayBuffer()),new Uint8Array(await file.arrayBuffer()));
 await assert.rejects(downloadAttachment(field,body.get('photo'),'another','test',request,resolve,cipher));
-await assert.rejects(storeAttachments(attachments,'tenant','test',request,async()=>({...storage,listBuckets:async()=>[]}),cipher));
+await assert.rejects(storeAttachments(attachments,'tenant','test',request,async()=>({...storage,listBuckets:async()=>[]}),cipher,scanner,authorizeRelease));
 console.log('Record retries, conflict rollback, encrypted private attachment and tenant checks passed.');

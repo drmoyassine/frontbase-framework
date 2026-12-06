@@ -2,6 +2,7 @@ import {RecordIdentityFields,type RecordIdentityRole} from '@/components/builder
 import React, { useEffect, useRef, useState } from 'react';
 import { directoryConfigurationIssues, siteConfigurationDraftSchema, type DirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { DirectoryConfigurationPanel } from '@/components/builder/directory/DirectoryConfigurationPanel';
+import { LiveLayoutPublicationPanel } from '@/components/builder/directory/LiveLayoutPublicationPanel';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
@@ -76,5 +77,7 @@ export function SiteConfigurationForm({section='all', onSaved,identityRole,onDir
                 <Button variant="outline" disabled={pending} onClick={() => void load()}>Reload saved settings (discard edits)</Button></div>
             {revision !== null && <p className="text-sm text-muted-foreground">Saved revision: {revision}</p>}
             {message && <p role="status">{message}</p>}
+            {(identityRole==='institution'||identityRole==='program')&&configuration&&revision!==null&&revision>0&&<LiveLayoutPublicationPanel
+                draft={{schemaVersion:1,revision,configuration}} disabled={pending||dirty||conflict} recordRoutesOnly={identityRole}/>}
         </CardContent></Card>;
 }

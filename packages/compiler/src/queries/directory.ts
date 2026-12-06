@@ -7,6 +7,9 @@ import type { DetailBindingColumns } from '@frontbase/edge-core';
 const roles = ['institution', 'program', 'city', 'article', 'page'] as const;
 const detailOnlyFields = new Set<string>(['body', 'gallery', 'website', ...detailTextFields]);
 const programListFields = new Set(['degree', 'duration', 'durationUnit', 'tuition', 'currency', 'intakes']);
+const validSlug = (value: unknown): value is string =>
+    typeof value === 'string' && value.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+const missingPath = (value: unknown) => value == null || typeof value === 'string' && !value.trim();
 const localPath = z.string().max(400).refine(v => {
     try { const d = decodeURIComponent(v); return v.startsWith('/') && !d.startsWith('//') && !/[\\?#\s\x00-\x20]/.test(d) && !d.split('/').some(p => p === '.' || p === '..'); }
     catch { return false; }
@@ -15,7 +18,7 @@ export const directoryPreviewSchema = z.object({
     source: z.enum(['published','connected']).optional(), expectedCapture: z.string().regex(/^[a-f0-9]{64}$/).optional(), expectedRevision: z.number().int().positive(), role: z.enum(roles), mode: z.enum(['list', 'detail']),
     params: z.object({ q: z.string().trim().max(100).optional(), offset: z.number().int().min(0).max(19999).optional(),
         limit: z.number().int().min(1).max(48).optional(), institutionId: z.union([z.string().max(128).min(1), z.number().int().positive()]).optional(),
-        recordIds: z.array(z.string().min(1).max(160)).min(1).max(100).optional(),
+        recordIds: z.array(z.string().min(1).max(160)).min(1).max(100).optional(), includeRouteTitle: z.literal(true).optional(),
         choices: z.array(z.enum(['degree','intakes'])).min(1).max(2).optional(),
         programFilters: z.array(z.discriminatedUnion('op',[
             z.object({field:z.enum(['degree','intakes']), value:z.string().trim().min(1).max(100), op:z.enum(['eq','contains'])}).strict(),
@@ -69,6 +72,12 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
     const {configuration:c,sources}=compiled??requireDirectorySourceConfiguration(input);
     const quote = (name: string) => { if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error('invalid_mapping'); return `"${name}"`; };
     const city = sources.city, institution = sources.institution;
+    const slugRoute = c.routes.institutionSlug;
+    const slugPrefix = slugRoute?.pattern.slice(0, -'{slug}/'.length);
+    const setSlugPath = (value: unknown) => slugPrefix !== undefined && validSlug(value)
+        ? slugPrefix + value + '/' : null;
+    const programRoute = c.routes.programSlug;
+    const programPrefix = programRoute?.pattern.slice('{institutionPath}'.length, -'{slug}/'.length) ?? '';
     const logos = c.directoryViewProjection && new Map(c.directoryViewProjection.logoReplacements.map(rule=>[rule.from,rule.to]));
     // Cache only validated compiler definitions. Runners, credentials, principals and
     // rows are injected per call and are never retained in this plan cache.
@@ -94,6 +103,20 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 if (p.programFilters?.length && (role !== 'program' || !['list','count'].includes(mode))) throw Error('invalid_program_filter');
                 const values: unknown[] = []; const bind = (v: unknown) => { values.push(v); return dialect === 'postgres' ? `$${values.length}` : '?'; };
                 const field = (alias: string, name: string) => `${alias}.${quote(name)}`;
+                const institutionSlug = role === 'institution' ? slugRoute : undefined;
+                const programSlug = role === 'program' && mode !== 'count' ? programRoute : undefined;
+                const originalPathMatch = (column: string, path: string) =>
+                    `${column} = ${bind(path)} OR ${column} = ${bind(c.site.origin + path)}`;
+                const institutionPathMatch = (alias: string, path: string) => {
+                    const column = field(alias, institution.fieldMapping.originalPath);
+                    let predicate = originalPathMatch(column, path);
+                    if (slugRoute && path.startsWith(slugPrefix!)) {
+                        const slug = path.slice(slugPrefix!.length, -1);
+                        if (setSlugPath(slug) === path)
+                            predicate += ` OR (NULLIF(TRIM(${column}), '') IS NULL AND ${field(alias, slugRoute.field)} = ${bind(slug)})`;
+                    }
+                    return predicate;
+                };
                 const scoped = (alias: string, m: typeof mapping, recordRole?: 'institution'|'program'|'article') => {
                     const base = `${field(alias, m.filter.column)} = ${bind(m.filter.value)}`;
                     const extra = recordRole && viewScope?.(recordRole, alias);
@@ -118,6 +141,9 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     if (programList) {
                         joins = ` JOIN ${quote(institution.tableName)} di ON ${parentKey} JOIN ${quote(city.tableName)} dc ON ${field('dc', city.fieldMapping.id)} = ${field('di', institution.fieldMapping.cityId)}`;
                         where.push(scoped('di', institution, 'institution'), scoped('dc', city));
+                    } else if (programSlug) {
+                        joins = ` JOIN ${quote(institution.tableName)} di ON ${parentKey}`;
+                        where.push(scoped('di', institution, 'institution'), cityExists('di'));
                     } else {
                         where.push(`EXISTS (SELECT 1 FROM ${quote(institution.tableName)} di WHERE ${parentKey} AND ${scoped('di', institution, 'institution')} AND ${cityExists('di')})`);
                     }
@@ -156,7 +182,20 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                         where.push(`(${sourceMatch} OR EXISTS (${match}))`);
                     }
                 }
-                if (p.path) where.push(`(${field('d', mapping.fieldMapping.originalPath)} = ${bind(p.path)} OR ${field('d', mapping.fieldMapping.originalPath)} = ${bind(c.site.origin + p.path)})`);
+                if (p.path) {
+                    const originalPath = field('d', mapping.fieldMapping.originalPath);
+                    let predicate = role === 'institution' ? institutionPathMatch('d', p.path) : originalPathMatch(originalPath,p.path);
+                    if (programSlug && p.path.endsWith('/')) {
+                        const separator = p.path.lastIndexOf('/',p.path.length-2);
+                        const slug = p.path.slice(separator+1,-1);
+                        const prefix = p.path.slice(0,separator+1);
+                        const parentPath = prefix.slice(0,prefix.length-programPrefix.length);
+                        if (parentPath.length>1 && prefix.endsWith(programPrefix) && validSlug(slug)) {
+                            predicate += ` OR (NULLIF(TRIM(${originalPath}), '') IS NULL AND ${field('d',programSlug.field)} = ${bind(slug)} AND (${institutionPathMatch('di',parentPath)}))`;
+                        }
+                    }
+                    where.push(`(${predicate})`);
+                }
                 if(p.id!==undefined)where.push(`${field('d',mapping.fieldMapping.id)} = ${bind(p.id)}`);
                 if (p.recordIds) where.push(field('d', mapping.fieldMapping.id) + ' IN (' + p.recordIds.map(id=>bind(id)).join(', ') + ')');
                 if (p.choices) {
@@ -173,7 +212,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     return [{total}];
                 }
                 const selected = new Map(Object.entries(mapping.fieldMapping)
-                    .filter(([key, value]) => value && (mode === 'routes' ? ['id', 'originalPath'].includes(key)
+                    .filter(([key, value]) => value && (mode === 'routes' ? ['id', 'originalPath'].includes(key) || (key === 'title' && p.includeRouteTitle)
                         : !['contentRole', 'sourceOrigin'].includes(key) && (mode === 'detail' || !detailOnlyFields.has(key) || programList && programListFields.has(key))))
                     .map(([key, value]) => [key, field('d', value!)]));
                 if (programList) {
@@ -185,6 +224,12 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 const bindingColumns=mode==='detail'&&(role==='institution'||role==='program')?viewScope?.detailColumns?.[role]??[]:[];
                 const projection = [
                     ...[...selected].map(([key, expression]) => `${expression} AS ${quote(key)}`),
+                    ...(institutionSlug ? [`${field('d', institutionSlug.field)} AS "fb_institution_slug"`] : []),
+                    ...(programSlug ? [
+                        `${field('d',programSlug.field)} AS "fb_program_slug"`,
+                        `${field('di',institution.fieldMapping.originalPath)} AS "fb_parent_path"`,
+                        ...(slugRoute ? [`${field('di',slugRoute.field)} AS "fb_parent_slug"`] : []),
+                    ] : []),
                     ...bindingColumns.map((column,index)=>`${field('d',column)} AS "fb_binding_column_${index}"`),
                 ].join(', ');
                 const rows = await query(`SELECT ${projection} FROM ${quote(mapping.tableName)} d${joins} WHERE ${where.join(' AND ')} ORDER BY ${field('d', mapping.fieldMapping.title)} ${p.sort === 'title-desc' ? 'DESC' : 'ASC'}, ${field('d', mapping.fieldMapping.id)} LIMIT ${bind(mode === 'detail' ? 2 : (p.limit ?? c.browsing.pageSize) + 1)} OFFSET ${bind(p.offset ?? 0)}`, values);
@@ -206,7 +251,19 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                         const gallery = JSON.stringify(v.slice(0, 24));
                         return [key, gallery.length <= 12000 ? gallery : null];
                     }
-                    return [key, key === 'originalPath' ? directoryOriginalPath(v, c.site.origin) : typeof v === 'string' ? v.slice(0, key === 'body' ? 60000 : key === 'gallery' ? 12000 : key === 'summary' ? 1000 : 2048) : typeof v === 'number' && Number.isFinite(v) ? v : null];
+                    if (key === 'originalPath') {
+                        if (missingPath(v)) {
+                            if (institutionSlug) return [key,setSlugPath(row.fb_institution_slug)];
+                            if (programSlug && validSlug(row.fb_program_slug)) {
+                                const parentPath = missingPath(row.fb_parent_path) ? setSlugPath(row.fb_parent_slug)
+                                    : directoryOriginalPath(row.fb_parent_path,c.site.origin);
+                                if (parentPath?.endsWith('/'))
+                                    return [key,directoryOriginalPath(parentPath+programPrefix+row.fb_program_slug+'/',c.site.origin)];
+                            }
+                        }
+                        return [key,directoryOriginalPath(v,c.site.origin)];
+                    }
+                    return [key, typeof v === 'string' ? v.slice(0, key === 'body' ? 60000 : key === 'gallery' ? 12000 : key === 'summary' ? 1000 : 2048) : typeof v === 'number' && Number.isFinite(v) ? v : null];
                     }));
                     if(bindingColumns.length)record.columns=Object.fromEntries(bindingColumns.map((column,index)=>{
                         const value=row['fb_binding_column_'+index];

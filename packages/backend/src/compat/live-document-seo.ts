@@ -1,12 +1,9 @@
-import {editorialCoverUrlSchema} from '@frontbase/edge-core/directory/configuration';
 import type {TemplatePatch} from '@frontbase/edge-core/template-policy';
 
 function publicImage(value:unknown,canonical:string):string|undefined {
-    if(typeof value!=='string'||!value.trim())return;
-    try{
-        const url=new URL(value,canonical);
-        if(editorialCoverUrlSchema.safeParse(url.href).success)return url.href;
-    }catch{/* An invalid optional image does not prevent the page from rendering. */}
+    if (typeof value !== 'string' || !/^(https?:\/\/|\/(?!\/))/i.test(value) || /[\\\x00-\x20]/.test(value)) return;
+    const url = URL.parse(value, canonical);
+    if (url && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url.href;
 }
 
 /** All inputs are from the rendered page's authorized projection. */

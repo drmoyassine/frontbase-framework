@@ -14,7 +14,7 @@ vi.mock('@/components/ui/select',()=>({
 import { BucketListView } from './BucketListView';
 import { ShareLinkDialog } from './dialogs/ShareLinkDialog';
 import { StoragePanel } from '../StoragePanel';
-afterEach(()=>{cleanup();vi.clearAllMocks();});
+afterEach(()=>{cleanup();vi.clearAllMocks();vi.unstubAllGlobals();});
 function mount(element:React.ReactNode){
  const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
  return render(<QueryClientProvider client={client}>{element}</QueryClientProvider>);
@@ -22,6 +22,7 @@ function mount(element:React.ReactNode){
 function bucketView(managed:boolean,canEmpty=true){
  const noop=vi.fn();
  return <BucketListView {...{
+  storageProviderId:'bound-native',
   buckets:[{id:'files',name:'files',public:false,created_at:'2026-10-20',deployment_managed:managed,can_empty:canEmpty}],
   bucketsLoading:false,bucketSearch:'',setBucketSearch:noop,selectedProviders:[],setSelectedProviders:noop,bucketSortConfig:{key:'name',direction:'asc'},setBucketSortConfig:noop,bucketPage:0,setBucketPage:noop,
   getFilteredAndSortedBuckets:(b:any)=>b??[],getPaginatedBuckets:(b:any)=>b,getTotalBucketPages:()=>1,isBucketDialogOpen:false,setIsBucketDialogOpen:noop,bucketDialogMode:'edit',bucketForm:{name:'files',public:false,fileSizeLimit:'',allowedMimeTypes:''},setBucketForm:noop,
@@ -35,8 +36,27 @@ test('native private bucket has file emptying but no physical settings or deleti
  expect(screen.getByRole('button',{name:'New Bucket'})).toBeDisabled();
  fireEvent.keyDown(screen.getByRole('button',{name:'Bucket actions for files'}),{key:'Enter'});
  expect(await screen.findByRole('menuitem',{name:'Empty Bucket'})).toBeTruthy();
+ expect(screen.getByRole('menuitem',{name:'Upload security'})).toBeTruthy();
  expect(screen.queryByRole('menuitem',{name:'Settings'})).toBeNull();
  expect(screen.queryByRole('menuitem',{name:'Delete Bucket'})).toBeNull();
+});
+test('a private bucket can adopt the deployment scanner from Storage',async()=>{
+ const transport=vi.fn(async(_path:string,init:RequestInit)=>Response.json(init.method==='PUT'
+    ? {source:'bucket',accountId:'scanner-fixture',accountName:'Deployment malware scanner',canImport:true}
+    : {source:'deployment',canImport:true}));
+ vi.stubGlobal('fetch',transport);
+ const onClose=vi.fn();
+ mount(React.cloneElement(bucketView(true),{
+    uploadSecurityTarget:{providerId:'bound-native',bucketId:'files'},onCloseUploadSecurity:onClose,
+ }));
+ expect(await screen.findByText('Using deployment scanner')).toBeTruthy();
+ fireEvent.change(screen.getByLabelText('Malware scanner'),{target:{value:'deployment'}});
+ fireEvent.click(screen.getByRole('button',{name:'Save upload security'}));
+ expect(await screen.findByText('Scanner: Deployment malware scanner')).toBeTruthy();
+ expect(transport).toHaveBeenCalledWith('/api/storage/buckets/files/upload-security?provider_id=bound-native',
+    expect.objectContaining({method:'PUT',body:JSON.stringify({scannerAccountId:'deployment'})}));
+ fireEvent.click(screen.getByRole('button',{name:'Done'}));
+ expect(onClose).toHaveBeenCalledOnce();
 });
 test('external providers retain supported bucket creation/settings/deletion',async()=>{
  mount(bucketView(false));expect(screen.getByRole('button',{name:'New Bucket'})).not.toBeDisabled();

@@ -158,6 +158,7 @@ export function WorkflowEditor({
         const TRIGGER_TYPE_MAP: Record<string, string> = {
             trigger: 'manual',
             manual_trigger: 'manual',
+            form_submitted_trigger: 'form_submitted',
             webhook_trigger: 'http_webhook',
             schedule_trigger: 'scheduled',
             data_change_trigger: 'data_change',

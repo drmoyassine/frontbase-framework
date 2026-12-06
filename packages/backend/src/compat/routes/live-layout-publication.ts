@@ -5,7 +5,7 @@ import type {DbRunner} from '@frontbase/edge-infra';
 import type {ConsoleAuthVars} from '../../mw/auth.js';
 import type {PageLayoutData} from '@frontbase/edge-core';
 import {validateDetailBindings} from '@frontbase/edge-core';
-import {sitePageReferenceSchema,liveViewBindings,bookingPaletteSchema} from '@frontbase/edge-core/directory/configuration';
+import {directorySources,sitePageReferenceSchema,liveViewBindings,bookingPaletteSchema} from '@frontbase/edge-core/directory/configuration';
 import {PagesStore} from '../pages-store.js';
 import {SiteConfigurationStore} from '../site-configuration-store.js';
 import {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from '../live-layout-publication.js';
@@ -13,11 +13,13 @@ import {consoleDataAdministrator,protectPublishedLiveSource} from '../published-
 import {TranslationGenerationStore} from '../translation-generation.js';
 import {liveLayoutReader,resolveDirectoryViewScope,type LiveLayoutHost} from '../live-layout-reader.js';
 import {renderLiveLayoutPublication} from '../live-layout-serving.js';
-import {publicationBindingDiagnostics} from '../publication-binding-diagnostics.js';
+import {publicationBindingDiagnostics,publicationUploadIssues} from '../publication-binding-diagnostics.js';
 import {publishedLiveQuery} from '../published-live-query.js';
 
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
-const prepare=z.object({baseHash:hash.optional(),pageIds:z.array(z.string().uuid()).min(1).max(1000),locales:z.array(z.string()).min(1).max(40),expectedConfigurationRevision:z.number().int().positive()}).strict();
+const prepare=z.object({baseHash:hash.optional(),pageIds:z.array(z.string().uuid()).max(1000),locales:z.array(z.string()).min(1).max(40),expectedConfigurationRevision:z.number().int().positive(),institutionRoutesOnly:z.literal(true).optional(),recordRoutesOnly:z.enum(['institution','program']).optional()}).strict()
+    .refine(input=>!(input.institutionRoutesOnly&&input.recordRoutesOnly)
+        &&(input.institutionRoutesOnly||input.recordRoutesOnly?!!input.baseHash&&input.pageIds.length===0:input.pageIds.length>0));
 const publish=z.object({hash,expected:z.object({hash,generation:z.number().int().positive()}).strict().nullable()}).strict();
 
 /** Publishing stores structure only. Data and translation heads are read at request time. */
@@ -36,21 +38,24 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
     });
     app.get('/api/project/live-layout/records/:id/',async c=>{
         const offset=Number(c.req.query('offset')??0);
-        if(!Number.isSafeInteger(offset)||offset<0||offset>=20000)return c.json({detail:'Invalid record offset'},422);
+        const q=(c.req.query('q')??'').trim();
+        const recordIds=c.req.queries('id');
+        if(!Number.isSafeInteger(offset)||offset<0||offset>=20000||q.length>100
+            ||recordIds&&(recordIds.length>48||recordIds.some(id=>!/^[^\s:]{1,128}$/.test(id))))return c.json({detail:'Invalid record search'},422);
         const owner=c.get('tenant');
         try {
             const active=await new LiveLayoutPublicationStore(db,owner).activeForServing();
             const template=active?.layout.templates.find(page=>page.pageId===c.req.param('id'));
             if(!active||!template)return c.json({detail:'Published template unavailable'},404);
-            const limit=Math.min(25,active.layout.configuration.browsing.pageSize);
+            const limit=recordIds?.length??Math.min(25,active.layout.configuration.browsing.pageSize);
             const reader=await liveLayoutReader(host,owner,active.layout,publishedLiveQuery(request=>app.fetch(request)));
             try {
                 const role=template.role==='editorial'?'page':template.role;
                 const query=reader.queries['directory.'+role+'.routes'];
                 if(!query)return c.json({detail:'This page has no record URLs'},404);
-                const rows=await query.execute({offset,limit},{tenant:owner});
-                const records=rows.flatMap(row=>typeof row.originalPath==='string'&&row.id!=null?[{id:String(row.id),path:row.originalPath}]:[]);
-                return c.json({records,nextOffset:rows.length===limit&&offset+limit<20000?offset+limit:null});
+                const rows=await query.execute({offset,limit,includeRouteTitle:true,...(q?{q}:{}),...(recordIds?{recordIds}:{})},{tenant:owner});
+                const records=rows.slice(0,limit).flatMap(row=>typeof row.originalPath==='string'&&row.id!=null?[{id:String(row.id),path:row.originalPath,title:typeof row.title==='string'?row.title:undefined}]:[]);
+                return c.json({records,nextOffset:!recordIds&&rows.length>limit&&offset+limit<20000?offset+limit:null});
             } finally {await reader.close?.();}
         } catch {return c.json({detail:'Published record URLs are unavailable. Try again.'},503);}
     });
@@ -74,10 +79,16 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
         if(reader){while(true){const chunk=await reader.read();if(chunk.done)break;size+=chunk.value.byteLength;if(size>65536){await reader.cancel();return c.json({detail:'Request is too large'},413);}text+=decoder.decode(chunk.value,{stream:true});}text+=decoder.decode();}
         let input:unknown;try{input=JSON.parse(text);}catch{return c.json({detail:'Invalid request'},422);}
         const owner=c.get('tenant'),store=new LiveLayoutPublicationStore(db,owner);
+        const readResource=async(path:string)=>{
+            const headers=new Headers();for(const name of ['cookie','authorization']){const value=c.req.header(name);if(value)headers.set(name,value);}
+            const response=await app.fetch(new Request(new URL(path,c.req.url),{headers}));if(!response.ok)throw Error('binding_resource_unavailable');return response.json();
+        };
         try{
             if(action==='publish'){
                 const parsed=publish.safeParse(input);if(!parsed.success)return c.json({detail:'Invalid publication request'},422);
                 const layout=await store.get(parsed.data.hash);if(!layout)return c.json({detail:'Prepared layout not found'},404);
+                const uploadIssues=await publicationUploadIssues([...layout.templates,...layout.staticPages].map(page=>({pageId:page.pageId,layout:page.layout as unknown as PageLayoutData})),readResource);
+                if(uploadIssues.length)return c.json({detail:'Resolve the listed upload security settings before publishing.',code:'publication_elements_incomplete',elementIssues:uploadIssues},422);
                 try{
                     const viewScope=await resolveDirectoryViewScope(host,owner,layout.configuration);
                     for(const page of [...layout.templates,...layout.staticPages]){
@@ -94,6 +105,37 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
             const parsed=prepare.safeParse(input);if(!parsed.success)return c.json({detail:'Invalid layout request'},422);
             const draft=await new SiteConfigurationStore(db,owner).get();
             if(!draft||draft.revision!==parsed.data.expectedConfigurationRevision)return c.json({detail:'Configuration changed. Reload and review.'},409);
+            const routeRole=parsed.data.recordRoutesOnly??(parsed.data.institutionRoutesOnly?'institution':undefined);
+            if(routeRole){
+                const previous=await store.activeForServing();
+                if(!previous||previous.pointer.hash!==parsed.data.baseHash)return c.json({detail:'The published layout changed. Review again.'},409);
+                if(!previous.layout.templates.some(page=>page.role===routeRole))return c.json({detail:`Publish a ${routeRole} detail layout before reviewing its routes.`},422);
+                const saved=draft.configuration;
+                const active=previous.layout.configuration;
+                const savedSources=directorySources(saved),activeSources=directorySources(active);
+                const sourceChanged=(role:'institution'|'program')=>stableStringify(savedSources[role])!==stableStringify(activeSources[role])||saved.detailViews?.[role]!==active.detailViews?.[role];
+                if(saved.datasourceId!==active.datasourceId||sourceChanged(routeRole)||routeRole==='program'&&sourceChanged('institution'))
+                    return c.json({detail:'A route source has pending changes. Review them in the site publication first.'},409);
+                const routeKey=routeRole==='institution'?'institutionSlug':'programSlug';
+                const routes={...active.routes};
+                const route=saved.routes[routeKey];
+                if(route)routes[routeKey]=route;
+                else delete routes[routeKey];
+                const configuration={...active,routes};
+                const prefix=routeRole==='institution'?route?.pattern.split('/')[1]:undefined;
+                if(prefix&&[...previous.layout.locales,'api','frontbase-admin','health','static','assets','_frontbase'].includes(prefix))
+                    return c.json({detail:'Choose a route outside the language and system URL prefixes.'},422);
+                if(route){
+                    const routeReader=await liveLayoutReader(host,owner,{...previous.layout,configuration},publishedLiveQuery(request=>app.fetch(request)));
+                    try {
+                        await routeReader.queries[`directory.${routeRole}.routes`]!.execute({limit:1},{tenant:owner});
+                    } catch {
+                        return c.json({detail:`The slug field could not be read from the configured ${routeRole} source.`},422);
+                    } finally {await routeReader.close?.();}
+                }
+                const id=await store.prepareRecordRoutes(previous.pointer.hash,configuration,now());
+                return c.json({hash:id,mode:'live',pageCount:previous.layout.templates.length+previous.layout.staticPages.length});
+            }
             if(new Set(parsed.data.pageIds).size!==parsed.data.pageIds.length)return c.json({detail:'Duplicate page'},422);
             let viewScope;
             try{viewScope=await resolveDirectoryViewScope(host,owner,draft.configuration);}
@@ -117,10 +159,8 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
                 else if(layout.root?.siteConfiguration!==undefined)return c.json({detail:'Invalid template reference'},422);
                 else staticPages.push({...base,originalPath:page.is_homepage?'/':'/'+page.slug.replace(/^\/+|\/+$/g,'')+'/'});
             }
-            const elementIssues=await publicationBindingDiagnostics(authoredPages,async path=>{
-                const headers=new Headers();for(const name of ['cookie','authorization']){const value=c.req.header(name);if(value)headers.set(name,value);}
-                const response=await app.fetch(new Request(new URL(path,c.req.url),{headers}));if(!response.ok)throw Error('binding_resource_unavailable');return response.json();
-            },draft.configuration);
+            const elementIssues=await publicationUploadIssues(authoredPages,readResource);
+            if(!elementIssues.length)elementIssues.push(...await publicationBindingDiagnostics(authoredPages,readResource,draft.configuration));
             if(elementIssues.length)return c.json({detail:'Resolve the listed element bindings before publishing.',code:'publication_elements_incomplete',elementIssues},422);
             if(previous){
                 const selected=parsed.data.pageIds[0];

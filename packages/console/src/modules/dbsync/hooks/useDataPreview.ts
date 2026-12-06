@@ -51,8 +51,9 @@ export const useDataPreview = ({
     const [showSyncConfirm, setShowSyncConfirm] = useState(false);
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [saveError,setSaveError]=useState('');
-    const sameSavedSource=savedView?.target_table===table&&(savedView?.source_schema??'public')===(sourceSchema??'public');
+    const sameSavedSource=savedView?.target_table===table&&(savedView?.source_schema??undefined)===sourceSchema;
     const [savedSelection,setSavedSelection]=useState<SavedFilter[]>(()=>savedViewFilters(sameSavedSource?savedView?.filters:[]));
+    const [previewSelection,setPreviewSelection]=useState<SavedFilter[]>();
     const [revision,setRevision]=useState(savedView?.updated_at);
     const [savedPreview,setSavedPreview]=useState(savedView);
     const [description,setDescription]=useState(savedView?.description??'');
@@ -109,12 +110,20 @@ export const useDataPreview = ({
         // React hooks props update on re-render. So yes.
         availableFields: [] // placeholder
     });
+    useEffect(()=>{
+        if(!savedView)return;
+        let valid:SavedFilter[];
+        try{valid=savedViewFilters(savedSelection);}catch{return;}
+        const timer=setTimeout(()=>setPreviewSelection(valid),250);
+        return ()=>clearTimeout(timer);
+    },[savedView?.id,savedSelection]);
 
     const {
         tables, isLoadingTables, isFetchingTables, tablesError, refetchTables, schemaData, data, isLoading, error, isFetchingData, fetchNextPage, hasNextPage, isFetchingNextPage, refetchData,
         searchResults, isSearchingByQuery, refreshSchemaMutation
     } = useDataPreviewData({
         savedView:savedPreview,
+        previewSelection,
         isOpen,
         datasourceId,
         sourceSchema,
@@ -327,7 +336,12 @@ export const useDataPreview = ({
             setShowSaveForm(false); setIsRenamingView(false); setCurrentStep('records');
             filterState.setAppliedFilters([...filterState.filters]);
             if (response.data.id) setCurrentViewId(response.data.id);
-            if(savedView){setRevision(response.data.updated_at);setSavedPreview({...savedView,...response.data});setBindingColumns(response.data.binding_columns??null);await queryClient.invalidateQueries({queryKey:['tableData',datasourceId]});}
+            if(savedView){
+                setRevision(response.data.updated_at);
+                setSavedPreview({...savedView,...response.data});
+                setPreviewSelection(savedViewFilters(response.data.filters));
+                setBindingColumns(response.data.binding_columns??null);
+            }
             await Promise.all(['saved-view-assets','datasources','saved-view-detail','schema-known-views',
                 ...(selectedBindingColumns!==undefined?['variables']:[])].map(key=>queryClient.invalidateQueries({queryKey:[key]})));
             setSaveSuccess(true); onViewSaved?.(response.data); setTimeout(() => setSaveSuccess(false), 5000);
@@ -444,18 +458,20 @@ export const useDataPreview = ({
         return viewsApi.trigger(vId, { test: true, timestamp: new Date().toISOString() });
     };
 
+    const savedFilters=savedViewFilters(savedPreview?.filters);
+    const hasFilterEdits=!!savedPreview&&JSON.stringify(savedSelection)!==JSON.stringify(savedFilters);
     const hasViewEdits=!!savedPreview&&JSON.stringify([
         viewName,selectedTable,sourceSchema??null,savedSelection,description,defaultSort??null,bindingColumns,
         visibleColumns,columnOrder,pinnedColumns,fieldMappings,linkedViews,webhooks
     ])!==JSON.stringify([
-        savedPreview.name,savedPreview.target_table,savedPreview.source_schema??null,savedViewFilters(savedPreview.filters),
+        savedPreview.name,savedPreview.target_table,savedPreview.source_schema??null,savedFilters,
         savedPreview.description??'',savedPreview.default_sort??null,savedPreview.binding_columns??null,savedPreview.visible_columns??[],savedPreview.column_order??[],
         savedPreview.pinned_columns??[],savedPreview.field_mappings??{},savedPreview.linked_views??{},savedPreview.webhooks??[]
     ]);
 
     return {
         state: {
-            savedSelection,description,defaultSort,bindingColumns,saveError,hasViewEdits,
+            savedSelection,description,defaultSort,bindingColumns,saveError,hasViewEdits,hasFilterEdits,
             filters: filterState.filters, appliedFilters: filterState.appliedFilters, viewName, currentViewId, isSaving,
             isColumnsDropdownOpen, columnSearch, showSaveForm, showSyncConfirm, saveSuccess, activeTab,
             globalSearch: filterState.globalSearch, dataSearchQuery: filterState.dataSearchQuery, showDataSearchResults,

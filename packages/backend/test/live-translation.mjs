@@ -79,6 +79,25 @@ const unexpected={...sparse,readCurrentHeads:async()=>new Map([['f'.repeat(64),h
 await assert.rejects(()=>text(extended,{...prepared,reader:unexpected}),/response_invalid/);
 const foreignHead={...sparse,readCurrentHeads:async()=>new Map([[source.unitId,{...head,head:{...head.head,scope:{...scope,tenantId:'other'}}}]])};
 await assert.rejects(()=>text(extended,{...prepared,reader:foreignHead}),/scope_mismatch/);
+const institutionList={content:[{id:'list',type:'Repeater',props:{
+ directoryTranslationCollection:'institutions',
+ binding:{dataSourceId:'frontbase:publication',tableName:'institutions'},
+ initialRows:[{id:695,summary:'Make Art Work'}],
+ },children:[{id:'description',type:'Text',props:{text:'{{ record.summary }}'}}]}]};
+const summaryField=homepageDisplayFields(homepageDisplayLayout(institutionList)).find(field=>field.path.at(-1)==='summary');
+assert.ok(summaryField,'the published card registers a summary field');
+async function saveCardText(field,text){
+ const source=await engine.syncSource(scope,displayTranslationUnit(field,scope,pageId,'en'),null,{version:1,role:'Text'});
+ assert.equal((await engine.writeManual(scope,{version:1,unitId:source.unitId,locale:'ar',sourceVersion:source.sourceVersion,
+  sourceFingerprint:source.sourceFingerprint,contextFingerprint:source.contextFingerprint,revisionId:field.fieldKey+'-card',text,expectedHead:null})).status,'committed');
+}
+const rowSummary=async opts=>(await localizeLiveLayout(institutionList,{...options,...opts})).content[0].props.initialRows[0].summary;
+await saveCardText(summaryField,'وصف البطاقة');
+assert.equal(await rowSummary({preferInstitutionTagline:true}),'وصف البطاقة');
+await saveCardText({...summaryField,fieldKey:'tagline'},'اجعل الفن مهنتك');
+assert.equal(await rowSummary({preferInstitutionTagline:true}),'اجعل الفن مهنتك');
+assert.equal(await rowSummary({preferInstitutionTagline:false}),'وصف البطاقة');
+assert.equal(await rowSummary({preferInstitutionTagline:true,locale:'en'}),'Make Art Work');
 database.close();
 console.log('live translation: current heads, source freshness, tenant isolation, source locale and unavailable-store refusal PASS');
 

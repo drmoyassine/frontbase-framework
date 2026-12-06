@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Plus, Trash2, Filter, ChevronDown, RefreshCw, X } from 'lucide-react';
+import { Search, Plus, Trash2, Filter, ChevronDown, X } from 'lucide-react';
 import { ColumnsDropdown } from './ColumnsDropdown';
 
 interface DataPreviewToolbarProps {
@@ -10,8 +10,6 @@ interface DataPreviewToolbarProps {
     addFilter: () => void;
     setAppliedFilters: (filters: any[]) => void;
     availableFields: string[];
-    recordCount: number;
-    totalRecords: number;
     globalSearch: string;
     setGlobalSearch: (search: string) => void;
     allMatches: { colKey: string; rowIndex: number }[];
@@ -41,8 +39,6 @@ export const DataPreviewToolbar = ({
     addFilter,
     setAppliedFilters,
     availableFields,
-    recordCount,
-    totalRecords,
     globalSearch,
     setGlobalSearch,
     allMatches,
@@ -63,13 +59,12 @@ export const DataPreviewToolbar = ({
     togglePin,
     setColumnOrder
 }: DataPreviewToolbarProps) => {
-    return (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gray-50/50 dark:bg-gray-900/10 border-b border-gray-100 dark:border-gray-700">
-            {/* Left: Filters */}
-            <div className="flex flex-wrap items-center gap-2">
+    const filterControls = (
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
                 {filterEditor ?? <>{filters.map((filter, index) => (
                     <div key={index} className="flex items-center gap-1 bg-white dark:bg-gray-800 p-1 rounded border border-gray-200 shadow-sm animate-in fade-in slide-in-from-left-2">
                         <select
+                            aria-label="Filter field"
                             value={filter.field}
                             onChange={(e) => updateFilter(index, 'field', e.target.value)}
                             className="px-2 py-1 text-[10px] bg-transparent outline-none font-medium min-w-[80px]"
@@ -80,20 +75,21 @@ export const DataPreviewToolbar = ({
                             ))}
                         </select>
                         <select
+                            aria-label="Filter operator"
                             value={filter.operator}
                             onChange={(e) => updateFilter(index, 'operator', e.target.value)}
                             className="px-1 py-1 text-[10px] font-mono text-primary-600 bg-gray-50 dark:bg-gray-900 rounded"
                         >
-                            <option value="==">==</option>
-                            <option value="!=">!=</option>
-                            <option value=">">{`>`}</option>
-                            <option value="<">{'<'}</option>
-                            <option value="contains">contains</option>
-                            <option value="not_contains">does not contain</option>
-                            <option value="in">in list</option>
-                            <option value="not_in">not in list</option>
-                            <option value="is_empty">is empty</option>
-                            <option value="is_not_empty">is not empty</option>
+                            <option value="==">= · Equals</option>
+                            <option value="!=">≠ · Does not equal</option>
+                            <option value=">">{'>'} · Greater than</option>
+                            <option value="<">{'<'} · Less than</option>
+                            <option value="contains">∋ · Contains</option>
+                            <option value="not_contains">∌ · Does not contain</option>
+                            <option value="in">∈ · In list</option>
+                            <option value="not_in">∉ · Not in list</option>
+                            <option value="is_empty">∅ · Is empty</option>
+                            <option value="is_not_empty">≠ ∅ · Is not empty</option>
                         </select>
                         {!['is_empty', 'is_not_empty'].includes(filter.operator) && (
                             <input
@@ -104,7 +100,7 @@ export const DataPreviewToolbar = ({
                                 className="w-24 px-2 py-1 text-[10px] outline-none border-l border-gray-100 pl-2"
                             />
                         )}
-                        <button onClick={() => removeFilter(index)} className="p-1 hover:text-red-500 rounded text-gray-400">
+                        <button type="button" aria-label="Remove filter" onClick={() => removeFilter(index)} className="p-1 hover:text-red-500 rounded text-gray-400">
                             <Trash2 size={10} />
                         </button>
                     </div>
@@ -125,23 +121,27 @@ export const DataPreviewToolbar = ({
                         Apply Filters
                     </button>
                 )}</>}
-            </div>
+        </div>
+    );
 
-            {/* Right: Controls */}
-            <div className="flex items-center gap-3 ml-auto">
-
-                <div className="relative group/search">
-                    <Search className="absolute left-2.5 top-1.5 w-3.5 h-3.5 text-gray-400 group-focus-within/search:text-primary-500 transition-colors" />
+    return (
+        <div className="shrink-0 border-b border-border bg-muted/20">
+            <div className="flex min-w-0 items-center gap-3 px-4 py-3">
+                <div className="relative min-w-0 flex-1 group/search">
+                    <Search aria-hidden="true" className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                     <input
                         type="text"
+                        aria-label="Search current page"
                         placeholder="Search current page..."
                         value={globalSearch}
                         onChange={(e) => setGlobalSearch(e.target.value)}
-                        className="pl-8 pr-16 py-1.5 w-48 focus:w-64 bg-white dark:bg-gray-800 border border-gray-200 rounded-lg text-xs focus:ring-2 focus:ring-primary-100 focus:border-primary-400 transition-all outline-none"
+                        className="h-9 w-full rounded-md border border-input bg-background ps-8 pe-16 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                     />
                     {globalSearch && (
-                        <div className="absolute right-1 top-1 flex items-center gap-0.5 bg-gray-50 dark:bg-gray-700 rounded p-0.5">
+                        <div className="absolute end-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded bg-muted p-0.5">
                             <button
+                                type="button"
+                                aria-label="Previous search match"
                                 onClick={() => handlePrevMatch(scrollToColumn)}
                                 disabled={allMatches.length === 0}
                                 className="p-0.5 hover:bg-gray-200 dark:hover:bg-gray-600 rounded disabled:opacity-30"
@@ -152,6 +152,8 @@ export const DataPreviewToolbar = ({
                                 {allMatches.length > 0 ? `${currentMatchIndex + 1}/${allMatches.length}` : '0/0'}
                             </span>
                             <button
+                                type="button"
+                                aria-label="Next search match"
                                 onClick={() => handleNextMatch(scrollToColumn)}
                                 disabled={allMatches.length === 0}
                                 className="p-0.5 hover:bg-gray-200 dark:hover:bg-gray-600 rounded disabled:opacity-30"
@@ -159,6 +161,8 @@ export const DataPreviewToolbar = ({
                                 <ChevronDown className="w-3 h-3" />
                             </button>
                             <button
+                                type="button"
+                                aria-label="Clear search"
                                 onClick={() => setGlobalSearch('')}
                                 className="p-0.5 hover:bg-red-100 text-gray-400 hover:text-red-500 rounded"
                             >
@@ -184,6 +188,7 @@ export const DataPreviewToolbar = ({
                     setColumnOrder={setColumnOrder}
                 />
             </div>
+            <div className="max-h-[30dvh] overflow-y-auto overscroll-contain border-t border-border px-4 py-3">{filterControls}</div>
         </div>
     );
 };

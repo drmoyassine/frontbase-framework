@@ -106,14 +106,15 @@ export const DataPreviewHeader = ({
 
                 <div className="flex items-center gap-2">
                     <button
-                        onClick={() => setShowSaveForm(true)}
+                        onClick={() => currentViewId && !showSaveForm ? handleSaveView() : setShowSaveForm(true)}
+                        disabled={isSaving}
                         className={`flex items-center gap-2 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${showSaveForm || isSaving
                             ? 'bg-primary-100 text-primary-700'
                             : 'bg-primary-600 text-primary-foreground hover:bg-primary-700 shadow-md hover:shadow-lg'
                             }`}
                     >
                         <SaveIcon size={14} />
-                        Save View
+                        {isSaving ? 'Saving…' : 'Save View'}
                     </button>
                     <div className="w-px h-6 bg-gray-200 dark:bg-gray-700 mx-2" />
                     <button

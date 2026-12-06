@@ -12,7 +12,7 @@
  */
 
 import React from 'react';
-import { Cloud, Server, Globe, Rocket, Database, Workflow, Triangle, Hexagon, Zap, HardDrive, Bot, Cpu, Mail, Table } from 'lucide-react';
+import { Cloud, Server, Globe, Rocket, Database, Workflow, Triangle, Hexagon, Zap, HardDrive, Bot, Cpu, Mail, Table, ShieldCheck } from 'lucide-react';
 import { BRAND_ICONS } from '@/components/icons/providers';
 import { Badge } from '@/components/ui/badge';
 
@@ -45,6 +45,7 @@ const LUCIDE_FALLBACKS: Record<string, React.FC<any>> = {
     postgres: Database,
     mysql: HardDrive,
     s3: HardDrive,
+    malware_scanner: ShieldCheck,
     neon: Database,
     google_sheets: Table,
     turso: Cloud,
@@ -185,6 +186,15 @@ export interface ProviderConfig {
 }
 
 export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
+    malware_scanner: {
+        label: 'Malware scanner',
+        defaultName: 'Malware scanner',
+        fields: [
+            { key: 'api_url', label: 'Scan endpoint', placeholder: 'https://scanner.example.com/scan', type: 'url', required: true },
+            { key: 'access_token', label: 'Access token', placeholder: 'Scanner bearer token', type: 'password', required: true },
+        ],
+        helpText: 'Test the scanner with a synthetic file, then select this account in the private bucket’s Upload security settings.',
+    },
     s3: {
         label: 'S3-compatible',
         defaultName: 'Object Storage Account',

@@ -460,6 +460,7 @@ export function registerAuthCompatAuthedRoutes(
     kvFor: (tenant: string) => KeyValueStore,
     secretCipher: SecretCipher,
     now: () => string,
+    deploymentTurnstileSiteKey?: string,
 ): void {
     const BOT_DEFAULTS = {
         enabled: false,
@@ -468,6 +469,7 @@ export function registerAuthCompatAuthedRoutes(
         secret_key: '',
         protect_login: true,
         protect_forgot_password: true,
+        protect_public_forms: false,
         recaptcha_v3_threshold: 0.5,
         widget_theme: 'auto',
         widget_size: 'normal',
@@ -624,8 +626,10 @@ export function registerAuthCompatAuthedRoutes(
         const stored = await kvFor(auth.tenantSlug).getJson<Record<string, unknown>>('auth_security_bot', {});
         // Match product: merge stored values over defaults (so missing fields get defaults)
         // and mask the secret key in the response (product returns •••••••• for populated keys)
-        const masked = stored.secret_key ? '••••••••' : '';
-        return c.json({ ...BOT_DEFAULTS, ...stored, secret_key: masked });
+        const secret = await kvFor(auth.tenantSlug).getJson('auth_security_bot_secret', '');
+        const inherited=stored.protect_public_forms===undefined && deploymentTurnstileSiteKey;
+        const masked = inherited || stored.useDeploymentKey===true || secretCipher.isEncrypted(secret) ? '••••••••' : '';
+        return c.json({ ...BOT_DEFAULTS, ...stored, ...(inherited && {enabled:true,provider:'cloudflare',site_key:inherited,protect_public_forms:true}), secret_key: masked });
     });
     // POST /api/auth/security/bot-protection
     app.post('/api/auth/security/bot-protection', async (c) => {
@@ -634,14 +638,24 @@ export function registerAuthCompatAuthedRoutes(
         const input = await c.req.json().catch(() => null);
         const parsed = zBotProtectionUpdateRequest.safeParse(input);
         if (!parsed.success) return c.json(fastApiValidationError('body', input, parsed.error.issues), 422);
-        if (parsed.data.secret_key) {
-            const ciphertext = await secretCipher.encrypt(parsed.data.secret_key);
+        const settings=kvFor(auth.tenantSlug);
+        const previous=await settings.getJson<Record<string,unknown>>('auth_security_bot',{});
+        const inherited=previous.protect_public_forms===undefined && deploymentTurnstileSiteKey;
+        const protectPublicForms=input.protect_public_forms===undefined?(previous.protect_public_forms===true || Boolean(inherited)):input.protect_public_forms===true;
+        const secretKey=parsed.data.secret_key?.trim();
+        const replacement=secretKey && secretKey!=='••••••••' ? secretKey : '';
+        const useDeploymentKey=!replacement && Boolean(deploymentTurnstileSiteKey) && parsed.data.site_key===deploymentTurnstileSiteKey;
+        if(protectPublicForms && parsed.data.enabled && (parsed.data.provider!=='cloudflare' || !parsed.data.site_key.trim() ||
+            (!replacement && !useDeploymentKey && (!secretCipher.isEncrypted(await settings.getJson('auth_security_bot_secret','')) || previous.provider!==parsed.data.provider))))
+            return c.json({detail:'Public forms require a Turnstile site key and secret.'},422);
+        if (replacement) {
+            const ciphertext = await secretCipher.encrypt(replacement);
             if (!secretCipher.isEncrypted(ciphertext)) throw new Error('secret_cipher_unavailable');
             await kvFor(auth.tenantSlug).setJson('auth_security_bot_secret', ciphertext, now());
         }
         await kvFor(auth.tenantSlug).setJson(
             'auth_security_bot',
-            { ...parsed.data, secret_key: '', auto_ban_lockout_hours: parsed.data.auto_ban_lockout_hours ?? 24 },
+            { ...parsed.data, secret_key: '', protect_public_forms:protectPublicForms, useDeploymentKey, auto_ban_lockout_hours: parsed.data.auto_ban_lockout_hours ?? 24 },
             now(),
         );
         await audit(auth.tenantSlug, 'bot_protection_updated', { enabled: parsed.data.enabled });

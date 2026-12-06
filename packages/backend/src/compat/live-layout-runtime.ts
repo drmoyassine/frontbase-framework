@@ -63,7 +63,7 @@ export async function resolveLiveLayoutPage(
     publication:LiveLayoutIndex,version:string,owner:string,db:DbRunner,request:Request,
     reader:LivePageReader,locale=publication.configuration.site.locale,user:Record<string,unknown>|null=null,list?:LiveListRequest, loadLayout?:LoadLiveLayout,
     previewDraft?:{pageId:string;layout:PageLayoutData},
-):Promise<{sourcePageId:string;authored:PageLayoutData;displayPlan?:Awaited<ReturnType<LoadLiveLayout>>['displayPlan'];translationIds?:Awaited<ReturnType<LoadLiveLayout>>['translationIds'];page:PageEntry;document:NonNullable<EngineOptions['document']>;record:Record<string,unknown>;context:Record<string,unknown>;lists?:Record<string,{count:number}>;choiceCollection(id:string):string|undefined;readChoices(id:string):Promise<{value:string;label:string;recordKey:string|number}[]>}|null>{
+):Promise<{sourcePageId:string;authored:PageLayoutData;displayPlan?:Awaited<ReturnType<LoadLiveLayout>>['displayPlan'];translationIds?:Awaited<ReturnType<LoadLiveLayout>>['translationIds'];page:PageEntry;document:NonNullable<EngineOptions['document']>;record:Record<string,unknown>;relatedInstitution?:Record<string,unknown>;context:Record<string,unknown>;lists?:Record<string,{count:number}>;choiceCollection(id:string):string|undefined;readChoices(id:string):Promise<{value:string;label:string;recordKey:string|number}[]>}|null>{
     if(!owner||!publication.locales.includes(locale))throw Error('live_page_context_required');
     const url=new URL(request.url),path=url.pathname,c=publication.configuration;
     if(!publicationPathSchema.safeParse(path).success)return null;
@@ -251,7 +251,9 @@ export async function resolveLiveLayoutPage(
         const role=plan.queries.find(q=>q.id===id)?.binding.queryId.split('.')[1];
         return role && ({institution:'institutions',program:'programs',article:'articles',city:'cities'} as Record<string,string>)[role];
     };
-    return {readChoices,choiceCollection,sourcePageId:template.pageId,authored,displayPlan:artifact?.displayPlan,translationIds:artifact?.translationIds,record:presentation.record,context,lists,
+    const parentQuery=role==='program'?plan.queries.find(query=>query.binding.queryId==='directory.institution.detail'):undefined;
+    const relatedInstitution=parentQuery?records.get(parentQuery.id)?.[0]:undefined;
+    return {readChoices,choiceCollection,sourcePageId:template.pageId,authored,displayPlan:artifact?.displayPlan,translationIds:artifact?.translationIds,record:presentation.record,relatedInstitution,context,lists,
         page:{title,description,slug:path.slice(1),layout:presentation.layout},
         document:{language:locale,direction:localeDirection(locale),canonicalUrl,robots:url.search||presentation.values.indexing==='noindex'?'noindex, follow':'index, follow',
             openGraph:{title,description,url:canonicalUrl,type:role==='article'?'article':'website',siteName:c.site.name,locale}}};

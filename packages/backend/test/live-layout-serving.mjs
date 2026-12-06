@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {createVersionedExploreDraft,emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
-import {homepageDisplayFields} from '@frontbase/edge-core/localization';
+import {homepageDisplayFields,messageSourceFingerprint,translationUnitId} from '@frontbase/edge-core/localization';
 import {createLiveDirectoryQueries,createDirectoryQueries} from '@frontbase/compiler/queries/directory';
 import {createEngine,directProvider,applyLayoutDraftOperation,layoutDraftTiles,validateDetailBindings} from '@frontbase/edge-core';
 import {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from '../dist/compat/live-layout-publication.js';
@@ -16,6 +16,7 @@ import {registerFrontendEditRoutes} from '../dist/compat/routes/frontend-edit.js
 import {FrontendCopyStore} from '../dist/compat/frontend-copy.js';
 import {publicationHash} from '../dist/compat/publication-hash.js';
 import {requestLiveLayoutHost} from '../dist/compat/live-layout-reader.js';
+import {displayTranslationUnit} from '../dist/compat/live-translation-identities.js';
 
 let credentialVersion=1,connectionReads=0;
 const credentialHost={syncFor:owner=>({getDatasource:async id=>{
@@ -58,10 +59,12 @@ for(const [role,table] of [['city','cities'],['institution','institutions'],['pr
  Object.assign(mapping.fields,{id:'id',title:'title',...(role==='city'?{}:{originalPath:'path'})});
 }
 configuration.collections.institution.fields.cityId='city_id';
-Object.assign(configuration.collections.program.fields,{institutionId:'institution_id',tuition:'tuition_amount',updatedAt:'last_changed'});
+Object.assign(configuration.collections.program.fields,{institutionId:'institution_id',tuition:'tuition_amount',updatedAt:'last_changed',intakes:'intakes'});
 await db.exec('ALTER TABLE programs ADD COLUMN tuition_amount INTEGER');
 await db.exec('ALTER TABLE programs ADD COLUMN last_changed TEXT');
+await db.exec('ALTER TABLE programs ADD COLUMN intakes TEXT');
 await db.exec('UPDATE programs SET tuition_amount=?, last_changed=? WHERE id=1',[25702,'2026-11-20T09:00:00Z']);
+await db.exec('UPDATE programs SET intakes=? WHERE id=1',['Jan,Mar,Sep']);
 const block=(id,queryId)=>({id,type:queryId.endsWith('.list')?'Repeater':'Container',props:{directoryQuery:{version:1,queryId,params:queryId.endsWith('.detail')?{path:'/sample/'}:{}}},children:[{id:id+'title',type:'Heading',props:{recordBindings:{text:'title'}}}]});
 const templates=['directory','institution','program'].map((role,i)=>({pageId:'00000000-0000-4000-8000-00000000000'+i,role,title:role,description:'',layout:{root:{siteConfiguration:{version:1,role}},content:[block(role,role==='directory'?'directory.institution.list':'directory.'+role+'.detail')]}}));
 templates[2].layout.content[0].children.push(
@@ -101,6 +104,7 @@ assert.doesNotMatch(JSON.stringify(artifact.translationIds),/Browse institutions
 const host={syncFor:()=>({getDatasource:async()=>({id:'source',kind:'sqlite',config:{url:databaseUrl}})}),accountConfigFor:async()=>null,externalFetch:async()=>{throw Error('unexpected network');}};
 const options={host,liveQuery:async()=>{throw Error('unexpected view');}};
 await (await import('./published-inquiry.fixture.mjs')).verifyPublishedInquiry({db,plan,options});
+await (await import('./native-forms.fixture.mjs')).verifyNativeForms({plan,options});
 let response=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),options);
 assert.equal(response.status,200);assert.equal(response.headers.get('X-Frontbase-Data'),'live');
 const preparedHtml=await response.text();assert.match(preparedHtml,/First title/);
@@ -191,6 +195,47 @@ assert.equal(seoPreview.title,'العنوان');assert.equal(seoPreview.descript
 assert.equal(seoPreview.socialTitle,'للمشاركة');
 for(const [property,value] of Object.entries({title:seoPreview.socialTitle,description:seoPreview.socialDescription,image:seoPreview.image,url:seoPreview.canonical}))
  assert.ok(arHtml.includes('property="og:'+property+'" content="'+value+'"'),property);
+// Review a slug route without re-reading drafts or replacing a published URL.
+await db.exec('ALTER TABLE institutions ADD COLUMN slug TEXT');
+await db.exec('UPDATE institutions SET slug=? WHERE id=1',['different-slug']);
+await db.exec('INSERT INTO institutions(id,title,path,city_id,country,slug) VALUES(2,?,NULL,1,22,?)',['New campus','new-campus']);
+const slugConfiguration={...configuration,routes:{...configuration.routes,institutionSlug:{field:'slug',pattern:'/schools/{slug}/'}}};
+const slugHash=await store.prepareRecordRoutes(id,slugConfiguration,'2026-11-15T00:00:00Z');
+const slugRelease=await store.open(slugHash);
+assert.deepEqual(slugRelease.layout.templates,open.layout.templates,'route review preserves all published template artifact hashes');
+assert.deepEqual(slugRelease.layout.staticPages,open.layout.staticPages);
+const reviewedOptions={...versionedOptions,prepared:{pointer:{hash:slugHash,generation:1},...slugRelease}};
+for(const prefix of ['','/ar']){
+ const old=await renderLiveLayoutPublication(db,'one',new Request('https://live.example'+prefix+'/first/'),reviewedOptions);
+ assert.equal(old?.status,200);assert.match(await old.text(),/First title/);
+ const added=await renderLiveLayoutPublication(db,'one',new Request('https://live.example'+prefix+'/schools/new-campus/'),reviewedOptions);
+ assert.equal(added?.status,200);assert.match(await added.text(),/New campus/);
+}
+assert.equal((await renderLiveLayoutPublication(db,'one',new Request('https://live.example/schools/different-slug/'),reviewedOptions))?.status,404);
+assert.equal((await renderLiveLayoutPublication(db,'one',new Request('https://live.example/schools/new-campus/'),options))?.status,404,'private route review leaves traffic untouched');
+const slugQueries=createLiveDirectoryQueries(slugConfiguration,'one','sqlite',db.query.bind(db));
+const paths=await slugQueries['directory.institution.routes'].execute({},{tenant:'one'});
+assert.deepEqual(paths.filter(row=>row.id<9).map(({originalPath})=>originalPath),['/first/','/schools/new-campus/']);
+await db.exec('ALTER TABLE programs ADD COLUMN slug TEXT');
+await db.exec('UPDATE programs SET slug=? WHERE id=1',['unused-legacy-slug']);
+await db.exec('INSERT INTO programs(id,title,path,institution_id,country,slug) VALUES(2,?,NULL,2,22,?),(3,?,NULL,1,22,?),(4,?,NULL,9,22,?)',
+ ['New campus program','design','Existing campus program','design','Excluded campus program','design']);
+const programConfiguration={...slugConfiguration,routes:{...slugConfiguration.routes,programSlug:{field:'slug',pattern:'{institutionPath}programs/{slug}/'}}};
+const programQueries=createLiveDirectoryQueries(programConfiguration,'one','sqlite',db.query.bind(db),
+ (role,alias)=>role==='institution'?{sql:`${alias}.id <> ?`,params:[9]}:undefined);
+for(const [path,expected] of [['/program/',1],['/schools/new-campus/programs/design/',2],['/first/programs/design/',3]]){
+ const result=await programQueries['directory.program.detail'].execute({path},{tenant:'one'});
+ assert.equal(result[0]?.id,expected);
+ assert.equal(result[0]?.originalPath,path);
+}
+assert.deepEqual(await programQueries['directory.program.detail'].execute({path:'/first/programs/unused-legacy-slug/'},{tenant:'one'}),[]);
+const programPaths=await programQueries['directory.program.routes'].execute({},{tenant:'one'});
+assert.deepEqual(programPaths.map(row=>row.originalPath).sort(),['/first/programs/design/','/program/','/schools/new-campus/programs/design/']);
+const exceptionCandidates=await programQueries['directory.program.routes'].execute({includeRouteTitle:true,recordIds:['2','4'],limit:2},{tenant:'one'});
+assert.deepEqual(exceptionCandidates,[{id:2,title:'New campus program',originalPath:'/schools/new-campus/programs/design/'}],'picker and save checks stay inside the public parent scope');
+await db.exec('DELETE FROM programs WHERE id IN (2,3,4)');
+await db.exec('DELETE FROM institutions WHERE id=2');
+await db.exec('UPDATE institutions SET slug=NULL WHERE id=1');
 for(const prefix of ['', '/ar']) for(const [type,view,text] of [
  ['', 'usa-institutions', 'First title'], ['?type=program', 'usa-programs', 'Program one'],
 ]){
@@ -236,12 +281,29 @@ assert.doesNotThrow(()=>validateDetailBindings(customInstitution.layout,detailCo
 assert.throws(()=>validateDetailBindings(customInstitution.layout,{program:programBindingColumns}),/detail_binding_column_refused/);
 assert.throws(()=>validateDetailBindings(customProgram.layout,{institution:bindingColumns}),/detail_binding_column_refused/);
 customInstitution.layout.content[0].children.push({id:'raw-motto',type:'Link',props:{text:'Raw {{ record.columns.campus_motto }}',href:'#custom-text'}});
+customInstitution.layout.content[0].children.push({id:'institution-tagline',type:'Text',props:{recordBindings:{text:'tagline'}}});
+customInstitution.layout.root.templatePolicy={schemaVersion:1,defaults:{values:{
+ socialTitle:'Study at {{ record.title }}',socialDescription:'{{ record.columns.campus_motto }}',image:'/media/institution.jpg',
+},locales:{ar:{socialTitle:'ادرس في {{ record.title }}'}}},rules:[],overrides:{}};
 // A stored historical draft becoming unavailable must render no value, even
 // when its selected field reappears among other names in the actual table.
 await assert.rejects(()=>store.prepare({...plan,institutionBindingColumns:bindingColumns,configuration:scopedConfiguration,templates:[templates[0],customInstitution,customProgram]},'2026-11-27T00:00:00Z'),/detail_binding_column_refused/);
-const customHash=await store.prepare({...plan,institutionBindingColumns:bindingColumns,programBindingColumns,configuration:scopedConfiguration,templates:[templates[0],customInstitution,customProgram]},'2026-11-27T00:00:00Z');
+const customConfiguration=structuredClone(scopedConfiguration);
+Object.assign(customConfiguration.collections.institution.fields,{tagline:'title',summary:'title'});
+const customHash=await store.prepare({...plan,institutionBindingColumns:bindingColumns,programBindingColumns,configuration:customConfiguration,templates:[templates[0],customInstitution,customProgram]},'2026-11-27T00:00:00Z');
 const customRelease=await store.open(customHash);
-const customOptions={...versionedOptions,prepared:{pointer:{hash:customHash,generation:2},...customRelease}};
+const scope={tenantId:'one',projectId:'proof-project'};
+const unit=displayTranslationUnit({fieldKey:'tagline',text:'First title',record:{connectionId:'frontbase:publication',collection:'institutions',key:[{column:'id',value:1}]}},scope,templates[1].pageId,'en');
+const unitId=await translationUnitId(scope,unit.resource),fingerprint=await messageSourceFingerprint(unit),contextFingerprint='a'.repeat(64);
+const customOptions={...versionedOptions,prepared:{pointer:{hash:customHash,generation:2},...customRelease},host:{...versionedHost,externalFetch:async(input,init)=>{
+ const request=new Request(input,init);
+ if(!new URL(request.url).pathname.endsWith('/translation_read_batch'))return versionedHost.externalFetch(input,init);
+ const {p_input}=await request.json();
+ return Response.json(p_input.unitIds.includes(unitId)?[{unitId,snapshot:{version:2,
+  source:{unit:{scope},sourceVersion:1,fingerprint,contextFingerprint},
+  head:{scope,unitId,locale:'ar',sourceVersion:1,sourceFingerprint:fingerprint,contextFingerprint,text:'شعار الجامعة'},
+ }}]:[]);
+}}};
 for(const locale of ['', '/ar']){
  const rendered=await renderLiveLayoutPublication(db,'one',new Request('https://live.example'+locale+'/first/'),customOptions);
  assert.equal(rendered.status,200);
@@ -252,6 +314,11 @@ for(const locale of ['', '/ar']){
  assert.ok(!/never-print-contract|private_contract/.test(markup),'unselected column is absent from the response');
  assert.ok(!text.includes('record.columns'),'Liquid references do not appear as visible text');
  assert.ok(!markup.includes('Program-only sample'),'institution page never projects the program value');
+ assert.match(markup,/<title>First title<\/title>/,'social settings preserve the search title');
+ assert.ok(markup.includes(`<meta name="description" content="${locale?'شعار الجامعة':'First title'}">`),'the shared summary follows the localized tagline');
+ assert.ok(markup.includes(`<meta property="og:title" content="${locale?'ادرس في':'Study at'} First title">`));
+ assert.match(markup,/<meta property="og:description" content="Knowledge &amp; service">/);
+ assert.match(markup,/<meta property="og:image" content="https:\/\/live\.example\/media\/institution\.jpg">/);
  const program=await renderLiveLayoutPublication(db,'one',new Request('https://live.example'+locale+'/program/'),customOptions);
  assert.equal(program.status,200);
  assert.match((await program.text()).replace(/<[^>]+>/g,''),/Program Program-only sample/);
@@ -356,7 +423,6 @@ await db.exec('ALTER TABLE institutions ADD COLUMN private_notes TEXT');
 await db.exec("UPDATE institutions SET raw_logo=' https://media.test/logo.svg ',private_notes='MUST_NOT_LEAK',path='https://live.example/first/' WHERE id=1");
 mapped.collections.institution.fields.logo='raw_logo';
 await db.exec('ALTER TABLE programs ADD COLUMN degree TEXT');
-await db.exec('ALTER TABLE programs ADD COLUMN intakes TEXT');
 await db.exec("UPDATE programs SET degree='Other campus',intakes='Nov' WHERE id<>1");
 await db.exec("UPDATE programs SET degree='Bachelor',intakes='Mar, Jun' WHERE id=1");
 mapped.collections.program.fields.degree='degree';

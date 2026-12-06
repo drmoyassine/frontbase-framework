@@ -27,9 +27,33 @@ November 4 operational update: the owner retired the named test fixtures after a
 
 # Frontbase Developer Preview: current release plan
 
-## Current checkpoint — 2026-11-03
+## December 2, 2026 checkpoint — Forms and CTAs
 
-Verified framework integration: `main` at `80da202f98c5df57a3a0639517b4a9de40b69531`. This is the starting source for candidate preparation, not a frozen package release. No new deployment, test run or registry publication is implied by this plan update. The dated sections below retain earlier evidence; this section controls the next work.
+**Study-in-USA.** The shared Institution detail layout now offers Inquiry and Consultation. Program detail also offers Application. The application and consultation forms use the site's theme and fit small screens, including Arabic RTL. **Form → Options** owns the on-screen confirmation and **Form → Actions → On submit** selects the versioned follow-up workflow. The Worker also serves server-verified Turnstile, submission limits, and private application upload quarantine with ClamAV configured on the `docs` bucket.
+
+The pilot runs Worker `2f5b41aa-570a-48c3-a58e-45befdd0368f` from `09ae1f41`, with all 22 bindings. Chrome verified the live layouts in English and Arabic at 390 and 1,280 CSS px. Successful application and booking submissions, retries and overlapping bookings were tested with isolated data. The earlier production inquiry linked a contact and created one communication and follow-up task. Its confirmation arrived in Junk. [Deployment and verification record](study-in-usa-inquiry-workflow.md#confirmations-workflows-and-cta-follow-up)
+
+### Framework release integration
+
+- GitHub main was `37522f06` at this review. The deployed Forms source is on `codex/study-usa-native-forms`, separate from main, with no Forms PR. Review the branch against current main and open a scoped PR for the reusable changes. Run the Node 22 CI gates on the combined candidate, including Builder forms, transactional retries, booking conflicts, upload rejection and scanner downtime, Turnstile, tenant boundaries, and affected security mutations. The last local HTTP-policy mutation run stopped on a stale password-reset reference. Repair that reference on the candidate if it still fails.
+- Once the inclusion decision and CI are settled, freeze the actual Developer Preview source, artifacts and seven package archives. Continue the existing clean installation, recovery, provider support, documentation and distribution gates below. The live pilot supplies dated Cloudflare evidence. Any Forms capability advertised for another host or provider needs evidence on the candidate or an explicit support boundary.
+
+### Remaining Study-in-USA Forms and CTA work
+
+| Order | Work | Acceptance |
+| --- | --- | --- |
+| 1 | Complete the dedicated Application and Consultation workflows in Studygram DB. Retain the existing Inquiry workflow. | After Frontbase records the submission, each flow matches or creates the contact and adds one communication and follow-up activity. Application adds the admissions record with the verified program, intake and private document reference. Consultation links the confirmed booking. A retry produces the same outcome without duplicate records. |
+| 2 | Deliver confirmations through each workflow to applicant addresses. | Configure an approved sender. Verify localized delivery to an owned test inbox and investigate the observed Junk placement. Track the email outcome separately so retrying delivery neither repeats the CRM write nor sends a second confirmed message. |
+| 3 | Finish application data and CTA behavior. | Map fees where the source supplies them. For programs without a selectable intake, such as the Dominican ELS example, offer Inquiry. Review the legacy `/apply-2/` URL and the narrow-screen action row. Keep layouts, texts and application choices editable in Builder. |
+| 4 | Verify the combined live path. | Replay the EN/AR desktop and mobile journey with isolated contacts, documents and mail first. Measure availability and booking CPU against Workers Free on representative routes. Use read-only production checks for the rollout and record which submission paths were exercised in isolation. |
+
+External calendars, the shared schedule library, individual document upload retries and broader hosted write-adapter coverage stay in the follow-up backlog. The accepted edition remains **Frontbase Framework Developer Preview**. Completing the Studygram workflows is a pilot milestone under the existing release scope. [Application plan](wordpress-pilot-application-draft.md#december-1-plan-for-program-detail) · [Consultation plan](booking-for-x-consultation-form-20261201.md)
+
+<a id="current-checkpoint--2026-11-03"></a>
+
+## November 3, 2026 checkpoint
+
+Verified framework integration at `80da202f98c5df57a3a0639517b4a9de40b69531` was the candidate preparation baseline at this checkpoint. The December 2 checkpoint records the current Forms and CTA work. The execution order below retains the broader release gates and their original evidence.
 
 ### Completed and closed
 
