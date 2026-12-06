@@ -1,0 +1,1708 @@
+{
+  "engine": "zig",
+  "protocol": "controlled-b-history-v2",
+  "started": "2026-12-05T23:44:13.852Z",
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "context": 4096,
+  "threads": 6,
+  "temperature": 0,
+  "outputCap": 256,
+  "orders": [
+    [
+      "fresh",
+      "uninterrupted",
+      "interleaved"
+    ],
+    [
+      "uninterrupted",
+      "interleaved",
+      "fresh"
+    ],
+    [
+      "interleaved",
+      "fresh",
+      "uninterrupted"
+    ]
+  ],
+  "syntheticHistory": [
+    {
+      "role": "system",
+      "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+    },
+    {
+      "role": "user",
+      "content": "Reference notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. End of notes. Reply with just the word OK."
+    },
+    {
+      "role": "assistant",
+      "content": "OK"
+    },
+    {
+      "role": "user",
+      "content": "Reply with just the word YES."
+    }
+  ],
+  "templateTokens": 2048,
+  "rows": [
+    {
+      "round": 1,
+      "mode": "fresh",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796514577007.8,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796514577006.8,
+      "submitAt": 1796514425093.9001,
+      "firstAt": 1796514577007.8,
+      "doneAt": 1796514577183.7002,
+      "ttftMs": 151913.89990234375,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.60009765625,
+      "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+      "threadJobs": [
+        9902,
+        9902,
+        9902,
+        9902,
+        9902,
+        9902
+      ],
+      "threads": 6,
+      "cached": 0,
+      "evaluated": 2048,
+      "total": 2048,
+      "prefillMs": 151889.87000000477,
+      "decodeTps": 5.744155320858568,
+      "decodeSteps": 1,
+      "decodeMs": 174.0900000333786,
+      "outputIds": [
+        13602
+      ],
+      "cacheStats": {
+        "slots": [
+          {
+            "positions": 41,
+            "checkpointTokens": 41,
+            "liveKvBytes": 1007616,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 2049,
+            "checkpointTokens": 2041,
+            "liveKvBytes": 50356224,
+            "ownedPageBytes": 53477376
+          }
+        ],
+        "reservedKvBytes": 56623104,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 660406272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 1,
+      "mode": "uninterrupted",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796514742064.1,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796514742062.4001,
+      "submitAt": 1796514738934.9001,
+      "firstAt": 1796514742064.1,
+      "doneAt": 1796514742280.3,
+      "ttftMs": 3129.199951171875,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.900146484375,
+      "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+      "threadJobs": [
+        452,
+        452,
+        452,
+        452,
+        452,
+        452
+      ],
+      "threads": 6,
+      "cached": 2023,
+      "evaluated": 25,
+      "total": 2048,
+      "prefillMs": 3106.600000023842,
+      "decodeTps": 4.654410055591711,
+      "decodeSteps": 1,
+      "decodeMs": 214.84999990463257,
+      "outputIds": [
+        13602
+      ],
+      "cacheStats": {
+        "slots": [
+          {
+            "positions": 41,
+            "checkpointTokens": 41,
+            "liveKvBytes": 1007616,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 2049,
+            "checkpointTokens": 2041,
+            "liveKvBytes": 50356224,
+            "ownedPageBytes": 53477376
+          }
+        ],
+        "reservedKvBytes": 56623104,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 660406272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 1,
+      "mode": "interleaved",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796514913798.5,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796514913796.6,
+      "submitAt": 1796514910333.4001,
+      "firstAt": 1796514913798.5,
+      "doneAt": 1796514914017.7002,
+      "ttftMs": 3465.099853515625,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.699951171875,
+      "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+      "threadJobs": [
+        452,
+        452,
+        452,
+        452,
+        452,
+        452
+      ],
+      "threads": 6,
+      "cached": 2023,
+      "evaluated": 25,
+      "total": 2048,
+      "prefillMs": 3433.5299999713898,
+      "decodeTps": 4.5698617606858996,
+      "decodeSteps": 1,
+      "decodeMs": 218.82500004768372,
+      "outputIds": [
+        13602
+      ],
+      "cacheStats": {
+        "slots": [
+          {
+            "positions": 61,
+            "checkpointTokens": 61,
+            "liveKvBytes": 1499136,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 2049,
+            "checkpointTokens": 2041,
+            "liveKvBytes": 50356224,
+            "ownedPageBytes": 53477376
+          }
+        ],
+        "reservedKvBytes": 56623104,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 660406272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 2,
+      "mode": "uninterrupted",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796515093832.8,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796515093831.3,
+      "submitAt": 1796515091300.4001,
+      "firstAt": 1796515093832.8,
+      "doneAt": 1796515093996.9001,
+      "ttftMs": 2532.39990234375,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.800048828125,
+      "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+      "threadJobs": [
+        452,
+        452,
+        452,
+        452,
+        452,
+        452
+      ],
+      "threads": 6,
+      "cached": 2023,
+      "evaluated": 25,
+      "total": 2048,
+      "prefillMs": 2508.789999961853,
+      "decodeTps": 6.119576526554451,
+      "decodeSteps": 1,
+      "decodeMs": 163.4099999666214,
+      "outputIds": [
+        13602
+      ],
+      "cacheStats": {
+        "slots": [
+          {
+            "positions": 41,
+            "checkpointTokens": 41,
+            "liveKvBytes": 1007616,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 2049,
+            "checkpointTokens": 2041,
+            "liveKvBytes": 50356224,
+            "ownedPageBytes": 53477376
+          }
+        ],
+        "reservedKvBytes": 56623104,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 660406272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 2,
+      "mode": "interleaved",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796515246291.3,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796515246290,
+      "submitAt": 1796515243696.1,
+      "firstAt": 1796515246291.3,
+      "doneAt": 1796515246454.7002,
+      "ttftMs": 2595.199951171875,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.5,
+      "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+      "threadJobs": [
+        452,
+        452,
+        452,
+        452,
+        452,
+        452
+      ],
+      "threads": 6,
+      "cached": 2023,
+      "evaluated": 25,
+      "total": 2048,
+      "prefillMs": 2572.3849999904633,
+      "decodeTps": 6.153278159480807,
+      "decodeSteps": 1,
+      "decodeMs": 162.51499998569489,
+      "outputIds": [
+        13602
+      ],
+      "cacheStats": {
+        "slots": [
+          {
+            "positions": 61,
+            "checkpointTokens": 61,
+            "liveKvBytes": 1499136,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 2049,
+            "checkpointTokens": 2041,
+            "liveKvBytes": 50356224,
+            "ownedPageBytes": 53477376
+          }
+        ],
+        "reservedKvBytes": 56623104,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 660406272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 2,
+      "mode": "fresh",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796515556702.2002,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796515556700.9001,
+      "submitAt": 1796515399759.4001,
+      "firstAt": 1796515556702.2002,
+      "doneAt": 1796515556872.6,
+      "ttftMs": 156942.80004882812,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.60009765625,
+      "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+      "threadJobs": [
+        9902,
+        9902,
+        9902,
+        9902,
+        9902,
+        9902
+      ],
+      "threads": 6,
+      "cached": 0,
+      "evaluated": 2048,
+      "total": 2048,
+      "prefillMs": 156924.43000006676,
+      "decodeTps": 5.90911777221364,
+      "decodeSteps": 1,
+      "decodeMs": 169.2299998998642,
+      "outputIds": [
+        13602
+      ],
+      "cacheStats": {
+        "slots": [
+          {
+            "positions": 41,
+            "checkpointTokens": 41,
+            "liveKvBytes": 1007616,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 2049,
+            "checkpointTokens": 2041,
+            "liveKvBytes": 50356224,
+            "ownedPageBytes": 53477376
+          }
+        ],
+        "reservedKvBytes": 56623104,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 660406272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 3,
+      "mode": "interleaved",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796515719012.7002,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796515719011.7002,
+      "submitAt": 1796515716408.1,
+      "firstAt": 1796515719012.7002,
+      "doneAt": 1796515719179.2002,
+      "ttftMs": 2604.60009765625,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.5,
+      "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+      "threadJobs": [
+        452,
+        452,
+        452,
+        452,
+        452,
+        452
+      ],
+      "threads": 6,
+      "cached": 2023,
+      "evaluated": 25,
+      "total": 2048,
+      "prefillMs": 2578.3150000572205,
+      "decodeTps": 6.033546518296486,
+      "decodeSteps": 1,
+      "decodeMs": 165.74000000953674,
+      "outputIds": [
+        13602
+      ],
+      "cacheStats": {
+        "slots": [
+          {
+            "positions": 61,
+            "checkpointTokens": 61,
+            "liveKvBytes": 1499136,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 2049,
+            "checkpointTokens": 2041,
+            "liveKvBytes": 50356224,
+            "ownedPageBytes": 53477376
+          }
+        ],
+        "reservedKvBytes": 56623104,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 660406272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 3,
+      "mode": "fresh",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796516039535,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796516039533.6,
+      "submitAt": 1796515877663.8,
+      "firstAt": 1796516039535,
+      "doneAt": 1796516039735.6,
+      "ttftMs": 161871.19995117188,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.60009765625,
+      "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+      "threadJobs": [
+        9902,
+        9902,
+        9902,
+        9902,
+        9902,
+        9902
+      ],
+      "threads": 6,
+      "cached": 0,
+      "evaluated": 2048,
+      "total": 2048,
+      "prefillMs": 161841.9700000286,
+      "decodeTps": 5.009141683811811,
+      "decodeSteps": 1,
+      "decodeMs": 199.63499999046326,
+      "outputIds": [
+        13602
+      ],
+      "cacheStats": {
+        "slots": [
+          {
+            "positions": 41,
+            "checkpointTokens": 41,
+            "liveKvBytes": 1007616,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 2049,
+            "checkpointTokens": 2041,
+            "liveKvBytes": 50356224,
+            "ownedPageBytes": 53477376
+          }
+        ],
+        "reservedKvBytes": 56623104,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 660406272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 3,
+      "mode": "uninterrupted",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796516195860.4001,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796516195859.3,
+      "submitAt": 1796516193038.1,
+      "firstAt": 1796516195860.4001,
+      "doneAt": 1796516196029.9001,
+      "ttftMs": 2822.300048828125,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.89990234375,
+      "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+      "threadJobs": [
+        452,
+        452,
+        452,
+        452,
+        452,
+        452
+      ],
+      "threads": 6,
+      "cached": 2023,
+      "evaluated": 25,
+      "total": 2048,
+      "prefillMs": 2795.4150000810623,
+      "decodeTps": 5.943889681070582,
+      "decodeSteps": 1,
+      "decodeMs": 168.24000000953674,
+      "outputIds": [
+        13602
+      ],
+      "cacheStats": {
+        "slots": [
+          {
+            "positions": 41,
+            "checkpointTokens": 41,
+            "liveKvBytes": 1007616,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 2049,
+            "checkpointTokens": 2041,
+            "liveKvBytes": 50356224,
+            "ownedPageBytes": 53477376
+          }
+        ],
+        "reservedKvBytes": 56623104,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 660406272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    }
+  ],
+  "setup": [
+    {
+      "round": 1,
+      "mode": "fresh",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796514424782,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796514424780.3,
+        "submitAt": 1796514275961.6,
+        "firstAt": 1796514424782,
+        "doneAt": 1796514424952.8,
+        "ttftMs": 148820.39990234375,
+        "queueMs": 0.10000002384185791,
+        "observedBrokerIntervalMs": 0.7001953125,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          9902,
+          9902,
+          9902,
+          9902,
+          9902,
+          9902
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 148731.69499993324,
+        "decodeTps": 5.884256669459875,
+        "decodeSteps": 1,
+        "decodeMs": 169.9450000524521,
+        "outputIds": [
+          3793
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 41,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1007616,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2031,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49913856,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 53477376,
+          "reusableKvBytes": 0,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 657260544,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 1,
+      "mode": "uninterrupted",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796514738704.9001,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796514738703.4001,
+        "submitAt": 1796514577278.2002,
+        "firstAt": 1796514738704.9001,
+        "doneAt": 1796514738895.9001,
+        "ttftMs": 161426.69995117188,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.599853515625,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          9902,
+          9902,
+          9902,
+          9902,
+          9902,
+          9902
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 161409.58500003815,
+        "decodeTps": 5.273566249176005,
+        "decodeSteps": 1,
+        "decodeMs": 189.625,
+        "outputIds": [
+          3793
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 41,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1007616,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2031,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49913856,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 1,
+      "mode": "interleaved",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796514907493.1,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796514907491.1,
+        "submitAt": 1796514742363.1,
+        "firstAt": 1796514907493.1,
+        "doneAt": 1796514907728.4001,
+        "ttftMs": 165130,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.60009765625,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          9902,
+          9902,
+          9902,
+          9902,
+          9902,
+          9902
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 165101.25,
+        "decodeTps": 4.294702486156439,
+        "decodeSteps": 1,
+        "decodeMs": 232.84499990940094,
+        "outputIds": [
+          3793
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 41,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1007616,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2031,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49913856,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "unrelated": {
+        "reply": "BETA",
+        "visibleUpdates": [
+          {
+            "at": 1796514909953.3,
+            "text": "B"
+          },
+          {
+            "at": 1796514910128.1,
+            "text": "BETA"
+          }
+        ],
+        "firstWireReplyAt": 1796514909951.2,
+        "submitAt": 1796514907785.9,
+        "firstAt": 1796514909953.3,
+        "doneAt": 1796514910299.4,
+        "ttftMs": 2167.400146484375,
+        "queueMs": 0.09999990463256836,
+        "observedBrokerIntervalMs": 1.10009765625,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          603,
+          603,
+          603,
+          603,
+          603,
+          603
+        ],
+        "threads": 6,
+        "cached": 41,
+        "evaluated": 27,
+        "total": 68,
+        "prefillMs": 2081.4650000333786,
+        "decodeTps": 5.790723261415288,
+        "decodeSteps": 2,
+        "decodeMs": 345.3799999952316,
+        "outputIds": [
+          33,
+          20069
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 70,
+              "checkpointTokens": 61,
+              "liveKvBytes": 1720320,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2023,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49717248,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1e5532fb27b34050dce56f908e037cd24ba50184cb10ae4383cf12e59bd8f31c",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 2,
+      "mode": "uninterrupted",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796515091078.2002,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796515091076.5,
+        "submitAt": 1796514918891.4001,
+        "firstAt": 1796515091078.2002,
+        "doneAt": 1796515091256.1,
+        "ttftMs": 172186.80004882812,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.60009765625,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          9902,
+          9902,
+          9902,
+          9902,
+          9902,
+          9902
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 172158.25999999046,
+        "decodeTps": 5.636025472714619,
+        "decodeSteps": 1,
+        "decodeMs": 177.4300000667572,
+        "outputIds": [
+          3793
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 41,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1007616,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2031,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49913856,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "restoredB": {
+        "reply": "WARM",
+        "visibleUpdates": [
+          {
+            "at": 1796514918530.7,
+            "text": "W"
+          },
+          {
+            "at": 1796514918675.6,
+            "text": "WARM"
+          }
+        ],
+        "firstWireReplyAt": 1796514918528.9,
+        "submitAt": 1796514915076.3,
+        "firstAt": 1796514918530.7,
+        "doneAt": 1796514918823.9,
+        "ttftMs": 3454.39990234375,
+        "queueMs": 0.10000002384185791,
+        "observedBrokerIntervalMs": 0.2998046875,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          753,
+          753,
+          753,
+          753,
+          753,
+          753
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 48,
+        "total": 48,
+        "prefillMs": 3384.25,
+        "decodeTps": 6.847556277235241,
+        "decodeSteps": 2,
+        "decodeMs": 292.0750000476837,
+        "outputIds": [
+          54,
+          17375
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 50,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1228800,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2041,
+              "checkpointTokens": 2041,
+              "liveKvBytes": 50159616,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "cb0de2b8c15a338265fa8b1fa57fd002e80474abc47ef0934ab6551982d1c316",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 2,
+      "mode": "interleaved",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796515241424.3,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796515241422.9001,
+        "submitAt": 1796515094071.3,
+        "firstAt": 1796515241424.3,
+        "doneAt": 1796515241611.3,
+        "ttftMs": 147353,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.400146484375,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          9902,
+          9902,
+          9902,
+          9902,
+          9902,
+          9902
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 147334.2350000143,
+        "decodeTps": 5.394470667565745,
+        "decodeSteps": 1,
+        "decodeMs": 185.375,
+        "outputIds": [
+          3793
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 41,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1007616,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2031,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49913856,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "unrelated": {
+        "reply": "BETA",
+        "visibleUpdates": [
+          {
+            "at": 1796515243393,
+            "text": "B"
+          },
+          {
+            "at": 1796515243522.9,
+            "text": "BETA"
+          }
+        ],
+        "firstWireReplyAt": 1796515243391.3,
+        "submitAt": 1796515241645.8,
+        "firstAt": 1796515243393,
+        "doneAt": 1796515243652.9,
+        "ttftMs": 1747.199951171875,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.900146484375,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          603,
+          603,
+          603,
+          603,
+          603,
+          603
+        ],
+        "threads": 6,
+        "cached": 41,
+        "evaluated": 27,
+        "total": 68,
+        "prefillMs": 1723.335000038147,
+        "decodeTps": 7.713668621647215,
+        "decodeSteps": 2,
+        "decodeMs": 259.27999997138977,
+        "outputIds": [
+          33,
+          20069
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 70,
+              "checkpointTokens": 61,
+              "liveKvBytes": 1720320,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2023,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49717248,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1e5532fb27b34050dce56f908e037cd24ba50184cb10ae4383cf12e59bd8f31c",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 2,
+      "mode": "fresh",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796515399484.3,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796515399482.9001,
+        "submitAt": 1796515250394.9001,
+        "firstAt": 1796515399484.3,
+        "doneAt": 1796515399642.8,
+        "ttftMs": 149089.39990234375,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.5,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          9902,
+          9902,
+          9902,
+          9902,
+          9902,
+          9902
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 149067.82500004768,
+        "decodeTps": 6.347191369740766,
+        "decodeSteps": 1,
+        "decodeMs": 157.54999995231628,
+        "outputIds": [
+          3793
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 41,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1007616,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2031,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49913856,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "restoredB": {
+        "reply": "WARM",
+        "visibleUpdates": [
+          {
+            "at": 1796515250122.3,
+            "text": "W"
+          },
+          {
+            "at": 1796515250232.4,
+            "text": "WARM"
+          }
+        ],
+        "firstWireReplyAt": 1796515250120.7,
+        "submitAt": 1796515247510.3,
+        "firstAt": 1796515250122.3,
+        "doneAt": 1796515250344.9,
+        "ttftMs": 2612,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.300048828125,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          753,
+          753,
+          753,
+          753,
+          753,
+          753
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 48,
+        "total": 48,
+        "prefillMs": 2540.335000038147,
+        "decodeTps": 9.00130518693434,
+        "decodeSteps": 2,
+        "decodeMs": 222.19000005722046,
+        "outputIds": [
+          54,
+          17375
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 50,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1228800,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2041,
+              "checkpointTokens": 2041,
+              "liveKvBytes": 50159616,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "cb0de2b8c15a338265fa8b1fa57fd002e80474abc47ef0934ab6551982d1c316",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 3,
+      "mode": "interleaved",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796515714303.3,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796515714302,
+        "submitAt": 1796515556935.6,
+        "firstAt": 1796515714303.3,
+        "doneAt": 1796515714475.7002,
+        "ttftMs": 157367.69995117188,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.60009765625,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          9902,
+          9902,
+          9902,
+          9902,
+          9902,
+          9902
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 157346.79499995708,
+        "decodeTps": 5.844364570810482,
+        "decodeSteps": 1,
+        "decodeMs": 171.1050000190735,
+        "outputIds": [
+          3793
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 41,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1007616,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2031,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49913856,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "unrelated": {
+        "reply": "BETA",
+        "visibleUpdates": [
+          {
+            "at": 1796515716117.2,
+            "text": "B"
+          },
+          {
+            "at": 1796515716242.8,
+            "text": "BETA"
+          }
+        ],
+        "firstWireReplyAt": 1796515716115.8,
+        "submitAt": 1796515714506.1,
+        "firstAt": 1796515716117.2,
+        "doneAt": 1796515716370,
+        "ttftMs": 1611.099853515625,
+        "queueMs": 0.10000002384185791,
+        "observedBrokerIntervalMs": 0.7001953125,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          603,
+          603,
+          603,
+          603,
+          603,
+          603
+        ],
+        "threads": 6,
+        "cached": 41,
+        "evaluated": 27,
+        "total": 68,
+        "prefillMs": 1585.0950000286102,
+        "decodeTps": 7.948019949831296,
+        "decodeSteps": 2,
+        "decodeMs": 251.63499999046326,
+        "outputIds": [
+          33,
+          20069
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 70,
+              "checkpointTokens": 61,
+              "liveKvBytes": 1720320,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2023,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49717248,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1e5532fb27b34050dce56f908e037cd24ba50184cb10ae4383cf12e59bd8f31c",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 3,
+      "mode": "fresh",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796515877379.9001,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796515877378.6,
+        "submitAt": 1796515723292.2002,
+        "firstAt": 1796515877379.9001,
+        "doneAt": 1796515877551.4001,
+        "ttftMs": 154087.69995117188,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.400146484375,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          9902,
+          9902,
+          9902,
+          9902,
+          9902,
+          9902
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 154065.9200000763,
+        "decodeTps": 5.872163012725012,
+        "decodeSteps": 1,
+        "decodeMs": 170.29499995708466,
+        "outputIds": [
+          3793
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 41,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1007616,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2031,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49913856,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "restoredB": {
+        "reply": "WARM",
+        "visibleUpdates": [
+          {
+            "at": 1796515722999.4,
+            "text": "W"
+          },
+          {
+            "at": 1796515723111.5,
+            "text": "WARM"
+          }
+        ],
+        "firstWireReplyAt": 1796515722998,
+        "submitAt": 1796515720504.8,
+        "firstAt": 1796515722999.4,
+        "doneAt": 1796515723224.5,
+        "ttftMs": 2494.599853515625,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.199951171875,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          753,
+          753,
+          753,
+          753,
+          753,
+          753
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 48,
+        "total": 48,
+        "prefillMs": 2430.2699999809265,
+        "decodeTps": 8.912457388449399,
+        "decodeSteps": 2,
+        "decodeMs": 224.40499997138977,
+        "outputIds": [
+          54,
+          17375
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 50,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1228800,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2041,
+              "checkpointTokens": 2041,
+              "liveKvBytes": 50159616,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "cb0de2b8c15a338265fa8b1fa57fd002e80474abc47ef0934ab6551982d1c316",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 3,
+      "mode": "uninterrupted",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796516192790.4001,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796516192788.7002,
+        "submitAt": 1796516039804.8,
+        "firstAt": 1796516192790.4001,
+        "doneAt": 1796516192984.8,
+        "ttftMs": 152985.60009765625,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.599853515625,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          9902,
+          9902,
+          9902,
+          9902,
+          9902,
+          9902
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 152954.7349998951,
+        "decodeTps": 5.188605821102242,
+        "decodeSteps": 1,
+        "decodeMs": 192.7300000190735,
+        "outputIds": [
+          3793
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 41,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1007616,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 2031,
+              "checkpointTokens": 2023,
+              "liveKvBytes": 49913856,
+              "ownedPageBytes": 50331648
+            }
+          ],
+          "reservedKvBytes": 56623104,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 660406272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      }
+    }
+  ],
+  "runs": [
+    {
+      "started": "2026-12-05T23:44:35.930Z",
+      "chrome": "158.0.8127.91",
+      "hashes": {
+        "deviceScope-CmsSHamP-251053662111473.js": "3bfa2a0d769c3a31a148d7f47d653a4ff5f5d3ee9f9cb3544dc7f8d07a4108d1",
+        "deviceInference-D4oagizI-251053662111473.js": "0671828fed6f6c0e0f170184121f0feebd921c50eb3a6536a17d2780f8572fa6",
+        "deviceFrameClient-D43c8WPU-251053662111473.js": "a0c78d81b0edbb3aa6d2fa4b90867ef483002e656a20de5fb6ab864b75770629",
+        "deviceRuntimeSessions-CpelACco-251053662111473.js": "93fc09f2fb42af830cc21a475932d4f3e0861eeffdac5026cd6e3bcceeab86ec",
+        "device-inference.html": "2af5686b7c62349bdf29fed8d2e85e5be2288a9b5b59fcafa53e63a1eb04140c",
+        "device-BZvVDCHQ-251053662111473.js": "9dceb13fbc00e34e15491472751013830e0cd85a33c2b15c90115b83c2cb8534",
+        "deviceSharedClient-CubIhQVO-251053662111473.js": "9a9415f0e3eca20aa0d14ef16cc6056848f43760c31c75e6aac71f464525098e",
+        "deviceSharedWorker-Dl4-_Tm5.js": "689161008a3d98f7e98a3e4d8211bc27b03d6275a3b9c97e99f390d4c47493a2",
+        "zigWorker-D15tLCTk.js": "9f64888c1734af8dc5d10ac855bc6fbfbbbdf972922a8de80bebd1c274259ca1",
+        "qwen35-worker-rdot-gniihRBk-251053662111473.wasm": "93091500f101511e51cc8b81a82c5058114b41fbcfcf9d14be50ab8f950c3c47",
+        "qwen35-smp-rdot-hMw-63w0-251053662111473.wasm": "d7fd62911819dab5b7fbc01488b1fb71a724bb63e6f463e2278c679461811f37",
+        "zigLaneWorker-FuPSamiX.js": "5bf9b303a65e338fe0e10bd465e1fc1b081841b233b7d30e712d51f27289b3d9"
+      },
+      "freeBytes": 4408098816,
+      "physicalBytes": 16913522688,
+      "warmup": {
+        "reply": "WARM",
+        "visibleUpdates": [
+          {
+            "at": 1796514275672.9,
+            "text": "W"
+          },
+          {
+            "at": 1796514275793.7,
+            "text": "WARM"
+          }
+        ],
+        "firstWireReplyAt": 1796514275671.3,
+        "submitAt": 1796514267122.4,
+        "firstAt": 1796514275672.9,
+        "doneAt": 1796514275908.2,
+        "ttftMs": 8550.5,
+        "queueMs": 0.19999992847442627,
+        "observedBrokerIntervalMs": 1.199951171875,
+        "workerRealm": "521e1ac1-b52d-43a7-ad0a-2a260b0d4cd2",
+        "threadJobs": [
+          753,
+          753,
+          753,
+          753,
+          753,
+          753
+        ],
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 48,
+        "total": 48,
+        "prefillMs": 2684.475000023842,
+        "decodeTps": 8.562926806285297,
+        "decodeSteps": 2,
+        "decodeMs": 233.56500005722046,
+        "outputIds": [
+          54,
+          17375
+        ],
+        "cacheStats": {
+          "slots": [
+            {
+              "positions": 50,
+              "checkpointTokens": 41,
+              "liveKvBytes": 1228800,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 0,
+              "checkpointTokens": 0,
+              "liveKvBytes": 0,
+              "ownedPageBytes": 0
+            }
+          ],
+          "reservedKvBytes": 3145728,
+          "reusableKvBytes": 0,
+          "checkpointBufferBytes": 20250624,
+          "wasmHeapBytes": 586678272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "historyHash": "cb0de2b8c15a338265fa8b1fa57fd002e80474abc47ef0934ab6551982d1c316",
+        "ownModelLoads": 1
+      }
+    }
+  ],
+  "warnings": [],
+  "chrome": "158.0.8127.91",
+  "actualHistory": [
+    {
+      "role": "system",
+      "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+    },
+    {
+      "role": "user",
+      "content": "Reference notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. End of notes. Reply with just the word OK."
+    },
+    {
+      "role": "assistant",
+      "content": "OK"
+    },
+    {
+      "role": "user",
+      "content": "Reply with just the word YES."
+    }
+  ],
+  "unrelatedHistoryHash": "1e5532fb27b34050dce56f908e037cd24ba50184cb10ae4383cf12e59bd8f31c",
+  "passed": true,
+  "finished": "2026-12-06T00:16:36.038Z",
+  "hashes": {
+    "deviceScope-CmsSHamP-251053662111473.js": "3bfa2a0d769c3a31a148d7f47d653a4ff5f5d3ee9f9cb3544dc7f8d07a4108d1",
+    "deviceInference-D4oagizI-251053662111473.js": "0671828fed6f6c0e0f170184121f0feebd921c50eb3a6536a17d2780f8572fa6",
+    "deviceFrameClient-D43c8WPU-251053662111473.js": "a0c78d81b0edbb3aa6d2fa4b90867ef483002e656a20de5fb6ab864b75770629",
+    "deviceRuntimeSessions-CpelACco-251053662111473.js": "93fc09f2fb42af830cc21a475932d4f3e0861eeffdac5026cd6e3bcceeab86ec",
+    "device-inference.html": "2af5686b7c62349bdf29fed8d2e85e5be2288a9b5b59fcafa53e63a1eb04140c",
+    "device-BZvVDCHQ-251053662111473.js": "9dceb13fbc00e34e15491472751013830e0cd85a33c2b15c90115b83c2cb8534",
+    "deviceSharedClient-CubIhQVO-251053662111473.js": "9a9415f0e3eca20aa0d14ef16cc6056848f43760c31c75e6aac71f464525098e",
+    "deviceSharedWorker-Dl4-_Tm5.js": "689161008a3d98f7e98a3e4d8211bc27b03d6275a3b9c97e99f390d4c47493a2",
+    "zigWorker-D15tLCTk.js": "9f64888c1734af8dc5d10ac855bc6fbfbbbdf972922a8de80bebd1c274259ca1",
+    "qwen35-worker-rdot-gniihRBk-251053662111473.wasm": "93091500f101511e51cc8b81a82c5058114b41fbcfcf9d14be50ab8f950c3c47",
+    "qwen35-smp-rdot-hMw-63w0-251053662111473.wasm": "d7fd62911819dab5b7fbc01488b1fb71a724bb63e6f463e2278c679461811f37",
+    "zigLaneWorker-FuPSamiX.js": "5bf9b303a65e338fe0e10bd465e1fc1b081841b233b7d30e712d51f27289b3d9"
+  },
+  "errors": []
+}

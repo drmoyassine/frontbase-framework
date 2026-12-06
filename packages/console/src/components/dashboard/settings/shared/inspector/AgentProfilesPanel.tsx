@@ -19,6 +19,8 @@ interface AgentProfile {
     name: string;
     slug: string;
     system_prompt: string;
+    visitor_instructions?: string;
+    visitor_clock?: boolean;
     permissions: Record<string, string[]>;
     excluded_endpoints?: string[];
     // Feature-parity generation parameters (NULL = provider default)
@@ -36,13 +38,13 @@ interface ParsedEndpoint {
     tag: string;
 }
 
-export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string, openApiSpec?: any }> = ({ engineId, engineName, openApiSpec }) => {
+export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string, openApiSpec?: any; readOnly?:boolean }> = ({ engineId, engineName, openApiSpec, readOnly }) => {
     const queryClient = useQueryClient();
     const [selectedProfileId, setSelectedProfileId] = useState<string | 'new' | null>(null);
 
     const [editForm, setEditForm] = useState<Partial<AgentProfile>>({});
 
-    const { data: profiles = [], isLoading } = useQuery<AgentProfile[]>({
+    const { data: profiles = [], isLoading, error } = useQuery<AgentProfile[]>({
         queryKey: ['edge-agent-profiles', engineId],
         queryFn: async () => {
             const url = `${API_BASE}/api/edge-engines/${engineId}/agent-profiles`;
@@ -73,7 +75,7 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
         },
         onSuccess: (saved) => {
             queryClient.invalidateQueries({ queryKey: ['edge-agent-profiles', engineId] });
-            setSelectedProfileId(saved.id);
+            setSelectedProfileId(saved.profile?.id ?? saved.id);
         }
     });
 
@@ -170,7 +172,7 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                     <span className="text-sm font-semibold flex items-center gap-2">
                         <Bot className="h-4 w-4" /> Agent Profiles
                     </span>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={handleNew}>
+                    <Button variant="ghost" size="icon" className="h-6 w-6" disabled={readOnly} aria-label="Create agent profile" onClick={handleNew}>
                         <Plus className="h-4 w-4" />
                     </Button>
                 </div>
@@ -178,7 +180,7 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                     <div className="p-2 space-y-1">
                         {isLoading ? (
                             <div className="text-center py-4"><Loader2 className="h-4 w-4 animate-spin mx-auto text-muted-foreground" /></div>
-                        ) : profiles.map(p => (
+                        ) : error ? <p role="alert">Could not load profiles.</p> : !profiles.length ? <p className="text-xs text-muted-foreground">No saved profiles.</p> : profiles.map(p => (
                             <button
                                 key={p.id}
                                 onClick={() => handleSelect(p)}
@@ -199,14 +201,14 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                 {selectedProfileId ? (
                     <div className="p-6 space-y-6 w-full">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-lg font-semibold">{selectedProfileId === 'new' ? 'Create Agent Profile' : 'Edit Profile'}</h2>
+                            <h2 className="text-lg font-semibold">{selectedProfileId === 'new' ? 'Create Agent Profile' : readOnly ? 'Agent Profile' : 'Edit Profile'}</h2>
                             <div className="flex items-center gap-2">
                                 {selectedProfileId !== 'new' && (
-                                    <Button variant="destructive" size="sm" onClick={() => deleteMutation.mutate(selectedProfileId)}>
+                                    <Button disabled={readOnly} variant="destructive" size="sm" onClick={() => deleteMutation.mutate(selectedProfileId)}>
                                         <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
                                     </Button>
                                 )}
-                                <Button size="sm" onClick={() => saveMutation.mutate(editForm)} disabled={saveMutation.isPending}>
+                                <Button size="sm" onClick={() => saveMutation.mutate(editForm)} disabled={readOnly || saveMutation.isPending}>
                                     {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />}
                                     Save Profile
                                 </Button>
@@ -222,7 +224,7 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                             </TabsList>
                             
                             {/* ─── Tab 1: Identity & Persona ─── */}
-                            <TabsContent value="identity" className="space-y-4">
+                            <TabsContent value="identity" className="space-y-4"><fieldset disabled={readOnly} className="space-y-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-semibold text-muted-foreground">Profile Name</label>
@@ -252,6 +254,13 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                                 />
                             </div>
 
+                            <fieldset className="space-y-2"><legend>Published app · Frontagent</legend>
+                                  <label>Public visitor instructions<Textarea maxLength={2000} value={editForm.visitor_instructions || ''} onChange={e=>setEditForm(f=>({...f,visitor_instructions:e.target.value}))}/></label>
+                                  <label><input type="checkbox" checked={!!editForm.visitor_clock} onChange={e=>setEditForm(f=>({...f,visitor_clock:e.target.checked}))}/> Allow device date and time tool</label>
+                                  <p className="text-xs">Paste this iframe into your app to publish these visitor settings. Copy it again after editing them.</p>
+                                  <Textarea aria-label="Visitor agent embed" readOnly value={'<iframe title="Frontagent" allow="cross-origin-isolated" src="' + location.origin +
+                                      '/frontbase-admin/frontagent/visitor.html#' + new URLSearchParams({name:editForm.name || 'Frontagent', instructions:editForm.visitor_instructions || '', clock:editForm.visitor_clock ? '1' : '0'}).toString().replaceAll('&','&amp;') + '"></iframe>'}/>
+                              </fieldset>
                             {/* Generation parameters — feature parity with the Workspace Agent */}
                             <div className="space-y-4 rounded-md border border-border p-4 bg-muted/10">
                                 <div className="flex items-center justify-between">
@@ -298,10 +307,10 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                                     />
                                 </div>
                             </div>
-                            </TabsContent>
+                            </fieldset></TabsContent>
 
                             {/* ─── Tab 2: Tools & Skills (External) ─── */}
-                            <TabsContent value="tools" className="space-y-6">
+                            <TabsContent value="tools" className="space-y-6"><fieldset disabled={readOnly} className="space-y-4">
                                 <div className="space-y-1.5">
                                     <h3 className="text-sm font-semibold flex items-center gap-2">
                                         <Puzzle className="h-4 w-4" /> MCP Servers
@@ -327,10 +336,10 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                                         <SkillsManager profileId={selectedProfileId === 'new' ? undefined : selectedProfileId} />
                                     </div>
                                 </div>
-                            </TabsContent>
+                            </fieldset></TabsContent>
                             
                             {/* ─── Tab 3: Communication Channels ─── */}
-                            <TabsContent value="channels" className="space-y-6">
+                            <TabsContent value="channels" className="space-y-6"><fieldset disabled={readOnly} className="space-y-4">
                                 <div className="space-y-1.5">
                                     <h3 className="text-sm font-semibold flex items-center gap-2">
                                         <Database className="h-4 w-4" /> API Endpoint (n8n, Make, Flowise)
@@ -392,10 +401,10 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                                         </div>
                                     </div>
                                 </div>
-                            </TabsContent>
+                            </fieldset></TabsContent>
 
                             {/* ─── Tab 4: Permissions (Internal Engine Tools) ─── */}
-                            <TabsContent value="permissions" className="space-y-5">
+                            <TabsContent value="permissions" className="space-y-5"><fieldset disabled={readOnly} className="space-y-4">
                                 <p className="text-xs text-muted-foreground">Controls what internal engine resources this agent is allowed to access and which API endpoints it can invoke as tools.</p>
 
                                 {/* ── Group: Data Access ── */}
@@ -556,13 +565,13 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                                         </div>
                                     )}
                                 </div>
-                            </TabsContent>
+                            </fieldset></TabsContent>
                         </Tabs>
                     </div>
                 ) : (
                     <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
                         <Bot className="h-8 w-8 mb-2 opacity-30" />
-                        <p className="text-sm">Select an agent profile or create a new one.</p>
+                        <p className="text-sm">{readOnly ? 'Select a profile to inspect.' : 'Select an agent profile or create a new one.'}</p>
                     </div>
                 )}
             </div>

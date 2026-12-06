@@ -31,6 +31,7 @@ import { edgeInfrastructureApi, type EdgeProviderAccount } from '@/hooks/useEdge
 import { API_BASE, CAPABILITY_LABELS } from './edgeConstants';
 import type { ProviderCapability } from './edgeConstants';
 import { useConnectProvider } from './connect-dialog/useConnectProvider';
+import { LightningDiscovery } from './connect-dialog/LightningDiscovery';
 import { NeonDiscovery } from './connect-dialog/NeonDiscovery';
 
 // ============================================================================
@@ -62,6 +63,7 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
 }) => {
     const effectiveLockedProvider = editProvider?.provider || lockedProvider;
     const bucketSelectionId = useId();
+    const [lightningKeyVersion,setLightningKeyVersion]=useState(0);
     const queryClient = useQueryClient();
     const state = useConnectProvider(effectiveLockedProvider, open, editProvider);
     const {
@@ -78,7 +80,7 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
         handleGenericSave,
         resetForm,
     } = state;
-    const supportsOAuth = ['cloudflare', 'vercel', 'supabase', 'upstash'].includes(effectiveProvider);
+    const supportsOAuth = ['cloudflare', 'vercel', 'supabase', 'upstash', 'kaggle'].includes(effectiveProvider);
     const authorization = useQuery({
         queryKey: ['provider-oauth-status'],
         queryFn: () => readProviderConnections(),
@@ -90,7 +92,7 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
         provider => provider.provider === effectiveProvider && provider.available,
     );
     const authorizationPending = supportsOAuth && authorization.isPending;
-    const manualAvailable = !oauthAvailable && !authorizationPending && !(supportsOAuth && authorization.isError);
+    const manualAvailable = effectiveProvider === 'kaggle' || !oauthAvailable && !authorizationPending && !(supportsOAuth && authorization.isError);
 
     // Neon
     const [neonOrgs, setNeonOrgs] = useState<{ id: string; name: string }[]>([]);
@@ -255,15 +257,25 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
                     {authorizationPending && <p role="status">Checking connection options…</p>}
                     {supportsOAuth && authorization.isError && <p role="alert">Connection options could not be loaded. <Button variant="link" onClick={() => void authorization.refetch()}>Retry</Button></p>}
                     {oauthAvailable && effectiveProvider === 'supabase' && !editProvider && <p className="text-sm text-muted-foreground">After authorization, choose the Supabase project for your datasource.</p>}
-                    {oauthAvailable&&<Button type="button" onClick={()=>void connectProvider(effectiveProvider as 'cloudflare'|'vercel'|'supabase'|'upstash',CONNECTED_ACCOUNTS_PATH,editProvider?.id).catch(()=>setError('Could not start provider authorization. Please try again.'))}>Connect to {currentConfig.label}</Button>}
-                    {manualAvailable&&currentConfig.fields.map(field => (
+                    {oauthAvailable&&<Button type="button" onClick={()=>void connectProvider(effectiveProvider as 'cloudflare'|'vercel'|'supabase'|'upstash'|'kaggle',CONNECTED_ACCOUNTS_PATH,editProvider?.id).catch(()=>setError('Could not start provider authorization. Please try again.'))}>Connect to {currentConfig.label}</Button>}
+                    {effectiveProvider === 'kaggle' && <>
+                        {!oauthAvailable && <Button type="button" disabled>Connect to Kaggle</Button>}
+                        {!oauthAvailable && !authorizationPending && !authorization.isError && <p className="text-sm text-muted-foreground">This site needs a registered Kaggle organization client to enable authorization.</p>}
+                        <p className="text-sm font-medium">Connect with an API token</p>
+                    </>}
+                    {manualAvailable&&currentConfig.fields.filter(f=>effectiveProvider!=='lightning' || f.key==='api_key').map(field => (
                         <div key={field.key} className="space-y-2">
                             <Label>{field.label}{!editProvider && field.required && ' *'}</Label>
                             <Input
+                                disabled={effectiveProvider==='lightning' && (isTesting || isConnecting)}
                                 type={field.type || 'text'}
                                 value={credFields[field.key] || ''}
                                 onChange={e => {
-                                    setCredFields(prev => ({ ...prev, [field.key]: e.target.value }));
+                                    if(effectiveProvider==='lightning'){
+                                        setLightningKeyVersion(version=>version+1);
+                                        setCredFields({api_key:e.target.value});
+                                        state.setTestResult(null);
+                                    }else setCredFields(prev => ({ ...prev, [field.key]: e.target.value }));
                                     if (effectiveProvider === 's3') state.setTestResult(null);
                                 }}
                                 autoComplete={effectiveProvider === 's3' && field.type === 'password' ? 'new-password' : undefined}
@@ -271,6 +283,12 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
                             />
                         </div>
                     ))}
+                    {manualAvailable && effectiveProvider==='lightning' && <LightningDiscovery key={lightningKeyVersion}
+                        apiKey={credFields.api_key||''} account={editProvider?.id} project={credFields.project_id||''} cluster={credFields.cluster_id||''}
+                        disabled={isTesting||isConnecting} select={(project_id,cluster_id)=>{
+                            setCredFields(prev=>({...prev,project_id,cluster_id}));
+                            state.setTestResult(null);
+                        }}/>}
                     {manualAvailable && effectiveProvider === 's3' && (
                         <div className="space-y-2">
                             <Label htmlFor={bucketSelectionId}>Buckets to show</Label>
@@ -362,7 +380,7 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
                     <Button
                         onClick={handleSave}
                         disabled={editProvider
-                            ? isConnecting
+                            ? isConnecting || (effectiveProvider==='lightning' && Object.keys(credFields).length>0 && (!credFields.project_id || !credFields.cluster_id || (!!credFields.api_key && !testResult?.success)))
                             : (!testResult?.success || isConnecting || (effectiveProvider === 'neon' && !selectedNeonProject))}
                     >
                         {isConnecting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Cloud className="w-4 h-4 mr-2" />}

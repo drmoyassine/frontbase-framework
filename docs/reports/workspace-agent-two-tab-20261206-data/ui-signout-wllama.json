@@ -1,0 +1,945 @@
+{
+  "engine": "wllama",
+  "browser": "158.0.8127.91",
+  "dom": [
+    {
+      "at": 1796513049425,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        ""
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513050627.7,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513050678.0999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513050722.5999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513050770.0999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513050820.7,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513050876.5,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513050928.2,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513050975.3,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051025.5,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051068.2,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051115.0999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051158.9,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051201.5999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051251.0999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051299.8,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051348.7,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051400.9,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051451.2,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051516.7,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051567,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051617.5,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051667.0999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051718.4,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051769.8,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051818.9,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051871,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051926.4,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513051981.2,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052035.0999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052082.0999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052140.9,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052187.5999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052235.3,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052287.9,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052335.3,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9. Nine"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052384,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9. Nine\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052436.5999,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9. Nine\n1"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052483,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9. Nine\n10"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052530.5,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9. Nine\n10."
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052580.4,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9. Nine\n10. Ten"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052635.4,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9. Nine\n10. Ten\n"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052680.7,
+      "url": "http://127.0.0.1:54998/frontbase-admin/dashboard",
+      "seen": [
+        "Remember the word LANTERN. Confirm with just that word.",
+        "LANTERN",
+        "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+        "1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9. Nine\n10. Ten\n1"
+      ],
+      "loading": true
+    },
+    {
+      "at": 1796513052702,
+      "url": "http://127.0.0.1:54998/frontbase-admin/login",
+      "seen": [],
+      "loading": false
+    }
+  ],
+  "logout": {
+    "at": 1796513052619,
+    "method": "POST",
+    "url": "http://127.0.0.1:54998/api/auth/logout"
+  },
+  "initial": {
+    "reply": "LANTERN",
+    "ids": [
+      43,
+      2731,
+      13267,
+      248046
+    ],
+    "reused": 0,
+    "evaluated": 53,
+    "decoded": 4,
+    "threads": 6,
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+      },
+      {
+        "role": "user",
+        "content": "Remember the word LANTERN. Confirm with just that word."
+      }
+    ],
+    "ui": {
+      "start": 1796513039323.0999,
+      "first": 1796513048177.2,
+      "done": 1796513048315.2,
+      "updates": [
+        {
+          "at": 1796513048177.2,
+          "text": "L"
+        },
+        {
+          "at": 1796513048223,
+          "text": "LANT"
+        },
+        {
+          "at": 1796513048268.4,
+          "text": "LANTERN"
+        }
+      ]
+    },
+    "wire": [
+      {
+        "at": 1796513039444.9,
+        "kind": "status",
+        "text": "Loading Qwen on this device…"
+      },
+      {
+        "at": 1796513039512.5999,
+        "kind": "status",
+        "text": "Loading Qwen · 0%"
+      },
+      {
+        "at": 1796513039616.5999,
+        "kind": "status",
+        "text": "Loading Qwen · 1%"
+      },
+      {
+        "at": 1796513039723.3,
+        "kind": "status",
+        "text": "Loading Qwen · 4%"
+      },
+      {
+        "at": 1796513039819.0999,
+        "kind": "status",
+        "text": "Loading Qwen · 5%"
+      },
+      {
+        "at": 1796513039920.7,
+        "kind": "status",
+        "text": "Loading Qwen · 9%"
+      },
+      {
+        "at": 1796513040020.9,
+        "kind": "status",
+        "text": "Loading Qwen · 11%"
+      },
+      {
+        "at": 1796513040121.9,
+        "kind": "status",
+        "text": "Loading Qwen · 13%"
+      },
+      {
+        "at": 1796513040223.5,
+        "kind": "status",
+        "text": "Loading Qwen · 16%"
+      },
+      {
+        "at": 1796513040323.9,
+        "kind": "status",
+        "text": "Loading Qwen · 18%"
+      },
+      {
+        "at": 1796513040425.4,
+        "kind": "status",
+        "text": "Loading Qwen · 20%"
+      },
+      {
+        "at": 1796513040525.7,
+        "kind": "status",
+        "text": "Loading Qwen · 22%"
+      },
+      {
+        "at": 1796513040627.4,
+        "kind": "status",
+        "text": "Loading Qwen · 24%"
+      },
+      {
+        "at": 1796513040727.5999,
+        "kind": "status",
+        "text": "Loading Qwen · 26%"
+      },
+      {
+        "at": 1796513040830.0999,
+        "kind": "status",
+        "text": "Loading Qwen · 29%"
+      },
+      {
+        "at": 1796513040931.5,
+        "kind": "status",
+        "text": "Loading Qwen · 31%"
+      },
+      {
+        "at": 1796513041056.9,
+        "kind": "status",
+        "text": "Loading Qwen · 33%"
+      },
+      {
+        "at": 1796513041139.7,
+        "kind": "status",
+        "text": "Loading Qwen · 35%"
+      },
+      {
+        "at": 1796513041241.4,
+        "kind": "status",
+        "text": "Loading Qwen · 39%"
+      },
+      {
+        "at": 1796513041341.5999,
+        "kind": "status",
+        "text": "Loading Qwen · 42%"
+      },
+      {
+        "at": 1796513041443.0999,
+        "kind": "status",
+        "text": "Loading Qwen · 45%"
+      },
+      {
+        "at": 1796513041624.5,
+        "kind": "status",
+        "text": "Loading Qwen · 48%"
+      },
+      {
+        "at": 1796513041728.5,
+        "kind": "status",
+        "text": "Loading Qwen · 50%"
+      },
+      {
+        "at": 1796513041829.0999,
+        "kind": "status",
+        "text": "Loading Qwen · 52%"
+      },
+      {
+        "at": 1796513041929.7,
+        "kind": "status",
+        "text": "Loading Qwen · 54%"
+      },
+      {
+        "at": 1796513042030.9,
+        "kind": "status",
+        "text": "Loading Qwen · 56%"
+      },
+      {
+        "at": 1796513042132.5,
+        "kind": "status",
+        "text": "Loading Qwen · 59%"
+      },
+      {
+        "at": 1796513042232.5,
+        "kind": "status",
+        "text": "Loading Qwen · 62%"
+      },
+      {
+        "at": 1796513042334.2,
+        "kind": "status",
+        "text": "Loading Qwen · 65%"
+      },
+      {
+        "at": 1796513042435,
+        "kind": "status",
+        "text": "Loading Qwen · 69%"
+      },
+      {
+        "at": 1796513042536.5999,
+        "kind": "status",
+        "text": "Loading Qwen · 70%"
+      },
+      {
+        "at": 1796513042637.7,
+        "kind": "status",
+        "text": "Loading Qwen · 72%"
+      },
+      {
+        "at": 1796513042746.7,
+        "kind": "status",
+        "text": "Loading Qwen · 75%"
+      },
+      {
+        "at": 1796513042848,
+        "kind": "status",
+        "text": "Loading Qwen · 78%"
+      },
+      {
+        "at": 1796513042949.5,
+        "kind": "status",
+        "text": "Loading Qwen · 80%"
+      },
+      {
+        "at": 1796513043049.8,
+        "kind": "status",
+        "text": "Loading Qwen · 83%"
+      },
+      {
+        "at": 1796513043151,
+        "kind": "status",
+        "text": "Loading Qwen · 85%"
+      },
+      {
+        "at": 1796513043251.8,
+        "kind": "status",
+        "text": "Loading Qwen · 87%"
+      },
+      {
+        "at": 1796513043361.0999,
+        "kind": "status",
+        "text": "Loading Qwen · 90%"
+      },
+      {
+        "at": 1796513043461.7,
+        "kind": "status",
+        "text": "Loading Qwen · 92%"
+      },
+      {
+        "at": 1796513043576.7,
+        "kind": "status",
+        "text": "Loading Qwen · 94%"
+      },
+      {
+        "at": 1796513043677.9,
+        "kind": "status",
+        "text": "Loading Qwen · 97%"
+      },
+      {
+        "at": 1796513043763.9,
+        "kind": "status",
+        "text": "Loading Qwen · 100%"
+      },
+      {
+        "at": 1796513046244.7,
+        "kind": "status",
+        "text": "Reading prompt on CPU · 6 threads"
+      },
+      {
+        "at": 1796513048176.0999,
+        "kind": "reply",
+        "text": "L"
+      },
+      {
+        "at": 1796513048221.5,
+        "kind": "reply",
+        "text": "LANT"
+      },
+      {
+        "at": 1796513048266.9,
+        "kind": "reply",
+        "text": "LANTERN"
+      },
+      {
+        "at": 1796513048313.3,
+        "kind": "done"
+      }
+    ],
+    "queueWaitMs": 0.10000002384185791,
+    "dispatchAt": 1796513039442.3
+  },
+  "first": {
+    "text": "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately.",
+    "updates": [
+      {
+        "at": 1796513050628,
+        "text": "1"
+      }
+    ],
+    "statuses": [],
+    "old": 2,
+    "wireStart": 1,
+    "start": 1796513049423.2,
+    "done": null,
+    "loaded": true,
+    "wire": {
+      "events": [
+        {
+          "at": 1796513049446.4,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 6 threads"
+        },
+        {
+          "at": 1796513050626.2,
+          "kind": "reply",
+          "text": "1"
+        }
+      ],
+      "at": 1796513049444.5999,
+      "engine": "wllama",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Remember the word LANTERN. Confirm with just that word."
+        },
+        {
+          "role": "assistant",
+          "content": "LANTERN"
+        },
+        {
+          "role": "user",
+          "content": "List the numbers from 1 to 100, spelling out every number and adding one sentence of explanation for each. Begin immediately."
+        }
+      ],
+      "context": 4096
+    },
+    "reply": "1",
+    "firstAt": 1796513050628
+  },
+  "bRevokedAt": 1796513052726.9,
+  "afterSignout": [
+    {
+      "port": "fa6bfb4e-f3ff-4985-8218-962f9e54ee5a",
+      "request": 2,
+      "engine": "wllama",
+      "kind": "cancelled",
+      "realm": "f6625552-541f-42bf-9d6c-d9605ee7bd83",
+      "at": 1796513052693.0999
+    }
+  ],
+  "afterReauth": {
+    "reply": "LANTERN",
+    "ids": [
+      43,
+      2731,
+      13267,
+      248046
+    ],
+    "reused": 0,
+    "evaluated": 53,
+    "decoded": 4,
+    "threads": 6,
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+      },
+      {
+        "role": "user",
+        "content": "Remember the word LANTERN. Confirm with just that word."
+      }
+    ],
+    "ui": {
+      "start": 1796513059261.7,
+      "first": 1796513063538.6,
+      "done": 1796513063680.1,
+      "updates": [
+        {
+          "at": 1796513063538.6,
+          "text": "L"
+        },
+        {
+          "at": 1796513063590.7,
+          "text": "LANT"
+        },
+        {
+          "at": 1796513063634.1,
+          "text": "LANTERN"
+        }
+      ]
+    },
+    "wire": [
+      {
+        "at": 1796513059344.1,
+        "kind": "status",
+        "text": "Loading Qwen on this device…"
+      },
+      {
+        "at": 1796513059348.8,
+        "kind": "status",
+        "text": "Loading Qwen · 100%"
+      },
+      {
+        "at": 1796513061271.9001,
+        "kind": "status",
+        "text": "Reading prompt on CPU · 6 threads"
+      },
+      {
+        "at": 1796513063537.1,
+        "kind": "reply",
+        "text": "L"
+      },
+      {
+        "at": 1796513063589,
+        "kind": "reply",
+        "text": "LANT"
+      },
+      {
+        "at": 1796513063632.6,
+        "kind": "reply",
+        "text": "LANTERN"
+      },
+      {
+        "at": 1796513063678.5,
+        "kind": "done"
+      }
+    ],
+    "queueWaitMs": 0.09999990463256836,
+    "dispatchAt": 1796513059342.7002
+  },
+  "passed": true,
+  "loads": [
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "df527438-392f-4ad1-b78f-4687b439c8ce",
+      "at": 1796513046242.715
+    },
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "53bf5fbd-b300-4c17-95b0-ea0b685c3abf",
+      "at": 1796513061270.595
+    }
+  ],
+  "errors": [],
+  "hashes": {
+    "deviceScope-CmsSHamP-251053662111473.js": "3bfa2a0d769c3a31a148d7f47d653a4ff5f5d3ee9f9cb3544dc7f8d07a4108d1",
+    "deviceInference-D4oagizI-251053662111473.js": "0671828fed6f6c0e0f170184121f0feebd921c50eb3a6536a17d2780f8572fa6",
+    "deviceFrameClient-D43c8WPU-251053662111473.js": "a0c78d81b0edbb3aa6d2fa4b90867ef483002e656a20de5fb6ab864b75770629",
+    "deviceRuntimeSessions-CpelACco-251053662111473.js": "93fc09f2fb42af830cc21a475932d4f3e0861eeffdac5026cd6e3bcceeab86ec",
+    "device-inference.html": "2af5686b7c62349bdf29fed8d2e85e5be2288a9b5b59fcafa53e63a1eb04140c",
+    "device-BZvVDCHQ-251053662111473.js": "9dceb13fbc00e34e15491472751013830e0cd85a33c2b15c90115b83c2cb8534",
+    "deviceSharedClient-CubIhQVO-251053662111473.js": "9a9415f0e3eca20aa0d14ef16cc6056848f43760c31c75e6aac71f464525098e",
+    "deviceSharedWorker-Dl4-_Tm5.js": "689161008a3d98f7e98a3e4d8211bc27b03d6275a3b9c97e99f390d4c47493a2",
+    "wllama-DBdA1zH0-251053662111473.wasm": "b012436a101ede8c877f2d26644c3181429d4fb8da4fd90c356110d86bfd74a6"
+  }
+}

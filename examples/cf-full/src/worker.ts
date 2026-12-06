@@ -67,7 +67,9 @@ function liveServingOptions(runner:DbRunner,cipher:SecretCipher,externalFetch:ty
 // Host config: there is no process.env on Workers — supply edition/env explicitly.
 configureEngine({ edition: 'community', nodeEnv: 'production' });
 
+type WorkspaceAI = NonNullable<Parameters<typeof createCompatApp>[0]['workspaceAI']>;
 export interface CmsEnv extends TransactionalEmailEnv {
+    AI?: WorkspaceAI;
     DB: D1Database;
     FRONTBASE_KV?: KVNamespaceBinding;
     FRONTBASE_R2?: R2BucketBinding;
@@ -156,6 +158,8 @@ export interface CmsEngineOptions {
     deploymentManifest?: unknown;
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
+    workspaceAI?: WorkspaceAI;
+    systemBindingNames?: string[];
     systemEdge?: { provider: string; name?: string; db?: string | null; cache?: string | null; queue?: string | null };
     /** Platform truth for the Edge Resources tabs (database/cache/queue/vector
      *  system cards). Defaults to the Cloudflare worker's reality: only D1 is
@@ -482,7 +486,8 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // The system edge is THIS process. The default describes the Cloudflare
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
-        systemEdge: opts.systemEdge ?? { provider: 'cloudflare', name: 'Local Edge', db: 'Cloudflare D1' },
+        workspaceAI: opts.workspaceAI,
+        systemEdge: { ...(opts.systemEdge ?? {provider:'cloudflare',name:'Local Edge',db:'Cloudflare D1'}), bindingNames:opts.systemBindingNames },
         // Resource-tab truth for the same reason: this worker binds only D1 —
         // no KV/Queues/Vectorize — so the database tab gets a system card and
         // the other three render env-derived cards when FRONTBASE_* wiring
@@ -716,7 +721,15 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
 
     const assetResponse = async (request: Request, cacheControl: string): Promise<Response | null> => {
         if (!opts.assets) return null;
-        const response = await opts.assets.fetch(request);
+        const url = new URL(request.url);
+        const deviceFrame = url.pathname === '/frontbase-admin/device-inference.html' || url.pathname === '/admin/device-inference.html';
+        const visitorFrame = /^\/(?:frontbase-admin|admin)\/frontagent\/visitor\.html$/.test(url.pathname);
+        let response = await opts.assets.fetch(request);
+        if ((deviceFrame || visitorFrame) && [301, 302, 307, 308].includes(response.status)) {
+            // Cloudflare canonicalizes HTML files. The filesystem adapter uses the exact filename.
+            url.pathname = url.pathname.slice(0, -'.html'.length);
+            response = await opts.assets.fetch(new Request(url, request));
+        }
         // 304 is a HIT, not a miss: both the Static Assets binding and the Node
         // disk shim answer a matching If-None-Match with 304. Treating it as a
         // miss (`!response.ok`) 404s the very revalidation the no-cache policy
@@ -724,6 +737,19 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // the bytes cached and gets a 404 instead of "still valid".
         if (response.status !== 200 && response.status !== 304) return null;
         const headers = new Headers(response.headers);
+        if (/^\/(?:frontbase-admin|admin)\/assets\/deviceSharedWorker-[\w.-]+\.js$/.test(url.pathname)) {
+            headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
+        }
+        if (deviceFrame) {
+            headers.set('Document-Isolation-Policy', 'isolate-and-credentialless');
+            headers.set('Content-Security-Policy', "frame-ancestors 'self'");
+            cacheControl = 'no-cache';
+        }
+        if (visitorFrame) {
+            headers.set('Document-Isolation-Policy', 'isolate-and-credentialless');
+            headers.set('Referrer-Policy', 'no-referrer');
+            cacheControl = 'no-cache';
+        }
         headers.set('Cache-Control', cacheControl);
         headers.set('X-Content-Type-Options', 'nosniff');
         return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
@@ -1100,6 +1126,8 @@ const worker = {
                     // Host-side env parse (Workers have no process.env). Memoized
                     // on the raw strings — only actual secret changes recompute.
                     envServices,
+                    workspaceAI:typeof env.AI?.run==='function' ? env.AI : undefined,
+                    systemBindingNames:Object.keys(env).sort(),
                     nativeCache: env.FRONTBASE_KV ? kvCache(env.FRONTBASE_KV) : undefined,
                     dispatcher: (work) => { if (currentCtx) currentCtx.waitUntil(work()); else void work(); },
                     r2Binding: env.FRONTBASE_R2,

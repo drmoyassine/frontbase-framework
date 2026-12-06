@@ -5,7 +5,7 @@ import { Bot, Plus, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConnectProviderDialog } from '../dashboard/settings/shared/ConnectProviderDialog';
-import { GPU_CAPABLE_PROVIDERS } from '../dashboard/settings/shared/edgeConstants';
+import { LLM_CAPABLE_PROVIDERS } from '../dashboard/settings/shared/edgeConstants';
 
 const CONNECT_NEW_VALUE = '__connect_new__';
 
@@ -30,7 +30,7 @@ export function WorkspaceAgentSetup({ onSetupComplete }: WorkspaceAgentSetupProp
         staleTime: STALE.STANDARD,
     });
 
-    const gpuProviders = providers.filter((p: any) => GPU_CAPABLE_PROVIDERS.has(p.provider));
+    const llmProviders = providers.filter((p: any) => LLM_CAPABLE_PROVIDERS.has(p.provider));
 
     const handleValueChange = (value: string) => {
         if (value === CONNECT_NEW_VALUE) {
@@ -90,12 +90,12 @@ export function WorkspaceAgentSetup({ onSetupComplete }: WorkspaceAgentSetupProp
                             <SelectValue placeholder={isLoading ? "Loading..." : "Select a provider..."} />
                         </SelectTrigger>
                         <SelectContent>
-                            {gpuProviders.map((p: any) => (
+                            {llmProviders.map((p: any) => (
                                 <SelectItem key={p.id} value={p.id}>
                                     {p.name} <span className="text-xs text-muted-foreground ml-1">({p.provider})</span>
                                 </SelectItem>
                             ))}
-                            {gpuProviders.length > 0 && (
+                            {llmProviders.length > 0 && (
                                 <div className="h-px bg-border my-1" />
                             )}
                             <SelectItem value={CONNECT_NEW_VALUE} className="text-primary font-medium focus:text-primary">
@@ -123,7 +123,7 @@ export function WorkspaceAgentSetup({ onSetupComplete }: WorkspaceAgentSetupProp
             <ConnectProviderDialog
                 open={connectOpen}
                 onOpenChange={setConnectOpen}
-                allowedProviders={Array.from(GPU_CAPABLE_PROVIDERS)}
+                allowedProviders={Array.from(LLM_CAPABLE_PROVIDERS)}
                 onConnected={handleProviderConnected}
             />
         </div>

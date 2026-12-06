@@ -31,6 +31,8 @@ async function batchOver(body: unknown, run: (id: string) => Promise<void>): Pro
     return batchResult(done, failed);
 }
 
+declare const __FRONTBASE_SYSTEM_SOURCE__: (()=>Record<string,string>) | undefined;
+
 export function registerEdgeEnginesRoutes(
     app: App,
     p2: (t: string) => Phase2Store,
@@ -354,6 +356,11 @@ export function registerEdgeEnginesRoutes(
     // GET /api/edge-engines/{engine_id}/source
     app.get('/api/edge-engines/:engine_id/source', async (c) => {
         const engineId = c.req.param('engine_id');
+        if (isSystemEngine(engineId)) {
+            if (c.get('tenant') !== '_root') return c.json({ detail: 'Host source is available in the root workspace.' }, 403);
+            if (typeof __FRONTBASE_SYSTEM_SOURCE__ === 'undefined') return c.json({ detail: 'This host build has no embedded source snapshot.' }, 404);
+            return c.json({ files: __FRONTBASE_SYSTEM_SOURCE__(), description: 'Worker entry point and tenant routing captured at build time' });
+        }
         if (!await p2(c.get('tenant')).getEdgeResource(engineId)) return c.json({ detail: 'Engine not found' }, 404);
         const source = await engineState<{ files?: Array<{ content?: string; size?: number }> } | null>(
             c.get('tenant'),
@@ -423,10 +430,27 @@ export function registerEdgeEnginesRoutes(
     app.get("/api/edge-engines/:engine_id/inspect/source", refuseRemoteEngine);
 
     // GET /api/edge-engines/{engine_id}/inspect/settings
-    app.get("/api/edge-engines/:engine_id/inspect/settings", refuseRemoteEngine);
+    app.get("/api/edge-engines/:engine_id/inspect/settings", async c => {
+        if (!isSystemEngine(c.req.param('engine_id'))) return refuseRemoteEngine(c);
+        const paths: Record<string, Record<string, {summary:string}>> = {'/health':{get:{summary:'Host health'}}};
+        for (const route of app.routes) {
+            if (!route.path.startsWith('/api/') || route.path.includes('*') || route.handler === refuseRemoteEngine ||
+                !['GET','POST','PUT','PATCH','DELETE'].includes(route.method)) continue;
+            const path = route.path.replace(/:([a-zA-Z0-9_]+)/g,'{$1}');
+            (paths[path] ??= {})[route.method.toLowerCase()] = {summary:route.method + ' ' + path};
+        }
+        return c.json({paths});
+    });
 
     // GET /api/edge-engines/{engine_id}/inspect/secrets
-    app.get("/api/edge-engines/:engine_id/inspect/secrets", refuseRemoteEngine);
+    app.get("/api/edge-engines/:engine_id/inspect/secrets", async c => {
+        if (!isSystemEngine(c.req.param('engine_id'))) return refuseRemoteEngine(c);
+        const role = c.get('principal')?.user?.role;
+        if (c.get('tenant') !== '_root' || (role !== 'owner' && role !== 'master_admin')) {
+            return c.json({detail:'Host bindings require the root workspace owner.'},403);
+        }
+        return c.json({success:true,secrets:systemEdge.bindingNames ?? [],imported_notice:'Host binding names only. Cloudflare manages their values.'});
+    });
 
     // GET /api/edge-engines/{engine_id}/inspect/domains
     app.get("/api/edge-engines/:engine_id/inspect/domains", refuseRemoteEngine);
@@ -443,7 +467,7 @@ export function registerEdgeEnginesRoutes(
     // GET /api/edge-engines/{engine_id}/agent-profiles
     app.get('/api/edge-engines/:engine_id/agent-profiles', async (c) => {
         const engine = await p2(c.get('tenant')).getEdgeResource(c.req.param('engine_id'));
-        if (!engine || engine.kind !== 'engine') {
+        if (!isSystemEngine(c.req.param('engine_id')) && (!engine || engine.kind !== 'engine')) {
             return c.json({ detail: 'Edge engine not found' }, 404);
         }
         const kv = kvFor(c.get('tenant'));
@@ -460,7 +484,10 @@ export function registerEdgeEnginesRoutes(
         const b = await c.req.json().catch(() => ({})) as { name?: string; role?: string };
         const kv = kvFor(c.get('tenant'));
         const profiles = await kv.getJson<Array<Record<string, unknown>>>('agent_profiles', []);
-        const profile = { id: crypto.randomUUID(), name: b.name ?? 'Default Profile', role: b.role ?? 'assistant' };
+        const visitor = b as {visitor_instructions?: unknown; visitor_clock?: unknown};
+        const profile = { id: crypto.randomUUID(), name: b.name ?? 'Default Profile', role: b.role ?? 'assistant',
+            ...(typeof visitor.visitor_instructions === 'string' && {visitor_instructions: visitor.visitor_instructions.slice(0,2000)}),
+            ...(visitor.visitor_clock === true && {visitor_clock: true}) };
         profiles.push(profile);
         await kv.setJson('agent_profiles', profiles, now());
         return c.json({ id: profile.id, name: profile.name, profile }, 201);

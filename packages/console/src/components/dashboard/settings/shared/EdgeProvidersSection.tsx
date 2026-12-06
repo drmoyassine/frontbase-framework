@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { datasourcesApi } from '@/modules/dbsync/api';
 
 import { ConnectProviderDialog } from './ConnectProviderDialog';
+import { KaggleDeployments } from './KaggleDeployments';
 
 export function EdgeProvidersSection() {
     const { data: providers = [], isLoading, refetch } = useEdgeProviders();
@@ -338,6 +339,7 @@ export function EdgeProvidersSection() {
                                         </div>
                                         <div className="flex items-center gap-2">
                                             {/* Edit credentials */}
+                                            {p.provider === 'kaggle' && <KaggleDeployments account={p.id} />}
                                             {!isTurso && (
                                                 <Button
                                                     variant="ghost"

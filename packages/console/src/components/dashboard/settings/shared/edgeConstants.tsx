@@ -49,6 +49,9 @@ const LUCIDE_FALLBACKS: Record<string, React.FC<any>> = {
     neon: Database,
     google_sheets: Table,
     turso: Cloud,
+    kaggle: Cpu,
+    lightning: Cpu,
+    huggingface: Cpu,
     openai: Bot,
     openrouter: Bot,
     anthropic: Cpu,
@@ -158,11 +161,12 @@ export interface ProviderFieldConfig {
     required?: boolean;
 }
 
-export type ProviderCapability = 'cpu' | 'gpu' | 'database' | 'auth' | 'storage' | 'cache' | 'queue' | 'vector_db' | 'search' | 'cms' | 'email' | 'sandbox';
+export type ProviderCapability = 'cpu' | 'llm' | 'gpu' | 'database' | 'auth' | 'storage' | 'cache' | 'queue' | 'vector_db' | 'search' | 'cms' | 'email' | 'sandbox';
 
 /** Human-readable short labels for provider capabilities */
 export const CAPABILITY_LABELS: Record<ProviderCapability, string> = {
     cpu: 'CPU',
+    llm: 'LLM Provider',
     gpu: 'GPU',
     database: 'Database',
     auth: 'Auth',
@@ -213,7 +217,7 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     cloudflare: {
         label: 'Cloudflare',
         defaultName: 'Cloudflare Account',
-        capabilities: ['cpu', 'gpu', 'database', 'storage', 'cache', 'queue', 'vector_db'],
+        capabilities: ['cpu', 'llm', 'database', 'storage', 'cache', 'queue', 'vector_db'],
         fields: [
             { key: 'api_token', label: 'API Token', placeholder: 'Cloudflare API Token', type: 'password', required: true },
         ],
@@ -374,10 +378,33 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
         ],
         helpText: <>Get your URL and token from the Turso dashboard or CLI.</>,
     },
+    kaggle: {
+        label: 'Kaggle',
+        defaultName: 'Kaggle Account',
+        capabilities: ['gpu'],
+        fields: [
+            { key: 'api_token', label: 'API Token', placeholder: 'Kaggle API token', type: 'password', required: true },
+        ],
+        helpText: <>Use an active token from your Kaggle account settings.</>,
+    },
+    lightning: {
+        label: 'Lightning AI', defaultName: 'Lightning AI Account', capabilities: ['gpu'],
+        fields: [
+            {key:'api_key',label:'Service account key',placeholder:'Lightning service account key',type:'password',required:true},
+            {key:'project_id',label:'Teamspace ID',placeholder:'Teamspace UUID',required:true},
+            {key:'cluster_id',label:'Cloud account ID',placeholder:'Lightning cluster UUID',required:true},
+        ],
+        helpText: <>Use a service account key with deployment access, then choose a teamspace and cloud account. <a href="https://platform.lightning.ai" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">Open Lightning AI</a></>,
+    },
+    huggingface: {
+        label: 'Hugging Face Spaces', defaultName: 'Hugging Face Account', capabilities: ['gpu'],
+        fields: [{key:'api_token',label:'Access token',placeholder:'Hugging Face write token',type:'password',required:true}],
+        helpText: <>Use a token with permission to create and manage Spaces in your personal account. <a href="https://huggingface.co/settings/tokens" rel="noopener noreferrer" target="_blank" className="underline">Manage Hugging Face tokens</a></>,
+    },
     openai: {
         label: 'OpenAI',
         defaultName: 'OpenAI Account',
-        capabilities: ['gpu'],
+        capabilities: ['llm'],
         fields: [
             { key: 'api_key', label: 'API Key', placeholder: 'sk-...', type: 'password', required: true },
         ],
@@ -386,7 +413,7 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     openrouter: {
         label: 'OpenRouter',
         defaultName: 'OpenRouter Account',
-        capabilities: ['gpu'],
+        capabilities: ['llm'],
         fields: [
             { key: 'api_key', label: 'API Key', placeholder: 'sk-or-...', type: 'password', required: true },
         ],
@@ -395,7 +422,7 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     anthropic: {
         label: 'Anthropic',
         defaultName: 'Anthropic Account',
-        capabilities: ['gpu'],
+        capabilities: ['llm'],
         fields: [
             { key: 'api_key', label: 'API Key', placeholder: 'sk-ant-...', type: 'password', required: true },
         ],
@@ -404,7 +431,7 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     ollama: {
         label: 'Ollama (Local)',
         defaultName: 'Local Ollama',
-        capabilities: ['gpu'],
+        capabilities: ['llm'],
         fields: [
             { key: 'base_url', label: 'Base URL', placeholder: 'http://localhost:11434', required: true },
         ],
@@ -432,7 +459,11 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     },
 };
 
-// Derived: providers that support GPU inference (used to filter deploy wizard)
+// Accounts that expose model inference, including self-hosted endpoints.
+export const LLM_CAPABLE_PROVIDERS = new Set(
+    Object.entries(PROVIDER_CONFIGS).filter(([, c]) => c.capabilities?.includes('llm')).map(([k]) => k)
+);
+
 export const GPU_CAPABLE_PROVIDERS = new Set(
     Object.entries(PROVIDER_CONFIGS).filter(([, c]) => c.capabilities?.includes('gpu')).map(([k]) => k)
 );

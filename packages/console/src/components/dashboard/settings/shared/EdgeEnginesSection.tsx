@@ -1,7 +1,7 @@
 import api from '@/services/api-service';
 import { DeploymentBindingsDialog } from './DeploymentBindingsDialog';
 import React, { useState, useMemo } from 'react';
-import { useQueryClient, useQuery } from '@tanstack/react-query';
+import { useQueryClient, useQueries, useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +24,9 @@ import { ReconfigureEngineDialog } from './ReconfigureEngineDialog';
 import { EdgeInspectorDialog } from './EdgeInspectorDialog';
 import { RotationDialog } from './RotationDialog';
 
+import { lightningDeploymentQuery, LightningStop } from './LightningDeployment';
+import { kaggleDeploymentQuery, KaggleSession } from './KaggleDeployments';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DeployEngineWizard } from './DeployEngineWizard';
 import { AITestDialog } from './AITestDialog';
 import { EdgeEndpointDialog } from './EdgeEndpointDialog';
@@ -41,9 +44,29 @@ const Info = ({ className }: { className?: string }) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
 );
 
+function RuntimeLogView({path}:{path:string}){
+    const logs=useQuery({queryKey:['runtime-logs',path],queryFn:async()=>{
+        const res=await fetch(path,{cache:'no-store'});
+        if(!res.ok)throw Error('Could not load runtime logs.');
+        return res.json() as Promise<{source:string;notice?:string;entries:{time:string;message:string}[]}>;
+    },retry:false});
+    return <section className="space-y-3"><Button variant="outline" size="sm" disabled={logs.isFetching} onClick={()=>void logs.refetch()}>Refresh logs</Button>
+        <p>{logs.data?.source}</p>{logs.data?.notice && <p className="text-muted-foreground">{logs.data.notice}</p>}
+        {logs.error && <p role="alert">{logs.error.message}</p>}
+        {logs.isLoading ? <p>Loading logs…</p> : logs.data && !logs.data.entries.length ? <p>No recent log entries.</p> :
+        <ol className="space-y-1 font-mono text-xs">{logs.data?.entries.map((e,i)=><li key={i}><time>{e.time}</time> {e.message}</li>)}</ol>}</section>;
+}
+
+function inspectorPage(title: string, content: React.ReactNode) {
+    return <><h3 className="border-b bg-muted/50 px-4 py-2 text-xs font-medium">{title}</h3>
+        <div className="space-y-3 p-4 text-sm">{content}</div></>;
+}
+
+const cloudflareDashboard = <a className="text-primary underline" href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer">Open Cloudflare dashboard</a>;
+
 export function EdgeEnginesSection() {
     const { data: engines = [], isLoading: loadingEngines, refetch: refetchEngines } = useEdgeEngines();
-    const { data: providers = [] } = useEdgeProviders();
+    const { data: providers = [], isLoading: loadingProviders, isError: providerError } = useEdgeProviders();
     const queryClient = useQueryClient();
 
     const user = useAuthStore((s) => s.user);
@@ -89,10 +112,29 @@ export function EdgeEnginesSection() {
         });
     }, [engines, searchQuery, filterProvider, filterStatus]);
 
-    const providerOptions = useMemo(
-        () => [...new Set(engines.map(e => e.provider).filter(Boolean))],
-        [engines]
-    );
+    const lightningAccounts = providers.filter(p=>p.provider==='lightning'||p.provider==='huggingface');
+    const lightningQueries = useQueries({queries:lightningAccounts.map(a=>lightningDeploymentQuery(a.id,a.provider))});
+    const lightning = lightningQueries.flatMap((q,i)=>(q.data??[]).map(run=>({run,account:lightningAccounts[i]})));
+    const visibleLightning = lightning.filter(({run,account})=>(filterProvider==='all'||filterProvider===account.provider)
+        && (filterStatus==='all'||(filterStatus==='active')===!['stopped','rejected'].includes(run.status))
+        && [run.model,account.name,account.provider==='huggingface'?'Hugging Face Spaces':'Lightning AI GPU'].join(' ').toLowerCase().includes(searchQuery.trim().toLowerCase()));
+    const accounts = providers.filter(p => p.provider === 'kaggle');
+    const inventories = useQueries({ queries: accounts.map(p => kaggleDeploymentQuery(p.id)) });
+    const notebooks = inventories.flatMap((query, i) => (query.data ?? []).map(run => ({
+        run, account: accounts[i], refresh: () => { void query.refetch(); },
+    })));
+    const visibleNotebooks = notebooks.filter(({run, account}) => {
+        const active = !run.expired && ['submitted', 'starting', 'ready', 'stop requested'].includes(run.status);
+        const text = [run.file, run.model, run.id, account.name, 'Kaggle GPU'].join(' ').toLowerCase();
+        return (filterProvider === 'all' || filterProvider === 'kaggle')
+            && (filterStatus === 'all' || active === (filterStatus === 'active'))
+            && text.includes(searchQuery.trim().toLowerCase());
+    });
+    const providerOptions = [...new Set([...engines.map(e => e.provider).filter(Boolean),
+        ...lightning.map(x=>x.account.provider), ...(notebooks.length ? ['kaggle'] : [])])];
+    const pending = loadingProviders || lightningQueries.some(q=>q.isPending) || inventories.some(q => q.isPending);
+    const inventoryError = providerError || lightningQueries.some(q=>q.isError) || inventories.some(q => q.isError);
+    const empty = !pending && !inventoryError && engines.length === 0 && lightning.length === 0 && notebooks.length === 0;
 
     const selectableEngines = filteredEngines.filter(e => !e.is_system);
     const allSelected = selectableEngines.length > 0 && selectableEngines.every(e => selectedIds.has(e.id));
@@ -103,7 +145,7 @@ export function EdgeEnginesSection() {
             <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <div>
                     <CardTitle>Edge Engines</CardTitle>
-                    <CardDescription>Deploys of the Unified Runtime Engine across your providers.</CardDescription>
+                    <CardDescription>Runtime engines and GPU deployments.</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
                     <ImportEngineMenu />
@@ -111,7 +153,7 @@ export function EdgeEnginesSection() {
                 </div>
             </CardHeader>
             <CardContent>
-                {validProviders.length === 0 && engines.length === 0 && (
+                {validProviders.length === 0 && !accounts.length && !lightningAccounts.length && empty && (
                     <Alert className="mb-6 bg-blue-500/10 text-blue-500 border-none">
                         <Info className="h-4 w-4" />
                         <AlertDescription>
@@ -120,9 +162,10 @@ export function EdgeEnginesSection() {
                     </Alert>
                 )}
 
-                {loadingEngines ? (
+                {inventoryError && <p role="alert" className="mb-3 text-sm">GPU deployment inventory could not be loaded.</p>}
+                {loadingEngines || (pending && !engines.length) ? (
                     <div className="flex justify-center p-6"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-                ) : engines.length === 0 ? (
+                ) : empty ? (
                     <div className="text-center p-8 border border-dashed rounded-lg bg-muted/20">
                         <Server className="w-8 h-8 text-muted-foreground mx-auto mb-3 opacity-50" />
                         <h3 className="text-sm font-medium">No Engines Deployed</h3>
@@ -135,6 +178,7 @@ export function EdgeEnginesSection() {
                             <div className="relative flex-1 min-w-[200px]">
                                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                                 <Input
+                                    aria-label="Search engines and GPU deployments"
                                     placeholder="Search engines..."
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
@@ -226,7 +270,7 @@ export function EdgeEnginesSection() {
                             )}
                         </div>
 
-                        {filteredEngines.length === 0 ? (
+                        {filteredEngines.length === 0 && visibleLightning.length === 0 && visibleNotebooks.length === 0 && !pending && !inventoryError ? (
                             <div className="text-center p-6 text-sm text-muted-foreground">No engines match your filters.</div>
                         ) : (
                             <div className="space-y-3">
@@ -313,7 +357,27 @@ export function EdgeEnginesSection() {
                                             }
                                             actions={
                                                 <div className="flex items-center space-x-2">
-                                                    {engine.is_system && <DeploymentBindingsDialog client={api}/>}
+                                                    {engine.is_system && <>
+                                                        <DeploymentBindingsDialog client={api}/>
+                                                        <EdgeInspectorDialog engine={engine} providerId={engine.provider} snapshot={{
+                                                            sourcePath:'/api/edge-engines/' + encodeURIComponent(engine.id) + '/source',
+                                                            deploymentNote:'Local Edge source is captured at build time. Deploy source changes through the host build.',
+                                                            diagnostics:<HealthCheckPopover engineId={engine.id} engineUrl={engine.url} variant="pill" />,
+                                                            endpoints:{'/health':{get:{summary:'Check host health'}}, '/api/edge-engines':{get:{summary:'List workspace engines'}}},
+                                                            panels:{
+                                                                manager:inspectorPage('Manage Domains',<><p>{new URL(engine.url,window.location.origin).hostname}</p><p>Manage Worker routes and custom domains in Cloudflare.</p>{cloudflareDashboard}</>),
+                                                                viewer:inspectorPage('Runtime Logs',<RuntimeLogView path="/api/edge-engines/local-edge/runtime-logs"/>),
+                                                            },
+                                                            sections:[
+                                                                {key:'endpoint',label:'Endpoint', content:<><p className="break-all text-sm">{engine.url}</p><EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id} /></>},
+                                                                {key:'bindings',label:'Bindings', content:<dl className="space-y-2 text-sm">{[
+                                                                    ['Database',engine.edge_db_name],['Cache',engine.edge_cache_name],['Queue',engine.edge_queue_name],
+                                                                    ['Auth',engine.edge_auth_id],['Storage',engine.storages?.map(s=>s.name).join(', ')],
+                                                                    ['Data sources',engine.datasources?.map(s=>s.name).join(', ')],
+                                                                ].map(([label,value])=><div key={label}><dt className="font-medium">{label}</dt><dd>{value || 'None'}</dd></div>)}</dl>},
+                                                            ]}} />
+                                                        <EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id}/>
+                                                    </>}
                                                     {engine.move_status === 'moved_out' ? (
                                                         <MoveResolutionControls engine={engine} />
                                                     ) : (
@@ -408,6 +472,44 @@ export function EdgeEnginesSection() {
                                             </div>
                                         </EdgeResourceRow>
                                     );
+                                })}
+                                {visibleLightning.map(({run,account})=><EdgeResourceRow key={run.id} icon={<Cpu className="h-5 w-5"/>} showSelectSpacer
+                                    name={run.model} subtitle={(account.provider==='huggingface'?'Hugging Face Spaces':'Lightning AI GPU')+' · '+account.name} badges={<Badge variant="outline">{run.status}</Badge>}
+                                    actions={<LightningStop provider={account.provider} account={account.id} run={run}/>}/>)}
+                                {visibleNotebooks.map(({run, account, refresh}) => {
+                                    const name = run.file?.split('/').pop()?.replace(/\.gguf$/i, '') || run.model;
+                                    const status = run.expired && !['stopped', 'failed'].includes(run.status) ? 'expired' : run.status;
+                                    const endpoint = run.base_url && <AITestDialog
+                                        gpuModels={[{id:run.id,name,slug:'model',model_type:'llm',endpoint_url:run.base_url}]}
+                                        notebook={{baseUrl:run.base_url,status,ready:status === 'ready',
+                                            testPath:'/api/edge-kaggle/' + encodeURIComponent(account.id) + '/deployments/' + encodeURIComponent(run.id) + '/test'}}
+                                        trigger={<Button size="icon" variant="ghost" title="Inspect endpoint" aria-label={'Inspect endpoint for ' + name}><Brain className="h-4 w-4" /></Button>} />;
+                                    return <EdgeResourceRow key={account.id + '/' + run.id}
+                                        icon={<Cpu className="h-5 w-5" />} name={name} showSelectSpacer
+                                        subtitle={'Kaggle GPU - ' + account.name}
+                                        badges={<Badge variant="outline">{status}</Badge>}
+                                        actions={<><EdgeInspectorDialog providerId={account.id}
+                                            engine={{id:run.id,name,provider:'kaggle',adapter_type:'Model inference',url:run.base_url || ''}}
+                                            snapshot={{sourcePath:'/api/edge-kaggle/' + encodeURIComponent(account.id) + '/deployments/' + encodeURIComponent(run.id) + '/source',
+                                            deploymentNote:'The notebook is generated by Frontbase. Session controls are available under Notebook.',
+                                            diagnostics:endpoint,
+                                            endpoints:{'/models':{get:{summary:'List the served model'}},'/chat/completions':{post:{summary:'Create a chat completion'}}},
+                                            panels:{
+                                                'api-keys':inspectorPage('API Keys',<KaggleSession account={account.id} run={run} refresh={refresh}/>),
+                                                'env-vars':inspectorPage('Environment Variables',<p>Frontbase generates the session callback and its scoped credential when submitting the notebook. The source preview redacts that credential.</p>),
+                                                profiles:inspectorPage('Agent Profiles',<p>This notebook serves model inference. Agent profiles belong to the application calling its endpoint.</p>),
+                                                manager:inspectorPage('Manage Domains',<><p className="break-all">{run.base_url}</p><p>The notebook uses the Frontbase inference URL. Its hostname follows the Frontbase deployment.</p></>),
+                                                viewer:inspectorPage('Runtime Logs',<><RuntimeLogView path={'/api/edge-kaggle/'+encodeURIComponent(account.id)+'/deployments/'+encodeURIComponent(run.id)+'/logs'}/><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></>),
+                                            },
+                                            sections:[
+                                            {key:'notebook',label:'Notebook',content:<div className="space-y-2 text-sm"><p>{account.name}</p><p>{run.model}</p><p>Session: {status}</p><a className="underline" href={run.notebook} target="_blank" rel="noreferrer">Open notebook and logs on Kaggle</a></div>},
+                                            ...(endpoint ? [{key:'endpoint',label:'Endpoint',content:<><p className="break-all text-sm">{run.base_url}</p>{endpoint}</>}] : []),
+                                        ]}} />{endpoint}<Dialog><DialogTrigger asChild><Button size="sm" variant="outline">Manage</Button></DialogTrigger>
+                                            <DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader>
+                                                <DialogTitle>{name}</DialogTitle>
+                                                <DialogDescription>Kaggle GPU - {account.name}</DialogDescription>
+                                            </DialogHeader><KaggleSession key={run.generation} account={account.id} run={run} refresh={refresh} /></DialogContent>
+                                        </Dialog></>} />;
                                 })}
                             </div>
                         )

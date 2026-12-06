@@ -35,11 +35,14 @@ import {
 import { createWordpressPluginResourceStrategy } from './wordpress_plugin.js';
 import { createGoogleSheetsResourceStrategy } from './google_sheets.js';
 
+import {discoverLightning} from '../../../lightning-deployments.js';
+
 const resourceStrategies = new Map<string, ProviderResourceStrategy>();
 
 /** Populate the registry. Called once during route registration. */
 export function initResourceStrategies(externalFetch: CompatFetch): void {
     resourceStrategies.clear();
+    resourceStrategies.set('lightning',{provider:'lightning',discover:config=>discoverLightning(config,externalFetch)});
     const factories: Array<(f: CompatFetch) => ProviderResourceStrategy> = [
         createCloudflareResourceStrategy,
         createUpstashResourceStrategy,

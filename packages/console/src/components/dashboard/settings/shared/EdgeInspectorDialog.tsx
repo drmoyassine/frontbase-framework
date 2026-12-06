@@ -44,20 +44,28 @@ import { resolveEngineOrigin } from '@/lib/edgeUtils';
 // ─── Props ──────────────────────────────────────────────────────────────────
 
 interface EdgeInspectorDialogProps {
-    engine: EdgeEngine;
+    engine: Pick<EdgeEngine, 'id' | 'name' | 'url' | 'provider' | 'adapter_type'> & Partial<EdgeEngine>;
+    snapshot?: {
+        sourcePath: string;
+        sections: {label:string; key:string; content:React.ReactNode}[];
+        panels: Record<string, React.ReactNode>;
+        endpoints: Record<string, Record<string, {summary:string}>>;
+        diagnostics?: React.ReactNode;
+        deploymentNote: string;
+    };
     providerId: string;
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
-export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine, providerId }) => {
+export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine, providerId, snapshot }) => {
     const [open, setOpen] = useState(false);
     const queryClient = useQueryClient();
 
     // Navigation state
     const [expandedSections, setExpandedSections] = useState<Set<NavSection>>(new Set(['files', 'secrets', 'settings']));
     const [selectedItem, setSelectedItem] = useState<SelectedItem>({ section: 'files', key: '' });
-    const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set());
+    const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set(snapshot ? ['src'] : []));
 
     // Edit state
     const [dirtyFiles, setDirtyFiles] = useState<Map<string, string>>(new Map());
@@ -71,8 +79,8 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
     const providerLabel = PROVIDER_LABELS[engine.provider || 'cloudflare'] || engine.provider || 'Provider';
 
     // Imported engines have no source snapshot — skip fetch to avoid 404 spam
-    const hasDeployHistory = !!(engine.last_deployed_at || engine.bundle_checksum);
-    const hasProvider = !!engine.edge_provider_id;
+    const hasDeployHistory = !!snapshot || !!(engine.last_deployed_at || engine.bundle_checksum);
+    const hasProvider = !snapshot && !!engine.edge_provider_id;
 
     // ─── Source: prefer local snapshot, fall back to provider API for imported engines ─────
 
@@ -81,8 +89,14 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
         isLoading: loadingSource,
         error: sourceError,
     } = useQuery<SourceSnapshotResponse>({
-        queryKey: ['edge-inspector', 'source', engine.id],
+        queryKey: snapshot ? ['inspector-source',snapshot.sourcePath] : ['edge-inspector', 'source', engine.id],
         queryFn: async () => {
+            if (snapshot) {
+                const response = await fetch(API_BASE + snapshot.sourcePath);
+                if (!response.ok) throw new Error('Source unavailable for this deployment.');
+                const {files, description} = await response.json() as {files:Record<string,string>;description:string};
+                return {files,description,success:true,file_count:Object.keys(files).length,total_size:Object.values(files).reduce((n,v)=>n+v.length,0)};
+            }
             // Try local snapshot first (from previous deploy)
             if (hasDeployHistory) {
                 const resp = await fetch(`${API_BASE}/api/edge-engines/${engine.id}/source`);
@@ -116,26 +130,31 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
 
     const {
         data: secrets,
+        isError: secretsFailed,
         isLoading: loadingSecrets,
     } = useQuery<InspectSecretsResponse>({
         queryKey: ['edge-inspector', 'secrets', engine.id],
         queryFn: () => engineInspectFetch<InspectSecretsResponse>(engine.id, 'secrets'),
-        enabled: open && hasProvider,
+        retry: false,
+        enabled: open && (hasProvider || !!engine.is_system),
         staleTime: STALE.STANDARD,
     });
 
     // Fetch live OpenAPI spec from the engine itself (provider-agnostic)
     const workerBaseUrl = getWorkerBaseUrl(engine);
-    const { data: openApiSpec } = useQuery<any>({
-        queryKey: ['edge-inspector', 'openapi', workerBaseUrl],
+    const { data: liveSpec, isError: specFailed } = useQuery<any>({
+        queryKey: ['edge-inspector', 'openapi', workerBaseUrl, !!engine.is_system],
         queryFn: async () => {
-            const resp = await fetch(`${workerBaseUrl}/api/openapi.json`);
+            const resp = await fetch(engine.is_system ? API_BASE + '/api/edge-engines/' + encodeURIComponent(engine.id) + '/inspect/settings' : `${workerBaseUrl}/api/openapi.json`);
+            if (engine.is_system && !resp.ok) throw new Error('Could not load the local route catalog');
             if (!resp.ok) return null;
             return resp.json();
         },
-        enabled: open && !!workerBaseUrl,
+        enabled: open && (!!engine.is_system || !snapshot) && !!workerBaseUrl,
         staleTime: STALE.STANDARD,
     });
+
+    const openApiSpec = engine.is_system && liveSpec ? liveSpec : snapshot ? {info:{title:engine.name}, paths:snapshot.endpoints} : liveSpec;
 
     // ── Domains (multi-provider via domain_manager) ───────────────────
 
@@ -163,7 +182,14 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
         for (const path of Object.keys(sourceData.files).sort()) {
             const parts = path.split('/');
 
-            if (parts[0] === CORE) {
+            if (snapshot) {
+                let directory = root;
+                for (const name of parts.slice(0,-1)) {
+                    if (!directory.subdirs.has(name)) directory.subdirs.set(name,{rootFiles:[],subdirs:new Map()});
+                    directory = directory.subdirs.get(name)!;
+                }
+                directory.rootFiles.push(path);
+            } else if (parts[0] === CORE) {
                 // Special case: README.md goes to root
                 if (parts.length === 2 && parts[1] === 'README.md') {
                     root.rootFiles.push(path);
@@ -193,7 +219,7 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
             }
         }
         return root;
-    }, [sourceData]);
+    }, [sourceData, snapshot]);
 
     // Auto-select first file when source loads
     const firstFile = useMemo(() => {
@@ -313,6 +339,11 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
     // ─── Right Panel: Content Viewer (delegated to sub-components) ───────
 
     const renderRightPanel = () => {
+        const extra = snapshot?.sections.find(item => selectedItem.section === 'settings' && item.key === selectedItem.key);
+        const custom = snapshot?.panels[selectedItem.key];
+        if (extra || custom) return <section className="flex-1 min-w-0 overflow-auto">{extra ? <>
+            <h3 className="px-4 py-2 border-b bg-muted/50 text-xs font-medium">{extra.label}</h3>
+            <div className="p-4">{extra.content}</div></> : custom}</section>;
         // Loading state
         if (selectedItem.section === 'files' && loadingSource) {
             return (
@@ -364,7 +395,8 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
                     filePath={selectedItem.key}
                     content={fileContent}
                     isDirty={dirtyFiles.has(selectedItem.key)}
-                    onContentChange={onContentChange}
+                    description={sourceData.description}
+                    onContentChange={snapshot ? undefined : onContentChange}
                 />
             );
         }
@@ -389,14 +421,14 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
                                     <div className="flex items-center justify-center py-8">
                                         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                                     </div>
-                                ) : (secrets?.secrets?.length ?? 0) === 0 ? (
+                                ) : secretsFailed ? <p className="text-sm">Environment variable names are unavailable for this account.</p> : (secrets?.secrets?.length ?? 0) === 0 ? (
                                     <div className="text-center py-8 text-sm text-muted-foreground">
                                         No environment variables deployed to this engine.
                                     </div>
                                 ) : (
                                     secrets!.secrets.map(name => (
                                         <div key={name} className="p-3 rounded-lg border bg-card flex items-center gap-3">
-                                            <Badge variant="outline" className="text-[10px] font-mono shrink-0">SECRET</Badge>
+                                            <Badge variant="outline" className="text-[10px] font-mono shrink-0">{engine.is_system ? 'BINDING' : 'SECRET'}</Badge>
                                             <span className="text-sm font-mono font-medium">{name}</span>
                                             <span className="text-[10px] text-muted-foreground ml-auto">••••••••</span>
                                         </div>
@@ -467,7 +499,8 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
                             </div>
                         )}
                         {/* Endpoints section */}
-                        <EndpointsPanel engine={engine} openApiSpec={openApiSpec} />
+                        {engine.is_system && specFailed && <p role="alert">The full route catalog could not be loaded.</p>}
+                        <EndpointsPanel engine={engine} showDocs={!snapshot} openApiSpec={openApiSpec} />
                     </ScrollArea>
                 </div>
             );
@@ -480,7 +513,7 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
 
         // Agent Profiles
         if (selectedItem.section === 'agents') {
-            return <AgentProfilesPanel engineId={engine.id} engineName={engine.name} openApiSpec={openApiSpec} />;
+            return <AgentProfilesPanel readOnly={!!snapshot} engineId={engine.id} engineName={engine.name} openApiSpec={openApiSpec} />;
         }
 
         // Logs (all providers) — pass settings for compatibility section
@@ -515,22 +548,7 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
 
     // ─── Dialog ─────────────────────────────────────────────────────────
 
-    return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" title="Inspect deployment">
-                    <Search className="h-4 w-4" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-[90vw] w-[90vw] h-[90vh] max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
-                {/* Header */}
-                <DialogHeader className="px-4 py-3 border-b border-border shrink-0">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <DialogTitle className="text-sm flex items-center gap-2">
-                                <Search className="h-4 w-4 text-primary" />
-                                Inspect: {workerName}
-                            </DialogTitle>
+    return <InspectorShell open={open} onOpenChange={setOpen} title={workerName} summary={(
                             <div className="flex items-center gap-2 mt-1">
                                 <Badge variant="outline" className="text-[10px]">{engine.provider || 'cloudflare'}</Badge>
                                 <Badge variant="outline" className="text-[10px]">{engine.adapter_type}</Badge>
@@ -550,11 +568,8 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
                                     );
                                 })()}
                             </div>
-                        </div>
-
-                        {/* Toolbar — health check always visible, IDE actions when source loaded */}
-                        <div className="flex items-center gap-2 pr-6">
-                            {sourceData && (
+    )} toolbar={<>
+                            {sourceData && !snapshot && (
                             <>
                                 {/* Status message */}
                                 {statusMessage && (
@@ -599,13 +614,12 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
                             )}
 
                             {/* Health check — always visible */}
-                            <HealthCheckPopover engineId={engine.id} engineUrl={engine.url} variant="pill" />
-                        </div>
-                    </div>
-                </DialogHeader>
-
-                {/* Split pane */}
-                <div className="flex flex-1 min-h-0 overflow-hidden">
+                            {snapshot && <div className="flex items-center gap-1" title={snapshot.deploymentNote}>
+                                <Button disabled size="sm" variant="outline"><Save className="h-3 w-3 mr-1" />Save</Button>
+                                <Button disabled size="sm" variant="outline"><Rocket className="h-3 w-3 mr-1" />Compile &amp; Deploy</Button>
+                            </div>}
+                            {snapshot ? snapshot.diagnostics : <HealthCheckPopover engineId={engine.id} engineUrl={engine.url} variant="pill" />}
+    </>}>
                     <InspectorNavPanel
                         sourceData={sourceData}
                         loadingSource={loadingSource}
@@ -628,10 +642,29 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
                         domainsData={domainsData}
                         loadingDomains={loadingDomains}
                         engineId={engine.id}
+                        notebook={engine.provider === 'kaggle'}
+                        extraSettings={snapshot?.sections}
                     />
                     {renderRightPanel()}
-                </div>
-            </DialogContent>
-        </Dialog>
-    );
+    </InspectorShell>;
 };
+
+function InspectorShell({open, onOpenChange, title, summary, toolbar, children}: {
+    open: boolean; onOpenChange: (open: boolean) => void; title: string;
+    summary?: React.ReactNode; toolbar?: React.ReactNode; children: React.ReactNode;
+}) {
+    return <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogTrigger asChild><Button variant="ghost" size="icon" title="Inspect deployment" aria-label={'Inspect ' + title}>
+            <Search className="h-4 w-4" />
+        </Button></DialogTrigger>
+        <DialogContent aria-describedby={undefined} className="max-w-[90vw] w-[90vw] h-[90vh] max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
+            <DialogHeader className="px-4 py-3 border-b border-border shrink-0">
+                <div className="flex items-center justify-between">
+                    <div><DialogTitle className="text-sm flex items-center gap-2"><Search className="h-4 w-4 text-primary" />Inspect: {title}</DialogTitle>{summary}</div>
+                    <div className="flex items-center gap-2 pr-6">{toolbar}</div>
+                </div>
+            </DialogHeader>
+            <div className="flex flex-1 min-h-0 overflow-hidden">{children}</div>
+        </DialogContent>
+    </Dialog>;
+}

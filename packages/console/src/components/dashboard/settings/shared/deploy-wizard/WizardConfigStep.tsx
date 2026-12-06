@@ -1,14 +1,4 @@
-/**
- * WizardConfigStep — Step 3: Engine configuration form.
- *
- * Handles both CPU and GPU flows, including:
- * - GPU: New vs Existing toggle + engine picker
- * - Resource name (provider-aware label from PROVIDER_RESOURCE_LABELS)
- * - Edge DB / Cache / Queue selectors with "Connect New" option
- *
- * This is the main customization point for per-provider features.
- * NOTE: Engine type selection (Lite/Full) was removed 2026-03-24 — always deploys full.
- */
+/** CPU engine configuration and provider-specific bindings. */
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -29,7 +19,7 @@ import type { DeployWizardState } from './useDeployWizard';
 const CONNECT_NEW_VALUE = '__connect_new__';
 
 export function WizardConfigStep({
-    computeType,
+    cloudflareCPU, workersAI, setWorkersAI,
     workerName, setWorkerName,
     selectedProviderType,
     selectedDbId, setSelectedDbId,
@@ -74,6 +64,11 @@ export function WizardConfigStep({
 
     return (
         <div className="space-y-4">
+
+            {cloudflareCPU && <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={workersAI} onChange={e => setWorkersAI(e.target.checked)} />
+                Add Cloudflare Workers AI models
+            </label>}
 
             {/* Resource Name — provider-aware label */}
             <div className="space-y-2">

@@ -91,6 +91,12 @@ import { registerAdminTenantsRoutes } from './routes/admin-tenants.js';
 import type { SystemEdgeDescriptor, SystemResourcesDescriptor } from './routes/edge-shapes.js';
 import { registerEdgeGenericRoutes } from './routes/edge-generic.js';
 import { registerEdgeProvidersRoutes } from './routes/edge-providers.js';
+import { registerKaggleDeployments, registerKaggleHeartbeat } from './routes/kaggle-deployments.js';
+import {localLogBuffer,registerLocalLogs} from './routes/workspace-logs.js';
+import {registerWorkspaceModels, type WorkspaceAI} from './routes/workspace-models.js';
+import { registerSpaces } from './routes/huggingface-spaces.js';
+import { registerLightning } from './routes/lightning-deployments.js';
+import { registerKaggleInference } from './routes/kaggle-inference.js';
 import { registerEdgeMiscRoutes } from './routes/edge-misc.js';
 import { registerSystemQueueRoutes } from './routes/system-queue.js';
 import { registerEmailInboundRoutes } from './routes/email-inbound.js';
@@ -166,6 +172,7 @@ export interface CreateCompatAppDeps {
      *  host (worker entry) owns it because it knows the platform (Cloudflare now;
      *  Deno/Vercel/Netlify entries later) and the real binding (D1). Defaults to a
      *  Cloudflare/D1 descriptor. */
+    workspaceAI?: WorkspaceAI;
     systemEdge?: SystemEdgeDescriptor;
     /** Platform truth for the Edge Resources tabs (database/cache/queue/vector
      *  system cards). Host-owned like systemEdge: it knows which services are
@@ -334,16 +341,27 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
         return next();
     });
 
+    const recentRuntimeLogs=localLogBuffer(app);
+
     // UNAUTHENTICATED routes — registered BEFORE default-deny:
     // 1. Meta (health/liveness)
     registerMetaRoutes(app, runner, deps.includeProductRoot);
+    registerKaggleHeartbeat(app, tenant => new Phase2Store(runner, tenant, secretCipher), now);
+    registerKaggleInference(app, tenant => new Phase2Store(runner, tenant, secretCipher), externalFetch, now);
     if(deps.providerOAuth){const configuration={
         ...deps.providerOAuth,store:providerOAuthStore(runner,secretCipher),fetch:externalFetch as typeof fetch,
         authorize:async (request:Request)=>{const principal=await resolvePrincipal(request);const user=principal.user as {id?:string;sub?:string;role?:string}|null;
             if(deps.cloudMode||!principal.tenant||!user||!['master_admin','owner','admin'].includes(user.role??''))return null;
             const subject=user.id??user.sub;return subject?{tenant:principal.tenant,subject}:null;
         },
-    };app.route('/',deps.providerOAuth.relay?createProviderRelayClient({...configuration,...deps.providerOAuth.relay,mode:'authenticated',cipher:secretCipher}):createProviderOAuth(configuration));
+    };
+    if (deps.providerOAuth.relay) {
+        const local = createProviderOAuth({...configuration,clients:{...(configuration.clients.kaggle && {kaggle:configuration.clients.kaggle})}});
+        for (const path of ['callback.js','kaggle/callback','kaggle/start','kaggle/finish']) {
+            app.on(['GET','POST'],'/api/provider-oauth/'+path,c=>local.fetch(c.req.raw));
+        }
+    }
+    app.route('/',deps.providerOAuth.relay?createProviderRelayClient({...configuration,...deps.providerOAuth.relay,localKaggleAvailable:!!configuration.clients.kaggle,mode:'authenticated',cipher:secretCipher}):createProviderOAuth(configuration));
     // Read-only supabase discovery for setup surfaces, authorized identically and reading the
     // same tenant-scoped encrypted provider records the /status endpoint lists.
     const bindingGrant=async(actor:import('../provider-oauth.js').OAuthActor,provider:import('../provider-oauth.js').OAuthProvider):Promise<import('../provider-oauth.js').OAuthAuthorization|null>=>{
@@ -673,6 +691,9 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
             };
         });
     registerEdgeProvidersRoutes(app, phase2For, kvFor, secretCipher, externalFetch, now, deps.providerOAuth?.clients,managementConfig);
+    registerSpaces(app, phase2For, externalFetch, now);
+    registerLightning(app, phase2For, externalFetch, now);
+    registerKaggleDeployments(app, phase2For, externalFetch, now, deps.providerOAuth?.clients.kaggle);
     registerEdgeGenericRoutes(app, phase2For, secretCipher, externalFetch, now, systemResources, systemEdge, onEdgeResourceMutation,
         // The adopted is_default row is the one registry row the system engine
         // actually uses — its card renders "1 engine: <Local Edge>" (product
@@ -692,6 +713,8 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     // default identity = self-host byte-identical.
     registerAdminPlansRoutes(app, (t) => phase2For(deps.adminPlansTenant?.(t) ?? t), now);
     // Wave 5 — workspace agent
+    registerLocalLogs(app,phase2For,externalFetch,recentRuntimeLogs);
+    if (!deps.cloudMode) registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI);
     registerAgentCompatRoutes(app, runner, kvFor, secretCipher, externalFetch);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);

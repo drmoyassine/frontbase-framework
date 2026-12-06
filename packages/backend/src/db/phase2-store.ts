@@ -215,7 +215,11 @@ export class Phase2Store {
             'SELECT config FROM edge_resources WHERE id = ? AND tenant_slug = ?',
             [id, this.tenant],
         );
-        const raw = rows[0]?.config;
+        return this.decodeEdgeResourceConfig(rows[0]?.config);
+    }
+
+    /** Decode a configuration already read by a tenant-scoped inventory query. */
+    async decodeEdgeResourceConfig(raw: unknown): Promise<Record<string, unknown>> {
         if (raw === null || raw === undefined || raw === '') return {};
         if (!this.cipher.isEncrypted(String(raw))) throw new Error('secret_not_encrypted');
         const decrypted = await this.cipher.decrypt(String(raw));
@@ -251,7 +255,7 @@ export class Phase2Store {
         ) === 1;
     }
 
-    async upsertEdgeResource(input: EdgeResourceInput, now: string): Promise<void> {
+    async upsertEdgeResource(input: EdgeResourceInput, now: string, insertOnly = false): Promise<void> {
         const currentRows = await this.runner.query(
             'SELECT provider, config, status FROM edge_resources WHERE id = ? AND tenant_slug = ?',
             [input.id, this.tenant],
@@ -270,10 +274,20 @@ export class Phase2Store {
         await this.runner.exec(
             `INSERT INTO edge_resources (id, tenant_slug, kind, name, provider, config, status, created_at, updated_at)
              VALUES (?,?,?,?,?,?,?,?,?)
-             ON CONFLICT(id, tenant_slug) DO UPDATE SET kind=excluded.kind, name=excluded.name,
-             provider=excluded.provider, config=excluded.config, status=excluded.status, updated_at=excluded.updated_at`,
+             ON CONFLICT(id, tenant_slug) ${insertOnly ? 'DO NOTHING' : `DO UPDATE SET kind=excluded.kind, name=excluded.name,
+             provider=excluded.provider, config=excluded.config, status=excluded.status, updated_at=excluded.updated_at`}`,
             [input.id, this.tenant, input.kind, input.name, provider, storedConfig, status, now, now],
         );
+    }
+
+    /** Only the caller holding the observed generation may transition this resource. */
+    async transitionEdgeResource(id: string, observed: string, status: string, now: string, config?: object) {
+        const next = config ? await this.cipher.encrypt(JSON.stringify(config)) : observed;
+        if (!this.cipher.isEncrypted(next)) throw new Error('secret_cipher_unavailable');
+        const rows = await this.runner.query(
+            'UPDATE edge_resources SET config = ?, status = ?, updated_at = ? WHERE tenant_slug = ? AND id = ? AND config = ? RETURNING id',
+            [next, status, now, this.tenant, id, observed]);
+        return rows.length === 1;
     }
 
     async deleteEdgeResource(id: string): Promise<void> {

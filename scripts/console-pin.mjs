@@ -77,17 +77,30 @@ function validateShellStage(consoleRoot, basePath, stageLabel) {
     // agreement with reality is the guarantee. A stale shell loading assets
     // that are no longer staged (or bundles no shell can reach) must both
     // fail, in both directions.
+    // The isolated on-device inference frame has its own Vite entry point.
+    const devicePage = join(consoleRoot, 'device-inference.html');
+    const entries = existsSync(devicePage) ? html + readFileSync(devicePage, 'utf8') : html;
     const referenced = [...new Set(
-        [...html.matchAll(new RegExp(`(?:src|href)=["']${basePath}assets/([^"'?]+)["']`, 'g'))].map((m) => m[1]),
+        [...entries.matchAll(new RegExp(`(?:src|href)=["']${basePath}assets/([^"'?]+)["']`, 'g'))].map((m) => m[1]),
     )].sort();
     if (referenced.length === 0) {
         throw new Error(`console shell references no ${basePath}assets/ bundles (${stageLabel}) — not a vite build output. Re-run \`pnpm console:build\`.`);
     }
     const assetsDir = join(consoleRoot, 'assets');
     if (!existsSync(assetsDir)) throw new Error(`console bundles missing (${stageLabel}): run \`pnpm console:build\``);
-    const onDisk = readdirSync(assetsDir).filter((f) => /\.(js|css)$/.test(f)).sort();
-    const onlyInShell = referenced.filter((f) => !onDisk.includes(f));
-    const onlyOnDisk = onDisk.filter((f) => !referenced.includes(f));
+    // Vite emits relative import specifiers for lazy JS chunks and base-relative
+    // URLs for their WASM assets and worker entry points.
+    const reachable = new Set(referenced);
+    for (const file of reachable) {
+        if (!/^[\w.-]+\.js$/.test(file) || !existsSync(join(assetsDir, file))) continue;
+        const js = readFileSync(join(assetsDir, file), 'utf8');
+        for (const match of js.matchAll(/(?:import\(\s*|from\s*)["']\.\/([\w.-]+\.js)["']/g)) reachable.add(match[1]);
+        const assetUrl = new RegExp('["\']' + basePath + 'assets/([\\w.-]+\\.(?:wasm|js))["\']', 'g');
+        for (const match of js.matchAll(assetUrl)) reachable.add(match[1]);
+    }
+    const onDisk = readdirSync(assetsDir).filter((f) => /\.(js|css|wasm)$/.test(f)).sort();
+    const onlyInShell = [...reachable].filter((f) => !onDisk.includes(f));
+    const onlyOnDisk = onDisk.filter((f) => !reachable.has(f));
     if (onlyInShell.length > 0 || onlyOnDisk.length > 0) {
         throw new Error(
             `console shell and staged bundles disagree (${stageLabel}) — stale or partial stage: ` +

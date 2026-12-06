@@ -241,6 +241,9 @@ importers:
       '@simplewebauthn/browser':
         specifier: ^13.3.0
         version: 13.3.0
+      '@wllama/wllama':
+        specifier: 4.0.0
+        version: 4.0.0
       qrcode-generator:
         specifier: 2.0.4
         version: 2.0.4
@@ -623,6 +626,8 @@ importers:
       ioredis:
         specifier: ^5.6.0
         version: 5.11.1
+
+  packages/frontagent: {}
 
   packages/hydrate:
     dependencies:
@@ -3636,6 +3641,9 @@ packages:
 
   '@vitest/utils@4.0.18':
     resolution: {integrity: sha512-msMRKLMVLWygpK3u2Hybgi4MNjcYJvwTb0Ru09+fOyCXIgT5raYP041DRRdiJiI3k/2U6SEbAETB3YtBrUkCFA==}
+
+  '@wllama/wllama@4.0.0':
+    resolution: {integrity: sha512-fIDWRlHPT9J+kLQouL0PPSVYfrnNz3WkKRA2QvJCW+gd8Fk50MNfe1tj/per7EG60CQwd8gFvaK/DoHHzttnJA==}
 
   accepts@2.0.0:
     resolution: {integrity: sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng==}
@@ -9294,6 +9302,8 @@ snapshots:
     dependencies:
       '@vitest/pretty-format': 4.0.18
       tinyrainbow: 3.1.1
+
+  '@wllama/wllama@4.0.0': {}
 
   accepts@2.0.0:
     dependencies:

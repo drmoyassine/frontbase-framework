@@ -75,6 +75,14 @@
       ]
     },
     {
+      "source": "/frontbase-admin/device-inference.html",
+      "headers": [
+        { "key": "Document-Isolation-Policy", "value": "isolate-and-credentialless" },
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" },
+        { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+      ]
+    },
+    {
       "source": "/frontbase-admin/index.html",
       "headers": [
         {

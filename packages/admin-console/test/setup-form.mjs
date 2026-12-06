@@ -6,6 +6,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 
 const dom = new JSDOM('<div id="root"></div>', { url: 'https://setup.test/setup', virtualConsole: new VirtualConsole() });
 globalThis.window = dom.window;
+globalThis.sessionStorage = dom.window.sessionStorage;
 globalThis.document = dom.window.document;
 globalThis.HTMLElement = dom.window.HTMLElement;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -64,8 +65,12 @@ await React.act(async () => document.querySelector('form').dispatchEvent(new win
 assert.equal(calls.length,0);assert.match(document.querySelector('[role="alert"]').textContent,/authorization was refused/);assert.equal(confirm.value,'Synthetic-test-2026!');
 globalThis.setupRefused=false;
 
+const prepareAgent=document.querySelector('input[type="checkbox"]');
+assert.equal(prepareAgent.checked,false);
+await React.act(async()=>prepareAgent.click());
 await React.act(async () => document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
 assert.deepEqual(calls, [['owner@example.test', 'Synthetic-test-2026!']]);
+assert.equal(sessionStorage.getItem('frontbase:prepare-qwen-after-setup'),'yes');
 assert.equal(document.getElementById('setup-token'),null);
 await React.act(async () => root.unmount());
 const second=createRoot(document.getElementById('root'));globalThis.setupClaimAllowed=false;

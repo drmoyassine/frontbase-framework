@@ -25,6 +25,7 @@ import type {
 } from './AuthClient.interface';
 import { AuthError, AuthErrorType } from './AuthClient.interface';
 import { useAuthStore } from '@/stores/auth';
+import { cookieSessionRevision, didCookieSignoutSince, publishCookieSignout } from './cookieSignout';
 
 export class CookieAuthClient implements AuthClient {
   private config: AuthClientConfig;
@@ -60,6 +61,7 @@ export class CookieAuthClient implements AuthClient {
     // login() itself constructs an auth client and calls client.login(), so
     // delegating from here recurses infinitely (Maximum call stack size
     // exceeded, surfaced to the user as "Network error during login").
+    const started = cookieSessionRevision();
     try {
       const response = await fetch(`${this.config.apiBaseUrl}/api/auth/login`, {
         method: 'POST',
@@ -81,6 +83,9 @@ export class CookieAuthClient implements AuthClient {
       }
 
       const data = await response.json();
+      if (data.user?.id && didCookieSignoutSince(data.user.id, started)) {
+        return { success: false, error: 'Session ended. Please sign in again.' };
+      }
 
       // Sync the global Zustand store (the UI's source of truth).
       useAuthStore.setState({
@@ -92,6 +97,10 @@ export class CookieAuthClient implements AuthClient {
       });
 
       const session = await this.getSession();
+      const signedInId = session.user?.id ?? data.user?.id;
+      if (signedInId && didCookieSignoutSince(signedInId, started)) {
+        return { success: false, error: 'Session ended. Please sign in again.' };
+      }
       this.notifyStateChange(session);
       return {
         success: true,
@@ -143,6 +152,8 @@ export class CookieAuthClient implements AuthClient {
     // Fetch directly — MUST NOT delegate to useAuthStore.logout(): the store's
     // logout() constructs an auth client and calls client.logout(), so
     // delegating from here recurses infinitely (same cycle as login()).
+    const state = useAuthStore.getState();
+    const accountId = state._realUser?.id ?? state.user?.id;
     try {
       await fetch(`${this.config.apiBaseUrl}/api/auth/logout`, {
         method: 'POST',
@@ -151,6 +162,7 @@ export class CookieAuthClient implements AuthClient {
     } catch {
       // Logout should never fail — clear local state regardless
     } finally {
+      if (accountId) publishCookieSignout(accountId);
       useAuthStore.setState({
         user: null,
         tenant: null,
@@ -180,11 +192,13 @@ export class CookieAuthClient implements AuthClient {
   }
 
   async getSession(): Promise<AuthSession> {
+    const started = cookieSessionRevision();
     const response=await fetch(`${this.config.apiBaseUrl}/api/auth/me`,{credentials:'include',signal:AbortSignal.timeout(10000)});
     if(response.status===401)return {user:null,tenant:null,token:null,isAuthenticated:false};
     if(!response.ok)throw new AuthError(AuthErrorType.NETWORK_ERROR,'Could not verify session');
     const data=await response.json();
     if(!data.user||typeof data.user.id!=='string')throw new AuthError(AuthErrorType.NETWORK_ERROR,'Invalid session response');
+    if (didCookieSignoutSince(data.user.id, started)) return {user:null,tenant:null,token:null,isAuthenticated:false};
     return {user:data.user,tenant:data.tenant??null,token:null,isAuthenticated:true};
   }
 

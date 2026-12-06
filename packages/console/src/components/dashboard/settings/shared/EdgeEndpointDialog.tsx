@@ -12,10 +12,11 @@ interface EdgeEndpointDialogProps {
     engineName: string;
     engineUrl: string;
     engineId: string;
+    local?: boolean;
     trigger?: React.ReactNode;
 }
 
-export const EdgeEndpointDialog: React.FC<EdgeEndpointDialogProps> = ({ engineName, engineUrl, engineId, trigger }) => {
+export const EdgeEndpointDialog: React.FC<EdgeEndpointDialogProps> = ({ engineName, engineUrl, engineId, trigger, local }) => {
     const [open, setOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [testing, setTesting] = useState(false);
@@ -36,11 +37,12 @@ export const EdgeEndpointDialog: React.FC<EdgeEndpointDialogProps> = ({ engineNa
     const handleTest = async () => {
         setTesting(true);
         try {
-            const res = await fetch(`${API_BASE}/api/edge-engines/${engineId}/test`, { method: 'POST' });
+            const started = performance.now();
+            const res = local ? await fetch('/health', {cache:'no-store'}) : await fetch(`${API_BASE}/api/edge-engines/${engineId}/test`, { method: 'POST' });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || 'Test failed');
+            if (!res.ok || (local && data.status !== 'healthy')) throw new Error(data.detail || 'Test failed');
             showTestToast(
-                { success: true, message: `Connected to engine in ${data.latency_ms ?? '?'}ms` },
+                { success: true, message: `Connected to engine in ${local ? Math.round(performance.now() - started) : data.latency_ms ?? '?'}ms` },
                 engineName
             );
         } catch (err: any) {

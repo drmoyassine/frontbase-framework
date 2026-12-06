@@ -1,8 +1,4 @@
-/**
- * WizardAIModelStep — Step 4: GPU model catalog browser.
- *
- * Searchable + filterable model list with multi-selection support.
- */
+/** Select Cloudflare Workers AI models for a CPU engine. */
 
 import { Loader2, Search, Sparkles, Check } from 'lucide-react';
 import { Input } from '@/components/ui/input';

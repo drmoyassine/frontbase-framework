@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
-    Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
+    Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -20,6 +20,7 @@ interface GPUModelInfo {
 
 interface AITestDialogProps {
     gpuModels: GPUModelInfo[];
+    notebook?: { baseUrl: string; testPath: string; ready: boolean; status: string };
     trigger?: React.ReactNode;
 }
 
@@ -36,7 +37,7 @@ import {
 // Component
 // =============================================================================
 
-export const AITestDialog: React.FC<AITestDialogProps> = ({ gpuModels, trigger }) => {
+export const AITestDialog: React.FC<AITestDialogProps> = ({ gpuModels, trigger, notebook }) => {
     const [open, setOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [testing, setTesting] = useState(false);
@@ -61,13 +62,15 @@ export const AITestDialog: React.FC<AITestDialogProps> = ({ gpuModels, trigger }
     // Available endpoints for this model type
     const availableEndpoints = useMemo(() => {
         const primary = MODALITY_MAP[normalizedType] || DEFAULT_MODALITY;
+        if (notebook) return [{ ...primary, endpoint: '/chat/completions',
+            params: primary.params.filter(p => ['model','messages','max_tokens','temperature','stream','top_p'].includes(p.name)) }];
         const endpoints = [primary];
         // Text generation models also support the Responses API
         if (normalizedType === 'text-generation' || normalizedType === 'llm') {
             endpoints.push(MODALITY_MAP['responses']);
         }
         return endpoints.filter(Boolean);
-    }, [normalizedType]);
+    }, [normalizedType, notebook]);
 
     const [selectedEndpointIdx, setSelectedEndpointIdx] = useState(0);
     const activeModality = availableEndpoints[selectedEndpointIdx] || availableEndpoints[0];
@@ -91,7 +94,7 @@ export const AITestDialog: React.FC<AITestDialogProps> = ({ gpuModels, trigger }
         let url = gpuModel.endpoint_url || `https://<engine-url>${activeModality.endpoint}`;
         // Strip any existing /v1/* or legacy /api/ai/* path to get the base origin
         const baseUrl = url.replace(/\/(v1|api\/ai)\/.*$/, '');
-        url = `${baseUrl}${activeModality.endpoint}`;
+        url = `${notebook?.baseUrl || baseUrl}${activeModality.endpoint}`;
         const modelName = gpuModel.slug || gpuModel.name.toLowerCase().replace(/\s+/g, '-');
         const body = { ...activeModality.baseBody(modelName) };
 
@@ -114,7 +117,7 @@ export const AITestDialog: React.FC<AITestDialogProps> = ({ gpuModels, trigger }
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '${JSON.stringify(body, null, 2)}'`;
-    }, [gpuModel, activeModality, includedParams]);
+    }, [gpuModel, activeModality, includedParams, notebook]);
 
     const handleCopy = () => {
         navigator.clipboard.writeText(getCurlSnippet);
@@ -126,7 +129,7 @@ export const AITestDialog: React.FC<AITestDialogProps> = ({ gpuModels, trigger }
     const handleTest = async () => {
         setTesting(true);
         try {
-            const res = await fetch(`${API_BASE}/api/edge-gpu/${gpuModel.id}/test`, { method: 'POST' });
+            const res = await fetch(notebook?.testPath ?? `${API_BASE}/api/edge-gpu/${gpuModel.id}/test`, { method: 'POST' });
             const data = await res.json();
             if (!res.ok) throw new Error(data.detail || 'Test failed');
             showTestToast(
@@ -158,6 +161,7 @@ export const AITestDialog: React.FC<AITestDialogProps> = ({ gpuModels, trigger }
                         <Brain className="h-5 w-5 text-purple-500" />
                         AI Endpoint Details
                     </DialogTitle>
+                    <DialogDescription className="sr-only">Inspect the model endpoint and test inference.</DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-5 py-4 overflow-hidden">
@@ -214,6 +218,11 @@ export const AITestDialog: React.FC<AITestDialogProps> = ({ gpuModels, trigger }
                         </div>
                     </div>
 
+                    {notebook && <div className="space-y-1 text-sm">
+                        <p>OpenAI-compatible base URL</p><code className="break-all">{notebook.baseUrl}</code>
+                        <p>Model ID <code>model</code></p>
+                        <p className="text-muted-foreground">{notebook.ready ? 'Ready for inference' : 'Live test unavailable while the notebook is ' + notebook.status + '.'}</p>
+                    </div>}
                     {/* Quick Start cURL — updates dynamically when params are toggled */}
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
@@ -229,7 +238,7 @@ export const AITestDialog: React.FC<AITestDialogProps> = ({ gpuModels, trigger }
                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleCopy} title="Copy cURL">
                                     {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
                                 </Button>
-                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleTest} disabled={testing || !gpuModel.endpoint_url} title="Test inference">
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleTest} disabled={testing || !gpuModel.endpoint_url || (notebook && !notebook.ready)} title="Test inference">
                                     {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
                                 </Button>
                             </div>

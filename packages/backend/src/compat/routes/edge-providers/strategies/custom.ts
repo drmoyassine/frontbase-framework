@@ -7,6 +7,8 @@
  *  - postgres/mysql: unclosable (raw TCP wire protocol) — documented limitation
  *  - google_sheets: OAuth flow, not a credential test — Wave 4 territory
  */
+import { verifySpaceAccount } from '../../huggingface-spaces.js';
+import { verifyLightning } from '../../lightning-deployments.js';
 import type { ProviderTestStrategy, ProviderTestResult } from './types.js';
 import type { CompatFetch } from '../../../external-http.js';
 import { guardedExternalFetch } from '../../../external-http.js';
@@ -96,6 +98,28 @@ export const customStrategyRegistry = new Map<string, ProviderTestStrategy>();
  * Initialize custom strategy registry.
  */
 export function initCustomStrategies(externalFetch: CompatFetch): void {
+    customStrategyRegistry.set('huggingface',{provider:'huggingface',test:config=>verifySpaceAccount(config,externalFetch)});
+    customStrategyRegistry.set('lightning', {provider:'lightning',test:config=>verifyLightning(config,externalFetch)});
+    customStrategyRegistry.set('kaggle', {
+        provider: 'kaggle',
+        async test(credentials) {
+            const token = credentials.api_token;
+            if (typeof token !== 'string' || !token.trim()) return { success: false, detail: 'Kaggle API token required' };
+            try {
+                const response = await guardedExternalFetch(externalFetch, 'https://www.kaggle.com/api/v1/oauth2/introspect', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token }),
+                });
+                if (response.ok && (await response.json() as { active?: boolean }).active === true) {
+                    return { success: true, detail: 'Kaggle token verified' };
+                }
+            } catch {
+                return { success: false, detail: 'Kaggle token verification unavailable' };
+            }
+            return { success: false, detail: 'Kaggle token verification failed' };
+        },
+    });
     // Real implementations
     customStrategyRegistry.set('ollama', new OllamaStrategy(externalFetch));
     customStrategyRegistry.set('wordpress_rest', new WpRestStrategy(externalFetch));
