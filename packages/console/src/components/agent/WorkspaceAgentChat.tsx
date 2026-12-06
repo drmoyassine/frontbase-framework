@@ -344,7 +344,7 @@ export const WorkspaceAgentChat: React.FC<{
     }, []);
 
     const device = !cloud && active?.id===deviceId;
-    const { messages, append, isLoading, progress, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, isOpen && device ? {context,inventory,runtime,thinking,scope:deviceScope} : undefined);
+    const { messages, append, isLoading, progress, usage, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, isOpen && device ? {context,inventory,runtime,thinking,scope:deviceScope} : undefined);
 
     useEffect(()=>{
         if(!queued || !isOpen || active?.id!==queued.source || isLoading)return;
