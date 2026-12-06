@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { isCloud } from '@/lib/edition';
 import { agentApi, type MyAgentCredits } from '@/services/agentApi';
 import { deviceId, defaults, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice } from './workspaceModels';
-import type { DeviceRuntime, DeviceSession } from './deviceInference';
+import type { DeviceRuntime } from './deviceInference';
+import { createDeviceSessionRetention } from './deviceSessionRetention';
 
 // =============================================================================
 // SSE Chat Hook — parses plain SSE events from the PydanticAI backend
@@ -33,18 +34,13 @@ interface SSEHandlers {
     onEvent?: (event: SSEEvent) => void;
 }
 
-function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers, device?: {context:number;inventory:boolean;runtime:DeviceRuntime;thinking:boolean;scope?:string}) {
+function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers, device?: {context:number;inventory:boolean;runtime:DeviceRuntime;thinking:boolean;scope?:string;visible:boolean}) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [usage, setUsage] = useState('');
     const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
-    const deviceSession = useRef<Promise<DeviceSession> | null>(null);
-    const releaseDevice = useCallback(() => {
-        const pending = deviceSession.current;
-        deviceSession.current = null;
-        void pending?.then(session => session.close(), () => {});
-    }, []);
+    const [deviceSession] = useState(createDeviceSessionRetention);
     // Keep the latest handler without churning the append callback identity.
     const handlerRef = useRef(handlers?.onEvent);
     handlerRef.current = handlers?.onEvent;
@@ -79,13 +75,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (device) {
                 const { createWorkspaceDeviceSession, generateOnDevice } = await import('./deviceInference');
                 controller.signal.throwIfAborted();
-                const pending = deviceSession.current ??= createWorkspaceDeviceSession(device.scope);
-                let session: DeviceSession;
-                try { session = await pending; }
-                catch (error) {
-                    if (deviceSession.current === pending) deviceSession.current = null;
-                    throw error;
-                }
+                const session = await deviceSession.get(() => createWorkspaceDeviceSession(device.scope));
                 controller.signal.throwIfAborted();
                 await generateOnDevice(session, allMessages, device.context, device.inventory, controller.signal, text => { if (text.startsWith('Context ')) setUsage(text); else setProgress(text); }, content => {
                     setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
@@ -113,6 +103,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
 
             while (true) {
                 const { done, value } = await reader.read();
+                controller.signal.throwIfAborted();
                 if (done) break;
 
                 buffer += decoder.decode(value, { stream: true });
@@ -199,28 +190,40 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             });
         } finally {
             if (abortRef.current === controller) {
+                abortRef.current = null;
                 setIsLoading(false);
                 setProgress('');
             }
         }
-    }, [apiUrl, bodyPayload, messages, device]);
+    }, [apiUrl, bodyPayload, messages, device, deviceSession]);
 
     const reset = useCallback(() => {
         abortRef.current?.abort();
-        releaseDevice();
+        deviceSession.close();
         setMessages([]); setUsage('');
         setIsLoading(false);
-    }, [releaseDevice]);
+    }, [deviceSession]);
 
     // Zig modes share the same model and worker. Only their per-turn arithmetic changes.
     const deviceRuntime = device?.runtime === 'zig-fast-256' ? 'zig' : device?.runtime;
     useEffect(() => {
-        if (deviceRuntime) return () => {
+        function close() {
             abortRef.current?.abort();
-            releaseDevice();
+            deviceSession.close();
+        }
+        if (deviceRuntime) window.addEventListener('pagehide', close);
+        return () => {
+            window.removeEventListener('pagehide', close);
+            close();
         };
-    }, [deviceRuntime, device?.context, device?.scope, releaseDevice]);
-    useEffect(() => () => abortRef.current?.abort(), []);
+    }, [deviceRuntime, device?.context, device?.scope, deviceSession]);
+    useEffect(() => {
+        if (device?.visible) deviceSession.resume();
+        else if (deviceRuntime) {
+            abortRef.current?.abort();
+            deviceSession.pause();
+        }
+    }, [device?.visible, deviceRuntime, deviceSession]);
     return { messages, append, isLoading, reset, progress, usage, cancel: () => abortRef.current?.abort() };
 }
 
@@ -314,15 +317,18 @@ export const WorkspaceAgentChat: React.FC<{
     }, []);
 
     const device = !cloud && active?.id===deviceId;
-    const { messages, append, isLoading, progress, usage, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, isOpen && device ? {context,inventory,runtime,thinking,scope:deviceScope} : undefined);
+    const localChat = useSSEChat(agentUrl, chatBody, undefined, cloud ? undefined :
+        {context,inventory,runtime,thinking,scope:deviceScope,visible:isOpen && device});
+    const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent });
+    const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
 
     const conversationModel = active?.id + '/' + selectedModelId;
     const previousModel = useRef(conversationModel);
     useEffect(() => {
         if (previousModel.current === conversationModel) return;
         previousModel.current = conversationModel;
-        reset(); setEditing(undefined); setLocalInput(''); setQueued(undefined);
-    }, [conversationModel, reset]);
+        remoteChat.reset(); setEditing(undefined); setLocalInput(''); setQueued(undefined);
+    }, [conversationModel, remoteChat.reset]);
 
     useEffect(()=>{
         if(!queued || !isOpen || active?.id!==queued.source || isLoading)return;
