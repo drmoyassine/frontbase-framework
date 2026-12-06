@@ -418,6 +418,7 @@ export async function registerBasicComponents(): Promise<void> {
                 { name: 'height', label: 'Height', type: 'text', default: '400px', group: 'Size' },
                 { name: 'title', label: 'Title', type: 'text', default: 'Embedded content', group: 'Content' },
                 { name: 'minHeight', label: 'Min Height', type: 'text', default: '100px', group: 'Size' },
+                { name: 'expandOnClick', label: 'Interact in popup', type: 'boolean', default: false, group: 'Interaction' },
                 { name: 'iframeRadius', label: 'Iframe Radius', type: 'text', default: '8px', group: 'Geometry' },
                 { name: 'iframePlaceholderBg', label: 'Iframe Placeholder BG', type: 'color', default: '#f5f5f5', group: 'Style' },
                 { name: 'iframePlaceholderBorder', label: 'Iframe Placeholder Border', type: 'color', default: '#ccc', group: 'Style' },

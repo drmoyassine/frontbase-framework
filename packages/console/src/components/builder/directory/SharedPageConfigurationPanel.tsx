@@ -9,7 +9,7 @@ import { DirectoryQueryPreview } from './DirectoryQueryPreview';
 import { addDirectoryTemplate } from './addDirectoryTemplate';
 import { addDirectoryBrowsing, hasDirectoryBrowsing } from './addDirectoryBrowsing';
 import { TemplateSettingsEditor } from './TemplateSettingsEditor';
-import { upgradeBookingCourseCards, upgradeBookingDetail } from '@frontbase/edge-core/directory/starter';
+import { addBookingDetailActions, upgradeBookingListControls, upgradeBookingCourseCards, upgradeBookingDetail } from '@frontbase/edge-core/directory/starter';
 
 export function SharedPageConfigurationPanel({ page, onChange, onEditorialOpenChange }: { page: Page; onChange: (layout: NonNullable<Page['layoutData']>) => void; onEditorialOpenChange?: (open:boolean)=>void }) {
     const [editorialOpen,setEditorialOpen]=useState(false);
@@ -32,14 +32,38 @@ export function SharedPageConfigurationPanel({ page, onChange, onEditorialOpenCh
     const copy = page.layoutData?.root.directoryConfiguration;
     const conflict = copy !== undefined && (!draft || !directoryCopiesMatch(copy, draft.configuration));
     const landing=page.layoutData?readLandingSettings(page.layoutData):undefined;
+    const [consultation, setConsultation] = useState('');
+    const [application, setApplication] = useState('');
+    const existingTabs = page.layoutData?.content.some(function hasTabs(node): boolean { return node.type === 'Tabs' && !!node.props?.stateVariable || !!node.children?.some(hasTabs); });
+    const actions = React.useMemo(() => page.layoutData
+        ? addBookingDetailActions(page.layoutData, { consultation, application: application || undefined }) as Page['layoutData']
+        : undefined, [page.layoutData, consultation, application]);
+    const destinations = [
+        { label: 'Application link', value: application, set: setApplication },
+        { label: 'Consultation link', value: consultation, set: setConsultation },
+
+    ];
+    const validLinks = destinations.every(({value}) => !value || /^(?:https?:\/\/|\/(?!\/)|#)/i.test(value));
+    const actionsUpgrade = actions && <details className="space-y-2">
+        <summary>Detail actions row</summary>
+        {!existingTabs && destinations.map(({label, value, set}) => <label key={label} className="block">{label}
+            <input className="w-full rounded border bg-background p-2" value={value} onChange={e => set(e.target.value)} />
+        </label>)}
+        {!validLinks && <p role="alert">Use an HTTP or HTTPS URL, a site path, or a section anchor.</p>}
+        <Button variant="outline" disabled={editorialOpen || !validLinks} onClick={() => onChange(actions)}>{existingTabs ? 'Update actions row' : 'Add actions row'}</Button>
+    </details>;
     const redesignedDetail = React.useMemo(() => page.layoutData
         ? upgradeBookingDetail(page.layoutData) as Page['layoutData'] : undefined, [page.layoutData]);
     const refreshedCards = React.useMemo(() => page.layoutData
         ? upgradeBookingCourseCards(page.layoutData) as Page['layoutData'] : undefined, [page.layoutData]);
+    const listUpgrade = React.useMemo(() => page.layoutData && draft ? upgradeBookingListControls(page.layoutData, draft.configuration) as Page['layoutData'] : undefined, [page.layoutData,draft]);
     const courseUpgrade = refreshedCards && <Button variant="outline" disabled={editorialOpen} onClick={() => onChange(refreshedCards)}>Use updated course cards</Button>;
-    if(landing)return <div className="space-y-4">{courseUpgrade}<p>Save the page draft, then review and publish its layout. Connected records remain live.</p><TemplateSettingsEditor showPalette={!page.layoutData?.root.bookingForX} scope={page.layoutData?.root.elementSettingsVersion===1?'appearance':'all'} value={landing} onChange={settings=>{if(page.layoutData)onChange({...page.layoutData,root:{...page.layoutData.root,directoryLanding:{version:1,settings}}});}}/></div>;
+    const listControlAction = listUpgrade && <Button variant="outline" disabled={editorialOpen} onClick={()=>onChange(listUpgrade)}>Use standard list controls</Button>;
+    if(landing)return <div className="space-y-4">{actionsUpgrade}{courseUpgrade}{listControlAction}<p>Save the page draft, then review and publish its layout. Connected records remain live.</p><TemplateSettingsEditor showPalette={!page.layoutData?.root.bookingForX} scope={page.layoutData?.root.elementSettingsVersion===1?'appearance':'all'} value={landing} onChange={settings=>{if(page.layoutData)onChange({...page.layoutData,root:{...page.layoutData.root,directoryLanding:{version:1,settings}}});}}/></div>;
     return <div className="space-y-3">
+        {actionsUpgrade}
         {courseUpgrade}
+        {listControlAction}
 
         {redesignedDetail && <div className="space-y-2">
             <Button variant="outline" disabled={editorialOpen} onClick={() => onChange(redesignedDetail)}>Use updated Booking for X detail layout</Button>

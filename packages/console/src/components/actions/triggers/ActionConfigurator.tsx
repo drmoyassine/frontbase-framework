@@ -21,7 +21,7 @@ import { SelectTargetButton } from '@/components/builder/shared/SelectTargetButt
 import { VariableInput } from '@/components/builder/VariableInput';
 
 // Action types for the hybrid configurator
-export type ActionType = 'scrollToSection' | 'openPage' | 'openModal' | 'runWorkflow' | 'showTooltip' | 'setVariable';
+export type ActionType = 'scrollToSection' | 'openPage' | 'openModal' | 'runWorkflow' | 'showTooltip' | 'setVariable' | 'sharePage' | 'bookmarkPage';
 
 export interface ActionConfig {
     sectionId?: string;      // For scrollToSection: e.g., "#features"
@@ -79,6 +79,8 @@ interface ActionConfiguratorProps {
 
 // Helper to get display info for action types
 const actionTypeInfo: Record<ActionType, { label: string; icon: React.ReactNode; description: string }> = {
+    sharePage: { label: 'Share page', icon: <ExternalLink className="w-4 h-4" />, description: 'Share the current public page or copy its link' },
+    bookmarkPage: { label: 'Bookmark page', icon: <Hash className="w-4 h-4" />, description: 'Toggle a bookmark on this device' },
     scrollToSection: {
         label: 'Scroll to Section',
         icon: <Hash className="w-4 h-4" />,
@@ -114,6 +116,9 @@ const actionTypeInfo: Record<ActionType, { label: string; icon: React.ReactNode;
 // Helper to get binding display text
 function getBindingDisplayText(binding: ActionBinding): string {
     switch (binding.actionType) {
+        case 'sharePage':
+        case 'bookmarkPage':
+            return actionTypeInfo[binding.actionType].label;
         case 'scrollToSection':
             return binding.config?.sectionId || 'Scroll (not configured)';
         case 'openPage':
@@ -474,6 +479,9 @@ export function ActionConfigurator({
                                 onChange={(e) => updateConfig({ variableName: e.target.value })}
                             />
                         </div>
+                        <label className="block">Scroll to section after setting value (optional)
+                            <Input placeholder="#section" value={editingBinding.config?.sectionId || ''} onChange={e => updateConfig({sectionId:e.target.value})} />
+                        </label>
                         <div className="space-y-2">
                             <Label>Value</Label>
                             <VariableInput
@@ -543,6 +551,7 @@ export function ActionConfigurator({
                             <SelectContent>
                                 {(Object.keys(actionTypeInfo) as ActionType[])
                                     .filter(type => {
+                                        if ((type === 'sharePage' || type === 'bookmarkPage') && componentType !== 'Button') return false;
                                         // Filter based on trigger type
                                         if (editingBinding.trigger === 'onHover') {
                                             return type === 'showTooltip';

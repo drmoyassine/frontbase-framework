@@ -2,12 +2,19 @@ import React from 'react';
 import {VariableInput} from './VariableInput';
 import type {TemplatePatch} from '@frontbase/edge-core/template-policy';
 import {Button} from '@/components/ui/button';
+import {useVariables} from '@/hooks/useVariables';
 
-export function TemplatePolicyFields({value,onChange,section,columns=[]}:{value:TemplatePatch;onChange:(value:TemplatePatch)=>void;section:'seo'|'exceptions';columns?:string[]}){
+export function useTemplatePolicyColumns(pageId:string,role:string|undefined,fields:string[]){
+    const {detailColumns}=useVariables(pageId);
+    const exposed=role==='institution'||role==='program'?detailColumns?.[role]:undefined;
+    return [...new Set([...fields,...(exposed??[]).map(column=>'columns.'+column)])];
+}
+
+export function TemplatePolicyFields({value,onChange,section,columns=[],showRecordDefaults=false}:{value:TemplatePatch;onChange:(value:TemplatePatch)=>void;section:'seo'|'exceptions';columns?:string[];showRecordDefaults?:boolean}){
     const set=(key:keyof TemplatePatch,next:unknown)=>{const patch={...value,[key]:next};if(next===undefined)delete patch[key];onChange(patch);};
-    const field=(key:keyof TemplatePatch,label:string)=><div className="space-y-1" key={key}><div className="flex items-center justify-between gap-2"><span className="text-sm font-medium">{label}</span>{value[key]!==undefined&&<Button size="sm" variant="ghost" onClick={()=>set(key,undefined)}>Reset</Button>}</div><VariableInput ariaLabel={label} value={String(value[key]??'')} onChange={next=>set(key,next)} showFiltersOnPipe={false} allowedGroups={['record','page']} recordColumns={columns} placeholder="Inherited · type @ to bind a field" multiline={key==='description'||key==='notice'}/></div>;
+    const field=(key:keyof TemplatePatch,label:string,defaultField?:string)=><div className="space-y-1" key={key}><div className="flex items-center justify-between gap-2"><span className="text-sm font-medium">{label}</span>{value[key]!==undefined&&<Button size="sm" variant="ghost" onClick={()=>set(key,undefined)}>Reset</Button>}</div><VariableInput ariaLabel={label} value={String(value[key]??'')} onChange={next=>set(key,next)} showFiltersOnPipe={false} allowedGroups={['record','page']} recordColumns={columns} placeholder="Inherited · type @ to bind a field" multiline={key==='description'||key==='notice'}/>{showRecordDefaults&&value[key]===undefined&&defaultField&&<p className="text-xs text-muted-foreground">Uses <code>{defaultField}</code> by default.</p>}</div>;
     return <div className="space-y-4">{section==='seo'?<>
-        {field('title','SEO title')}{field('description','Meta description')}
+        {field('title','SEO title','record.title')}{field('description','Meta description','record.summary')}
         <details><summary className="cursor-pointer text-sm font-medium">Social sharing & indexing</summary><div className="mt-3 space-y-4">{field('socialTitle','Social title')}{field('socialDescription','Social description')}{field('image','Social image')}<label className="block text-sm">Search indexing<select aria-label="Search indexing" className="mt-1 w-full rounded border bg-background p-2" value={value.indexing??''} onChange={e=>set('indexing',e.target.value||undefined)}><option value="">Inherited</option><option value="index">Allow indexing</option><option value="noindex">No index</option></select></label></div></details>
     </>:<>
         {field('notice','Notice text')}<p className="text-xs text-muted-foreground">Design the notice with ordinary builder elements bound to page.settings.notice. Use Conditions or Block Versions for visibility.</p>

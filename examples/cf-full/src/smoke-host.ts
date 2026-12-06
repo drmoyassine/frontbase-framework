@@ -240,7 +240,9 @@ async function driveMatrix(label: string, handle: (req: Request) => Promise<Resp
     });
     await check('GET /sw.js → 200 text/javascript, the browser engine', async () => {
         const r = await req('/sw.js');
-        return r.status === 200 && r.headers.get('content-type') === 'text/javascript' && (await textOf(r)).length > 1000;
+        const script = await textOf(r);
+        return r.status === 200 && r.headers.get('content-type') === 'text/javascript'
+            && script.includes('skipWaiting') && script.includes('clients.claim') && !script.includes('respondWith(');
     });
     await check('GET /builder/client.js unauthenticated → 302', async () =>
         (await req('/builder/client.js')).status === 302);

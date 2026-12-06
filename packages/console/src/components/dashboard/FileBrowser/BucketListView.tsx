@@ -15,7 +15,7 @@ import { Pagination, PaginationContent, PaginationItem, PaginationLink, Paginati
 import { MultiSelectCustom } from '@/components/ui/multi-select-custom';
 import {
     HardDrive, FolderOpen, Plus, RefreshCw, Settings,
-    MoreVertical, Archive, X, Search, Globe, Lock, Loader2, AlertTriangle,
+    MoreVertical, Archive, X, Search, Globe, Lock, Loader2, AlertTriangle, ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PROVIDER_ICONS, ProviderBadge } from '@/components/dashboard/settings/shared/edgeConstants';
@@ -26,6 +26,7 @@ import { computeSize } from './api';
 
 import { ConfirmDialog } from './dialogs/ConfirmDialog';
 import { BucketDialog } from './dialogs/BucketDialog';
+import { BucketUploadSecurityDialog } from './dialogs/BucketUploadSecurityDialog';
 
 /** Provider info passed for unified view */
 export interface StorageProviderInfo {
@@ -44,6 +45,8 @@ interface BucketListViewProps {
     bucketsLoading?: boolean;
     /** Error loading buckets */
     bucketsError?: Error | null;
+    uploadSecurityTarget?: { providerId: string; bucketId: string };
+    onCloseUploadSecurity?: () => void;
     /** Permission warnings keyed by provider ID */
     permissionWarnings?: Record<string, string>;
     /** Available providers for the filter dropdown */
@@ -90,6 +93,8 @@ export function BucketListView({
     buckets: externalBuckets,
     bucketsLoading: externalLoading,
     bucketsError: externalError,
+    uploadSecurityTarget,
+    onCloseUploadSecurity,
     permissionWarnings,
     availableProviders,
     bucketSearch, setBucketSearch,
@@ -108,6 +113,11 @@ export function BucketListView({
     const buckets = externalBuckets;
     const bucketsLoading = externalLoading ?? false;
     const bucketsError = externalError ?? null;
+    const [selectedBucket, setSelectedBucket] = React.useState<Bucket>();
+    const securityBucket = selectedBucket ?? buckets?.find(bucket => bucket.public === false &&
+        bucket.id === uploadSecurityTarget?.bucketId &&
+        (bucket.providerId || storageProviderId) === uploadSecurityTarget.providerId);
+    const securityProvider = securityBucket?.providerId || storageProviderId;
 
     // ── Cached bucket sizes (L1: React Query, L2: Redis backend) ──
     const bucketSizeQueries = useQueries({
@@ -282,6 +292,10 @@ export function BucketListView({
                                                 {!bucket.deployment_managed && <DropdownMenuItem onClick={(e) => handleOpenEditBucket(bucket, e)}>
                                                     <Settings className="h-4 w-4 mr-2" /> Settings
                                                 </DropdownMenuItem>}
+                                                {bucket.public === false && (bucket.providerId || storageProviderId) &&
+                                                    <DropdownMenuItem onSelect={() => setSelectedBucket(bucket)}>
+                                                        <ShieldCheck className="h-4 w-4 mr-2" /> Upload security
+                                                    </DropdownMenuItem>}
                                                 <DropdownMenuItem disabled={bucket.can_empty===false} onClick={(e) => { e.stopPropagation(); setConfirmDialog({ isOpen: true, title: 'Empty Bucket', description: `Are you sure you want to empty the bucket "${bucket.name}"? This cannot be undone.`, actionLabel: 'Empty', variant: 'destructive', actionType: 'empty', targetId: bucket.id }); }}>
                                                     <Archive className="h-4 w-4 mr-2" /> Empty Bucket
                                                 </DropdownMenuItem>
@@ -327,6 +341,11 @@ export function BucketListView({
             </CardContent>
 
             {/* Dialogs */}
+            {securityBucket && securityProvider && <BucketUploadSecurityDialog
+                key={JSON.stringify([securityProvider, securityBucket.id])} providerId={securityProvider}
+                bucketId={securityBucket.id} name={securityBucket.name}
+                onClose={() => { setSelectedBucket(undefined); onCloseUploadSecurity?.(); }}
+            />}
             <BucketDialog
                 open={isBucketDialogOpen}
                 onOpenChange={setIsBucketDialogOpen}

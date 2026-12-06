@@ -2,7 +2,10 @@ import { serializeCondition } from '../conditions.js';
 import type { PageComponent, PageLayoutData } from '../ssr/types.js';
 import { directoryQueryBindingSchema } from './bindings.js';
 import { detailFieldLabels, type DetailTextField } from './detail-fields.js';
+import { defaultBookingPageWidth } from './template-settings.js';
 import { createBookingCourseCard } from './booking-course-card.js';
+import { bookingActionsRow, bookingContactTabs } from './booking-actions.js';
+import { createInquiryForm } from '../forms/public-form.js';
 
 type DetailRole = 'institution' | 'program';
 const previewPath = '/preview-record/';
@@ -82,7 +85,7 @@ function bookingDetail(role: DetailRole, sourcePath = previewPath, prior?: PageC
         identity,
         node('header-facts', 'Container', { _layerName: 'Key facts and action' },
             { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'clamp(12px, 2vw, 22px)', minWidth: '0', width: 'auto', flex: '0 1 auto' },
-            isInstitution ? [fact('students'), fact('institutionType'), browse, action] : [
+            isInstitution ? [fact('students'), fact('institutionType'), fact('founded'), action] : [
                 fact('degree'), fact('duration', 'durationUnit'),
                 node('priced-tuition', 'Container', { _layerName: 'Tuition with currency', recordBindings: { sectionText: 'currency' } }, { width: 'auto' }, [fact('tuition', 'currency')]),
                 action,
@@ -106,11 +109,14 @@ function bookingDetail(role: DetailRole, sourcePath = previewPath, prior?: PageC
         ]);
     const detail = query('1', role, [node('2', 'Container', { ...prior?.children?.[0]?.props, _layerName: 'Detail layout' },
         { ...stack, minWidth: '0', gap: 'clamp(14px, 2.5vw, 24px)' }, [
-            cover, header, node('sections', 'Container', { _layerName: 'Detail sections' },
-                { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'clamp(16px, 3vw, 28px)', minWidth: '0' }, [overview, secondary]),
+            cover, header, bookingActionsRow(role, browse), node('sections', 'Container', { _layerName: 'Detail sections', firstColumnPercent: 60 },
+                { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'clamp(16px, 3vw, 28px)', minWidth: '0' }, [overview,
+                    node('sidebar','Column',{_layerName:'Detail sidebar'},{display:'grid',gap:'20px'}, isInstitution
+                        ? [bookingContactTabs(role,node('inquiry-form','Form',{publicFormDraft:createInquiryForm()})), secondary]
+                        : [secondary, bookingContactTabs(role,node('inquiry-form','Form',{publicFormDraft:createInquiryForm()}))])]),
             ...(isInstitution ? [
-                section('highlights'), fact('founded'),
-                node('map','Embed',{title:'Campus location',height:'300px',loading:'lazy',recordBindings:{mapCoordinates:true}}),
+                section('highlights'),
+                node('map','Embed',{expandOnClick:true,title:'Campus location',height:'300px',loading:'lazy',recordBindings:{mapCoordinates:true}}),
                 node('social-profiles','Container',{_layerName:'Social profiles',recordBindings:{socialProfiles:true}},{display:'flex',flexWrap:'wrap',gap:'12px'}),
                 node('website', 'Link', { text: 'Visit the institution website', href: '', recordBindings: { href: 'website', hideWhenEmpty: true } },
                     { fontWeight: '600', overflowWrap: 'anywhere' }),
@@ -130,7 +136,7 @@ function bookingDetail(role: DetailRole, sourcePath = previewPath, prior?: PageC
         related.styles = { display: 'none' };
     }
     return [node('page', 'Container', { _layerName: isInstitution ? 'Institution detail' : 'Program detail' },
-        { ...stack, width: '100%', maxWidth: '1160px', boxSizing: 'border-box', minWidth: '0', margin: '0 auto', padding: 'clamp(16px, 4vw, 44px)', gap: 'clamp(16px, 3vw, 28px)', textAlign: 'start' }, [
+        { ...stack, width: '100%', maxWidth: `${defaultBookingPageWidth}px`, boxSizing: 'border-box', minWidth: '0', margin: '0 auto', padding: 'clamp(16px, 4vw, 44px)', gap: 'clamp(16px, 3vw, 28px)', textAlign: 'start' }, [
             detail, ...(isInstitution ? [node('programs-heading', 'Heading', { text: 'Programs at this institution', level: '2',
                 directoryResultsFor: related.id }, labelStyle),node('program-total','Text',{_layerName:'Matching programs', directoryResultsFor:related.id,directoryResultCount:true})] : []), related,
         ])];

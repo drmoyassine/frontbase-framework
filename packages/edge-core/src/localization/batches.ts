@@ -8,7 +8,7 @@ export const translationModelCatalogSchema = z.object({ accountId: id, models: z
     id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/), name: z.string().min(1).max(200), free: z.boolean(),
 }).strict()).max(5000) }).strict();
 const pageField = z.union([z.enum(['content', 'text', 'value', 'label', 'alt', 'ariaLabel', 'placeholder']),
-    z.string().regex(/^form(?:Title|SubmitLabel|ReceiptMessage|(?:Label|Other|Prompt|Hint|Placeholder)_[a-z][a-z0-9_]{0,47}|Choice_[a-z][a-z0-9_]{0,47}_(?:[0-9]|1[0-5]))$/)]);
+    z.string().regex(/^form(?:Title|SubmitLabel|ReceiptMessage|(?:Label|Other|Prompt|Hint|Placeholder|Country|PatternMessage)_[a-z][a-z0-9_]{0,47}|Choice_[a-z][a-z0-9_]{0,47}_(?:[0-9]|1[0-5]))$/)]);
 export const batchPageSelectionSchema = z.object({ pageId: id, blockId: id, field: pageField }).strict();
 const identifier = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,62}$/).refine(v => !['__proto__','prototype','constructor'].includes(v));
 export const batchMenuSelectionSchema = z.object({ kind: z.literal('menu'), menuId: id, field: z.enum(['brand','copyright','description','label']), itemId: id.refine(v => !['__proto__','prototype','constructor'].includes(v)).optional() }).strict()
@@ -71,7 +71,9 @@ export const batchRetryReviewSchema = batchReviewSchema.extend({ sourceBatchId: 
 /** Private saved-page authoring; no job or provider authority. A selection may name a Block Version
  *  alternative; absent versionId keeps Default identity and serializes exactly as before. The batch
  *  engine's own selection union stays Default-only: it extracts base layouts exclusively. */
-export const translationPageSelectionSchema = batchPageSelectionSchema.extend({ versionId: id.optional() }).strict();
+export const translationPageSelectionSchema = batchPageSelectionSchema.extend({
+    field: z.union([pageField, z.string().max(256).regex(/^(?:list|menu)(?:\.[a-zA-Z0-9_-]+)+$/)]), versionId: id.optional()
+}).strict();
 export const translationPageFieldSchema = z.object({ selection: translationPageSelectionSchema, source: z.string().max(4000),
     translation: z.string().max(4000).nullable(), state: z.enum(['missing','draft','outdated']),
     provenance: z.enum(['ai','manual','import']).nullable(), revisionId: id.nullable(), token: hash }).strict();

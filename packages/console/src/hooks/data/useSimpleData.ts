@@ -7,6 +7,7 @@ import { debug } from '@/lib/debug';
 import {resolveHiddenFilterRules,readBrowserFilterVariable,subscribeFilterVariables} from '@frontbase/types';
 
 export interface FilterConfig {
+    operator?:'eq'|'contains';
     id: string;
     column: string;
     filterType: 'dropdown' | 'multiselect' | 'text' | 'number' | 'dateRange' | 'boolean';

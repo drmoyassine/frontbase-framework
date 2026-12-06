@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
-import { translationGenerationConfigurationSchema, localeDirection } from '@frontbase/edge-core/localization';
+import { applyHomepageDisplayFields, translationGenerationConfigurationSchema, localeDirection, type DisplayField } from '@frontbase/edge-core/localization';
 import { translationPagePreviewSchema } from '@frontbase/edge-core/localization/batches';
 import { translationLanguages } from '../dashboard/settings/shared/translationLanguages';
 import { TranslationPicker } from '../dashboard/settings/shared/TranslationPicker';
@@ -33,9 +33,17 @@ export function versionLabel(nodes: ComponentData[], blockId: string, versionId:
  *  inside that alternative's own overrides. */
 export function translatedPreviewPage(page: Page, preview: Preview, translate = true): Page {
     const fresh = preview.fields.filter(field => translate && field.state === 'draft' && field.translation !== null);
+    const listFields:DisplayField[]=[], listValues=new Map<string,string>();
     const translated = new Map<string, Record<string,string>>();
     const blockKey = (id: string, version = 'default') => id + '\u0000' + version;
-    for (const {selection, translation} of fresh) {
+    for (const {selection, translation,source} of fresh) {
+        if(selection.field.startsWith('menu.'))continue;
+        if(selection.field.startsWith('list.')){
+            const path=['props',...selection.field.split('.').slice(1)];
+            listFields.push({blockId:selection.blockId,versionId:selection.versionId,path,text:source,label:source});
+            listValues.set(JSON.stringify([selection.blockId,selection.versionId??'default',path]),translation!);
+            continue;
+        }
         const key = blockKey(selection.blockId, selection.versionId);
         const props = translated.get(key) ?? {};
         props[selection.field] = translation!;
@@ -63,7 +71,8 @@ export function translatedPreviewPage(page: Page, preview: Preview, translate = 
         return { ...next, ...(next.children ? { children: visit(next.children) } : {}) };
     });
     const layout = preview.layout as Page['layoutData'];
-    return { ...page, layoutData: { ...layout!, content: visit(layout!.content), root: { ...layout!.root } } };
+    const projected={ ...layout!, content: visit(layout!.content), root: { ...layout!.root } };
+    return { ...page, layoutData:listFields.length?applyHomepageDisplayFields(projected as any,listValues,{fields:listFields,partial:true}) as typeof projected:projected };
 }
 export function localePreviewHtml(html: string, locale: string): string {
     if (!html) return '';
@@ -137,7 +146,7 @@ export function TranslationPageWorkspace({ page, onClose, onHomepage }: { page: 
     // The canvas renders the alternative of the field being edited; everything else resolves to Default.
     const force = useMemo(() => field?.selection.versionId ? { [field.selection.blockId]: field.selection.versionId } : {}, [field]);
     const needsAttention = preview?.fields.filter(item => item.state !== 'draft') ?? [];
-    const generateSelections = useMemo(() => (preview?.fields ?? []).filter(item => item.state !== 'draft').map(item => item.selection).slice(0, 4), [preview]);
+    const generateSelections = useMemo(() => (preview?.fields ?? []).filter(item => item.state !== 'draft' && !item.selection.field.includes('.')).map(item => item.selection).slice(0, 4), [preview]);
     async function save() {
         if (!field || !preview || busy) return;
         const current = generation.current;

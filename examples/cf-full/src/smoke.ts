@@ -81,7 +81,9 @@ await check('GET / with Accept: application/json returns product API status', as
 });
 await check('GET /sw.js serves the browser engine bundle', async () => {
     const r = await req('/sw.js');
-    return r.status === 200 && r.headers.get('content-type') === 'text/javascript' && (await r.text()).length > 1000;
+    const script = await r.text();
+    return r.status === 200 && r.headers.get('content-type') === 'text/javascript'
+        && script.includes('skipWaiting') && script.includes('clients.claim') && !script.includes('respondWith(');
 });
 
 // ---- OLD console (/console → 301 redirect to /frontbase-admin) ----

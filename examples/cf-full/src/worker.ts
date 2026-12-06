@@ -3,6 +3,7 @@ let receiptCompleted = false;
 let nextReceiptCheck = 0;
 import {providerOAuthClients,providerOAuthRelay,importProviderOAuth} from '@frontbase/backend';
 import {createCloudBootstrap,bootstrapRuntimeProof,completeCloudBootstrap,closedBootstrapResponse} from './hosted-cloud.js';
+import {formSecurityFromEnv} from './form-security-env.js';
 import {createNativeCloudBootstrap} from './native-cloud.js';
 import {audienceConditionUser} from '@frontbase/edge-core';
 /**
@@ -123,6 +124,10 @@ export interface CmsEnv extends TransactionalEmailEnv {
     STRIPE_PRO_PRICE_ID?: string;
     /** Optional: enables email delivery of password-reset links (Resend). */
     FRONTBASE_PUBLIC_ORIGIN?: string;
+    FRONTBASE_FORM_SCANNER_URL?: string;
+    FRONTBASE_FORM_SCANNER_TOKEN?: string;
+    FRONTBASE_FORM_TURNSTILE_SITE_KEY?: string;
+    FRONTBASE_FORM_TURNSTILE_SECRET?: string;
 }
 
 /** Only an explicit operator value enables reviewed translation dispatch. */
@@ -136,6 +141,7 @@ export interface CmsEngineOptions {
      * and persists it in the state DB (resolveSessionSecret), so every
      * isolate agrees. An explicit env value always wins. */
     sessionSecret?: string;
+    formSecurity?: Parameters<typeof createCompatApp>[0]['formSecurity'];
     setupToken?: string;
     setupExpiresAt?: string;
     admin?: { email?: string; password?: string; role?: string };
@@ -460,6 +466,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         translationExecutionEnabled: opts.translationExecutionEnabled===true,
         resolvePrincipal: scopedResolvePrincipal as (req: Request) => Promise<any>,
         sessionSecret,
+        formSecurity:opts.formSecurity,
         userStoreFor: (t: string) => new UserStore(opts.runner, t),
         now,
         storageProvider: opts.storageProvider,
@@ -746,9 +753,9 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         }
         return c.text('not_found', 404);
     });
-    app.get('/static/react/frontend-rich-text.js', async c => {
+    app.get('/static/react/:editorAsset{frontend-(?:rich-text|publication)\\.js}', async c => {
         const url = new URL(c.req.url);
-        url.pathname = '/react/frontend-rich-text.js';
+        url.pathname = '/react/' + c.req.param('editorAsset');
         const asset = await assetResponse(new Request(url, c.req.raw), 'no-cache, must-revalidate');
         return asset ?? c.text('not_found', 404);
     });
@@ -1056,6 +1063,13 @@ const worker = {
                     runner: stateDb.runner,
                     translationExecutionEnabled: readTranslationExecutionEnabled(env.FRONTBASE_TRANSLATION_EXECUTION_ENABLED),
                     sessionSecret: env.SESSION_SECRET,
+                    formSecurity:{
+                        ...formSecurityFromEnv(env),
+                        visitor:request=>{
+                            const ip=request.headers.get('CF-Connecting-IP');
+                            return ip && /^[0-9a-f:.]{3,45}$/i.test(ip)?ip.toLowerCase():undefined;
+                        },
+                    },
                     setupToken: env.SETUP_TOKEN,
                     setupExpiresAt: env.SETUP_EXPIRES_AT,
                     admin: { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD, role: env.ADMIN_ROLE },

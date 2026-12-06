@@ -66,6 +66,7 @@ export function SecuritySettingsForm({ withCard = false }: SecuritySettingsFormP
     const [botProvider, setBotProvider] = React.useState<'cloudflare' | 'recaptcha_v2' | 'recaptcha_v3'>('cloudflare');
     const [botSiteKey, setBotSiteKey] = React.useState('');
     const [botSecretKey, setBotSecretKey] = React.useState('');
+    const [protectPublicForms, setProtectPublicForms] = React.useState(false);
     const [botProtectLogin, setBotProtectLogin] = React.useState(true);
     const [botProtectForgotPassword, setBotProtectForgotPassword] = React.useState(true);
     const [botRecaptchaV3Threshold, setBotRecaptchaV3Threshold] = React.useState(0.5);
@@ -136,6 +137,7 @@ export function SecuritySettingsForm({ withCard = false }: SecuritySettingsFormP
             setBotProvider(botSettingsRes.data.provider);
             setBotSiteKey(botSettingsRes.data.site_key);
             setBotSecretKey(botSettingsRes.data.secret_key);
+            setProtectPublicForms(botSettingsRes.data.protect_public_forms===true);
             setBotProtectLogin(botSettingsRes.data.protect_login);
             setBotProtectForgotPassword(botSettingsRes.data.protect_forgot_password);
             setBotRecaptchaV3Threshold(botSettingsRes.data.recaptcha_v3_threshold);
@@ -170,6 +172,7 @@ export function SecuritySettingsForm({ withCard = false }: SecuritySettingsFormP
                 provider: botProvider,
                 site_key: botSiteKey,
                 secret_key: botSecretKey,
+                protect_public_forms: botProvider==='cloudflare' && protectPublicForms,
                 protect_login: botProtectLogin,
                 protect_forgot_password: botProtectForgotPassword,
                 recaptcha_v3_threshold: botRecaptchaV3Threshold,
@@ -414,7 +417,7 @@ export function SecuritySettingsForm({ withCard = false }: SecuritySettingsFormP
                                             Save bot protection preference
                                         </Label>
                                         <span className="text-xs text-muted-foreground block">
-                                            Stores the preferred bot verification mode.
+                                            Configure the CAPTCHA provider and where it applies.
                                         </span>
                                     </div>
                                     <Switch
@@ -455,6 +458,10 @@ export function SecuritySettingsForm({ withCard = false }: SecuritySettingsFormP
                                                     required
                                                 />
                                             </div>
+                                            {botProvider==='cloudflare' && <label className="flex items-center gap-2 text-sm">
+                                                <input type="checkbox" checked={protectPublicForms} onChange={event=>setProtectPublicForms(event.target.checked)} />
+                                                Require Turnstile on public forms
+                                            </label>}
 
                                             {/* Secret Key */}
                                             <div className="space-y-1.5">

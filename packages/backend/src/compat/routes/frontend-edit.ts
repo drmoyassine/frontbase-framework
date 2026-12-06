@@ -36,6 +36,7 @@ const draftIdentity={path:pathSchema,pageId:tileId,revision:z.string().regex(/^[
 const draftInput=z.union([z.object({
     ...draftIdentity,checkpoint:z.boolean().optional(),
     operations:z.array(z.union([
+        z.object({kind:z.literal('delete'),id:tileId}).strict(),
         z.object({kind:z.literal('move'),id:tileId,siblingId:tileId,placement:z.enum(['before','after'])}).strict(),
         z.object({kind:z.literal('resize'),id:tileId,viewport,width:z.number().min(1).max(100)}).strict(),
         z.object({kind:z.literal('match'),id:tileId,viewport,width:z.number().min(1).max(100),offset:z.number().min(0).max(99)}).strict(),
@@ -128,7 +129,13 @@ export function registerFrontendEditRoutes(app:Hono<{Variables:ConsoleAuthVars}>
         });
         const detailValues=Object.fromEntries(Object.entries(surface.detailValues??{}).filter(([,value])=>value!=null)
             .map(([column,value])=>['record.columns.'+column,String(value)]));
-        return {pages,page,layout,revision:await publicationHash(page.layout_data),source:surface.locale===surface.sourceLocale,
+        const publishedTiles=surface.authored?layoutDraftTiles(surface.authored):[];
+        const omitted=(current:PageLayoutData)=>{
+            const ids=new Set<string>();
+            visit(current.content,node=>ids.add(node.id));
+            return publishedTiles.filter(tile=>!ids.has(tile.id)).map(tile=>tile.elementId);
+        };
+        return {pages,page,layout,omitted,revision:await publicationHash(page.layout_data),source:surface.locale===surface.sourceLocale,
             compositionValues,detailRole:surface.detailRole,detailValues,detailColumns:surface.detailColumns};
     }
     app.post('/api/frontend-edit/canvas-preview/',bodyLimit({maxSize:512*1024}),async c=>{
@@ -148,7 +155,7 @@ export function registerFrontendEditRoutes(app:Hono<{Variables:ConsoleAuthVars}>
         if(!path.success)return c.json({detail:'Invalid page path'},400);
         const result=await draft(c.get('tenant'),c.req.raw,path.data);
         if(!result)return c.json({detail:'No separate layout draft is available for this page'},409);
-        return c.json({pageId:result.page.id,revision:result.revision,source:result.source,tiles:layoutDraftTiles(result.layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues});
+        return c.json({pageId:result.page.id,revision:result.revision,source:result.source,omitted:result.omitted(result.layout),tiles:layoutDraftTiles(result.layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues});
     });
     app.put('/api/frontend-edit/layout-draft/',bodyLimit({maxSize:24000}),async c=>{
         const input=draftInput.safeParse(await c.req.json().catch(()=>null));
@@ -173,12 +180,12 @@ export function registerFrontendEditRoutes(app:Hono<{Variables:ConsoleAuthVars}>
                 if(!changed)return c.json({detail:'This change is unavailable for the selected element'},422);
                 layout=changed;
             }
-            if(layout===result.layout)return c.json({pageId,revision,source:result.source,tiles:layoutDraftTiles(layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues});
+            if(layout===result.layout)return c.json({pageId,revision,source:result.source,omitted:result.omitted(layout),tiles:layoutDraftTiles(layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues});
             if(input.data.checkpoint)restoreVersionId=(await result.pages.snapshot(pageId,result.page.layout_data,result.page.content_hash,'Before frontend layout edit',now())).id;
         }
         const saved=await result.pages.setLayout(pageId,exactLayout??layout,now(),result.page.layout_data);
         if(!saved)return c.json({detail:'The layout draft changed. Reload before saving.'},409);
-        return c.json({pageId,revision:await publicationHash(saved.layout_data),source:result.source,tiles:layoutDraftTiles(layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues,restoreVersionId});
+        return c.json({pageId,revision:await publicationHash(saved.layout_data),source:result.source,omitted:result.omitted(layout),tiles:layoutDraftTiles(layout,result.detailColumns),compositionValues:result.compositionValues,detailRole:result.detailRole,detailValues:result.detailValues,restoreVersionId});
     });
     app.get('/api/frontend-edit/inventory/',async c=>{
         try{const path=pathSchema.parse(c.req.query('path')),raw=c.req.query('selection');if(raw&&raw.length>16000)throw Error();const selection=raw?selectionSchema.parse(JSON.parse(raw)):undefined,s=await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,path,selection,translationHost);
@@ -205,14 +212,18 @@ export function registerFrontendEditRoutes(app:Hono<{Variables:ConsoleAuthVars}>
                 prepared.push(await prepareFrontendRecordEdit(translationHost,db,c.get('tenant'),edit.field,edit.text,schema));
             }
             if(!s.liveData&&records.length&&s.locale!==s.sourceLocale&&(!s.translationHash||(await readHomepagePointer(db,c.get('tenant'),s.locale,sourcePath))?.hash!==s.translationHash))throw Error('record_translation_release_required');
-            const additionalRecords=records.length&&s.locale!==s.sourceLocale?[...new Map((await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,body.path.slice(s.locale.length+1)||'/',body.selection,translationHost)).fields.filter(field=>field.record&&records.some(edit=>edit.field.id===field.id)).map(field=>[field.id,field])).values()]:[];
+            // A detail-field edit needs the record on this page. Only edits of
+            // projected list rows need the additional selection reads.
+            const editedLists=new Set(records.filter(({field})=>field.path.includes('initialRows')).map(({field})=>field.blockId));
+            const sourceSelection=body.selection?.filter(item=>editedLists.has(item.componentId));
+            const additionalRecords=records.length&&s.locale!==s.sourceLocale?[...new Map((await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,body.path.slice(s.locale.length+1)||'/',sourceSelection,translationHost)).fields.filter(field=>field.record&&records.some(edit=>edit.field.id===field.id)).map(field=>[field.id,field])).values()]:[];
             if(records.length&&s.locale!==s.sourceLocale&&additionalRecords.length!==records.length)throw Error('record_source_unavailable');
             const unique=new Map<string,typeof prepared[number]>();for(const edit of prepared){const key=JSON.stringify(edit.identity),prior=unique.get(key);if(prior&&JSON.stringify(prior.after)!==JSON.stringify(edit.after))throw Error('conflicting_record_edits');unique.set(key,edit);}
             const receiptKey='frontend_edit_operation:v1:'+body.operationId,receipt={version:1,token:body.token,actor,state:'saving',saved:[] as string[],entries:body.entries};
             if(records.length){const claimed=await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug,key) DO NOTHING',[c.get('tenant'),receiptKey,JSON.stringify(receipt),now()]);if(claimed!==1)throw Error('editor_operation_already_attempted');}
             if(unique.size){await commitFrontendRecordEdits([...unique.values()]);receipt.saved.push('source-record');}
             if(records.length&&s.locale!==s.sourceLocale){
-                const verify=async()=>{const fresh=await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,body.path.slice(s.locale.length+1)||'/',body.selection,translationHost);for(const field of additionalRecords)if(!fresh.fields.some(candidate=>candidate.id===field.id&&candidate.source===field.source))throw Error('record_source_changed');};
+                const verify=async()=>{const fresh=await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,body.path.slice(s.locale.length+1)||'/',sourceSelection,translationHost);for(const field of additionalRecords)if(!fresh.fields.some(candidate=>candidate.id===field.id&&candidate.source===field.source))throw Error('record_source_changed');};
                 if(s.liveData)await writeLiveRecordTranslations(translationHost,db,c.get('tenant'),s.pageId,s.sourceLocale,s.locale,records.map(edit=>({field:additionalRecords.find(field=>field.id===edit.field.id)!,current:edit.field.current,text:edit.text})),verify);
                 else await publishFrontendTranslationEdits(translationHost,db,c.get('tenant'),c.req.raw,s.locale,sourcePath,s.translationHash!,records.map(edit=>({...edit.field,replacement:edit.text})),actor,now(),publishedLiveQuery(value=>app.fetch(value)),additionalRecords,verify);
                 receipt.saved.push('record-translations');

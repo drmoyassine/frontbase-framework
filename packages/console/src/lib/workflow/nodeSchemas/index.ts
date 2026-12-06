@@ -44,6 +44,23 @@ import type { NodeSchema, FieldDefinition } from './types';
 export const nodeSchemas: Record<string, NodeSchema> = {
     // Triggers
     trigger: manualTriggerSchema,
+    form_submitted_trigger: {
+        type:'form_submitted_trigger', label:'Form submitted', category:'triggers',
+        description:'Start after a published Form accepts a submission. Attach a published version under the Form’s On submit action.',
+        inputs:[],
+        outputs:[
+            {name:'payload',type:'object',description:'Complete submission using the fields below'},
+            {name:'type',type:'string',description:'Inquiry, application, appointment or record save event'},
+            {name:'submissionId',type:'string'},
+            {name:'formId',type:'string'},
+            {name:'path',type:'string',description:'Published page path'},
+            {name:'locale',type:'string'},
+            {name:'recordId',type:'string | null'},
+            {name:'fields',type:'object',description:'Validated values. See the selected Form’s On submit field list.'},
+            {name:'documents',type:'array',description:'Field keys and document details'},
+            {name:'appointment',type:'object | null',description:'Start and end timestamps, time zone and resource'},
+        ],
+    },
     webhook_trigger: webhookTriggerSchema,
     schedule_trigger: scheduleTriggerSchema,
     data_change_trigger: dataChangeTriggerSchema,

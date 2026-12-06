@@ -21,7 +21,7 @@ import { renderInlineLabel } from './lib/inline-label.js';
  * (Icon, Badge, Button, …) resolves names consistently — true WYSIWYG with the
  * builder canvas, which renders the same names via lucide-react.
  */
-function lucideSvg(name: string | undefined | null): string {
+export function lucideSvg(name: string | undefined | null): string {
     if (!name) return '';
     const inner = LUCIDE_ICONS[name];
     if (!inner) return '';
@@ -469,6 +469,15 @@ function renderEmbed(id: string, props: Record<string, unknown>): string {
             return `<div ${attrs}><span style="color:${iframePlaceholderColor}">Iframe URL not set</span></div>`;
         }
 
+        if (props.expandOnClick === true) {
+            const attrs = getCommonAttributes(id, 'fb-embed fb-embed-iframe', props, containerStyle + ';position:relative');
+            const frame = `src="${escapeHtml(src)}" title="${title}" sandbox="${sandbox}" loading="lazy"`;
+            return `<div ${attrs}><iframe ${frame} inert tabindex="-1" aria-hidden="true" style="width:100%;height:100%;border:0;pointer-events:none"></iframe>
+                <button type="button" data-fb-expand-embed aria-haspopup="dialog" aria-label="${title}" style="position:absolute;inset:0;width:100%;height:100%;cursor:zoom-in;background:transparent;border:0"></button>
+                <dialog aria-label="${title}" closedby="any" style="margin:auto;width:min(92vw,960px);max-width:96vw;padding:12px;border:0;border-radius:12px">
+                <form method="dialog" style="text-align:end"><button autofocus aria-label="Close / إغلاق" style="min-width:44px;min-height:44px">×</button></form>
+                <template><iframe ${frame} style="width:100%;height:70vh;border:0"></iframe></template></dialog></div>`;
+        }
         const attrs = getCommonAttributes(id, 'fb-embed fb-embed-iframe', props, containerStyle);
         return `<div ${attrs}>
             <iframe

@@ -2,9 +2,11 @@ import { useMemo } from 'react';
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { STALE } from '@/lib/queryCache';
 import { api, datasourcesApi } from '../../api';
+import type {SavedFilter} from '@frontbase/edge-core/saved-view-filters';
 
 interface UseDataPreviewDataProps {
-    savedView?: {id:string;updated_at:string;target_table:string;source_schema?:string|null};
+    savedView?: {id:string;updated_at:string;target_table:string;source_schema?:string|null;filters:unknown[]};
+    previewSelection?: SavedFilter[];
     sourceSchema?:string;
     isOpen: boolean;
     datasourceId?: number | string;
@@ -16,6 +18,7 @@ interface UseDataPreviewDataProps {
 
 export const useDataPreviewData = ({
     savedView,
+    previewSelection,
     sourceSchema,
     isOpen,
     datasourceId,
@@ -44,6 +47,7 @@ export const useDataPreviewData = ({
 
     // Infinite query for paginated table data
     const savedResults=savedView&&savedView.target_table===selectedTable&&(savedView.source_schema??undefined)===sourceSchema?savedView:undefined;
+    const draftFilters=savedResults&&previewSelection!==undefined&&JSON.stringify(previewSelection)!==JSON.stringify(savedResults.filters)?previewSelection:undefined;
     const PAGE_SIZE = savedResults?25:50;
     const {
         data: infiniteData,
@@ -55,10 +59,12 @@ export const useDataPreviewData = ({
         isFetching: isFetchingData,
         refetch: refetchData
     } = useInfiniteQuery({
-        queryKey: ['tableData', datasourceId, sourceSchema, selectedTable, appliedFilters, savedResults?.id,savedResults?.updated_at],
-        queryFn: async ({ pageParam = 0 }) => {
+        queryKey: ['tableData', datasourceId, sourceSchema, selectedTable, appliedFilters, savedResults?.id,savedResults?.updated_at,draftFilters],
+        queryFn: async ({ pageParam = 0, signal }) => {
             if(savedResults){
-                const {data}=await api.post<{rows:Record<string,unknown>[];total:number;pageSize:number}>(`/views/${encodeURIComponent(savedResults.id)}/preview/`,{page:Math.floor(pageParam/PAGE_SIZE)+1});
+                const {data}=await api.post<{rows:Record<string,unknown>[];total:number;pageSize:number}>(`/views/${encodeURIComponent(savedResults.id)}/preview/`,{
+                    page:Math.floor(pageParam/PAGE_SIZE)+1,...(draftFilters!==undefined?{filters:draftFilters}:{}),
+                },{signal});
                 return {records:data.rows,total:data.total,offset:pageParam,limit:PAGE_SIZE,has_more:pageParam+data.rows.length<data.total};
             }
             const response = await datasourcesApi.getTablesData(datasourceId!, selectedTable!, PAGE_SIZE, pageParam, appliedFilters, sourceSchema);

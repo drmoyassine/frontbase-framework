@@ -112,5 +112,20 @@ view.document.querySelector('a').addEventListener('click', (e) => { if (e.defaul
 view.document.querySelector('a').dispatchEvent(new view.MouseEvent('click', { bubbles: true, cancelable: true }));
 check('real <a href> click left untouched (no preventDefault)', defaultPrevented === false);
 
+{
+    const w = harness('<button data-fb-page-action="bookmark">Bookmark</button><button data-fb-page-action="share">Share</button>');
+    const [bookmark, share] = w.document.querySelectorAll('button');
+    let shared;
+    w.navigator.share = async payload => { shared = payload; };
+    await loadRuntime();
+    bookmark.click();
+    check('bookmark persists on this device', bookmark.getAttribute('aria-pressed') === 'true');
+    w.dispatchEvent(new w.Event('pageshow'));
+    bookmark.click();
+    check('bookmark can be removed', bookmark.getAttribute('aria-pressed') === 'false' && !w.localStorage.length);
+    share.click();
+    check('share uses the public page address', shared?.url === 'http://test.local/');
+}
+
 console.log(failures === 0 ? '\nbehaviors: PASS ✅' : `\nbehaviors: FAIL ❌ (${failures})`);
 process.exit(failures === 0 ? 0 : 1);

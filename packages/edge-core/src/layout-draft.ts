@@ -1,7 +1,7 @@
 import type { PageComponent, PageLayoutData } from './ssr/types.js';
 import type { StylesData } from './ssr/components/lib/styles.js';
 import { directoryLiquidField, institutionDetailFields, programDetailFields } from './directory/detail-fields.js';
-import { moveLayoutNode } from './layout-move.js';
+import { isColumnSplit, moveLayoutNode } from './layout-move.js';
 import { inlineTemplateSchema, inlineTemplateScopes, inlineTemplatePatch, inlineQueryId, listCountAlias, readInlineTemplate, detailBindingColumn, type DetailBindingColumns, type DetailBindingRole, type InlineTemplate, type ListCount } from './inline-template.js';
 
 export type LayoutViewport = 'desktop' | 'tablet' | 'mobile';
@@ -11,6 +11,7 @@ export type LayoutStyle =
     | { property: 'fontStyle'; value: 'normal' | 'italic' };
 export type InlineEmphasis = { phrase: string; mark: 'bold' | 'italic'; prefix?: string; suffix?: string };
 export type LayoutDraftOperation =
+    | { kind: 'delete'; id: string }
     | { kind: 'move'; id: string; siblingId: string; placement: 'before' | 'after' }
     | { kind: 'resize'; id: string; viewport: LayoutViewport; width: number }
     | { kind: 'match'; id: string; viewport: LayoutViewport; width: number; offset: number }
@@ -20,7 +21,7 @@ export type LayoutDraftOperation =
     | ({ kind: 'style'; id: string; viewport: LayoutViewport } & LayoutStyle)
     | ({ kind: 'emphasis'; id: string; enabled: boolean } & InlineEmphasis);
 
-const tileTypes = new Set(['Container', 'Section', 'Row', 'Column', 'Flex', 'Stack', 'Box', 'Paper', 'Panel', 'Group', 'Gallery', 'Image']);
+const tileTypes = new Set(['Container', 'Section', 'Row', 'Column', 'Flex', 'Stack', 'Box', 'Paper', 'Panel', 'Group', 'Gallery', 'Image', 'Embed']);
 const textTypes = new Set(['Text', 'Heading', 'Paragraph']);
 const textKey = (props: PageComponent['props']) => (['content', 'text', 'value'] as const)
     .find(key => typeof props?.[key] === 'string' && props[key]) ?? 'text';
@@ -39,21 +40,28 @@ export function inlineEmphasis(value: unknown): InlineEmphasis[] {
         .map(({ phrase, mark, prefix, suffix }) => ({ phrase, mark, ...(prefix ? { prefix } : {}), ...(suffix ? { suffix } : {}) }));
 }
 
-export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailBindingColumns) {
+export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailBindingColumns, includeDeleteOnly = false) {
     const scopes = inlineTemplateScopes(layout.content, detailColumns);
-    const tiles: { id: string; elementId: string; parentId: string | null; siblingIndex: number; label: string; text: boolean;
+    const tiles: { id: string; elementId: string; parentId: string | null; siblingIndex: number; moveScope?: string; moveOnly?: true; deleteOnly?: true; columnEdge?: 'pane' | 'stack'; stackFor?: string; label: string; text: boolean;
         widths: Partial<Record<LayoutViewport, number>>; formatting: Partial<Record<LayoutViewport, Record<string, unknown>>>;
         emphasis: InlineEmphasis[]; editableText?: string; variables?: { before: string; after: string }; recordFields?: readonly string[];
         composition?: InlineTemplate; inlineQueries?: ListCount[]; detailRole?: DetailBindingRole }[] = [];
-    const walk = (nodes: PageComponent[], parentId: string | null, scope?: 'program' | 'institution') => {
+    const walk = (nodes: PageComponent[], parentId: string | null, scope?: 'program' | 'institution', moveScope = '$page', parent?: PageComponent) => {
         for (const [siblingIndex, node] of nodes.entries()) {
-            if (node.versions?.length || ['Repeater', 'DataTable', 'DataGrid'].includes(node.type)) continue;
+            const opaque = !!node.versions?.length || ['Repeater', 'DataTable', 'DataGrid'].includes(node.type);
+            if (opaque && !includeDeleteOnly) continue;
+            const props = node.props;
+            const childScope = props?.directoryQuery || node.binding || props?.recordBindings || props?.tabKey
+                ? node.id : moveScope;
+            const columnEdge = isColumnSplit(parent) ? 'pane' : parent?.type === 'Column' ? 'stack' : undefined;
             const text = textTypes.has(node.type);
             const composition = readInlineTemplate(node);
             const query = (node.props?.directoryQuery as { queryId?: string } | undefined)?.queryId;
             const directoryScope = query === 'directory.program.detail' ? 'program' : query === 'directory.institution.detail' ? 'institution' : scope;
             const inlineScope = scopes.get(node.id);
-            if ((text || composition || tileTypes.has(node.type)) && node.stylesData?.stylingMode !== 'css') {
+            const customCss = node.stylesData?.stylingMode === 'css';
+            const deleteOnly = opaque || !(tileTypes.has(node.type) || (text || composition) && !customCss);
+            if (includeDeleteOnly || !deleteOnly) {
                 const percent = (value: unknown) => /^\d+(\.\d+)?%$/.test(String(value)) ? Number(String(value).slice(0, -1)) : undefined;
                 const overrides = node.stylesData?.viewportOverrides ?? node.styles?.viewportOverrides;
                 const heading = node.children?.find(child => child.type === 'Heading')?.props;
@@ -62,11 +70,15 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
                         .map(key => [key, styles![key]]));
                 tiles.push({
                     id: node.id, elementId: String(node.props?.anchor || node.id), parentId, siblingIndex, text,
-                    label: String(node.props?._layerName || heading?.text || heading?.content || node.props?.anchor || node.type).slice(0, 80),
+                    ...(tileTypes.has(node.type) && { moveScope, columnEdge }),
+                    ...((customCss || deleteOnly) && { moveOnly: true as const }),
+                    ...(deleteOnly && { deleteOnly: true as const }),
+                    ...(node.type === 'Column' && typeof props?._columnFor === 'string' && { stackFor: props._columnFor }),
+                    label: String(node.props?._layerName || heading?.text || heading?.content || (node.type === 'Embed' && node.props?.title) || node.props?.anchor || node.type).slice(0, 80),
                     formatting: { desktop: formatting({ ...node.styles, ...node.stylesData?.values }),
                         tablet: formatting(overrides?.tablet), mobile: formatting(overrides?.mobile) },
                     emphasis: text ? inlineEmphasis(node.props?.inlineEmphasis) : [],
-                    ...(composition && { composition, inlineQueries: inlineScope?.queries, detailRole: inlineScope?.detailRole }),
+                    ...(!customCss && !deleteOnly && composition && { composition, inlineQueries: inlineScope?.queries, detailRole: inlineScope?.detailRole }),
                     ...(text ? { variables: { before: String(node.props?.inlineBefore ?? ''), after: String(node.props?.inlineAfter ?? '') },
                         ...(directoryScope ? {recordFields:inlineScope?.detailRole && detailColumns?.[inlineScope.detailRole] !== undefined
                             ? inlineScope.fields
@@ -79,7 +91,7 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
                     },
                 });
             }
-            if (node.children?.length) walk(node.children, node.id, directoryScope);
+            if (!opaque && node.children?.length) walk(node.children, node.id, directoryScope, childScope, node);
         }
     };
     walk(layout.content, null);
@@ -88,14 +100,23 @@ export function layoutDraftTiles(layout: PageLayoutData, detailColumns?: DetailB
 
 /** Change layout and presentation without altering component identities or live bindings. */
 export function applyLayoutDraftOperation<T extends PageLayoutData>(layout: T, operation: LayoutDraftOperation, detailColumns?: DetailBindingColumns): T | null {
-    const tiles = layoutDraftTiles(layout);
+    const tiles = layoutDraftTiles(layout, undefined, operation.kind === 'delete');
     const tile = tiles.find(candidate => candidate.id === operation.id);
     if (!tile) return null;
+    if (operation.kind === 'delete') {
+        if (tile.stackFor) return null;
+        const remove = (nodes: PageComponent[]): PageComponent[] => nodes.flatMap(node =>
+            node.id === tile.id ? [] : node.children ? [{ ...node, children: remove(node.children) }] : [node]);
+        return { ...layout, content: remove(layout.content) };
+    }
+    if (tile.moveOnly && operation.kind !== 'move') return null;
     if (operation.kind === 'move') {
         const sibling = tiles.find(candidate => candidate.id === operation.siblingId);
-        if (!sibling || sibling.parentId !== tile.parentId || sibling.id === tile.id) return null;
-        const content = moveLayoutNode(layout.content, tile.id, tile.parentId ?? undefined,
-            sibling.siblingIndex + (operation.placement === 'after' ? 1 : 0));
+        if (!sibling || sibling.id === tile.id) return null;
+        if (sibling.parentId !== tile.parentId && (!sibling.columnEdge || tile.moveScope === undefined ||
+            tile.moveScope !== sibling.moveScope || tile.columnEdge === 'pane')) return null;
+        const content = moveLayoutNode(layout.content, tile.id, sibling.parentId ?? undefined,
+            sibling.siblingIndex + (operation.placement === 'after' ? 1 : 0), {}, sibling.id);
         return content === null ? null : content === layout.content ? layout : { ...layout, content };
     } else if (operation.kind === 'resize') {
         if (tile.text || !Number.isFinite(operation.width) || operation.width < 1 || operation.width > 100) return null;

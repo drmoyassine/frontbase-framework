@@ -51,6 +51,7 @@ export interface LivePageReader{
     close?():void|Promise<void>;
     queries:QueryRegistry;
     liveQuery:PublishedLiveQuery;
+    titleMatches?(collection:string,q:string,match:string):Promise<readonly (readonly [string,string])[]>;
     detailColumns?:import('@frontbase/edge-core').DetailBindingColumns;
     /** Current eligible records only, with ambiguity refusal. No saved route index. */
     resolveRoute(path:string):Promise<LiveRoute|null>;
@@ -62,7 +63,7 @@ export async function resolveLiveLayoutPage(
     publication:LiveLayoutIndex,version:string,owner:string,db:DbRunner,request:Request,
     reader:LivePageReader,locale=publication.configuration.site.locale,user:Record<string,unknown>|null=null,list?:LiveListRequest, loadLayout?:LoadLiveLayout,
     previewDraft?:{pageId:string;layout:PageLayoutData},
-):Promise<{sourcePageId:string;authored:PageLayoutData;displayPlan?:Awaited<ReturnType<LoadLiveLayout>>['displayPlan'];translationIds?:Awaited<ReturnType<LoadLiveLayout>>['translationIds'];page:PageEntry;document:NonNullable<EngineOptions['document']>;record:Record<string,unknown>;context:Record<string,unknown>;lists?:Record<string,{count:number}>;choiceCollection(id:string):string|undefined;readChoices(id:string):Promise<{value:string;label:string;recordKey:string|number}[]>}|null>{
+):Promise<{sourcePageId:string;authored:PageLayoutData;displayPlan?:Awaited<ReturnType<LoadLiveLayout>>['displayPlan'];translationIds?:Awaited<ReturnType<LoadLiveLayout>>['translationIds'];page:PageEntry;document:NonNullable<EngineOptions['document']>;record:Record<string,unknown>;relatedInstitution?:Record<string,unknown>;context:Record<string,unknown>;lists?:Record<string,{count:number}>;choiceCollection(id:string):string|undefined;readChoices(id:string):Promise<{value:string;label:string;recordKey:string|number}[]>}|null>{
     if(!owner||!publication.locales.includes(locale))throw Error('live_page_context_required');
     const url=new URL(request.url),path=url.pathname,c=publication.configuration;
     if(!publicationPathSchema.safeParse(path).success)return null;
@@ -85,8 +86,20 @@ export async function resolveLiveLayoutPage(
     if(offset>19999)throw new LivePageRequestError('invalid_page_query');
     const row=route?.row;
     const context={path,locale,siteName:c.site.name,...(row?{recordId:row.id,parentId:row.institutionId??row.cityId??null,collection:role==='institution'?'institutions':role==='program'?'programs':role==='article'?'articles':'pages'}:{})};
+    const searches=new Map<string,ReturnType<NonNullable<LivePageReader['titleMatches']>>>();
     const read=async(id:string,params:Record<string,unknown>)=>{
         const query=reader.queries[id];if(!query)throw Error('live_query_unavailable');
+        const [,role,mode]=id.split('.');
+        if(reader.titleMatches&&typeof params.q==='string'&&params.q&&['count','list'].includes(mode!)&&!params.choices){
+            const collection=role==='article'?'articles':role==='institution'?'institutions':role==='program'?'programs':undefined;
+            if(collection){
+                const match=String(params.match??'contains'),key=JSON.stringify([collection,params.q,match]);
+                let pending=searches.get(key);
+                if(!pending){pending=reader.titleMatches(collection,params.q,match); searches.set(key,pending);}
+                const titles=await pending;
+                if(titles.length)params={...params,translatedTitles:titles};
+            }
+        }
         return query.execute(params,{tenant:owner,request,user});
     };
     const artifact = !previewDraft && loadLayout ? await loadLayout(template) : undefined;
@@ -134,17 +147,27 @@ export async function resolveLiveLayoutPage(
         if(!collection)throw Error('live_source_refused');
         // Legacy source markers are resolved against the live configured source, never their hash.
         const filters=query.filters??[];
-        if(filters.some((filter:any)=>!['title','institutionId'].includes(filter.column)))throw Error('live_source_filter_unsupported');
+        if(filters.some((filter:any)=>!['title','institutionId','degree','intakes','id'].includes(filter.column)))throw Error('live_source_filter_unsupported');
         const title=filters.find((filter:any)=>filter.column==='title');
         const parent=filters.find((filter:any)=>filter.column==='institutionId');
         if(title&&!['eq','contains','starts_with'].includes(title.op)||parent&&parent.op!=='eq')throw Error('live_source_filter_unsupported');
+        // The frontend editor re-reads the visible card IDs after search, sorting or pagination.
+        const selection=filters.filter((filter:any)=>filter.column==='id');
+        if(selection.length>1||selection.length&&selection[0].op!=='in')throw Error('live_source_filter_unsupported');
+        const programFilters=filters.filter((filter:any)=>filter.column==='degree'||filter.column==='intakes')
+            .map((filter:any)=>({field:filter.column,op:filter.op,value:filter.value}));
+        if(programFilters.length && collection!=='program')throw Error('live_source_filter_unsupported');
         const size=Math.min(query.pageSize,limit);
         const params={q:title?.value??'',match:title?.op==='eq'?'equals':title?.op==='starts_with'?'startsWith':'contains',
-            sort:query.direction==='desc'?'title-desc':'title-asc',offset:query.page*size,limit:size,...(parent?{institutionId:parent.value}:{})};
+            sort:query.direction==='desc'?'title-desc':'title-asc',offset:query.page*size,limit:size,...(parent?{institutionId:parent.value}:{}),...(selection.length?{recordIds:selection[0].value}:{}),...(programFilters.length?{programFilters}:{})};
+        if(query.choices){
+            const rows=await read('directory.'+collection+'.list',{...params,choices:query.choices});
+            return {rows,total:rows.length};
+        }
         const [rows,count]=await Promise.all([read('directory.'+collection+'.list',params),read('directory.'+collection+'.count',params)]);
         return {rows:rows.slice(0,size),total:Number(count[0]!.total)};
     };
-    projected=await projectPublicationListRows(projected,db,owner,request,user,reader.liveQuery,undefined,context,{sourceQuery,list,directoryListing:listing==='directory',
+    projected=await projectPublicationListRows(projected,db,owner,request,user,reader.liveQuery,undefined,context,{sourceQuery,list,directoryListing:listing==='directory',onListTotal:(id,total)=>totals.set(id,total),
         useDirectoryProjection:binding=>!!c.directoryViewProjection&&!!directoryViewRole(c,binding as any),
         translationCollection:binding=>{
             const role=directoryViewRole(c,binding as any);
@@ -159,7 +182,7 @@ export async function resolveLiveLayoutPage(
     const presentation=templatePolicyPresentation(projected,row,row?context.collection+':'+row.id:'',locale,context);
     const title=presentation.values.title||String(row?.title??template.title),description=presentation.values.description||String(row?.summary??template.description);
     const canonicalUrl=new URL(locale===c.site.locale?path:'/'+locale+path,c.site.origin).href;
-    const lists = totals.size ? Object.fromEntries(counts!.counts.flatMap(({id,alias}) => {
+    const lists = totals.size ? Object.fromEntries((counts?.counts ?? listCounts(layout.content)).flatMap(({id,alias}) => {
         const count = totals.get(id);
         return Number.isSafeInteger(count) && count! >= 0 ? [[alias, { count: count! }]] : [];
     })) : undefined;
@@ -228,7 +251,9 @@ export async function resolveLiveLayoutPage(
         const role=plan.queries.find(q=>q.id===id)?.binding.queryId.split('.')[1];
         return role && ({institution:'institutions',program:'programs',article:'articles',city:'cities'} as Record<string,string>)[role];
     };
-    return {readChoices,choiceCollection,sourcePageId:template.pageId,authored,displayPlan:artifact?.displayPlan,translationIds:artifact?.translationIds,record:presentation.record,context,lists,
+    const parentQuery=role==='program'?plan.queries.find(query=>query.binding.queryId==='directory.institution.detail'):undefined;
+    const relatedInstitution=parentQuery?records.get(parentQuery.id)?.[0]:undefined;
+    return {readChoices,choiceCollection,sourcePageId:template.pageId,authored,displayPlan:artifact?.displayPlan,translationIds:artifact?.translationIds,record:presentation.record,relatedInstitution,context,lists,
         page:{title,description,slug:path.slice(1),layout:presentation.layout},
         document:{language:locale,direction:localeDirection(locale),canonicalUrl,robots:url.search||presentation.values.indexing==='noindex'?'noindex, follow':'index, follow',
             openGraph:{title,description,url:canonicalUrl,type:role==='article'?'article':'website',siteName:c.site.name,locale}}};

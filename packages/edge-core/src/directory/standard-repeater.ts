@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {bookingProgramFilters} from './booking-list-controls.js';
 import type { PageComponent, PageLayoutData } from '../ssr/types.js';
 import type { DirectoryConfiguration } from './configuration.js';
 import { walkBlockTree, validateBlockVersions } from '../block-versions.js';
@@ -52,7 +53,7 @@ function versionExploreRepeater(layout:PageLayoutData,browsing:DirectoryConfigur
         const {directoryQuery,directoryControls,...props}=node.props??{};
         const params=(directoryQuery as any).params??{},legacy=(directoryControls??{}) as Record<string,any>;
         return {...props,binding:{componentId:institutions.id,...sourceFor(table),pagination:{enabled:legacy.pagination??true,page:0,pageSize:params.limit??browsing.pageSize},sorting:{enabled:true,column:'title',direction:params.sort==='title-desc'?'desc':'asc'},filtering:{searchEnabled:false,filters:{}},columnOverrides:{},hiddenFilters:[]},
-            controls:{search:legacy.search??browsing.search,searchColumn:'title',searchLabel:'Search by title',searchPlaceholder:table==='programs'?'Find a program':'Find an institution',count:legacy.recordCount??false,ordering:legacy.sorting??false,paginationStyle:legacy.paginationStyle==='numbered'?'numbered':'previous-next',paginationPosition:legacy.paginationPosition==='top'?'top':legacy.paginationPosition==='both'?'both':'bottom',filters:legacy.filters?[{id:`${institutions.id}-title-filter`,column:'title',label:'Title contains',operator:'contains',type:'text'}]:[]}};
+            controls:{search:legacy.search??browsing.search,searchColumn:'title',searchLabel:'Search by title',searchPlaceholder:table==='programs'?'Search programs':'Find an institution',count:legacy.recordCount??false,ordering:legacy.sorting??false,paginationStyle:legacy.paginationStyle==='numbered'?'numbered':'previous-next',paginationPosition:legacy.paginationPosition==='top'?'top':legacy.paginationPosition==='both'?'both':'bottom',compactFilters:table==='programs',frontendFilters:legacy.filters && table==='programs'?bookingProgramFilters():[]}};
     };
     const defaultProps=propsFor(institutions,'institutions'),alternativeProps=propsFor(programs,'programs');
     const overrides=Object.fromEntries(Object.entries(alternativeProps).filter(([key,value])=>JSON.stringify(value)!==JSON.stringify((defaultProps as Record<string,unknown>)[key])));

@@ -27,7 +27,7 @@ export function renderLayoutComponent(
     css?: string,
 ): string {
     // Build inline style from both props and styles object
-    const inlineStyle = buildInlineStyles(props, styles);
+    let inlineStyle = buildInlineStyles(props, styles);
     // Avoid naming conflicts with Tailwind (e.g. 'container' limiting max-width) by prefixing type
     const className = buildClassName('fb-layout', `fb-${type.toLowerCase()}`, props.className as string);
 
@@ -43,6 +43,23 @@ export function renderLayoutComponent(
         : '';
 
     propsAttr += clientVisibilityAttributes(props);
+    if (props.tabList === true) propsAttr += ' role="tablist"';
+    if (typeof props.tabKey === 'string' && typeof props.tabLabelledBy === 'string') {
+        propsAttr += ` role="tabpanel" data-fb-tab-key="${escapeHtml(props.tabKey)}" aria-labelledby="${escapeHtml(props.tabLabelledBy)}" tabindex="0"${props.tabDefault === true ? '' : ' hidden'}`;
+    }
+
+    // A ratio belongs to the parent. Grid subtracts the authored gap before
+    // distributing space, and follows document direction for the first track.
+    const share = props.firstColumnPercent;
+    const splitColumns = (type === 'Row' || type === 'Container') && typeof share === 'number'
+        && Number.isInteger(share) && share > 0 && share < 100;
+    if (splitColumns) {
+        propsAttr += ' data-fb-split-columns';
+        inlineStyle += `;display:grid;--fb-column-tracks:minmax(0,${share}fr) minmax(0,${100 - share}fr)`;
+        combinedCSS += '<style>[data-fb-split-columns]{grid-template-columns:minmax(0,1fr)!important}' +
+            '[data-fb-split-columns] > :where(:not(style,script,template)){width:100%!important;min-width:0!important;box-sizing:border-box}' +
+            '@media(min-width:1024px){[data-fb-split-columns]{grid-template-columns:var(--fb-column-tracks)!important}}</style>';
+    }
 
     // Existing section-link rows keep their authored styles, with progressive overflow controls.
     if (type === 'Row' || type === 'Column') {
@@ -53,13 +70,29 @@ export function renderLayoutComponent(
         }
     }
 
+    if (type === 'Container' && props.socialProfileGroup === true) {
+        propsAttr += ' data-fb-social-profiles';
+        combinedCSS += `<style>
+[data-fb-social-profiles]{display:flex;flex-wrap:wrap;align-items:center;gap:8px;box-sizing:border-box;padding:12px 16px;border:1px solid hsl(var(--border,214 32% 88%));border-radius:12px;background:#fff;color:var(--fb-template-primary,#123052)}
+[data-fb-social-profiles]>a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;box-sizing:border-box;max-width:100%;padding:0;border:1px solid hsl(var(--border,214 32% 88%));border-radius:999px;font-weight:600;overflow-wrap:anywhere}
+[data-fb-social-profiles]>a>svg{flex:none}
+[data-fb-social-profiles]>a:hover{background:hsl(var(--background,210 40% 97%))}
+[data-fb-social-profiles]>a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+</style>`;
+    }
+
+    if (type === 'Column' && props._columnFor) {
+        propsAttr += ' data-fb-column-stack';
+        combinedCSS += '<style>[data-fb-column-stack]>:where(:not(style,script,template)){width:100%!important;min-width:0;box-sizing:border-box;justify-self:stretch;margin-inline:0!important}</style>';
+    }
+
     switch (type) {
         case 'Container':
             // Check if this container uses grid layout
             const containerDisplay = styles.display || '';
             const isGridContainer = containerDisplay === 'grid';
 
-            if (isGridContainer) {
+            if (isGridContainer && !splitColumns) {
                 // Explicit single-track grids are also used to overlay ordinary children.
                 // Adding a second track at tablet width changes the authored layout.
                 if(/^repeat\(\s*1\s*,/.test(String(styles.gridTemplateColumns??'')))return `${combinedCSS}<div id="${elementId}"${propsAttr} class="${className} grid" style="margin:0 auto;width:100%;${inlineStyle}">${childrenHtml}</div>`;

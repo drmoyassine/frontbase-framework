@@ -41,7 +41,7 @@ const actions={canWriteRecord:async()=>authorized,writeRecord:async(target,field
 }};
 registerInquiryRoute(app,db,cipher,now,async()=>tenant,()=>phase,transport,async(owner,req,inspect)=>{
     await inspect(context,form);return new Response('fixture');
-},actions);
+},{secret:'isolated-record-form',bot:async()=>false},actions);
 app.use('/api/inquiries/*',async(c,next)=>{c.set('tenant',tenant);c.set('principal',{tenant,user:{id:'fixture',role:'owner'}});return next();});
 registerInquiryInbox(app,db,cipher,now,(owner,event,replay)=>deliverInquiry(phase,event,transport,actions,replay),undefined,actions.writeRecord);
 const ticket=()=>inquiryTickets(cipher)(context,form);

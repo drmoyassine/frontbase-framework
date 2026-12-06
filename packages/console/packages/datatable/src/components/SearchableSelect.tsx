@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 interface SearchableSelectProps {
+    label?:string;
     labels?:Record<string,string>;
     value: string;
     onChange: (value: string) => void;
@@ -17,7 +18,7 @@ interface SearchableSelectProps {
  * Dropdown select with embedded search functionality
  */
 export function SearchableSelect({
-    labels,
+    label,labels,
     value,
     onChange,
     options,
@@ -58,9 +59,9 @@ export function SearchableSelect({
     const selectedLabel = options.find((opt) => opt.value === value)?.label || placeholder;
 
     return (
-        <div ref={containerRef} className={cn('relative', className)}>
+        <div ref={containerRef} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setIsOpen(false);containerRef.current?.querySelector('button')?.focus();}}} className={cn('relative', className)}>
             <button
-                type="button"
+                type="button" aria-label={label} aria-expanded={isOpen}
                 onClick={() => !disabled && setIsOpen(!isOpen)}
                 disabled={disabled}
                 className={cn(
@@ -79,7 +80,7 @@ export function SearchableSelect({
                     <div className="p-2 border-b border-input">
                         <input
                             type="text"
-                            value={search}
+                            aria-label={message('searchPlaceholder')} value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder={message('searchPlaceholder')}
                             className="w-full px-2 py-1.5 rounded border border-input bg-background text-sm focus:outline-none focus:ring-1 focus:ring-ring"
@@ -87,8 +88,8 @@ export function SearchableSelect({
                         />
                     </div>
                     <div className="max-h-[200px] overflow-y-auto">
-                        <div
-                            className="px-3 py-2 text-sm cursor-pointer hover:bg-muted text-muted-foreground"
+                        <button type="button"
+                            className="w-full text-start px-3 py-2 text-sm cursor-pointer hover:bg-muted text-muted-foreground"
                             onClick={() => {
                                 onChange('');
                                 setIsOpen(false);
@@ -96,12 +97,12 @@ export function SearchableSelect({
                             }}
                         >
                             {message('all')}
-                        </div>
+                        </button>
                         {filteredOptions.map((opt) => (
-                            <div
+                            <button type="button"
                                 key={opt.value}
                                 className={cn(
-                                    'px-3 py-2 text-sm cursor-pointer hover:bg-muted',
+                                    'w-full text-start px-3 py-2 text-sm cursor-pointer hover:bg-muted',
                                     opt.value === value && 'bg-primary/10 text-primary'
                                 )}
                                 onClick={() => {
@@ -111,7 +112,7 @@ export function SearchableSelect({
                                 }}
                             >
                                 {opt.label}
-                            </div>
+                            </button>
                         ))}
                         {filteredOptions.length === 0 && (
                             <div className="px-3 py-4 text-sm text-muted-foreground text-center">

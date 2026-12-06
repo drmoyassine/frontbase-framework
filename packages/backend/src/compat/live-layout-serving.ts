@@ -22,7 +22,7 @@ import {liveLayoutSitemap} from './live-layout-sitemap.js';
 import {livePageSettings} from './live-page-settings.js';
 import {readProjectSettings} from './assets.js';
 import {BOOKING_PALETTE_KEY} from './booking-site-palette.js';
-import type {BookingPalette} from '@frontbase/edge-core/directory/configuration';
+import {directorySources,type BookingPalette} from '@frontbase/edge-core/directory/configuration';
 
 const identity = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 export interface LiveLayoutServingOptions{
@@ -38,6 +38,7 @@ export interface LiveLayoutServingOptions{
     resolveAudience?(owner:string,request:Request):Promise<VerifiedMenuAudience>;
 }
 export interface LiveLayoutSurface{layout:PageLayoutData;pageId:string;locale:string;sourceLocale:string;version:string;lists?:Record<string,{count:number}>;
+    authored?:PageLayoutData;
     detailColumns?:import('@frontbase/edge-core').DetailBindingColumns;
     detailRole?:import('@frontbase/edge-core').DetailBindingRole;detailValues?:Record<string,unknown>}
 export async function resolveLiveLayoutSurface(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions):Promise<LiveLayoutSurface|null>{
@@ -74,6 +75,9 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             options.resolveAudience?.(owner,request)??Promise.resolve({authenticated:false}),
         ]);
         close=reader.close;
+        let storageRead:ReturnType<typeof configuredTranslationStorage>|undefined;
+        if(locale!==sourceLocale)reader.titleMatches=async (collection,q,match)=>
+            (await (storageRead??=configuredTranslationStorage(host,db,owner))).titleMatches(collection,locale,sourceLocale,q,match);
         const sitemap=await liveLayoutSitemap(publication,reader,owner,request);if(sitemap)return sitemap;
         const redirect=publication.redirects.find(item=>item.from===sourceUrl.pathname);
         if(redirect){
@@ -96,19 +100,21 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false)).layout;
         let localizedFields:LiveDisplayField[]|undefined;
         let translationStorage:Awaited<ReturnType<typeof configuredTranslationStorage>>|undefined;
+        const institutionFields=locale!==sourceLocale?directorySources(publication.configuration).institution.fieldMapping:undefined;
+        const preferInstitutionTagline=!!institutionFields?.tagline&&institutionFields.tagline===institutionFields.summary;
         if(locale!==sourceLocale){
             const [storage,menuFields]=await Promise.all([
-                configuredTranslationStorage(host,settings,owner),
+                storageRead??configuredTranslationStorage(host,settings,owner),
                 captureMenuFields(settings,owner,template,layout),
             ]);
             translationStorage=storage;
-            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,resolvedFields:fields=>{localizedFields=fields;}});
+            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,resolvedFields:fields=>{localizedFields=fields;}});
         }
         layout=addHomepageLanguageLinks(layout,sourceLocale,publication.locales.filter(code=>code!==sourceLocale),locale,sourceUrl.pathname+url.search,[publication.configuration.site.origin,url.origin]);
         if(surface){
             const detailRole=resolved.context.collection==='institutions'?'institution':resolved.context.collection==='programs'?'program':undefined;
             return surface({layout,pageId:resolved.sourcePageId,locale,sourceLocale,version:active.pointer.hash,lists:resolved.lists,
-                ...(options.bindingEditor&&{detailColumns:reader.detailColumns,detailRole,
+                ...(options.bindingEditor&&{authored:resolved.authored,detailColumns:reader.detailColumns,detailRole,
                     detailValues:detailRole?resolved.record.columns as Record<string,unknown>|undefined:undefined})});
         }
         if(list){
@@ -124,16 +130,36 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             return new Response(JSON.stringify(result??{error:'list_not_available'}),{status:result?200:404,headers});
         }
         const localizedRecord=locale===sourceLocale||resolved.context.recordId===undefined?resolved.record:localizedPolicyRecord(layout,resolved.record,resolved.context,localizedFields);
+        if(locale!==sourceLocale&&preferInstitutionTagline&&resolved.context.collection==='institutions'&&localizedRecord.tagline!==resolved.record.tagline){
+            localizedRecord.summary=localizedRecord.tagline;
+        }
         const policy=templatePolicyPresentation(layout,localizedRecord,resolved.context.recordId?resolved.context.collection+':'+resolved.context.recordId:'',locale,resolved.context);
         const title=policy.values.title||String(policy.record.title??resolved.page.title);
         const description=policy.values.description||String(policy.record.summary??resolved.page.description??'');
         resolved.page={...resolved.page,title,description};
-        if(resolved.document.openGraph)resolved.document={...resolved.document,openGraph:{...resolved.document.openGraph,title,description}};
+        if(resolved.document.openGraph){
+            const candidate=policy.values.image||policy.record.cover;
+            const imageUrl=typeof candidate==='string'&&/^(https?:\/\/|\/(?!\/))/i.test(candidate)
+                ? URL.parse(candidate,resolved.document.canonicalUrl) : null;
+            resolved.document={...resolved.document,openGraph:{...resolved.document.openGraph,
+                title:policy.values.socialTitle||title,description:policy.values.socialDescription||description,
+                image:imageUrl?.href,imageAlt:!policy.values.image&&typeof policy.record.coverAlt==='string'?policy.record.coverAlt:undefined}};
+        }
         const page = { ...resolved.page, layout };
         const manifest = { version: active.pointer.hash, pages: {}, queries: {} };
         const branding=await readProjectSettings(settings,owner);
         const document={...resolved.document,frontendEditing:options.frontendEditing,faviconUrl:typeof branding.faviconUrl==='string'&&branding.faviconUrl?branding.faviconUrl:'/static/icon.png'};
         const optionLists=new Map<string,Promise<{value:string;label:string}[]>>();
+        let formRecord:Record<string,unknown>|undefined;
+        function readFormRecord(){
+            const parent=resolved!.relatedInstitution;
+            if(formRecord || !parent)return formRecord??policy.record;
+            const institution=locale!==sourceLocale?localizedPolicyRecord(layout,parent,{
+                collection:'institutions',recordId:resolved!.context.parentId,
+            },localizedFields):parent;
+            return formRecord={...policy.record,institutionName:institution.title??policy.record.institutionName,
+                country:institution.country??policy.record.country};
+        }
         async function loadChoices(id:string){
             const rows=await resolved!.readChoices(id);
             const collection=resolved!.choiceCollection(id);
@@ -158,13 +184,28 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const html = await renderResolvedPageDocument(page, request, {
             manifest, environment: 'edge', document, swBundle: options.swBundle,
             interpolations: displayPlanInterpolations(displayPlan),
+            formRecord:readFormRecord,
             lists: resolved.lists,
             issueInquiry: options.inquiry || options.prepared || options.previewDraft
                 ? async (formId, form) => {
-                    const fields=form.fields.filter(field=>field.included!==false && (field.listId || field.savedView));
+                    const fields=form.fields.filter(field=>field.included!==false && (field.listId || field.savedView || field.recordChoices));
                     const choices:import('@frontbase/edge-core').FormChoiceOptions=Object.create(null);
                     try{
                         await Promise.all(fields.map(async field=>{
+                            if(field.recordChoices){
+                                const read=(record:Record<string,unknown>)=>field.recordChoices!.split('.').reduce<unknown>(
+                                    (value,key)=>value && typeof value==='object' && Object.hasOwn(value,key)?(value as Record<string,unknown>)[key]:undefined,record);
+                                const raw=read(resolved!.record);
+                                const values=[...new Set((Array.isArray(raw)?raw:typeof raw==='string'?raw.split(','):[])
+                                    .filter((item):item is string=>typeof item==='string').map(item=>item.trim()).filter(item=>item && item.length<=80 && item!=='__other__'))].slice(0,64);
+                                const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+                                const format=new Intl.DateTimeFormat(locale,{timeZone:'UTC',month:'long',calendar:'gregory'});
+                                choices[field.name]=values.map(value=>{
+                                    const month=field.recordChoices==='intakes'?months.indexOf(value.toLowerCase().slice(0,3)):-1;
+                                    return {value,label:month>=0 && /^[a-z]{3,9}$/i.test(value)?format.format(Date.UTC(2024,month,1)):value};
+                                });
+                                return;
+                            }
                             if (field.savedView) {
                                 const source=field.savedView;
                                 const rows=await savedFormChoices(host,owner,source);

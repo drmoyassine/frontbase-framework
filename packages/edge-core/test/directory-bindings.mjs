@@ -231,5 +231,22 @@ const renderInstitution = async (fields, total) => renderPage(projectDirectoryRe
 ]),{locale:'en',totals:new Map([['bfx-institution-related',total]])}),{user:null,page:{},app:{},visitor:{},url:{},system:{},cookies:{},local:{},session:{}});
 const richInstitution = await renderInstitution({students:18500,latitude:'42',longitude:'-71',socialProfiles:{LinkedIn:'https://example.com/campus'},founded:1900,tagline:'Learn together',institutionType:'Public university',location:'Boston',country:'USA'},108);
 for (const value of ['18,500','openstreetmap.org/export/embed.html','https://example.com/campus','>108<','1900','Learn together','Public university','Boston','USA']) assert.ok(richInstitution.includes(value),value);
+const profiles = await renderInstitution({socialProfiles: {
+    X: 'https://x.com/campus', Facebook: 'https://facebook.com/campus', Alumni: 'https://alumni.example.org/profile', Invalid: 'javascript:void(0)'
+}},0);
+function profileIcon(href, name) {
+    const link = profiles.match(new RegExp('<a [^>]*href="' + href + '"[^>]*>(.*?)</a>', 's'));
+    assert.ok(link, name);
+    assert.match(link[0], /rel="noopener noreferrer"/);
+    assert.match(link[1], /<svg aria-hidden="true"/);
+    assert.ok(link[0].includes('aria-label="'+name+'"'));
+    assert.ok(link[1].endsWith('</svg>'));
+    return link[1].split('</svg>')[0];
+}
+assert.equal(new Set([profileIcon('https://x.com/campus', 'X'), profileIcon('https://facebook.com/campus', 'Facebook'), profileIcon('https://alumni.example.org/profile', 'Alumni')]).size, 3);
+assert.ok(profiles.includes(' data-fb-social-profiles '));
+assert.ok(!profiles.includes('javascript:void(0)'));
+const websiteOnly = await renderInstitution({website:'https://campus.example.org/',socialProfiles:'malformed'},0);
+assert.match(websiteOnly, /aria-label="Institution website" title="Institution website"><svg/);
 const sparseInstitution = await renderInstitution({latitude:'',longitude:42,socialProfiles:{invalid:'not a URL'}},0);
-assert.doesNotMatch(sparseInstitution,/openstreetmap.org|Iframe URL not set|>Students<|>Founded<|>Tagline</);
+assert.doesNotMatch(sparseInstitution,/data-fb-social-profiles|openstreetmap.org|Iframe URL not set|>Students<|>Founded<|>Tagline</);

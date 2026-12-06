@@ -3,6 +3,7 @@ import type { WireFilter } from './index';
 
 export interface LiveListPresentation {
     count?:boolean;
+    resultLabel?:string;
     refresh?:boolean;
     searchLabel?:string;
     searchPlaceholder?:string;
@@ -26,7 +27,7 @@ export interface LiveListBinding {
     columnOrder?: string[];
     searchColumns?: string[];
     filtering?: { filters?: Record<string, unknown> };
-    frontendFilters?: { column: string; filterType: string }[];
+    frontendFilters?: { column: string; filterType: string; operator?:string }[];
     dataRequest?: any;
 }
 
@@ -45,7 +46,7 @@ export function liveListPageSize(value?:number,fallback=20) {
 }
 
 export function liveListIdentity(binding: LiveListBinding) {
-    return [binding._localePath,binding.dataSourceId, binding.sourceSchema, binding.tableName, binding.viewId, binding.dataRequest, binding.searchColumns, binding.frontendFilters, binding.filtering?.filters];
+    return [binding._localePath,binding.componentId,binding.dataSourceId, binding.sourceSchema, binding.tableName, binding.viewId, binding.dataRequest, binding.searchColumns, binding.frontendFilters, binding.filtering?.filters];
 }
 
 export function liveListSortAvailable(binding:LiveListBinding,search?:string) {
@@ -57,13 +58,14 @@ export function liveListBody(binding: LiveListBinding, query: LiveListQuery) {
     const values = { ...binding.filtering?.filters, ...query.filters };
     const filters = Object.entries(values).filter(([column, value]) => column !== 'search' && value !== '' && value !== undefined && value !== null && !(Array.isArray(value) && !value.length)).flatMap(([column, raw]):WireFilter[] => {
         const value = typeof raw === 'object' && raw !== null && !Array.isArray(raw) && 'value' in raw ? (raw as {value:unknown}).value : raw;
-        const filterType = binding.frontendFilters?.find(filter => filter.column === column)?.filterType;
+        const filter = binding.frontendFilters?.find(filter => filter.column === column);
+        const filterType = filter?.filterType;
         if (filterType === 'dateRange') {
             if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Choose a valid date range.');
             const range=value as {from?:string;to?:string};
             return [...range.from?[{column,op:'gte',value:range.from}]:[], ...range.to?[{column,op:'lte',value:range.to}]:[]];
         }
-        return [{column,op:filterType==='text'?'contains':filterType==='multiselect'?'in':'eq',value}];
+        return [{column,op:(filter?.operator??(filterType==='text'?'contains':filterType==='multiselect'?'in':'eq')) as WireFilter['op'],value}];
     });
     const relatedFields=binding.columnOrder?.filter(column=>column.includes('.'))??[];
     return {
@@ -78,6 +80,11 @@ export function liveListBody(binding: LiveListBinding, query: LiveListQuery) {
     };
 }
 
+export async function requestPageList(path:string,query:Record<string,unknown>,signal?:AbortSignal) {
+    if(!path.startsWith('/')||path.startsWith('//')||/[\\?#]/.test(path)||!query.componentId)throw Error('Invalid localized list path or component.');
+    return fetch(path+window.location.search,{signal,credentials:'include',headers:{'X-Frontbase-List':encodeURIComponent(JSON.stringify(query))}});
+}
+
 export async function fetchLiveList(binding: LiveListBinding, query: LiveListQuery, mode: 'builder'|'edge', signal?: AbortSignal): Promise<{rows:any[];total:number|undefined}> {
     const datasourceId=binding.dataSourceId||binding.dataRequest?.datasourceId;
     if (!binding.tableName || !datasourceId) throw Error('Select a data source and table or saved view.');
@@ -87,10 +94,9 @@ export async function fetchLiveList(binding: LiveListBinding, query: LiveListQue
     // Saved views always pass through their owner-scoped server resolver, including on canvas.
     if(mode==='edge'&&binding._localePath){
         const path=binding._localePath;
-        if(!path.startsWith('/')||path.startsWith('//')||/[\\?#]/.test(path)||!binding.componentId)throw Error('Invalid localized list path.');
         const filters=body.filters;
         const query={componentId:binding.componentId,versionId:binding._blockVersionId||'default',page:body.page-1,pageSize:body.page_size,sortColumn:body.sort_col||'title',direction:body.sort_dir,search:body.search_query,filters};
-        response=await fetch(path+window.location.search,{signal,credentials:'include',headers:{'X-Frontbase-List':encodeURIComponent(JSON.stringify(query))}});
+        response=await requestPageList(path,query,signal);
     } else if (mode === 'builder' && !binding.viewId && !body.related_fields?.length) {
         const params = new URLSearchParams({limit:String(body.page_size),offset:String((body.page-1)*body.page_size),filters:JSON.stringify(body.filters)});
         if (binding.sourceSchema) params.set('schema',binding.sourceSchema);
@@ -129,4 +135,17 @@ export async function fetchLiveList(binding: LiveListBinding, query: LiveListQue
     return {rows, total:typeof total === 'number' && Number.isFinite(total) && total >= 0 ? total : undefined};
 }
 
-export function listMessage(binding:{_localeLabels?:Record<string,string>}|null|undefined,key:keyof typeof listComponentLabels,values:Readonly<Record<string,string|number>>={}){return formatLocalePattern(binding?._localeLabels?.[key]??listComponentLabels[key],values);}
+const arabicListLabels:Partial<Record<keyof typeof listComponentLabels,string>>={
+    name:'الاسم',alphabeticalAsc:'أ–ي',alphabeticalDesc:'ي–أ',filters:'عوامل التصفية',search:'بحث',searchPlaceholder:'بحث',order:'ترتيب حسب',defaultOrder:'الترتيب الافتراضي',
+    ascending:'تصاعدي',descending:'تنازلي',range:'{from}–{to} من {count}',count:'عدد النتائج: {count}',countOnPage:'{count} نتيجة في هذه الصفحة',
+    showing:'عرض {from}–{to} من {count} (صفحة {page} من {pages})',pageOf:'صفحة {page} من {pages}',page:'صفحة {page}',previous:'السابق',next:'التالي',
+    loading:'جارٍ التحميل…',empty:'لا توجد نتائج',error:'تعذّر تحميل النتائج.',noResults:'لا توجد نتائج',refresh:'تحديث',
+    clearFilters:'مسح عوامل التصفية',clearAll:'مسح الكل',all:'الكل',select:'اختر…',selected:'{count} محدد',filter:'تصفية {label}',
+    yes:'نعم',no:'لا',from:'{label} من',to:'{label} إلى',pagination:'التنقل بين الصفحات'
+};
+export function listMessage(binding:{_localeLabels?:Record<string,string>}|null|undefined,key:keyof typeof listComponentLabels,values:Readonly<Record<string,string|number>>={}){
+    const saved=binding?._localeLabels?.[key],source=listComponentLabels[key];
+    const arabic=typeof document!=='undefined' && document.documentElement.lang.split('-')[0]==='ar';
+    const label=saved&&saved!==source?saved:(arabic&&arabicListLabels[key])||source;
+    return formatLocalePattern(label,values);
+}

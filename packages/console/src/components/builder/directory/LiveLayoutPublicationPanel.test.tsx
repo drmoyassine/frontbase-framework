@@ -2,6 +2,7 @@ import React from 'react';
 import {afterEach,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
+import {SingleLayoutReview} from './SingleLayoutReview';
 import {LiveLayoutPublicationPanel} from './LiveLayoutPublicationPanel';
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 const id='00000000-0000-4000-8000-000000000001',hash='a'.repeat(64),draft={schemaVersion:1 as const,revision:1,configuration:emptyDirectoryConfiguration()};
@@ -27,18 +28,20 @@ it('changing language invalidates the reviewed candidate',async()=>{
     fireEvent.click(screen.getByLabelText('ar'));await waitFor(()=>expect(screen.queryByText('Publish reviewed layouts')).toBeNull());
 });
 
-it('reviews one saved layout against the displayed live version and carries its languages forward',async()=>{
-    let input:Record<string,unknown>|undefined;
+it('automatically reviews one saved layout and publishes only on confirmation',async()=>{
+    let writes=0,liveHash=hash;
+    const candidate='b'.repeat(64);
     vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
-        if(url==='/api/pages/')return json({data:[{id,name:'Program',isPublic:true,layoutData:{root:{siteConfiguration:{role:'program'}}}}]});
-        if(url.includes('/records/'))return json({records:[{path:'/example-program/'}]});
-        if(url.endsWith('/prepare/')){input=JSON.parse(init!.body as string);return json({hash});}
-        return json({pointer:{hash,generation:5},pageIds:[id,'another-live-page'],locales:['en','ar'],availableLocales:['en','ar']});
+        if(url==='/api/project/site-configuration/')return json({draft:{revision:1}});
+        if(url==='/api/pages/'+id+'/')return json({data:{id,name:'Program',isPublic:true,layoutData:{root:{}}}});
+        if(url.endsWith('/prepare/')){expect(JSON.parse(init!.body as string)).toEqual({pageIds:[id],locales:['en','ar'],expectedConfigurationRevision:1,baseHash:hash});return json({hash:candidate});}
+        if(url.endsWith('/publish/')){writes++;expect(JSON.parse(init!.body as string)).toEqual({hash:candidate,expected:{hash,generation:5}});liveHash=candidate;throw Error('response lost');}
+        return json({pointer:{hash:liveHash,generation:5},pageIds:[id],locales:['en','ar'],availableLocales:['en','ar']});
     }));
-    render(<LiveLayoutPublicationPanel draft={draft} single currentPageId={id}/>);
-    fireEvent.click(screen.getByText('Load saved layout'));
-    fireEvent.click(await screen.findByText('Review saved layouts'));
-    await screen.findByText('Publish reviewed layouts');
-    expect(input).toEqual({pageIds:[id],locales:['en','ar'],expectedConfigurationRevision:1,baseHash:hash});
-    expect(screen.getByRole('link',{name:'Preview reviewed page'}).getAttribute('href')).toContain('path=%2Fexample-program%2F');
+    const review=()=>render(<SingleLayoutReview pageId={id} path="/ar/example-program/"/>);
+    const first=review();
+    expect((await screen.findByTitle('Preview page')).getAttribute('src')).toContain('path=%2Far%2Fexample-program%2F');
+    first.unmount();expect(writes).toBe(0);
+    review();fireEvent.click(await screen.findByRole('button',{name:'Publish layout'}));
+    await screen.findByText('Layout published.');expect(writes).toBe(1);
 });

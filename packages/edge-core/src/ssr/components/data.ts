@@ -442,8 +442,8 @@ function renderDataGrid(id: string, props: Record<string, unknown>, propsJson: s
     else gridLayoutClass = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4';
 
     const attrs = getCommonAttributes(
-        id, 
-        gridLayoutClass, 
+        id,
+        "",
         props, 
         "", 
         "grid", 
@@ -466,7 +466,7 @@ function renderDataGrid(id: string, props: Record<string, unknown>, propsJson: s
     `).join('');
 
     return `<div ${attrs}>
-        ${skeletonCards}
+        <div class="${gridLayoutClass}">${skeletonCards}</div>
     </div>`;
 }
 

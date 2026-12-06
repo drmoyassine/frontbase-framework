@@ -24,6 +24,7 @@ import {executeSingleTableRpc} from '../single-table-rpc.js';
  */
 import type { Hono } from 'hono';
 import { stream } from 'hono/streaming';
+import { bodyLimit } from 'hono/body-limit';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { SyncStore } from '../sync-store.js';
 import type { KeyValueStore } from '../store.js';
@@ -1096,20 +1097,23 @@ export function registerSyncRoutes(
         const groups=await Promise.all((await store.listDatasources()).map(async ds=>(await store.listViews(ds.id)).map(view=>({...serializeDatasourceView(view),datasource_name:ds.name,usage:usage[view.id]??[],...(linkedViews.has(view.id)?{detail_binding:true}:{}),selection_storage:!view.target_table.startsWith('fb_live_')||storage.some(row=>row.key===`view_selection_storage:v1:${view.id}`&&row.value==='saved-filters')?'saved-filters':'legacy-sql'}))));
         return c.json(groups.flat());
     });
-    app.post('/api/sync/views/:view_id/preview/',async c=>{
+    app.post('/api/sync/views/:view_id/preview/',bodyLimit({maxSize:2_100_000}),async c=>{
+        c.header('Cache-Control','no-store');
         try{
             const store=syncStoreFor(c.get('tenant')),view=await store.getView(c.req.param('view_id'));
             if(!view)return c.json({detail:'View not found'},404);
             const ds=await store.getDatasource(view.datasource_id);if(!ds)return c.json({detail:'Datasource not found'},404);
             const input=await c.req.json(),page=Number(input.page??1);
             if(!Number.isSafeInteger(page)||page<1||page>10000)throw Error('invalid_page');
+            if(input.filters!==undefined&&!Array.isArray(input.filters))throw Error('invalid_filters');
+            const filters=input.filters===undefined?view.filters:savedViewFilters(input.filters);
             if((isNativePostgrest(ds) || ds.kind==='supabase' && view.source_schema!=null)){
                 const inspector=await nativePostgrestInspector(scopedDatasourceConfig(ds.kind,await mergeAccount(c.get('tenant'),ds.kind,ds.config),view.source_schema),externalFetch);
-                const result=await inspector.rows(view.target_table,{offset:(page-1)*25,limit:25,filters:view.filters,sort:view.default_sort?.column,order:view.default_sort?.direction});
+                const result=await inspector.rows(view.target_table,{offset:(page-1)*25,limit:25,filters,sort:view.default_sort?.column,order:view.default_sort?.direction});
                 return c.json({rows:result.records,total:result.total,page,pageSize:25});
             }
             const runner=datasourceRunner(ds.kind,scopedDatasourceConfig(ds.kind,await mergeAccount(c.get('tenant'),ds.kind,ds.config),view.source_schema),externalFetch);
-            const result=await executeSingleTableRpc(runner,dialectOf(ds.kind),{table_name:view.target_table,columns:'*',joins:[],page,page_size:25,filters:[],sort_col:view.default_sort?.column??null,sort_dir:view.default_sort?.direction??'asc',search_query:'',search_cols:[]},view.filters);
+            const result=await executeSingleTableRpc(runner,dialectOf(ds.kind),{table_name:view.target_table,columns:'*',joins:[],page,page_size:25,filters:[],sort_col:view.default_sort?.column??null,sort_dir:view.default_sort?.direction??'asc',search_query:'',search_cols:[]},filters);
             return c.json({...result,page,pageSize:25});
         }catch{return c.json({detail:'View preview unavailable. Check filters and datasource.'},422);}
     });

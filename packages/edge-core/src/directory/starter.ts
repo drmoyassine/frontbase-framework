@@ -1,6 +1,7 @@
 import { directoryQueryBindingSchema, type DirectoryQueryBinding } from './configuration.js';
 import type { PageLayoutData, PageComponent } from '../ssr/types.js';
 export { createBookingDetail, upgradeBookingDetail } from './booking-detail.js';
+export { addBookingDetailActions } from './booking-actions.js';
 export { createBookingCourseCard, upgradeBookingCourseCards } from './booking-course-card.js';
 type ComponentData = PageComponent;
 type Page = {layoutData?:PageLayoutData};
@@ -32,3 +33,5 @@ export function addDirectoryTemplate(page: Page, binding: DirectoryQueryBinding)
     const heading = !detail && !hasPageHeading(old.content) ? [node('Heading', { text: title, level: '1' }, { lineHeight: '1.2', padding: '24px', margin: '0' })] : [];
     return { ...old, content: [...old.content, ...heading, { ...node(detail ? 'Container' : 'Repeater', { directoryQuery: query, columns: 3, layout: 'grid' }, detail ? { maxWidth: '840px', width: '100%', padding: '24px' } : undefined), children: [card] }] };
 }
+
+export { upgradeBookingListControls } from './booking-list-controls.js';

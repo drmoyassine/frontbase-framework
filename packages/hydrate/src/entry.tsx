@@ -1,4 +1,6 @@
 import {initializeDependentChoices} from './form-choices';
+import {initializeFormSteps} from './form-steps';
+import {initializeSimpleFormProtection} from './form-protection';
 import {evaluateCondition,contextReader} from '@frontbase/edge-core/conditions';
 import {startBlockVersions} from '@frontbase/edge-core/browser/block-versions';
 import {browserFilterUrlVariables,isBuilderCanvas} from '@frontbase/types';
@@ -24,10 +26,12 @@ import {startPublicTheme} from '@frontbase/edge-core/browser/theme';
 startPublicTheme();
 import { startHeroSlides } from '@frontbase/edge-core/browser/template';
 import {startImageFallbacks} from '@frontbase/edge-core/browser/images';
+import {startPageActions, updateLocalTabs, scrollAfterAction} from '@frontbase/edge-core/browser/page-actions';
 
 // These SSR-native controls also run when the page has no React widgets.
 startHeroSlides();
 startImageFallbacks();
+startPageActions();
 
 // Create QueryClient with sensible defaults for SSR hydration
 const queryClient = new QueryClient({
@@ -111,6 +115,9 @@ function hydrateReactComponents() {
                 }
             }
 
+            if(props.binding&&props._pageScopedList){
+                props.binding={...props.binding,_pageScopedList:true,_localePath:window.location.pathname,_blockVersionId:props._blockVersionId??'default'};
+            }
             // Table and Grid use the same server-localized seed as Repeaters, without a second first-paint fetch.
             if((componentName==='DataTable'||componentName==='Grid')&&Array.isArray(props.initialRows)){
                 props.initialData=props.initialRows;
@@ -237,6 +244,7 @@ class VariableStore {
         if (scope === 'local') {
             const prev = this.local[key];
             this.local[key] = value;
+            updateLocalTabs(key,value);
             changed = prev !== value;
         } else if (scope === 'session') {
             const prev = this.session[key];
@@ -287,6 +295,8 @@ class VariableStore {
 if (typeof window !== 'undefined') {
     const initAll = () => {
         initializeDependentChoices(document);
+        initializeFormSteps(document);
+        initializeSimpleFormProtection(document);
         hydrateReactComponents();
         initMobileMenuToggle();
         initSmoothScroll();
@@ -546,6 +556,7 @@ function initActionDelegation(store: VariableStore) {
             else if (/^\d+$/.test(valueStr)) value = Number(valueStr);
             
             store.set(scope, setVarName, value);
+            scrollAfterAction(target);
             console.log(`[Action] Variable set: ${scope}.${setVarName} =`, value);
             return;
         }

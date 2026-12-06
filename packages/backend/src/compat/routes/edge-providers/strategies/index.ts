@@ -15,6 +15,7 @@ import { initBasicStrategies, basicStrategyRegistry } from './basic.js';
 import { initCustomStrategies, customStrategyRegistry } from './custom.js';
 import { S3Strategy } from './s3.js';
 import { testPostgrestConnection } from '../../../postgrest-connection-test.js';
+import { scannerProvider, testScannerConnection } from '../../../bucket-upload-security.js';
 
 /**
  * Combined registry of all provider test strategies.
@@ -33,6 +34,13 @@ export function initStrategies(externalFetch: CompatFetch): void {
 
     STRATEGY_REGISTRY.clear();
     STRATEGY_REGISTRY.set('s3', new S3Strategy(externalFetch));
+    STRATEGY_REGISTRY.set(scannerProvider, {
+        provider: scannerProvider,
+        async test(credentials) {
+            const success = await testScannerConnection(credentials, externalFetch);
+            return { success, detail: success ? 'Scanner cleared a test file.' : 'Scanner could not clear a test file.' };
+        },
+    });
     STRATEGY_REGISTRY.set('postgrest', {
         provider: 'postgrest',
         async test(credentials) {

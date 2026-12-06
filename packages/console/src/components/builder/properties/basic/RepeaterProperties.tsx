@@ -1,3 +1,4 @@
+import {repeaterFilters} from '@frontbase/datatable';
 import {RecordFieldPicker} from '@/components/builder/data-binding/RecordFieldPicker';
 import {useRecordFields} from '@/hooks/data/useRecordFields';
 import {FilterConfigurator} from '@/components/builder/data-table/FilterConfigurator';
@@ -151,6 +152,7 @@ export const RepeaterProperties: React.FC<RepeaterPropertiesProps> = ({
                         <fieldset disabled={!canEditProperty('controls')} className="space-y-3 rounded border p-4" aria-label="Visitor controls">
                             <Label className="font-medium">Visitor controls</Label>
                             {(['count','ordering','search','refresh'] as const).map(key=><label key={key} className="flex items-center justify-between text-sm">{{count:'Record count',ordering:'Visitor ordering',search:'Search',refresh:'Refresh button'}[key]}<input type="checkbox" aria-label={{count:'Record count',ordering:'Visitor ordering',search:'Search',refresh:'Refresh button'}[key]} checked={!!controls[key]} onChange={event=>{updateControls({[key]:event.target.checked});if(key==='ordering'&&event.target.checked&&!binding.columnOrder?.length)updateBinding({columnOrder:columns.map(column=>column.name)});}} /></label>)}
+                            {controls.count&&<label className="block text-sm">Result count format (&#123;from&#125;, &#123;to&#125;, &#123;count&#125;)<Input value={controls.resultLabel??''} onChange={e=>updateControls({resultLabel:e.target.value})}/></label>}
                             {controls.search && <>
                                 <label className="block text-sm">Search column<select aria-label="Search column" className="mt-1 w-full rounded border bg-background p-2" value={controls.searchColumn || ''} onChange={event=>updateControls({searchColumn:event.target.value})}><option value="">Select a column</option>{queryColumns.filter(column=>effectiveBinding.source?.kind!=='publication'||column.name==='title').map(column=><option key={column.name}>{column.name}</option>)}</select></label>
                                 <label className="block text-sm">Search label<Input value={controls.searchLabel ?? 'Search'} onChange={event=>updateControls({searchLabel:event.target.value})} /></label>
@@ -161,17 +163,12 @@ export const RepeaterProperties: React.FC<RepeaterPropertiesProps> = ({
                         </fieldset>
                         <fieldset disabled={!canEditProperty('controls')} className="space-y-3 rounded border p-4" aria-label="Visible filters">
                             <Label className="font-medium">Visible filters</Label>
-                            {(controls.filters ?? []).map((filter:any,index:number)=>{
-                                const change=(patch:Record<string,unknown>)=>updateControls({filters:controls.filters.map((value:any,i:number)=>i===index?{...value,...patch}:value)});
-                                return <div key={filter.id} className="space-y-2 border-t pt-2">
-                                    <label className="block text-sm">Column<select className="w-full rounded border bg-background p-2" value={filter.column} onChange={event=>change({column:event.target.value})}><option value="">Select a column</option>{queryColumns.map(column=><option key={column.name}>{column.name}</option>)}</select></label>
-                                    <Input aria-label="Filter label" placeholder="Filter label" value={filter.label} onChange={event=>change({label:event.target.value})} />
-                                    <select aria-label="Filter operator" className="w-full rounded border bg-background p-2" value={filter.operator} onChange={event=>change({operator:event.target.value})}><option value="eq">Equals</option><option value="contains">Contains</option></select>
-                                    <select aria-label="Filter value type" className="w-full rounded border bg-background p-2" value={filter.type} onChange={event=>change({type:event.target.value})}><option value="text">Text</option><option value="number">Number</option></select>
-                                    <button type="button" className="text-xs" onClick={()=>updateControls({filters:controls.filters.filter((_:unknown,i:number)=>i!==index)})}>Remove filter</button>
-                                </div>;
-                            })}
-                            <button type="button" className="text-sm" onClick={()=>updateControls({filters:[...controls.filters ?? [],{id:crypto.randomUUID(),column:'',label:'',operator:'eq',type:'text'}]})}>Add visible filter</button>
+                            <label className="flex items-center justify-between text-sm">Collapse filter controls<input type="checkbox" checked={!!controls.compactFilters} onChange={event=>updateControls({compactFilters:event.target.checked})}/></label>
+                            <FilterConfigurator availableColumns={queryColumns} tableName={binding.tableName} dataSourceId={binding.dataSourceId} columnOrder={binding.columnOrder}
+                                filters={repeaterFilters(controls,binding.frontendFilters)} onFiltersChange={frontendFilters=>{
+                                    const {filters,...rest}=controls;
+                                    updateComponentProp('controls',{...rest,frontendFilters});
+                                }}/>
                         </fieldset>
                         <section className="space-y-3 rounded border p-4" aria-label="Record states">
                             {(['loadingText','emptyText','errorText'] as const).map(key=><label key={key} className="block text-sm">{{loadingText:'Loading message',emptyText:'Empty message',errorText:'Error message'}[key]}<Input disabled={!canEditProperty(key)} value={props[key] ?? {loadingText:'Loading records…',emptyText:'No records matched.',errorText:'Data could not be loaded. Please try again.'}[key]} onChange={event=>updateComponentProp(key,event.target.value)} /></label>)}
@@ -265,7 +262,6 @@ export const RepeaterProperties: React.FC<RepeaterPropertiesProps> = ({
                             )}
                         </div>
 
-                        {binding.source?.kind!=='publication'&&<section className="space-y-3 rounded border p-4"><Label>Visible filters</Label><FilterConfigurator tableName={binding.tableName} dataSourceId={binding.dataSourceId} columnOrder={binding.columnOrder} filters={binding.frontendFilters??[]} onFiltersChange={frontendFilters=>updateBinding({frontendFilters})}/></section>}
                         {/* Hidden Filters */}
                         <HiddenFiltersEditor
                             tableName={binding.tableName}

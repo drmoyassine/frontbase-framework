@@ -81,6 +81,19 @@ const live = createLiveDirectoryQueries(legacyDirectory, 'fixture', 'postgres', 
 assert.deepEqual(await live['directory.program.count'].execute({}, {tenant: 'fixture'}), [{total: 0}]);
 assert.match(reads[0].sql, /FROM "program" d WHERE d\."is_published" = \$1/);
 assert.deepEqual(reads[0].params, [0, 0, 0]);
+const filteredConfig=structuredClone(directory);
+filteredConfig.collections.program.fields.degree='degree_name';
+filteredConfig.collections.program.fields.intakes='start_months';
+const filtered=createLiveDirectoryQueries(filteredConfig,'fixture','postgres',readDirectory);
+for(const mode of ['list','count']){
+    await filtered['directory.program.'+mode].execute({institutionId:'wsu',programFilters:[
+        {field:'degree',op:'contains',value:'Bachelor'}, {field:'intakes',op:'contains',value:'Jun'},
+    ]},{tenant:'fixture'});
+    const read=reads.pop();
+    assert.match(read.sql,/LOWER\(CAST\(d\."degree_name" AS TEXT\)\) LIKE/);
+    assert.match(read.sql,/LOWER\(CAST\(d\."start_months" AS TEXT\)\) LIKE/);
+    for(const value of ['wsu','%bachelor%','%jun%'])assert.ok(read.params.includes(value));
+}
 legacyDirectory.collections.program.table = 'updated_program';
 await createLiveDirectoryQueries(legacyDirectory, 'fixture', 'postgres', readDirectory)['directory.program.count'].execute({}, {tenant: 'fixture'});
 assert.match(reads[1].sql, /FROM "updated_program" d/);

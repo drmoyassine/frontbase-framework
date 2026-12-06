@@ -19,6 +19,7 @@ interface FilterConfiguratorProps {
     filters: FilterConfig[];
     onFiltersChange: (filters: FilterConfig[]) => void;
     columnOrder?: string[];
+    availableColumns?: {name:string;type?:string}[];
 }
 
 interface DraggableFilterItemProps {
@@ -142,7 +143,7 @@ const DraggableFilterItem: React.FC<DraggableFilterItemProps> = ({
                                 <Label>Type</Label>
                                 <Select
                                     value={filter.filterType}
-                                    onValueChange={(filterType: any) => updateFilter({ ...filter, filterType })}
+                                    onValueChange={(filterType: any) => updateFilter({ ...filter, filterType, operator:undefined })}
                                 >
                                     <SelectTrigger className="col-span-2 h-8">
                                         <SelectValue />
@@ -151,13 +152,14 @@ const DraggableFilterItem: React.FC<DraggableFilterItemProps> = ({
                                         <SelectItem value="text">Text Input</SelectItem>
                                         <SelectItem value="dropdown">Dropdown</SelectItem>
                                         <SelectItem value="multiselect">Multi-Select</SelectItem>
-                                        <SelectItem value="number">Number Range</SelectItem>
+                                        <SelectItem value="number">Number</SelectItem>
                                         <SelectItem value="dateRange">Date Range</SelectItem>
                                         <SelectItem value="boolean">Boolean Toggle</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
 
+                            {filter.filterType==='text'&&<label className="grid grid-cols-3 items-center gap-4">Match<select className="col-span-2" value={filter.operator??'contains'} onChange={event=>updateFilter({...filter,operator:event.target.value as 'eq'|'contains'})}><option value="contains">Contains</option><option value="eq">Equals</option></select></label>}
                             {/* Custom Label */}
                             <div className="grid grid-cols-3 items-center gap-4">
                                 <Label>Label</Label>
@@ -169,6 +171,10 @@ const DraggableFilterItem: React.FC<DraggableFilterItemProps> = ({
                                 />
                             </div>
 
+                            {['dropdown','multiselect'].includes(filter.filterType)&&<label className="block space-y-1 text-sm">Choice values
+                                <textarea className="w-full rounded border p-2" placeholder="One per line" defaultValue={filter.options?.join('\n')??''}
+                                    onBlur={event=>{const options=[...new Set(event.target.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];if(options.join('\n')!==(filter.options??[]).join('\n'))updateFilter({...filter,options:options.length?options:undefined});}}/>
+                            </label>}
                             {/* Original Column Type */}
                             {selectedColumn && (
                                 <div className="grid grid-cols-3 items-center gap-4">
@@ -203,7 +209,7 @@ export const FilterConfigurator: React.FC<FilterConfiguratorProps> = ({
     dataSourceId,
     filters,
     onFiltersChange,
-    columnOrder = []
+    availableColumns,columnOrder = []
 }) => {
     const { loadTableSchema, globalSchema } = useDataBindingStore();
     const [schema, setSchema] = useState<any>(null);
@@ -211,7 +217,7 @@ export const FilterConfigurator: React.FC<FilterConfiguratorProps> = ({
 
     // Load schema - use datasource-specific API when dataSourceId is available
     useEffect(() => {
-        if (!tableName) return;
+        if (availableColumns || !tableName) return;
 
         const fetchSchema = async () => {
             setLoading(true);
@@ -255,12 +261,13 @@ export const FilterConfigurator: React.FC<FilterConfiguratorProps> = ({
         };
 
         fetchSchema();
-    }, [tableName, dataSourceId, loadTableSchema]);
+    }, [tableName, dataSourceId, loadTableSchema,availableColumns]);
 
     // Build columns list including related columns from columnOrder
     const columns: { name: string; type: string; isRelated?: boolean }[] = [];
 
-    if (schema?.columns) {
+    if(availableColumns)columns.push(...availableColumns.map(c=>({name:c.name,type:c.type??'text'})));
+    else if (schema?.columns) {
         schema.columns.forEach((c: any) => {
             columns.push({ name: c.name, type: c.type, isRelated: false });
         });

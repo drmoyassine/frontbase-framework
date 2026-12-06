@@ -1,4 +1,5 @@
 import type { DbRunner } from '@frontbase/edge-infra';
+import {supabasePostgrestClient} from '@frontbase/edge-infra/supabase-http';
 import { translationPersistenceFromSupabase, translationAccountingFromSupabase } from '@frontbase/edge-infra/translation';
 import { translationStorageConfigurationSchema, translationStorageSettingsSchema,
     localizationScopeSchema, type TranslationStorageConfiguration, type TranslationStorageSettings } from '@frontbase/edge-core/localization';
@@ -40,7 +41,32 @@ export interface TranslationStorageHost {
 /** Resolve only a tenant-owned existing datasource/account. Secrets never enter settings/API results. */
 export async function resolveTranslationStorage(host: TranslationStorageHost, tenant: string, selection: TranslationStorageConfiguration, projectId: string) {
     const { scope, options, destination } = await resolveOwnedTranslationConnection(host, tenant, selection, projectId);
-    return { scope, persistence: translationPersistenceFromSupabase(options), destination };
+    return { scope, persistence: translationPersistenceFromSupabase(options), destination,
+        async titleMatches(collection:string,locale:string,sourceLocale:string,q:string,match:string) {
+            const client=supabasePostgrestClient({...options,schema:'translations'});
+            const needle=q.toLowerCase();
+            const matches:(readonly [string,string])[]=[];
+            // Follow only current heads, through the composite scope/locale foreign keys.
+            const pattern=q.replace(/[\\%_*]/g, c=>c==='*'?'%':'\\'+c);
+            const {data,error,count}=await client.from('heads')
+                .select('unit_id,revisions!inner(revision,units!inner(source))',{count:'exact'})
+                .eq('tenant_id',scope.tenantId).eq('project_id',scope.projectId).eq('locale',locale)
+                .eq('revisions.units.source->unit->>sourceLocale',sourceLocale)
+                .contains('revisions.units.source',{unit:{resource:{kind:'record',connectionId:'frontbase:publication',collection,propertyPath:['title']}}})
+                .ilike('revisions.revision->>text',(match==='contains'?'%':'')+pattern+(match==='equals'?'':'%'))
+                .order('unit_id').limit(1000);
+            if(error||!data||data.length!==count)throw Error('translation_search_unavailable');
+            for(const row of data as unknown as {revisions:{revision:any;units:{source:any}}}[]){
+                const {revision,units:{source}}=row.revisions,resource=source.unit.resource;
+                const key=resource.key, text=revision.text.toLowerCase();
+                if(resource.propertyPath.length===1&&key.length===1&&key[0].column==='id'&&
+                    source.fingerprint===revision.sourceFingerprint&&source.sourceVersion===revision.sourceVersion&&
+                    source.contextFingerprint===revision.contextFingerprint&&
+                    (match==='equals'?text===needle:match==='startsWith'?text.startsWith(needle):text.includes(needle)))
+                    matches.push([String(key[0].value),source.unit.text]);
+            }
+            return matches;
+        }};
 }
 /** Shared owned-credential/guard resolution for both protocol capabilities. Never serialized to a visitor. */
 export async function resolveOwnedTranslationConnection(host: TranslationStorageHost, tenant: string, selection: TranslationStorageConfiguration, projectId: string) {

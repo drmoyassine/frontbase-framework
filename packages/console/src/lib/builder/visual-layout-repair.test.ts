@@ -94,3 +94,19 @@ it('matches legacy fallback fields and clearing never resurrects another alias',
  expect(textAliasReset('Heading','text')).toEqual({content:''});
  expect(textAliasReset('Input','value')).toEqual({});
 });
+
+it.each(['address', 'map'])('stacks %s beside the bound About block in a single undo step', id => {
+ const about=node('about','Container');about.props.recordBindings={sectionText:'body'};
+ const address=node('address','Container');address.props.recordBindings={sectionText:'address'};
+ const map=node('map','Embed');map.props.recordBindings={mapCoordinates:true};
+ const sidebar=node('sidebar','Column',[node('inquiry','Form'),address]);
+ const split=node('sections','Container',[about,sidebar]);split.props.firstColumnPercent=60;
+ seed([split,map]);const original=structuredClone(tree());
+ const store=useBuilderStore.getState();
+ store.moveComponent('p',id,id==='map'?map:address,1,'sections',undefined,'about');
+ const panes=tree()[0].children!;
+ expect(panes).toHaveLength(2);expect(panes[0].type).toBe('Column');
+ expect(panes[0].children).toEqual([about,id==='map'?map:address]);
+ expect(useBuilderStore.getState().layoutUndo).toHaveLength(1);
+ store.undoLayout();expect(tree()).toEqual(original);
+});

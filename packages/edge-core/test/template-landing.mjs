@@ -3,6 +3,14 @@ import {JSDOM} from 'jsdom';
 import {createEducationLanding,defaultTemplateSettings,templateSettingsSchema,directoryLayoutQueries,projectSharedDirectoryPreview,projectDirectoryRecords,projectTemplatePresentation,landingQueryParams,compileDirectoryProjection,compilePublishedDirectoryProjection,restorePublishedDirectoryProjection} from '../dist/directory/configuration.js';
 import {renderPage} from '../dist/index.js';
 import {startHeroSlides} from '../dist/hero-behavior.js';
+import {createBookingDetail} from '../dist/directory/booking-detail.js';
+
+assert.equal(defaultTemplateSettings().width, 1360);
+for (const role of ['program', 'institution']) {
+    const wrapper = createBookingDetail(role)[0];
+    assert.equal(wrapper.styles.maxWidth, '1360px');
+    assert.equal(wrapper.styles.padding, 'clamp(16px, 4vw, 44px)');
+}
 
 const settings=defaultTemplateSettings();settings.hero.heading='Study in {destination}: {{ user.private }}';settings.hero.introduction='<script>BAD</script>';
 settings.hero.mode='slider';settings.hero.slides=[{src:'https://media.test/first.png',alt:'First campus',focalX:40,focalY:50},{src:'https://media.test/second.png',alt:'Second campus',focalX:50,focalY:30}];

@@ -163,7 +163,7 @@ export const LayersPanel: React.FC = () => {
     if (place === 'inside' && !isContainer) return false;
     const parentId=place==='inside'?targetId:target.parent?.id;
     const index=place==='inside'?-1:target.index+(place==='after'?1:0);
-    move(currentPageId,id,source.component,index,parentId,source.parent?.id);
+    move(currentPageId,id,source.component,index,parentId,source.parent?.id,place==='inside'?undefined:targetId);
     const next = useBuilderStore.getState().pages.find(page => page.id === currentPageId)?.layoutData;
     if (!next || next === currentPage.layoutData) return false;
     if(parentId)setExpandedComponents(previous=>new Set([...previous,parentId]));

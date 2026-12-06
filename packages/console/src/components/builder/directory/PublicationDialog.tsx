@@ -1,12 +1,15 @@
 import React,{useEffect,useState} from 'react';
 import {siteConfigurationDraftSchema,type SiteConfigurationDraft} from '@frontbase/edge-core/directory/configuration';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
+import {SingleLayoutReview} from './SingleLayoutReview';
 import {LiveLayoutPublicationPanel} from './LiveLayoutPublicationPanel';
 
 export function PublicationDialog({pageId,close}:{pageId?:string;close:()=>void}){
     const [draft,setDraft]=useState<SiteConfigurationDraft>();
+    const [publishing,setPublishing]=useState(false);
     const [error,setError]=useState('');
     useEffect(()=>{
+        if(pageId)return;
         const controller=new AbortController();
         async function load(){
             try{
@@ -18,8 +21,8 @@ export function PublicationDialog({pageId,close}:{pageId?:string;close:()=>void}
         }
         void load();
         return ()=>controller.abort();
-    },[]);
-    return <Dialog open onOpenChange={open=>{if(!open)close();}}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{pageId?'Publish this layout':'Publish site layouts'}</DialogTitle></DialogHeader>
-        {draft?<LiveLayoutPublicationPanel draft={draft} currentPageId={pageId} single={!!pageId}/>:<p role="status">{error||'Loading settings…'}</p>}
+    },[pageId]);
+    return <Dialog open onOpenChange={open=>{if(!open&&!publishing)close();}}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{pageId?'Publish this layout':'Publish site layouts'}</DialogTitle></DialogHeader>
+        {pageId?<SingleLayoutReview pageId={pageId} onPublishing={setPublishing}/>:draft?<LiveLayoutPublicationPanel draft={draft}/>:<p role="status">{error||'Loading settingsâ€¦'}</p>}
     </DialogContent></Dialog>;
 }

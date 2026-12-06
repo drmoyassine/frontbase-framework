@@ -1,32 +1,42 @@
-import {prepareAttachments,storeAttachments,downloadAttachment,type AttachmentStorage} from '../inquiry-attachments.js';
+import {prepareAttachments,storeAttachments,downloadAttachment,type AttachmentStorage,type AttachmentScannerFor} from '../inquiry-attachments.js';
 import type { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { readInquiryFields, type Principal, type PublicFormDraft, type FormChoiceOptions, type FormValues } from '@frontbase/edge-core';
+import { appointmentSlots, isAppointmentZone, readInquiryFields, formWorkflowFields, type AppointmentSlot, type PublicFormDraft, type FormChoiceOptions, type FormValues } from '@frontbase/edge-core';
+import { appointmentConflicts, blockAppointment, bookAppointment, canBookAppointments, cancelAppointment, moveAppointment } from '../appointments.js';
 import { executeWorkflow } from '@frontbase/edge-core/workflow';
-import { rateLimitGuard, type DbRunner } from '@frontbase/edge-infra';
+import type { DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import { requireRole } from '../../auth/roles.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import type { CompatFetch } from '../external-http.js';
-import { createD1RateLimitCache } from '../rate-limit-store.js';
+import { allowFormRequest, verifyFormTurnstile, type FormBotProtection } from '../form-protection.js';
 import { openInquiryTicket, type InquiryContext, type PublishedInquiryIssuer } from '../inquiries.js';
 import { sameAppOrigin } from './app-users.js';
 import { publicationHash } from '../publication-hash.js';
-import { authoringExecutors, authoringGraph, workflowVersion } from '../workflow-authoring.js';
+import { authoringExecutors, authoringGraph, formSubmittedTrigger, workflowVersion } from '../workflow-authoring.js';
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
 type Workflow = NonNullable<NonNullable<PublicFormDraft['submission']>['workflow']>;
 export type InquiryEvent = {
-    type: 'inquiry.submitted'|'record.saved'; submissionId: string; source: InquiryContext;
+    type: 'inquiry.submitted'|'record.saved'|'application.submitted'|'appointment.booked'; submissionId: string; source: InquiryContext;
     fields: FormValues; fieldDefinitions: PublicFormDraft['fields']; workflow?: Workflow;
     recordTarget?: PublicFormDraft['recordTarget'];
+    documents?: {field:string; hash:string; details:Record<string,string>}[];
+    appointment?: {start:number;end:number;zone:string;resource:string};
 };
 export interface InquiryActions {
     canWriteRecord?(owner:string,request:Request):Promise<boolean>;
     writeRecord?(target:NonNullable<PublicFormDraft['recordTarget']>,fields:FormValues,context:InquiryContext,id:string,hash:string):Promise<void>;
     record(owner:string, datasourceId:string, event:InquiryEvent):Promise<boolean>;
     confirm?(email:string, submissionId:string, locale:string):Promise<void>;
+}
+interface FormProtection {
+    secret: string;
+    visitor?: (request: Request) => string | undefined;
+    bot: (owner: string) => Promise<FormBotProtection | null | false>;
+    scanFor?: AttachmentScannerFor;
+    verify?: typeof verifyFormTurnstile;
 }
 export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, externalFetch: CompatFetch, actions?:InquiryActions, reconcile=false) {
     const selected = event.workflow!;
@@ -37,19 +47,26 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
     // Visitor values can enter a workflow only through a trigger. An HTTP or agent
     // node at the root would otherwise inherit visitor parameters directly.
     const roots = nodes.filter(node => !edges.some(edge => edge.target === node.id));
-    if (roots.length !== 1 || !['trigger','manual_trigger'].includes(roots[0]!.type)) return 'needs_review';
+    if (roots.length !== 1 || !['trigger','manual_trigger',formSubmittedTrigger].includes(roots[0]!.type)) return 'needs_review';
     // A submission may populate an HTTP body. Its destination and credentials
     // must come from the workflow author, including after a transform node.
     const httpNodes = new Set(nodes.filter(node=>node.type === 'http_request').map(node=>node.id));
+    if(roots[0]!.type===formSubmittedTrigger){
+        for(const edge of edges.filter(edge=>edge.source===roots[0]!.id)){
+            if(edge.sourceOutput==='output')edge.sourceOutput='payload';
+            if(httpNodes.has(edge.target) && edge.targetInput==='input')edge.targetInput='body';
+            if(nodes.some(node=>node.id===edge.target && node.type==='inquiry_crm') && edge.targetInput==='input')edge.targetInput='inquiry';
+        }
+    }
     if (edges.some(edge=>httpNodes.has(edge.target) && edge.targetInput !== 'body')) return 'needs_review';
     const crm = nodes.filter(node=>node.type === 'inquiry_crm');
     const mail = nodes.filter(node=>node.type === 'inquiry_confirmation');
     // Only the transaction-backed preset is safe to reconcile. The existing
     // receipt prevents a second email even if the previous send was uncertain.
-    if(event.type==='record.saved' && (crm.length || mail.length))return 'needs_review';
+    if(event.type!=='inquiry.submitted' && (crm.length || mail.length))return 'needs_review';
     const repeatableHttp=event.type==='record.saved' && selected.idempotentHttp===true && httpNodes.size===1;
     if (reconcile && (event.type==='record.saved'
-        ? nodes.some(node=>!(repeatableHttp && node.type==='http_request') && !['trigger','manual_trigger','transform','condition','output','log'].includes(node.type))
+        ? nodes.some(node=>!(repeatableHttp && node.type==='http_request') && !['trigger','manual_trigger',formSubmittedTrigger,'transform','condition','output','log'].includes(node.type))
         : nodes.length!==3 || edges.length!==2 || crm.length!==1 || mail.length!==1)) return 'needs_review';
     // The canvas also serializes unnamed single handles as output -> input.
     for(const edge of edges) {
@@ -96,7 +113,20 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
                 return {accepted:true};
             }});
         }
-        const result = await executeWorkflow(event.submissionId, graph, event.type==='record.saved'?{record:event}:{inquiry:event}, {
+        const source=event.source;
+        const {appointment,documents,submissionId}=event;
+        const fields=Object.fromEntries(formWorkflowFields(event.fieldDefinitions).flatMap(({name})=>Object.hasOwn(event.fields,name)?[[name,event.fields[name]]]:[]));
+        const submission={type:event.type,submissionId,formId:source.formId,path:source.path,locale:source.locale,
+            recordId:source.recordId??null,fields,appointment:appointment??null,
+            documents:documents?.map(({field,details})=>({field,details}))??[]};
+        // The typed executor closes over the recorded event. Manual runs never register it.
+        executors.register({types:[formSubmittedTrigger],async execute(){
+            return {...submission,payload:submission};
+        }});
+        const triggerInput = roots[0]!.type===formSubmittedTrigger?{}:
+            event.type==='record.saved'?{record:event}:event.type==='application.submitted'?{application:event}:
+                event.type==='appointment.booked'?{appointment:event}:{inquiry:event};
+        const result = await executeWorkflow(event.submissionId, graph, triggerInput, {
             tenantSlug:event.source.owner, executors,
             settings:{log_level:'none',execution_timeout_ms:21000},
         });
@@ -105,29 +135,82 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
 }
 export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, now:()=>string,
     ownerFor:(request:Request)=>Promise<string|undefined>, phase2For:(owner:string)=>Phase2Store, externalFetch:CompatFetch,
-    renderPublished:(owner:string,request:Request,inspect:PublishedInquiryIssuer)=>Promise<Response|null>, actions?:InquiryActions, attachmentStorage?:AttachmentStorage) {
-    const cache = createD1RateLimitCache(db,60,()=>Date.parse(now()));
+    renderPublished:(owner:string,request:Request,inspect:PublishedInquiryIssuer)=>Promise<Response|null>, protection:FormProtection,
+    actions?:InquiryActions, attachmentStorage?:AttachmentStorage) {
+    const allowed=(request:Request,owner:string,operation:'submit'|'availability')=>
+        allowFormRequest(db,owner,operation,Date.parse(now()),protection.visitor?.(request),protection.secret);
     app.use('/api/public/inquiries',async(c,next)=>{
         c.header('Cache-Control','no-store'); c.header('X-Robots-Tag','noindex');
         c.header('Referrer-Policy','no-referrer'); return next();
     });
-    app.post('/api/public/inquiries',bodyLimit({maxSize:1024*1024}),async c=>{
+    app.get('/api/public/inquiries/protection',async c=>{
+        c.header('Cache-Control','no-store');
+        const owner=await ownerFor(c.req.raw);
+        if(!owner)return c.notFound();
+        const bot=await protection.bot(owner);
+        if(bot===null)return c.json({error:'verification_unavailable'},503);
+        return c.json(bot?{siteKey:bot.siteKey}:{siteKey:null});
+    });
+    app.post('/api/public/inquiries/availability',bodyLimit({maxSize:12_000}),async c=>{
+        c.header('Cache-Control','no-store');
+        if(!sameAppOrigin(c.req.raw) || !canBookAppointments(db))return c.notFound();
+        const owner=await ownerFor(c.req.raw);
+        if(!owner)return c.notFound();
+        if(!await allowed(c.req.raw,owner,'availability')){
+            c.header('Retry-After','60');
+            return c.json({error:'rate_limited'},429);
+        }
+        const value=await c.req.json().catch(()=>null);
+        if(typeof value?.ticket!=='string' || typeof value.month!=='string' || !/^20\d\d-(0[1-9]|1[0-2])$/.test(value.month) ||
+            typeof value.zone!=='string' || value.zone.length>80 || !isAppointmentZone(value.zone))
+            return c.json({error:'invalid_calendar_view'},422);
+        const time=Date.parse(now());
+        const ticket=await openInquiryTicket(cipher,value.ticket,owner,time);
+        if(!ticket)return c.notFound();
+        const target=new URL(ticket.context.path,c.req.url);
+        target.search=ticket.context.search;
+        const expected=await publicationHash(ticket.context);
+        let schedule:NonNullable<PublicFormDraft['fields'][number]['appointment']>|undefined;
+        const page=await renderPublished(owner,new Request(target,{headers:{cookie:c.req.header('Cookie')??''}}),async(context,form)=>{
+            if(form.submission?.kind==='appointment' && context.formId===ticket.context.formId &&
+                await publicationHash(context)===expected && await publicationHash(form)===ticket.formHash)
+                schedule=form.fields.find(field=>field.included!==false && field.appointment)?.appointment;
+            return undefined;
+        });
+        if(!page?.ok || !schedule)return c.notFound();
+        const [year,month]=value.month.split('-').map(Number);
+        const start=Date.UTC(year,month-1,-1),end=Date.UTC(year,month,3);
+        const edge=24*60*60_000;
+        if(end<time || start>time+(schedule.horizon+2)*edge)return c.json({slots:[]});
+        const busy=await appointmentConflicts(db,owner,schedule.resource,start-edge,end+edge);
+        return c.json({slots:appointmentSlots(schedule,{start,end},time,busy).map(slot=>({start:slot.start,end:slot.end}))});
+    });
+    app.post('/api/public/inquiries',async(c,next)=>{
         if (!sameAppOrigin(c.req.raw)) return c.text('Submit from the original form.',403);
+        const owner=await ownerFor(c.req.raw);
+        if(!owner)return c.text('Form unavailable.',404);
+        if(!await allowed(c.req.raw,owner,'submit')){
+            c.header('Retry-After','60');
+            return c.text('Please try again in a minute.',429);
+        }
+        c.set('publicFormOwner',owner);
+        return next();
+    },bodyLimit({maxSize:8*1024*1024}),async c=>{
         const encoding = c.req.header('content-type')?.split(';')[0];
         if (encoding !== 'application/x-www-form-urlencoded' && encoding !== 'multipart/form-data') return c.text('Unsupported form encoding.',415);
-        const owner = await ownerFor(c.req.raw);
-        if (!owner) return c.text('Form unavailable.',404);
-        if (await rateLimitGuard({limit:60,windowSeconds:60,cache},{tenant:'inquiry:'+owner,user:{id:'public'}} as Principal))
-            return c.text('Please try again in a minute.',429);
+        const owner=c.get('publicFormOwner')!;
         const body = new URLSearchParams();
-        const files = new Map<string,File>();
+        const files = new Map<string,File[]>();
+        let bytes=0;
         try {
             if (encoding === 'multipart/form-data') {
                 for (const [key,value] of (await c.req.formData()).entries()) {
                     if (typeof value === 'string') body.append(key,value);
                     else if (value.name || value.size) {
-                        if (files.has(key)) return c.text('One file per field.',422);
-                        files.set(key,value as File);
+                        bytes+=value.size;
+                        const group=files.get(key)??[];
+                        if(group.length>=12 || files.size>=24 && !files.has(key))return c.text('Too many documents.',422);
+                        group.push(value as File);files.set(key,group);
                     }
                 }
             } else {
@@ -142,6 +225,14 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         const ticket = tokens.length === 1 && await openInquiryTicket(cipher,tokens[0]!,owner,Date.parse(at));
         if (!ticket) return c.text('Reopen the form and try again.',409);
         body.delete('_ticket');
+        const ar=ticket.context.locale.startsWith('ar');
+        const challenge=body.getAll('cf-turnstile-response');
+        body.delete('cf-turnstile-response');
+        const bot=await protection.bot(owner);
+        const verify=protection.verify??verifyFormTurnstile;
+        const verdict=bot===null?'unavailable':bot?await verify(bot.secret,challenge.length===1?challenge[0]!:'',new URL(c.req.url).hostname):'valid';
+        if(verdict==='unavailable')return c.text(ar?'التحقق الأمني غير متاح مؤقتًا.':'Security verification is temporarily unavailable.',503);
+        if(verdict!=='valid')return c.text(ar?'أعد التحقق الأمني ثم حاول الإرسال مجددًا.':'Complete the security check and try again.',422);
         const target = new URL(ticket.context.path,c.req.url);
         if (target.origin !== new URL(c.req.url).origin || target.search || target.hash) return c.text('Form unavailable.',404);
         target.search=ticket.context.search;
@@ -156,6 +247,13 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
             return undefined;
         });
         if (!page?.ok || !matched?.submission) return c.text('This form has changed. Reopen it and try again.',409);
+        const kind=matched.submission.kind;
+        if(kind==='inquiry' && bytes>1024*1024)return c.text('Form too large.',413);
+        if(kind==='application' && (ticket.context.collection!=='programs' || !ticket.context.recordId))
+            return c.text('Application program unavailable.',409);
+        const zones=body.getAll('_zone');body.delete('_zone');
+        if(zones.length && (kind!=='appointment'||zones.length!==1||zones[0]!.length>80||!isAppointmentZone(zones[0]!)))
+            return c.text('Invalid time zone.',422);
         if (matched.submission.spamTrap !== false) {
             if (body.getAll('_fb_optional').some(value=>value.trim())) return c.text('Form unavailable.',422);
             body.delete('_fb_optional');
@@ -165,7 +263,7 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         let attachments:Awaited<ReturnType<typeof prepareAttachments>>;
         try { attachments=await prepareAttachments(matched,body,files,owner,ticket.id); }
         catch { return c.text(ticket.context.locale.startsWith('ar')?'تحقق من نوع الملف وحجمه.':'Check the attachment type and size.',422); }
-        if(attachments.length && !attachmentStorage)return c.text('Private storage unavailable.',503);
+        if(attachments.length && (!attachmentStorage || !protection.scanFor))return c.text(ar?'فحص المستندات غير متاح مؤقتًا.':'Document scanning is temporarily unavailable.',503);
         const changed=targetRecord?.mode==='edit'?new Set(body.getAll('_changed')):undefined;
         if(changed){
             body.delete('_changed');
@@ -173,7 +271,7 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
                 return c.text('Choose a field to edit before saving.',422);
         }
         const fields = readInquiryFields(matched,body,options);
-        if (!fields) return c.text('Check the form fields and try again.',422);
+        if (!fields) return c.text(ar?'تحقق من الحقول وحاول مرة أخرى.':'Check the form fields and try again.',422);
         if(changed){
             for(const field of matched.fields)if(!changed.has(field.name)){
                 delete fields[field.name];
@@ -181,29 +279,79 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
             }
             if(!Object.keys(fields).length || attachments.some(file=>!changed.has(file.field.name)))return c.text('No changed fields.',422);
         }
-        const event:InquiryEvent = {type:targetRecord?'record.saved':'inquiry.submitted',submissionId:ticket.id,source:ticket.context,fields,
-            fieldDefinitions:matched.fields,workflow:matched.submission.workflow,...(targetRecord && {recordTarget:targetRecord})};
+        const bookingField=matched.fields.find(field=>field.included!==false && field.appointment);
+        const schedule=bookingField?.appointment;
+        let slot:AppointmentSlot|undefined;
+        const visitorZone=zones[0]??schedule?.timeZone??'UTC';
+        const unavailable=()=>{
+            c.header('X-Frontbase-Booking','slot_unavailable');
+            return c.text(ar?'هذا الموعد لم يعد متاحًا. اختر وقتًا آخر.':'That time is no longer available. Choose another time.',409);
+        };
+        if(schedule && bookingField){
+            if(!canBookAppointments(db) || attachments.length)return c.text('Booking unavailable.',503);
+            const start=Date.parse(String(fields[bookingField.name]));
+            const [existing]=await db.query('SELECT starts_at,ends_at,busy_start,busy_end,resource_key FROM appointments WHERE tenant_slug=? AND id=?',[owner,ticket.id]);
+            if(existing && (Number(existing.starts_at)!==start || existing.resource_key!==schedule.resource))
+                return c.text('This form was already submitted with different values.',409);
+            slot=existing?{start,end:Number(existing.ends_at),busyStart:Number(existing.busy_start),busyEnd:Number(existing.busy_end)}:
+                appointmentSlots(schedule,{start,end:start+1},Date.parse(at))[0];
+            if(!slot)return unavailable();
+        }
+        const documents=attachments.flatMap(file=>file.details?[{field:file.field.name,hash:file.hash,details:file.details}]:[]);
+        const event:InquiryEvent = {type:targetRecord?'record.saved':kind==='application'?'application.submitted':
+            kind==='appointment'?'appointment.booked':'inquiry.submitted',submissionId:ticket.id,source:ticket.context,fields,
+            fieldDefinitions:matched.fields,workflow:matched.submission.workflow,...(targetRecord && {recordTarget:targetRecord}),
+            ...(documents.length && {documents}),
+            ...(slot && schedule && {appointment:{start:slot.start,end:slot.end,zone:visitorZone,resource:schedule.resource}})};
         const encrypted = await cipher.encrypt(JSON.stringify(event));
         if (!cipher.isEncrypted(encrypted)) return c.text('Form unavailable.',503);
-        const digest = await publicationHash([ticket.id,fields]);
+        const digest = await publicationHash([ticket.id,fields,...(documents.length?[documents]:[]),...(event.appointment?[event.appointment]:[])]);
         const expires = new Date(Date.parse(at)+30*86400000).toISOString();
         await db.exec('DELETE FROM public_inquiries WHERE tenant_slug=? AND expires_at <= ?',[owner,at]);
         const ready=event.workflow?'pending':'recorded';
-        const afterFiles=targetRecord?'awaiting_record':ready;
-        await db.exec(`INSERT INTO public_inquiries (tenant_slug,id,form_id,payload_hash,encrypted_payload,workflow_status,created_at,expires_at)
-            VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(tenant_slug,id) DO NOTHING`,
-            [owner,ticket.id,ticket.context.formId,digest,encrypted,attachments.length?'awaiting_files':afterFiles,at,expires]);
-        const [receipt] = await db.query('SELECT payload_hash,workflow_status FROM public_inquiries WHERE tenant_slug=? AND id=?',[owner,ticket.id]);
-        if (receipt?.payload_hash !== digest) return c.text('This form was already submitted with different values.',409);
-        if (attachments.length && receipt.workflow_status === 'awaiting_files') {
-            try { await storeAttachments(attachments,owner,ticket.id,c.req.raw,attachmentStorage!,cipher); }
-            catch { return c.text('Private upload unavailable. Retry the same submission.',503); }
-            await db.exec("UPDATE public_inquiries SET workflow_status=? WHERE tenant_slug=? AND id=? AND workflow_status='awaiting_files'",[afterFiles,owner,ticket.id]);
+        const afterFiles=targetRecord?'awaiting_record':kind==='application'?'awaiting_application':ready;
+        const findReceipt=async()=>(await db.query('SELECT payload_hash,workflow_status FROM public_inquiries WHERE tenant_slug=? AND id=?',[owner,ticket.id]))[0];
+        const saveReceipt=async()=>{
+            await db.exec(`INSERT INTO public_inquiries (tenant_slug,id,form_id,payload_hash,encrypted_payload,workflow_status,created_at,expires_at)
+                VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(tenant_slug,id) DO NOTHING`,
+                [owner,ticket.id,ticket.context.formId,digest,encrypted,attachments.length?'awaiting_files':afterFiles,at,expires]);
+            return findReceipt();
+        };
+        const changedSubmission=()=>c.text('This form was already submitted with different values.',409);
+        let receipt:Awaited<ReturnType<typeof findReceipt>>;
+        if(slot && schedule){
+            const booked=await bookAppointment(db,{owner,id:ticket.id,formId:ticket.context.formId,schedule,slot,zone:visitorZone,
+                digest,encrypted,status:ready,at,expires});
+            if(booked==='slot_unavailable')return unavailable();
+            if(booked==='submission_changed')return changedSubmission();
+            receipt=await findReceipt();
+        } else receipt=attachments.length?await findReceipt():await saveReceipt();
+        if(receipt && receipt.payload_hash!==digest)return changedSubmission();
+        if(attachments.length && (!receipt || receipt.workflow_status==='awaiting_files')){
+            let released:boolean;
+            try {
+                released=await storeAttachments(attachments,owner,ticket.id,c.req.raw,attachmentStorage!,cipher,protection.scanFor!,async()=>{
+                    receipt=await saveReceipt();
+                    return receipt?.payload_hash===digest && receipt.workflow_status==='awaiting_files';
+                });
+            }
+            catch(error) {
+                if(error instanceof Error && error.message==='attachment_rejected')
+                    return c.text(ar?'تعذّر قبول أحد المستندات. اختر ملفات أخرى.':'A document was rejected. Choose different files.',422);
+                return c.text(ar?'تعذّر فحص المستندات. أعد محاولة الإرسال.':'Document scanning is temporarily unavailable. Retry the same submission.',503);
+            }
+            if(released)await db.exec("UPDATE public_inquiries SET workflow_status=? WHERE tenant_slug=? AND id=? AND workflow_status='awaiting_files'",[afterFiles,owner,ticket.id]);
         }
+        if(receipt?.payload_hash!==digest)return changedSubmission();
         if(targetRecord && (receipt.workflow_status==='awaiting_record' || receipt.workflow_status==='awaiting_files')) {
             try { await actions!.writeRecord!(targetRecord,fields,ticket.context,ticket.id,digest); }
             catch { return c.text('Record save unconfirmed. Retry the same form or check its record mapping and unique key.',409); }
             await db.exec("UPDATE public_inquiries SET workflow_status=? WHERE tenant_slug=? AND id=? AND workflow_status='awaiting_record'",[ready,owner,ticket.id]);
+        }
+        if(kind==='application' && (receipt.workflow_status==='awaiting_application' || receipt.workflow_status==='awaiting_files')){
+            await db.exec(`INSERT INTO applications (tenant_slug,id,form_id,encrypted_payload,created_at)
+                VALUES (?,?,?,?,?) ON CONFLICT(tenant_slug,id) DO NOTHING`,[owner,ticket.id,ticket.context.formId,encrypted,at]);
+            await db.exec("UPDATE public_inquiries SET workflow_status=? WHERE tenant_slug=? AND id=? AND workflow_status='awaiting_application'",[ready,owner,ticket.id]);
         }
         // A lost response or a second concurrent request cannot dispatch a second time.
         const lease=targetRecord?'processing:'+at:'processing';
@@ -227,12 +375,72 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
             try { ctx=c.executionCtx; } catch { /* Node request without execution context */ }
             if (ctx?.waitUntil) ctx.waitUntil(dispatch()); else await dispatch();
         }
-        return c.text(matched.submission.receiptMessage ?? (targetRecord?'Record saved.':'Thank you. Your inquiry has been received.'),200);
+        const message=matched.submission.receiptMessage ?? (targetRecord?'Record saved.':kind==='application'
+            ?(ar?'تم استلام طلبك.':'Your application has been received.')
+            :kind==='appointment'?(ar?'تم تأكيد موعدك.':'Your appointment is confirmed.'):'Thank you. Your inquiry has been received.');
+        return c.text(kind==='inquiry'?message:message+' · '+ticket.id,200);
     });
 }
 export function registerInquiryInbox(app:App,db:DbRunner,cipher:SecretCipher,now:()=>string,
-    reconcile?:(owner:string,event:InquiryEvent,replay:boolean)=>Promise<string>, attachmentStorage?:AttachmentStorage,writeRecord?:InquiryActions['writeRecord']) {
+    reconcile?:(owner:string,event:InquiryEvent,replay:boolean)=>Promise<string>, attachmentStorage?:AttachmentStorage,writeRecord?:InquiryActions['writeRecord'],scanFor?:AttachmentScannerFor) {
     const admin=requireRole('owner','admin','tenant_admin','master_admin','master_admin_root');
+    app.get('/api/project/appointments/',admin,async c=>{
+        c.header('Cache-Control','no-store');
+        const owner=c.get('tenant');
+        const from=c.req.query('from')?Date.parse(c.req.query('from')!):Date.parse(now());
+        if(!Number.isFinite(from))return c.json({error:'invalid_date'},422);
+        const resource=c.req.query('resource');
+        const rows=await db.query(`SELECT id,resource_key,starts_at,ends_at,visitor_zone,schedule_zone,status,encrypted_payload
+            FROM appointments WHERE tenant_slug=? AND ends_at>?`+(resource?' AND resource_key=?':'')+' ORDER BY starts_at LIMIT 100',
+            resource?[owner,from,resource]:[owner,from]);
+        return c.json({appointments:await Promise.all(rows.map(async ({encrypted_payload,...row})=>({
+            ...row, ...(encrypted_payload ? {booking:JSON.parse(await cipher.decrypt(String(encrypted_payload)))} : {}),
+        })))});
+    });
+    app.post('/api/project/appointments/block/',admin,bodyLimit({maxSize:4096}),async c=>{
+        if(!sameAppOrigin(c.req.raw) || !canBookAppointments(db))return c.notFound();
+        const data=await c.req.json().catch(()=>null);
+        const start=Date.parse(data?.start??''),end=Date.parse(data?.end??'');
+        if(typeof data?.resource!=='string' || !/^[a-z0-9][a-z0-9_-]{0,79}$/.test(data.resource) ||
+            !Number.isFinite(start+end) || start>=end || end-start>31*86400000)
+            return c.json({error:'invalid_block'},422);
+        const id=await blockAppointment(db,c.get('tenant'),data.resource,{start,end},now());
+        return id?c.json({id},201):c.json({error:'block_conflicts_with_appointment'},409);
+    });
+    app.post('/api/project/appointments/:id/cancel/',admin,async c=>{
+        if(!sameAppOrigin(c.req.raw) || !canBookAppointments(db))return c.notFound();
+        return await cancelAppointment(db,c.get('tenant'),c.req.param('id'))?c.json({status:'cancelled'}):c.notFound();
+    });
+    app.post('/api/project/appointments/:id/reschedule/',admin,bodyLimit({maxSize:4096}),async c=>{
+        if(!sameAppOrigin(c.req.raw) || !canBookAppointments(db))return c.notFound();
+        const data=await c.req.json().catch(()=>null);
+        const start=Date.parse(data?.start??''),expected=Date.parse(data?.expected??'');
+        if(!Number.isFinite(start+expected)||start<Date.parse(now())||start===expected)return c.json({error:'invalid_time'},422);
+        const result=await moveAppointment(db,c.get('tenant'),c.req.param('id'),start,expected);
+        return result==='moved'?c.json({status:'confirmed'}):result==='missing'?c.notFound():c.json({error:'appointment_changed_or_conflict'},409);
+    });
+    app.get('/api/project/applications/',admin,async c=>{
+        c.header('Cache-Control','no-store');
+        const owner=c.get('tenant'), form=c.req.query('form');
+        const rows=await db.query('SELECT id,created_at,encrypted_payload FROM applications WHERE tenant_slug=?'+
+            (form?' AND form_id=?':'')+' ORDER BY created_at DESC,id DESC LIMIT 50',form?[owner,form]:[owner]);
+        return c.json({applications:await Promise.all(rows.map(async row=>({
+            id:row.id,createdAt:row.created_at,application:JSON.parse(await cipher.decrypt(String(row.encrypted_payload))),
+        })))});
+    });
+    if(attachmentStorage) app.get('/api/project/applications/:id/documents/:index/',admin,async c=>{
+        const owner=c.get('tenant'),id=c.req.param('id'),index=c.req.param('index');
+        if(!/^\d{1,3}$/.test(index))return c.notFound();
+        const [row]=await db.query('SELECT encrypted_payload FROM applications WHERE tenant_slug=? AND id=?',[owner,id]);
+        try{
+            if(!row)return c.notFound();
+            const event:InquiryEvent=JSON.parse(await cipher.decrypt(String(row.encrypted_payload)));
+            const document=event.documents?.[Number(index)];
+            const field=event.fieldDefinitions.find(item=>item.name===document?.field && item.upload);
+            if(!field || !document || event.source.owner!==owner || event.submissionId!==id)return c.notFound();
+            return await downloadAttachment(field,document.hash,owner,id,c.req.raw,attachmentStorage,cipher,scanFor);
+        }catch{return c.notFound();}
+    });
     if(attachmentStorage) app.get('/api/inquiries/:id/attachments/:field',admin,async c=>{
         const owner=c.get('tenant'),id=c.req.param('id');
         const [row]=await db.query("SELECT encrypted_payload FROM public_inquiries WHERE tenant_slug=? AND id=? AND expires_at>? AND workflow_status<>'awaiting_files'",[owner,id,now()]);
@@ -241,7 +449,7 @@ export function registerInquiryInbox(app:App,db:DbRunner,cipher:SecretCipher,now
             const event:InquiryEvent=JSON.parse(await cipher.decrypt(String(row.encrypted_payload)));
             const field=event.fieldDefinitions.find(f=>f.name===c.req.param('field') && f.upload);
             if(!field || event.source.owner!==owner || event.submissionId!==id)return c.notFound();
-            return await downloadAttachment(field,String(event.fields[field.name]),owner,id,c.req.raw,attachmentStorage,cipher);
+            return await downloadAttachment(field,String(event.fields[field.name]),owner,id,c.req.raw,attachmentStorage,cipher,scanFor);
         } catch { return c.notFound(); }
     });
     if(reconcile)app.post('/api/inquiries/:id/reconcile',admin,async c=>{

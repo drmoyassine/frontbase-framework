@@ -1,7 +1,45 @@
 import {walkBlockTree,applyBlockVersion} from '@frontbase/edge-core/block-versions';
 import {directorySources,directoryViewRole,liveViewBindingSchema,templateRecordFields,type DirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
-import type {PageLayoutData} from '@frontbase/edge-core';
+import {publicFormDraftSchema,type PageLayoutData} from '@frontbase/edge-core';
 export interface ElementBindingIssue {pageId:string;elementId:string;versionId:string;code:string;message:string}
+
+export async function publicationUploadIssues(pages:{pageId:string;layout:PageLayoutData}[],read:(path:string)=>Promise<unknown>):Promise<ElementBindingIssue[]> {
+ const issues:ElementBindingIssue[]=[],buckets=new Map<string,Promise<boolean>>();
+ for(const {pageId,layout} of pages){
+  const checks:{elementId:string;versionId:string;provider:string;bucket:string;label:string}[]=[];
+  try {
+   walkBlockTree(layout.content,node=>{
+    if(node.type!=='Form')return;
+    for(const versionId of ['default',...(node.versions??[]).map(version=>version.id)]){
+     const parsed=publicFormDraftSchema.safeParse(applyBlockVersion(node,versionId).props?.publicFormDraft);
+     if(!parsed.success||!parsed.data.submission)continue;
+     for(const field of parsed.data.fields){
+      if(field.included===false||!field.upload)continue;
+      checks.push({elementId:node.id,versionId,provider:field.upload.providerId,bucket:field.upload.bucket,label:field.label});
+     }
+    }
+   });
+  } catch {
+   issues.push({pageId,elementId:'$page',versionId:'default',code:'layout_invalid',message:'Repair the element tree in Builder.'});
+   continue;
+  }
+  for(const {elementId,versionId,provider,bucket,label} of checks){
+   const key='/api/storage/buckets/'+encodeURIComponent(bucket)+'/upload-security?provider_id='+encodeURIComponent(provider);
+   let ready=buckets.get(key);
+   if(!ready){
+    ready=read(key).then(value=>{
+     const status=(value as {source?:string}|null)?.source;
+     return status==='bucket'||status==='deployment';
+    }).catch(()=>false);
+    buckets.set(key,ready);
+   }
+   if(!await ready)issues.push({pageId,elementId,versionId,code:'form_scanner_required',
+       message:'Configure malware scanning in Storage for the private bucket used by “'+label+'”.'});
+   if(issues.length>=100)return issues;
+  }
+ }
+ return issues;
+}
 /** Read-only authoring preflight. Readers must resolve resources within the authenticated tenant. */
 export async function publicationBindingDiagnostics(pages:{pageId:string;layout:PageLayoutData}[],read:(path:string)=>Promise<any>,configuration?:DirectoryConfiguration):Promise<ElementBindingIssue[]> {
  const issues:ElementBindingIssue[]=[],cache=new Map<string,Promise<any>>();

@@ -155,7 +155,7 @@ export const CustomBuilder: React.FC<{ onTranslate?(): void }> = ({ onTranslate 
           activeData.component,
           overData.index,
           overData.parentId,
-          activeData.parentId  // Source parent ID
+          activeData.parentId, overData.anchorId
         );
       }
       return;

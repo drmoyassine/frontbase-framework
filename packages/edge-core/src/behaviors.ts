@@ -1,3 +1,4 @@
+import { startPageActions, updateLocalTabs, scrollAfterAction } from './page-actions.js';
 /**
  * Frontbase Behaviors Runtime — the ONE piece of client JS the Chimera ships
  * on published pages (~10 KB). No React, no hydration, no virtual DOM.
@@ -46,7 +47,7 @@ function setVar(scope: string, name: string, value: unknown): void {
         case 'cookie': document.cookie = `${name}=${encodeURIComponent(String(value))};path=/;max-age=31536000;SameSite=Lax`; break;
         case 'page':
         case 'local':
-        default: pageVars.set(name, value);
+        default: pageVars.set(name, value); updateLocalTabs(name, value);
     }
     reevaluateShowIf();
 }
@@ -159,6 +160,7 @@ function dispatch(el: Element, opts: BehaviorsOptions): void {
             el.getAttribute('data-action-set-var-name')!,
             el.getAttribute('data-action-set-var-value'),
         );
+        scrollAfterAction(el);
         return;
     }
 
@@ -172,6 +174,7 @@ function dispatch(el: Element, opts: BehaviorsOptions): void {
 export function startBehaviors(opts: BehaviorsOptions = {}): void {
     if (typeof document === 'undefined') return;
     startHeroSlides();
+    startPageActions();
     if ((document as Document & { __frontbaseBehaviors?: boolean }).__frontbaseBehaviors) return;
     (document as Document & { __frontbaseBehaviors?: boolean }).__frontbaseBehaviors = true;
 
