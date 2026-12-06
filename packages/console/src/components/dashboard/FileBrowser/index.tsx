@@ -222,6 +222,8 @@ export function FileBrowser({
                 buckets={unifiedBuckets}
                 bucketsLoading={unifiedBucketsLoading}
                 bucketsError={unifiedBucketsError}
+                uploadSecurityTarget={state.uploadSecurityTarget}
+                onCloseUploadSecurity={state.clearUploadSecurityTarget}
                 permissionWarnings={permissionWarnings}
                 availableProviders={availableProviders}
                 connectedProviders={connectedProviders}

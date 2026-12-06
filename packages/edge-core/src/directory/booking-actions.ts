@@ -1,4 +1,5 @@
 import type { PageComponent, PageLayoutData } from '../ssr/types.js';
+import {createApplicationForm,createConsultationForm} from '../forms/public-form.js';
 
 type DetailRole = 'institution' | 'program';
 interface Destinations { application?: string; consultation?: string }
@@ -38,20 +39,21 @@ export function bookingActionsRow(role: DetailRole, browse?: PageComponent): Pag
 
 export function bookingContactTabs(role: DetailRole, form: PageComponent, urls: Destinations = {}): PageComponent {
     const id = 'bfx-' + role + '-contact-tabs';
+    const tabs = role === 'institution' ? choices.filter(choice => choice.key !== 'application') : choices;
     const headers: PageComponent = {id:id+'-list', type:'Container', props:{_layerName:'Tab labels', tabList:true},
-        styles:{display:'flex', flexWrap:'wrap', gap:'4px'}, children:choices.map(c => ({
+        styles:{display:'flex', flexWrap:'wrap', gap:'4px'}, children:tabs.map(c => ({
             id:id+'-tab-'+c.key, type:'Button', styles:{flex:'1 1 auto',minHeight:'44px'}, props:{text:c.label,variant:'ghost',
                 tabPanelId:id+'-'+c.key, tabDefault:c.key==='inquiry',
                 actionBindings:[{id:id+'-select-'+c.key,...choose(role,c.key,false)}]},
         }))};
-    return { id, type:'Tabs', props:{_layerName:'Inquiry, application and consultation', stateVariable:role+'ContactTab'},
-        children:[headers,...choices.map(c => {
+    return { id, type:'Tabs', props:{_layerName:role==='institution'?'Inquiry and consultation':'Inquiry, application and consultation', stateVariable:role+'ContactTab'},
+        children:[headers,...tabs.map(c => {
             const target = c.key === 'application' ? urls.application : urls.consultation;
-            const content: PageComponent = target
+            const content: PageComponent = c.key==='inquiry' ? form : target
                 ? {id:id+'-'+c.key+'-link',type:'Link',props:{text:c.key==='consultation'?'Choose a time':'Continue application',href:target}}
-                : {id:id+'-'+c.key+'-notice',type:'Text',props:{text:c.key==='consultation'?'Online booking is currently unavailable.':'Online applications are currently unavailable.'}};
+                : {id:id+'-'+c.key+'-form',type:'Form',props:{publicFormDraft:c.key==='consultation'?createConsultationForm():createApplicationForm()}};
             return {id:id+'-'+c.key,type:'Container',props:{_layerName:c.label+' panel',tabKey:c.key,tabLabelledBy:id+'-tab-'+c.key,tabDefault:c.key==='inquiry'},
-                styles:{minWidth:'0',paddingBlock:'8px'},children:[c.key==='inquiry'?form:content]};
+                styles:{minWidth:'0',paddingBlock:'8px'},children:[content]};
         })]};
 }
 

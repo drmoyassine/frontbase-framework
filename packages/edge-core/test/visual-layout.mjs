@@ -10,6 +10,8 @@ for (const role of ['institution','program']) {
     detail.children.splice(original,1);
     const sidebar = detail.children[original].children[1];
     const tabIndex = sidebar.children.findIndex(n => n.type === 'Tabs');
+    const expectedTabs = role === 'institution' ? ['inquiry', 'consultation'] : ['inquiry', 'application', 'consultation'];
+    assert.deepEqual(sidebar.children[tabIndex].children.slice(1).map(n => n.props.tabKey), expectedTabs);
     const form = {type:'Form',id:'my.form',props:{publicFormDraft:{}}};
     sidebar.children[tabIndex] = form;
     const upgraded = addBookingDetailActions(layout, {consultation:'https://example.org/schedule'});
@@ -24,7 +26,8 @@ for (const role of ['institution','program']) {
         assert.equal(config.sectionId,'#'+tabs.id);
         assert.equal(config.variableName,tabs.props.stateVariable);
     }
-    assert.equal(tabs.children[3].children[0].props.href,'https://example.org/schedule');
+    assert.deepEqual(tabs.children.slice(1).map(n => n.props.tabKey), expectedTabs);
+    assert.equal(tabs.children.at(-1).children[0].props.href,'https://example.org/schedule');
     assert.equal(addBookingDetailActions(upgraded), undefined);
 }
 const child='<span>Icon</span><h2>Title</h2>';

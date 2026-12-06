@@ -2,12 +2,19 @@ import React from 'react';
 import {VariableInput} from './VariableInput';
 import {documentEntityTypes,type TemplatePatch} from '@frontbase/edge-core/template-policy';
 import {Button} from '@/components/ui/button';
+import {useVariables} from '@/hooks/useVariables';
 
-export function TemplatePolicyFields({value,onChange,section,columns=[],fallbacks={}}:{value:TemplatePatch;onChange:(value:TemplatePatch)=>void;section:'seo'|'exceptions';columns?:string[];fallbacks?:{title?:string|null;description?:string|null}}){
+export function useTemplatePolicyColumns(pageId:string,role:string|undefined,fields:string[]){
+    const {detailColumns}=useVariables(pageId);
+    const exposed=role==='institution'||role==='program'?detailColumns?.[role]:undefined;
+    return [...new Set([...fields,...(exposed??[]).map(column=>'columns.'+column)])];
+}
+
+export function TemplatePolicyFields({value,onChange,section,columns=[],showRecordDefaults=false,recordContext=true}:{value:TemplatePatch;onChange:(value:TemplatePatch)=>void;section:'seo'|'exceptions';columns?:string[];showRecordDefaults?:boolean;recordContext?:boolean}){
     const set=(key:keyof TemplatePatch,next:unknown)=>{const patch={...value,[key]:next};if(next===undefined)delete patch[key];onChange(patch);};
-    const field=(key:keyof TemplatePatch,label:string)=><div className="space-y-1" key={key}><div className="flex items-center justify-between gap-2"><span className="text-sm font-medium">{label}</span>{value[key]!==undefined&&<Button size="sm" variant="ghost" onClick={()=>set(key,undefined)}>Reset</Button>}</div><VariableInput ariaLabel={label} value={String(value[key]??'')} onChange={next=>set(key,next)} showFiltersOnPipe={false} allowedGroups={['record','page']} recordColumns={columns} placeholder={(key==='title'||key==='description')&&fallbacks[key]||'Inherited · type @ to bind a field'} multiline={key==='description'||key==='notice'}/></div>;
+    const field=(key:keyof TemplatePatch,label:string,defaultField?:string)=><div className="space-y-1" key={key}><div className="flex items-center justify-between gap-2"><span className="text-sm font-medium">{label}</span>{value[key]!==undefined&&<Button size="sm" variant="ghost" onClick={()=>set(key,undefined)}>Reset</Button>}</div><VariableInput ariaLabel={label} value={String(value[key]??'')} onChange={next=>set(key,next)} showFiltersOnPipe={false} allowedGroups={recordContext?['record','page']:['page']} recordColumns={columns} placeholder="Inherited · type @ to bind a field" multiline={key==='description'||key==='notice'||key==='entityDescription'}/>{showRecordDefaults&&value[key]===undefined&&defaultField&&<p className="text-xs text-muted-foreground">Uses <code>{defaultField}</code> by default.</p>}</div>;
     return <div className="space-y-4">{section==='seo'?<>
-        {field('title','SEO title')}{field('description','Meta description')}
+        {field('title','SEO title','record.title')}{field('description','Meta description','record.summary')}
         <details><summary className="cursor-pointer text-sm font-medium">Structured data</summary>
             <div className="mt-3 space-y-3"><label className="block text-sm">What does this page describe?
                 <select className="mt-1 w-full rounded border bg-background p-2" value={value.entityType??''} onChange={e=>set('entityType',e.target.value||undefined)}>

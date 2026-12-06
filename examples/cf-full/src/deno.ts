@@ -33,6 +33,7 @@ import { parseEnvServices, envServiceDescriptor, ENV_CARD_LABELS } from '@frontb
 import { createDiskAssets, isStagedConsole } from './assets-disk.js';
 import { resolveStateDb, StateDbConfigError } from './state-db.js';
 import { createCmsEngine, readTranslationExecutionEnabled } from './worker.js';
+import { formSecurityFromEnv } from './form-security-env.js';
 import { bootTimeoutMs, raceBootTimeout, BootTimeoutError } from './boot-guard.js';
 import type { Hono } from 'hono';
 
@@ -70,6 +71,7 @@ function engine(): Promise<Hono> {
                 runner: stateDb.runner,
                 translationExecutionEnabled: readTranslationExecutionEnabled(env.FRONTBASE_TRANSLATION_EXECUTION_ENABLED),
                 sessionSecret: env.SESSION_SECRET,
+                formSecurity: formSecurityFromEnv(env),
                 setupToken: env.SETUP_TOKEN || undefined,
                 setupExpiresAt: env.SETUP_EXPIRES_AT || undefined,
                 admin: { email: env.ADMIN_EMAIL || undefined, password: env.ADMIN_PASSWORD || undefined, role: env.ADMIN_ROLE || undefined },

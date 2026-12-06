@@ -26,14 +26,15 @@ export async function templateUrlSettings(db:DbRunner,owner:string,pageId:string
 
 /** Update ONLY settings, preserving every existing layout property. Compare the full layout
  * as well as its hash so an intervening builder write cannot be silently overwritten. */
-export async function saveTemplateUrlSettings(db:DbRunner,owner:string,pageId:string,revision:string,policy:TemplatePolicy,now:string){
+export async function saveTemplateUrlSettings(db:DbRunner,owner:string,pageId:string,revision:string,policy:TemplatePolicy,now:string,validateLiveRecords?:(identities:string[])=>Promise<boolean>){
     const current=await templateUrlSettings(db,owner,pageId);if(current.revision!==revision)return null;
     const parsed=templatePolicySchema.parse(policy),known=new Set(current.records.map(row=>row.identity));
     const active=await new SitePublicationStore(db,owner).activeVersion();
     if(parsed.attachedRoutes?.length){if(active?.artifact.schemaVersion!==2)throw Error('publication_required');const artifact=structuredClone(active.artifact);const target=artifact.templates.find(row=>row.pageId===pageId);if(!target)throw Error('template_unavailable');target.layout.root={...target.layout.root as object,templatePolicy:parsed};validateTemplateRoutes(artifact);
         const collection=({program:'programs',institution:'institutions',article:'articles'} as Record<string,string>)[current.role];for(const route of parsed.attachedRoutes)known.add(`${collection}:${route.recordId}`);}
     // Retain previously authored exceptions for temporarily unpublished records.
-    for(const key of Object.keys(parsed.overrides))if(!known.has(key)&&!Object.hasOwn(current.policy.overrides,key))throw Error('record_unavailable');
+    const additions=Object.keys(parsed.overrides).filter(key=>!known.has(key)&&!Object.hasOwn(current.policy.overrides,key));
+    if(additions.length&&!await validateLiveRecords?.(additions))throw Error('record_unavailable');
     const states=new PageChangeStore(db,owner),before=await states.state(pageId);
     const store=new PagesStore(db,owner),page=await store.get(pageId);if(!before?.draft||!page||page.content_hash!==revision)return null;
     const layout=JSON.parse(page.layout_data);layout.root={...layout.root,templatePolicy:parsed};

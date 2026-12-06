@@ -62,7 +62,8 @@ export async function pagesWorkspace(db: DbRunner, owner: string) {
         try { layout = JSON.parse(page.layout_data); } catch { throw Error('workspace_layout_unavailable'); }
         const role = layout.root?.siteConfiguration?.role as string | undefined;
         const captured = templates.find(t => t.pageId === page.id) ?? statics.find(t => t.pageId === page.id);
-        const paths = role ? rolePaths[role] ?? [] : [];
+        const liveRecords=!!live?.layout.templates.some(template=>template.pageId===page.id&&['institution','program','article','editorial'].includes(template.role));
+        const paths = role && !liveRecords ? rolePaths[role] ?? [] : [];
         const collection = role === 'institution' ? 'institution' : role === 'program' ? 'program' : role === 'article' || role === 'article-index' || role === 'editorial' ? 'article' : undefined;
         const mapping = collection && configuration ? directorySource(configuration,collection) : undefined;
         const comparable=live&&configuration?projectSharedDirectoryPreview(layout,configuration):layout;
@@ -74,8 +75,7 @@ export async function pagesWorkspace(db: DbRunner, owner: string) {
         }
         const detailView=collection&&configuration?.detailViews?.[collection];
         if(detailView)views.set(detailView,views.get(detailView)??mapping?.tableName??'Saved View');
-        const publishedPaths=captured&&'role' in captured?rolePaths[String(captured.role)]??[]:[];
-        const liveRecords=!!live&&!!captured&&publishedPaths.length===0&&live.layout.templates.some(template=>template.pageId===page.id);
+        const publishedPaths=!liveRecords&&captured&&'role' in captured?rolePaths[String(captured.role)]??[]:[];
         const publishedPath=captured&&'originalPath' in captured?captured.originalPath:publishedPaths.length===1?publishedPaths[0]:undefined;
         const unchanged = captured && !!page.is_public && stableStringify(comparable) === stableStringify(captured.layout)
             && (page.title ?? page.name) === captured.title && (page.description ?? '') === captured.description

@@ -6,7 +6,9 @@ import {templateUrlSettings,saveTemplateUrlSettings} from '../template-policy.js
 import {templatePolicySchema} from '@frontbase/edge-core/template-policy';
 import {z} from 'zod';
 import {previewTemplateUrl} from '../template-policy-preview.js';
-import type {LiveLayoutHost} from '../live-layout-reader.js';
+import {LiveLayoutPublicationStore} from '../live-layout-publication.js';
+import {liveLayoutReader,type LiveLayoutHost} from '../live-layout-reader.js';
+import {publishedLiveQuery} from '../published-live-query.js';
 import {publicationPathSchema} from '@frontbase/edge-core/directory/publication';
 
 async function readSettingsBody(request:Request){
@@ -15,7 +17,7 @@ async function readSettingsBody(request:Request){
     return JSON.parse(text+decoder.decode()) as unknown;
 }
 
-export function registerPagesWorkspaceRoutes(app: Hono<{ Variables: ConsoleAuthVars }>, runner: DbRunner,host?:LiveLayoutHost): void {
+export function registerPagesWorkspaceRoutes(app: Hono<{ Variables: ConsoleAuthVars }>, runner: DbRunner,host:LiveLayoutHost): void {
     const canEdit=(role:string|undefined)=>['owner','admin','tenant_admin','master_admin','master_admin_root'].includes(role??'');
     app.post('/api/project/template-urls/:pageId/preview/',async c=>{
         c.header('Cache-Control','no-store');c.header('X-Robots-Tag','noindex, nofollow');
@@ -38,7 +40,27 @@ export function registerPagesWorkspaceRoutes(app: Hono<{ Variables: ConsoleAuthV
         raw+=decoder.decode();let value;try{value=JSON.parse(raw);}catch{return c.json({detail:'Invalid settings'},422);}
         const parsed=z.object({revision:z.string().regex(/^[a-f0-9]{64}$/),policy:templatePolicySchema}).strict().safeParse(value);
         if(!parsed.success)return c.json({detail:'Check bindings, conditions and language settings'},422);
-        try{const result=await saveTemplateUrlSettings(runner,c.get('tenant'),c.req.param('pageId'),parsed.data.revision,parsed.data.policy,new Date().toISOString());
+        const owner=c.get('tenant'),pageId=c.req.param('pageId');
+        try{const result=await saveTemplateUrlSettings(runner,owner,pageId,parsed.data.revision,parsed.data.policy,new Date().toISOString(),async identities=>{
+            const active=await new LiveLayoutPublicationStore(runner,owner).activeForServing();
+            const template=active?.layout.templates.find(page=>page.pageId===pageId);
+            if(!active||!template)return false;
+            const role=template.role==='editorial'?'page':template.role;
+            const prefix=({institution:'institutions:',program:'programs:',article:'articles:',page:'pages:'} as Record<string,string>)[role];
+            if(!prefix||identities.some(identity=>!identity.startsWith(prefix)))return false;
+            const reader=await liveLayoutReader(host,owner,active.layout,publishedLiveQuery(request=>app.fetch(request)));
+            try{
+                const query=reader.queries['directory.'+role+'.routes'];
+                if(!query)return false;
+                for(let offset=0;offset<identities.length;offset+=48){
+                    const recordIds=identities.slice(offset,offset+48).map(identity=>identity.slice(prefix.length));
+                    const rows=await query.execute({recordIds,limit:recordIds.length},{tenant:owner});
+                    const found=new Set(rows.filter(row=>typeof row.originalPath==='string').map(row=>String(row.id)));
+                    if(recordIds.some(id=>!found.has(id)))return false;
+                }
+                return true;
+            }finally{await reader.close?.();}
+        });
             return result?c.json(result):c.json({detail:'Template changed. Reload before saving.'},409);
         }catch{return c.json({detail:'Settings could not be saved. Reload to confirm their state.'},422);}
     });

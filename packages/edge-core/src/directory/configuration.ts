@@ -48,6 +48,16 @@ const collection = z.object({
     scope: z.object({ field: identifier, value: z.union([z.string().max(160), z.number().finite()]) }).strict(),
 }).strict();
 
+export const institutionSlugRouteSchema = z.object({
+    field: identifier.min(1),
+    pattern: z.string().max(160).regex(/^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*\{slug\}\/$/, 'Use /{slug}/ or a path such as /institutions/{slug}/'),
+}).strict();
+
+export const programSlugRouteSchema = z.object({
+    field: identifier.min(1),
+    pattern: z.string().max(160).regex(/^\{institutionPath\}(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*\{slug\}\/$/, 'Use {institutionPath}{slug}/ or {institutionPath}programs/{slug}/'),
+}).strict();
+
 export const directoryConfigurationSchema = z.object({
     version: z.literal(1), template: z.literal('education-directory'),
     site: z.object({ name: label, destination: label.optional(), origin, locale: z.string().max(35).regex(/^(?:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)?$/) }).strict(),
@@ -63,7 +73,7 @@ export const directoryConfigurationSchema = z.object({
     }).strict().optional(),
     browsing: z.object({ defaultCollection: z.enum(directoryRoles), pageSize: z.union([z.literal(12), z.literal(24), z.literal(48)]),
         search: z.boolean(), cityFilter: z.boolean(), degreeFilter: z.boolean(), intakeFilter: z.boolean(), sort: z.enum(['name', 'latest']) }).strict(),
-    routes: z.object({ directory: localPath, blog: localPath, preserveOriginalPaths: z.literal(true) }).strict(),
+    routes: z.object({ directory: localPath, blog: localPath, preserveOriginalPaths: z.literal(true), institutionSlug: institutionSlugRouteSchema.optional(), programSlug: programSlugRouteSchema.optional() }).strict(),
     contacts: z.object({ email: z.union([z.literal(''), z.string().max(254).regex(/^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)]),
         whatsapp: z.string().max(40).regex(/^(?:https:\/\/wa\.me\/[0-9]+)?$/) }).strict(),
 }).strict();
