@@ -1,4 +1,5 @@
 import type { PageComponent, PageLayoutData } from '../ssr/types.js';
+import { directorySources } from './source-contract.js';
 import type { DirectoryConfiguration } from './configuration.js';
 import { serializeCondition } from '../conditions.js';
 
@@ -13,6 +14,7 @@ export function upgradeBookingListControls(layout: PageLayoutData, config: Direc
     if(role!=='institution' && role!=='directory')return;
     const view=config.detailViews?.program;
     if(!view||!config.directoryViewProjection)return;
+    const programTable=directorySources(config).program.tableName;
     let changed=false;
     const convertCard=(node:PageComponent):PageComponent=>{
         const {recordBindings,...props}=node.props??{};
@@ -44,7 +46,7 @@ export function upgradeBookingListControls(layout: PageLayoutData, config: Direc
         if(related.has(node.id)){
             const {directoryQuery,hideWhenNoRecords,...rest}=props;
             changed=true;
-            return [{...node,props:{...rest,binding:{componentId:node.id,dataSourceId:config.datasourceId,tableName:config.collections.program.table,viewId:view,
+            return [{...node,props:{...rest,binding:{componentId:node.id,dataSourceId:config.datasourceId,tableName:programTable,viewId:view,
                 pagination:{enabled:true,page:0,pageSize:Math.min(config.browsing.pageSize,(directoryQuery as any).params?.limit??12)},
                 sorting:{enabled:true,column:'title',direction:'asc'},filtering:{searchEnabled:false,filters:{}},
                 columnOrder:['title'],columnOverrides:{},hiddenFilters:[{id:node.id+'-institution',column:'institutionId',operator:'eq',value:{kind:'variable',path:'page.recordId'}}]},

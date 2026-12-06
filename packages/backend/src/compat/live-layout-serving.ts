@@ -22,7 +22,7 @@ import {liveLayoutSitemap} from './live-layout-sitemap.js';
 import {livePageSettings} from './live-page-settings.js';
 import {readProjectSettings} from './assets.js';
 import {BOOKING_PALETTE_KEY} from './booking-site-palette.js';
-import type {BookingPalette} from '@frontbase/edge-core/directory/configuration';
+import {directorySources,type BookingPalette} from '@frontbase/edge-core/directory/configuration';
 
 const identity = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 export interface LiveLayoutServingOptions{
@@ -100,8 +100,8 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false)).layout;
         let localizedFields:LiveDisplayField[]|undefined;
         let translationStorage:Awaited<ReturnType<typeof configuredTranslationStorage>>|undefined;
-        const institutionFields=publication.configuration.collections.institution.fields;
-        const preferInstitutionTagline=!!institutionFields.tagline&&institutionFields.tagline===institutionFields.summary;
+        const institutionFields=locale!==sourceLocale?directorySources(publication.configuration).institution.fieldMapping:undefined;
+        const preferInstitutionTagline=!!institutionFields?.tagline&&institutionFields.tagline===institutionFields.summary;
         if(locale!==sourceLocale){
             const [storage,menuFields]=await Promise.all([
                 storageRead??configuredTranslationStorage(host,settings,owner),

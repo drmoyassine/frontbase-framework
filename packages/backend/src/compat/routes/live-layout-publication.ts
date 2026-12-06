@@ -5,7 +5,7 @@ import type {DbRunner} from '@frontbase/edge-infra';
 import type {ConsoleAuthVars} from '../../mw/auth.js';
 import type {PageLayoutData} from '@frontbase/edge-core';
 import {validateDetailBindings} from '@frontbase/edge-core';
-import {sitePageReferenceSchema,liveViewBindings,bookingPaletteSchema} from '@frontbase/edge-core/directory/configuration';
+import {directorySources,sitePageReferenceSchema,liveViewBindings,bookingPaletteSchema} from '@frontbase/edge-core/directory/configuration';
 import {PagesStore} from '../pages-store.js';
 import {SiteConfigurationStore} from '../site-configuration-store.js';
 import {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from '../live-layout-publication.js';
@@ -112,7 +112,8 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
                 if(!previous.layout.templates.some(page=>page.role===routeRole))return c.json({detail:`Publish a ${routeRole} detail layout before reviewing its routes.`},422);
                 const saved=draft.configuration;
                 const active=previous.layout.configuration;
-                const sourceChanged=(role:'institution'|'program')=>stableStringify(saved.collections[role])!==stableStringify(active.collections[role])||saved.detailViews?.[role]!==active.detailViews?.[role];
+                const savedSources=directorySources(saved),activeSources=directorySources(active);
+                const sourceChanged=(role:'institution'|'program')=>stableStringify(savedSources[role])!==stableStringify(activeSources[role])||saved.detailViews?.[role]!==active.detailViews?.[role];
                 if(saved.datasourceId!==active.datasourceId||sourceChanged(routeRole)||routeRole==='program'&&sourceChanged('institution'))
                     return c.json({detail:'A route source has pending changes. Review them in the site publication first.'},409);
                 const routeKey=routeRole==='institution'?'institutionSlug':'programSlug';
