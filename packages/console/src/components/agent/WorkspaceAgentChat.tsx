@@ -1,12 +1,12 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { Bot, X, Maximize2, Minimize2, Send, Pencil, RotateCcw, AlertTriangle, Loader2, Zap, MessageCircle, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { isCloud } from '@/lib/edition';
 import { agentApi, type MyAgentCredits } from '@/services/agentApi';
-import { WorkspaceAgentSettingsModal } from './WorkspaceAgentSettingsModal';
+import { deviceId, defaults, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice } from './workspaceModels';
 import type { DeviceRuntime, DeviceSession } from './deviceInference';
 
 // =============================================================================
@@ -33,8 +33,6 @@ interface SSEHandlers {
     onEvent?: (event: SSEEvent) => void;
 }
 
-const deviceId = 'browser-cpu-wasm';
-const deviceModel = 'Qwen3.5-0.8B Q4_K_M';
 function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers, device?: {context:number;inventory:boolean;runtime:DeviceRuntime;thinking:boolean;scope?:string}) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -230,15 +228,6 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
 // Available Models (static list for UI selectors — self-host mode only)
 // =============================================================================
 
-type WorkspaceSource = {id:string;provider:string;name:string;kind:'CPU'|'GPU'|'LLM Provider';model?:string;account?:string;status?:string};
-type ModelChoice = {source:string;model:string};
-const modelApi = '/api/edge-workspace-models';
-async function modelRequest<T>(url:string, init?:RequestInit):Promise<T> {
-    const response=await fetch(url,init);
-    if(!response.ok) throw new Error((await response.json().catch(()=>({}))).detail || 'Model request failed.');
-    return response.status===204 ? undefined as T : response.json();
-}
-
 const UNLIMITED = -1;
 
 // =============================================================================
@@ -253,43 +242,24 @@ export const WorkspaceAgentChat: React.FC<{
 }> = ({ isOpen, onClose, profileSlug = 'workspace-agent', deviceScope }) => {
     const cloud = isCloud();
     const [isExpanded, setIsExpanded] = useState(false);
-    const [settingsOpen, setSettingsOpen] = useState(false);
     const [localInput, setLocalInput] = useState('');
     const [editing, setEditing] = useState<string>();
     const scrollRef = useRef<HTMLDivElement>(null);
 
-    const [choice,setChoice]=useState<ModelChoice>();
     const [notice,setNotice]=useState('');
     const [starting,setStarting]=useState(false);
-    const [saving,setSaving]=useState(false);
     const [queued,setQueued]=useState<{source:string;text:string}>();
-    const catalog=useQuery({queryKey:['workspace-model-sources'],enabled:isOpen && !cloud,
-        queryFn:()=>modelRequest<{sources:WorkspaceSource[];selection:ModelChoice|null}>(modelApi),
-        refetchInterval:isOpen && !cloud ? (queued ? 4000 : 30000) : false,retry:false});
-    const sources: WorkspaceSource[] = [...(catalog.data?.sources || []), {id:deviceId,provider:'browser',name:'This device - CPU (WASM)',kind:'CPU',model:deviceModel}];
-    const [context,setContext] = useState(4096);
-    const [thinking,setThinking] = useState(false);
-    const [runtime, setRuntime] = useState<DeviceRuntime>('wllama');
-    const [inventory,setInventory] = useState(false);
-    const preferred=choice || catalog.data?.selection;
-    const active=sources.find(s=>s.id===preferred?.source) || sources.find(s=>s.id===deviceId);
-    const discovered=useQuery({queryKey:['workspace-model-list',active?.id],enabled:!!active && !active.model && isOpen && !cloud,
-        queryFn:()=>modelRequest<{models:string[]}>(modelApi+'/'+encodeURIComponent(active!.id)+'/models'),staleTime:60000,retry:false});
-    const availableModels=active?.model ? [active.model] : discovered.data?.models || [];
+    const {catalog, sources, scope, preferred:saved}=useModelCatalog(isOpen && !cloud, queued ? 4000 : 30000);
+    const [chatChoice,setChatChoice]=useState<ModelChoice>();
+    const preferred=chatChoice ?? saved;
+    useEffect(()=>{ if (!isOpen) setChatChoice(undefined); },[isOpen]);
+    const active=sources.find(s=>s.id===(preferred?.source ?? deviceId));
+    const {context, thinking, runtime, inventory}=preferred?.local ?? defaults;
+    const {availableModels,discovered}=useSourceModels(active,scope,isOpen && !cloud);
     const selectedModelId=preferred?.source===active?.id && availableModels.includes(preferred?.model || '') ? preferred!.model : availableModels[0] || '';
-    const providerStatus=cloud || active ? 'ok' : catalog.isLoading ? 'checking' : 'missing';
+    const providerStatus=cloud ? 'ok' : catalog.isLoading ? 'checking' : active ? 'ok' : 'missing';
     const offline=active?.kind==='GPU' && active.status!=='ready';
     const restartable=offline && active?.provider==='kaggle' && ['failed','expired','stopped','heartbeat lost'].includes(active!.status || '');
-    const persist=async (next:ModelChoice)=>{
-        setChoice(next);setNotice('');
-        setSaving(true);
-        try {await modelRequest(modelApi+'/selection',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(next)});}
-        catch {setNotice('Could not save the workspace default.');}
-        finally{setSaving(false);}
-    };
-    useEffect(()=>{
-        if(choice && choice.source===active?.id && !choice.model && selectedModelId)void persist({source:choice.source,model:selectedModelId});
-    },[choice,active?.id,selectedModelId]);
     async function startNotebook(){
         if(!active || !restartable || starting)return;
         setStarting(true);setNotice('');
@@ -346,6 +316,14 @@ export const WorkspaceAgentChat: React.FC<{
     const device = !cloud && active?.id===deviceId;
     const { messages, append, isLoading, progress, usage, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, isOpen && device ? {context,inventory,runtime,thinking,scope:deviceScope} : undefined);
 
+    const conversationModel = active?.id + '/' + selectedModelId;
+    const previousModel = useRef(conversationModel);
+    useEffect(() => {
+        if (previousModel.current === conversationModel) return;
+        previousModel.current = conversationModel;
+        reset(); setEditing(undefined); setLocalInput(''); setQueued(undefined);
+    }, [conversationModel, reset]);
+
     useEffect(()=>{
         if(!queued || !isOpen || active?.id!==queued.source || isLoading)return;
         if(active.status==='ready'){
@@ -371,8 +349,7 @@ export const WorkspaceAgentChat: React.FC<{
             return;
         }
 
-        // Keep local turns on this device when the remote catalog refreshes.
-        if (device) setChoice({source: deviceId, model: deviceModel});
+        if (!cloud && active) setChatChoice({source:active.id,model:selectedModelId,local:preferred?.local ?? defaults});
         const editIndex = editing ? messages.findIndex(message => message.id === editing) : -1;
         void append({ role: 'user', content: trimmed }, editIndex >= 0 ? messages.slice(0, editIndex) : messages);
         setEditing(undefined);
@@ -429,34 +406,10 @@ export const WorkspaceAgentChat: React.FC<{
                     </div>
                 )}
 
-                {/* Provider & Model Selection (self-host only) */}
-                {!cloud && providerStatus === 'ok' && (
-                    <div className="flex min-w-0 flex-wrap gap-1 text-xs">
-                        <select aria-label="Model source" className="max-w-36 bg-background border rounded" value={active?.id}
-                            disabled={isLoading || starting || saving} onChange={e=>{const source=sources.find(s=>s.id===e.target.value)!;setQueued(undefined);
-                                if (source.id===deviceId || device) {reset();setInventory(false);}
-                                if(source.model)void persist({source:source.id,model:source.model});else setChoice({source:source.id,model:''});}}>
-                            {(['LLM Provider','GPU','CPU'] as const).map(kind=><optgroup key={kind} label={kind}>{sources.filter(s=>s.kind===kind)
-                                .map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
-                        </select>
-                        <select aria-label="Chat model" className="max-w-36 bg-background border rounded" value={selectedModelId}
-                            disabled={isLoading || saving || !availableModels.length} onChange={e=>void persist({source:active!.id,model:e.target.value})}>
-                            {availableModels.map(m=><option key={m} value={m}>{m}</option>)}
-                        </select>
-                    </div>
-                )}
-
                 <div className="flex items-center gap-1">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-muted-foreground hover:text-foreground"
-                        onClick={() => setSettingsOpen(true)}
-                        title="Agent settings"
-                        aria-label="Agent settings"
-                    >
+                    <Link to="/settings?tab=keys" onClick={onClose} title="FrontAgents & Keys" aria-label="Agent settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted">
                         <Settings className="h-3.5 w-3.5" />
-                    </Button>
+                    </Link>
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsExpanded(!isExpanded)}>
                         {isExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                     </Button>
@@ -469,22 +422,12 @@ export const WorkspaceAgentChat: React.FC<{
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
+                    {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active)}</p>}
                     {device && <div className="space-y-1 text-xs">
                         {messages.length > 0 && !isLoading && <button type="button" className="float-right underline" onClick={() => {
                             setEditing(undefined); setLocalInput(''); reset();
                         }}>New chat</button>}
-                        <label>CPU runtime <select aria-label="CPU runtime" disabled={isLoading} value={runtime} onChange={e => setRuntime(e.currentTarget.value as DeviceRuntime)}>
-                            <option value="wllama">wllama</option>
-                            <option value="zig">Frontbase Zig (experimental)</option>
-                            <option value="zig-fast-256">Frontbase Zig fast · 256-value scaling (experimental)</option>
-                        </select></label>
-                        <label>Context window <select aria-label="Context window" disabled={isLoading} value={context} onChange={e=>setContext(Number(e.target.value))}>
-                            <option value={4096}>4K</option><option value={8192}>8K</option><option value={32768}>32K (experimental)</option>
-                        </select></label>
-                        <label><input type="checkbox" checked={thinking} disabled={isLoading} onChange={e=>setThinking(e.target.checked)} /> Reason before answering</label>
-                        {usage && <output className="block">{usage} tokens on last turn</output>}
-                        <p>First use downloads the model to this browser. Replies run on your CPU.</p>
-                        <label><input type="checkbox" checked={inventory} disabled={isLoading} onChange={e=>setInventory(e.target.checked)} /> Include current edge engine inventory</label>
+                        {usage && <output className="block text-muted-foreground">{usage} tokens on last turn</output>}
                         {isLoading && <button type="button" onClick={cancel}>Stop generation</button>}
                     </div>}
                     {offline && <div className="p-2 text-sm">{active?.provider==='lightning'?'Lightning GPU':active?.provider==='huggingface'?'Hugging Face Space':'Notebook'}: {active?.status}. {restartable ?
@@ -613,7 +556,6 @@ export const WorkspaceAgentChat: React.FC<{
                 </form>
             </div>
 
-            <WorkspaceAgentSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </div>
     );
 };

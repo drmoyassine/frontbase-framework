@@ -157,8 +157,12 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         if(!source)return c.json({detail:'Model source unavailable'},404);
         try{return c.json({models:await models(t,source)});}catch{return c.json({detail:'Could not list models. Check the connected account and its permissions.'},502);}
     });
+    const preference = selection.extend({local:z.object({
+        runtime:z.enum(['wllama','zig','zig-fast-256']),context:z.union([z.literal(4096),z.literal(8192),z.literal(32768)]),
+        thinking:z.boolean(),inventory:z.boolean(),
+    }).optional()});
     app.put(list+'/selection',async c=>{
-        const t=c.get('tenant'), body=selection.safeParse(await c.req.json().catch(()=>null));
+        const t=c.get('tenant'), body=preference.safeParse(await c.req.json().catch(()=>null));
         if(!body.success)return c.json({detail:'Invalid selection'},400);
         if(body.data.source==='browser-cpu-wasm' && body.data.model==='Qwen3.5-0.8B Q4_K_M') {
             await kv(t).setJson(pref,body.data,now());return c.body(null,204);
