@@ -1,0 +1,298 @@
+{
+  "engine": "wllama",
+  "mode": "cold",
+  "browser": "158.0.8127.91",
+  "cold": [
+    {
+      "realm": "a3758f86-9572-4205-a3a9-7df8f5270916",
+      "ids": [],
+      "threads": 6,
+      "reused": 0,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 48,
+        "prompt_ms": 8567.826,
+        "prompt_per_token_ms": 178.49637499999997,
+        "prompt_per_second": 5.602354669667662,
+        "predicted_n": 3,
+        "predicted_ms": 1415.349,
+        "predicted_per_token_ms": 707.6745,
+        "predicted_per_second": 1.4130790356300813
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with only the word ORBIT."
+        }
+      ],
+      "at": 1796511644031.1301,
+      "ui": {
+        "start": 1796511617942.4,
+        "done": 1796511644036,
+        "reply": "ORBIT",
+        "incremental": [
+          "OR",
+          "ORBIT"
+        ]
+      }
+    },
+    {
+      "realm": "a3758f86-9572-4205-a3a9-7df8f5270916",
+      "ids": [],
+      "threads": 6,
+      "reused": 0,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 6177.195,
+        "prompt_per_token_ms": 126.06520408163264,
+        "prompt_per_second": 7.932402975784316,
+        "predicted_n": 4,
+        "predicted_ms": 1334.779,
+        "predicted_per_token_ms": 444.92633333333333,
+        "predicted_per_second": 2.247563079730802
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with only the word LANTERN."
+        }
+      ],
+      "at": 1796511653780.59,
+      "ui": {
+        "start": 1796511617942.1,
+        "done": 1796511653785.1,
+        "reply": "LANTERN",
+        "incremental": [
+          "L",
+          "LANT",
+          "LANTERN"
+        ]
+      }
+    }
+  ],
+  "boundary": [],
+  "invalidations": {},
+  "identity": {},
+  "release": [],
+  "errors": [],
+  "initialLoads": [
+    {
+      "modelMiB": 497.39,
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "a3758f86-9572-4205-a3a9-7df8f5270916",
+      "at": 1796511633979.6
+    }
+  ],
+  "nativeWeightBuffers": [
+    {
+      "mib": 497.39,
+      "line": "load_tensors:          CPU model buffer size =   497.39 MiB",
+      "engine": "wllama",
+      "kind": "native-weight-buffer",
+      "realm": "a3758f86-9572-4205-a3a9-7df8f5270916",
+      "at": 1796511631571.365
+    }
+  ],
+  "nativeThreads": [
+    {
+      "line": "Multithread enabled: true, pthreadPoolSize: 6",
+      "engine": "wllama",
+      "kind": "native-threads",
+      "realm": "a3758f86-9572-4205-a3a9-7df8f5270916",
+      "at": 1796511629016.095
+    }
+  ],
+  "coldBroker": {
+    "ids": [
+      "e843b511-8e3a-4a50-a8ef-1783015081e4"
+    ],
+    "dispatches": [
+      {
+        "port": "dbcf5730-af0f-4fb5-acee-03b335b08d9f",
+        "run": 1,
+        "conversation": "f5a8f0f1-3236-4e74-868c-836b952282a1",
+        "queueWaitMs": 0.6000000238418579,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with only the word ORBIT."
+          }
+        ],
+        "engine": "wllama",
+        "kind": "dispatch",
+        "realm": "e843b511-8e3a-4a50-a8ef-1783015081e4",
+        "at": 1796511618254.6
+      },
+      {
+        "port": "dbcf5730-af0f-4fb5-acee-03b335b08d9f",
+        "run": 2,
+        "conversation": "4da8e807-0294-4a02-8bad-9115e10def70",
+        "queueWaitMs": 25777,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with only the word LANTERN."
+          }
+        ],
+        "engine": "wllama",
+        "kind": "dispatch",
+        "realm": "e843b511-8e3a-4a50-a8ef-1783015081e4",
+        "at": 1796511644033.2
+      }
+    ]
+  },
+  "warmTargets": [
+    {
+      "targetId": "3D3B1516DD3A8F7B4499AA979358D89E",
+      "type": "shared_worker",
+      "title": "frontbase-device/wllama/[\"two-tabs-workspace\",\"two-tabs-user\",null,null]",
+      "url": "http://127.0.0.1:50595/frontbase-admin/assets/deviceSharedWorker-Dl4-_Tm5.js",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "750273B0E6B6B73C2B681E905E1567A8",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:50595/bd3d4ec4-add1-4f64-9471-103671f56199",
+      "parentId": "B581ADC9FD0A650DB7AF56D846028D61",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "B581ADC9FD0A650DB7AF56D846028D61",
+      "type": "worker",
+      "title": "blob:http://127.0.0.1:50595/c945da83-711d-4dff-9270-3f77bbeb0075",
+      "url": "blob:http://127.0.0.1:50595/c945da83-711d-4dff-9270-3f77bbeb0075",
+      "parentId": "CA2A77B5C67D13C848A4BACAD5BCD928",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "6A77AEAB2CFC76F6C351D9A833D8DAEF",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:50595/fb9113a1-06ad-40fc-a82b-da0b860f67db",
+      "parentId": "B581ADC9FD0A650DB7AF56D846028D61",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "706AE2FC7015574570177FDB062EE1D9",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:50595/a0a4858f-c836-4bce-a8ca-52fa280ca846",
+      "parentId": "B581ADC9FD0A650DB7AF56D846028D61",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "EFC02D8C22B3F079D931905829ADFCDC",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:50595/8563f44d-97ca-4c9d-bdbb-8effc3391b0d",
+      "parentId": "B581ADC9FD0A650DB7AF56D846028D61",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "528F4AB01F9A4DDEC67A93B6211BF80E",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:50595/7a84e1a5-b5d9-41e3-b525-8f675954de8e",
+      "parentId": "B581ADC9FD0A650DB7AF56D846028D61",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "9806ADA0FE5134F775FA2A1B41132058",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:50595/37a929ea-8b14-4696-a646-3dbb64e36a7d",
+      "parentId": "B581ADC9FD0A650DB7AF56D846028D61",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "ABF0F45EC206BC13BDB8DF7B43C79AD7",
+      "type": "page",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:50595/frontbase-admin/privacy",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "CA2A77B5C67D13C848A4BACAD5BCD928",
+      "type": "iframe",
+      "title": "http://127.0.0.1:50595/frontbase-admin/device-inference.html",
+      "url": "http://127.0.0.1:50595/frontbase-admin/device-inference.html",
+      "parentId": "ABF0F45EC206BC13BDB8DF7B43C79AD7",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "11216FC8F5D98959BE375F539B1ED77E",
+      "type": "browser_ui",
+      "title": "Omnibox Popup",
+      "url": "chrome://omnibox-popup.top-chrome/",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "80EAA5D274978A5CE86C27063234C237",
+      "type": "page",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:50595/frontbase-admin/privacy",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "02E0088766DCEF1630EC18B6886C2CBA",
+      "type": "iframe",
+      "title": "http://127.0.0.1:50595/frontbase-admin/device-inference.html",
+      "url": "http://127.0.0.1:50595/frontbase-admin/device-inference.html",
+      "parentId": "80EAA5D274978A5CE86C27063234C237",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "403834C6F4937D2BD44CBFE92B617CB5",
+      "type": "tab",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:50595/frontbase-admin/privacy",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    },
+    {
+      "targetId": "D344F1495685333C3B8B245A969632C4",
+      "type": "tab",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:50595/frontbase-admin/privacy",
+      "browserContextId": "7D803EF0C0F3744DDC7D7A3BAC25E6C7"
+    }
+  ],
+  "passed": true,
+  "loads": [
+    {
+      "modelMiB": 497.39,
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "a3758f86-9572-4205-a3a9-7df8f5270916",
+      "at": 1796511633979.6
+    }
+  ],
+  "hashes": {
+    "deviceInference-DLY2Cwhe-122867003990357.js": "49afb4ccfe69c86d90e38e8a61762dd4c692a4e6c4edc35aa84ff8e3cac52661",
+    "deviceFrameClient-CdfJO1oc-122867003990357.js": "d2a759e6c1cf9dfa09f8aff29efef2e7152141b59e2c729ccbdc009dc56ebf47",
+    "deviceRuntimeSessions-BxfOZenX-122867003990357.js": "cd5263eec913571d68fb89ad3e61c8182cdd781d047f0cf0a588cdd1699293ac",
+    "device-inference.html": "db878d6885b09a55e29b1ec7fada39a64a0de6b49beb450648e88259f8c0e7f6",
+    "device-CmluzjIF-122867003990357.js": "89ab07df939587fd3d93f39d65f81c8580f2c23d09d6b0e57ad50397ab62fca9",
+    "deviceSharedClient-B1ewghVp-122867003990357.js": "e3711488bfe893b87e359d433d3ff4f1c6c143ff690d74fb915c552bb7f20444",
+    "deviceSharedWorker-Dl4-_Tm5.js": "689161008a3d98f7e98a3e4d8211bc27b03d6275a3b9c97e99f390d4c47493a2",
+    "wllama-DBdA1zH0-122867003990357.wasm": "b012436a101ede8c877f2d26644c3181429d4fb8da4fd90c356110d86bfd74a6"
+  }
+}

@@ -1,0 +1,1278 @@
+{
+  "engine": "wllama",
+  "protocol": "controlled-b-history-v2",
+  "started": "2026-12-06T00:16:41.306Z",
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "context": 4096,
+  "threads": 6,
+  "temperature": 0,
+  "outputCap": 256,
+  "orders": [
+    [
+      "fresh",
+      "uninterrupted",
+      "interleaved"
+    ],
+    [
+      "uninterrupted",
+      "interleaved",
+      "fresh"
+    ],
+    [
+      "interleaved",
+      "fresh",
+      "uninterrupted"
+    ]
+  ],
+  "syntheticHistory": [
+    {
+      "role": "system",
+      "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+    },
+    {
+      "role": "user",
+      "content": "Reference notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. End of notes. Reply with just the word OK."
+    },
+    {
+      "role": "assistant",
+      "content": "OK"
+    },
+    {
+      "role": "user",
+      "content": "Reply with just the word YES."
+    }
+  ],
+  "templateTokens": 2048,
+  "rows": [
+    {
+      "round": 1,
+      "mode": "fresh",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796516378168.5,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796516378165.8,
+      "submitAt": 1796516302140.4001,
+      "firstAt": 1796516378168.5,
+      "doneAt": 1796516378251.6,
+      "ttftMs": 76028.09985351562,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 1,
+      "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+      "threads": 6,
+      "cached": 0,
+      "evaluated": 2048,
+      "total": 2048,
+      "prefillMs": 75994.321,
+      "decodeTps": 12.20032940889404,
+      "nativeTimings": {
+        "cache_n": 0,
+        "prompt_n": 2048,
+        "prompt_ms": 75994.321,
+        "prompt_per_token_ms": 37.10660205078125,
+        "prompt_per_second": 26.949382178176183,
+        "predicted_n": 2,
+        "predicted_ms": 81.965,
+        "predicted_per_token_ms": 81.965,
+        "predicted_per_second": 12.20032940889404
+      },
+      "slotCopies": [],
+      "decodeSteps": 2,
+      "decodeMs": 81.965,
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 1,
+      "mode": "uninterrupted",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796516455737.2002,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796516455735.3,
+      "submitAt": 1796516454578,
+      "firstAt": 1796516455737.2002,
+      "doneAt": 1796516455816.5,
+      "ttftMs": 1159.2001953125,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 1.10009765625,
+      "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+      "threads": 6,
+      "cached": 2026,
+      "evaluated": 22,
+      "total": 2048,
+      "prefillMs": 1124.644,
+      "decodeTps": 12.99545159194282,
+      "nativeTimings": {
+        "cache_n": 2026,
+        "prompt_n": 22,
+        "prompt_ms": 1124.644,
+        "prompt_per_token_ms": 51.12018181818182,
+        "prompt_per_second": 19.561745761325362,
+        "predicted_n": 2,
+        "predicted_ms": 76.95,
+        "predicted_per_token_ms": 76.95,
+        "predicted_per_second": 12.99545159194282
+      },
+      "slotCopies": [],
+      "decodeSteps": 2,
+      "decodeMs": 76.95,
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 1,
+      "mode": "interleaved",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796516544778.9001,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796516544777.1,
+      "submitAt": 1796516541914.9001,
+      "firstAt": 1796516544778.9001,
+      "doneAt": 1796516544853.7002,
+      "ttftMs": 2864,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.60009765625,
+      "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+      "threads": 6,
+      "cached": 2026,
+      "evaluated": 22,
+      "total": 2048,
+      "prefillMs": 973.044,
+      "decodeTps": 13.745704467353951,
+      "nativeTimings": {
+        "cache_n": 2026,
+        "prompt_n": 22,
+        "prompt_ms": 973.044,
+        "prompt_per_token_ms": 44.22927272727273,
+        "prompt_per_second": 22.609460620485816,
+        "predicted_n": 2,
+        "predicted_ms": 72.75,
+        "predicted_per_token_ms": 72.75,
+        "predicted_per_second": 13.745704467353951
+      },
+      "slotCopies": [
+        {
+          "kind": "save",
+          "bytes": 122074112,
+          "ms": 1189.6150000095367
+        },
+        {
+          "kind": "restore",
+          "bytes": 105821844,
+          "ms": 665.3150000572205
+        }
+      ],
+      "decodeSteps": 2,
+      "decodeMs": 72.75,
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 2,
+      "mode": "uninterrupted",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796516626768.7002,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796516626767.1,
+      "submitAt": 1796516625650.6,
+      "firstAt": 1796516626768.7002,
+      "doneAt": 1796516626844.2002,
+      "ttftMs": 1118.10009765625,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 1,
+      "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+      "threads": 6,
+      "cached": 2026,
+      "evaluated": 22,
+      "total": 2048,
+      "prefillMs": 1082.43,
+      "decodeTps": 13.629548861932669,
+      "nativeTimings": {
+        "cache_n": 2026,
+        "prompt_n": 22,
+        "prompt_ms": 1082.43,
+        "prompt_per_token_ms": 49.20136363636364,
+        "prompt_per_second": 20.324639930526686,
+        "predicted_n": 2,
+        "predicted_ms": 73.37,
+        "predicted_per_token_ms": 73.37,
+        "predicted_per_second": 13.629548861932669
+      },
+      "slotCopies": [],
+      "decodeSteps": 2,
+      "decodeMs": 73.37,
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 2,
+      "mode": "interleaved",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796516716235.5,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796516716233.4001,
+      "submitAt": 1796516713088.1,
+      "firstAt": 1796516716235.5,
+      "doneAt": 1796516716322,
+      "ttftMs": 3147.39990234375,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.60009765625,
+      "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+      "threads": 6,
+      "cached": 2026,
+      "evaluated": 22,
+      "total": 2048,
+      "prefillMs": 1170.115,
+      "decodeTps": 11.865351985666654,
+      "nativeTimings": {
+        "cache_n": 2026,
+        "prompt_n": 22,
+        "prompt_ms": 1170.115,
+        "prompt_per_token_ms": 53.187045454545455,
+        "prompt_per_second": 18.801570785777464,
+        "predicted_n": 2,
+        "predicted_ms": 84.279,
+        "predicted_per_token_ms": 84.279,
+        "predicted_per_second": 11.865351985666654
+      },
+      "slotCopies": [
+        {
+          "kind": "save",
+          "bytes": 122074112,
+          "ms": 1344.8850001096725
+        },
+        {
+          "kind": "restore",
+          "bytes": 105821844,
+          "ms": 603.5749999284744
+        }
+      ],
+      "decodeSteps": 2,
+      "decodeMs": 84.279,
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 2,
+      "mode": "fresh",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796516888468.5,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796516888465.6,
+      "submitAt": 1796516798031.8,
+      "firstAt": 1796516888468.5,
+      "doneAt": 1796516888584.2002,
+      "ttftMs": 90436.69995117188,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.900146484375,
+      "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+      "threads": 6,
+      "cached": 0,
+      "evaluated": 2048,
+      "total": 2048,
+      "prefillMs": 90401.205,
+      "decodeTps": 8.76623945859705,
+      "nativeTimings": {
+        "cache_n": 0,
+        "prompt_n": 2048,
+        "prompt_ms": 90401.205,
+        "prompt_per_token_ms": 44.14121337890625,
+        "prompt_per_second": 22.65456527930131,
+        "predicted_n": 2,
+        "predicted_ms": 114.074,
+        "predicted_per_token_ms": 114.074,
+        "predicted_per_second": 8.76623945859705
+      },
+      "slotCopies": [],
+      "decodeSteps": 2,
+      "decodeMs": 114.074,
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 3,
+      "mode": "interleaved",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796516992465.7002,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796516992463.7002,
+      "submitAt": 1796516989675.1,
+      "firstAt": 1796516992465.7002,
+      "doneAt": 1796516992547.9001,
+      "ttftMs": 2790.60009765625,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.60009765625,
+      "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+      "threads": 6,
+      "cached": 2026,
+      "evaluated": 22,
+      "total": 2048,
+      "prefillMs": 1102.695,
+      "decodeTps": 12.732365673542143,
+      "nativeTimings": {
+        "cache_n": 2026,
+        "prompt_n": 22,
+        "prompt_ms": 1102.695,
+        "prompt_per_token_ms": 50.122499999999995,
+        "prompt_per_second": 19.95111975659634,
+        "predicted_n": 2,
+        "predicted_ms": 78.54,
+        "predicted_per_token_ms": 78.54,
+        "predicted_per_second": 12.732365673542143
+      },
+      "slotCopies": [
+        {
+          "kind": "save",
+          "bytes": 122074112,
+          "ms": 1078.0349999666214
+        },
+        {
+          "kind": "restore",
+          "bytes": 105821844,
+          "ms": 580.7300000190735
+        }
+      ],
+      "decodeSteps": 2,
+      "decodeMs": 78.54,
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 3,
+      "mode": "fresh",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796517160855.9001,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796517160853.3,
+      "submitAt": 1796517073491.6,
+      "firstAt": 1796517160855.9001,
+      "doneAt": 1796517160949,
+      "ttftMs": 87364.30004882812,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 0.7998046875,
+      "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+      "threads": 6,
+      "cached": 0,
+      "evaluated": 2048,
+      "total": 2048,
+      "prefillMs": 87333.24,
+      "decodeTps": 10.813148788927336,
+      "nativeTimings": {
+        "cache_n": 0,
+        "prompt_n": 2048,
+        "prompt_ms": 87333.24,
+        "prompt_per_token_ms": 42.64318359375,
+        "prompt_per_second": 23.4504067408927,
+        "predicted_n": 2,
+        "predicted_ms": 92.48,
+        "predicted_per_token_ms": 92.48,
+        "predicted_per_second": 10.813148788927336
+      },
+      "slotCopies": [],
+      "decodeSteps": 2,
+      "decodeMs": 92.48,
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    },
+    {
+      "round": 3,
+      "mode": "uninterrupted",
+      "reply": "YES",
+      "visibleUpdates": [
+        {
+          "at": 1796517268725.3,
+          "text": "YES"
+        }
+      ],
+      "firstWireReplyAt": 1796517268723.6,
+      "submitAt": 1796517267661.3,
+      "firstAt": 1796517268725.3,
+      "doneAt": 1796517268803.1,
+      "ttftMs": 1064,
+      "queueMs": 0,
+      "observedBrokerIntervalMs": 1,
+      "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+      "threads": 6,
+      "cached": 2026,
+      "evaluated": 22,
+      "total": 2048,
+      "prefillMs": 1029.311,
+      "decodeTps": 13.114066147349646,
+      "nativeTimings": {
+        "cache_n": 2026,
+        "prompt_n": 22,
+        "prompt_ms": 1029.311,
+        "prompt_per_token_ms": 46.786863636363634,
+        "prompt_per_second": 21.3735207337724,
+        "predicted_n": 2,
+        "predicted_ms": 76.254,
+        "predicted_per_token_ms": 76.254,
+        "predicted_per_second": 13.114066147349646
+      },
+      "slotCopies": [],
+      "decodeSteps": 2,
+      "decodeMs": 76.254,
+      "historyHash": "21116adb835558e3b8470fe59d521ec7af203f17ae2d605a867b7d4279113936",
+      "ownModelLoads": 1,
+      "validated": true
+    }
+  ],
+  "setup": [
+    {
+      "round": 1,
+      "mode": "fresh",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796516301917.1,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796516301914.1,
+        "submitAt": 1796516224201.8,
+        "firstAt": 1796516301917.1,
+        "doneAt": 1796516301987.2002,
+        "ttftMs": 77715.30004882812,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.599853515625,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 76628.075,
+        "decodeTps": 14.483098224372156,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 2030,
+          "prompt_ms": 76628.075,
+          "prompt_per_token_ms": 37.747820197044334,
+          "prompt_per_second": 26.491595932691773,
+          "predicted_n": 2,
+          "predicted_ms": 69.046,
+          "predicted_per_token_ms": 69.046,
+          "predicted_per_second": 14.483098224372156
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 81423848,
+            "ms": 942.4450000524521
+          }
+        ],
+        "decodeSteps": 2,
+        "decodeMs": 69.046,
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 1,
+      "mode": "uninterrupted",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796516454457.1,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796516454453.8,
+        "submitAt": 1796516378352.5,
+        "firstAt": 1796516454457.1,
+        "doneAt": 1796516454526.4001,
+        "ttftMs": 76104.60009765625,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.800048828125,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 76063.516,
+        "decodeTps": 14.520321189504712,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 2030,
+          "prompt_ms": 76063.516,
+          "prompt_per_token_ms": 37.46971231527094,
+          "prompt_per_second": 26.68822198542597,
+          "predicted_n": 2,
+          "predicted_ms": 68.869,
+          "predicted_per_token_ms": 68.869,
+          "predicted_per_second": 14.520321189504712
+        },
+        "slotCopies": [],
+        "decodeSteps": 2,
+        "decodeMs": 68.869,
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 1,
+      "mode": "interleaved",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796516538915,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796516538912,
+        "submitAt": 1796516455912,
+        "firstAt": 1796516538915,
+        "doneAt": 1796516539071.9001,
+        "ttftMs": 83003,
+        "queueMs": 0.10000002384185791,
+        "observedBrokerIntervalMs": 0.5,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 82964.755,
+        "decodeTps": 6.443340485441271,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 2030,
+          "prompt_ms": 82964.755,
+          "prompt_per_token_ms": 40.86933743842365,
+          "prompt_per_second": 24.468221475492815,
+          "predicted_n": 2,
+          "predicted_ms": 155.199,
+          "predicted_per_token_ms": 155.199,
+          "predicted_per_second": 6.443340485441271
+        },
+        "slotCopies": [],
+        "decodeSteps": 2,
+        "decodeMs": 155.199,
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "unrelated": {
+        "reply": "BETA",
+        "visibleUpdates": [
+          {
+            "at": 1796516541737.0999,
+            "text": "B"
+          },
+          {
+            "at": 1796516541818.4,
+            "text": "BETA"
+          }
+        ],
+        "firstWireReplyAt": 1796516541735.2,
+        "submitAt": 1796516539130.7,
+        "firstAt": 1796516541737.0999,
+        "doneAt": 1796516541881.2,
+        "ttftMs": 2606.39990234375,
+        "queueMs": 0.10000002384185791,
+        "observedBrokerIntervalMs": 1.099853515625,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 44,
+        "evaluated": 24,
+        "total": 68,
+        "prefillMs": 813.205,
+        "decodeTps": 14.048890137679122,
+        "nativeTimings": {
+          "cache_n": 44,
+          "prompt_n": 24,
+          "prompt_ms": 813.205,
+          "prompt_per_token_ms": 33.883541666666666,
+          "prompt_per_second": 29.512853462534046,
+          "predicted_n": 3,
+          "predicted_ms": 142.36,
+          "predicted_per_token_ms": 71.18,
+          "predicted_per_second": 14.048890137679122
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 105821844,
+            "ms": 1077.1549999713898
+          },
+          {
+            "kind": "restore",
+            "bytes": 81423848,
+            "ms": 641.2400000095367
+          }
+        ],
+        "decodeSteps": 3,
+        "decodeMs": 142.36,
+        "historyHash": "1e5532fb27b34050dce56f908e037cd24ba50184cb10ae4383cf12e59bd8f31c",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 2,
+      "mode": "uninterrupted",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796516625528.9001,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796516625526,
+        "submitAt": 1796516549121.3,
+        "firstAt": 1796516625528.9001,
+        "doneAt": 1796516625617.5,
+        "ttftMs": 76407.60009765625,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.5,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 75281.865,
+        "decodeTps": 11.475786091347258,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 2030,
+          "prompt_ms": 75281.865,
+          "prompt_per_token_ms": 37.08466256157636,
+          "prompt_per_second": 26.96532558007164,
+          "predicted_n": 2,
+          "predicted_ms": 87.14,
+          "predicted_per_token_ms": 87.14,
+          "predicted_per_second": 11.475786091347258
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 81423848,
+            "ms": 1047.204999923706
+          }
+        ],
+        "decodeSteps": 2,
+        "decodeMs": 87.14,
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "restoredB": {
+        "reply": "WARM",
+        "visibleUpdates": [
+          {
+            "at": 1796516548887.0999,
+            "text": "W"
+          },
+          {
+            "at": 1796516548974.5999,
+            "text": "WARM"
+          }
+        ],
+        "firstWireReplyAt": 1796516548885.5,
+        "submitAt": 1796516546027.5999,
+        "firstAt": 1796516548887.0999,
+        "doneAt": 1796516549054.0999,
+        "ttftMs": 2859.5,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.300048828125,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 48,
+        "total": 48,
+        "prefillMs": 1383,
+        "decodeTps": 12.076127910346825,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 48,
+          "prompt_ms": 1383,
+          "prompt_per_token_ms": 28.8125,
+          "prompt_per_second": 34.70715835140997,
+          "predicted_n": 3,
+          "predicted_ms": 165.616,
+          "predicted_per_token_ms": 82.808,
+          "predicted_per_second": 12.076127910346825
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 146447476,
+            "ms": 1371.2949999570847
+          }
+        ],
+        "decodeSteps": 3,
+        "decodeMs": 165.616,
+        "historyHash": "cb0de2b8c15a338265fa8b1fa57fd002e80474abc47ef0934ab6551982d1c316",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 2,
+      "mode": "interleaved",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796516710622.9001,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796516710620.2002,
+        "submitAt": 1796516626934.9001,
+        "firstAt": 1796516710622.9001,
+        "doneAt": 1796516710705.4001,
+        "ttftMs": 83688,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.5,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 83651.671,
+        "decodeTps": 12.307692307692308,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 2030,
+          "prompt_ms": 83651.671,
+          "prompt_per_token_ms": 41.2077197044335,
+          "prompt_per_second": 24.267297661035364,
+          "predicted_n": 2,
+          "predicted_ms": 81.25,
+          "predicted_per_token_ms": 81.25,
+          "predicted_per_second": 12.307692307692308
+        },
+        "slotCopies": [],
+        "decodeSteps": 2,
+        "decodeMs": 81.25,
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "unrelated": {
+        "reply": "BETA",
+        "visibleUpdates": [
+          {
+            "at": 1796516712938.9,
+            "text": "B"
+          },
+          {
+            "at": 1796516712999,
+            "text": "BETA"
+          }
+        ],
+        "firstWireReplyAt": 1796516712937,
+        "submitAt": 1796516710754.0999,
+        "firstAt": 1796516712938.9,
+        "doneAt": 1796516713058.9,
+        "ttftMs": 2184.800048828125,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.800048828125,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 44,
+        "evaluated": 24,
+        "total": 68,
+        "prefillMs": 692.62,
+        "decodeTps": 16.874077198903183,
+        "nativeTimings": {
+          "cache_n": 44,
+          "prompt_n": 24,
+          "prompt_ms": 692.62,
+          "prompt_per_token_ms": 28.859166666666667,
+          "prompt_per_second": 34.65103519967659,
+          "predicted_n": 3,
+          "predicted_ms": 118.525,
+          "predicted_per_token_ms": 59.2625,
+          "predicted_per_second": 16.874077198903183
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 105821844,
+            "ms": 1067.0650000572205
+          },
+          {
+            "kind": "restore",
+            "bytes": 81423848,
+            "ms": 401.5149999856949
+          }
+        ],
+        "decodeSteps": 3,
+        "decodeMs": 118.525,
+        "historyHash": "1e5532fb27b34050dce56f908e037cd24ba50184cb10ae4383cf12e59bd8f31c",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 2,
+      "mode": "fresh",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796516797809.2002,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796516797806.7002,
+        "submitAt": 1796516720587.9001,
+        "firstAt": 1796516797809.2002,
+        "doneAt": 1796516797894.9001,
+        "ttftMs": 77221.30004882812,
+        "queueMs": 0.09999990463256836,
+        "observedBrokerIntervalMs": 0.5,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 76531.855,
+        "decodeTps": 11.740396355780971,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 2030,
+          "prompt_ms": 76531.855,
+          "prompt_per_token_ms": 37.700421182266005,
+          "prompt_per_second": 26.52490260428158,
+          "predicted_n": 2,
+          "predicted_ms": 85.176,
+          "predicted_per_token_ms": 85.176,
+          "predicted_per_second": 11.740396355780971
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 81423848,
+            "ms": 627.7799999713898
+          }
+        ],
+        "decodeSteps": 2,
+        "decodeMs": 85.176,
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "restoredB": {
+        "reply": "WARM",
+        "visibleUpdates": [
+          {
+            "at": 1796516720384.0999,
+            "text": "W"
+          },
+          {
+            "at": 1796516720450.5,
+            "text": "WARM"
+          }
+        ],
+        "firstWireReplyAt": 1796516720382.5,
+        "submitAt": 1796516717366.9,
+        "firstAt": 1796516720384.0999,
+        "doneAt": 1796516720512.9,
+        "ttftMs": 3017.199951171875,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.39990234375,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 48,
+        "total": 48,
+        "prefillMs": 1432.04,
+        "decodeTps": 15.701175232966188,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 48,
+          "prompt_ms": 1432.04,
+          "prompt_per_token_ms": 29.834166666666665,
+          "prompt_per_second": 33.518616798413454,
+          "predicted_n": 3,
+          "predicted_ms": 127.379,
+          "predicted_per_token_ms": 63.6895,
+          "predicted_per_second": 15.701175232966188
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 146447476,
+            "ms": 1471.1100000143051
+          }
+        ],
+        "decodeSteps": 3,
+        "decodeMs": 127.379,
+        "historyHash": "cb0de2b8c15a338265fa8b1fa57fd002e80474abc47ef0934ab6551982d1c316",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 3,
+      "mode": "interleaved",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796516986967.6,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796516986964.9001,
+        "submitAt": 1796516888670.8,
+        "firstAt": 1796516986967.6,
+        "doneAt": 1796516987062.6,
+        "ttftMs": 98296.80004882812,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.900146484375,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 98244.54,
+        "decodeTps": 10.680451569492357,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 2030,
+          "prompt_ms": 98244.54,
+          "prompt_per_token_ms": 48.39632512315271,
+          "prompt_per_second": 20.662725887871225,
+          "predicted_n": 2,
+          "predicted_ms": 93.629,
+          "predicted_per_token_ms": 93.629,
+          "predicted_per_second": 10.680451569492357
+        },
+        "slotCopies": [],
+        "decodeSteps": 2,
+        "decodeMs": 93.629,
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "unrelated": {
+        "reply": "BETA",
+        "visibleUpdates": [
+          {
+            "at": 1796516989509.5,
+            "text": "B"
+          },
+          {
+            "at": 1796516989573.9,
+            "text": "BETA"
+          }
+        ],
+        "firstWireReplyAt": 1796516989507.4,
+        "submitAt": 1796516987112.4,
+        "firstAt": 1796516989509.5,
+        "doneAt": 1796516989637.2998,
+        "ttftMs": 2397.10009765625,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.89990234375,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 44,
+        "evaluated": 24,
+        "total": 68,
+        "prefillMs": 779.5,
+        "decodeTps": 15.81665335431676,
+        "nativeTimings": {
+          "cache_n": 44,
+          "prompt_n": 24,
+          "prompt_ms": 779.5,
+          "prompt_per_token_ms": 32.479166666666664,
+          "prompt_per_second": 30.78896728672226,
+          "predicted_n": 3,
+          "predicted_ms": 126.449,
+          "predicted_per_token_ms": 63.2245,
+          "predicted_per_second": 15.81665335431676
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 105821844,
+            "ms": 949.6200000047684
+          },
+          {
+            "kind": "restore",
+            "bytes": 81423848,
+            "ms": 588.789999961853
+          }
+        ],
+        "decodeSteps": 3,
+        "decodeMs": 126.449,
+        "historyHash": "1e5532fb27b34050dce56f908e037cd24ba50184cb10ae4383cf12e59bd8f31c",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 3,
+      "mode": "fresh",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796517073256.7002,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796517073254.1,
+        "submitAt": 1796516996213.2002,
+        "firstAt": 1796517073256.7002,
+        "doneAt": 1796517073341,
+        "ttftMs": 77043.5,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.5,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 76383.046,
+        "decodeTps": 12.089851778417197,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 2030,
+          "prompt_ms": 76383.046,
+          "prompt_per_token_ms": 37.627116256157635,
+          "prompt_per_second": 26.57657826319207,
+          "predicted_n": 2,
+          "predicted_ms": 82.714,
+          "predicted_per_token_ms": 82.714,
+          "predicted_per_second": 12.089851778417197
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 81423848,
+            "ms": 604.1449999809265
+          }
+        ],
+        "decodeSteps": 2,
+        "decodeMs": 82.714,
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      },
+      "restoredB": {
+        "reply": "WARM",
+        "visibleUpdates": [
+          {
+            "at": 1796516996068.5,
+            "text": "W"
+          },
+          {
+            "at": 1796516996112,
+            "text": "WARM"
+          }
+        ],
+        "firstWireReplyAt": 1796516996067,
+        "submitAt": 1796516993773.7998,
+        "firstAt": 1796516996068.5,
+        "doneAt": 1796516996157.5999,
+        "ttftMs": 2294.7001953125,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.39990234375,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 48,
+        "total": 48,
+        "prefillMs": 1222.979,
+        "decodeTps": 22.68602540834846,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 48,
+          "prompt_ms": 1222.979,
+          "prompt_per_token_ms": 25.478729166666668,
+          "prompt_per_second": 39.24842536135125,
+          "predicted_n": 3,
+          "predicted_ms": 88.16,
+          "predicted_per_token_ms": 44.08,
+          "predicted_per_second": 22.68602540834846
+        },
+        "slotCopies": [
+          {
+            "kind": "save",
+            "bytes": 146447476,
+            "ms": 987.7699999809265
+          }
+        ],
+        "decodeSteps": 3,
+        "decodeMs": 88.16,
+        "historyHash": "cb0de2b8c15a338265fa8b1fa57fd002e80474abc47ef0934ab6551982d1c316",
+        "ownModelLoads": 1
+      }
+    },
+    {
+      "round": 3,
+      "mode": "uninterrupted",
+      "seed": {
+        "reply": "OK",
+        "visibleUpdates": [
+          {
+            "at": 1796517267543.5,
+            "text": "OK"
+          }
+        ],
+        "firstWireReplyAt": 1796517267540.8,
+        "submitAt": 1796517161055.4001,
+        "firstAt": 1796517267543.5,
+        "doneAt": 1796517267618.1,
+        "ttftMs": 106488.09985351562,
+        "queueMs": 0,
+        "observedBrokerIntervalMs": 0.900146484375,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 2030,
+        "total": 2030,
+        "prefillMs": 106438.449,
+        "decodeTps": 13.418135952553472,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 2030,
+          "prompt_ms": 106438.449,
+          "prompt_per_token_ms": 52.432733497536944,
+          "prompt_per_second": 19.072055437410594,
+          "predicted_n": 2,
+          "predicted_ms": 74.526,
+          "predicted_per_token_ms": 74.526,
+          "predicted_per_second": 13.418135952553472
+        },
+        "slotCopies": [],
+        "decodeSteps": 2,
+        "decodeMs": 74.526,
+        "historyHash": "1330a52ae671787f869dd8d67caa3152d47fce2a269870609a4e70526492e318",
+        "ownModelLoads": 1
+      }
+    }
+  ],
+  "runs": [
+    {
+      "started": "2026-12-06T00:17:04.168Z",
+      "chrome": "158.0.8127.91",
+      "hashes": {
+        "deviceScope-CmsSHamP-251053662111473.js": "3bfa2a0d769c3a31a148d7f47d653a4ff5f5d3ee9f9cb3544dc7f8d07a4108d1",
+        "deviceInference-D4oagizI-251053662111473.js": "0671828fed6f6c0e0f170184121f0feebd921c50eb3a6536a17d2780f8572fa6",
+        "deviceFrameClient-D43c8WPU-251053662111473.js": "a0c78d81b0edbb3aa6d2fa4b90867ef483002e656a20de5fb6ab864b75770629",
+        "deviceRuntimeSessions-CpelACco-251053662111473.js": "93fc09f2fb42af830cc21a475932d4f3e0861eeffdac5026cd6e3bcceeab86ec",
+        "device-inference.html": "2af5686b7c62349bdf29fed8d2e85e5be2288a9b5b59fcafa53e63a1eb04140c",
+        "device-BZvVDCHQ-251053662111473.js": "9dceb13fbc00e34e15491472751013830e0cd85a33c2b15c90115b83c2cb8534",
+        "deviceSharedClient-CubIhQVO-251053662111473.js": "9a9415f0e3eca20aa0d14ef16cc6056848f43760c31c75e6aac71f464525098e",
+        "deviceSharedWorker-Dl4-_Tm5.js": "689161008a3d98f7e98a3e4d8211bc27b03d6275a3b9c97e99f390d4c47493a2",
+        "wllama-DBdA1zH0-251053662111473.wasm": "b012436a101ede8c877f2d26644c3181429d4fb8da4fd90c356110d86bfd74a6"
+      },
+      "freeBytes": 3969916928,
+      "physicalBytes": 16913522688,
+      "warmup": {
+        "reply": "WARM",
+        "visibleUpdates": [
+          {
+            "at": 1796516224035.5,
+            "text": "W"
+          },
+          {
+            "at": 1796516224099.7998,
+            "text": "WARM"
+          }
+        ],
+        "firstWireReplyAt": 1796516224033.5,
+        "submitAt": 1796516214431.5,
+        "firstAt": 1796516224035.5,
+        "doneAt": 1796516224157.0999,
+        "ttftMs": 9604,
+        "queueMs": 0.30000007152557373,
+        "observedBrokerIntervalMs": 1.39990234375,
+        "workerRealm": "9208e6fc-1188-4229-b917-6ba54a84c38b",
+        "threads": 6,
+        "cached": 0,
+        "evaluated": 48,
+        "total": 48,
+        "prefillMs": 2047.324,
+        "decodeTps": 16.3237322581435,
+        "nativeTimings": {
+          "cache_n": 0,
+          "prompt_n": 48,
+          "prompt_ms": 2047.324,
+          "prompt_per_token_ms": 42.65258333333333,
+          "prompt_per_second": 23.445238760450223,
+          "predicted_n": 3,
+          "predicted_ms": 122.521,
+          "predicted_per_token_ms": 61.2605,
+          "predicted_per_second": 16.3237322581435
+        },
+        "slotCopies": [],
+        "decodeSteps": 3,
+        "decodeMs": 122.521,
+        "historyHash": "cb0de2b8c15a338265fa8b1fa57fd002e80474abc47ef0934ab6551982d1c316",
+        "ownModelLoads": 1
+      }
+    }
+  ],
+  "warnings": [],
+  "chrome": "158.0.8127.91",
+  "actualHistory": [
+    {
+      "role": "system",
+      "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+    },
+    {
+      "role": "user",
+      "content": "Reference notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. End of notes. Reply with just the word OK."
+    },
+    {
+      "role": "assistant",
+      "content": "OK"
+    },
+    {
+      "role": "user",
+      "content": "Reply with just the word YES."
+    }
+  ],
+  "unrelatedHistoryHash": "1e5532fb27b34050dce56f908e037cd24ba50184cb10ae4383cf12e59bd8f31c",
+  "passed": true,
+  "finished": "2026-12-06T00:34:28.827Z",
+  "hashes": {
+    "deviceScope-CmsSHamP-251053662111473.js": "3bfa2a0d769c3a31a148d7f47d653a4ff5f5d3ee9f9cb3544dc7f8d07a4108d1",
+    "deviceInference-D4oagizI-251053662111473.js": "0671828fed6f6c0e0f170184121f0feebd921c50eb3a6536a17d2780f8572fa6",
+    "deviceFrameClient-D43c8WPU-251053662111473.js": "a0c78d81b0edbb3aa6d2fa4b90867ef483002e656a20de5fb6ab864b75770629",
+    "deviceRuntimeSessions-CpelACco-251053662111473.js": "93fc09f2fb42af830cc21a475932d4f3e0861eeffdac5026cd6e3bcceeab86ec",
+    "device-inference.html": "2af5686b7c62349bdf29fed8d2e85e5be2288a9b5b59fcafa53e63a1eb04140c",
+    "device-BZvVDCHQ-251053662111473.js": "9dceb13fbc00e34e15491472751013830e0cd85a33c2b15c90115b83c2cb8534",
+    "deviceSharedClient-CubIhQVO-251053662111473.js": "9a9415f0e3eca20aa0d14ef16cc6056848f43760c31c75e6aac71f464525098e",
+    "deviceSharedWorker-Dl4-_Tm5.js": "689161008a3d98f7e98a3e4d8211bc27b03d6275a3b9c97e99f390d4c47493a2",
+    "wllama-DBdA1zH0-251053662111473.wasm": "b012436a101ede8c877f2d26644c3181429d4fb8da4fd90c356110d86bfd74a6"
+  },
+  "errors": []
+}

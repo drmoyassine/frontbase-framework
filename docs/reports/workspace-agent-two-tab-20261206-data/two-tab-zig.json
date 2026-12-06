@@ -1,0 +1,319 @@
+{
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "ggufBytes": 532517120,
+  "results": [
+    {
+      "engine": "zig",
+      "turns": {
+        "a1": {
+          "reply": "amber lantern",
+          "updates": 2,
+          "statuses": [
+            "Loading Qwen on this device…",
+            "Loading Qwen · 0%",
+            "Loading Qwen · 1%",
+            "Loading Qwen · 3%",
+            "Loading Qwen · 6%",
+            "Loading Qwen · 9%",
+            "Loading Qwen · 12%",
+            "Loading Qwen · 16%",
+            "Loading Qwen · 19%",
+            "Loading Qwen · 21%",
+            "Loading Qwen · 22%",
+            "Loading Qwen · 25%",
+            "Loading Qwen · 27%",
+            "Loading Qwen · 29%",
+            "Loading Qwen · 31%",
+            "Loading Qwen · 34%",
+            "Loading Qwen · 36%",
+            "Loading Qwen · 38%",
+            "Loading Qwen · 40%",
+            "Loading Qwen · 42%",
+            "Loading Qwen · 45%",
+            "Loading Qwen · 46%",
+            "Loading Qwen · 48%",
+            "Loading Qwen · 49%",
+            "Loading Qwen · 53%",
+            "Loading Qwen · 56%",
+            "Loading Qwen · 58%",
+            "Loading Qwen · 61%",
+            "Loading Qwen · 63%",
+            "Loading Qwen · 65%",
+            "Loading Qwen · 68%",
+            "Loading Qwen · 71%",
+            "Loading Qwen · 74%",
+            "Loading Qwen · 77%",
+            "Loading Qwen · 79%",
+            "Loading Qwen · 81%",
+            "Loading Qwen · 84%",
+            "Loading Qwen · 87%",
+            "Loading Qwen · 90%",
+            "Loading Qwen · 94%",
+            "Loading Qwen · 97%",
+            "Loading Qwen · 99%",
+            "Loading Qwen · 100%",
+            "Reading prompt on 6 CPU threads · 0 cached tokens",
+            "Reading prompt on CPU · 0/40",
+            "Reading prompt on CPU · 32/40"
+          ],
+          "start": 1796510032535,
+          "end": 1796510041077
+        },
+        "b1": {
+          "reply": "silver telescope",
+          "updates": 2,
+          "statuses": [
+            "Reading prompt on 6 CPU threads · 0 cached tokens",
+            "Reading prompt on CPU · 0/40",
+            "Reading prompt on CPU · 32/40"
+          ],
+          "start": 1796510032634,
+          "end": 1796510043706
+        },
+        "a2 survives borrower close": {
+          "reply": "cobalt feather",
+          "updates": 3,
+          "statuses": [
+            "Reading prompt on 6 CPU threads · 0 cached tokens",
+            "Reading prompt on CPU · 0/57",
+            "Reading prompt on CPU · 32/57",
+            "Reading prompt on CPU · 50/57"
+          ],
+          "start": 1796510043717,
+          "end": 1796510047524
+        },
+        "a3 follow-up": {
+          "reply": "copper compass",
+          "updates": 3,
+          "statuses": [
+            "Reading prompt on 6 CPU threads · 50 cached tokens",
+            "Reading prompt on CPU · 50/74",
+            "Reading prompt on CPU · 67/74"
+          ],
+          "start": 1796510047527,
+          "end": 1796510049412
+        },
+        "c1": {
+          "reply": "violet sailboat",
+          "updates": 4,
+          "statuses": [
+            "Reading prompt on 6 CPU threads · 0 cached tokens",
+            "Reading prompt on CPU · 0/41",
+            "Reading prompt on CPU · 32/41"
+          ],
+          "start": 1796510049887,
+          "end": 1796510053792
+        },
+        "c2 after closing original host": {
+          "reply": "crimson balloon",
+          "updates": 3,
+          "statuses": [
+            "Loading Qwen on this device…",
+            "Loading Qwen · 100%",
+            "Reading prompt on 6 CPU threads · 0 cached tokens",
+            "Reading prompt on CPU · 0/59",
+            "Reading prompt on CPU · 32/59",
+            "Reading prompt on CPU · 52/59"
+          ],
+          "start": 1796510053811,
+          "end": 1796510062945
+        },
+        "c3 follow-up": {
+          "reply": "golden river",
+          "updates": 2,
+          "statuses": [
+            "Reading prompt on 6 CPU threads · 52 cached tokens",
+            "Reading prompt on CPU · 52/76",
+            "Reading prompt on CPU · 69/76"
+          ],
+          "start": 1796510062950,
+          "end": 1796510065083
+        }
+      },
+      "loadCounts": {
+        "bothTabs": 1,
+        "borrowerClosed": 1,
+        "beforeHostClose": 1,
+        "originalHostClosed": 2,
+        "final": 2
+      },
+      "frame": {
+        "frameIsolated": true
+      },
+      "nativeLoads": [
+        {
+          "heapBytes": 563281920,
+          "engine": "zig",
+          "kind": "loaded",
+          "realm": "7009e5ca-a1c3-47ca-a4ab-e045b61fa0f3",
+          "timestamp": 1796510037994
+        },
+        {
+          "heapBytes": 563281920,
+          "engine": "zig",
+          "kind": "loaded",
+          "realm": "26a685ef-bb78-4a91-b0ec-01d912d51e1a",
+          "timestamp": 1796510055918
+        }
+      ],
+      "nativeTurnMetrics": [
+        {
+          "kind": "turn",
+          "promptTokens": 40,
+          "cachedPromptTokens": 0,
+          "generatedTokens": 2,
+          "decodeSteps": 2,
+          "prefillMs": 2849.75,
+          "decodeMs": 225.59499990940094,
+          "threads": 6,
+          "warm": false,
+          "threadJobs": [
+            753,
+            753,
+            753,
+            753,
+            753,
+            753
+          ],
+          "engine": "zig",
+          "realm": "7009e5ca-a1c3-47ca-a4ab-e045b61fa0f3",
+          "timestamp": 1796510041075
+        },
+        {
+          "kind": "turn",
+          "promptTokens": 40,
+          "cachedPromptTokens": 0,
+          "generatedTokens": 2,
+          "decodeSteps": 2,
+          "prefillMs": 2404.439999938011,
+          "decodeMs": 221.2149999141693,
+          "threads": 6,
+          "warm": true,
+          "threadJobs": [
+            753,
+            753,
+            753,
+            753,
+            753,
+            753
+          ],
+          "engine": "zig",
+          "realm": "7009e5ca-a1c3-47ca-a4ab-e045b61fa0f3",
+          "timestamp": 1796510043705
+        },
+        {
+          "kind": "turn",
+          "promptTokens": 57,
+          "cachedPromptTokens": 0,
+          "generatedTokens": 3,
+          "decodeSteps": 3,
+          "prefillMs": 3368.4349999427795,
+          "decodeMs": 433.6400001049042,
+          "threads": 6,
+          "warm": true,
+          "threadJobs": [
+            904,
+            904,
+            904,
+            904,
+            904,
+            904
+          ],
+          "engine": "zig",
+          "realm": "7009e5ca-a1c3-47ca-a4ab-e045b61fa0f3",
+          "timestamp": 1796510047522
+        },
+        {
+          "kind": "turn",
+          "promptTokens": 74,
+          "cachedPromptTokens": 50,
+          "generatedTokens": 3,
+          "decodeSteps": 3,
+          "prefillMs": 1526.2949999570847,
+          "decodeMs": 353.8199999332428,
+          "threads": 6,
+          "warm": true,
+          "threadJobs": [
+            754,
+            754,
+            754,
+            754,
+            754,
+            754
+          ],
+          "engine": "zig",
+          "realm": "7009e5ca-a1c3-47ca-a4ab-e045b61fa0f3",
+          "timestamp": 1796510049411
+        },
+        {
+          "kind": "turn",
+          "promptTokens": 41,
+          "cachedPromptTokens": 0,
+          "generatedTokens": 4,
+          "decodeSteps": 4,
+          "prefillMs": 3384.3400000333786,
+          "decodeMs": 491.3749997615814,
+          "threads": 6,
+          "warm": true,
+          "threadJobs": [
+            1055,
+            1055,
+            1055,
+            1055,
+            1055,
+            1055
+          ],
+          "engine": "zig",
+          "realm": "7009e5ca-a1c3-47ca-a4ab-e045b61fa0f3",
+          "timestamp": 1796510053790
+        },
+        {
+          "kind": "turn",
+          "promptTokens": 59,
+          "cachedPromptTokens": 0,
+          "generatedTokens": 3,
+          "decodeSteps": 3,
+          "prefillMs": 6569.8550000190735,
+          "decodeMs": 444.47500002384186,
+          "threads": 6,
+          "warm": false,
+          "threadJobs": [
+            904,
+            904,
+            904,
+            904,
+            904,
+            904
+          ],
+          "engine": "zig",
+          "realm": "26a685ef-bb78-4a91-b0ec-01d912d51e1a",
+          "timestamp": 1796510062943
+        },
+        {
+          "kind": "turn",
+          "promptTokens": 76,
+          "cachedPromptTokens": 52,
+          "generatedTokens": 2,
+          "decodeSteps": 2,
+          "prefillMs": 1774.0400000810623,
+          "decodeMs": 351.585000038147,
+          "threads": 6,
+          "warm": true,
+          "threadJobs": [
+            603,
+            603,
+            603,
+            603,
+            603,
+            603
+          ],
+          "engine": "zig",
+          "realm": "26a685ef-bb78-4a91-b0ec-01d912d51e1a",
+          "timestamp": 1796510065081
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "browser": "158.0.8127.91"
+}

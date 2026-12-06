@@ -1,0 +1,1906 @@
+{
+  "engine": "zig",
+  "browser": "158.0.8127.91",
+  "context": 4096,
+  "threads": 6,
+  "turns": [
+    {
+      "tag": "A1",
+      "reply": "LANTERN",
+      "ids": [
+        43,
+        2731,
+        13267
+      ],
+      "reused": 0,
+      "evaluated": 61,
+      "decoded": 3,
+      "threads": 6,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "My verification word is LANTERN. Remember it for this chat. Reply with just the verification word."
+        }
+      ],
+      "ui": {
+        "start": 1796511441237.5999,
+        "first": 1796511459906.0999,
+        "done": 1796511460676.5,
+        "updates": [
+          {
+            "at": 1796511459906.0999,
+            "text": "L"
+          },
+          {
+            "at": 1796511460159.4,
+            "text": "LANT"
+          },
+          {
+            "at": 1796511460404.7,
+            "text": "LANTERN"
+          }
+        ]
+      },
+      "wire": [
+        {
+          "at": 1796511441433.0999,
+          "kind": "status",
+          "text": "Loading Qwen on this device…"
+        },
+        {
+          "at": 1796511441520.2,
+          "kind": "status",
+          "text": "Loading Qwen · 0%"
+        },
+        {
+          "at": 1796511441622.7,
+          "kind": "status",
+          "text": "Loading Qwen · 1%"
+        },
+        {
+          "at": 1796511441723.7,
+          "kind": "status",
+          "text": "Loading Qwen · 2%"
+        },
+        {
+          "at": 1796511441825.5,
+          "kind": "status",
+          "text": "Loading Qwen · 4%"
+        },
+        {
+          "at": 1796511441934.5,
+          "kind": "status",
+          "text": "Loading Qwen · 5%"
+        },
+        {
+          "at": 1796511442028,
+          "kind": "status",
+          "text": "Loading Qwen · 6%"
+        },
+        {
+          "at": 1796511442129.3,
+          "kind": "status",
+          "text": "Loading Qwen · 8%"
+        },
+        {
+          "at": 1796511442230.2,
+          "kind": "status",
+          "text": "Loading Qwen · 10%"
+        },
+        {
+          "at": 1796511442331.2,
+          "kind": "status",
+          "text": "Loading Qwen · 12%"
+        },
+        {
+          "at": 1796511442432.3,
+          "kind": "status",
+          "text": "Loading Qwen · 13%"
+        },
+        {
+          "at": 1796511442532.9,
+          "kind": "status",
+          "text": "Loading Qwen · 15%"
+        },
+        {
+          "at": 1796511442633.8,
+          "kind": "status",
+          "text": "Loading Qwen · 17%"
+        },
+        {
+          "at": 1796511442734.9,
+          "kind": "status",
+          "text": "Loading Qwen · 18%"
+        },
+        {
+          "at": 1796511442836,
+          "kind": "status",
+          "text": "Loading Qwen · 20%"
+        },
+        {
+          "at": 1796511442997.4,
+          "kind": "status",
+          "text": "Loading Qwen · 21%"
+        },
+        {
+          "at": 1796511443098.9,
+          "kind": "status",
+          "text": "Loading Qwen · 22%"
+        },
+        {
+          "at": 1796511443200.5,
+          "kind": "status",
+          "text": "Loading Qwen · 23%"
+        },
+        {
+          "at": 1796511443301,
+          "kind": "status",
+          "text": "Loading Qwen · 25%"
+        },
+        {
+          "at": 1796511443404.5,
+          "kind": "status",
+          "text": "Loading Qwen · 26%"
+        },
+        {
+          "at": 1796511443507.3,
+          "kind": "status",
+          "text": "Loading Qwen · 27%"
+        },
+        {
+          "at": 1796511443609.3,
+          "kind": "status",
+          "text": "Loading Qwen · 29%"
+        },
+        {
+          "at": 1796511443711,
+          "kind": "status",
+          "text": "Loading Qwen · 30%"
+        },
+        {
+          "at": 1796511443814,
+          "kind": "status",
+          "text": "Loading Qwen · 31%"
+        },
+        {
+          "at": 1796511443914.4,
+          "kind": "status",
+          "text": "Loading Qwen · 32%"
+        },
+        {
+          "at": 1796511444017.4,
+          "kind": "status",
+          "text": "Loading Qwen · 33%"
+        },
+        {
+          "at": 1796511444119.9,
+          "kind": "status",
+          "text": "Loading Qwen · 34%"
+        },
+        {
+          "at": 1796511444221,
+          "kind": "status",
+          "text": "Loading Qwen · 36%"
+        },
+        {
+          "at": 1796511444322.5999,
+          "kind": "status",
+          "text": "Loading Qwen · 37%"
+        },
+        {
+          "at": 1796511444429.9,
+          "kind": "status",
+          "text": "Loading Qwen · 38%"
+        },
+        {
+          "at": 1796511444530,
+          "kind": "status",
+          "text": "Loading Qwen · 40%"
+        },
+        {
+          "at": 1796511444631.8,
+          "kind": "status",
+          "text": "Loading Qwen · 41%"
+        },
+        {
+          "at": 1796511444733,
+          "kind": "status",
+          "text": "Loading Qwen · 43%"
+        },
+        {
+          "at": 1796511444836.9,
+          "kind": "status",
+          "text": "Loading Qwen · 44%"
+        },
+        {
+          "at": 1796511444941.5,
+          "kind": "status",
+          "text": "Loading Qwen · 46%"
+        },
+        {
+          "at": 1796511445166.7,
+          "kind": "status",
+          "text": "Loading Qwen · 47%"
+        },
+        {
+          "at": 1796511445267.9,
+          "kind": "status",
+          "text": "Loading Qwen · 48%"
+        },
+        {
+          "at": 1796511445370.2,
+          "kind": "status",
+          "text": "Loading Qwen · 49%"
+        },
+        {
+          "at": 1796511445489.4,
+          "kind": "status",
+          "text": "Loading Qwen · 51%"
+        },
+        {
+          "at": 1796511445598.8,
+          "kind": "status",
+          "text": "Loading Qwen · 52%"
+        },
+        {
+          "at": 1796511445701.4,
+          "kind": "status",
+          "text": "Loading Qwen · 52%"
+        },
+        {
+          "at": 1796511445805.2,
+          "kind": "status",
+          "text": "Loading Qwen · 53%"
+        },
+        {
+          "at": 1796511445907.9,
+          "kind": "status",
+          "text": "Loading Qwen · 54%"
+        },
+        {
+          "at": 1796511446009.5,
+          "kind": "status",
+          "text": "Loading Qwen · 55%"
+        },
+        {
+          "at": 1796511446112.0999,
+          "kind": "status",
+          "text": "Loading Qwen · 56%"
+        },
+        {
+          "at": 1796511446213.0999,
+          "kind": "status",
+          "text": "Loading Qwen · 56%"
+        },
+        {
+          "at": 1796511446313.5,
+          "kind": "status",
+          "text": "Loading Qwen · 58%"
+        },
+        {
+          "at": 1796511446414.7,
+          "kind": "status",
+          "text": "Loading Qwen · 59%"
+        },
+        {
+          "at": 1796511446516,
+          "kind": "status",
+          "text": "Loading Qwen · 59%"
+        },
+        {
+          "at": 1796511446617,
+          "kind": "status",
+          "text": "Loading Qwen · 61%"
+        },
+        {
+          "at": 1796511446719.9,
+          "kind": "status",
+          "text": "Loading Qwen · 62%"
+        },
+        {
+          "at": 1796511446822.9,
+          "kind": "status",
+          "text": "Loading Qwen · 63%"
+        },
+        {
+          "at": 1796511446923.8,
+          "kind": "status",
+          "text": "Loading Qwen · 64%"
+        },
+        {
+          "at": 1796511447027,
+          "kind": "status",
+          "text": "Loading Qwen · 66%"
+        },
+        {
+          "at": 1796511447128.3,
+          "kind": "status",
+          "text": "Loading Qwen · 67%"
+        },
+        {
+          "at": 1796511447229.8,
+          "kind": "status",
+          "text": "Loading Qwen · 67%"
+        },
+        {
+          "at": 1796511447331.3,
+          "kind": "status",
+          "text": "Loading Qwen · 69%"
+        },
+        {
+          "at": 1796511447431.9,
+          "kind": "status",
+          "text": "Loading Qwen · 70%"
+        },
+        {
+          "at": 1796511447533.9,
+          "kind": "status",
+          "text": "Loading Qwen · 70%"
+        },
+        {
+          "at": 1796511447638.8,
+          "kind": "status",
+          "text": "Loading Qwen · 71%"
+        },
+        {
+          "at": 1796511447741.0999,
+          "kind": "status",
+          "text": "Loading Qwen · 72%"
+        },
+        {
+          "at": 1796511447842,
+          "kind": "status",
+          "text": "Loading Qwen · 72%"
+        },
+        {
+          "at": 1796511447943.8,
+          "kind": "status",
+          "text": "Loading Qwen · 73%"
+        },
+        {
+          "at": 1796511448050.8,
+          "kind": "status",
+          "text": "Loading Qwen · 74%"
+        },
+        {
+          "at": 1796511448152.9,
+          "kind": "status",
+          "text": "Loading Qwen · 75%"
+        },
+        {
+          "at": 1796511448254.5999,
+          "kind": "status",
+          "text": "Loading Qwen · 76%"
+        },
+        {
+          "at": 1796511448355.2,
+          "kind": "status",
+          "text": "Loading Qwen · 77%"
+        },
+        {
+          "at": 1796511448457.9,
+          "kind": "status",
+          "text": "Loading Qwen · 77%"
+        },
+        {
+          "at": 1796511448559.5,
+          "kind": "status",
+          "text": "Loading Qwen · 79%"
+        },
+        {
+          "at": 1796511448660.3,
+          "kind": "status",
+          "text": "Loading Qwen · 80%"
+        },
+        {
+          "at": 1796511448762.0999,
+          "kind": "status",
+          "text": "Loading Qwen · 81%"
+        },
+        {
+          "at": 1796511448863.8,
+          "kind": "status",
+          "text": "Loading Qwen · 83%"
+        },
+        {
+          "at": 1796511448966.0999,
+          "kind": "status",
+          "text": "Loading Qwen · 84%"
+        },
+        {
+          "at": 1796511449067.0999,
+          "kind": "status",
+          "text": "Loading Qwen · 85%"
+        },
+        {
+          "at": 1796511449168.7,
+          "kind": "status",
+          "text": "Loading Qwen · 87%"
+        },
+        {
+          "at": 1796511449269.2,
+          "kind": "status",
+          "text": "Loading Qwen · 88%"
+        },
+        {
+          "at": 1796511449370.2,
+          "kind": "status",
+          "text": "Loading Qwen · 89%"
+        },
+        {
+          "at": 1796511449478.7,
+          "kind": "status",
+          "text": "Loading Qwen · 90%"
+        },
+        {
+          "at": 1796511449580.8,
+          "kind": "status",
+          "text": "Loading Qwen · 91%"
+        },
+        {
+          "at": 1796511449682,
+          "kind": "status",
+          "text": "Loading Qwen · 92%"
+        },
+        {
+          "at": 1796511449783.3,
+          "kind": "status",
+          "text": "Loading Qwen · 94%"
+        },
+        {
+          "at": 1796511449884.2,
+          "kind": "status",
+          "text": "Loading Qwen · 95%"
+        },
+        {
+          "at": 1796511449986.9,
+          "kind": "status",
+          "text": "Loading Qwen · 97%"
+        },
+        {
+          "at": 1796511450092,
+          "kind": "status",
+          "text": "Loading Qwen · 98%"
+        },
+        {
+          "at": 1796511450192.8,
+          "kind": "status",
+          "text": "Loading Qwen · 99%"
+        },
+        {
+          "at": 1796511450199.2,
+          "kind": "status",
+          "text": "Loading Qwen · 100%"
+        },
+        {
+          "at": 1796511452285.4,
+          "kind": "status",
+          "text": "Reading prompt on 6 CPU threads · 0 cached tokens"
+        },
+        {
+          "at": 1796511452286.9,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 0/61"
+        },
+        {
+          "at": 1796511456787.5,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 32/61"
+        },
+        {
+          "at": 1796511459005.5999,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 54/61"
+        },
+        {
+          "at": 1796511459903.2,
+          "kind": "reply",
+          "text": "L"
+        },
+        {
+          "at": 1796511460157.3,
+          "kind": "reply",
+          "text": "LANT"
+        },
+        {
+          "at": 1796511460402.9,
+          "kind": "reply",
+          "text": "LANTERN"
+        },
+        {
+          "at": 1796511460673.5999,
+          "kind": "done"
+        }
+      ],
+      "queueWaitMs": 0.20000004768371582,
+      "dispatchAt": 1796511441430.1
+    },
+    {
+      "tag": "B1",
+      "reply": "ORBIT",
+      "ids": [
+        842,
+        20279
+      ],
+      "reused": 0,
+      "evaluated": 60,
+      "decoded": 2,
+      "threads": 6,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "My verification word is ORBIT. Remember it for this chat. Reply with just the verification word."
+        }
+      ],
+      "ui": {
+        "start": 1796511460765.5999,
+        "first": 1796511466306.9,
+        "done": 1796511466641.2,
+        "updates": [
+          {
+            "at": 1796511466306.9,
+            "text": "OR"
+          },
+          {
+            "at": 1796511466468.4,
+            "text": "ORBIT"
+          }
+        ]
+      },
+      "wire": [
+        {
+          "at": 1796511460928.2,
+          "kind": "status",
+          "text": "Reading prompt on 6 CPU threads · 0 cached tokens"
+        },
+        {
+          "at": 1796511460930.9,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 0/60"
+        },
+        {
+          "at": 1796511463676.5,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 32/60"
+        },
+        {
+          "at": 1796511465590.5,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 53/60"
+        },
+        {
+          "at": 1796511466304.4,
+          "kind": "reply",
+          "text": "OR"
+        },
+        {
+          "at": 1796511466466.5999,
+          "kind": "reply",
+          "text": "ORBIT"
+        },
+        {
+          "at": 1796511466638.7,
+          "kind": "done"
+        }
+      ],
+      "queueWaitMs": 0,
+      "dispatchAt": 1796511460915.4
+    },
+    {
+      "tag": "A2",
+      "reply": "LANTERN",
+      "ids": [
+        43,
+        2731,
+        13267
+      ],
+      "reused": 54,
+      "evaluated": 34,
+      "decoded": 3,
+      "threads": 6,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "My verification word is LANTERN. Remember it for this chat. Reply with just the verification word."
+        },
+        {
+          "role": "assistant",
+          "content": "LANTERN"
+        },
+        {
+          "role": "user",
+          "content": "What verification word did I give you? Reply with just that word."
+        }
+      ],
+      "ui": {
+        "start": 1796511466687.9,
+        "first": 1796511471308.5999,
+        "done": 1796511472838,
+        "updates": [
+          {
+            "at": 1796511471308.5999,
+            "text": "L"
+          },
+          {
+            "at": 1796511471687.5999,
+            "text": "LANT"
+          },
+          {
+            "at": 1796511472187.7,
+            "text": "LANTERN"
+          }
+        ]
+      },
+      "wire": [
+        {
+          "at": 1796511466754.8,
+          "kind": "status",
+          "text": "Reading prompt on 6 CPU threads · 54 cached tokens"
+        },
+        {
+          "at": 1796511466756.0999,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 54/88"
+        },
+        {
+          "at": 1796511470175,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 81/88"
+        },
+        {
+          "at": 1796511471306.4,
+          "kind": "reply",
+          "text": "L"
+        },
+        {
+          "at": 1796511471685.5,
+          "kind": "reply",
+          "text": "LANT"
+        },
+        {
+          "at": 1796511472185.7,
+          "kind": "reply",
+          "text": "LANTERN"
+        },
+        {
+          "at": 1796511472835.5999,
+          "kind": "done"
+        }
+      ],
+      "queueWaitMs": 0,
+      "dispatchAt": 1796511466748.9
+    },
+    {
+      "tag": "B2",
+      "reply": "ORBIT",
+      "ids": [
+        842,
+        20279
+      ],
+      "reused": 53,
+      "evaluated": 33,
+      "decoded": 2,
+      "threads": 6,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "My verification word is ORBIT. Remember it for this chat. Reply with just the verification word."
+        },
+        {
+          "role": "assistant",
+          "content": "ORBIT"
+        },
+        {
+          "role": "user",
+          "content": "What verification word did I give you? Reply with just that word."
+        }
+      ],
+      "ui": {
+        "start": 1796511472921,
+        "first": 1796511479655.9,
+        "done": 1796511480563.9,
+        "updates": [
+          {
+            "at": 1796511479655.9,
+            "text": "OR"
+          },
+          {
+            "at": 1796511480029.0999,
+            "text": "ORBIT"
+          }
+        ]
+      },
+      "wire": [
+        {
+          "at": 1796511472958,
+          "kind": "status",
+          "text": "Reading prompt on 6 CPU threads · 53 cached tokens"
+        },
+        {
+          "at": 1796511472959.9,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 53/86"
+        },
+        {
+          "at": 1796511478062.7,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 79/86"
+        },
+        {
+          "at": 1796511479653.2998,
+          "kind": "reply",
+          "text": "OR"
+        },
+        {
+          "at": 1796511480026.7998,
+          "kind": "reply",
+          "text": "ORBIT"
+        },
+        {
+          "at": 1796511480560.7,
+          "kind": "done"
+        }
+      ],
+      "queueWaitMs": 0.10000002384185791,
+      "dispatchAt": 1796511472948.4
+    },
+    {
+      "tag": "refA1",
+      "reply": "LANTERN",
+      "ids": [
+        43,
+        2731,
+        13267
+      ],
+      "reused": 0,
+      "evaluated": 61,
+      "decoded": 3,
+      "threads": 6,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "My verification word is LANTERN. Remember it for this chat. Reply with just the verification word."
+        }
+      ],
+      "ui": {
+        "start": 1796511488128.4001,
+        "first": 1796511523442.9001,
+        "done": 1796511524922.9001,
+        "updates": [
+          {
+            "at": 1796511523442.9001,
+            "text": "L"
+          },
+          {
+            "at": 1796511523894.5,
+            "text": "LANT"
+          },
+          {
+            "at": 1796511524406.8,
+            "text": "LANTERN"
+          }
+        ]
+      },
+      "wire": [
+        {
+          "at": 1796511488426.7,
+          "kind": "status",
+          "text": "Loading Qwen on this device…"
+        },
+        {
+          "at": 1796511488587.1,
+          "kind": "status",
+          "text": "Loading Qwen · 0%"
+        },
+        {
+          "at": 1796511488731.8,
+          "kind": "status",
+          "text": "Loading Qwen · 0%"
+        },
+        {
+          "at": 1796511488832.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 1%"
+        },
+        {
+          "at": 1796511488933.3,
+          "kind": "status",
+          "text": "Loading Qwen · 1%"
+        },
+        {
+          "at": 1796511489034,
+          "kind": "status",
+          "text": "Loading Qwen · 2%"
+        },
+        {
+          "at": 1796511489136.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 3%"
+        },
+        {
+          "at": 1796511489241.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 4%"
+        },
+        {
+          "at": 1796511489344.5,
+          "kind": "status",
+          "text": "Loading Qwen · 5%"
+        },
+        {
+          "at": 1796511489445.6,
+          "kind": "status",
+          "text": "Loading Qwen · 6%"
+        },
+        {
+          "at": 1796511489548.8,
+          "kind": "status",
+          "text": "Loading Qwen · 7%"
+        },
+        {
+          "at": 1796511489650.5,
+          "kind": "status",
+          "text": "Loading Qwen · 8%"
+        },
+        {
+          "at": 1796511489752.8,
+          "kind": "status",
+          "text": "Loading Qwen · 9%"
+        },
+        {
+          "at": 1796511489855.5,
+          "kind": "status",
+          "text": "Loading Qwen · 9%"
+        },
+        {
+          "at": 1796511489959.8,
+          "kind": "status",
+          "text": "Loading Qwen · 10%"
+        },
+        {
+          "at": 1796511490060.1,
+          "kind": "status",
+          "text": "Loading Qwen · 11%"
+        },
+        {
+          "at": 1796511490161.8,
+          "kind": "status",
+          "text": "Loading Qwen · 12%"
+        },
+        {
+          "at": 1796511490263.5,
+          "kind": "status",
+          "text": "Loading Qwen · 12%"
+        },
+        {
+          "at": 1796511490364.3,
+          "kind": "status",
+          "text": "Loading Qwen · 13%"
+        },
+        {
+          "at": 1796511490466.5,
+          "kind": "status",
+          "text": "Loading Qwen · 14%"
+        },
+        {
+          "at": 1796511490568.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 14%"
+        },
+        {
+          "at": 1796511490670,
+          "kind": "status",
+          "text": "Loading Qwen · 15%"
+        },
+        {
+          "at": 1796511490772.5,
+          "kind": "status",
+          "text": "Loading Qwen · 15%"
+        },
+        {
+          "at": 1796511490873.8,
+          "kind": "status",
+          "text": "Loading Qwen · 16%"
+        },
+        {
+          "at": 1796511490975.3,
+          "kind": "status",
+          "text": "Loading Qwen · 17%"
+        },
+        {
+          "at": 1796511491076.3,
+          "kind": "status",
+          "text": "Loading Qwen · 18%"
+        },
+        {
+          "at": 1796511491177.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 18%"
+        },
+        {
+          "at": 1796511491278,
+          "kind": "status",
+          "text": "Loading Qwen · 19%"
+        },
+        {
+          "at": 1796511491378.8,
+          "kind": "status",
+          "text": "Loading Qwen · 20%"
+        },
+        {
+          "at": 1796511491480.5,
+          "kind": "status",
+          "text": "Loading Qwen · 21%"
+        },
+        {
+          "at": 1796511491581.2,
+          "kind": "status",
+          "text": "Loading Qwen · 21%"
+        },
+        {
+          "at": 1796511491683.3,
+          "kind": "status",
+          "text": "Loading Qwen · 22%"
+        },
+        {
+          "at": 1796511491841.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 22%"
+        },
+        {
+          "at": 1796511491943.7,
+          "kind": "status",
+          "text": "Loading Qwen · 23%"
+        },
+        {
+          "at": 1796511492044,
+          "kind": "status",
+          "text": "Loading Qwen · 23%"
+        },
+        {
+          "at": 1796511492146.2,
+          "kind": "status",
+          "text": "Loading Qwen · 24%"
+        },
+        {
+          "at": 1796511492248.6,
+          "kind": "status",
+          "text": "Loading Qwen · 25%"
+        },
+        {
+          "at": 1796511492349,
+          "kind": "status",
+          "text": "Loading Qwen · 25%"
+        },
+        {
+          "at": 1796511492450.5,
+          "kind": "status",
+          "text": "Loading Qwen · 26%"
+        },
+        {
+          "at": 1796511492561.7,
+          "kind": "status",
+          "text": "Loading Qwen · 26%"
+        },
+        {
+          "at": 1796511492671.7,
+          "kind": "status",
+          "text": "Loading Qwen · 27%"
+        },
+        {
+          "at": 1796511492769.1,
+          "kind": "status",
+          "text": "Loading Qwen · 27%"
+        },
+        {
+          "at": 1796511492870.3,
+          "kind": "status",
+          "text": "Loading Qwen · 28%"
+        },
+        {
+          "at": 1796511492974.5,
+          "kind": "status",
+          "text": "Loading Qwen · 29%"
+        },
+        {
+          "at": 1796511493076.1,
+          "kind": "status",
+          "text": "Loading Qwen · 30%"
+        },
+        {
+          "at": 1796511493177.6,
+          "kind": "status",
+          "text": "Loading Qwen · 31%"
+        },
+        {
+          "at": 1796511493283.8,
+          "kind": "status",
+          "text": "Loading Qwen · 32%"
+        },
+        {
+          "at": 1796511493386.5,
+          "kind": "status",
+          "text": "Loading Qwen · 33%"
+        },
+        {
+          "at": 1796511493486.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 34%"
+        },
+        {
+          "at": 1796511493587.1,
+          "kind": "status",
+          "text": "Loading Qwen · 35%"
+        },
+        {
+          "at": 1796511493689.1,
+          "kind": "status",
+          "text": "Loading Qwen · 35%"
+        },
+        {
+          "at": 1796511493790.2,
+          "kind": "status",
+          "text": "Loading Qwen · 36%"
+        },
+        {
+          "at": 1796511493891.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 37%"
+        },
+        {
+          "at": 1796511493992.8,
+          "kind": "status",
+          "text": "Loading Qwen · 38%"
+        },
+        {
+          "at": 1796511494094.2,
+          "kind": "status",
+          "text": "Loading Qwen · 39%"
+        },
+        {
+          "at": 1796511494195,
+          "kind": "status",
+          "text": "Loading Qwen · 40%"
+        },
+        {
+          "at": 1796511494296.1,
+          "kind": "status",
+          "text": "Loading Qwen · 40%"
+        },
+        {
+          "at": 1796511494397.3,
+          "kind": "status",
+          "text": "Loading Qwen · 41%"
+        },
+        {
+          "at": 1796511494499.7,
+          "kind": "status",
+          "text": "Loading Qwen · 42%"
+        },
+        {
+          "at": 1796511494601.5,
+          "kind": "status",
+          "text": "Loading Qwen · 43%"
+        },
+        {
+          "at": 1796511494702.1,
+          "kind": "status",
+          "text": "Loading Qwen · 44%"
+        },
+        {
+          "at": 1796511494803.8,
+          "kind": "status",
+          "text": "Loading Qwen · 44%"
+        },
+        {
+          "at": 1796511494904.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 45%"
+        },
+        {
+          "at": 1796511495010.8,
+          "kind": "status",
+          "text": "Loading Qwen · 46%"
+        },
+        {
+          "at": 1796511495235,
+          "kind": "status",
+          "text": "Loading Qwen · 46%"
+        },
+        {
+          "at": 1796511495336.6,
+          "kind": "status",
+          "text": "Loading Qwen · 46%"
+        },
+        {
+          "at": 1796511495438.8,
+          "kind": "status",
+          "text": "Loading Qwen · 47%"
+        },
+        {
+          "at": 1796511495540.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 47%"
+        },
+        {
+          "at": 1796511495642.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 48%"
+        },
+        {
+          "at": 1796511495744,
+          "kind": "status",
+          "text": "Loading Qwen · 49%"
+        },
+        {
+          "at": 1796511495847.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 50%"
+        },
+        {
+          "at": 1796511495948,
+          "kind": "status",
+          "text": "Loading Qwen · 51%"
+        },
+        {
+          "at": 1796511496049.6,
+          "kind": "status",
+          "text": "Loading Qwen · 51%"
+        },
+        {
+          "at": 1796511496150.2,
+          "kind": "status",
+          "text": "Loading Qwen · 52%"
+        },
+        {
+          "at": 1796511496252.5,
+          "kind": "status",
+          "text": "Loading Qwen · 52%"
+        },
+        {
+          "at": 1796511496355.5,
+          "kind": "status",
+          "text": "Loading Qwen · 53%"
+        },
+        {
+          "at": 1796511496456.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 54%"
+        },
+        {
+          "at": 1796511496557.3,
+          "kind": "status",
+          "text": "Loading Qwen · 54%"
+        },
+        {
+          "at": 1796511496674.5,
+          "kind": "status",
+          "text": "Loading Qwen · 55%"
+        },
+        {
+          "at": 1796511496775.5,
+          "kind": "status",
+          "text": "Loading Qwen · 56%"
+        },
+        {
+          "at": 1796511496878.7,
+          "kind": "status",
+          "text": "Loading Qwen · 57%"
+        },
+        {
+          "at": 1796511496980.8,
+          "kind": "status",
+          "text": "Loading Qwen · 58%"
+        },
+        {
+          "at": 1796511497082.2,
+          "kind": "status",
+          "text": "Loading Qwen · 59%"
+        },
+        {
+          "at": 1796511497183.5,
+          "kind": "status",
+          "text": "Loading Qwen · 60%"
+        },
+        {
+          "at": 1796511497287.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 61%"
+        },
+        {
+          "at": 1796511497388.1,
+          "kind": "status",
+          "text": "Loading Qwen · 62%"
+        },
+        {
+          "at": 1796511497490.7,
+          "kind": "status",
+          "text": "Loading Qwen · 63%"
+        },
+        {
+          "at": 1796511497590,
+          "kind": "status",
+          "text": "Loading Qwen · 64%"
+        },
+        {
+          "at": 1796511497691.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 65%"
+        },
+        {
+          "at": 1796511497793.8,
+          "kind": "status",
+          "text": "Loading Qwen · 66%"
+        },
+        {
+          "at": 1796511497896.4001,
+          "kind": "status",
+          "text": "Loading Qwen · 67%"
+        },
+        {
+          "at": 1796511497997.8,
+          "kind": "status",
+          "text": "Loading Qwen · 67%"
+        },
+        {
+          "at": 1796511498098.2,
+          "kind": "status",
+          "text": "Loading Qwen · 68%"
+        },
+        {
+          "at": 1796511498199.5,
+          "kind": "status",
+          "text": "Loading Qwen · 69%"
+        },
+        {
+          "at": 1796511498300.2,
+          "kind": "status",
+          "text": "Loading Qwen · 70%"
+        },
+        {
+          "at": 1796511498401.8,
+          "kind": "status",
+          "text": "Loading Qwen · 70%"
+        },
+        {
+          "at": 1796511498506.5,
+          "kind": "status",
+          "text": "Loading Qwen · 71%"
+        },
+        {
+          "at": 1796511498607.1,
+          "kind": "status",
+          "text": "Loading Qwen · 72%"
+        },
+        {
+          "at": 1796511498709.8,
+          "kind": "status",
+          "text": "Loading Qwen · 73%"
+        },
+        {
+          "at": 1796511498811.1,
+          "kind": "status",
+          "text": "Loading Qwen · 73%"
+        },
+        {
+          "at": 1796511498913.2,
+          "kind": "status",
+          "text": "Loading Qwen · 74%"
+        },
+        {
+          "at": 1796511499014.2,
+          "kind": "status",
+          "text": "Loading Qwen · 74%"
+        },
+        {
+          "at": 1796511499115.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 74%"
+        },
+        {
+          "at": 1796511499218.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 75%"
+        },
+        {
+          "at": 1796511499320,
+          "kind": "status",
+          "text": "Loading Qwen · 76%"
+        },
+        {
+          "at": 1796511499421.3,
+          "kind": "status",
+          "text": "Loading Qwen · 76%"
+        },
+        {
+          "at": 1796511499522.8,
+          "kind": "status",
+          "text": "Loading Qwen · 77%"
+        },
+        {
+          "at": 1796511499624,
+          "kind": "status",
+          "text": "Loading Qwen · 78%"
+        },
+        {
+          "at": 1796511499726.3,
+          "kind": "status",
+          "text": "Loading Qwen · 79%"
+        },
+        {
+          "at": 1796511499826.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 79%"
+        },
+        {
+          "at": 1796511499929.5,
+          "kind": "status",
+          "text": "Loading Qwen · 80%"
+        },
+        {
+          "at": 1796511500032.2,
+          "kind": "status",
+          "text": "Loading Qwen · 81%"
+        },
+        {
+          "at": 1796511500133.2,
+          "kind": "status",
+          "text": "Loading Qwen · 82%"
+        },
+        {
+          "at": 1796511500239.1,
+          "kind": "status",
+          "text": "Loading Qwen · 82%"
+        },
+        {
+          "at": 1796511500343.5,
+          "kind": "status",
+          "text": "Loading Qwen · 83%"
+        },
+        {
+          "at": 1796511500448.5,
+          "kind": "status",
+          "text": "Loading Qwen · 84%"
+        },
+        {
+          "at": 1796511500550.8,
+          "kind": "status",
+          "text": "Loading Qwen · 85%"
+        },
+        {
+          "at": 1796511500652.2,
+          "kind": "status",
+          "text": "Loading Qwen · 86%"
+        },
+        {
+          "at": 1796511500752.3,
+          "kind": "status",
+          "text": "Loading Qwen · 86%"
+        },
+        {
+          "at": 1796511500853.6,
+          "kind": "status",
+          "text": "Loading Qwen · 87%"
+        },
+        {
+          "at": 1796511500955.5,
+          "kind": "status",
+          "text": "Loading Qwen · 88%"
+        },
+        {
+          "at": 1796511501057.3,
+          "kind": "status",
+          "text": "Loading Qwen · 88%"
+        },
+        {
+          "at": 1796511501158.6,
+          "kind": "status",
+          "text": "Loading Qwen · 89%"
+        },
+        {
+          "at": 1796511501259.6,
+          "kind": "status",
+          "text": "Loading Qwen · 89%"
+        },
+        {
+          "at": 1796511501360.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 90%"
+        },
+        {
+          "at": 1796511501464.5,
+          "kind": "status",
+          "text": "Loading Qwen · 90%"
+        },
+        {
+          "at": 1796511501565.7,
+          "kind": "status",
+          "text": "Loading Qwen · 91%"
+        },
+        {
+          "at": 1796511501666.6,
+          "kind": "status",
+          "text": "Loading Qwen · 92%"
+        },
+        {
+          "at": 1796511501768.3,
+          "kind": "status",
+          "text": "Loading Qwen · 92%"
+        },
+        {
+          "at": 1796511501869.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 93%"
+        },
+        {
+          "at": 1796511501970.9001,
+          "kind": "status",
+          "text": "Loading Qwen · 94%"
+        },
+        {
+          "at": 1796511502073.7,
+          "kind": "status",
+          "text": "Loading Qwen · 94%"
+        },
+        {
+          "at": 1796511502174.3,
+          "kind": "status",
+          "text": "Loading Qwen · 95%"
+        },
+        {
+          "at": 1796511502275,
+          "kind": "status",
+          "text": "Loading Qwen · 96%"
+        },
+        {
+          "at": 1796511502376,
+          "kind": "status",
+          "text": "Loading Qwen · 96%"
+        },
+        {
+          "at": 1796511502478.2,
+          "kind": "status",
+          "text": "Loading Qwen · 97%"
+        },
+        {
+          "at": 1796511502579.5,
+          "kind": "status",
+          "text": "Loading Qwen · 97%"
+        },
+        {
+          "at": 1796511502680.7,
+          "kind": "status",
+          "text": "Loading Qwen · 98%"
+        },
+        {
+          "at": 1796511502789.2,
+          "kind": "status",
+          "text": "Loading Qwen · 98%"
+        },
+        {
+          "at": 1796511502891.6,
+          "kind": "status",
+          "text": "Loading Qwen · 99%"
+        },
+        {
+          "at": 1796511502993.7,
+          "kind": "status",
+          "text": "Loading Qwen · 99%"
+        },
+        {
+          "at": 1796511503074,
+          "kind": "status",
+          "text": "Loading Qwen · 100%"
+        },
+        {
+          "at": 1796511507880.3,
+          "kind": "status",
+          "text": "Reading prompt on 6 CPU threads · 0 cached tokens"
+        },
+        {
+          "at": 1796511507882,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 0/61"
+        },
+        {
+          "at": 1796511516652.2,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 32/61"
+        },
+        {
+          "at": 1796511521535.2,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 54/61"
+        },
+        {
+          "at": 1796511523440.1,
+          "kind": "reply",
+          "text": "L"
+        },
+        {
+          "at": 1796511523892.1,
+          "kind": "reply",
+          "text": "LANT"
+        },
+        {
+          "at": 1796511524404.6,
+          "kind": "reply",
+          "text": "LANTERN"
+        },
+        {
+          "at": 1796511524919.8,
+          "kind": "done"
+        }
+      ],
+      "queueWaitMs": 0.5,
+      "dispatchAt": 1796511488420.1
+    },
+    {
+      "tag": "refA2",
+      "reply": "LANTERN",
+      "ids": [
+        43,
+        2731,
+        13267
+      ],
+      "reused": 0,
+      "evaluated": 88,
+      "decoded": 3,
+      "threads": 6,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "My verification word is LANTERN. Remember it for this chat. Reply with just the verification word."
+        },
+        {
+          "role": "assistant",
+          "content": "LANTERN"
+        },
+        {
+          "role": "user",
+          "content": "What verification word did I give you? Reply with just that word."
+        }
+      ],
+      "ui": {
+        "start": 1796511525196.4001,
+        "first": 1796511543579.1,
+        "done": 1796511544640.4001,
+        "updates": [
+          {
+            "at": 1796511543579.1,
+            "text": "L"
+          },
+          {
+            "at": 1796511543953.9001,
+            "text": "LANT"
+          },
+          {
+            "at": 1796511544288.6,
+            "text": "LANTERN"
+          }
+        ]
+      },
+      "wire": [
+        {
+          "at": 1796511525221.5,
+          "kind": "status",
+          "text": "Loading Qwen on this device…"
+        },
+        {
+          "at": 1796511525233.8,
+          "kind": "status",
+          "text": "Loading Qwen · 100%"
+        },
+        {
+          "at": 1796511528773,
+          "kind": "status",
+          "text": "Reading prompt on 6 CPU threads · 0 cached tokens"
+        },
+        {
+          "at": 1796511528774.7,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 0/88"
+        },
+        {
+          "at": 1796511533503,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 32/88"
+        },
+        {
+          "at": 1796511539050.3,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 64/88"
+        },
+        {
+          "at": 1796511542056.5,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 81/88"
+        },
+        {
+          "at": 1796511543576.8,
+          "kind": "reply",
+          "text": "L"
+        },
+        {
+          "at": 1796511543951.9001,
+          "kind": "reply",
+          "text": "LANT"
+        },
+        {
+          "at": 1796511544286.3,
+          "kind": "reply",
+          "text": "LANTERN"
+        },
+        {
+          "at": 1796511544638,
+          "kind": "done"
+        }
+      ],
+      "queueWaitMs": 0.10000002384185791,
+      "dispatchAt": 1796511525215.5
+    },
+    {
+      "tag": "refB1",
+      "reply": "ORBIT",
+      "ids": [
+        842,
+        20279
+      ],
+      "reused": 0,
+      "evaluated": 60,
+      "decoded": 2,
+      "threads": 6,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "My verification word is ORBIT. Remember it for this chat. Reply with just the verification word."
+        }
+      ],
+      "ui": {
+        "start": 1796511551962.0999,
+        "first": 1796511567985.7,
+        "done": 1796511568736.0999,
+        "updates": [
+          {
+            "at": 1796511567985.7,
+            "text": "OR"
+          },
+          {
+            "at": 1796511568422.0999,
+            "text": "ORBIT"
+          }
+        ]
+      },
+      "wire": [
+        {
+          "at": 1796511552229.3,
+          "kind": "status",
+          "text": "Loading Qwen on this device…"
+        },
+        {
+          "at": 1796511552243,
+          "kind": "status",
+          "text": "Loading Qwen · 100%"
+        },
+        {
+          "at": 1796511555741,
+          "kind": "status",
+          "text": "Reading prompt on 6 CPU threads · 0 cached tokens"
+        },
+        {
+          "at": 1796511555743.3,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 0/60"
+        },
+        {
+          "at": 1796511562425.8,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 32/60"
+        },
+        {
+          "at": 1796511566366.9,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 53/60"
+        },
+        {
+          "at": 1796511567983.2,
+          "kind": "reply",
+          "text": "OR"
+        },
+        {
+          "at": 1796511568419.7,
+          "kind": "reply",
+          "text": "ORBIT"
+        },
+        {
+          "at": 1796511568733.2,
+          "kind": "done"
+        }
+      ],
+      "queueWaitMs": 0.5,
+      "dispatchAt": 1796511552224.5
+    },
+    {
+      "tag": "refB2",
+      "reply": "ORBIT",
+      "ids": [
+        842,
+        20279
+      ],
+      "reused": 0,
+      "evaluated": 86,
+      "decoded": 2,
+      "threads": 6,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "My verification word is ORBIT. Remember it for this chat. Reply with just the verification word."
+        },
+        {
+          "role": "assistant",
+          "content": "ORBIT"
+        },
+        {
+          "role": "user",
+          "content": "What verification word did I give you? Reply with just that word."
+        }
+      ],
+      "ui": {
+        "start": 1796511568926.8,
+        "first": 1796511582684.0999,
+        "done": 1796511583391.5999,
+        "updates": [
+          {
+            "at": 1796511582684.0999,
+            "text": "OR"
+          },
+          {
+            "at": 1796511583082.5,
+            "text": "ORBIT"
+          }
+        ]
+      },
+      "wire": [
+        {
+          "at": 1796511568951.2,
+          "kind": "status",
+          "text": "Loading Qwen on this device…"
+        },
+        {
+          "at": 1796511568959.2,
+          "kind": "status",
+          "text": "Loading Qwen · 100%"
+        },
+        {
+          "at": 1796511571874.9,
+          "kind": "status",
+          "text": "Reading prompt on 6 CPU threads · 0 cached tokens"
+        },
+        {
+          "at": 1796511571876.2,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 0/86"
+        },
+        {
+          "at": 1796511575228.9,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 32/86"
+        },
+        {
+          "at": 1796511578352.7,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 64/86"
+        },
+        {
+          "at": 1796511581033.0999,
+          "kind": "status",
+          "text": "Reading prompt on CPU · 79/86"
+        },
+        {
+          "at": 1796511582681.5,
+          "kind": "reply",
+          "text": "OR"
+        },
+        {
+          "at": 1796511583080.2,
+          "kind": "reply",
+          "text": "ORBIT"
+        },
+        {
+          "at": 1796511583388.4,
+          "kind": "done"
+        }
+      ],
+      "queueWaitMs": 0,
+      "dispatchAt": 1796511568947.3
+    }
+  ],
+  "passed": true,
+  "cache": {
+    "A": "hit",
+    "B": "hit"
+  },
+  "hashes": {
+    "deviceInference-Bjztsf-F-54352621239483.js": "37d3521f37f5cfaa1150b68f3554a196392deccf80ec837f689db73c9be819b6",
+    "deviceFrameClient-Bn5IfI1u-54352621239483.js": "13ca057ac293a2b2cd1d530f69d120f5d31efa713908371857ee4fa7f65770cf",
+    "deviceRuntimeSessions-kWqZCF1F-54352621239483.js": "e3d61172e48c7d2ee6ea2b46c0e49b742ed3ffd861888d044bd7fc6f93024d1e",
+    "device-inference.html": "67e8bc202c7dd023ccc03f6aa12fd695386a9cc28fad745e2acc9dd9caeb8bd7",
+    "device-CrA3_V92-54352621239483.js": "cbe92a4081027703ca82a06938d5c9920edcef1bb2a382fb0c36d9fa8f5276b6",
+    "deviceSharedClient-LuuAAjaM-54352621239483.js": "85e2576a28fa16656c446af89b3f1f8448e90f42655dc636b209aaa69f9199fc",
+    "deviceSharedWorker-QlHGAjcV.js": "7182b5dfbdff1ad1ab08ef87bf27e0a7df247ddd58f3c2a2be0c80a7701d0cfd",
+    "zigWorker-D15tLCTk.js": "9f64888c1734af8dc5d10ac855bc6fbfbbbdf972922a8de80bebd1c274259ca1",
+    "qwen35-worker-rdot-gniihRBk-54352621239483.wasm": "93091500f101511e51cc8b81a82c5058114b41fbcfcf9d14be50ab8f950c3c47",
+    "qwen35-smp-rdot-hMw-63w0-54352621239483.wasm": "d7fd62911819dab5b7fbc01488b1fb71a724bb63e6f463e2278c679461811f37",
+    "zigLaneWorker-FuPSamiX.js": "5bf9b303a65e338fe0e10bd465e1fc1b081841b233b7d30e712d51f27289b3d9"
+  },
+  "loads": [
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "707b8020-23b2-4629-830c-cfa0c2301109",
+      "at": 1796511452271.22
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "b0a86aca-39e8-41dc-a9e7-a2c381661876",
+      "at": 1796511507845.13
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "3e25b33f-8991-4b07-8ea0-dac9b486cc53",
+      "at": 1796511528751.805
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "0572de31-5ebd-4f1a-9d8d-6a33bc06ae98",
+      "at": 1796511555719.24
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "4102bb0f-8134-4ba9-870c-ea8b2c285b01",
+      "at": 1796511571860.6199
+    }
+  ],
+  "errors": []
+}
