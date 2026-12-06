@@ -36,6 +36,8 @@ export interface LiveLayoutServingOptions{
     previewDraft?:{pageId:string;layout:PageLayoutData};
     /** Checked against the current record behind the preview URL. */
     previewSeoIdentity?:string;
+    /** Internal discovery lookup. Uses the same localized rules without rendering the document. */
+    indexingOnly?:boolean;
     /** Only the authenticated inline layout draft needs unbound sample values. */
     bindingEditor?:boolean;
     resolveAudience?(owner:string,request:Request):Promise<VerifiedMenuAudience>;
@@ -81,7 +83,16 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         let storageRead:ReturnType<typeof configuredTranslationStorage>|undefined;
         if(locale!==sourceLocale)reader.titleMatches=async (collection,q,match)=>
             (await (storageRead??=configuredTranslationStorage(host,db,owner))).titleMatches(collection,locale,sourceLocale,q,match);
-        const sitemap=await liveLayoutSitemap(publication,reader,owner,request);if(sitemap)return sitemap;
+        if(!options.indexingOnly){
+            const sitemap=await liveLayoutSitemap(publication,reader,owner,request,active.loadLayout,async path=>{
+                const probe=await serveLiveLayout(db,owner,new Request(new URL(path,url.origin)),{
+                    host,liveQuery:options.liveQuery,prepared:active,indexingOnly:true});
+                if(!probe||probe.status===404||probe.status===301)return false;
+                if(!probe.ok)throw Error('discovery_policy_unavailable');
+                return probe.headers.get('X-Robots-Tag')==='index, follow';
+            });
+            if(sitemap)return sitemap;
+        }
         const redirect=publication.redirects.find(item=>item.from===sourceUrl.pathname);
         if(redirect){
             const target=new URL(redirect.to,sourceUrl);
@@ -138,7 +149,12 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         }
         const recordIdentity=resolved.context.recordId===undefined?'':resolved.context.collection+':'+resolved.context.recordId;
         const policy=templatePolicyPresentation(layout,localizedRecord,recordIdentity,locale,resolved.context,true);
-        const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale);
+        const robots=url.search||policy.values.indexing==='noindex'?'noindex, follow':'index, follow';
+        if(options.indexingOnly){
+            headers.set('X-Robots-Tag',robots);
+            return new Response(null,{status:200,headers});
+        }
+        const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale,publication.configuration.discovery?.socialImage);
         if(options.previewSeoIdentity!==undefined){
             if(!options.previewDraft||recordIdentity!==options.previewSeoIdentity||resolved.sourcePageId!==options.previewDraft.pageId)
                 return new Response(null,{status:404,headers});
@@ -146,7 +162,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         }
         resolved.page={...resolved.page,title:seo.title,description:seo.description};
         resolved.document.structuredData=seo.structuredData;
-        resolved.document.robots=url.search||policy.values.indexing==='noindex'?'noindex, follow':'index, follow';
+        resolved.document.robots=robots;
         if(resolved.document.openGraph)resolved.document.openGraph={...resolved.document.openGraph,title:seo.socialTitle,
             description:seo.socialDescription,image:seo.image||undefined,imageAlt:seo.imageAlt};
         const page = { ...resolved.page, layout };

@@ -246,6 +246,22 @@ const programPaths=await programQueries['directory.program.routes'].execute({},{
 assert.deepEqual(programPaths.map(row=>row.originalPath).sort(),['/first/programs/design/','/program/','/schools/new-campus/programs/design/']);
 const exceptionCandidates=await programQueries['directory.program.routes'].execute({includeRouteTitle:true,recordIds:['2','4'],limit:2},{tenant:'one'});
 assert.deepEqual(exceptionCandidates,[{id:2,title:'New campus program',originalPath:'/schools/new-campus/programs/design/'}],'picker and save checks stay inside the public parent scope');
+const scopedDiscovery={...versionedOptions,prepared:{pointer:{hash:versionedHash,generation:2},layout:{
+ ...versionedRelease.layout,configuration:{...programConfiguration,detailViews:scopedConfiguration.detailViews},
+},loadLayout:versionedRelease.loadLayout}};
+const scopedShard=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/sitemap-v2-program-0.xml'),scopedDiscovery);
+assert.equal(scopedShard.status,200);
+const scopedXml=await scopedShard.text();
+for(const path of ['/program/','/first/programs/design/','/schools/new-campus/programs/design/']){
+ for(const prefix of ['','/ar']){
+  const url=new URL(prefix+path,configuration.site.origin).href;
+  assert.ok(scopedXml.includes('<loc>'+url+'</loc>'),url);
+ }
+}
+assert.doesNotMatch(scopedXml,/excluded|unused-legacy-slug|different-slug/,'sitemap keeps parent Saved View scope and retained URL precedence');
+const legacyScopedShard=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/sitemap-live-program-0.xml'),scopedDiscovery);
+assert.equal(legacyScopedShard.status,200);
+assert.doesNotMatch(await legacyScopedShard.text(),/excluded/,'legacy sitemap URLs use the same public record scope');
 await db.exec('DELETE FROM programs WHERE id IN (2,3,4)');
 await db.exec('DELETE FROM institutions WHERE id=2');
 await db.exec('UPDATE institutions SET slug=NULL WHERE id=1');
@@ -618,6 +634,40 @@ response=await renderLiveLayoutPublication(db,'one',new Request('https://live.ex
 assert.match(await response.text(),/Edited immediately/,'full HTTP renderer rereads adapter');
 response=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/sitemap-live-institution-0.xml'),options);
 assert.equal(response.status,200);assert.match(await response.text(),/\/first\//);
+// The public discovery files reuse the published selection and per-language indexing overrides.
+const guidePlan=structuredClone(plan);
+guidePlan.configuration.discovery={guideEnabled:true,description:'Public pages',socialImage:'https://live.example/default.jpg',crawlerRules:[{agent:'*',action:'Disallow',path:'/private-area/'}],links:[
+ {section:'Study',label:'Program [EN]',path:'/program/'},{section:'Study',label:'برنامج',path:'/ar/program/'},
+ {section:'Study',label:'Missing',path:'/not-a-record/'}]};
+guidePlan.templates.find(page=>page.role==='program').layout.root.templatePolicy=seoLayout.root.templatePolicy;
+const guideOptions={...options,prepared:{pointer,layout:guidePlan}};
+const discovery=(path,method='GET')=>renderLiveLayoutPublication(db,'one',new Request('https://arbitrary.test'+path,{method}),guideOptions);
+const guideResponse=await discovery('/llms.txt');
+const robots=await (await discovery('/robots.txt')).text();
+assert.match(robots,/Disallow: \/private-area\//);assert.doesNotMatch(robots,/arbitrary/);
+assert.match(await (await discovery('/browse/')).text(),/property="og:image" content="https:\/\/live.example\/default.jpg"/);
+assert.equal((await renderLiveLayoutPublication(db,'one',new Request('https://live.example/llms.txt'),options)).status,404);
+assert.equal(guideResponse.status,200);assert.match(guideResponse.headers.get('Content-Type'),/text\/plain/);
+const guideBody=await guideResponse.text();
+assert.ok(guideBody.includes(new URL('/program/',configuration.site.origin).href));
+assert.doesNotMatch(guideBody,/arbitrary|Missing|برنامج/);
+assert.equal((await discovery('/llm.txt')).status,308);
+for(const path of ['/llms.txt','/robots.txt','/sitemap.xml','/sitemap-v2-program-0.xml'])
+ assert.equal(await (await discovery(path,'HEAD')).text(),'');
+assert.equal((await discovery('/llms.txt','POST')).status,405);
+assert.equal((await discovery('/sitemap.xml?x=1')).status,400);
+const programShard=await (await discovery('/sitemap-v2-program-0.xml')).text();
+assert.ok(programShard.includes(new URL('/program/',configuration.site.origin).href));
+assert.doesNotMatch(programShard,/\/ar\/program\//);
+const instShard=await (await discovery('/sitemap-v2-institution-0.xml')).text();
+assert.match(instShard,/hreflang="ar"/);assert.match(instShard,/hreflang="en"/);
+await db.exec("WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<20001) INSERT INTO programs(id,title,path,institution_id,country) SELECT i+50000,'capacity','/capacity-' || i || '/',1,22 FROM seq");
+const sitemapIndex=await discovery('/sitemap.xml');assert.equal(sitemapIndex.status,200);
+assert.match(await sitemapIndex.text(),/sitemap-v2-program-156\.xml/);
+const finalShard=await discovery('/sitemap-v2-program-156.xml');assert.equal(finalShard.status,200);
+assert.match(await finalShard.text(),/capacity-20001\//);
+await db.exec("DELETE FROM programs WHERE id BETWEEN 50001 AND 70001");
+assert.equal((await discovery('/sitemap-v2-program-156.xml')).status,404);
 await db.exec('INSERT INTO institutions(id,title,path,city_id,country) VALUES(2,?,?,1,22)',['New record','/new/']);
 const listRequest=(componentId='live-list')=>new Request('https://live.example/browse/',{headers:{'X-Frontbase-List':encodeURIComponent(JSON.stringify({componentId,versionId:'default',page:1,pageSize:1,sortColumn:'title',direction:'asc',filters:[]}))}});
 response=await renderLiveLayoutPublication(db,'one',listRequest(),options);
