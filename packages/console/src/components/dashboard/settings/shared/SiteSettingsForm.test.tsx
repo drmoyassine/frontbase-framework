@@ -36,6 +36,18 @@ describe('unified site settings',()=>{
   expect(JSON.parse(writes[1][1]!.body as string)).toEqual({name:'Renamed',siteIdentity:{name:'Renamed',origin:'https://example.com',locale:'en'},logoUrl:'https://example.com/logo.png',faviconUrl:'',description:''});
   expect(screen.getByText('Save changes')).toBeDisabled();
  });
+ it('requires a valid public link and saves the guide in the versioned site configuration',async()=>{
+  const {fetcher}=setup();render(<SiteSettingsForm/>);await screen.findByDisplayValue('Study');
+  fireEvent.click(screen.getByLabelText('Publish /llms.txt'));
+  fireEvent.click(screen.getByText('Add public page'));expect(screen.getByText('Save changes')).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Link text'),{target:{value:'Institutions'}});
+  fireEvent.change(screen.getByLabelText('Public page path'),{target:{value:'/frontbase-admin/'}});
+  expect(screen.getByText('Save changes')).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Public page path'),{target:{value:'/explore/'}});
+  fireEvent.click(screen.getByText('Save changes'));await screen.findByText(/Site settings saved/);
+  const write=fetcher.mock.calls.find(([path,init])=>path==='/api/project/site-configuration/'&&init?.method==='PUT');
+  expect(JSON.parse(write![1]!.body as string).configuration.discovery.links).toEqual([{section:'Pages',label:'Institutions',path:'/explore/'}]);
+ });
  it('blocks stale saves before writing either API',async()=>{
   const {fetcher}=setup('conflict');render(<SiteSettingsForm/>);await screen.findByDisplayValue('Study');fireEvent.change(screen.getByLabelText('Site name'),{target:{value:'Retain me'}});fireEvent.click(screen.getByText('Save changes'));
   await screen.findByText(/changed in another editor/);expect(screen.getByLabelText('Site name')).toHaveValue('Retain me');expect(screen.getByText('Save changes')).toBeDisabled();expect(fetcher.mock.calls.some(([,init])=>init?.method==='PUT')).toBe(false);
