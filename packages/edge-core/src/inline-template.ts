@@ -167,8 +167,8 @@ export function inlineTemplateScopes(nodes: PageComponent[], detailColumns?: Det
 /** Authoring and publication share the same boundary for physical column refs. */
 export function validateDetailBindings(layout: {content: PageComponent[]; root?: Record<string, unknown>}, columns?: DetailBindingColumns) {
     const used = { institution: new Set<string>(), program: new Set<string>() };
-    const formRole = (layout.root?.siteConfiguration as {role?: DetailBindingRole} | undefined)?.role;
-    function collectFormColumns(value: string, role?: DetailBindingRole): void {
+    const layoutRole = (layout.root?.siteConfiguration as {role?: DetailBindingRole} | undefined)?.role;
+    function collectColumns(value: string, role?: DetailBindingRole): void {
         for (const match of value.matchAll(/\brecord\.columns\.([A-Za-z_]\w*)\b/g)) {
             const column = detailBindingColumn(match[0]);
             if (!column || !role || !detailBindingRoles.includes(role) || !columns?.[role]?.includes(column))
@@ -176,6 +176,12 @@ export function validateDetailBindings(layout: {content: PageComponent[]; root?:
             used[role].add(column);
         }
     }
+    // The template policy can be the only consumer of a selected column.
+    function collectPolicyColumns(value: unknown): void {
+        if (typeof value === 'string') collectColumns(value, layoutRole);
+        else if (value && typeof value === 'object') Object.values(value).forEach(collectPolicyColumns);
+    }
+    collectPolicyColumns(layout.root?.templatePolicy);
     const walk = (nodes: PageComponent[], inherited?: DetailBindingRole) => { for (const node of nodes) {
         const query = node.props?.directoryQuery as {queryId?: string} | undefined;
         const detail = query?.queryId ? detailQueryRole(query.queryId) : inherited;
@@ -183,9 +189,9 @@ export function validateDetailBindings(layout: {content: PageComponent[]; root?:
         if(node.type==='Form'){
             const form=node.props?.publicFormDraft as {steps?:{summary?:{value?:unknown}[]}[];fields?:{recordChoices?:unknown;included?:boolean}[]}|undefined;
             if(Array.isArray(form?.steps))for(const step of form.steps)if(Array.isArray(step?.summary))
-                for(const item of step.summary)if(typeof item?.value==='string')collectFormColumns(item.value, role ?? formRole);
+                for(const item of step.summary)if(typeof item?.value==='string')collectColumns(item.value, role ?? layoutRole);
             if(Array.isArray(form?.fields))for(const field of form.fields)
-                if(field?.included!==false && typeof field?.recordChoices==='string')collectFormColumns('record.' + field.recordChoices, role ?? formRole);
+                if(field?.included!==false && typeof field?.recordChoices==='string')collectColumns('record.' + field.recordChoices, role ?? layoutRole);
         }
         const parts = readInlineTemplate(node);
         for (const part of parts ?? []) if ('variable' in part && part.variable.startsWith('record.columns.')) {

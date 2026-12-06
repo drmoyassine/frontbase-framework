@@ -1,3 +1,4 @@
+import {PageSeoDefaults} from './PageSeoDefaults';
 import {withTemplateNotice} from '@frontbase/edge-core/template-policy';
 import React, { useState } from 'react';
 import { useBuilderStore } from '@/stores/builder';
@@ -213,11 +214,12 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                                 }}
                             />}
                         </div>:<Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                        <TabsList className="grid w-full grid-cols-3 mb-6">
+                        <TabsList className="flex w-full mb-6">
                             <TabsTrigger value="basic" disabled={editorialOpen} className="gap-2">
                                 <Package className="h-4 w-4" />
                                 Basic
                             </TabsTrigger>
+                            {currentPage.isPublic && !reusableTemplate && <TabsTrigger value="seo">SEO</TabsTrigger>}
                             <TabsTrigger value="styles" disabled={editorialOpen} className="gap-2">
                                 <Palette className="h-4 w-4" />
                                 Styles
@@ -295,51 +297,6 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                                 <>
                                     <Separator />
 
-                                    {/* SEO Section Header */}
-                                    <div className="text-sm font-medium text-muted-foreground">SEO Settings</div>
-
-                                    {/* Page Title (SEO) */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="pageTitle">Page Title</Label>
-                                        <VariableInput
-                                            value={currentPage.title || ''}
-                                            onChange={(value) => handleUpdatePage({ title: value })}
-                                            placeholder="Page title for search engines"
-                                            allowedGroups={SEO_ALLOWED_GROUPS}
-                                        />
-                                        <p className="text-xs text-muted-foreground">
-                                            {(currentPage.title || '').length}/60 characters recommended
-                                        </p>
-                                    </div>
-
-                                    {/* Page Description (SEO) */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="pageDescription">Meta Description</Label>
-                                        <VariableInput
-                                            value={currentPage.description || ''}
-                                            onChange={(value) => handleUpdatePage({ description: value })}
-                                            placeholder="Brief description for search engines"
-                                            multiline
-                                            allowedGroups={SEO_ALLOWED_GROUPS}
-                                        />
-                                        <p className="text-xs text-muted-foreground">
-                                            {(currentPage.description || '').length}/160 characters recommended
-                                        </p>
-                                    </div>
-
-                                    {/* Keywords */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="pageKeywords">Keywords</Label>
-                                        <VariableInput
-                                            value={currentPage.keywords || ''}
-                                            onChange={(value) => handleUpdatePage({ keywords: value })}
-                                            placeholder="keyword1, keyword2, keyword3"
-                                            allowedGroups={SEO_ALLOWED_GROUPS}
-                                        />
-                                    </div>
-
-                                    <Separator />
-
                                     {/* Homepage Toggle - Only visible when Public is ON */}
                                     <div className="flex items-center justify-between">
                                         <div className="space-y-0.5">
@@ -386,6 +343,54 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                                 </div>
                             </div>
                         </TabsContent>
+
+                        {currentPage.isPublic && !reusableTemplate && <TabsContent value="seo" className="space-y-4">
+                            <PageSeoDefaults page={currentPage} onChange={layoutData=>handleUpdatePage({layoutData})}/>
+                            <details><summary>Original page metadata</summary>
+                                <div className="mt-3 space-y-4">
+                                    {/* Page Title (SEO) */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="pageTitle">Page Title</Label>
+                                        <VariableInput
+                                            value={currentPage.title || ''}
+                                            onChange={(value) => handleUpdatePage({ title: value })}
+                                            placeholder="Page title for search engines"
+                                            allowedGroups={SEO_ALLOWED_GROUPS}
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            {(currentPage.title || '').length}/60 characters recommended
+                                        </p>
+                                    </div>
+
+                                    {/* Page Description (SEO) */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="pageDescription">Meta Description</Label>
+                                        <VariableInput
+                                            value={currentPage.description || ''}
+                                            onChange={(value) => handleUpdatePage({ description: value })}
+                                            placeholder="Brief description for search engines"
+                                            multiline
+                                            allowedGroups={SEO_ALLOWED_GROUPS}
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            {(currentPage.description || '').length}/160 characters recommended
+                                        </p>
+                                    </div>
+
+                                    {/* Keywords */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="pageKeywords">Keywords</Label>
+                                        <VariableInput
+                                            value={currentPage.keywords || ''}
+                                            onChange={(value) => handleUpdatePage({ keywords: value })}
+                                            placeholder="keyword1, keyword2, keyword3"
+                                            allowedGroups={SEO_ALLOWED_GROUPS}
+                                        />
+                                    </div>
+
+                                </div>
+                            </details>
+                        </TabsContent>}
 
                         {/* STYLES TAB */}
                         <TabsContent value="styles" className="space-y-6">

@@ -1,3 +1,5 @@
+import {documentStructuredData} from './document-structured-data.js';
+import {publicImage} from './live-document-seo.js';
 import {templatePolicyPresentation} from './template-policy-runtime.js';
 import { buildSiteManifest } from '@frontbase/compiler/manifest';
 import { createSnapshotDirectoryQueries } from '@frontbase/compiler/queries/directory';
@@ -100,6 +102,7 @@ export async function resolveSitePublicationPage(input: SitePublicationArtifact,
     return { templateRecord:presentation.record, sourcePageId:template.pageId, page: manifest.pages[path]!, version: manifest.version, cacheKey: JSON.stringify([owner, hash, path, normalized]),
         document: { faviconUrl: '', language: documentLanguage, direction: localeDirection(documentLanguage),
             canonicalUrl, robots: url.searchParams.size || seo.indexing==='noindex' ? 'noindex, follow' : 'index, follow',
+        structuredData:seo.entityType ? documentStructuredData(seo,{title,description,canonical:canonicalUrl,locale:documentLanguage,image:publicImage(seo.image||row?.cover,canonicalUrl)}) : undefined,
             openGraph: { title:seo.socialTitle||title, description:seo.socialDescription||description, url: canonicalUrl, type: role === 'article' ? 'article' : 'website', siteName: artifact.configuration.site.name, locale: documentLanguage,
                 ...(typeof (seo.image||row?.cover) === 'string' ? { image: seo.image||row!.cover as string, imageAlt: typeof row?.coverAlt === 'string' ? row.coverAlt : '' } : {}) } } };
 }

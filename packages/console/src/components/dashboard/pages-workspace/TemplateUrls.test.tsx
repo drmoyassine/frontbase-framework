@@ -33,6 +33,21 @@ describe('clean template URLs editor',()=>{
         const payload=JSON.parse(String(vi.mocked(fetch).mock.calls.find(([,options])=>options?.method==='PUT')![1]!.body));
         expect(payload.policy.defaults).toEqual({values:{}});expect(payload.policy.overrides['programs:1'].locales.ar.title).toContain('الدراسة');expect(payload.revision).toBe(data.revision);
     });
+    it('saves localized structured data as a template default from Multiple URLs',async()=>{
+        render(<TemplateUrls pageId="program" name="Program detail" onClose={()=>{}} onSaved={()=>{}} design={()=>{}}/>);
+        await userEvent.click(await screen.findByRole('button',{name:'Template defaults'}));
+        fireEvent.change(screen.getByLabelText('Editing language'),{target:{value:'ar'}});
+        await userEvent.click(screen.getByText('Structured data',{exact:true}));
+        await userEvent.selectOptions(screen.getByLabelText('What does this page describe?'),'EducationalOccupationalProgram');
+        const name=screen.getByLabelText('Name',{exact:true});
+        expect(name).toHaveAttribute('data-record-columns',expect.stringContaining('columns.program_note'));
+        fireEvent.change(name,{target:{value:'{{ record.title }}'}});
+        await userEvent.click(screen.getByRole('button',{name:'Save settings'}));
+        await waitFor(()=>expect(vi.mocked(fetch).mock.calls.some(([,options])=>options?.method==='PUT')).toBe(true));
+        const payload=JSON.parse(String(vi.mocked(fetch).mock.calls.find(([,options])=>options?.method==='PUT')![1]!.body));
+        expect(payload.policy.defaults).toEqual({values:{},locales:{ar:{entityType:'EducationalOccupationalProgram',entityName:'{{ record.title }}'}}});
+        expect(payload.policy.overrides).toEqual({});
+    });
     it('shows revision conflicts without discarding the local draft',async()=>{
         vi.stubGlobal('fetch',vi.fn(async(url:string,options?:any)=>new Response(JSON.stringify(options?.method==='PUT'?{detail:'Template changed. Reload before saving.'}:url.includes('translation-generation')?{}:data),{status:options?.method==='PUT'?409:200})));
         render(<TemplateUrls pageId="program" name="Program detail" onClose={()=>{}} onSaved={()=>{}} design={()=>{}}/>);

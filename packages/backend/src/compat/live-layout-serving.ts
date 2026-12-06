@@ -19,6 +19,7 @@ import {addHomepageLanguageLinks} from './translation-homepage-serving.js';
 import {projectFrontendCopy} from './frontend-copy.js';
 import {reportReadFailure} from './read-failure.js';
 import {liveLayoutSitemap} from './live-layout-sitemap.js';
+import {resolveLiveDocumentSeo} from './live-document-seo.js';
 import {livePageSettings} from './live-page-settings.js';
 import {readProjectSettings} from './assets.js';
 import {BOOKING_PALETTE_KEY} from './booking-site-palette.js';
@@ -33,6 +34,8 @@ export interface LiveLayoutServingOptions{
     inquiry?: import('./inquiries.js').PublishedInquiryIssuer;
     /** Private Builder projection. The live route must belong to this page. */
     previewDraft?:{pageId:string;layout:PageLayoutData};
+    /** Checked against the current record behind the preview URL. */
+    previewSeoIdentity?:string;
     /** Only the authenticated inline layout draft needs unbound sample values. */
     bindingEditor?:boolean;
     resolveAudience?(owner:string,request:Request):Promise<VerifiedMenuAudience>;
@@ -133,18 +136,19 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         if(locale!==sourceLocale&&preferInstitutionTagline&&resolved.context.collection==='institutions'&&localizedRecord.tagline!==resolved.record.tagline){
             localizedRecord.summary=localizedRecord.tagline;
         }
-        const policy=templatePolicyPresentation(layout,localizedRecord,resolved.context.recordId?resolved.context.collection+':'+resolved.context.recordId:'',locale,resolved.context);
-        const title=policy.values.title||String(policy.record.title??resolved.page.title);
-        const description=policy.values.description||String(policy.record.summary??resolved.page.description??'');
-        resolved.page={...resolved.page,title,description};
-        if(resolved.document.openGraph){
-            const candidate=policy.values.image||policy.record.cover;
-            const imageUrl=typeof candidate==='string'&&/^(https?:\/\/|\/(?!\/))/i.test(candidate)
-                ? URL.parse(candidate,resolved.document.canonicalUrl) : null;
-            resolved.document={...resolved.document,openGraph:{...resolved.document.openGraph,
-                title:policy.values.socialTitle||title,description:policy.values.socialDescription||description,
-                image:imageUrl?.href,imageAlt:!policy.values.image&&typeof policy.record.coverAlt==='string'?policy.record.coverAlt:undefined}};
+        const recordIdentity=resolved.context.recordId===undefined?'':resolved.context.collection+':'+resolved.context.recordId;
+        const policy=templatePolicyPresentation(layout,localizedRecord,recordIdentity,locale,resolved.context,true);
+        const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale);
+        if(options.previewSeoIdentity!==undefined){
+            if(!options.previewDraft||recordIdentity!==options.previewSeoIdentity||resolved.sourcePageId!==options.previewDraft.pageId)
+                return new Response(null,{status:404,headers});
+            return Response.json(seo,{headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
         }
+        resolved.page={...resolved.page,title:seo.title,description:seo.description};
+        resolved.document.structuredData=seo.structuredData;
+        resolved.document.robots=url.search||policy.values.indexing==='noindex'?'noindex, follow':'index, follow';
+        if(resolved.document.openGraph)resolved.document.openGraph={...resolved.document.openGraph,title:seo.socialTitle,
+            description:seo.socialDescription,image:seo.image||undefined,imageAlt:seo.imageAlt};
         const page = { ...resolved.page, layout };
         const manifest = { version: active.pointer.hash, pages: {}, queries: {} };
         const branding=await readProjectSettings(settings,owner);
@@ -239,6 +243,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 : undefined,
         }, audienceConditionUser(audience));
         headers.set('Content-Language', locale);
+        headers.set('X-Robots-Tag',resolved.document.robots);
         headers.set('Content-Type', 'text/html; charset=UTF-8');
         headers.set('x-rendered-by', 'edge');
         headers.set('Pragma', 'no-cache');
