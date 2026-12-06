@@ -1,4 +1,4 @@
-**2026-12-06 · Frontagent deployed to Study in USA.** The production branch integrates shared device memory, the experimental Zig arithmetic, the standalone npm package, bounded browser tools and public visitor embeds. Cloudflare version `c3b44433` received 100% of traffic. [Deployment and verification](../reports/frontagent-study-usa-20261206.md).
+**2026-12-06 · Frontagent deployed to Study in USA.** The production branch integrates shared device memory, the experimental Zig arithmetic, the standalone npm package, bounded browser tools and public visitor embeds. Frontagent 0.1.1 is serving 100% of traffic on Cloudflare version `685fac6f`. [Deployment and verification](../reports/frontagent-study-usa-20261206.md).
 
 **2026-12-06 · Experimental Zig scaling verified locally.** Workspace Agent offers an opt-in 256-value activation scale. With Qwen3.5-0.8B at 4K and six threads, it reached 15.11 tok/s prefill and 6.90 tok/s decode. Current Zig, fast Zig and Tesseracted agreed on all 32 token choices for the date prompt. [Comparison, verification and raw data](../reports/workspace-agent-zig-fast256-20261206.md).
 
