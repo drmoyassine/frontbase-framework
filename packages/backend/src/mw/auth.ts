@@ -8,7 +8,7 @@
 import type { MiddlewareHandler } from 'hono';
 import type { Principal } from '@frontbase/edge-core';
 
-export interface ConsoleAuthVars { principal: Principal; tenant: string; }
+export interface ConsoleAuthVars { principal: Principal; tenant: string; publicFormOwner?: string; }
 
 /**
  * Reject a JWT issued before the user's latest credential reset. Tokens created

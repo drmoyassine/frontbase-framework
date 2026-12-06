@@ -32,6 +32,7 @@ import { InvalidConnectionTooltip } from './InvalidConnectionTooltip';
 const nodeTypes = {
     // Triggers - all trigger variants use TriggerNode
     trigger: TriggerNode,
+    form_submitted_trigger: TriggerNode,
     webhook_trigger: TriggerNode,
     schedule_trigger: TriggerNode,
     data_change_trigger: TriggerNode,

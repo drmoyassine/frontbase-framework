@@ -1,4 +1,5 @@
-import {TemplateDefaults} from './TemplateDefaults';
+import {PageSeoDefaults} from './PageSeoDefaults';
+import {withTemplateNotice} from '@frontbase/edge-core/template-policy';
 import React, { useState } from 'react';
 import { useBuilderStore } from '@/stores/builder';
 import { useShallow } from 'zustand/react/shallow';
@@ -76,6 +77,9 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
     const currentPage = pages.find((p) => p.id === currentPageId);
 
     if (!currentPage) return null;
+    const role = currentPage.layoutData?.root.siteConfiguration?.role;
+    const recordTemplate = role === 'institution' || role === 'program' || role === 'article';
+    const reusableTemplate = recordTemplate || role === 'editorial';
 
     // Convert old ContainerStyles to new StylesData if needed
     const getContainerStyles = (): StylesData => {
@@ -200,6 +204,7 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                     </SheetHeader>
 
                     {tools?<div className="space-y-6"><SharedPageConfigurationPanel key={currentPage.id} page={currentPage} onEditorialOpenChange={setEditorialOpen} onChange={layoutData => handleUpdatePage({ layoutData })} />
+                            {reusableTemplate&&currentPage.layoutData&&<Button variant="outline" onClick={()=>handleUpdatePage({layoutData:withTemplateNotice(currentPage.layoutData!)})}>Add editable notice block</Button>}
                             {currentPage.layoutData?.root.siteConfiguration === undefined && <DirectoryConfigurationPanel
                                 value={currentPage.layoutData?.root.directoryConfiguration as DirectoryConfiguration | undefined}
                                 onChange={directoryConfiguration => handleUpdatePage({ layoutData: { content: currentPage.layoutData?.content || [], root: { ...currentPage.layoutData?.root, directoryConfiguration } } })}
@@ -214,7 +219,7 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                                 <Package className="h-4 w-4" />
                                 Basic
                             </TabsTrigger>
-                            {currentPage.isPublic && <TabsTrigger value="seo">SEO</TabsTrigger>}
+                            {currentPage.isPublic && !reusableTemplate && <TabsTrigger value="seo">SEO</TabsTrigger>}
                             <TabsTrigger value="styles" disabled={editorialOpen} className="gap-2">
                                 <Palette className="h-4 w-4" />
                                 Styles
@@ -231,7 +236,7 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                             {/* Page Name - Always visible */}
                             <SharedMenusPanel key={currentPage.id} page={currentPage} onChange={layoutData=>handleUpdatePage({layoutData})}/>
                             <div className="space-y-2">
-                                <Label htmlFor="pageName">Page Name</Label>
+                                <Label htmlFor="pageName">{recordTemplate ? 'Template name' : 'Page Name'}</Label>
                                 <Input
                                     id="pageName"
                                     value={currentPage.name}
@@ -240,8 +245,11 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                                 />
                             </div>
 
-                            {/* Page Slug - Always visible */}
-                            <div className="space-y-2">
+                            {recordTemplate ? <section className="space-y-2">
+                                <h3 className="text-sm font-medium">Public name and URL</h3>
+                                <p className="text-xs text-muted-foreground">Each record supplies its public name and URL through the template’s column bindings.</p>
+                                <a className="text-sm underline" href={'/frontbase-admin/pages?recordSource='+role}>Record source &amp; URLs</a>
+                            </section> : <div className="space-y-2">
                                 <Label htmlFor="pageSlug">URL Slug</Label>
                                 <div className="flex items-center gap-2">
                                     <span className="text-sm text-muted-foreground">/</span>
@@ -259,7 +267,7 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                                         ? 'Homepage is served at "/"'
                                         : 'URL-friendly path (e.g., about-us, contact)'}
                                 </p>
-                            </div>
+                            </div>}
 
                             <Separator />
 
@@ -285,7 +293,7 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                             </div>
 
                             {/* SEO Fields - Only visible when Public is ON */}
-                            {currentPage.isPublic && (
+                            {currentPage.isPublic && !reusableTemplate && (
                                 <>
                                     <Separator />
 
@@ -336,8 +344,8 @@ export const PageSettingsDrawer: React.FC<PageSettingsDrawerProps> = ({
                             </div>
                         </TabsContent>
 
-                        {currentPage.isPublic && <TabsContent value="seo" className="space-y-4">
-                            <TemplateDefaults page={currentPage} onChange={layoutData=>handleUpdatePage({layoutData})}/>
+                        {currentPage.isPublic && !reusableTemplate && <TabsContent value="seo" className="space-y-4">
+                            <PageSeoDefaults page={currentPage} onChange={layoutData=>handleUpdatePage({layoutData})}/>
                             <details><summary>Original page metadata</summary>
                                 <div className="mt-3 space-y-4">
                                     {/* Page Title (SEO) */}

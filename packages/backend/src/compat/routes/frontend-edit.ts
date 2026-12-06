@@ -212,14 +212,18 @@ export function registerFrontendEditRoutes(app:Hono<{Variables:ConsoleAuthVars}>
                 prepared.push(await prepareFrontendRecordEdit(translationHost,db,c.get('tenant'),edit.field,edit.text,schema));
             }
             if(!s.liveData&&records.length&&s.locale!==s.sourceLocale&&(!s.translationHash||(await readHomepagePointer(db,c.get('tenant'),s.locale,sourcePath))?.hash!==s.translationHash))throw Error('record_translation_release_required');
-            const additionalRecords=records.length&&s.locale!==s.sourceLocale?[...new Map((await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,body.path.slice(s.locale.length+1)||'/',body.selection,translationHost)).fields.filter(field=>field.record&&records.some(edit=>edit.field.id===field.id)).map(field=>[field.id,field])).values()]:[];
+            // A detail-field edit needs the record on this page. Only edits of
+            // projected list rows need the additional selection reads.
+            const editedLists=new Set(records.filter(({field})=>field.path.includes('initialRows')).map(({field})=>field.blockId));
+            const sourceSelection=body.selection?.filter(item=>editedLists.has(item.componentId));
+            const additionalRecords=records.length&&s.locale!==s.sourceLocale?[...new Map((await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,body.path.slice(s.locale.length+1)||'/',sourceSelection,translationHost)).fields.filter(field=>field.record&&records.some(edit=>edit.field.id===field.id)).map(field=>[field.id,field])).values()]:[];
             if(records.length&&s.locale!==s.sourceLocale&&additionalRecords.length!==records.length)throw Error('record_source_unavailable');
             const unique=new Map<string,typeof prepared[number]>();for(const edit of prepared){const key=JSON.stringify(edit.identity),prior=unique.get(key);if(prior&&JSON.stringify(prior.after)!==JSON.stringify(edit.after))throw Error('conflicting_record_edits');unique.set(key,edit);}
             const receiptKey='frontend_edit_operation:v1:'+body.operationId,receipt={version:1,token:body.token,actor,state:'saving',saved:[] as string[],entries:body.entries};
             if(records.length){const claimed=await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug,key) DO NOTHING',[c.get('tenant'),receiptKey,JSON.stringify(receipt),now()]);if(claimed!==1)throw Error('editor_operation_already_attempted');}
             if(unique.size){await commitFrontendRecordEdits([...unique.values()]);receipt.saved.push('source-record');}
             if(records.length&&s.locale!==s.sourceLocale){
-                const verify=async()=>{const fresh=await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,body.path.slice(s.locale.length+1)||'/',body.selection,translationHost);for(const field of additionalRecords)if(!fresh.fields.some(candidate=>candidate.id===field.id&&candidate.source===field.source))throw Error('record_source_changed');};
+                const verify=async()=>{const fresh=await frontendCopySurface(app,db,c.get('tenant'),c.req.raw,body.path.slice(s.locale.length+1)||'/',sourceSelection,translationHost);for(const field of additionalRecords)if(!fresh.fields.some(candidate=>candidate.id===field.id&&candidate.source===field.source))throw Error('record_source_changed');};
                 if(s.liveData)await writeLiveRecordTranslations(translationHost,db,c.get('tenant'),s.pageId,s.sourceLocale,s.locale,records.map(edit=>({field:additionalRecords.find(field=>field.id===edit.field.id)!,current:edit.field.current,text:edit.text})),verify);
                 else await publishFrontendTranslationEdits(translationHost,db,c.get('tenant'),c.req.raw,s.locale,sourcePath,s.translationHash!,records.map(edit=>({...edit.field,replacement:edit.text})),actor,now(),publishedLiveQuery(value=>app.fetch(value)),additionalRecords,verify);
                 receipt.saved.push('record-translations');

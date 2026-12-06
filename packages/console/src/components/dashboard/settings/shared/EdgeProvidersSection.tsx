@@ -139,7 +139,7 @@ export function EdgeProvidersSection() {
             <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <div>
                     <CardTitle>Edge Providers</CardTitle>
-                    <CardDescription>Accounts connected to deploy edge infrastructure.</CardDescription>
+                    <CardDescription>Accounts for deployment, storage, and other connected services.</CardDescription>
                 </div>
                 <div className="flex gap-2">
                     <Button size="sm" onClick={() => setConnectDialogOpen(true)}>
@@ -322,7 +322,7 @@ export function EdgeProvidersSection() {
                                                         </Badge>
                                                     )}
                                                 </div>
-                                                <p className="text-xs text-muted-foreground capitalize mt-0.5">{p.provider}</p>
+                                                <p className="text-xs text-muted-foreground capitalize mt-0.5">{p.provider === 'malware_scanner' ? 'Malware scanner' : p.provider}</p>
 
                                                 {testState && (
                                                     <div className={`flex items-center gap-1 mt-1 text-[11px] ${testState.success ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'

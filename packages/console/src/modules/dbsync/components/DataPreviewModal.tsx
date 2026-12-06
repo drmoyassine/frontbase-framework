@@ -52,7 +52,7 @@ const DataInspector = (props: DataPreviewModalProps) => {
     if (!isOpen) return null;
 
     const editingDetailView = props.savedView?.detail_binding && selectedTable === props.savedView.target_table
-        && (props.sourceSchema ?? 'public') === (props.savedView.source_schema ?? 'public');
+        && props.sourceSchema === (props.savedView.source_schema ?? undefined);
     const bindingOptions = editingDetailView ? schemaData?.columns?.map(column => column.name)
         .filter(name => detailBindingColumnSchema.safeParse(name).success) ?? [] : [];
     const canSelectAll = bindingOptions.length > 0 && bindingOptions.length <= maxDetailBindingColumns;
@@ -187,15 +187,21 @@ const DataInspector = (props: DataPreviewModalProps) => {
                             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                                 {activeTab === 'table' && (
                                     <DataPreviewToolbar
-                                        filterEditor={props.savedView?<details className="max-h-72 overflow-auto text-sm"><summary className="cursor-pointer">Filters ({state.savedSelection.length})</summary><div className="min-w-72 space-y-3 p-2"><p>Save View applies these filters to every component using this view.</p><SavedFilterEditor rules={state.savedSelection} fields={availableFields} onChange={actions.setSavedSelection}/></div></details>:undefined}
+                                        filterEditor={props.savedView && <section aria-label="Saved view filters" className="w-full min-w-0 space-y-2">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="text-sm font-medium">Filters</span>
+                                                {state.hasFilterEdits && <span className="text-xs text-muted-foreground" role="status">
+                                                    {isFetchingData?'Updating preview…':'Unsaved filters · Save View to apply them to connected pages'}
+                                                </span>}
+                                            </div>
+                                            <SavedFilterEditor rules={state.savedSelection} fields={availableFields} onChange={actions.setSavedSelection} compact/>
+                                        </section>}
                                         filters={filters}
                                         updateFilter={actions.updateFilter}
                                         removeFilter={actions.removeFilter}
                                         addFilter={actions.addFilter}
                                         setAppliedFilters={actions.setAppliedFilters}
                                         availableFields={availableFields}
-                                        recordCount={tableData?.total || 0}
-                                        totalRecords={tableData?.total || 0}
                                         globalSearch={globalSearch}
                                         setGlobalSearch={actions.setGlobalSearch}
                                         allMatches={allMatches}
@@ -316,8 +322,10 @@ function ScopedDataPreview(props:DataPreviewModalProps){
     const metadata=useDatasourceSchema(props.datasourceId),[selected,setSelected]=useState<string>();
     if(!metadata.data)return <div role="dialog" aria-label="Data Inspector" className="fixed inset-0 z-50 bg-background p-6"><p>{metadata.error?'Datasource unavailable.':'Loading datasource…'}</p><button onClick={props.onClose}>Close</button></div>;
     const schema=metadata.data.supported?(selected??props.sourceSchema??metadata.data.defaultSchema):undefined;
-    const changed=selected!==undefined&&selected!==(props.sourceSchema??metadata.data.defaultSchema);
-    return <DataInspector {...props} key={JSON.stringify([props.datasourceId,schema])} sourceSchema={schema} readOnly={metadata.data.supported&&(metadata.data.native||schema!=='public'||metadata.data.defaultSchema!=='public')}
+    const originalSchema=metadata.data.supported?(props.sourceSchema??metadata.data.defaultSchema):undefined;
+    const changed=selected!==undefined&&selected!==originalSchema;
+    const savedView=props.savedView?{...props.savedView,source_schema:originalSchema}:undefined;
+    return <DataInspector {...props} key={JSON.stringify([props.datasourceId,schema])} sourceSchema={schema} savedView={savedView} readOnly={metadata.data.supported&&(metadata.data.native||schema!=='public'||metadata.data.defaultSchema!=='public')}
         {...changed?{table:'',initialFilters:[],initialViewName:props.savedView?.name??'',initialVisibleColumns:[],initialColumnOrder:[],initialPinnedColumns:[],initialFieldMappings:{},initialLinkedViews:{},initialWebhooks:[]}: {}}
         schemaSelector={schema!==undefined?<DatasourceSchemaSelector datasourceId={props.datasourceId} value={schema} onChange={setSelected}/>:undefined}/>;
 }

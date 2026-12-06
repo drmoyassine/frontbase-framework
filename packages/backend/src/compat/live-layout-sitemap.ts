@@ -64,9 +64,11 @@ export async function liveLayoutSitemap(layout:LiveLayoutIndex,reader:LivePageRe
         return indexing(policy.defaults)!=='noindex';
     }
 
+    // New discovery endpoints yield to existing authored routes or redirects.
+    if ((guideRequest || match?.[1] === 'v2') &&
+        (staticPages.has(url.pathname) || layout.redirects.some(rule => rule.from === url.pathname) ||
+            await reader.resolveRoute(url.pathname))) return null;
     if(guideRequest && guide){
-        if(staticPages.has(url.pathname)||layout.redirects.some(rule=>rule.from===url.pathname)||await reader.resolveRoute(url.pathname))
-            return null; // Preserve an existing authored URL.
         if(url.pathname==='/llm.txt')return new Response(null,{status:308,headers:{Location:'/llms.txt','Cache-Control':'no-store'}});
         const sections=new Map<string,string[]>(),seen=new Set<string>();
         for(const link of guide.links){

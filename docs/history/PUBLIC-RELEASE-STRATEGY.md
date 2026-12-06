@@ -250,7 +250,7 @@ NoCodeHero may use a released Frontbase version to teach Certified No-code Engin
 
 ## Immediate next action
 
-Follow the [current overall plan](../plans/frontbase-public-release-finalization-20261024.md). Prepare an immutable integrated release candidate and its inclusion/artifact manifest, then qualify the clean candidate and actual public installation entry points. Retain accepted Neon, behavior-isolation, workflow, frontend editing, data binding and recovery receipts; do not restart repaired work without a new reproducible failure.
+Follow the [current overall plan](../plans/frontbase-public-release-finalization-20261024.md#december-2-2026-checkpoint--forms-and-ctas). Prepare an immutable integrated release candidate and its inclusion/artifact manifest, then qualify the clean candidate and actual public installation entry points. The plan records the Forms branch integration separately from Study-in-USA's outstanding workflow, data and delivery acceptance. Retain accepted Neon, behavior-isolation, workflow, frontend editing, data binding and recovery receipts; reopen repaired work when evidence shows a regression.
 
 Finish the advertised live-provider/reset-inbox receipts, clean-room adopter documentation and exact-version namespace/distribution/provenance/recovery work before publishing the Developer Preview. The [readiness checklist](RELEASE-READINESS.md) retains the existing gates. CF-22 is retired; Deno, Vercel Edge and unverified optional combinations are outside supported claims.
 

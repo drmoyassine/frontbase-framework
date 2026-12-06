@@ -77,7 +77,15 @@ try{
  role='viewer';assert.equal((await app.request(recordUrls)).status,403);role='owner';
  tenant='other';assert.equal((await app.request(recordUrls)).status,404);tenant=owner;
  assert.equal((await app.request(recordUrls+'?offset=-1')).status,422);
+ assert.equal((await app.request(recordUrls+'?id=programs%3A1')).status,422);
  assert.equal((await app.request(recordUrls)).status,503,'an unavailable source is reported without returning draft routes');
+ const templateSettings='/api/project/template-urls/'+templates[2].pageId+'/';
+ const settings=await (await app.request(templateSettings)).json();
+ const saveException=(identity)=>app.request(templateSettings,{method:'PUT',headers:{'Content-Type':'application/json',Origin:'http://localhost'},body:JSON.stringify({revision:settings.revision,policy:{...settings.policy,overrides:{[identity]:{values:{notice:'Exception'}}}}})});
+ role='viewer';assert.equal((await saveException('institutions:1')).status,403);role='owner';
+ assert.equal((await saveException('programs:1')).status,422,'another collection cannot be added to this template');
+ assert.equal((await saveException('institutions:1')).status,422,'an unavailable live source cannot authorize a new override');
+ assert.deepEqual((await (await app.request(templateSettings)).json()).policy.overrides,{});
  const usage=await savedViewUsage(db,owner);
  assert.deepEqual(usage.institutions.map(({name,version,state})=>[name,version,state]),[
     ['Explore','Default','Published'],['Institution detail','Detail source','Published'],['Program detail','Institution relationship','Published'],

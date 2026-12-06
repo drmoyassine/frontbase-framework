@@ -28,6 +28,7 @@ if(process.env.FRONTBASE_TEST_POSTGRES_URL){
   await db.query("DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role; END IF; IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon; END IF; END $$;");
   await db.query('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon');
   await db.query('BEGIN');await db.query(stateHttpSchemaSql({schema,installationId,prefix,role:'service_role',mode:'create'}));await db.query('COMMIT');
+  await db.query("NOTIFY pgrst,'reload schema'");
   const localRpc=async(url,init)=>{const args=JSON.parse(init.body),fn=new URL(url).pathname.split('/').at(-1),connection=new Client({connectionString:process.env.FRONTBASE_TEST_POSTGRES_URL});await connection.connect();await connection.query('BEGIN');try{await connection.query('SET LOCAL ROLE service_role');const migration=fn.endsWith('_migrate');const result=await connection.query('SELECT * FROM public."'+fn+'"($1'+(migration?'::jsonb':'')+',$2'+(migration?'':'::jsonb')+')',migration?[JSON.stringify(args.migration_plan),args.applied_at]:[args.query_sql,JSON.stringify(args.query_params)]);await connection.query('COMMIT');return Response.json(result.rows);}catch(error){await connection.query('ROLLBACK');return Response.json({message:'SQL refused',code:error.code},{status:400});}finally{await connection.end();}};
   const httpUrl=process.env.FRONTBASE_TEST_POSTGREST_URL;
   if(httpUrl){const parsed=new URL(httpUrl);assert(['127.0.0.1','localhost'].includes(parsed.hostname)&&parsed.protocol==='http:','the optional PostgREST fixture must be loopback-only');assert(process.env.FRONTBASE_TEST_POSTGREST_KEY);}
@@ -49,6 +50,31 @@ if(process.env.FRONTBASE_TEST_POSTGRES_URL){
   const install=new TemplateInstallStore(runner,'http-template-fixture'),installInput={templateId:'booking-for-x',configuration:emptyDirectoryConfiguration()},review=await install.review(installInput);assert.equal((await install.install(installInput,review.reviewHash,crypto.randomUUID(),new Date().toISOString())).status,'installed');
   assert.equal((await runner.query('SELECT id FROM compat_pages WHERE tenant_slug=?',['http-template-fixture'])).length,6,'real PostgREST state creates six drafts in one atomic operation');
   console.log('PASS real HTTP state: atomic template install, full rollback and parameter/dollar-delimiter safety');
+  const {bookAppointment}=await import('../packages/backend/dist/compat/appointments.js');
+  const owner='http-booking-fixture',at='2026-12-01T00:00:00Z',start=Date.parse('2026-12-02T09:00:00Z');
+  const minute=60_000;
+  const booking=(id,offset)=>({
+    owner,id,formId:'booking-'+id,schedule:{resource:'counselor',timeZone:'Asia/Kuwait'},
+    slot:{start:start+offset*minute,end:start+(offset+30)*minute,
+      busyStart:start+offset*minute,busyEnd:start+(offset+35)*minute},
+    zone:'America/New_York',digest:'digest-'+id,encrypted:'synthetic',status:'none',at,expires:'2026-12-09T00:00:00Z',
+  });
+  const bookings=[booking('first',0),booking('second',15)];
+  const outcomes=await Promise.all(bookings.map(input=>bookAppointment(runner,input)));
+  assert.deepEqual(outcomes.toSorted(),['booked','slot_unavailable'],'overlapping start times race across different forms');
+  const winner=bookings[outcomes.indexOf('booked')];
+  assert.equal(await bookAppointment(runner,winner),'booked','retry returns the committed booking');
+  assert.equal((await runner.query('SELECT id FROM appointments WHERE tenant_slug=?',[owner]))[0].id,winner.id);
+  assert.deepEqual(await runner.query('SELECT id FROM public_inquiries WHERE tenant_slug=?',[owner]),[{id:winner.id}]);
+  assert.equal(await bookAppointment(runner,booking('adjacent',(winner.slot.busyEnd-start)/minute)),'booked');
+  console.log('PASS real PostgreSQL booking: one overlapping request accepted, one refused, retry reused receipt and adjacent time accepted');
+  const {allowFormRequest}=await import('../packages/backend/dist/compat/form-protection.js');
+  const rate=(address,time=Date.parse(at))=>allowFormRequest(runner,'http-form-visitor-fixture','submit',time,address,'isolated-http-form-key');
+  const allowances=await Promise.all(Array.from({length:18},()=>rate('192.0.2.1')));
+  assert.equal(allowances.filter(Boolean).length,12);
+  assert.equal(await rate('192.0.2.2'),true);
+  assert.equal(await rate('192.0.2.1',Date.parse(at)+60000),true);
+  console.log('PASS real PostgreSQL public form rate limits: concurrent cap, visitor isolation and window reset');
   await db.query('CREATE TABLE IF NOT EXISTS public._http_state_private(secret text)');
   await assert.rejects(runner.query('SELECT * FROM public._http_state_private'),/SQL refused|permission denied for table _http_state_private/,'invoker RPC cannot borrow the function owner privileges');
   assert.equal((await db.query("SELECT count(*)::int AS n FROM pg_tables WHERE schemaname='public' AND tablename='sample'")).rows[0].n,0,'runtime writes stay in selected schema');

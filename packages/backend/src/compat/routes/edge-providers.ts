@@ -28,6 +28,7 @@ import { enrichProviderConfig } from '../connect-enrichment.js';
 import type { OAuthProvider, ProviderOAuthClient } from '../../provider-oauth.js';
 import { revokeOAuthAuthorization } from '../../provider-oauth-refresh.js';
 import { s3BucketSelection } from '../s3-bucket-selection.js';
+import { scannerAccountInUse, scannerCredentials, scannerProvider } from '../bucket-upload-security.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
@@ -66,6 +67,7 @@ function asProvider(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 function providerAccountConfig(provider: string, config: Record<string, unknown>): Record<string, unknown> {
+    if (provider === scannerProvider) return { ...scannerCredentials(config) };
     if (provider !== 'postgrest') return config;
     const { api_url, service_role_key, schema } = config;
     return { api_url, service_role_key, ...(schema ? { schema } : {}), endpoint_format: 'postgrest' };
@@ -140,7 +142,9 @@ export function registerEdgeProvidersRoutes(
         // Connect-time enrichment: fetch extra creds the product stores beyond the
         // bare token (Supabase api-keys+jwt_secret, Cloudflare account_id, …).
         // Best-effort — returns input unchanged on any failure.
-        const baseConfig = providerAccountConfig(provider, (b.config ?? b.provider_credentials ?? {}) as Record<string, unknown>);
+        let baseConfig: Record<string, unknown>;
+        try { baseConfig = providerAccountConfig(provider, (b.config ?? b.provider_credentials ?? {}) as Record<string, unknown>); }
+        catch { return c.json({ detail: 'Enter the HTTPS scan endpoint and its bearer token.' }, 422); }
         if (provider === 's3') {
             try { s3BucketSelection(baseConfig.bucket_selection); }
             catch { return c.json({ detail: 'Enter up to 32 valid S3 bucket names separated by commas.' }, 400); }
@@ -203,9 +207,13 @@ export function registerEdgeProvidersRoutes(
         const existing = await providerFor(c.get('tenant'), id);
         if (!existing) return providerNotFound(c);
         const provider = b.provider ?? String(existing.provider ?? 'local');
+        if (provider !== existing.provider && (provider === scannerProvider || existing.provider === scannerProvider))
+            return c.json({ detail: 'Create a new scanner account to change its provider type.' }, 422);
         let configToStore = existing.config as string | undefined;
         if (b.config !== undefined || b.provider_credentials !== undefined) {
-            let baseConfig = providerAccountConfig(provider, b.config ?? b.provider_credentials ?? {});
+            let baseConfig: Record<string, unknown>;
+            try { baseConfig = providerAccountConfig(provider, b.config ?? b.provider_credentials ?? {}); }
+            catch { return c.json({ detail: 'Enter the HTTPS scan endpoint and its bearer token.' }, 422); }
             if (provider === 's3' && existing.provider === 's3') {
                 const stored = await store.getEdgeResourceConfig(id);
                 baseConfig = { ...stored, ...baseConfig };
@@ -255,6 +263,8 @@ export function registerEdgeProvidersRoutes(
         const id = c.req.param('provider_id');
         const existing = await providerFor(c.get('tenant'), id);
         if (!existing) return providerNotFound(c);
+        if (existing.provider === scannerProvider && await scannerAccountInUse(p2(c.get('tenant')), id))
+            return c.json({ detail: 'Choose another scanner for the buckets using this account before removing it.' }, 409);
         await revokeOnDisconnect(c.get('tenant'), existing);
         await p2(c.get('tenant')).deleteEdgeResource(id);
         c.header('content-type', 'application/json');

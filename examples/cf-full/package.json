@@ -23,6 +23,7 @@
         "test:state-db-mutation": "node test/state-db-mutation.mjs",
         "test:session-secret": "node build.mjs && node test/session-secret.mjs",
         "test:live-startup": "node build.mjs && node test/live-serving-startup.mjs",
+        "test:form-protection-host": "node build.mjs && node test/form-protection-host.mjs",
         "test:vercel-config": "node build.mjs && node test/vercel-config.mjs",
         "test:node-fresh": "node test/fresh-node.mjs"
     },

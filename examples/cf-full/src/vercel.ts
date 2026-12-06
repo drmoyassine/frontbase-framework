@@ -47,6 +47,7 @@ import { vercelDispatcher } from './vercel-lifecycle.js';
 import { deploymentStorageOptions, parseEnvServices, envServiceDescriptor, ENV_CARD_LABELS } from '@frontbase/backend';
 import { resolveStateDb, StateDbConfigError } from './state-db.js';
 import { createCmsEngine, readTranslationExecutionEnabled } from './worker.js';
+import { formSecurityFromEnv } from './form-security-env.js';
 import { bootTimeoutMs, raceBootTimeout, BootTimeoutError } from './boot-guard.js';
 
 let enginePromise: Promise<Hono> | null = null;
@@ -66,6 +67,7 @@ function engine(): Promise<Hono> {
             const envServices = parseEnvServices(env);
             return createCmsEngine({
                 externalFetch,
+                formSecurity: formSecurityFromEnv(env),
                 mailEnv: env,
                 publicOrigin:env.FRONTBASE_PUBLIC_ORIGIN,
                 providerOAuthEnv:env,
