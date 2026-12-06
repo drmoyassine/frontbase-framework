@@ -6,13 +6,17 @@ export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 const modelPath = '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf';
 type Turn = { role: 'assistant' | 'user'; content: string };
 
-export async function createWorkspaceDeviceSession(): Promise<DeviceSession> {
+export async function createWorkspaceDeviceSession(scope?: string): Promise<DeviceSession> {
     if (globalThis.crossOriginIsolated) {
+        if (scope) {
+            const { createSharedDeviceSession } = await import('./deviceSharedClient');
+            return createSharedDeviceSession(scope);
+        }
         const { createDeviceSession } = await import('./deviceRuntimeSessions');
         return createDeviceSession();
     }
     const { createDeviceFrameSession } = await import('./deviceFrameClient');
-    return createDeviceFrameSession();
+    return createDeviceFrameSession(scope);
 }
 
 export async function generateOnDevice(

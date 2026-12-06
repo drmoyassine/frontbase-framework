@@ -39,15 +39,45 @@ try {
 let steps = 0;
 let topMatches = 0;
 let worstDifference = 0;
+const initialHeap = engine.memory.buffer.byteLength;
 for (const sample of JSON.parse(await readFile(oraclePath, 'utf8'))) {
     assert.equal(engine.resetModel(8192), 0);
+    const boundary = Math.ceil(sample.ids.length / 2);
     let next;
     for (const [i,id] of sample.ids.entries()) {
         next = engine.step(id, Number(i + 1 === sample.ids.length));
         assert.ok(next >= 0, 'failed prompt evaluation');
+        if (steps === 0 && i === 0) {
+            assert.equal(engine.memory.buffer.byteLength - initialHeap, 3 * 1024 * 1024,
+                'the first 128 KV positions must grow the heap by exactly 3 MiB');
+        }
+        if (i + 1 === boundary) assert.equal(engine.savePromptState(), boundary);
     }
     const sequential = new Float32Array(engine.memory.buffer, engine.logitsPtr(), 248320).slice();
+    // Replace the active live state with another chat before restoring the first.
+    assert.equal(engine.selectCacheSlot(1), 0);
     assert.equal(engine.resetModel(8192), 0);
+    assert.ok(engine.step(777, 0) >= 0);
+    assert.equal(engine.savePromptState(), 1);
+    const other = engine.step(778, 1);
+    const otherLogits = new Float32Array(engine.memory.buffer, engine.logitsPtr(), 248320).slice();
+    assert.equal(engine.selectCacheSlot(0), 0);
+    assert.equal(engine.restorePromptState(), boundary);
+    const suffix = sample.ids.slice(boundary);
+    assert.ok(suffix.length > 0);
+    new Uint32Array(engine.memory.buffer, engine.tokenBuffer(), 32).set(suffix);
+    assert.equal(engine.prefill(suffix.length, 1), next);
+    assert.deepEqual(new Float32Array(engine.memory.buffer,engine.logitsPtr(),248320),sequential,
+        'checkpoint restore and batched suffix must match a cold run across all vocabulary logits');
+    assert.equal(engine.selectCacheSlot(1), 0);
+    assert.equal(engine.restorePromptState(), 1);
+    assert.equal(engine.step(778, 1), other);
+    assert.deepEqual(new Float32Array(engine.memory.buffer,engine.logitsPtr(),248320),otherLogits);
+    engine.releaseCacheSlot(1);
+    assert.equal(engine.restorePromptState(), -1);
+    assert.equal(engine.selectCacheSlot(0), 0);
+    assert.equal(engine.resetModel(8192), 0);
+    assert.equal(engine.restorePromptState(), -1, 'reset invalidates the previous conversation');
     const prompt = new Uint32Array(engine.memory.buffer, engine.tokenBuffer(), 32);
     prompt.set(sample.ids);
     assert.equal(engine.prefill(sample.ids.length, 1), next, 'batch greedy result differs from step');

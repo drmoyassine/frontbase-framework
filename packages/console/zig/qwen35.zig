@@ -112,7 +112,31 @@ fn floats(t: Tensor) []const f32 {
 // not commit hundreds of MiB for a short conversation.
 const KV = struct { k: [kv_heads * head]f32, v: [kv_heads * head]f32 };
 const Page = [layers / 4][chunk_size]KV;
-var pages = [_]?*Page{null} ** (max_context / chunk_size);
+const max_pages = max_context / chunk_size;
+const PageTable = [max_pages]?*Page;
+const CacheSlot = struct {
+    pages: PageTable = .{null} ** max_pages,
+    count: usize = 0,
+    state: ?*@TypeOf(recurrence) = null,
+    checkpoint: usize = 0,
+    context: usize = 0,
+};
+var slots = [2]CacheSlot{ .{}, .{} };
+var active_slot: usize = 0;
+var reserved_pages: usize = 0;
+var free_pages: [max_pages]*Page = undefined;
+var free_count: usize = 0;
+// A KV page is exactly 48 WASM pages. The general allocator rounds it to 64.
+// Only the coordinator grows memory. Keep these blocks for reuse across resets,
+// just as the WASM heap itself retains its high-water size.
+fn growPageBlock(comptime T: type) ?*T {
+    const wasm_page = std.wasm.page_size;
+    const n = comptime std.math.divCeil(usize, @sizeOf(T), wasm_page) catch unreachable;
+    const start = @wasmMemoryGrow(0, n);
+    if (start < 0) return null;
+    return @ptrFromInt(@as(usize, @intCast(start)) * wasm_page);
+}
+
 const Delta = struct {
     history: [3][conv_channels]f32,
     state: [delta_heads][delta_dim][delta_dim]f32,
@@ -128,15 +152,104 @@ export fn resetModel(ctx: u32) i32 {
     for (&tensors, 0..) |*block, i| for (block, 0..) |entry, s| {
         if (used(i, s) and entry == null) return -1;
     };
-    for (&pages) |*page| {
-        if (page.*) |allocated| allocator.destroy(allocated);
-        page.* = null;
-    }
+    releaseCacheSlot(@intCast(active_slot));
     @memset(std.mem.asBytes(&recurrence), 0);
     capacity = ctx;
     position = 0;
     initialized = true;
     return 0;
+}
+
+fn trimPages(slot: *CacheSlot, positions: usize) void {
+    const keep = (positions + chunk_size - 1) / chunk_size;
+    while (slot.count > keep) {
+        slot.count -= 1;
+        free_pages[free_count] = slot.pages[slot.count].?;
+        free_count += 1;
+        slot.pages[slot.count] = null;
+    }
+}
+
+export fn releaseCacheSlot(id: u32) void {
+    if (id >= slots.len) return;
+    const slot = &slots[id];
+    trimPages(slot, 0);
+    slot.checkpoint = 0;
+    slot.context = 0;
+    if (id == active_slot) {
+        capacity = 0;
+        position = 0;
+    }
+}
+
+export fn selectCacheSlot(id: u32) i32 {
+    if (id >= slots.len) return -1;
+    if (active_slot != id) {
+        // The old slot retains exactly its restorable prefix. Decode-only tail
+        // pages can immediately be reused by the next conversation.
+        trimPages(&slots[active_slot], slots[active_slot].checkpoint);
+        active_slot = id;
+        position = 0;
+        capacity = 0;
+    }
+    return 0;
+}
+
+fn acquirePage() ?*Page {
+    if (free_count == 0 and reserved_pages < max_pages) {
+        if (growPageBlock(Page)) |page| {
+            reserved_pages += 1;
+            return page;
+        }
+    }
+    // The two conversations share at most one full window of KV pages. Reclaim
+    // the inactive snapshot if a long active prompt needs its capacity.
+    if (free_count == 0) releaseCacheSlot(@intCast(1 - active_slot));
+    if (free_count == 0) return null;
+    free_count -= 1;
+    return free_pages[free_count];
+}
+
+export fn savePromptState() i32 {
+    if (!initialized or position == 0) return -1;
+    const slot = &slots[active_slot];
+    const saved = slot.state orelse growPageBlock(@TypeOf(recurrence)) orelse return -1;
+    slot.state = saved;
+    @memcpy(std.mem.asBytes(saved), std.mem.asBytes(&recurrence));
+    slot.checkpoint = position;
+    slot.context = capacity;
+    return @intCast(position);
+}
+
+export fn restorePromptState() i32 {
+    const slot = &slots[active_slot];
+    if (slot.checkpoint == 0) return -1;
+    @memcpy(std.mem.asBytes(&recurrence), std.mem.asBytes(slot.state.?));
+    position = slot.checkpoint;
+    capacity = slot.context;
+    return @intCast(position);
+}
+
+export fn kvPageBytes() usize { return @sizeOf(Page); }
+export fn kvReservedPages() usize { return reserved_pages; }
+export fn kvFreePages() usize { return free_count; }
+export fn slotPages(id: u32) usize { return if (id < slots.len) slots[id].count else 0; }
+export fn slotPositions(id: u32) usize {
+    return if (id == active_slot) position else if (id < slots.len) slots[id].checkpoint else 0;
+}
+export fn slotCheckpoint(id: u32) usize { return if (id < slots.len) slots[id].checkpoint else 0; }
+export fn checkpointBufferBytes() usize {
+    var n: usize = 0;
+    for (&slots) |slot| {
+        if (slot.state != null) n += std.mem.alignForward(usize, @sizeOf(@TypeOf(recurrence)), std.wasm.page_size);
+    }
+    return n;
+}
+export fn modelAllocationCount() usize { return num_regions; }
+export fn modelAllocationBytes() usize {
+    var bytes: usize = 0;
+    for (model_regions[0..num_regions]) |r| bytes += r.length;
+    return bytes;
 }
 
 fn sigmoid(x: f32) f32 {
@@ -162,7 +275,7 @@ fn rope(x: []f32) void {
     }
 }
 fn cached(layer: usize, pos: usize) *KV {
-    return &pages[pos / chunk_size].?[layer / 4][pos % chunk_size];
+    return &slots[active_slot].pages[pos / chunk_size].?[layer / 4][pos % chunk_size];
 }
 
 fn attend(layer: usize, pos: usize, queries: *[query_heads * head * 2]f32, attended: *[query_heads * head]f32) void {
@@ -314,7 +427,11 @@ export fn prefill(count: u32, want_logits: u32) i32 {
     for (tokens[0..count]) |id| if (id >= vocab) return -1;
     for (tokens[0..count], 0..) |id, t| {
         const p = (position + t) / chunk_size;
-        if (pages[p] == null) pages[p] = allocator.create(Page) catch return -1;
+        const slot = &slots[active_slot];
+        if (slot.pages[p] == null) {
+            slot.pages[p] = acquirePage() orelse return -1;
+            slot.count += 1;
+        }
         globals[0].?.row(id, &hidden[t]);
     }
     for (0..layers) |layer| {

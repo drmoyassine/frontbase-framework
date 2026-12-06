@@ -47,14 +47,14 @@ describe('Zig Workspace Agent inference', () => {
         worker.onmessage!({ data: { kind: 'delta', text: 'Local' } });
         worker.onmessage!({ data: { kind: 'delta', text: ' Edge' } });
         expect(render.mock.calls).toEqual([['Local'], ['Local Edge']]);
-        worker.onmessage!({ data: { kind: 'done', promptTokens: 24, generatedTokens: 2, decodeSteps: 1, prefillMs: 5, decodeMs: 2, threads: 1, warm: false } });
+        worker.onmessage!({ data: { kind: 'done', promptTokens: 24, generatedTokens: 2, decodeSteps: 1, prefillMs: 5, decodeMs: 2, threads: 1, cachedPromptTokens: 0, warm: false } });
         await expect(done).resolves.toMatchObject({ warm: false });
         const warm = session.generate(turns, 4096, path, signal, vi.fn(), render);
         expect(workers).toHaveLength(1);
         expect(getModelOrDownload).toHaveBeenCalledTimes(1);
         expect(worker.postMessage.mock.lastCall?.[0].weights).toBeUndefined();
         worker.onmessage!({ data: { kind: 'delta', text: 'New turn' } });
-        worker.onmessage!({ data: { kind: 'done', promptTokens: 24, generatedTokens: 1, decodeSteps: 0, prefillMs: 5, decodeMs: 0, threads: 1, warm: true } });
+        worker.onmessage!({ data: { kind: 'done', promptTokens: 24, generatedTokens: 1, decodeSteps: 0, prefillMs: 5, decodeMs: 0, threads: 1, cachedPromptTokens: 0, warm: true } });
         await expect(warm).resolves.toMatchObject({ warm: true });
         expect(render).toHaveBeenLastCalledWith('New turn');
         expect(worker.terminate).not.toHaveBeenCalled();

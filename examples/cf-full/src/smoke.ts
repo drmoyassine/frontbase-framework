@@ -103,6 +103,13 @@ await check('isolated inference frame resolves the canonical asset without isola
         && (await frame.text()).includes('Frontbase on-device inference')
         && !shell.headers.has('Document-Isolation-Policy');
 });
+await checkBundles('the shared inference worker receives its embedder policy', async () => {
+    const files = readdirSync(join(here, '..', 'console-dist', 'frontbase-admin', 'assets'));
+    const name = files.find(file => /^deviceSharedWorker-[\w.-]+\.js$/.test(file));
+    if (!name) return false;
+    const response = await req('/frontbase-admin/assets/' + name);
+    return response.status === 200 && response.headers.get('Cross-Origin-Embedder-Policy') === 'require-corp';
+});
 await check('GET /frontbase-admin serves the SPA shell', async () => {
     const r = await req('/frontbase-admin');
     const ct = r.headers.get('content-type') ?? '';

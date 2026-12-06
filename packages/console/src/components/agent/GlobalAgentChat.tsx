@@ -4,7 +4,7 @@ import { WorkspaceAgentChat } from './WorkspaceAgentChat';
 
 const PROFILE_SLUG = 'workspace-agent';
 
-export const GlobalAgentChat: React.FC = () => {
+export const GlobalAgentChat: React.FC<{ deviceScope?: string }> = ({ deviceScope }) => {
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -22,6 +22,7 @@ export const GlobalAgentChat: React.FC = () => {
                 isOpen={isOpen} 
                 onClose={() => setIsOpen(false)} 
                 profileSlug={PROFILE_SLUG}
+                deviceScope={deviceScope}
             />
         </>
     );

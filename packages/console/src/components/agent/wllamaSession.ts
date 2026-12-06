@@ -10,14 +10,17 @@ type TurnOptions = {
     batch?: number;
     maxTokens?: number;
     cachePrompt?: boolean;
+    conversationId?: string;
     status?: (value: string) => void;
     render?: (text: string) => void;
 };
 
-/** Owns one model and one conversation's native prompt cache. */
+/** One native slot and at most one inactive conversation snapshot, all in volatile memory. */
 export class WllamaSession {
     private runtime?: Wllama;
     private configuration?: string;
+    private resident?: string;
+    private snapshot?: { conversation: string; state: Uint8Array };
     private readonly lifetime = new AbortController();
     private pending: Promise<void> = Promise.resolve();
 
@@ -32,11 +35,48 @@ export class WllamaSession {
         return this.pending.then(() => this.release());
     }
 
+    releaseConversation(conversation: string) {
+        this.pending = this.pending.then(() => {
+            if (this.resident === conversation) this.resident = undefined;
+            if (this.snapshot?.conversation === conversation) this.snapshot = undefined;
+        });
+        return this.pending;
+    }
+
     private async release() {
         const runtime = this.runtime;
         this.runtime = undefined;
         this.configuration = undefined;
+        this.resident = undefined;
+        this.snapshot = undefined;
         await runtime?.exit();
+    }
+
+    private async selectConversation(runtime: Wllama, conversation: string): Promise<boolean> {
+        if (this.resident === conversation) return true;
+        const restore = this.snapshot?.conversation === conversation ? this.snapshot : undefined;
+        if (restore) this.snapshot = undefined;
+        if (this.resident) {
+            const previous = this.resident;
+            this.snapshot = undefined;
+            try {
+                const state = await runtime.saveSlotState(0);
+                this.snapshot = { conversation: previous, state };
+            } catch {
+                // A cold prefill remains valid when a browser cannot save native state.
+            }
+        }
+        this.resident = undefined;
+        if (restore) {
+            try {
+                await runtime.restoreSlotState(restore.state, 0);
+                this.resident = conversation;
+                return true;
+            } catch {
+                // The next request overwrites an unrestorable slot with cache_prompt:false.
+            }
+        }
+        return false;
     }
 
     private async generate(options: TurnOptions) {
@@ -50,6 +90,7 @@ export class WllamaSession {
             throw new RangeError('wllama batch size must be between 32 tokens and the context window.');
         const configuration = JSON.stringify([options.url, options.context, threads, batch]);
         const warm = configuration === this.configuration;
+        const conversation = options.conversationId ?? 'private';
         try {
             if (!warm) {
                 await this.release();
@@ -69,13 +110,15 @@ export class WllamaSession {
             }
             signal.throwIfAborted();
             const runtime = this.runtime!;
+            const canReuse = await this.selectConversation(runtime, conversation);
+            signal.throwIfAborted();
             const activeThreads = runtime.getNumThreads();
             options.status?.(`Reading prompt on CPU · ${activeThreads} thread${activeThreads === 1 ? '' : 's'}`);
             let text = '';
             let timings: ResultTimings | undefined;
             await runtime.createChatCompletion({
                 messages: options.messages, temperature: 0, max_tokens: options.maxTokens ?? 256,
-                chat_template_kwargs: { enable_thinking: false }, cache_prompt: options.cachePrompt ?? true,
+                chat_template_kwargs: { enable_thinking: false }, cache_prompt: (options.cachePrompt ?? true) && canReuse,
                 stream: true, abortSignal: signal,
                 onData: chunk => {
                     if (signal.aborted) return;
@@ -86,11 +129,17 @@ export class WllamaSession {
             });
             signal.throwIfAborted();
             if (!text.trim()) throw new Error('Qwen finished without a text reply.');
+            this.resident = conversation;
             const info = runtime.getLoadedContextInfo();
             return { text, threads: activeThreads, context: info.n_ctx, batch: info.n_batch,
                 microBatch: info.n_ubatch, warm, timings };
         } catch (error) {
-            // A cancelled or failed native turn can leave a partially filled slot.
+            // Native getResponse cancels and removes the pending request before it rejects.
+            // Drop partially evaluated state without evicting an unrelated saved conversation.
+            if (signal.aborted && this.configuration) {
+                if (this.resident === conversation) this.resident = undefined;
+                signal.throwIfAborted();
+            }
             await this.release();
             signal.throwIfAborted();
             throw error;

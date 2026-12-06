@@ -736,6 +736,9 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // the bytes cached and gets a 404 instead of "still valid".
         if (response.status !== 200 && response.status !== 304) return null;
         const headers = new Headers(response.headers);
+        if (/^\/(?:frontbase-admin|admin)\/assets\/deviceSharedWorker-[\w.-]+\.js$/.test(url.pathname)) {
+            headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
+        }
         if (deviceFrame) {
             headers.set('Document-Isolation-Policy', 'isolate-and-credentialless');
             headers.set('Content-Security-Policy', "frame-ancestors 'self'");

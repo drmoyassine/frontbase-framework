@@ -1,11 +1,13 @@
-import { loadZigModel, runZigTurn } from './zigRuntime';
+import { loadZigModel, releaseZigConversation, runZigTurn, zigCacheStats } from './zigRuntime';
 import { startZigPool } from './zigPool';
 import type { ZigParallelAssets } from './zigPool';
 import type { ZigTurn } from './zigTokenizer';
 
 export interface ZigRequest {
     wasmUrl: string;
+    conversationId?: string;
     weights?: Blob;
+    cancellation?: Int32Array;
     messages: ZigTurn[];
     context: number;
     maxTokens: number;
@@ -17,7 +19,14 @@ let model: Awaited<ReturnType<typeof loadZigModel>> | undefined;
 let pool: Awaited<ReturnType<typeof startZigPool>>;
 let busy = false;
 
-self.onmessage = async ({ data }: MessageEvent<ZigRequest>) => {
+self.onmessage = async ({ data }: MessageEvent<ZigRequest | { release: string }>) => {
+    if ('release' in data) {
+        if (model) {
+            releaseZigConversation(model, data.release);
+            self.postMessage({ kind: 'released', stats: zigCacheStats(model) });
+        }
+        return;
+    }
     if (busy) { self.postMessage({ kind: 'error', text: 'A Zig response is already running.' }); return; }
     busy = true;
     try {
@@ -29,12 +38,13 @@ self.onmessage = async ({ data }: MessageEvent<ZigRequest>) => {
         }
         const before = pool.jobs();
         runZigTurn(model, data.messages, data.context, data.maxTokens, pool.threads, warm, update => {
-            if (update.kind === 'ready') self.postMessage({ kind: 'status', text: 'Reading prompt on ' + pool.threads + ' CPU thread' + (pool.threads === 1 ? '…' : 's…') });
+            if (update.kind === 'ready') self.postMessage({ kind: 'status', text: 'Reading prompt on ' + pool.threads + ' CPU thread' + (pool.threads === 1 ? '' : 's') + ' · ' + update.cachedPromptTokens + ' cached tokens' });
             if (update.kind === 'done') update.threadJobs = pool.jobs().map((n, i) => n - before[i]);
             self.postMessage(update);
-        });
+        }, data.conversationId, () => !!data.cancellation && Atomics.load(data.cancellation, 0) !== 0);
     } catch (error) {
-        self.postMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
+        if (error instanceof DOMException && error.name === 'AbortError') self.postMessage({ kind: 'cancelled' });
+        else self.postMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
     } finally {
         busy = false;
     }
