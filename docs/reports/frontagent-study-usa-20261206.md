@@ -1,6 +1,8 @@
 # Frontagent on Study in USA
 
-On December 6, 2026, Cloudflare promoted Frontagent 0.1.1 from revision `815bc59ca12c54880a649fb7d6e38bbd245e1a19` to 100% of Study in USA traffic. The serving version is `685fac6f-8608-4f19-aa86-b54ac3629e48`. The previous version, `c3b44433-2fb7-4267-8ada-b5da0b643b59`, served the initial integration from revision `d9d293fc`. Both releases preserved the same 22 bindings and runtime configuration.
+On December 6, 2026, Cloudflare promoted revision `70a739eb` to 100% of Study in USA traffic as version `c560871e-8ea8-4b4b-8d11-3ebb97514f0c`. It fixes a dashboard crash when opening Workspace Agent. The previous version `685fac6f-8608-4f19-aa86-b54ac3629e48` introduced Frontagent 0.1.1 from revision `815bc59c`. Version `c3b44433-2fb7-4267-8ada-b5da0b643b59` served the initial integration from revision `d9d293fc`. All three releases preserved the same 22 bindings and runtime configuration.
+
+The dashboard regression test reproduced the original `usage is not defined` exception and passed after the panel read usage from its chat hook. All 37 agent tests, workspace checks, the build, console pin check and host smoke tests passed. Chrome opened and closed the dashboard chat twice using the production shell with synthetic workspace API responses, both at zero traffic and after promotion. A fresh operator sign-in returned HTTP 403, so this check used a test identity. On normal production traffic the console script matched its local hash, all 23 inference assets passed verification and anonymous requests to the workspace weight route returned 401.
 
 ## Using the release
 
