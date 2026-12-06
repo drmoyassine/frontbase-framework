@@ -4,12 +4,12 @@ import type {PageLayoutData} from '@frontbase/edge-core';
 
 /** Metadata uses the same authored, localized detail row as the visible Card. Never
  * perform an extra datasource read or expose unauthored fields to the browser. */
-export function templatePolicyPresentation(layout:PageLayoutData,row:Record<string,unknown>|undefined,identity:string,locale:string,page:Record<string,unknown>){
+export function templatePolicyPresentation(layout:PageLayoutData,row:Record<string,unknown>|undefined,identity:string,locale:string,page:Record<string,unknown>,rowAlreadyProjected=false){
     let record={...row},found=false;
     const visit=(nodes:PageLayoutData['content'])=>{for(const node of nodes){
         if(!found&&node.type==='Card'&&node.props?.binding&&Array.isArray(node.props.initialRows)&&node.props.initialRows.length===1){const candidate=node.props.initialRows[0];if(page.recordId===undefined||String(candidate.id)===String(page.recordId)){record={...record,...candidate};found=true;}}
         if(node.children)visit(node.children);
-    }};visit(layout.content);
+    }};if(!rowAlreadyProjected)visit(layout.content);
     const policy=readTemplatePolicy(layout.root as Record<string,unknown>),result=resolveTemplatePolicy(policy,identity,locale,record,page);
     const root=layout.root??{},context={...page,...root.publicationRecordContext as Record<string,unknown>};
     return {values:result.values,layout:{...layout,root:{...root,publicationRecordContext:{...context,settings:result.values}}},record};
@@ -19,5 +19,12 @@ export function templatePolicyPresentation(layout:PageLayoutData,row:Record<stri
 export function localizedPolicyRecord(layout:PageLayoutData,record:Record<string,unknown>,route:Record<string,unknown>,fields?:ReturnType<typeof homepageDisplayFields>){
     const projected={...record};
     for(const field of fields??homepageDisplayFields(layout))if(field.record?.connectionId==='frontbase:publication'&&field.record.collection===route.collection&&field.record.key.some(key=>key.column==='id'&&String(key.value)===String(route.recordId))&&field.fieldKey)projected[field.fieldKey]=field.text;
+    // Some sources expose their overview twice: full body and a clipped search summary.
+    // Only inherit the translated overview if the live source proves this relationship.
+    if(projected.summary===record.summary&&typeof record.summary==='string'&&record.summary.trim()&&
+        typeof record.body==='string'&&record.body.startsWith(record.summary)&&
+        typeof projected.body==='string'&&projected.body!==record.body){
+        projected.summary=Array.from(projected.body).slice(0,1000).join('');
+    }
     return projected;
 }
