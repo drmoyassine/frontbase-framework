@@ -48,7 +48,7 @@ type Backend = {
 type ChatCheckpoint = { slot: number; context: number; fast256?: boolean; tokens?: number[] };
 interface LoadedModel {
     backend: Backend;
-    tokenizer: Pick<QwenTokenizer, 'chat' | 'tokenBytes' | 'endTokens'>;
+    tokenizer: Pick<QwenTokenizer, 'chat' | 'tokenBytes' | 'endTokens' | 'reasoningEndTokens'>;
     generationSuffixLength: number;
     conversations?: Map<string, ChatCheckpoint>;
 }
@@ -195,8 +195,17 @@ export function runZigTurn(
     const outputTokenIds: number[] = [];
     let waitingForAnswer = thinking;
     let pending = '';
-    while (generatedTokens < limit && !tokenizer.endTokens.has(next)) {
+    const reasoningBudget = Math.min(128, Math.floor(limit / 2));
+    let forcedSuffix: number[] = [];
+    while (generatedTokens < limit) {
         checkCancelled();
+        if (waitingForAnswer && (generatedTokens >= reasoningBudget || tokenizer.endTokens.has(next))) {
+            forcedSuffix = tokenizer.reasoningEndTokens();
+            if (limit - generatedTokens <= forcedSuffix.length) break;
+            send({kind:'status', text:'Finishing reasoning and generating the answer…'});
+        }
+        if (forcedSuffix.length) next = forcedSuffix.shift()!;
+        else if (tokenizer.endTokens.has(next)) break;
         outputTokenIds.push(next);
         const text = decoder.decode(tokenizer.tokenBytes(next), { stream: true });
         if (waitingForAnswer) {

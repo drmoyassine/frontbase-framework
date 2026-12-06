@@ -1,6 +1,6 @@
 {
   "name": "@frontbase/frontagent",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "CPU-only browser chat with Qwen, streaming and host-provided tools",
   "license": "Apache-2.0",

@@ -124,4 +124,5 @@ export class QwenTokenizer {
             return byte;
         });
     }
+    reasoningEndTokens() { return [this.id('</think>'), ...this.encode('\n\n')]; }
 }

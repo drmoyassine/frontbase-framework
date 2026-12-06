@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { copyFile, cp, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, cp, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -33,6 +34,10 @@ if (process.argv.includes('--console')) {
         const filename = execSync('npm pack --ignore-scripts --offline --silent', {cwd:stage, encoding:'utf8'}).trim();
         if (!/^frontbase-frontagent-[\d.]+\.tgz$/.test(filename)) throw new Error('Unexpected npm tarball name');
         await copyFile(resolve(stage,filename),resolve(outDir,filename));
+        // Keep install URLs from previous self-hosted releases usable.
+        for (const archive of await readdir(resolve(root, 'releases'))) {
+            await copyFile(resolve(root,'releases',archive),resolve(outDir,archive),constants.COPYFILE_EXCL);
+        }
     } finally {
         await rm(stage,{recursive:true,force:true});
     }

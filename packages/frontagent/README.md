@@ -1,6 +1,6 @@
 # Frontagent
 
-A deployed community console serves the installable tarball at `/frontbase-admin/frontagent/frontbase-frontagent-0.1.0.tgz`. Install from your instance with `npm install https://YOUR-HOST/frontbase-admin/frontagent/frontbase-frontagent-0.1.0.tgz`.
+A deployed community console serves the installable tarball at `/frontbase-admin/frontagent/frontbase-frontagent-0.1.1.tgz`. Install from your instance with `npm install https://YOUR-HOST/frontbase-admin/frontagent/frontbase-frontagent-0.1.1.tgz`.
 
 CPU-only browser inference for Qwen3.5-0.8B Q4_K_M. Build with `pnpm --filter @frontbase/frontagent build`. Run `npm pack` in this directory and install the resulting tarball in another application. Serve the contents of `dist/` together under one HTTPS path. The ES module resolves worker and WASM files relative to itself. `visitor.html` provides a standalone chat.
 

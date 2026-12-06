@@ -24,12 +24,19 @@ function fixture(ids: number[], predicted = [65, 66, 99]) {
         },
         step: vi.fn(() => predicted[index++]),
     };
-    const tokenizer = { chat: () => ids, tokenBytes: (id: number) => Uint8Array.of(id), endTokens: new Set([99]) };
+    const tokenizer = { chat: () => ids, tokenBytes: (id: number) => id === 42 ? new TextEncoder().encode('</think>') : Uint8Array.of(id),
+        reasoningEndTokens: () => [42, 10], endTokens: new Set([99]) };
     const events: ZigEvent[] = [];
     return { model: { backend, tokenizer, generationSuffixLength: 1 }, events, batches, logitsFlags };
 }
 
 describe('Zig inference phases', () => {
+    it('reserves visible-answer tokens when reasoning does not end naturally', () => {
+        const {model, events} = fixture([1], Array(16).fill(65));
+        runZigTurn(model, [{role:'system',content:'test',thinking:true}],4096,10,1,true,e=>events.push(e));
+        expect(events.filter(e=>e.kind==='delta').map(e=>e.text).join('')).toBe('\nAAA');
+        expect(events.at(-1)).toMatchObject({generatedTokens:10});
+    });
     it('passes every prompt token once in batches, requesting logits at the last token only', () => {
         const ids = Array.from({ length: 65 }, (_, i) => i + 1);
         const { model, events, batches, logitsFlags } = fixture(ids);
