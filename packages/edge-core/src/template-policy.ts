@@ -5,8 +5,11 @@ import type {PageLayoutData} from './ssr/types.js';
 import {conditionPrefix} from './conditions.js';
 
 const text=z.string().max(4000).refine(value=>!value.includes('{%')&&isSimpleInterpolation(value),'Use text and field bindings');
+export const documentEntityTypes = ['WebPage','WebSite','Organization','Article','CollegeOrUniversity','EducationalOccupationalProgram','Course'] as const;
 export const templatePatchSchema=z.object({
     title:text.optional(),description:text.optional(),socialTitle:text.optional(),socialDescription:text.optional(),image:text.optional(),
+    entityType:z.enum(['none',...documentEntityTypes]).optional(),entityName:text.optional(),entityDescription:text.optional(),
+    authorName:text.optional(),publicationDate:text.optional(),modificationDate:text.optional(),
     indexing:z.enum(['index','noindex']).optional(),listed:z.boolean().optional(),
     notice:text.optional(),noticeTone:z.enum(['info','warning']).optional(),ctaLabel:text.optional(),ctaHref:text.optional(),
 }).strict();
@@ -50,7 +53,7 @@ export function resolveTemplatePolicy(policy:TemplatePolicy,identity:string,loca
     const override=policy.overrides[identity];
     const values:TemplatePatch={...apply(policy.defaults),...apply(rule?.settings),...apply(override)};
     const resolved:TemplatePatch={...values};
-    for(const key of ['title','description','socialTitle','socialDescription','image','notice','ctaLabel','ctaHref'] as const){
+    for(const key of ['title','description','socialTitle','socialDescription','image','notice','ctaLabel','ctaHref','entityName','entityDescription','authorName','publicationDate','modificationDate'] as const){
         const value=values[key];if(value!==undefined)resolved[key]=renderSync(value,bindingContext({record,page}));
     }
     // Links remain configurable Actions inputs, never executable protocols.

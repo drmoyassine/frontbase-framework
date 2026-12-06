@@ -1,6 +1,7 @@
 import type {TemplatePatch} from '@frontbase/edge-core/template-policy';
+import {documentStructuredData} from './document-structured-data.js';
 
-function publicImage(value:unknown,canonical:string):string|undefined {
+export function publicImage(value:unknown,canonical:string):string|undefined {
     if (typeof value !== 'string' || !/^(https?:\/\/|\/(?!\/))/i.test(value) || /[\\\x00-\x20]/.test(value)) return;
     const url = URL.parse(value, canonical);
     if (url && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url.href;
@@ -13,7 +14,7 @@ export function resolveLiveDocumentSeo(values:TemplatePatch,record:Record<string
     const description=values.description||String(record.summary??fallback.description??'');
     const override=publicImage(values.image,canonical);
     const image=override??publicImage(record.cover,canonical);
-    return {title,description,canonical,locale,socialTitle:values.socialTitle||title,
+    return {title,description,canonical,locale,structuredData:documentStructuredData(values,{title,description,canonical,locale,image}),socialTitle:values.socialTitle||title,
         socialDescription:values.socialDescription||description,image:image??'',
         imageAlt:!override&&image&&typeof record.coverAlt==='string'?record.coverAlt:undefined};
 }

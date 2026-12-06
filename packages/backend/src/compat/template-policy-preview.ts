@@ -1,5 +1,7 @@
+import {documentStructuredData} from './document-structured-data.js';
+import {publicImage} from './live-document-seo.js';
 import type {DbRunner} from '@frontbase/edge-infra';
-import type {TemplatePolicy} from '@frontbase/edge-core/template-policy';
+import type {TemplatePolicy,TemplatePatch} from '@frontbase/edge-core/template-policy';
 import {PagesStore} from './pages-store.js';
 import {SitePublicationStore} from './site-publication-store.js';
 import {templateUrlSettings} from './template-policy.js';
@@ -40,5 +42,8 @@ export async function previewTemplateUrl(db:DbRunner,owner:string,pageId:string,
     const plan=localized?.catalog?{catalog:localized.catalog,titles:freshLocalizedIndexTitles(localized.catalog,new Map(artifact.index.map(row=>[`${row.collection}:${row.id}`,row.title])))}:undefined;
     const result=await resolvePublicationVersionPage(artifact,active.pointer.hash,owner,db,new Request(new URL(record.path,request.url),{headers:request.headers}),null,live,plan,input.locale);
     if(!result)throw Error('preview_unavailable');
-    return {title:result.page.title,description:result.page.description??'',image:result.document.openGraph?.image??'',socialTitle:result.document.openGraph?.title??'',socialDescription:result.document.openGraph?.description??'',canonical:new URL(input.locale===current.locale?record.path:'/'+input.locale+record.path,artifact.configuration.site.origin).href,locale:input.locale};
+    const canonical=new URL(input.locale===current.locale?record.path:'/'+input.locale+record.path,artifact.configuration.site.origin).href;
+    const route=result.page.layout.root?.publicationRecordContext as {settings?:TemplatePatch}|undefined;
+    const structuredData=documentStructuredData(route?.settings??{},{title:result.page.title,description:result.page.description,canonical,locale:input.locale,image:publicImage(result.document.openGraph?.image,canonical)});
+    return {structuredData,title:result.page.title,description:result.page.description??'',image:result.document.openGraph?.image??'',socialTitle:result.document.openGraph?.title??'',socialDescription:result.document.openGraph?.description??'',canonical,locale:input.locale};
 }

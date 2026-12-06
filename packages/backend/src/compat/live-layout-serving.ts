@@ -145,6 +145,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             return Response.json(seo,{headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
         }
         resolved.page={...resolved.page,title:seo.title,description:seo.description};
+        resolved.document.structuredData=seo.structuredData;
         resolved.document.robots=url.search||policy.values.indexing==='noindex'?'noindex, follow':'index, follow';
         if(resolved.document.openGraph)resolved.document.openGraph={...resolved.document.openGraph,title:seo.socialTitle,
             description:seo.socialDescription,image:seo.image||undefined,imageAlt:seo.imageAlt};
