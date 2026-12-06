@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { isCloud } from '@/lib/edition';
 import { agentApi, type MyAgentCredits } from '@/services/agentApi';
 import { WorkspaceAgentSettingsModal } from './WorkspaceAgentSettingsModal';
-import type { DeviceRuntime } from './deviceInference';
+import type { DeviceRuntime, DeviceSession } from './deviceInference';
 
 // =============================================================================
 // SSE Chat Hook — parses plain SSE events from the PydanticAI backend
@@ -40,6 +40,12 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     const [isLoading, setIsLoading] = useState(false);
     const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
+    const deviceSession = useRef<Promise<DeviceSession> | null>(null);
+    const releaseDevice = useCallback(() => {
+        const pending = deviceSession.current;
+        deviceSession.current = null;
+        void pending?.then(session => session.close(), () => {});
+    }, []);
     // Keep the latest handler without churning the append callback identity.
     const handlerRef = useRef(handlers?.onEvent);
     handlerRef.current = handlers?.onEvent;
@@ -72,8 +78,17 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             }));
 
             if (device) {
-                const { generateOnDevice } = await import('./deviceInference');
-                await generateOnDevice(allMessages, device.context, device.inventory, controller.signal, setProgress, content => {
+                const { createWorkspaceDeviceSession, generateOnDevice } = await import('./deviceInference');
+                controller.signal.throwIfAborted();
+                const pending = deviceSession.current ??= createWorkspaceDeviceSession();
+                let session: DeviceSession;
+                try { session = await pending; }
+                catch (error) {
+                    if (deviceSession.current === pending) deviceSession.current = null;
+                    throw error;
+                }
+                controller.signal.throwIfAborted();
+                await generateOnDevice(session, allMessages, device.context, device.inventory, controller.signal, setProgress, content => {
                     setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
                 }, device.runtime);
                 return;
@@ -169,7 +184,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 }
             }
         } catch (error: unknown) {
-            if (error instanceof Error && error.name === 'AbortError') return;
+            if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
 
             console.error('[SSEChat Error]', error);
 
@@ -184,17 +199,28 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 return next;
             });
         } finally {
-            setIsLoading(false);
-            setProgress('');
+            if (abortRef.current === controller) {
+                setIsLoading(false);
+                setProgress('');
+            }
         }
     }, [apiUrl, bodyPayload, messages, device]);
 
     const reset = useCallback(() => {
         abortRef.current?.abort();
+        releaseDevice();
         setMessages([]);
         setIsLoading(false);
-    }, []);
+    }, [releaseDevice]);
 
+    // Zig modes share the same model and worker. Only their per-turn arithmetic changes.
+    const deviceRuntime = device?.runtime === 'zig-fast-256' ? 'zig' : device?.runtime;
+    useEffect(() => {
+        if (deviceRuntime) return () => {
+            abortRef.current?.abort();
+            releaseDevice();
+        };
+    }, [deviceRuntime, device?.context, releaseDevice]);
     useEffect(() => () => abortRef.current?.abort(), []);
     return { messages, append, isLoading, reset, progress, cancel: () => abortRef.current?.abort() };
 }
@@ -315,7 +341,7 @@ export const WorkspaceAgentChat: React.FC<{
     }, []);
 
     const device = !cloud && active?.id===deviceId;
-    const { messages, append, isLoading, progress, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, device ? {context,inventory,runtime} : undefined);
+    const { messages, append, isLoading, progress, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, isOpen && device ? {context,inventory,runtime} : undefined);
 
     useEffect(()=>{
         if(!queued || !isOpen || active?.id!==queued.source || isLoading)return;
@@ -439,12 +465,13 @@ export const WorkspaceAgentChat: React.FC<{
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {device && <div className="space-y-1 text-xs">
-                        <label>CPU runtime <select aria-label="CPU runtime" disabled={isLoading} value={runtime} onChange={e => setRuntime(e.target.value === 'zig' ? 'zig' : 'wllama')}>
+                        <label>CPU runtime <select aria-label="CPU runtime" disabled={isLoading} value={runtime} onChange={e => setRuntime(e.currentTarget.value as DeviceRuntime)}>
                             <option value="wllama">wllama</option>
                             <option value="zig">Frontbase Zig (experimental)</option>
+                            <option value="zig-fast-256">Frontbase Zig fast · 256-value scaling (experimental)</option>
                         </select></label>
                         <label>Context window <select aria-label="Context window" disabled={isLoading} value={context} onChange={e=>setContext(Number(e.target.value))}>
-                            <option value={8192}>8K</option><option value={32768}>32K (experimental)</option>
+                            <option value={4096}>4K</option><option value={8192}>8K</option><option value={32768}>32K (experimental)</option>
                         </select></label>
                         <p>First use downloads the model to this browser. Replies run on your CPU.</p>
                         <label><input type="checkbox" checked={inventory} disabled={isLoading} onChange={e=>setInventory(e.target.checked)} /> Include current edge engine inventory</label>

@@ -219,6 +219,7 @@ export default defineConfig(({ mode }) => {
       // Add cache busting to asset filenames
       sourcemap: false,
       rollupOptions: {
+        input: { index: path.resolve(__dirname, "index.html"), device: path.resolve(__dirname, "device-inference.html") },
         output: {
           // Use content-based hash + timestamp for aggressive cache busting
           assetFileNames: `assets/[name]-[hash]-${BUILD_TIMESTAMP}[extname]`,
@@ -255,6 +256,18 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      {
+        name: "isolate-device-inference",
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url?.split("?")[0].endsWith("/device-inference.html")) {
+              res.setHeader("Document-Isolation-Policy", "isolate-and-credentialless");
+              res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
+            }
+            next();
+          });
+        },
+      },
       // Builder-scoped SW: the build plugin emits dist/builder-sw.js; the dev
       // middleware serves the same bundle during `vite dev`.
       builderSwPlugin(),

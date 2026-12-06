@@ -1,0 +1,5975 @@
+{
+  "machine": {
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+    "logicalCores": 8,
+    "ramGiB": 15.751945495605469,
+    "browser": "158.0.8127.91"
+  },
+  "settings": {
+    "prompt": "what day is today?",
+    "threads": 6,
+    "context": 4096,
+    "outputCap": 32,
+    "sampling": "greedy",
+    "tools": false,
+    "thinking": false,
+    "warmPerBlock": 1,
+    "orders": [
+      [
+        "baseline",
+        "packaged-portable",
+        "tesseracted",
+        "packaged-rdot"
+      ],
+      [
+        "packaged-portable",
+        "packaged-rdot",
+        "baseline",
+        "tesseracted"
+      ],
+      [
+        "packaged-rdot",
+        "tesseracted",
+        "packaged-portable",
+        "baseline"
+      ],
+      [
+        "tesseracted",
+        "baseline",
+        "packaged-rdot",
+        "packaged-portable"
+      ]
+    ]
+  },
+  "warmResults": {
+    "baseline": {
+      "trials": 4,
+      "replyMatched": true,
+      "prefillRate": {
+        "median": 8.17954812398717,
+        "range": [
+          7.706395401415268,
+          8.998041602369348
+        ],
+        "trials": [
+          8.998041602369348,
+          8.0236177548321,
+          7.706395401415268,
+          8.335478493142238
+        ]
+      },
+      "decodeRate": {
+        "median": 4.814463784373187,
+        "range": [
+          4.404466413063218,
+          5.617305650561326
+        ],
+        "trials": [
+          4.404466413063218,
+          4.978424151621744,
+          4.65050341712463,
+          5.617305650561326
+        ]
+      }
+    },
+    "packaged-portable": {
+      "trials": 4,
+      "replyMatched": true,
+      "prefillRate": {
+        "median": 12.201079081888167,
+        "range": [
+          10.364147366102946,
+          12.655024045354258
+        ],
+        "trials": [
+          10.364147366102946,
+          11.814087952096882,
+          12.588070211679453,
+          12.655024045354258
+        ]
+      },
+      "decodeRate": {
+        "median": 4.886076413900934,
+        "range": [
+          4.477740214595915,
+          4.963959253912282
+        ],
+        "trials": [
+          4.810743787748051,
+          4.477740214595915,
+          4.963959253912282,
+          4.961409040053818
+        ]
+      }
+    },
+    "tesseracted": {
+      "trials": 4,
+      "replyMatched": true,
+      "prefillRate": {
+        "median": 30.8991984395646,
+        "range": [
+          29.49391904859889,
+          32.49701314217443
+        ],
+        "trials": [
+          29.49391904859889,
+          31.969910672308416,
+          32.49701314217443,
+          29.82848620682078
+        ]
+      },
+      "decodeRate": {
+        "median": 16.110106552907133,
+        "range": [
+          15.68669743598342,
+          16.229773010898768
+        ],
+        "trials": [
+          16.210246901814102,
+          16.229773010898768,
+          15.68669743598342,
+          16.00996620400016
+        ]
+      }
+    },
+    "packaged-rdot": {
+      "trials": 4,
+      "replyMatched": true,
+      "prefillRate": {
+        "median": 13.057710012019415,
+        "range": [
+          11.019819469768724,
+          13.949576384733557
+        ],
+        "trials": [
+          12.489530834578856,
+          13.625889189459974,
+          11.019819469768724,
+          13.949576384733557
+        ]
+      },
+      "decodeRate": {
+        "median": 5.741917559323822,
+        "range": [
+          4.906992702046643,
+          6.763766719684731
+        ],
+        "trials": [
+          5.720269590845565,
+          4.906992702046643,
+          5.763565527802078,
+          6.763766719684731
+        ]
+      }
+    }
+  },
+  "q4KernelTiming": {
+    "gate": {
+      "base": {
+        "medianMs": 9.784374997019768,
+        "blockMedianRange": [
+          9.287499994039536,
+          15.397499978542328
+        ],
+        "samples": 18
+      },
+      "a": {
+        "medianMs": 4.3131249994039536,
+        "blockMedianRange": [
+          4.074999988079071,
+          4.59375
+        ],
+        "samples": 18
+      },
+      "a2": {
+        "medianMs": 3.296875,
+        "blockMedianRange": [
+          3.15625,
+          3.471249997615814
+        ],
+        "samples": 18
+      }
+    },
+    "down": {
+      "base": {
+        "medianMs": 11.338750004768372,
+        "blockMedianRange": [
+          10.28125,
+          18.655000001192093
+        ],
+        "samples": 18
+      },
+      "a": {
+        "medianMs": 4.361249998211861,
+        "blockMedianRange": [
+          4.231250017881393,
+          5.101249992847443
+        ],
+        "samples": 18
+      },
+      "a2": {
+        "medianMs": 3.7143750190734863,
+        "blockMedianRange": [
+          3.5662499964237213,
+          4.25
+        ],
+        "samples": 18
+      }
+    }
+  },
+  "stageCorrectness": {
+    "baseline": {
+      "stage": "baseline",
+      "wasmSha256": "29104b34f5eeee7685c8758632a6e3bf1d3dabbbe8afb60f1367fc19845daf59",
+      "wllamaTokenMatches": 12,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 0,
+      "logitsCompared": 0,
+      "worstAbsLogitDelta": 0,
+      "worstTopFourLogprobDifference": 0.405234203228229,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 2250,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    },
+    "stage-a": {
+      "stage": "stage-a",
+      "wasmSha256": "387e200d6cbc5b0197b46fd1fd497b09249e909f9975fbcfa78affc698d24a52",
+      "wllamaTokenMatches": 12,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 3228160,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0,
+      "worstTopFourLogprobDifference": 0.405234203228229,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 2250,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    },
+    "stage-a2": {
+      "stage": "stage-a2",
+      "wasmSha256": "28fdc6a2cc11bf81fdb93297abf22cc5ba1571347fa51499665bbf4616099178",
+      "wllamaTokenMatches": 12,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 3228160,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0,
+      "worstTopFourLogprobDifference": 0.405234203228229,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 2250,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    },
+    "byte-head": {
+      "stage": "byte-head",
+      "wasmSha256": "718ebd2d654a4630406b82d2a6e066fa5799cca3e317a8db83d53315248d527a",
+      "wllamaTokenMatches": 11,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 16,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0.09115314483642578,
+      "worstTopFourLogprobDifference": 0.4362118474755512,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 1330,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    },
+    "byte-all": {
+      "stage": "byte-all",
+      "wasmSha256": "77827d13d8c07541ed879cd5732dfd6276a195cc5082b7a9f8f4630651327cf0",
+      "wllamaTokenMatches": 11,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 3,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0.359806552529335,
+      "worstTopFourLogprobDifference": 0.44713470201120487,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 1330,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    },
+    "byte-transformer": {
+      "stage": "byte-transformer",
+      "wasmSha256": "058b03c435b4a8950d370922801d2243facd58bb1d14930a09f32b5195fc6237",
+      "wllamaTokenMatches": 11,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 5,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0.33818212151527405,
+      "worstTopFourLogprobDifference": 0.48386520453546567,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 1330,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    },
+    "byte-residual": {
+      "stage": "byte-residual",
+      "wasmSha256": "ea295283075227e24e5a975c7081b18707032c808ad21f399415c5364ea87f4c",
+      "wllamaTokenMatches": 12,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 972,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0.0018310546875,
+      "worstTopFourLogprobDifference": 0.4056070988447864,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 2250,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    },
+    "packaged-portable": {
+      "stage": "packaged-portable",
+      "wasmSha256": "7136b8e30bf3e242c319c14faf753a24e5f327c10b470eae3ebeec9b687acc54",
+      "wllamaTokenMatches": 12,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 3228160,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0,
+      "worstTopFourLogprobDifference": 0.405234203228229,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 2250,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    },
+    "packaged-rdot": {
+      "stage": "packaged-rdot",
+      "wasmSha256": "cecf23fbc0206335f8dd2e60c761b8a449f71c88fcdde06b0e23b5a9f69d7351",
+      "wllamaTokenMatches": 12,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 972,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0.0018310546875,
+      "worstTopFourLogprobDifference": 0.4056070988447864,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 2250,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "heldout": {
+    "candidate": "packaged-rdot",
+    "prompts": [
+      {
+        "key": "workspace",
+        "text": "Workspace inventory: engines Nova and Cedar. Nova is running. Cedar is stopped. Which engine is stopped?"
+      },
+      {
+        "key": "extract",
+        "text": "Return JSON with keys city and country from this address: Lisbon, Portugal."
+      },
+      {
+        "key": "code",
+        "text": "Write a single JavaScript expression that returns the first item in an array named items."
+      },
+      {
+        "key": "arithmetic",
+        "text": "A carton holds 8 jars. There are 7 cartons. How many jars are there?"
+      },
+      {
+        "key": "prose",
+        "text": "Explain in one short sentence why bread dough rises."
+      },
+      {
+        "key": "workflow",
+        "text": "Give two concise steps for changing a workspace display name."
+      }
+    ],
+    "hashes": {
+      "reference": {
+        "qwen35.wasm": "29104b34f5eeee7685c8758632a6e3bf1d3dabbbe8afb60f1367fc19845daf59",
+        "qwen35-smp.wasm": "727622785bf400485be39935b56256c0e76448c95e6c579d9a4d174403433279",
+        "qwen35-worker.wasm": "aa52f41114a2b700cba78fce641ff30e5fd4d153216d68c83b8c97bbbb00334d"
+      },
+      "candidate": {
+        "qwen35.wasm": "cecf23fbc0206335f8dd2e60c761b8a449f71c88fcdde06b0e23b5a9f69d7351",
+        "qwen35-smp.wasm": "e196b0ea8a801a53e518273855ca593ee8154fcc3cf40eb38c555a438338c385",
+        "qwen35-worker.wasm": "93091500f101511e51cc8b81a82c5058114b41fbcfcf9d14be50ab8f950c3c47"
+      }
+    },
+    "context": 4096,
+    "cap": 6,
+    "browser": "158.0.8127.91",
+    "ref": {
+      "results": [
+        {
+          "key": "workspace",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            44446,
+            14991,
+            25,
+            20459,
+            33495,
+            321,
+            54753,
+            13,
+            33495,
+            369,
+            4162,
+            13,
+            54753,
+            369,
+            10184,
+            13,
+            15451,
+            4560,
+            369,
+            10184,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 27775,
+              "expected": 27775,
+              "runner": 332,
+              "margin": 3.4888458251953125,
+              "expectedDeficit": 0,
+              "logitsSha256": "30b17c38afaa39cec969909fbaf87bdbf4b266fa2d7136e9dda77ab4f7e12efb"
+            },
+            {
+              "next": 383,
+              "expected": 383,
+              "runner": 24660,
+              "margin": 8.523422241210938,
+              "expectedDeficit": 0,
+              "logitsSha256": "d657fb4d48aa148f7654f66178118eb48ac33938f26f585970d228f579bc560a"
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 2.0631866455078125,
+              "expectedDeficit": 0,
+              "logitsSha256": "1b7202643a991372d60435715abfba30721eafc8437040b4e19f57b999daa37d"
+            },
+            {
+              "next": 1928,
+              "expected": 1928,
+              "runner": 14991,
+              "margin": 0.6093845367431641,
+              "expectedDeficit": 0,
+              "logitsSha256": "9550d912b1229ece9eef0408675b669d2563ced393d0d5fec2b392669ad5056c"
+            },
+            {
+              "next": 3766,
+              "expected": 3766,
+              "runner": 488,
+              "margin": 2.689594268798828,
+              "expectedDeficit": 0,
+              "logitsSha256": "1cd2c77112355e0230db01954616f593068e9350cba52136174cc31ba8b6e93f"
+            },
+            {
+              "next": 25,
+              "expected": 25,
+              "runner": 11,
+              "margin": 0.6219768524169922,
+              "expectedDeficit": 0,
+              "logitsSha256": "222a341c3f3e5a11c13ed593b31feabcf7df394022d3e9b219675923f2b9361b"
+            }
+          ],
+          "text": "Based on the information provided:"
+        },
+        {
+          "key": "extract",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            5423,
+            4566,
+            440,
+            6679,
+            3177,
+            321,
+            3046,
+            494,
+            411,
+            2534,
+            25,
+            77916,
+            11,
+            32208,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 71093,
+              "expected": 71093,
+              "runner": 90,
+              "margin": 1.1763229370117188,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2164,
+              "expected": 2164,
+              "runner": 13670,
+              "margin": 7.609989166259766,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 198,
+              "expected": 198,
+              "runner": 2228,
+              "margin": 11.912742614746094,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 90,
+              "expected": 90,
+              "runner": 58,
+              "margin": 5.210882186889648,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 198,
+              "expected": 198,
+              "runner": 328,
+              "margin": 10.950992584228516,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 220,
+              "expected": 220,
+              "runner": 262,
+              "margin": 3.345987319946289,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "```json\n{\n "
+        },
+        {
+          "key": "code",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            7734,
+            264,
+            3074,
+            12544,
+            7258,
+            421,
+            4523,
+            279,
+            1118,
+            1455,
+            303,
+            449,
+            1287,
+            6725,
+            3470,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 63,
+              "expected": 63,
+              "runner": 671,
+              "margin": 0.8216133117675781,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 3494,
+              "expected": 3494,
+              "runner": 1793,
+              "margin": 2.2398853302001953,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 58,
+              "expected": 58,
+              "runner": 28200,
+              "margin": 3.4310741424560547,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 15,
+              "expected": 15,
+              "runner": 3494,
+              "margin": 5.186594009399414,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 60,
+              "expected": 60,
+              "runner": 5098,
+              "margin": 6.078821182250977,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 63,
+              "expected": 63,
+              "runner": 27653,
+              "margin": 5.966915130615234,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "`items[0]`"
+        },
+        {
+          "key": "arithmetic",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            32,
+            196307,
+            9687,
+            220,
+            23,
+            57985,
+            13,
+            2532,
+            513,
+            220,
+            22,
+            7171,
+            2305,
+            13,
+            2500,
+            1599,
+            57985,
+            513,
+            1017,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 1206,
+              "expected": 1206,
+              "runner": 27775,
+              "margin": 1.481698989868164,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1423,
+              "expected": 1423,
+              "runner": 11290,
+              "margin": 0.9808502197265625,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 680,
+              "margin": 3.5607166290283203,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2702,
+              "expected": 2702,
+              "runner": 1324,
+              "margin": 3.8051090240478516,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1324,
+              "expected": 1324,
+              "runner": 3202,
+              "margin": 7.677326202392578,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 314,
+              "expected": 314,
+              "runner": 11,
+              "margin": 13.729103088378906,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "To find the total number of"
+        },
+        {
+          "key": "prose",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            814,
+            20139,
+            303,
+            799,
+            2716,
+            11316,
+            3069,
+            15530,
+            29363,
+            35937,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 33,
+              "expected": 33,
+              "runner": 2064,
+              "margin": 2.3241634368896484,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 851,
+              "expected": 851,
+              "runner": 29369,
+              "margin": 7.301567077636719,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 29363,
+              "expected": 29363,
+              "runner": 35937,
+              "margin": 5.322509765625,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 35937,
+              "expected": 35937,
+              "runner": 369,
+              "margin": 5.871543884277344,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1521,
+              "expected": 1521,
+              "runner": 4016,
+              "margin": 1.278564453125,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 39142,
+              "margin": 0.25029754638671875,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "Bread dough rises because the"
+        },
+        {
+          "key": "workflow",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            33963,
+            1330,
+            61446,
+            7123,
+            364,
+            9722,
+            264,
+            26622,
+            2940,
+            803,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 16,
+              "expected": 16,
+              "runner": 8160,
+              "margin": 3.827211380004883,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 13,
+              "expected": 13,
+              "runner": 8,
+              "margin": 8.242141723632812,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 5097,
+              "expected": 5097,
+              "runner": 78920,
+              "margin": 0.24590301513671875,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 1.1545085906982422,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2972,
+              "expected": 2972,
+              "runner": 3638,
+              "margin": 0.8088550567626953,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 5896,
+              "expected": 5896,
+              "runner": 44446,
+              "margin": 0.4652881622314453,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "1. Open the **Settings"
+        }
+      ],
+      "threads": 6,
+      "jobs": [
+        5586,
+        5586,
+        5586,
+        5586,
+        5586,
+        5586
+      ]
+    },
+    "approx": {
+      "results": [
+        {
+          "key": "workspace",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            44446,
+            14991,
+            25,
+            20459,
+            33495,
+            321,
+            54753,
+            13,
+            33495,
+            369,
+            4162,
+            13,
+            54753,
+            369,
+            10184,
+            13,
+            15451,
+            4560,
+            369,
+            10184,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 27775,
+              "expected": 27775,
+              "runner": 332,
+              "margin": 3.489297866821289,
+              "expectedDeficit": 0,
+              "logitsSha256": "4af2e86052bb94ef3fdcb263ae21a1d4912e969ccdb6f347a9eeedb55da09ac5"
+            },
+            {
+              "next": 383,
+              "expected": 383,
+              "runner": 24660,
+              "margin": 8.522649765014648,
+              "expectedDeficit": 0,
+              "logitsSha256": "a829fa71d90addbb49020580b2460fb8f0500ce840fce5eb13bf28b5c4314937"
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 2.06304931640625,
+              "expectedDeficit": 0,
+              "logitsSha256": "2e92af8e4b39eaf38305cefda01099c7859ad142d50fefa46ddc60d12ac9465a"
+            },
+            {
+              "next": 1928,
+              "expected": 1928,
+              "runner": 14991,
+              "margin": 0.6098155975341797,
+              "expectedDeficit": 0,
+              "logitsSha256": "452230bcd0ec44d22ce614d1fdaafdb7def645ad007f9ed18db27884bef44d1b"
+            },
+            {
+              "next": 3766,
+              "expected": 3766,
+              "runner": 488,
+              "margin": 2.6900978088378906,
+              "expectedDeficit": 0,
+              "logitsSha256": "f3834ad0a36f21ac3cf4758315abd688fbb1fd6359bf2a6175e574b4d40bca57"
+            },
+            {
+              "next": 25,
+              "expected": 25,
+              "runner": 11,
+              "margin": 0.6209449768066406,
+              "expectedDeficit": 0,
+              "logitsSha256": "a1175ab94cdbcda80f14fa4a4c8256f64706500179d4566ca9c17cb6c9a47ae0"
+            }
+          ],
+          "text": "Based on the information provided:"
+        },
+        {
+          "key": "extract",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            5423,
+            4566,
+            440,
+            6679,
+            3177,
+            321,
+            3046,
+            494,
+            411,
+            2534,
+            25,
+            77916,
+            11,
+            32208,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 71093,
+              "expected": 71093,
+              "runner": 90,
+              "margin": 1.1765251159667969,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2164,
+              "expected": 2164,
+              "runner": 13670,
+              "margin": 7.609323501586914,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 198,
+              "expected": 198,
+              "runner": 2228,
+              "margin": 11.910953521728516,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 90,
+              "expected": 90,
+              "runner": 58,
+              "margin": 5.211700439453125,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 198,
+              "expected": 198,
+              "runner": 328,
+              "margin": 10.949867248535156,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 220,
+              "expected": 220,
+              "runner": 262,
+              "margin": 3.3459014892578125,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "```json\n{\n "
+        },
+        {
+          "key": "code",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            7734,
+            264,
+            3074,
+            12544,
+            7258,
+            421,
+            4523,
+            279,
+            1118,
+            1455,
+            303,
+            449,
+            1287,
+            6725,
+            3470,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 63,
+              "expected": 63,
+              "runner": 671,
+              "margin": 0.8221721649169922,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 3494,
+              "expected": 3494,
+              "runner": 1793,
+              "margin": 2.2405223846435547,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 58,
+              "expected": 58,
+              "runner": 28200,
+              "margin": 3.431255340576172,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 15,
+              "expected": 15,
+              "runner": 3494,
+              "margin": 5.187042236328125,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 60,
+              "expected": 60,
+              "runner": 5098,
+              "margin": 6.078220367431641,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 63,
+              "expected": 63,
+              "runner": 27653,
+              "margin": 5.966758728027344,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "`items[0]`"
+        },
+        {
+          "key": "arithmetic",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            32,
+            196307,
+            9687,
+            220,
+            23,
+            57985,
+            13,
+            2532,
+            513,
+            220,
+            22,
+            7171,
+            2305,
+            13,
+            2500,
+            1599,
+            57985,
+            513,
+            1017,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 1206,
+              "expected": 1206,
+              "runner": 27775,
+              "margin": 1.4820690155029297,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1423,
+              "expected": 1423,
+              "runner": 11290,
+              "margin": 0.9819507598876953,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 680,
+              "margin": 3.561037063598633,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2702,
+              "expected": 2702,
+              "runner": 1324,
+              "margin": 3.8053417205810547,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1324,
+              "expected": 1324,
+              "runner": 3202,
+              "margin": 7.677339553833008,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 314,
+              "expected": 314,
+              "runner": 11,
+              "margin": 13.729560852050781,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "To find the total number of"
+        },
+        {
+          "key": "prose",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            814,
+            20139,
+            303,
+            799,
+            2716,
+            11316,
+            3069,
+            15530,
+            29363,
+            35937,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 33,
+              "expected": 33,
+              "runner": 2064,
+              "margin": 2.3238887786865234,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 851,
+              "expected": 851,
+              "runner": 29369,
+              "margin": 7.300712585449219,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 29363,
+              "expected": 29363,
+              "runner": 35937,
+              "margin": 5.322504043579102,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 35937,
+              "expected": 35937,
+              "runner": 369,
+              "margin": 5.872335433959961,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1521,
+              "expected": 1521,
+              "runner": 4016,
+              "margin": 1.278533935546875,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 39142,
+              "margin": 0.2504901885986328,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "Bread dough rises because the"
+        },
+        {
+          "key": "workflow",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            33963,
+            1330,
+            61446,
+            7123,
+            364,
+            9722,
+            264,
+            26622,
+            2940,
+            803,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 16,
+              "expected": 16,
+              "runner": 8160,
+              "margin": 3.826265335083008,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 13,
+              "expected": 13,
+              "runner": 8,
+              "margin": 8.242132186889648,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 5097,
+              "expected": 5097,
+              "runner": 78920,
+              "margin": 0.24616622924804688,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 1.1542549133300781,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2972,
+              "expected": 2972,
+              "runner": 3638,
+              "margin": 0.8090076446533203,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 5896,
+              "expected": 5896,
+              "runner": 44446,
+              "margin": 0.46581077575683594,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "1. Open the **Settings"
+        }
+      ],
+      "threads": 6,
+      "jobs": [
+        5586,
+        5586,
+        5586,
+        5586,
+        5586,
+        5586
+      ]
+    },
+    "serial": {
+      "results": [
+        {
+          "key": "workspace",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            44446,
+            14991,
+            25,
+            20459,
+            33495,
+            321,
+            54753,
+            13,
+            33495,
+            369,
+            4162,
+            13,
+            54753,
+            369,
+            10184,
+            13,
+            15451,
+            4560,
+            369,
+            10184,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 27775,
+              "expected": 27775,
+              "runner": 332,
+              "margin": 3.489297866821289,
+              "expectedDeficit": 0,
+              "logitsSha256": "4af2e86052bb94ef3fdcb263ae21a1d4912e969ccdb6f347a9eeedb55da09ac5"
+            },
+            {
+              "next": 383,
+              "expected": 383,
+              "runner": 24660,
+              "margin": 8.522649765014648,
+              "expectedDeficit": 0,
+              "logitsSha256": "a829fa71d90addbb49020580b2460fb8f0500ce840fce5eb13bf28b5c4314937"
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 2.06304931640625,
+              "expectedDeficit": 0,
+              "logitsSha256": "2e92af8e4b39eaf38305cefda01099c7859ad142d50fefa46ddc60d12ac9465a"
+            },
+            {
+              "next": 1928,
+              "expected": 1928,
+              "runner": 14991,
+              "margin": 0.6098155975341797,
+              "expectedDeficit": 0,
+              "logitsSha256": "452230bcd0ec44d22ce614d1fdaafdb7def645ad007f9ed18db27884bef44d1b"
+            },
+            {
+              "next": 3766,
+              "expected": 3766,
+              "runner": 488,
+              "margin": 2.6900978088378906,
+              "expectedDeficit": 0,
+              "logitsSha256": "f3834ad0a36f21ac3cf4758315abd688fbb1fd6359bf2a6175e574b4d40bca57"
+            },
+            {
+              "next": 25,
+              "expected": 25,
+              "runner": 11,
+              "margin": 0.6209449768066406,
+              "expectedDeficit": 0,
+              "logitsSha256": "a1175ab94cdbcda80f14fa4a4c8256f64706500179d4566ca9c17cb6c9a47ae0"
+            }
+          ],
+          "text": "Based on the information provided:"
+        }
+      ],
+      "threads": 1,
+      "jobs": [
+        0
+      ]
+    },
+    "summary": {
+      "correct": 36,
+      "total": 36,
+      "disagreements": [],
+      "threadParity": {
+        "hashesEqual": 6,
+        "expected": 6,
+        "logitsPerStep": 248320
+      }
+    }
+  },
+  "normalTurnBenchmark": {
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+    "logicalCores": 8,
+    "ramGiB": 15.751945495605469,
+    "modelBytes": 532517120,
+    "workers": {
+      "worker": "ecf9b1deb6cf0ef65deb43bf6f0874ce9e5b62bf5cb32e9ce8a0909bfad23075",
+      "lane": "5bf9b303a65e338fe0e10bd465e1fc1b081841b233b7d30e712d51f27289b3d9"
+    },
+    "modules": {
+      "baseline": {
+        "qwen35": "29104b34f5eeee7685c8758632a6e3bf1d3dabbbe8afb60f1367fc19845daf59",
+        "qwen35-smp": "727622785bf400485be39935b56256c0e76448c95e6c579d9a4d174403433279",
+        "qwen35-worker": "aa52f41114a2b700cba78fce641ff30e5fd4d153216d68c83b8c97bbbb00334d"
+      },
+      "packaged-portable": {
+        "qwen35": "7136b8e30bf3e242c319c14faf753a24e5f327c10b470eae3ebeec9b687acc54",
+        "qwen35-smp": "0e2ae16a152c0538cb51e65205dd7f751b11c37481fa770782b26f230a263d8c",
+        "qwen35-worker": "2203adeacce26eb5d3bab7e987a4e96f102d81a26ee00032fe2525e8d9cf8f52"
+      },
+      "packaged-rdot": {
+        "qwen35": "cecf23fbc0206335f8dd2e60c761b8a449f71c88fcdde06b0e23b5a9f69d7351",
+        "qwen35-smp": "e196b0ea8a801a53e518273855ca593ee8154fcc3cf40eb38c555a438338c385",
+        "qwen35-worker": "93091500f101511e51cc8b81a82c5058114b41fbcfcf9d14be50ab8f950c3c47"
+      }
+    },
+    "settings": {
+      "prompt": "what day is today?",
+      "threads": 6,
+      "context": 4096,
+      "outputCap": 32,
+      "sampling": "greedy",
+      "tools": false,
+      "thinking": false,
+      "warmPerBlock": 1,
+      "orders": [
+        [
+          "baseline",
+          "packaged-portable",
+          "tesseracted",
+          "packaged-rdot"
+        ],
+        [
+          "packaged-portable",
+          "packaged-rdot",
+          "baseline",
+          "tesseracted"
+        ],
+        [
+          "packaged-rdot",
+          "tesseracted",
+          "packaged-portable",
+          "baseline"
+        ],
+        [
+          "tesseracted",
+          "baseline",
+          "packaged-rdot",
+          "packaged-portable"
+        ]
+      ]
+    },
+    "boots": [
+      {
+        "period": 0,
+        "engine": "baseline",
+        "size": 532517120
+      },
+      {
+        "period": 0,
+        "engine": "packaged-portable",
+        "size": 532517120
+      },
+      {
+        "period": 0,
+        "engine": "tesseracted",
+        "type": "ready",
+        "loadMs": 897.3899999856949,
+        "initMs": 87.41499996185303,
+        "bytes": 534522624,
+        "ctx": 4096,
+        "threads": 6,
+        "simd": "relaxed-simd",
+        "cached": true,
+        "isolated": true,
+        "memMB": 636.875,
+        "answer": "",
+        "chunks": 0
+      },
+      {
+        "period": 0,
+        "engine": "packaged-rdot",
+        "size": 532517120
+      },
+      {
+        "period": 1,
+        "engine": "packaged-portable",
+        "size": 532517120
+      },
+      {
+        "period": 1,
+        "engine": "packaged-rdot",
+        "size": 532517120
+      },
+      {
+        "period": 1,
+        "engine": "baseline",
+        "size": 532517120
+      },
+      {
+        "period": 1,
+        "engine": "tesseracted",
+        "type": "ready",
+        "loadMs": 643.0649999380112,
+        "initMs": 80.51999998092651,
+        "bytes": 534522624,
+        "ctx": 4096,
+        "threads": 6,
+        "simd": "relaxed-simd",
+        "cached": true,
+        "isolated": true,
+        "memMB": 636.875,
+        "answer": "",
+        "chunks": 0
+      },
+      {
+        "period": 2,
+        "engine": "packaged-rdot",
+        "size": 532517120
+      },
+      {
+        "period": 2,
+        "engine": "tesseracted",
+        "type": "ready",
+        "loadMs": 697.2350000143051,
+        "initMs": 79.34500002861023,
+        "bytes": 534522624,
+        "ctx": 4096,
+        "threads": 6,
+        "simd": "relaxed-simd",
+        "cached": true,
+        "isolated": true,
+        "memMB": 636.875,
+        "answer": "",
+        "chunks": 0
+      },
+      {
+        "period": 2,
+        "engine": "packaged-portable",
+        "size": 532517120
+      },
+      {
+        "period": 2,
+        "engine": "baseline",
+        "size": 532517120
+      },
+      {
+        "period": 3,
+        "engine": "tesseracted",
+        "type": "ready",
+        "loadMs": 613.1749999523163,
+        "initMs": 74.28500008583069,
+        "bytes": 534522624,
+        "ctx": 4096,
+        "threads": 6,
+        "simd": "relaxed-simd",
+        "cached": true,
+        "isolated": true,
+        "memMB": 636.875,
+        "answer": "",
+        "chunks": 0
+      },
+      {
+        "period": 3,
+        "engine": "baseline",
+        "size": 532517120
+      },
+      {
+        "period": 3,
+        "engine": "packaged-rdot",
+        "size": 532517120
+      },
+      {
+        "period": 3,
+        "engine": "packaged-portable",
+        "size": 532517120
+      }
+    ],
+    "runs": [
+      {
+        "engine": "baseline",
+        "period": 0,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1817.8550000190735,
+        "decodeMs": 4742.535000324249,
+        "prefillRate": 9.351680964555277,
+        "decodeRate": 6.536588553986531,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:07:46.336Z",
+        "at": "2026-12-05T22:07:54.182Z",
+        "freeGiB": 3.625732421875
+      },
+      {
+        "engine": "baseline",
+        "period": 0,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1889.3000000715256,
+        "decodeMs": 7038.310000061989,
+        "prefillRate": 8.998041602369348,
+        "decodeRate": 4.404466413063218,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:07:54.187Z",
+        "at": "2026-12-05T22:08:03.122Z",
+        "freeGiB": 3.6964340209960938
+      },
+      {
+        "engine": "packaged-portable",
+        "period": 0,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1451.4950000047684,
+        "decodeMs": 7477.94000017643,
+        "prefillRate": 11.712062390806825,
+        "decodeRate": 4.145526709129601,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:08:06.027Z",
+        "at": "2026-12-05T22:08:16.679Z",
+        "freeGiB": 3.6179885864257812
+      },
+      {
+        "engine": "packaged-portable",
+        "period": 0,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1640.2699999809265,
+        "decodeMs": 6443.909999728203,
+        "prefillRate": 10.364147366102946,
+        "decodeRate": 4.810743787748051,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:08:16.683Z",
+        "at": "2026-12-05T22:08:24.777Z",
+        "freeGiB": 3.62298583984375
+      },
+      {
+        "engine": "tesseracted",
+        "period": 0,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 541.6299999952316,
+        "decodeMs": 2290.5049999952316,
+        "prefillRate": 31.386740025754968,
+        "decodeRate": 13.970718247751748,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T22:08:26.091Z",
+        "at": "2026-12-05T22:08:29.020Z",
+        "freeGiB": 3.9674072265625
+      },
+      {
+        "engine": "tesseracted",
+        "period": 0,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 576.3899999856949,
+        "decodeMs": 1974.0600000619888,
+        "prefillRate": 29.49391904859889,
+        "decodeRate": 16.210246901814102,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T22:08:29.023Z",
+        "at": "2026-12-05T22:08:31.664Z",
+        "freeGiB": 3.952667236328125
+      },
+      {
+        "engine": "packaged-rdot",
+        "period": 0,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1085.0599999427795,
+        "decodeMs": 3643.2450000047684,
+        "prefillRate": 15.667336369321966,
+        "decodeRate": 8.508897974184944,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:08:37.084Z",
+        "at": "2026-12-05T22:08:42.989Z",
+        "freeGiB": 3.6233863830566406
+      },
+      {
+        "engine": "packaged-rdot",
+        "period": 0,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1361.1399999856949,
+        "decodeMs": 5419.324999928474,
+        "prefillRate": 12.489530834578856,
+        "decodeRate": 5.720269590845565,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:08:42.993Z",
+        "at": "2026-12-05T22:08:49.782Z",
+        "freeGiB": 3.596588134765625
+      },
+      {
+        "engine": "packaged-portable",
+        "period": 1,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1493.6800000667572,
+        "decodeMs": 6676.4300001859665,
+        "prefillRate": 11.381286486556837,
+        "decodeRate": 4.643200033421532,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:08:52.625Z",
+        "at": "2026-12-05T22:09:02.172Z",
+        "freeGiB": 3.571075439453125
+      },
+      {
+        "engine": "packaged-portable",
+        "period": 1,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1438.960000038147,
+        "decodeMs": 6923.134999871254,
+        "prefillRate": 11.814087952096882,
+        "decodeRate": 4.477740214595915,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:09:02.176Z",
+        "at": "2026-12-05T22:09:10.547Z",
+        "freeGiB": 3.5516586303710938
+      },
+      {
+        "engine": "packaged-rdot",
+        "period": 1,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1164.6200000047684,
+        "decodeMs": 5396.185000181198,
+        "prefillRate": 14.597035942994621,
+        "decodeRate": 5.744799334892901,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:09:15.994Z",
+        "at": "2026-12-05T22:09:23.741Z",
+        "freeGiB": 3.5802040100097656
+      },
+      {
+        "engine": "packaged-rdot",
+        "period": 1,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1247.625,
+        "decodeMs": 6317.514999985695,
+        "prefillRate": 13.625889189459974,
+        "decodeRate": 4.906992702046643,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:09:23.744Z",
+        "at": "2026-12-05T22:09:31.318Z",
+        "freeGiB": 3.562511444091797
+      },
+      {
+        "engine": "baseline",
+        "period": 1,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2337.649999976158,
+        "decodeMs": 6209.609999656677,
+        "prefillRate": 7.272260603671801,
+        "decodeRate": 4.992261994185458,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:09:35.571Z",
+        "at": "2026-12-05T22:09:45.324Z",
+        "freeGiB": 3.501842498779297
+      },
+      {
+        "engine": "baseline",
+        "period": 1,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2118.7450000047684,
+        "decodeMs": 6226.870000600815,
+        "prefillRate": 8.0236177548321,
+        "decodeRate": 4.978424151621744,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:09:45.328Z",
+        "at": "2026-12-05T22:09:53.682Z",
+        "freeGiB": 3.5229949951171875
+      },
+      {
+        "engine": "tesseracted",
+        "period": 1,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 464.84500002861023,
+        "decodeMs": 1859.7799999713898,
+        "prefillRate": 36.5713302261048,
+        "decodeRate": 17.206336233582615,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T22:09:54.752Z",
+        "at": "2026-12-05T22:09:57.167Z",
+        "freeGiB": 3.9128341674804688
+      },
+      {
+        "engine": "tesseracted",
+        "period": 1,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 531.75,
+        "decodeMs": 1971.6850000619888,
+        "prefillRate": 31.969910672308416,
+        "decodeRate": 16.229773010898768,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T22:09:57.170Z",
+        "at": "2026-12-05T22:09:59.760Z",
+        "freeGiB": 3.915294647216797
+      },
+      {
+        "engine": "packaged-rdot",
+        "period": 2,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1194.8099999427795,
+        "decodeMs": 3845.644999861717,
+        "prefillRate": 14.228203648123253,
+        "decodeRate": 8.061066479385046,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:10:06.288Z",
+        "at": "2026-12-05T22:10:12.500Z",
+        "freeGiB": 3.4717063903808594
+      },
+      {
+        "engine": "packaged-rdot",
+        "period": 2,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1542.6749999523163,
+        "decodeMs": 5378.614999771118,
+        "prefillRate": 11.019819469768724,
+        "decodeRate": 5.763565527802078,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:10:12.505Z",
+        "at": "2026-12-05T22:10:19.437Z",
+        "freeGiB": 3.526538848876953
+      },
+      {
+        "engine": "tesseracted",
+        "period": 2,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 480.8949999809265,
+        "decodeMs": 2075.164999961853,
+        "prefillRate": 35.35075224461527,
+        "decodeRate": 15.420460541975334,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T22:10:20.549Z",
+        "at": "2026-12-05T22:10:23.194Z",
+        "freeGiB": 3.9219436645507812
+      },
+      {
+        "engine": "tesseracted",
+        "period": 2,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 523.125,
+        "decodeMs": 2039.9449999332428,
+        "prefillRate": 32.49701314217443,
+        "decodeRate": 15.68669743598342,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T22:10:23.197Z",
+        "at": "2026-12-05T22:10:25.860Z",
+        "freeGiB": 3.9261817932128906
+      },
+      {
+        "engine": "packaged-portable",
+        "period": 2,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1188.9749999046326,
+        "decodeMs": 6158.039999604225,
+        "prefillRate": 14.298029816744311,
+        "decodeRate": 5.0340692821080015,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:10:29.760Z",
+        "at": "2026-12-05T22:10:38.252Z",
+        "freeGiB": 3.5324020385742188
+      },
+      {
+        "engine": "packaged-portable",
+        "period": 2,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1350.4850000143051,
+        "decodeMs": 6245.014999985695,
+        "prefillRate": 12.588070211679453,
+        "decodeRate": 4.963959253912282,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:10:38.256Z",
+        "at": "2026-12-05T22:10:45.855Z",
+        "freeGiB": 3.535400390625
+      },
+      {
+        "engine": "baseline",
+        "period": 2,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2587.8249999284744,
+        "decodeMs": 6911.154999494553,
+        "prefillRate": 6.569223189539427,
+        "decodeRate": 4.485502061850325,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:10:48.190Z",
+        "at": "2026-12-05T22:10:59.023Z",
+        "freeGiB": 3.5445175170898438
+      },
+      {
+        "engine": "baseline",
+        "period": 2,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2205.960000038147,
+        "decodeMs": 6665.9449998140335,
+        "prefillRate": 7.706395401415268,
+        "decodeRate": 4.65050341712463,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:10:59.027Z",
+        "at": "2026-12-05T22:11:07.907Z",
+        "freeGiB": 3.544818878173828
+      },
+      {
+        "engine": "tesseracted",
+        "period": 3,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 432.5499999523163,
+        "decodeMs": 1716.1850000619888,
+        "prefillRate": 39.301814823428636,
+        "decodeRate": 18.6460084424722,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T22:11:08.951Z",
+        "at": "2026-12-05T22:11:11.201Z",
+        "freeGiB": 3.9579696655273438
+      },
+      {
+        "engine": "tesseracted",
+        "period": 3,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 569.9249999523163,
+        "decodeMs": 1998.7549999952316,
+        "prefillRate": 29.82848620682078,
+        "decodeRate": 16.00996620400016,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T22:11:11.204Z",
+        "at": "2026-12-05T22:11:13.855Z",
+        "freeGiB": 3.9535598754882812
+      },
+      {
+        "engine": "baseline",
+        "period": 3,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2234.6349999904633,
+        "decodeMs": 5528.350000143051,
+        "prefillRate": 7.607506371319053,
+        "decodeRate": 5.6074597301541775,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:11:16.288Z",
+        "at": "2026-12-05T22:11:25.497Z",
+        "freeGiB": 3.5520401000976562
+      },
+      {
+        "engine": "baseline",
+        "period": 3,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2039.4750000238419,
+        "decodeMs": 5518.659999728203,
+        "prefillRate": 8.335478493142238,
+        "decodeRate": 5.617305650561326,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:11:25.501Z",
+        "at": "2026-12-05T22:11:33.067Z",
+        "freeGiB": 3.558635711669922
+      },
+      {
+        "engine": "packaged-rdot",
+        "period": 3,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1313.679999947548,
+        "decodeMs": 4578.979999780655,
+        "prefillRate": 12.94074660547376,
+        "decodeRate": 6.770066696400723,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:11:35.351Z",
+        "at": "2026-12-05T22:11:42.592Z",
+        "freeGiB": 3.5503005981445312
+      },
+      {
+        "engine": "packaged-rdot",
+        "period": 3,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1218.6749999523163,
+        "decodeMs": 4583.245000123978,
+        "prefillRate": 13.949576384733557,
+        "decodeRate": 6.763766719684731,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:11:42.596Z",
+        "at": "2026-12-05T22:11:48.409Z",
+        "freeGiB": 3.5474510192871094
+      },
+      {
+        "engine": "packaged-portable",
+        "period": 3,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1817.7549999952316,
+        "decodeMs": 6593.459999918938,
+        "prefillRate": 9.352195427901227,
+        "decodeRate": 4.701628583532944,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:11:50.666Z",
+        "at": "2026-12-05T22:12:00.656Z",
+        "freeGiB": 3.529766082763672
+      },
+      {
+        "engine": "packaged-portable",
+        "period": 3,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1343.3399999141693,
+        "decodeMs": 6248.225000143051,
+        "prefillRate": 12.655024045354258,
+        "decodeRate": 4.961409040053818,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:12:00.661Z",
+        "at": "2026-12-05T22:12:08.261Z",
+        "freeGiB": 3.537261962890625
+      }
+    ],
+    "started": "2026-12-05T22:07:42.505Z",
+    "browser": "158.0.8127.91",
+    "publicAssets": {
+      "worker.js": "2f720beacdf212a10de2899d0e2812815373d81c0d6155e5d8c90c24cc86b0ec",
+      "inference_mt_rs.wasm": "9c44a072bda57244d7929439fe05ef2318217fc7fb125ad7f08e68f9e3754394"
+    },
+    "finished": "2026-12-05T22:12:08.295Z"
+  },
+  "candidateBenchmark": {
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+    "logicalCores": 8,
+    "ramGiB": 15.751945495605469,
+    "modelBytes": 532517120,
+    "workers": {
+      "worker": "ecf9b1deb6cf0ef65deb43bf6f0874ce9e5b62bf5cb32e9ce8a0909bfad23075",
+      "lane": "5bf9b303a65e338fe0e10bd465e1fc1b081841b233b7d30e712d51f27289b3d9"
+    },
+    "modules": {
+      "baseline": {
+        "qwen35": "29104b34f5eeee7685c8758632a6e3bf1d3dabbbe8afb60f1367fc19845daf59",
+        "qwen35-smp": "727622785bf400485be39935b56256c0e76448c95e6c579d9a4d174403433279",
+        "qwen35-worker": "aa52f41114a2b700cba78fce641ff30e5fd4d153216d68c83b8c97bbbb00334d"
+      },
+      "stage-a2": {
+        "qwen35": "28fdc6a2cc11bf81fdb93297abf22cc5ba1571347fa51499665bbf4616099178",
+        "qwen35-smp": "d80c5c61f7e496382db38800a2e48f7caaa84c3ff937f3ee4f6710f2f0f80ffb",
+        "qwen35-worker": "2203adeacce26eb5d3bab7e987a4e96f102d81a26ee00032fe2525e8d9cf8f52"
+      },
+      "byte-residual": {
+        "qwen35": "ea295283075227e24e5a975c7081b18707032c808ad21f399415c5364ea87f4c",
+        "qwen35-smp": "baa8140d4dc096307e120fca983f9ad7ceb340448d10c98dde989ff435c284c0",
+        "qwen35-worker": "5443bab8b27570b80f4523b1f5161d23aac596010db0f474d395e394cef1fc91"
+      }
+    },
+    "settings": {
+      "prompt": "what day is today?",
+      "threads": 6,
+      "context": 4096,
+      "outputCap": 32,
+      "sampling": "greedy",
+      "tools": false,
+      "thinking": false,
+      "warmPerBlock": 1,
+      "orders": [
+        [
+          "baseline",
+          "stage-a2",
+          "tesseracted",
+          "byte-residual"
+        ],
+        [
+          "stage-a2",
+          "byte-residual",
+          "baseline",
+          "tesseracted"
+        ],
+        [
+          "byte-residual",
+          "tesseracted",
+          "stage-a2",
+          "baseline"
+        ],
+        [
+          "tesseracted",
+          "baseline",
+          "byte-residual",
+          "stage-a2"
+        ]
+      ]
+    },
+    "boots": [
+      {
+        "period": 0,
+        "engine": "baseline",
+        "size": 532517120
+      },
+      {
+        "period": 0,
+        "engine": "stage-a2",
+        "size": 532517120
+      },
+      {
+        "period": 0,
+        "engine": "tesseracted",
+        "type": "ready",
+        "loadMs": 1181.5099999904633,
+        "initMs": 62.019999980926514,
+        "bytes": 534522624,
+        "ctx": 4096,
+        "threads": 6,
+        "simd": "relaxed-simd",
+        "cached": true,
+        "isolated": true,
+        "memMB": 636.875,
+        "answer": "",
+        "chunks": 0
+      },
+      {
+        "period": 0,
+        "engine": "byte-residual",
+        "size": 532517120
+      },
+      {
+        "period": 1,
+        "engine": "stage-a2",
+        "size": 532517120
+      },
+      {
+        "period": 1,
+        "engine": "byte-residual",
+        "size": 532517120
+      },
+      {
+        "period": 1,
+        "engine": "baseline",
+        "size": 532517120
+      },
+      {
+        "period": 1,
+        "engine": "tesseracted",
+        "type": "ready",
+        "loadMs": 850.0750000476837,
+        "initMs": 107.28999996185303,
+        "bytes": 534522624,
+        "ctx": 4096,
+        "threads": 6,
+        "simd": "relaxed-simd",
+        "cached": true,
+        "isolated": true,
+        "memMB": 636.875,
+        "answer": "",
+        "chunks": 0
+      },
+      {
+        "period": 2,
+        "engine": "byte-residual",
+        "size": 532517120
+      },
+      {
+        "period": 2,
+        "engine": "tesseracted",
+        "type": "ready",
+        "loadMs": 931.2849999666214,
+        "initMs": 60.9449999332428,
+        "bytes": 534522624,
+        "ctx": 4096,
+        "threads": 6,
+        "simd": "relaxed-simd",
+        "cached": true,
+        "isolated": true,
+        "memMB": 636.875,
+        "answer": "",
+        "chunks": 0
+      },
+      {
+        "period": 2,
+        "engine": "stage-a2",
+        "size": 532517120
+      },
+      {
+        "period": 2,
+        "engine": "baseline",
+        "size": 532517120
+      },
+      {
+        "period": 3,
+        "engine": "tesseracted",
+        "type": "ready",
+        "loadMs": 675.7250000238419,
+        "initMs": 80.10500001907349,
+        "bytes": 534522624,
+        "ctx": 4096,
+        "threads": 6,
+        "simd": "relaxed-simd",
+        "cached": true,
+        "isolated": true,
+        "memMB": 636.875,
+        "answer": "",
+        "chunks": 0
+      },
+      {
+        "period": 3,
+        "engine": "baseline",
+        "size": 532517120
+      },
+      {
+        "period": 3,
+        "engine": "byte-residual",
+        "size": 532517120
+      },
+      {
+        "period": 3,
+        "engine": "stage-a2",
+        "size": 532517120
+      }
+    ],
+    "runs": [
+      {
+        "engine": "baseline",
+        "period": 0,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1682.8150000572205,
+        "decodeMs": 4581.894999861717,
+        "prefillRate": 10.102120553609252,
+        "decodeRate": 6.7657595822112,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:56:37.026Z",
+        "at": "2026-12-05T21:56:44.460Z",
+        "freeGiB": 3.660350799560547
+      },
+      {
+        "engine": "baseline",
+        "period": 0,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2031.1650000810623,
+        "decodeMs": 6141.005000114441,
+        "prefillRate": 8.369581003671067,
+        "decodeRate": 5.0480336686621,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:56:44.464Z",
+        "at": "2026-12-05T21:56:52.645Z",
+        "freeGiB": 3.6793785095214844
+      },
+      {
+        "engine": "stage-a2",
+        "period": 0,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1607.875,
+        "decodeMs": 7231.875000119209,
+        "prefillRate": 10.572961206561455,
+        "decodeRate": 4.286578515182992,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:56:55.405Z",
+        "at": "2026-12-05T21:57:06.632Z",
+        "freeGiB": 3.6693458557128906
+      },
+      {
+        "engine": "stage-a2",
+        "period": 0,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1411.4550000429153,
+        "decodeMs": 5803.195000052452,
+        "prefillRate": 12.04430888656253,
+        "decodeRate": 5.341884944365958,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:57:06.637Z",
+        "at": "2026-12-05T21:57:13.860Z",
+        "freeGiB": 3.6934471130371094
+      },
+      {
+        "engine": "tesseracted",
+        "period": 0,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 371.1050000190735,
+        "decodeMs": 1784.5499999523163,
+        "prefillRate": 45.80913757326433,
+        "decodeRate": 17.93169146331291,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T21:57:15.421Z",
+        "at": "2026-12-05T21:57:17.720Z",
+        "freeGiB": 3.9747543334960938
+      },
+      {
+        "engine": "tesseracted",
+        "period": 0,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 606.539999961853,
+        "decodeMs": 2034.704999923706,
+        "prefillRate": 28.02782998824344,
+        "decodeRate": 15.727095574640984,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T21:57:17.723Z",
+        "at": "2026-12-05T21:57:20.474Z",
+        "freeGiB": 4.000583648681641
+      },
+      {
+        "engine": "byte-residual",
+        "period": 0,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1693.9800000190735,
+        "decodeMs": 4710.829999804497,
+        "prefillRate": 10.035537609540011,
+        "decodeRate": 6.580581341565399,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:57:23.743Z",
+        "at": "2026-12-05T21:57:32.045Z",
+        "freeGiB": 3.680797576904297
+      },
+      {
+        "engine": "byte-residual",
+        "period": 0,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1262.695000052452,
+        "decodeMs": 5222.594999790192,
+        "prefillRate": 13.463267059182007,
+        "decodeRate": 5.935746501738191,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:57:32.048Z",
+        "at": "2026-12-05T21:57:38.546Z",
+        "freeGiB": 3.6430931091308594
+      },
+      {
+        "engine": "stage-a2",
+        "period": 1,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1440.054999947548,
+        "decodeMs": 6849.5950001478195,
+        "prefillRate": 11.805104666571209,
+        "decodeRate": 4.525815029842056,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:57:41.408Z",
+        "at": "2026-12-05T21:57:51.135Z",
+        "freeGiB": 3.6872024536132812
+      },
+      {
+        "engine": "stage-a2",
+        "period": 1,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1683.655000090599,
+        "decodeMs": 6984.270000338554,
+        "prefillRate": 10.097080458339276,
+        "decodeRate": 4.43854547411502,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:57:51.140Z",
+        "at": "2026-12-05T21:57:59.817Z",
+        "freeGiB": 3.690746307373047
+      },
+      {
+        "engine": "byte-residual",
+        "period": 1,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1556.0900000333786,
+        "decodeMs": 5221.534999966621,
+        "prefillRate": 10.924817973019135,
+        "decodeRate": 5.936951490356412,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:58:02.881Z",
+        "at": "2026-12-05T21:58:11.165Z",
+        "freeGiB": 3.7951393127441406
+      },
+      {
+        "engine": "byte-residual",
+        "period": 1,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1215.7699999809265,
+        "decodeMs": 4439.5800005197525,
+        "prefillRate": 13.98290795155885,
+        "decodeRate": 6.9826425014012035,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:58:11.169Z",
+        "at": "2026-12-05T21:58:16.833Z",
+        "freeGiB": 3.797954559326172
+      },
+      {
+        "engine": "baseline",
+        "period": 1,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2152.1299999952316,
+        "decodeMs": 6104.084999918938,
+        "prefillRate": 7.899151073605064,
+        "decodeRate": 5.078566238905861,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:58:19.415Z",
+        "at": "2026-12-05T21:58:28.970Z",
+        "freeGiB": 3.802715301513672
+      },
+      {
+        "engine": "baseline",
+        "period": 1,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2224.155000090599,
+        "decodeMs": 6638.925000190735,
+        "prefillRate": 7.64335219411755,
+        "decodeRate": 4.669430668234598,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:58:28.973Z",
+        "at": "2026-12-05T21:58:37.845Z",
+        "freeGiB": 3.7664871215820312
+      },
+      {
+        "engine": "tesseracted",
+        "period": 1,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 634.6349999904633,
+        "decodeMs": 1872.5099999904633,
+        "prefillRate": 26.7870508248922,
+        "decodeRate": 17.089361338611262,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T21:58:39.180Z",
+        "at": "2026-12-05T21:58:41.768Z",
+        "freeGiB": 4.09527587890625
+      },
+      {
+        "engine": "tesseracted",
+        "period": 1,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 496.79500007629395,
+        "decodeMs": 1942.9850000143051,
+        "prefillRate": 34.21934600265556,
+        "decodeRate": 16.46950439646441,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T21:58:41.771Z",
+        "at": "2026-12-05T21:58:44.303Z",
+        "freeGiB": 4.084903717041016
+      },
+      {
+        "engine": "byte-residual",
+        "period": 2,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1629.9700000286102,
+        "decodeMs": 4739.504999756813,
+        "prefillRate": 10.429639809138576,
+        "decodeRate": 6.540767443349175,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:58:46.627Z",
+        "at": "2026-12-05T21:58:54.434Z",
+        "freeGiB": 3.7385940551757812
+      },
+      {
+        "engine": "byte-residual",
+        "period": 2,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1233.2649999856949,
+        "decodeMs": 4262.289999961853,
+        "prefillRate": 13.784547522387475,
+        "decodeRate": 7.273085594897918,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:58:54.438Z",
+        "at": "2026-12-05T21:58:59.941Z",
+        "freeGiB": 3.743419647216797
+      },
+      {
+        "engine": "tesseracted",
+        "period": 2,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 366.02499997615814,
+        "decodeMs": 1236.2000000476837,
+        "prefillRate": 46.4449149678501,
+        "decodeRate": 25.8857789991633,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T21:59:01.930Z",
+        "at": "2026-12-05T21:59:03.592Z",
+        "freeGiB": 4.134387969970703
+      },
+      {
+        "engine": "tesseracted",
+        "period": 2,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 341.47500002384186,
+        "decodeMs": 1575.1449999809265,
+        "prefillRate": 49.78402518138387,
+        "decodeRate": 20.315589993548205,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T21:59:03.594Z",
+        "at": "2026-12-05T21:59:05.604Z",
+        "freeGiB": 4.141899108886719
+      },
+      {
+        "engine": "stage-a2",
+        "period": 2,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1506.0349999666214,
+        "decodeMs": 6203.050000309944,
+        "prefillRate": 11.287918275721863,
+        "decodeRate": 4.9975415317385865,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:59:07.903Z",
+        "at": "2026-12-05T21:59:17.045Z",
+        "freeGiB": 3.7408485412597656
+      },
+      {
+        "engine": "stage-a2",
+        "period": 2,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1331.5600000619888,
+        "decodeMs": 6494.565000295639,
+        "prefillRate": 12.76698008291672,
+        "decodeRate": 4.773221916878012,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:59:17.049Z",
+        "at": "2026-12-05T21:59:24.884Z",
+        "freeGiB": 3.73101806640625
+      },
+      {
+        "engine": "baseline",
+        "period": 2,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2101.5049999952316,
+        "decodeMs": 7670.335000514984,
+        "prefillRate": 8.08944066278147,
+        "decodeRate": 4.041544469429128,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:59:28.718Z",
+        "at": "2026-12-05T21:59:40.087Z",
+        "freeGiB": 3.7190284729003906
+      },
+      {
+        "engine": "baseline",
+        "period": 2,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 3003.3250000476837,
+        "decodeMs": 6537.000000715256,
+        "prefillRate": 5.660393064263805,
+        "decodeRate": 4.742236499404633,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:59:40.093Z",
+        "at": "2026-12-05T21:59:49.643Z",
+        "freeGiB": 3.7126235961914062
+      },
+      {
+        "engine": "tesseracted",
+        "period": 3,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 487.1100000143051,
+        "decodeMs": 1896.0500000715256,
+        "prefillRate": 34.89971464248477,
+        "decodeRate": 16.87719205653482,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T21:59:50.743Z",
+        "at": "2026-12-05T21:59:53.232Z",
+        "freeGiB": 4.069744110107422
+      },
+      {
+        "engine": "tesseracted",
+        "period": 3,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 32,
+        "threads": 6,
+        "prefillMs": 542.1449999809265,
+        "decodeMs": 2317.2949999570847,
+        "prefillRate": 31.35692480904202,
+        "decodeRate": 13.809204266436783,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "wallStartUtc": "2026-12-05T21:59:53.235Z",
+        "at": "2026-12-05T21:59:56.180Z",
+        "freeGiB": 4.082084655761719
+      },
+      {
+        "engine": "baseline",
+        "period": 3,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2677.0349999666214,
+        "decodeMs": 7210.219999670982,
+        "prefillRate": 6.350309204105275,
+        "decodeRate": 4.299452721472382,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T21:59:59.412Z",
+        "at": "2026-12-05T22:00:10.906Z",
+        "freeGiB": 3.7370452880859375
+      },
+      {
+        "engine": "baseline",
+        "period": 3,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 2119.954999923706,
+        "decodeMs": 6370.920000433922,
+        "prefillRate": 8.01903814024911,
+        "decodeRate": 4.865859247626497,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:00:10.911Z",
+        "at": "2026-12-05T22:00:19.410Z",
+        "freeGiB": 3.7332992553710938
+      },
+      {
+        "engine": "byte-residual",
+        "period": 3,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1344.6899999380112,
+        "decodeMs": 4632.145000100136,
+        "prefillRate": 12.642319048095608,
+        "decodeRate": 6.6923639046985475,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:00:21.811Z",
+        "at": "2026-12-05T22:00:29.125Z",
+        "freeGiB": 3.6833839416503906
+      },
+      {
+        "engine": "byte-residual",
+        "period": 3,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1437.5650000572205,
+        "decodeMs": 4673.400000333786,
+        "prefillRate": 11.825552235428198,
+        "decodeRate": 6.63328625792483,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:00:29.129Z",
+        "at": "2026-12-05T22:00:35.248Z",
+        "freeGiB": 3.688426971435547
+      },
+      {
+        "engine": "stage-a2",
+        "period": 3,
+        "rep": 0,
+        "measured": false,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1508.0650000572205,
+        "decodeMs": 6449.0650000572205,
+        "prefillRate": 11.27272365538287,
+        "decodeRate": 4.806898364293885,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:00:37.794Z",
+        "at": "2026-12-05T22:00:47.354Z",
+        "freeGiB": 3.705585479736328
+      },
+      {
+        "engine": "stage-a2",
+        "period": 3,
+        "rep": 1,
+        "measured": true,
+        "promptTokens": 17,
+        "outputTokens": 32,
+        "decodeSteps": 31,
+        "threads": 6,
+        "prefillMs": 1567.5400000810623,
+        "decodeMs": 7241.6449999809265,
+        "prefillRate": 10.845018308381846,
+        "decodeRate": 4.280795316545018,
+        "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+        "matchedFirstAnswer": true,
+        "streamChunks": 32,
+        "jobs": [
+          4832,
+          4832,
+          4832,
+          4832,
+          4832,
+          4832
+        ],
+        "wallStartUtc": "2026-12-05T22:00:47.358Z",
+        "at": "2026-12-05T22:00:56.175Z",
+        "freeGiB": 3.703144073486328
+      }
+    ],
+    "started": "2026-12-05T21:56:32.724Z",
+    "browser": "158.0.8127.91",
+    "publicAssets": {
+      "worker.js": "2f720beacdf212a10de2899d0e2812815373d81c0d6155e5d8c90c24cc86b0ec",
+      "inference_mt_rs.wasm": "9c44a072bda57244d7929439fe05ef2318217fc7fb125ad7f08e68f9e3754394"
+    },
+    "finished": "2026-12-05T22:00:56.217Z"
+  },
+  "candidateHeldout": {
+    "candidate": "byte-residual",
+    "prompts": [
+      {
+        "key": "workspace",
+        "text": "Workspace inventory: engines Nova and Cedar. Nova is running. Cedar is stopped. Which engine is stopped?"
+      },
+      {
+        "key": "extract",
+        "text": "Return JSON with keys city and country from this address: Lisbon, Portugal."
+      },
+      {
+        "key": "code",
+        "text": "Write a single JavaScript expression that returns the first item in an array named items."
+      },
+      {
+        "key": "arithmetic",
+        "text": "A carton holds 8 jars. There are 7 cartons. How many jars are there?"
+      },
+      {
+        "key": "prose",
+        "text": "Explain in one short sentence why bread dough rises."
+      },
+      {
+        "key": "workflow",
+        "text": "Give two concise steps for changing a workspace display name."
+      }
+    ],
+    "hashes": {
+      "reference": {
+        "qwen35.wasm": "28fdc6a2cc11bf81fdb93297abf22cc5ba1571347fa51499665bbf4616099178",
+        "qwen35-smp.wasm": "d80c5c61f7e496382db38800a2e48f7caaa84c3ff937f3ee4f6710f2f0f80ffb",
+        "qwen35-worker.wasm": "2203adeacce26eb5d3bab7e987a4e96f102d81a26ee00032fe2525e8d9cf8f52"
+      },
+      "candidate": {
+        "qwen35.wasm": "ea295283075227e24e5a975c7081b18707032c808ad21f399415c5364ea87f4c",
+        "qwen35-smp.wasm": "baa8140d4dc096307e120fca983f9ad7ceb340448d10c98dde989ff435c284c0",
+        "qwen35-worker.wasm": "5443bab8b27570b80f4523b1f5161d23aac596010db0f474d395e394cef1fc91"
+      }
+    },
+    "context": 4096,
+    "cap": 6,
+    "browser": "158.0.8127.91",
+    "ref": {
+      "results": [
+        {
+          "key": "workspace",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            44446,
+            14991,
+            25,
+            20459,
+            33495,
+            321,
+            54753,
+            13,
+            33495,
+            369,
+            4162,
+            13,
+            54753,
+            369,
+            10184,
+            13,
+            15451,
+            4560,
+            369,
+            10184,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 27775,
+              "expected": 27775,
+              "runner": 332,
+              "margin": 3.4888458251953125,
+              "expectedDeficit": 0,
+              "logitsSha256": "30b17c38afaa39cec969909fbaf87bdbf4b266fa2d7136e9dda77ab4f7e12efb"
+            },
+            {
+              "next": 383,
+              "expected": 383,
+              "runner": 24660,
+              "margin": 8.523422241210938,
+              "expectedDeficit": 0,
+              "logitsSha256": "d657fb4d48aa148f7654f66178118eb48ac33938f26f585970d228f579bc560a"
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 2.0631866455078125,
+              "expectedDeficit": 0,
+              "logitsSha256": "1b7202643a991372d60435715abfba30721eafc8437040b4e19f57b999daa37d"
+            },
+            {
+              "next": 1928,
+              "expected": 1928,
+              "runner": 14991,
+              "margin": 0.6093845367431641,
+              "expectedDeficit": 0,
+              "logitsSha256": "9550d912b1229ece9eef0408675b669d2563ced393d0d5fec2b392669ad5056c"
+            },
+            {
+              "next": 3766,
+              "expected": 3766,
+              "runner": 488,
+              "margin": 2.689594268798828,
+              "expectedDeficit": 0,
+              "logitsSha256": "1cd2c77112355e0230db01954616f593068e9350cba52136174cc31ba8b6e93f"
+            },
+            {
+              "next": 25,
+              "expected": 25,
+              "runner": 11,
+              "margin": 0.6219768524169922,
+              "expectedDeficit": 0,
+              "logitsSha256": "222a341c3f3e5a11c13ed593b31feabcf7df394022d3e9b219675923f2b9361b"
+            }
+          ],
+          "text": "Based on the information provided:"
+        },
+        {
+          "key": "extract",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            5423,
+            4566,
+            440,
+            6679,
+            3177,
+            321,
+            3046,
+            494,
+            411,
+            2534,
+            25,
+            77916,
+            11,
+            32208,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 71093,
+              "expected": 71093,
+              "runner": 90,
+              "margin": 1.1763229370117188,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2164,
+              "expected": 2164,
+              "runner": 13670,
+              "margin": 7.609989166259766,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 198,
+              "expected": 198,
+              "runner": 2228,
+              "margin": 11.912742614746094,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 90,
+              "expected": 90,
+              "runner": 58,
+              "margin": 5.210882186889648,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 198,
+              "expected": 198,
+              "runner": 328,
+              "margin": 10.950992584228516,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 220,
+              "expected": 220,
+              "runner": 262,
+              "margin": 3.345987319946289,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "```json\n{\n "
+        },
+        {
+          "key": "code",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            7734,
+            264,
+            3074,
+            12544,
+            7258,
+            421,
+            4523,
+            279,
+            1118,
+            1455,
+            303,
+            449,
+            1287,
+            6725,
+            3470,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 63,
+              "expected": 63,
+              "runner": 671,
+              "margin": 0.8216133117675781,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 3494,
+              "expected": 3494,
+              "runner": 1793,
+              "margin": 2.2398853302001953,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 58,
+              "expected": 58,
+              "runner": 28200,
+              "margin": 3.4310741424560547,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 15,
+              "expected": 15,
+              "runner": 3494,
+              "margin": 5.186594009399414,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 60,
+              "expected": 60,
+              "runner": 5098,
+              "margin": 6.078821182250977,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 63,
+              "expected": 63,
+              "runner": 27653,
+              "margin": 5.966915130615234,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "`items[0]`"
+        },
+        {
+          "key": "arithmetic",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            32,
+            196307,
+            9687,
+            220,
+            23,
+            57985,
+            13,
+            2532,
+            513,
+            220,
+            22,
+            7171,
+            2305,
+            13,
+            2500,
+            1599,
+            57985,
+            513,
+            1017,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 1206,
+              "expected": 1206,
+              "runner": 27775,
+              "margin": 1.481698989868164,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1423,
+              "expected": 1423,
+              "runner": 11290,
+              "margin": 0.9808502197265625,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 680,
+              "margin": 3.5607166290283203,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2702,
+              "expected": 2702,
+              "runner": 1324,
+              "margin": 3.8051090240478516,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1324,
+              "expected": 1324,
+              "runner": 3202,
+              "margin": 7.677326202392578,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 314,
+              "expected": 314,
+              "runner": 11,
+              "margin": 13.729103088378906,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "To find the total number of"
+        },
+        {
+          "key": "prose",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            814,
+            20139,
+            303,
+            799,
+            2716,
+            11316,
+            3069,
+            15530,
+            29363,
+            35937,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 33,
+              "expected": 33,
+              "runner": 2064,
+              "margin": 2.3241634368896484,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 851,
+              "expected": 851,
+              "runner": 29369,
+              "margin": 7.301567077636719,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 29363,
+              "expected": 29363,
+              "runner": 35937,
+              "margin": 5.322509765625,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 35937,
+              "expected": 35937,
+              "runner": 369,
+              "margin": 5.871543884277344,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1521,
+              "expected": 1521,
+              "runner": 4016,
+              "margin": 1.278564453125,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 39142,
+              "margin": 0.25029754638671875,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "Bread dough rises because the"
+        },
+        {
+          "key": "workflow",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            33963,
+            1330,
+            61446,
+            7123,
+            364,
+            9722,
+            264,
+            26622,
+            2940,
+            803,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 16,
+              "expected": 16,
+              "runner": 8160,
+              "margin": 3.827211380004883,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 13,
+              "expected": 13,
+              "runner": 8,
+              "margin": 8.242141723632812,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 5097,
+              "expected": 5097,
+              "runner": 78920,
+              "margin": 0.24590301513671875,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 1.1545085906982422,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2972,
+              "expected": 2972,
+              "runner": 3638,
+              "margin": 0.8088550567626953,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 5896,
+              "expected": 5896,
+              "runner": 44446,
+              "margin": 0.4652881622314453,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "1. Open the **Settings"
+        }
+      ],
+      "threads": 6,
+      "jobs": [
+        5586,
+        5586,
+        5586,
+        5586,
+        5586,
+        5586
+      ]
+    },
+    "approx": {
+      "results": [
+        {
+          "key": "workspace",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            44446,
+            14991,
+            25,
+            20459,
+            33495,
+            321,
+            54753,
+            13,
+            33495,
+            369,
+            4162,
+            13,
+            54753,
+            369,
+            10184,
+            13,
+            15451,
+            4560,
+            369,
+            10184,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 27775,
+              "expected": 27775,
+              "runner": 332,
+              "margin": 3.489297866821289,
+              "expectedDeficit": 0,
+              "logitsSha256": "4af2e86052bb94ef3fdcb263ae21a1d4912e969ccdb6f347a9eeedb55da09ac5"
+            },
+            {
+              "next": 383,
+              "expected": 383,
+              "runner": 24660,
+              "margin": 8.522649765014648,
+              "expectedDeficit": 0,
+              "logitsSha256": "a829fa71d90addbb49020580b2460fb8f0500ce840fce5eb13bf28b5c4314937"
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 2.06304931640625,
+              "expectedDeficit": 0,
+              "logitsSha256": "2e92af8e4b39eaf38305cefda01099c7859ad142d50fefa46ddc60d12ac9465a"
+            },
+            {
+              "next": 1928,
+              "expected": 1928,
+              "runner": 14991,
+              "margin": 0.6098155975341797,
+              "expectedDeficit": 0,
+              "logitsSha256": "452230bcd0ec44d22ce614d1fdaafdb7def645ad007f9ed18db27884bef44d1b"
+            },
+            {
+              "next": 3766,
+              "expected": 3766,
+              "runner": 488,
+              "margin": 2.6900978088378906,
+              "expectedDeficit": 0,
+              "logitsSha256": "f3834ad0a36f21ac3cf4758315abd688fbb1fd6359bf2a6175e574b4d40bca57"
+            },
+            {
+              "next": 25,
+              "expected": 25,
+              "runner": 11,
+              "margin": 0.6209449768066406,
+              "expectedDeficit": 0,
+              "logitsSha256": "a1175ab94cdbcda80f14fa4a4c8256f64706500179d4566ca9c17cb6c9a47ae0"
+            }
+          ],
+          "text": "Based on the information provided:"
+        },
+        {
+          "key": "extract",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            5423,
+            4566,
+            440,
+            6679,
+            3177,
+            321,
+            3046,
+            494,
+            411,
+            2534,
+            25,
+            77916,
+            11,
+            32208,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 71093,
+              "expected": 71093,
+              "runner": 90,
+              "margin": 1.1765251159667969,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2164,
+              "expected": 2164,
+              "runner": 13670,
+              "margin": 7.609323501586914,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 198,
+              "expected": 198,
+              "runner": 2228,
+              "margin": 11.910953521728516,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 90,
+              "expected": 90,
+              "runner": 58,
+              "margin": 5.211700439453125,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 198,
+              "expected": 198,
+              "runner": 328,
+              "margin": 10.949867248535156,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 220,
+              "expected": 220,
+              "runner": 262,
+              "margin": 3.3459014892578125,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "```json\n{\n "
+        },
+        {
+          "key": "code",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            7734,
+            264,
+            3074,
+            12544,
+            7258,
+            421,
+            4523,
+            279,
+            1118,
+            1455,
+            303,
+            449,
+            1287,
+            6725,
+            3470,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 63,
+              "expected": 63,
+              "runner": 671,
+              "margin": 0.8221721649169922,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 3494,
+              "expected": 3494,
+              "runner": 1793,
+              "margin": 2.2405223846435547,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 58,
+              "expected": 58,
+              "runner": 28200,
+              "margin": 3.431255340576172,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 15,
+              "expected": 15,
+              "runner": 3494,
+              "margin": 5.187042236328125,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 60,
+              "expected": 60,
+              "runner": 5098,
+              "margin": 6.078220367431641,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 63,
+              "expected": 63,
+              "runner": 27653,
+              "margin": 5.966758728027344,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "`items[0]`"
+        },
+        {
+          "key": "arithmetic",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            32,
+            196307,
+            9687,
+            220,
+            23,
+            57985,
+            13,
+            2532,
+            513,
+            220,
+            22,
+            7171,
+            2305,
+            13,
+            2500,
+            1599,
+            57985,
+            513,
+            1017,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 1206,
+              "expected": 1206,
+              "runner": 27775,
+              "margin": 1.4820690155029297,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1423,
+              "expected": 1423,
+              "runner": 11290,
+              "margin": 0.9819507598876953,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 680,
+              "margin": 3.561037063598633,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2702,
+              "expected": 2702,
+              "runner": 1324,
+              "margin": 3.8053417205810547,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1324,
+              "expected": 1324,
+              "runner": 3202,
+              "margin": 7.677339553833008,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 314,
+              "expected": 314,
+              "runner": 11,
+              "margin": 13.729560852050781,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "To find the total number of"
+        },
+        {
+          "key": "prose",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            814,
+            20139,
+            303,
+            799,
+            2716,
+            11316,
+            3069,
+            15530,
+            29363,
+            35937,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 33,
+              "expected": 33,
+              "runner": 2064,
+              "margin": 2.3238887786865234,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 851,
+              "expected": 851,
+              "runner": 29369,
+              "margin": 7.300712585449219,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 29363,
+              "expected": 29363,
+              "runner": 35937,
+              "margin": 5.322504043579102,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 35937,
+              "expected": 35937,
+              "runner": 369,
+              "margin": 5.872335433959961,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 1521,
+              "expected": 1521,
+              "runner": 4016,
+              "margin": 1.278533935546875,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 39142,
+              "margin": 0.2504901885986328,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "Bread dough rises because the"
+        },
+        {
+          "key": "workflow",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            33963,
+            1330,
+            61446,
+            7123,
+            364,
+            9722,
+            264,
+            26622,
+            2940,
+            803,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 16,
+              "expected": 16,
+              "runner": 8160,
+              "margin": 3.826265335083008,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 13,
+              "expected": 13,
+              "runner": 8,
+              "margin": 8.242132186889648,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 5097,
+              "expected": 5097,
+              "runner": 78920,
+              "margin": 0.24616622924804688,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 1.1542549133300781,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 2972,
+              "expected": 2972,
+              "runner": 3638,
+              "margin": 0.8090076446533203,
+              "expectedDeficit": 0
+            },
+            {
+              "next": 5896,
+              "expected": 5896,
+              "runner": 44446,
+              "margin": 0.46581077575683594,
+              "expectedDeficit": 0
+            }
+          ],
+          "text": "1. Open the **Settings"
+        }
+      ],
+      "threads": 6,
+      "jobs": [
+        5586,
+        5586,
+        5586,
+        5586,
+        5586,
+        5586
+      ]
+    },
+    "serial": {
+      "results": [
+        {
+          "key": "workspace",
+          "inputIds": [
+            248045,
+            846,
+            198,
+            44446,
+            14991,
+            25,
+            20459,
+            33495,
+            321,
+            54753,
+            13,
+            33495,
+            369,
+            4162,
+            13,
+            54753,
+            369,
+            10184,
+            13,
+            15451,
+            4560,
+            369,
+            10184,
+            30,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "steps": [
+            {
+              "next": 27775,
+              "expected": 27775,
+              "runner": 332,
+              "margin": 3.489297866821289,
+              "expectedDeficit": 0,
+              "logitsSha256": "4af2e86052bb94ef3fdcb263ae21a1d4912e969ccdb6f347a9eeedb55da09ac5"
+            },
+            {
+              "next": 383,
+              "expected": 383,
+              "runner": 24660,
+              "margin": 8.522649765014648,
+              "expectedDeficit": 0,
+              "logitsSha256": "a829fa71d90addbb49020580b2460fb8f0500ce840fce5eb13bf28b5c4314937"
+            },
+            {
+              "next": 279,
+              "expected": 279,
+              "runner": 678,
+              "margin": 2.06304931640625,
+              "expectedDeficit": 0,
+              "logitsSha256": "2e92af8e4b39eaf38305cefda01099c7859ad142d50fefa46ddc60d12ac9465a"
+            },
+            {
+              "next": 1928,
+              "expected": 1928,
+              "runner": 14991,
+              "margin": 0.6098155975341797,
+              "expectedDeficit": 0,
+              "logitsSha256": "452230bcd0ec44d22ce614d1fdaafdb7def645ad007f9ed18db27884bef44d1b"
+            },
+            {
+              "next": 3766,
+              "expected": 3766,
+              "runner": 488,
+              "margin": 2.6900978088378906,
+              "expectedDeficit": 0,
+              "logitsSha256": "f3834ad0a36f21ac3cf4758315abd688fbb1fd6359bf2a6175e574b4d40bca57"
+            },
+            {
+              "next": 25,
+              "expected": 25,
+              "runner": 11,
+              "margin": 0.6209449768066406,
+              "expectedDeficit": 0,
+              "logitsSha256": "a1175ab94cdbcda80f14fa4a4c8256f64706500179d4566ca9c17cb6c9a47ae0"
+            }
+          ],
+          "text": "Based on the information provided:"
+        }
+      ],
+      "threads": 1,
+      "jobs": [
+        0
+      ]
+    },
+    "summary": {
+      "correct": 36,
+      "total": 36,
+      "disagreements": [],
+      "threadParity": {
+        "hashesEqual": 6,
+        "expected": 6,
+        "logitsPerStep": 248320
+      }
+    }
+  },
+  "productionModules": {
+    "portable": {
+      "qwen35": {
+        "product": "7136b8e30bf3e242c319c14faf753a24e5f327c10b470eae3ebeec9b687acc54",
+        "benchmark": "28fdc6a2cc11bf81fdb93297abf22cc5ba1571347fa51499665bbf4616099178",
+        "nonCustomSectionsEqual": false
+      },
+      "qwen35-smp": {
+        "product": "0e2ae16a152c0538cb51e65205dd7f751b11c37481fa770782b26f230a263d8c",
+        "benchmark": "d80c5c61f7e496382db38800a2e48f7caaa84c3ff937f3ee4f6710f2f0f80ffb",
+        "nonCustomSectionsEqual": false
+      },
+      "qwen35-worker": {
+        "product": "2203adeacce26eb5d3bab7e987a4e96f102d81a26ee00032fe2525e8d9cf8f52",
+        "benchmark": "2203adeacce26eb5d3bab7e987a4e96f102d81a26ee00032fe2525e8d9cf8f52",
+        "nonCustomSectionsEqual": true
+      }
+    },
+    "relaxed": {
+      "qwen35": {
+        "product": "cecf23fbc0206335f8dd2e60c761b8a449f71c88fcdde06b0e23b5a9f69d7351",
+        "benchmark": "ea295283075227e24e5a975c7081b18707032c808ad21f399415c5364ea87f4c",
+        "nonCustomSectionsEqual": false
+      },
+      "qwen35-smp": {
+        "product": "e196b0ea8a801a53e518273855ca593ee8154fcc3cf40eb38c555a438338c385",
+        "benchmark": "baa8140d4dc096307e120fca983f9ad7ceb340448d10c98dde989ff435c284c0",
+        "nonCustomSectionsEqual": false
+      },
+      "qwen35-worker": {
+        "product": "93091500f101511e51cc8b81a82c5058114b41fbcfcf9d14be50ab8f950c3c47",
+        "benchmark": "5443bab8b27570b80f4523b1f5161d23aac596010db0f474d395e394cef1fc91",
+        "nonCustomSectionsEqual": false
+      }
+    }
+  },
+  "q4KernelMeasurements": {
+    "hardware": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+    "manifest": {
+      "base": {
+        "kernels.zig": "b443a9d942fbf017e76d60d97a6fa677bf893c9893b8c098d0b1be9ce9fa0872",
+        "main.wasm": "6b2170008b4f11dedae09c03922ab5db3dc7c60b5cfba91878106c11102c30eb",
+        "helper.wasm": "aa52f41114a2b700cba78fce641ff30e5fd4d153216d68c83b8c97bbbb00334d"
+      },
+      "a": {
+        "kernels.zig": "1970a779d40e8dc7d4889b4a133a78c0828120fc73c64cd5460231834e0fc642",
+        "main.wasm": "787e2068763737ee37f519fa171607c4c5caf998c3ff0f5a97c6dcb8e49e53a4",
+        "helper.wasm": "29a3e636c6a6c6af1d5367575cf736040468234b39d85c4fdd6a863542822efd"
+      },
+      "a2": {
+        "kernels.zig": "d55d04e3a2370f2b1969d59a08d042764267f54e96da16150c0da74ab1a150e4",
+        "main.wasm": "ab34719c1a4ddaa821f84c723c004bac83a3642325bcf6dbc0ba3b3e5c475e65",
+        "helper.wasm": "2203adeacce26eb5d3bab7e987a4e96f102d81a26ee00032fe2525e8d9cf8f52"
+      }
+    },
+    "batch": 17,
+    "tensors": {
+      "gate": {
+        "name": "blk.0.ffn_gate.weight",
+        "rows": 3584,
+        "cols": 1024,
+        "sha256": "07034bc0f010e64b9c9427f3645288eb6fcb8d65e1cf74d0f0e65fff5d14607e"
+      },
+      "down": {
+        "name": "blk.3.ffn_down.weight",
+        "rows": 1024,
+        "cols": 3584,
+        "sha256": "b98462ec34412a267846630e76b1d05abf1664cf1c393ef24cdc0b489d827d3c"
+      }
+    },
+    "blocks": [
+      {
+        "variant": "base",
+        "results": {
+          "gate": {
+            "ms": [
+              9.15625,
+              9.526250004768372,
+              9.346249997615814
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              10.435000002384186,
+              11.340000003576279,
+              11.13374999165535
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a",
+        "results": {
+          "gate": {
+            "ms": [
+              4.663750022649765,
+              4.074999988079071,
+              3.907499998807907
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              4.555000007152557,
+              4.252499997615814,
+              4.2674999833106995
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a2",
+        "results": {
+          "gate": {
+            "ms": [
+              3.323749989271164,
+              3.2000000178813934,
+              3.1949999928474426
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              3.6837499737739563,
+              3.7537500262260437,
+              3.5824999809265137
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a2",
+        "results": {
+          "gate": {
+            "ms": [
+              3.2962499856948853,
+              3.3575000166893005,
+              3.7462499737739563
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              3.5475000143051147,
+              3.645000010728836,
+              3.678749978542328
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "base",
+        "results": {
+          "gate": {
+            "ms": [
+              9.097500026226044,
+              9.417499989271164,
+              9.287499994039536
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              9.717500001192093,
+              10.372500002384186,
+              10.28125
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a",
+        "results": {
+          "gate": {
+            "ms": [
+              4.393750011920929,
+              4.08500000834465,
+              4.232499986886978
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              4.719999998807907,
+              4.354999989271164,
+              4.3262500166893005
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a",
+        "results": {
+          "gate": {
+            "ms": [
+              6.263749986886978,
+              4.530000001192093,
+              4.226249992847443
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              4.328749984502792,
+              4.367500007152557,
+              4.2049999833106995
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a2",
+        "results": {
+          "gate": {
+            "ms": [
+              3.2975000143051147,
+              3.0974999964237213,
+              3.283749997615814
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              3.5662499964237213,
+              3.6399999856948853,
+              3.5475000143051147
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "base",
+        "results": {
+          "gate": {
+            "ms": [
+              15.397499978542328,
+              15.672500014305115,
+              14.782499998807907
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              16.03499999642372,
+              11.997500002384186,
+              11.337500005960464
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "base",
+        "results": {
+          "gate": {
+            "ms": [
+              9.796250015497208,
+              9.971249997615814,
+              9.772499978542328
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              10.480000019073486,
+              10.931250005960464,
+              10.934999972581863
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a2",
+        "results": {
+          "gate": {
+            "ms": [
+              3.2649999856948853,
+              3.1324999928474426,
+              3.15625
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              3.737500011920929,
+              4.232499986886978,
+              3.6912500262260437
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a",
+        "results": {
+          "gate": {
+            "ms": [
+              4.804999977350235,
+              4.211249977350235,
+              4.122500002384186
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              4.203749984502792,
+              4.231250017881393,
+              4.791249990463257
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a",
+        "results": {
+          "gate": {
+            "ms": [
+              4.577500015497208,
+              3.9724999964237213,
+              4.180000007152557
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              4.3062500059604645,
+              4.536249995231628,
+              4.3812499940395355
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "base",
+        "results": {
+          "gate": {
+            "ms": [
+              9.691249996423721,
+              9.837500005960464,
+              9.726249992847443
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              27.611250013113022,
+              18.655000001192093,
+              15.878749996423721
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a2",
+        "results": {
+          "gate": {
+            "ms": [
+              5.359999984502792,
+              3.3812499940395355,
+              3.2349999845027924
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              3.7412500083446503,
+              3.8375000059604645,
+              4.0137500166893005
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a2",
+        "results": {
+          "gate": {
+            "ms": [
+              3.677500009536743,
+              3.471249997615814,
+              3.438749998807907
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              4.066249996423721,
+              4.25,
+              4.9237499833106995
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "a",
+        "results": {
+          "gate": {
+            "ms": [
+              5.948749989271164,
+              4.530000001192093,
+              4.59375
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              5.101249992847443,
+              5.063749998807907,
+              5.1187500059604645
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      {
+        "variant": "base",
+        "results": {
+          "gate": {
+            "ms": [
+              11.349999994039536,
+              11.330000013113022,
+              11.382499992847443
+            ],
+            "outputSha256": "789e32c747c181fd492dbf5e1f7de97e36005321d789a10d9cbe0f67cc32870e",
+            "inputSha256": "44c7bf93a5e0b0cfea020fcc83b8d86cba79314f32ca563345118f0c2ba62afb"
+          },
+          "down": {
+            "ms": [
+              13.263749986886978,
+              17.008750021457672,
+              12.887499988079071
+            ],
+            "outputSha256": "0a8c8efd10440eb5f06247225459701e97c4af4eaaf538309cc4a0ff6d62d777",
+            "inputSha256": "26d4b95d11d59b082c58a5a3df62e5efddb1ff144579b5155e908c52d47edddc"
+          }
+        },
+        "threads": 6,
+        "jobs": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      }
+    ],
+    "browser": "158.0.8127.91"
+  }
+}

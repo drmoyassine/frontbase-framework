@@ -46,6 +46,13 @@ for (const sample of JSON.parse(await readFile(oraclePath, 'utf8'))) {
         next = engine.step(id, Number(i + 1 === sample.ids.length));
         assert.ok(next >= 0, 'failed prompt evaluation');
     }
+    const sequential = new Float32Array(engine.memory.buffer, engine.logitsPtr(), 248320).slice();
+    assert.equal(engine.resetModel(8192), 0);
+    const prompt = new Uint32Array(engine.memory.buffer, engine.tokenBuffer(), 32);
+    prompt.set(sample.ids);
+    assert.equal(engine.prefill(sample.ids.length, 1), next, 'batch greedy result differs from step');
+    assert.deepEqual(new Float32Array(engine.memory.buffer,engine.logitsPtr(),248320),sequential,
+        'layer-batched prefill must produce identical next-token logits');
     const expected = sample.answer.logprobs.content;
     for (const [i, token] of expected.entries()) {
         const logits = new Float32Array(engine.memory.buffer, engine.logitsPtr(), 248320);

@@ -1,0 +1,2825 @@
+{
+  "machine": {
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+    "logicalCores": 8,
+    "ramGiB": 15.751945495605469,
+    "browser": "158.0.8127.91"
+  },
+  "modelBytes": 532517120,
+  "settings": {
+    "prompt": "what day is today?",
+    "threads": 6,
+    "context": 4096,
+    "outputCap": 32,
+    "sampling": "greedy",
+    "tools": false,
+    "thinking": false,
+    "warmPerBlock": 1,
+    "orders": [
+      [
+        "current",
+        "fast256",
+        "tesseracted"
+      ],
+      [
+        "fast256",
+        "tesseracted",
+        "current"
+      ],
+      [
+        "tesseracted",
+        "current",
+        "fast256"
+      ],
+      [
+        "tesseracted",
+        "fast256",
+        "current"
+      ],
+      [
+        "current",
+        "tesseracted",
+        "fast256"
+      ],
+      [
+        "fast256",
+        "current",
+        "tesseracted"
+      ]
+    ]
+  },
+  "warmSummary": {
+    "current": {
+      "trials": 6,
+      "prefillTokS": {
+        "median": 7.563831541747103,
+        "min": 4.609800707522471,
+        "max": 12.662470670808766,
+        "values": [
+          6.821487686211566,
+          12.662470670808766,
+          8.30617539728264,
+          4.646230540499321,
+          10.982479715018423,
+          4.609800707522471
+        ]
+      },
+      "decodeTokS": {
+        "median": 3.743541712847172,
+        "min": 1.909632494291378,
+        "max": 5.224898156521441,
+        "values": [
+          1.909632494291378,
+          5.224898156521441,
+          3.5942591565161566,
+          2.750109117181529,
+          4.217718636028101,
+          3.892824269178187
+        ]
+      },
+      "streamChunks": [
+        32
+      ],
+      "generatedTokens": [
+        32
+      ],
+      "nativeDecodeSteps": [
+        31
+      ],
+      "freeText": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab."
+    },
+    "fast256": {
+      "trials": 6,
+      "prefillTokS": {
+        "median": 15.114757788601427,
+        "min": 8.181494422089536,
+        "max": 19.061287645737366,
+        "values": [
+          8.181494422089536,
+          19.061287645737366,
+          14.436570379702125,
+          12.042047997942563,
+          15.792945197500726,
+          18.987412461533903
+        ]
+      },
+      "decodeTokS": {
+        "median": 6.898438372532874,
+        "min": 4.352978841895162,
+        "max": 8.881401771854135,
+        "values": [
+          5.254402044865087,
+          8.881401771854135,
+          4.352978841895162,
+          4.841529704870374,
+          8.5551698055677,
+          8.54247470020066
+        ]
+      },
+      "streamChunks": [
+        32
+      ],
+      "generatedTokens": [
+        32
+      ],
+      "nativeDecodeSteps": [
+        31
+      ],
+      "freeText": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab."
+    },
+    "tesseracted": {
+      "trials": 6,
+      "prefillTokS": {
+        "median": 22.263867361095897,
+        "min": 10.496418868701992,
+        "max": 29.10161599728049,
+        "values": [
+          21.995510328457357,
+          29.10161599728049,
+          25.10392285924298,
+          10.496418868701992,
+          22.532224393734438,
+          15.722397943279082
+        ]
+      },
+      "decodeTokS": {
+        "median": 10.954360357343738,
+        "min": 4.693964515104979,
+        "max": 14.539935978592373,
+        "values": [
+          9.506183475228575,
+          14.539935978592373,
+          13.027883742523619,
+          4.693964515104979,
+          11.19294005332289,
+          10.715780661364589
+        ]
+      },
+      "streamChunks": [
+        32
+      ],
+      "generatedTokens": [
+        32
+      ],
+      "nativeDecodeSteps": [
+        32
+      ],
+      "freeText": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab."
+    }
+  },
+  "warmRelativeRates": {
+    "fast256 / current": {
+      "prefillTokS": {
+        "ratioOfMedians": 1.9982938151356822,
+        "medianOfBlockRatios": 1.6216949184868668,
+        "wins": 6,
+        "blocks": 6
+      },
+      "decodeTokS": {
+        "ratioOfMedians": 1.8427571806823084,
+        "medianOfBlockRatios": 1.8944371935265192,
+        "wins": 6,
+        "blocks": 6
+      }
+    },
+    "tesseracted / fast256": {
+      "prefillTokS": {
+        "ratioOfMedians": 1.4729886957160416,
+        "medianOfBlockRatios": 1.4767332220412537,
+        "wins": 4,
+        "blocks": 6
+      },
+      "decodeTokS": {
+        "ratioOfMedians": 1.5879478464227645,
+        "medianOfBlockRatios": 1.4727232280743583,
+        "wins": 5,
+        "blocks": 6
+      }
+    },
+    "tesseracted / current": {
+      "prefillTokS": {
+        "ratioOfMedians": 2.9434642004141414,
+        "medianOfBlockRatios": 2.6602888340141155,
+        "wins": 6,
+        "blocks": 6
+      },
+      "decodeTokS": {
+        "ratioOfMedians": 2.926202296544557,
+        "medianOfBlockRatios": 2.7677589773934574,
+        "wins": 6,
+        "blocks": 6
+      }
+    }
+  },
+  "trials": [
+    {
+      "engine": "current",
+      "period": 0,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 5106.620000004768,
+      "decodeMs": 24455.674999952316,
+      "prefillRate": 3.3290121450164936,
+      "decodeRate": 1.2675994426676198,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:49:35.526Z",
+      "at": "2026-12-05T22:50:09.426Z",
+      "freeGiB": 2.754322052001953
+    },
+    {
+      "engine": "current",
+      "period": 0,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 2492.125,
+      "decodeMs": 16233.490000128746,
+      "prefillRate": 6.821487686211566,
+      "decodeRate": 1.909632494291378,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:50:09.435Z",
+      "at": "2026-12-05T22:50:28.332Z",
+      "freeGiB": 2.288066864013672
+    },
+    {
+      "engine": "fast256",
+      "period": 0,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1234.2699999809265,
+      "decodeMs": 3938.615000486374,
+      "prefillRate": 13.773323503174106,
+      "decodeRate": 7.870787065039831,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:50:35.363Z",
+      "at": "2026-12-05T22:50:43.099Z",
+      "freeGiB": 3.8897476196289062
+    },
+    {
+      "engine": "fast256",
+      "period": 0,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 2077.860000014305,
+      "decodeMs": 5899.814999938011,
+      "prefillRate": 8.181494422089536,
+      "decodeRate": 5.254402044865087,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:50:43.105Z",
+      "at": "2026-12-05T22:50:51.096Z",
+      "freeGiB": 3.8647613525390625
+    },
+    {
+      "engine": "tesseracted",
+      "period": 0,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 1113.6899999380112,
+      "decodeMs": 3630.6200000047684,
+      "prefillRate": 15.26457093171909,
+      "decodeRate": 8.813921589138486,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:50:53.323Z",
+      "at": "2026-12-05T22:50:58.235Z",
+      "freeGiB": 4.469745635986328
+    },
+    {
+      "engine": "tesseracted",
+      "period": 0,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 772.8849999904633,
+      "decodeMs": 3366.2300000190735,
+      "prefillRate": 21.995510328457357,
+      "decodeRate": 9.506183475228575,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:50:58.239Z",
+      "at": "2026-12-05T22:51:02.512Z",
+      "freeGiB": 4.438327789306641
+    },
+    {
+      "engine": "fast256",
+      "period": 1,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1248.3149999380112,
+      "decodeMs": 3445.1800001859665,
+      "prefillRate": 13.61835754664823,
+      "decodeRate": 8.99807847436902,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:51:05.829Z",
+      "at": "2026-12-05T22:51:12.494Z",
+      "freeGiB": 4.223171234130859
+    },
+    {
+      "engine": "fast256",
+      "period": 1,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 891.8600000143051,
+      "decodeMs": 3490.439999938011,
+      "prefillRate": 19.061287645737366,
+      "decodeRate": 8.881401771854135,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:51:12.498Z",
+      "at": "2026-12-05T22:51:16.889Z",
+      "freeGiB": 4.247760772705078
+    },
+    {
+      "engine": "tesseracted",
+      "period": 1,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 635.7400000095367,
+      "decodeMs": 2836.2900000810623,
+      "prefillRate": 26.740491395452516,
+      "decodeRate": 11.282344188741428,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:51:18.278Z",
+      "at": "2026-12-05T22:51:21.860Z",
+      "freeGiB": 4.607982635498047
+    },
+    {
+      "engine": "tesseracted",
+      "period": 1,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 584.1599999666214,
+      "decodeMs": 2200.835000038147,
+      "prefillRate": 29.10161599728049,
+      "decodeRate": 14.539935978592373,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:51:21.864Z",
+      "at": "2026-12-05T22:51:24.845Z",
+      "freeGiB": 4.591434478759766
+    },
+    {
+      "engine": "current",
+      "period": 1,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1584.2450000047684,
+      "decodeMs": 5201.064999938011,
+      "prefillRate": 10.730663502140661,
+      "decodeRate": 5.960317742687214,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:51:33.232Z",
+      "at": "2026-12-05T22:51:42.077Z",
+      "freeGiB": 4.440296173095703
+    },
+    {
+      "engine": "current",
+      "period": 1,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1342.5500000715256,
+      "decodeMs": 5933.130000114441,
+      "prefillRate": 12.662470670808766,
+      "decodeRate": 5.224898156521441,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:51:42.082Z",
+      "at": "2026-12-05T22:51:49.367Z",
+      "freeGiB": 4.435894012451172
+    },
+    {
+      "engine": "tesseracted",
+      "period": 2,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 687.6200000047684,
+      "decodeMs": 2432.5800000429153,
+      "prefillRate": 24.722957447255915,
+      "decodeRate": 13.154757500035132,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:51:50.668Z",
+      "at": "2026-12-05T22:51:53.898Z",
+      "freeGiB": 4.832439422607422
+    },
+    {
+      "engine": "tesseracted",
+      "period": 2,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 677.1849999427795,
+      "decodeMs": 2456.2699999809265,
+      "prefillRate": 25.10392285924298,
+      "decodeRate": 13.027883742523619,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:51:53.901Z",
+      "at": "2026-12-05T22:51:57.160Z",
+      "freeGiB": 4.828830718994141
+    },
+    {
+      "engine": "current",
+      "period": 2,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1533.5550000667572,
+      "decodeMs": 6764.820000171661,
+      "prefillRate": 11.085353964650745,
+      "decodeRate": 4.582531390223739,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:52:01.644Z",
+      "at": "2026-12-05T22:52:11.701Z",
+      "freeGiB": 4.132930755615234
+    },
+    {
+      "engine": "current",
+      "period": 2,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 2046.6699999570847,
+      "decodeMs": 8624.865000009537,
+      "prefillRate": 8.30617539728264,
+      "decodeRate": 3.5942591565161566,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:52:11.705Z",
+      "at": "2026-12-05T22:52:22.387Z",
+      "freeGiB": 4.011344909667969
+    },
+    {
+      "engine": "fast256",
+      "period": 2,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 2000.4599999189377,
+      "decodeMs": 4697.8199998140335,
+      "prefillRate": 8.498045449890961,
+      "decodeRate": 6.59880540361852,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:52:28.162Z",
+      "at": "2026-12-05T22:52:38.600Z",
+      "freeGiB": 3.019989013671875
+    },
+    {
+      "engine": "fast256",
+      "period": 2,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1177.5650000572205,
+      "decodeMs": 7121.559999704361,
+      "prefillRate": 14.436570379702125,
+      "decodeRate": 4.352978841895162,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:52:38.606Z",
+      "at": "2026-12-05T22:52:46.917Z",
+      "freeGiB": 2.7136917114257812
+    },
+    {
+      "engine": "tesseracted",
+      "period": 3,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 770.3799999952316,
+      "decodeMs": 5656.774999976158,
+      "prefillRate": 22.067031854546098,
+      "decodeRate": 5.656933500118861,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:52:48.833Z",
+      "at": "2026-12-05T22:52:55.648Z",
+      "freeGiB": 2.6328468322753906
+    },
+    {
+      "engine": "tesseracted",
+      "period": 3,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 1619.6000000238419,
+      "decodeMs": 6817.264999985695,
+      "prefillRate": 10.496418868701992,
+      "decodeRate": 4.693964515104979,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:52:55.651Z",
+      "at": "2026-12-05T22:53:04.238Z",
+      "freeGiB": 2.2320404052734375
+    },
+    {
+      "engine": "fast256",
+      "period": 3,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 2593.5750000476837,
+      "decodeMs": 5872.425000190735,
+      "prefillRate": 6.554659109409772,
+      "decodeRate": 5.278909479302524,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:53:10.002Z",
+      "at": "2026-12-05T22:53:21.253Z",
+      "freeGiB": 3.5064430236816406
+    },
+    {
+      "engine": "fast256",
+      "period": 3,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1411.7200000286102,
+      "decodeMs": 6402.93499982357,
+      "prefillRate": 12.042047997942563,
+      "decodeRate": 4.841529704870374,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:53:21.259Z",
+      "at": "2026-12-05T22:53:29.088Z",
+      "freeGiB": 3.1296768188476562
+    },
+    {
+      "engine": "current",
+      "period": 3,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 2634.524999976158,
+      "decodeMs": 17568.449999690056,
+      "prefillRate": 6.452776117195262,
+      "decodeRate": 1.7645267511104796,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:53:38.074Z",
+      "at": "2026-12-05T22:54:01.758Z",
+      "freeGiB": 1.9976119995117188
+    },
+    {
+      "engine": "current",
+      "period": 3,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 3658.8799999952316,
+      "decodeMs": 11272.280000209808,
+      "prefillRate": 4.646230540499321,
+      "decodeRate": 2.750109117181529,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:54:01.778Z",
+      "at": "2026-12-05T22:54:16.730Z",
+      "freeGiB": 1.9870033264160156
+    },
+    {
+      "engine": "current",
+      "period": 4,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 4501.164999961853,
+      "decodeMs": 12741.134999752045,
+      "prefillRate": 3.77680000625262,
+      "decodeRate": 2.4330642443238606,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:54:25.933Z",
+      "at": "2026-12-05T22:54:46.699Z",
+      "freeGiB": 4.761711120605469
+    },
+    {
+      "engine": "current",
+      "period": 4,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1547.9199999570847,
+      "decodeMs": 7349.944999933243,
+      "prefillRate": 10.982479715018423,
+      "decodeRate": 4.217718636028101,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:54:46.706Z",
+      "at": "2026-12-05T22:54:55.616Z",
+      "freeGiB": 4.741260528564453
+    },
+    {
+      "engine": "tesseracted",
+      "period": 4,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 902.6300001144409,
+      "decodeMs": 3572.975000023842,
+      "prefillRate": 18.833852185108668,
+      "decodeRate": 8.956121999114595,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:54:57.157Z",
+      "at": "2026-12-05T22:55:01.807Z",
+      "freeGiB": 5.168384552001953
+    },
+    {
+      "engine": "tesseracted",
+      "period": 4,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 754.4750000238419,
+      "decodeMs": 2858.944999933243,
+      "prefillRate": 22.532224393734438,
+      "decodeRate": 11.19294005332289,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:55:01.812Z",
+      "at": "2026-12-05T22:55:05.584Z",
+      "freeGiB": 5.096580505371094
+    },
+    {
+      "engine": "fast256",
+      "period": 4,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1294.7300000190735,
+      "decodeMs": 3878.549999833107,
+      "prefillRate": 13.130150687594758,
+      "decodeRate": 7.992677676279517,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:55:11.079Z",
+      "at": "2026-12-05T22:55:18.531Z",
+      "freeGiB": 4.794380187988281
+    },
+    {
+      "engine": "fast256",
+      "period": 4,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 1076.4300000667572,
+      "decodeMs": 3623.540000319481,
+      "prefillRate": 15.792945197500726,
+      "decodeRate": 8.5551698055677,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:55:18.536Z",
+      "at": "2026-12-05T22:55:23.246Z",
+      "freeGiB": 4.7535858154296875
+    },
+    {
+      "engine": "fast256",
+      "period": 5,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 2814.1449999809265,
+      "decodeMs": 5665.745000004768,
+      "prefillRate": 6.040911182655912,
+      "decodeRate": 5.471478155118861,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:55:26.342Z",
+      "at": "2026-12-05T22:55:37.463Z",
+      "freeGiB": 4.754493713378906
+    },
+    {
+      "engine": "fast256",
+      "period": 5,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 895.3300000429153,
+      "decodeMs": 3628.924999833107,
+      "prefillRate": 18.987412461533903,
+      "decodeRate": 8.54247470020066,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:55:37.467Z",
+      "at": "2026-12-05T22:55:42.000Z",
+      "freeGiB": 4.702239990234375
+    },
+    {
+      "engine": "current",
+      "period": 5,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 2356.5500000715256,
+      "decodeMs": 9555.629999518394,
+      "prefillRate": 7.213935626014309,
+      "decodeRate": 3.2441607723993506,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:55:46.949Z",
+      "at": "2026-12-05T22:56:01.945Z",
+      "freeGiB": 3.4397926330566406
+    },
+    {
+      "engine": "current",
+      "period": 5,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 31,
+      "threads": 6,
+      "prefillMs": 3687.7949999570847,
+      "decodeMs": 7963.369999885559,
+      "prefillRate": 4.609800707522471,
+      "decodeRate": 3.892824269178187,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "jobs": [
+        4832,
+        4832,
+        4832,
+        4832,
+        4832,
+        4832
+      ],
+      "wallStartUtc": "2026-12-05T22:56:01.955Z",
+      "at": "2026-12-05T22:56:13.621Z",
+      "freeGiB": 3.732330322265625
+    },
+    {
+      "engine": "tesseracted",
+      "period": 5,
+      "rep": 0,
+      "measured": false,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 1145.4800000190735,
+      "decodeMs": 6671.509999990463,
+      "prefillRate": 14.84094004235511,
+      "decodeRate": 4.796515331618441,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:56:15.206Z",
+      "at": "2026-12-05T22:56:23.314Z",
+      "freeGiB": 3.837787628173828
+    },
+    {
+      "engine": "tesseracted",
+      "period": 5,
+      "rep": 1,
+      "measured": true,
+      "promptTokens": 17,
+      "outputTokens": 32,
+      "decodeSteps": 32,
+      "threads": 6,
+      "prefillMs": 1081.2599999904633,
+      "decodeMs": 2986.25,
+      "prefillRate": 15.722397943279082,
+      "decodeRate": 10.715780661364589,
+      "answer": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "matchedFirstAnswer": true,
+      "streamChunks": 32,
+      "wallStartUtc": "2026-12-05T22:56:23.318Z",
+      "at": "2026-12-05T22:56:27.544Z",
+      "freeGiB": 4.595333099365234
+    }
+  ],
+  "sourceHashes": {
+    "normalWorker": {
+      "worker": "7bc5b23589dc4a27417264cb4e362d78a48e8f9122e9419522b394c7e57cea9e",
+      "lane": "5bf9b303a65e338fe0e10bd465e1fc1b081841b233b7d30e712d51f27289b3d9"
+    },
+    "wasm": {
+      "original": {
+        "qwen35": "cecf23fbc0206335f8dd2e60c761b8a449f71c88fcdde06b0e23b5a9f69d7351",
+        "qwen35-smp": "e196b0ea8a801a53e518273855ca593ee8154fcc3cf40eb38c555a438338c385",
+        "qwen35-worker": "93091500f101511e51cc8b81a82c5058114b41fbcfcf9d14be50ab8f950c3c47"
+      },
+      "current": {
+        "qwen35": "23c7c1ecea422b858b80e73b7e001451df88bdbae0b69e9570e132764d6f59e7",
+        "qwen35-smp": "be7a3bffe7579e642d289652196260e6e6ba614467b4729d3cccb25585e1661b",
+        "qwen35-worker": "0dcf0595073f22a7f22f770cdc1f2ea28e78ffb74efefad28c8ad14357f2aa66"
+      },
+      "fast256": {
+        "qwen35": "23c7c1ecea422b858b80e73b7e001451df88bdbae0b69e9570e132764d6f59e7",
+        "qwen35-smp": "be7a3bffe7579e642d289652196260e6e6ba614467b4729d3cccb25585e1661b",
+        "qwen35-worker": "0dcf0595073f22a7f22f770cdc1f2ea28e78ffb74efefad28c8ad14357f2aa66"
+      },
+      "tesseracted": {
+        "worker": "2f720beacdf212a10de2899d0e2812815373d81c0d6155e5d8c90c24cc86b0ec",
+        "wasm": "9c44a072bda57244d7929439fe05ef2318217fc7fb125ad7f08e68f9e3754394"
+      }
+    }
+  },
+  "wasmSha256": {
+    "qwen35-rdot.wasm": "23c7c1ecea422b858b80e73b7e001451df88bdbae0b69e9570e132764d6f59e7",
+    "qwen35-smp-rdot.wasm": "be7a3bffe7579e642d289652196260e6e6ba614467b4729d3cccb25585e1661b",
+    "qwen35-smp.wasm": "9542b8439d5685f18cb4aaa8637323f179417ed103c430b292585d8a55f05b65",
+    "qwen35-worker-rdot.wasm": "0dcf0595073f22a7f22f770cdc1f2ea28e78ffb74efefad28c8ad14357f2aa66",
+    "qwen35-worker.wasm": "e6ea5cf361f61e42877c3a28516c6872dc2424ccbaa160360497b1ec4345d105",
+    "qwen35.wasm": "bfdb4a449e8084584c4e8f2efba9145bc5b53f544fa02c364b7c8f06ebb1c50c"
+  },
+  "tokenChoicePairs": {
+    "current vs fast256": {
+      "matched": 32,
+      "total": 32,
+      "differentPositions": [],
+      "differentIds": [],
+      "freeRunFirstDifference": null,
+      "freeRunDifferentPositions": [],
+      "freeRunIdenticalText": true
+    },
+    "current vs tesseracted": {
+      "matched": 32,
+      "total": 32,
+      "differentPositions": [],
+      "differentIds": [],
+      "freeRunFirstDifference": null,
+      "freeRunDifferentPositions": [],
+      "freeRunIdenticalText": true
+    },
+    "fast256 vs tesseracted": {
+      "matched": 32,
+      "total": 32,
+      "differentPositions": [],
+      "differentIds": [],
+      "freeRunFirstDifference": null,
+      "freeRunDifferentPositions": [],
+      "freeRunIdenticalText": true
+    }
+  },
+  "positionConvention": "1-based output positions. Forced positions use current residual Zig greedy prefix for every engine. Text under a forced differing path concatenates predictions made under that reference and is not a free-running reply.",
+  "promptIds": [
+    248045,
+    846,
+    198,
+    12195,
+    1834,
+    369,
+    3242,
+    30,
+    248046,
+    198,
+    248045,
+    74455,
+    198,
+    248068,
+    271,
+    248069,
+    271
+  ],
+  "outputChoices": {
+    "current": {
+      "free": [
+        14917,
+        369,
+        2972,
+        36539,
+        11,
+        6324,
+        220,
+        17,
+        19,
+        11,
+        220,
+        17,
+        15,
+        17,
+        19,
+        159034,
+        271,
+        40,
+        1044,
+        1167,
+        16451,
+        11,
+        264,
+        3349,
+        3992,
+        1558,
+        7633,
+        539,
+        48696,
+        36814,
+        11274,
+        13
+      ],
+      "freeText": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "withCurrentPrefix": [
+        14917,
+        369,
+        2972,
+        36539,
+        11,
+        6324,
+        220,
+        17,
+        19,
+        11,
+        220,
+        17,
+        15,
+        17,
+        19,
+        159034,
+        271,
+        40,
+        1044,
+        1167,
+        16451,
+        11,
+        264,
+        3349,
+        3992,
+        1558,
+        7633,
+        539,
+        48696,
+        36814,
+        11274,
+        13
+      ]
+    },
+    "original": {
+      "free": [
+        14917,
+        369,
+        2972,
+        36539,
+        11,
+        6324,
+        220,
+        17,
+        19,
+        11,
+        220,
+        17,
+        15,
+        17,
+        19,
+        159034,
+        271,
+        40,
+        1044,
+        1167,
+        16451,
+        11,
+        264,
+        3349,
+        3992,
+        1558,
+        7633,
+        539,
+        48696,
+        36814,
+        11274,
+        13
+      ],
+      "freeText": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "withCurrentPrefix": [
+        14917,
+        369,
+        2972,
+        36539,
+        11,
+        6324,
+        220,
+        17,
+        19,
+        11,
+        220,
+        17,
+        15,
+        17,
+        19,
+        159034,
+        271,
+        40,
+        1044,
+        1167,
+        16451,
+        11,
+        264,
+        3349,
+        3992,
+        1558,
+        7633,
+        539,
+        48696,
+        36814,
+        11274,
+        13
+      ]
+    },
+    "fast256": {
+      "free": [
+        14917,
+        369,
+        2972,
+        36539,
+        11,
+        6324,
+        220,
+        17,
+        19,
+        11,
+        220,
+        17,
+        15,
+        17,
+        19,
+        159034,
+        271,
+        40,
+        1044,
+        1167,
+        16451,
+        11,
+        264,
+        3349,
+        3992,
+        1558,
+        7633,
+        539,
+        48696,
+        36814,
+        11274,
+        13
+      ],
+      "freeText": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "withCurrentPrefix": [
+        14917,
+        369,
+        2972,
+        36539,
+        11,
+        6324,
+        220,
+        17,
+        19,
+        11,
+        220,
+        17,
+        15,
+        17,
+        19,
+        159034,
+        271,
+        40,
+        1044,
+        1167,
+        16451,
+        11,
+        264,
+        3349,
+        3992,
+        1558,
+        7633,
+        539,
+        48696,
+        36814,
+        11274,
+        13
+      ]
+    },
+    "tesseracted": {
+      "free": [
+        14917,
+        369,
+        2972,
+        36539,
+        11,
+        6324,
+        220,
+        17,
+        19,
+        11,
+        220,
+        17,
+        15,
+        17,
+        19,
+        159034,
+        271,
+        40,
+        1044,
+        1167,
+        16451,
+        11,
+        264,
+        3349,
+        3992,
+        1558,
+        7633,
+        539,
+        48696,
+        36814,
+        11274,
+        13
+      ],
+      "freeText": "Today is **Thursday, October 24, 2024**.\n\nI am Qwen, a large language model developed by Tongyi Lab.",
+      "withCurrentPrefix": [
+        14917,
+        369,
+        2972,
+        36539,
+        11,
+        6324,
+        220,
+        17,
+        19,
+        11,
+        220,
+        17,
+        15,
+        17,
+        19,
+        159034,
+        271,
+        40,
+        1044,
+        1167,
+        16451,
+        11,
+        264,
+        3349,
+        3992,
+        1558,
+        7633,
+        539,
+        48696,
+        36814,
+        11274,
+        13
+      ]
+    }
+  },
+  "defaultModeFullVocabularyRegression": {
+    "original": [
+      "e51b8d4c68c5aaffd0d49a79076adb431341bba437e81cbd261aaf6e4d476f98",
+      "5828d7c6afe5e18b52dcbac51b00724259f220358d367ff9fb27e114ca38c8ef",
+      "5c3d480b48af8fdf767f3ab668faeaa8c3c9704e471c666b92f9bb501a47d465",
+      "cf0578e73ae28561738679f157a14b26ec01dae256da7f47fb0204ad68c3a3e3",
+      "3602178ed65e1220fa19e5cc381b184742961d4693ee3c4fce91c710aa8712cc",
+      "a83d6eb546bf68b5b36a3b2e3b76c6b8888a958128a741ba5d6c338a5fc8f22e",
+      "552016bad55a998151052ea5d394df6524d83a1e4962797bbc0225e99c6dfbaa",
+      "3ffdca6a142b4f603c10e390e603bba580b7a7a03a332b668941865ba2d8e67c",
+      "61c66501f21e2bf059666521f9831dfc1143c6bac16abc902f7e65c6c0c50da1",
+      "ee159e573181c0a15fa495299e4ef1b545123bfb7425711b0556fb2feef163eb",
+      "6cde4deb4772a4ef4eea6b729edd1d96532f8b7f7530e9d54be27960edee755c",
+      "63cae4af4cf2fa8eed5f521f81184ad9e2d52a1366e32cabb4dcb1b8ed16be09",
+      "b64eafe8a3d84ad21a0bcc8ef3995a0ba494f9bb68ce5f00d24f4049ec432f19",
+      "e885d9b26e062b6a34ccc771f408e5469dbf1f96657f18dd2996e0f6f07c4a46",
+      "6741381a9b2e72b6dac51e6e9e60ff935f7a090d8a93ef30120fe625cbb89f88",
+      "b726808d4df2295f5d89d6ac73fbbd77d21104160767121f2f49f481361146c5",
+      "94fd38171a694fcb61f3875ad63b6e9997fbc1e0f804408106ba7571b11a11a2",
+      "3c4f5f354a2f1d77aacc825407e006d4912d37ee6b5088c2155402f4d94e5d14",
+      "411628b60bc2f69bbec8459e37ae949c184cb1f6d0256b3502d7d7274ba92c0a",
+      "50b3fb0f4d59cd11a045a58071c045431666255773d895ef6307a7eaea4d364d",
+      "97436c15f0b2909fc7fd26489eef2b3ad7951cb2472be01f7d439b44122dc1e3",
+      "29704854dd01b00938e773608676b7d3fcaca9a2aa575c3ef993071067c9375d",
+      "fc902cb0b80ab23fde9df98b7779f46a30bad5904c6c687fbcb341b3386c3657",
+      "4243869f7103920a7d532595629cb9efe1b0a61ee7b7f45f4499304201a41135",
+      "b7e72fa3c72905cb6bf5a9ad99512e4fd4259a24e63ed4bf8bc9e60b1d415245",
+      "879c2f5db638a11c19b426a29af26fbce1a5d50604d14e450db89a83043abb7d",
+      "24a987b20a2d939d7fb97bf88dcdc6fc6baaf00d2be695bd7a6d25a1b40a64da",
+      "6655f2cf2842ab84fbdcb873884f89c463b41edc0dbf4fc746182e95d1cac881",
+      "fc9e07b1e05c0d6f86724c51790ddd86a1cf21ebea8a41169ae3cb741c66fcd3",
+      "54783dff2e1dc6aac8c530ea6fc53b6a0078c2a6767fce4026e29cb6d8184006",
+      "3c06cf00efef45c10955b129458e40bac77c41e712c24fc296aceab63df7ace8",
+      "b436ed750389643b62002a3a99dc192985f427f31f8d870884ae7c2647fa86b3"
+    ],
+    "updated": [
+      "e51b8d4c68c5aaffd0d49a79076adb431341bba437e81cbd261aaf6e4d476f98",
+      "5828d7c6afe5e18b52dcbac51b00724259f220358d367ff9fb27e114ca38c8ef",
+      "5c3d480b48af8fdf767f3ab668faeaa8c3c9704e471c666b92f9bb501a47d465",
+      "cf0578e73ae28561738679f157a14b26ec01dae256da7f47fb0204ad68c3a3e3",
+      "3602178ed65e1220fa19e5cc381b184742961d4693ee3c4fce91c710aa8712cc",
+      "a83d6eb546bf68b5b36a3b2e3b76c6b8888a958128a741ba5d6c338a5fc8f22e",
+      "552016bad55a998151052ea5d394df6524d83a1e4962797bbc0225e99c6dfbaa",
+      "3ffdca6a142b4f603c10e390e603bba580b7a7a03a332b668941865ba2d8e67c",
+      "61c66501f21e2bf059666521f9831dfc1143c6bac16abc902f7e65c6c0c50da1",
+      "ee159e573181c0a15fa495299e4ef1b545123bfb7425711b0556fb2feef163eb",
+      "6cde4deb4772a4ef4eea6b729edd1d96532f8b7f7530e9d54be27960edee755c",
+      "63cae4af4cf2fa8eed5f521f81184ad9e2d52a1366e32cabb4dcb1b8ed16be09",
+      "b64eafe8a3d84ad21a0bcc8ef3995a0ba494f9bb68ce5f00d24f4049ec432f19",
+      "e885d9b26e062b6a34ccc771f408e5469dbf1f96657f18dd2996e0f6f07c4a46",
+      "6741381a9b2e72b6dac51e6e9e60ff935f7a090d8a93ef30120fe625cbb89f88",
+      "b726808d4df2295f5d89d6ac73fbbd77d21104160767121f2f49f481361146c5",
+      "94fd38171a694fcb61f3875ad63b6e9997fbc1e0f804408106ba7571b11a11a2",
+      "3c4f5f354a2f1d77aacc825407e006d4912d37ee6b5088c2155402f4d94e5d14",
+      "411628b60bc2f69bbec8459e37ae949c184cb1f6d0256b3502d7d7274ba92c0a",
+      "50b3fb0f4d59cd11a045a58071c045431666255773d895ef6307a7eaea4d364d",
+      "97436c15f0b2909fc7fd26489eef2b3ad7951cb2472be01f7d439b44122dc1e3",
+      "29704854dd01b00938e773608676b7d3fcaca9a2aa575c3ef993071067c9375d",
+      "fc902cb0b80ab23fde9df98b7779f46a30bad5904c6c687fbcb341b3386c3657",
+      "4243869f7103920a7d532595629cb9efe1b0a61ee7b7f45f4499304201a41135",
+      "b7e72fa3c72905cb6bf5a9ad99512e4fd4259a24e63ed4bf8bc9e60b1d415245",
+      "879c2f5db638a11c19b426a29af26fbce1a5d50604d14e450db89a83043abb7d",
+      "24a987b20a2d939d7fb97bf88dcdc6fc6baaf00d2be695bd7a6d25a1b40a64da",
+      "6655f2cf2842ab84fbdcb873884f89c463b41edc0dbf4fc746182e95d1cac881",
+      "fc9e07b1e05c0d6f86724c51790ddd86a1cf21ebea8a41169ae3cb741c66fcd3",
+      "54783dff2e1dc6aac8c530ea6fc53b6a0078c2a6767fce4026e29cb6d8184006",
+      "3c06cf00efef45c10955b129458e40bac77c41e712c24fc296aceab63df7ace8",
+      "b436ed750389643b62002a3a99dc192985f427f31f8d870884ae7c2647fa86b3"
+    ]
+  },
+  "fixtureResults": {
+    "default-updated": {
+      "stage": "default-updated",
+      "wasmSha256": "23c7c1ecea422b858b80e73b7e001451df88bdbae0b69e9570e132764d6f59e7",
+      "wllamaTokenMatches": 12,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 3228160,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0,
+      "worstTopFourLogprobDifference": 0.4056070988447864,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 2250,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    },
+    "fast-relaxed": {
+      "stage": "fast-relaxed",
+      "wasmSha256": "23c7c1ecea422b858b80e73b7e001451df88bdbae0b69e9570e132764d6f59e7",
+      "wllamaTokenMatches": 12,
+      "wllamaTokenChecks": 12,
+      "batchSequentialMatches": 4,
+      "prefillSamples": 4,
+      "baselineLogitsEqual": 7,
+      "logitsCompared": 3228160,
+      "worstAbsLogitDelta": 0.34695205092430115,
+      "worstTopFourLogprobDifference": 0.27184328449010664,
+      "turns": [
+        {
+          "prompt": "The capital of France is",
+          "inputTokens": 5,
+          "steps": [
+            {
+              "actual": 279,
+              "expected": 279
+            },
+            {
+              "actual": 6511,
+              "expected": 6511
+            },
+            {
+              "actual": 314,
+              "expected": 314
+            },
+            {
+              "actual": 279,
+              "expected": 279
+            }
+          ]
+        },
+        {
+          "prompt": "Two plus two equals",
+          "inputTokens": 4,
+          "steps": [
+            {
+              "actual": 2250,
+              "expected": 2250
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            },
+            {
+              "actual": 198,
+              "expected": 198
+            },
+            {
+              "actual": 11280,
+              "expected": 11280
+            }
+          ]
+        },
+        {
+          "prompt": "The password is LANTERN. The password is",
+          "inputTokens": 10,
+          "steps": [
+            {
+              "actual": 436,
+              "expected": 436
+            },
+            {
+              "actual": 2731,
+              "expected": 2731
+            },
+            {
+              "actual": 13267,
+              "expected": 13267
+            },
+            {
+              "actual": 13,
+              "expected": 13
+            }
+          ]
+        },
+        {
+          "prompt": "what day is today?",
+          "inputTokens": 17,
+          "steps": [
+            {
+              "actual": 14917
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "heldOut": {
+    "prompts": [
+      {
+        "key": "workspace",
+        "text": "Workspace inventory: engines Nova and Cedar. Nova is running. Cedar is stopped. Which engine is stopped?"
+      },
+      {
+        "key": "extract",
+        "text": "Return JSON with keys city and country from this address: Lisbon, Portugal."
+      },
+      {
+        "key": "code",
+        "text": "Write a single JavaScript expression that returns the first item in an array named items."
+      },
+      {
+        "key": "arithmetic",
+        "text": "A carton holds 8 jars. There are 7 cartons. How many jars are there?"
+      },
+      {
+        "key": "prose",
+        "text": "Explain in one short sentence why bread dough rises."
+      },
+      {
+        "key": "workflow",
+        "text": "Give two concise steps for changing a workspace display name."
+      }
+    ],
+    "summary": {
+      "correct": 36,
+      "total": 36,
+      "disagreements": [],
+      "threadParity": {
+        "hashesEqual": 6,
+        "expected": 6,
+        "logitsPerStep": 248320
+      }
+    },
+    "current": [
+      {
+        "key": "workspace",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          44446,
+          14991,
+          25,
+          20459,
+          33495,
+          321,
+          54753,
+          13,
+          33495,
+          369,
+          4162,
+          13,
+          54753,
+          369,
+          10184,
+          13,
+          15451,
+          4560,
+          369,
+          10184,
+          30,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 27775,
+            "expected": 27775,
+            "runner": 332,
+            "margin": 3.489297866821289,
+            "expectedDeficit": 0,
+            "logitsSha256": "4af2e86052bb94ef3fdcb263ae21a1d4912e969ccdb6f347a9eeedb55da09ac5"
+          },
+          {
+            "next": 383,
+            "expected": 383,
+            "runner": 24660,
+            "margin": 8.522649765014648,
+            "expectedDeficit": 0,
+            "logitsSha256": "a829fa71d90addbb49020580b2460fb8f0500ce840fce5eb13bf28b5c4314937"
+          },
+          {
+            "next": 279,
+            "expected": 279,
+            "runner": 678,
+            "margin": 2.06304931640625,
+            "expectedDeficit": 0,
+            "logitsSha256": "2e92af8e4b39eaf38305cefda01099c7859ad142d50fefa46ddc60d12ac9465a"
+          },
+          {
+            "next": 1928,
+            "expected": 1928,
+            "runner": 14991,
+            "margin": 0.6098155975341797,
+            "expectedDeficit": 0,
+            "logitsSha256": "452230bcd0ec44d22ce614d1fdaafdb7def645ad007f9ed18db27884bef44d1b"
+          },
+          {
+            "next": 3766,
+            "expected": 3766,
+            "runner": 488,
+            "margin": 2.6900978088378906,
+            "expectedDeficit": 0,
+            "logitsSha256": "f3834ad0a36f21ac3cf4758315abd688fbb1fd6359bf2a6175e574b4d40bca57"
+          },
+          {
+            "next": 25,
+            "expected": 25,
+            "runner": 11,
+            "margin": 0.6209449768066406,
+            "expectedDeficit": 0,
+            "logitsSha256": "a1175ab94cdbcda80f14fa4a4c8256f64706500179d4566ca9c17cb6c9a47ae0"
+          }
+        ],
+        "text": "Based on the information provided:"
+      },
+      {
+        "key": "extract",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          5423,
+          4566,
+          440,
+          6679,
+          3177,
+          321,
+          3046,
+          494,
+          411,
+          2534,
+          25,
+          77916,
+          11,
+          32208,
+          13,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 71093,
+            "expected": 71093,
+            "runner": 90,
+            "margin": 1.1765251159667969,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 2164,
+            "expected": 2164,
+            "runner": 13670,
+            "margin": 7.609323501586914,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 198,
+            "expected": 198,
+            "runner": 2228,
+            "margin": 11.910953521728516,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 90,
+            "expected": 90,
+            "runner": 58,
+            "margin": 5.211700439453125,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 198,
+            "expected": 198,
+            "runner": 328,
+            "margin": 10.949867248535156,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 220,
+            "expected": 220,
+            "runner": 262,
+            "margin": 3.3459014892578125,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "```json\n{\n "
+      },
+      {
+        "key": "code",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          7734,
+          264,
+          3074,
+          12544,
+          7258,
+          421,
+          4523,
+          279,
+          1118,
+          1455,
+          303,
+          449,
+          1287,
+          6725,
+          3470,
+          13,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 63,
+            "expected": 63,
+            "runner": 671,
+            "margin": 0.8221721649169922,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 3494,
+            "expected": 3494,
+            "runner": 1793,
+            "margin": 2.2405223846435547,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 58,
+            "expected": 58,
+            "runner": 28200,
+            "margin": 3.431255340576172,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 15,
+            "expected": 15,
+            "runner": 3494,
+            "margin": 5.187042236328125,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 60,
+            "expected": 60,
+            "runner": 5098,
+            "margin": 6.078220367431641,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 63,
+            "expected": 63,
+            "runner": 27653,
+            "margin": 5.966758728027344,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "`items[0]`"
+      },
+      {
+        "key": "arithmetic",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          32,
+          196307,
+          9687,
+          220,
+          23,
+          57985,
+          13,
+          2532,
+          513,
+          220,
+          22,
+          7171,
+          2305,
+          13,
+          2500,
+          1599,
+          57985,
+          513,
+          1017,
+          30,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 1206,
+            "expected": 1206,
+            "runner": 27775,
+            "margin": 1.4820690155029297,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 1423,
+            "expected": 1423,
+            "runner": 11290,
+            "margin": 0.9819507598876953,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 279,
+            "expected": 279,
+            "runner": 680,
+            "margin": 3.561037063598633,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 2702,
+            "expected": 2702,
+            "runner": 1324,
+            "margin": 3.8053417205810547,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 1324,
+            "expected": 1324,
+            "runner": 3202,
+            "margin": 7.677339553833008,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 314,
+            "expected": 314,
+            "runner": 11,
+            "margin": 13.729560852050781,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "To find the total number of"
+      },
+      {
+        "key": "prose",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          814,
+          20139,
+          303,
+          799,
+          2716,
+          11316,
+          3069,
+          15530,
+          29363,
+          35937,
+          13,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 33,
+            "expected": 33,
+            "runner": 2064,
+            "margin": 2.3238887786865234,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 851,
+            "expected": 851,
+            "runner": 29369,
+            "margin": 7.300712585449219,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 29363,
+            "expected": 29363,
+            "runner": 35937,
+            "margin": 5.322504043579102,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 35937,
+            "expected": 35937,
+            "runner": 369,
+            "margin": 5.872335433959961,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 1521,
+            "expected": 1521,
+            "runner": 4016,
+            "margin": 1.278533935546875,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 279,
+            "expected": 279,
+            "runner": 39142,
+            "margin": 0.2504901885986328,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "Bread dough rises because the"
+      },
+      {
+        "key": "workflow",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          33963,
+          1330,
+          61446,
+          7123,
+          364,
+          9722,
+          264,
+          26622,
+          2940,
+          803,
+          13,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 16,
+            "expected": 16,
+            "runner": 8160,
+            "margin": 3.826265335083008,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 13,
+            "expected": 13,
+            "runner": 8,
+            "margin": 8.242132186889648,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 5097,
+            "expected": 5097,
+            "runner": 78920,
+            "margin": 0.24616622924804688,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 279,
+            "expected": 279,
+            "runner": 678,
+            "margin": 1.1542549133300781,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 2972,
+            "expected": 2972,
+            "runner": 3638,
+            "margin": 0.8090076446533203,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 5896,
+            "expected": 5896,
+            "runner": 44446,
+            "margin": 0.46581077575683594,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "1. Open the **Settings"
+      }
+    ],
+    "fast256": [
+      {
+        "key": "workspace",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          44446,
+          14991,
+          25,
+          20459,
+          33495,
+          321,
+          54753,
+          13,
+          33495,
+          369,
+          4162,
+          13,
+          54753,
+          369,
+          10184,
+          13,
+          15451,
+          4560,
+          369,
+          10184,
+          30,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 27775,
+            "expected": 27775,
+            "runner": 332,
+            "margin": 3.499662399291992,
+            "expectedDeficit": 0,
+            "logitsSha256": "1d2f00d85cb8b4697853c071487b84ff419c6ed76336b396634650e8def23fd7"
+          },
+          {
+            "next": 383,
+            "expected": 383,
+            "runner": 24660,
+            "margin": 8.635892868041992,
+            "expectedDeficit": 0,
+            "logitsSha256": "bbe3eaf1957ebc3921016121306f59334759b739dca5ad9f780a7d452a99685f"
+          },
+          {
+            "next": 279,
+            "expected": 279,
+            "runner": 678,
+            "margin": 2.0452041625976562,
+            "expectedDeficit": 0,
+            "logitsSha256": "932ae12d4789a4ca12f7dfca8a383c7f0f1c5840e49c67a6fe4ca8a0d86e35d0"
+          },
+          {
+            "next": 1928,
+            "expected": 1928,
+            "runner": 14991,
+            "margin": 0.6869297027587891,
+            "expectedDeficit": 0,
+            "logitsSha256": "217a28e5f0a644f665babfcd28183475ff4a6e857aa006a690a3105b8c5db255"
+          },
+          {
+            "next": 3766,
+            "expected": 3766,
+            "runner": 488,
+            "margin": 2.609954833984375,
+            "expectedDeficit": 0,
+            "logitsSha256": "33072fa155e14b75aa75d3afd8e08595bef451d3c748bf7ba06e8161fbd06cc6"
+          },
+          {
+            "next": 25,
+            "expected": 25,
+            "runner": 11,
+            "margin": 0.6074314117431641,
+            "expectedDeficit": 0,
+            "logitsSha256": "eb9816a51ea52b7de2010869a11af9c97d09587749351a70c73d844d260a1ffc"
+          }
+        ],
+        "text": "Based on the information provided:"
+      },
+      {
+        "key": "extract",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          5423,
+          4566,
+          440,
+          6679,
+          3177,
+          321,
+          3046,
+          494,
+          411,
+          2534,
+          25,
+          77916,
+          11,
+          32208,
+          13,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 71093,
+            "expected": 71093,
+            "runner": 90,
+            "margin": 1.2486629486083984,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 2164,
+            "expected": 2164,
+            "runner": 13670,
+            "margin": 7.639089584350586,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 198,
+            "expected": 198,
+            "runner": 2228,
+            "margin": 11.897127151489258,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 90,
+            "expected": 90,
+            "runner": 58,
+            "margin": 5.26319694519043,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 198,
+            "expected": 198,
+            "runner": 2228,
+            "margin": 10.983165740966797,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 220,
+            "expected": 220,
+            "runner": 262,
+            "margin": 3.3717880249023438,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "```json\n{\n "
+      },
+      {
+        "key": "code",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          7734,
+          264,
+          3074,
+          12544,
+          7258,
+          421,
+          4523,
+          279,
+          1118,
+          1455,
+          303,
+          449,
+          1287,
+          6725,
+          3470,
+          13,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 63,
+            "expected": 63,
+            "runner": 671,
+            "margin": 0.7973880767822266,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 3494,
+            "expected": 3494,
+            "runner": 1793,
+            "margin": 2.1869544982910156,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 58,
+            "expected": 58,
+            "runner": 28200,
+            "margin": 3.3812789916992188,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 15,
+            "expected": 15,
+            "runner": 3494,
+            "margin": 5.194238662719727,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 60,
+            "expected": 60,
+            "runner": 5098,
+            "margin": 6.103635787963867,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 63,
+            "expected": 63,
+            "runner": 27653,
+            "margin": 5.8775634765625,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "`items[0]`"
+      },
+      {
+        "key": "arithmetic",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          32,
+          196307,
+          9687,
+          220,
+          23,
+          57985,
+          13,
+          2532,
+          513,
+          220,
+          22,
+          7171,
+          2305,
+          13,
+          2500,
+          1599,
+          57985,
+          513,
+          1017,
+          30,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 1206,
+            "expected": 1206,
+            "runner": 27775,
+            "margin": 1.5681324005126953,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 1423,
+            "expected": 1423,
+            "runner": 11290,
+            "margin": 1.0079822540283203,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 279,
+            "expected": 279,
+            "runner": 680,
+            "margin": 3.4163951873779297,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 2702,
+            "expected": 2702,
+            "runner": 1324,
+            "margin": 3.6994266510009766,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 1324,
+            "expected": 1324,
+            "runner": 3202,
+            "margin": 7.604799270629883,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 314,
+            "expected": 314,
+            "runner": 11,
+            "margin": 13.80577278137207,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "To find the total number of"
+      },
+      {
+        "key": "prose",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          814,
+          20139,
+          303,
+          799,
+          2716,
+          11316,
+          3069,
+          15530,
+          29363,
+          35937,
+          13,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 33,
+            "expected": 33,
+            "runner": 2064,
+            "margin": 2.3517532348632812,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 851,
+            "expected": 851,
+            "runner": 29369,
+            "margin": 7.29603385925293,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 29363,
+            "expected": 29363,
+            "runner": 35937,
+            "margin": 5.286705017089844,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 35937,
+            "expected": 35937,
+            "runner": 369,
+            "margin": 5.823936462402344,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 1521,
+            "expected": 1521,
+            "runner": 4016,
+            "margin": 1.3423423767089844,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 279,
+            "expected": 279,
+            "runner": 39142,
+            "margin": 0.3385810852050781,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "Bread dough rises because the"
+      },
+      {
+        "key": "workflow",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          33963,
+          1330,
+          61446,
+          7123,
+          364,
+          9722,
+          264,
+          26622,
+          2940,
+          803,
+          13,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 16,
+            "expected": 16,
+            "runner": 8160,
+            "margin": 3.882619857788086,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 13,
+            "expected": 13,
+            "runner": 8,
+            "margin": 8.309118270874023,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 5097,
+            "expected": 5097,
+            "runner": 78920,
+            "margin": 0.1450042724609375,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 279,
+            "expected": 279,
+            "runner": 678,
+            "margin": 1.1481342315673828,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 2972,
+            "expected": 2972,
+            "runner": 3638,
+            "margin": 0.9226398468017578,
+            "expectedDeficit": 0
+          },
+          {
+            "next": 5896,
+            "expected": 5896,
+            "runner": 44446,
+            "margin": 0.2817211151123047,
+            "expectedDeficit": 0
+          }
+        ],
+        "text": "1. Open the **Settings"
+      }
+    ],
+    "fast256SingleThread": [
+      {
+        "key": "workspace",
+        "inputIds": [
+          248045,
+          846,
+          198,
+          44446,
+          14991,
+          25,
+          20459,
+          33495,
+          321,
+          54753,
+          13,
+          33495,
+          369,
+          4162,
+          13,
+          54753,
+          369,
+          10184,
+          13,
+          15451,
+          4560,
+          369,
+          10184,
+          30,
+          248046,
+          198,
+          248045,
+          74455,
+          198,
+          248068,
+          271,
+          248069,
+          271
+        ],
+        "steps": [
+          {
+            "next": 27775,
+            "expected": 27775,
+            "runner": 332,
+            "margin": 3.499662399291992,
+            "expectedDeficit": 0,
+            "logitsSha256": "1d2f00d85cb8b4697853c071487b84ff419c6ed76336b396634650e8def23fd7"
+          },
+          {
+            "next": 383,
+            "expected": 383,
+            "runner": 24660,
+            "margin": 8.635892868041992,
+            "expectedDeficit": 0,
+            "logitsSha256": "bbe3eaf1957ebc3921016121306f59334759b739dca5ad9f780a7d452a99685f"
+          },
+          {
+            "next": 279,
+            "expected": 279,
+            "runner": 678,
+            "margin": 2.0452041625976562,
+            "expectedDeficit": 0,
+            "logitsSha256": "932ae12d4789a4ca12f7dfca8a383c7f0f1c5840e49c67a6fe4ca8a0d86e35d0"
+          },
+          {
+            "next": 1928,
+            "expected": 1928,
+            "runner": 14991,
+            "margin": 0.6869297027587891,
+            "expectedDeficit": 0,
+            "logitsSha256": "217a28e5f0a644f665babfcd28183475ff4a6e857aa006a690a3105b8c5db255"
+          },
+          {
+            "next": 3766,
+            "expected": 3766,
+            "runner": 488,
+            "margin": 2.609954833984375,
+            "expectedDeficit": 0,
+            "logitsSha256": "33072fa155e14b75aa75d3afd8e08595bef451d3c748bf7ba06e8161fbd06cc6"
+          },
+          {
+            "next": 25,
+            "expected": 25,
+            "runner": 11,
+            "margin": 0.6074314117431641,
+            "expectedDeficit": 0,
+            "logitsSha256": "eb9816a51ea52b7de2010869a11af9c97d09587749351a70c73d844d260a1ffc"
+          }
+        ],
+        "text": "Based on the information provided:"
+      }
+    ]
+  }
+}

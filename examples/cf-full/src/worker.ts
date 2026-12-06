@@ -721,7 +721,14 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
 
     const assetResponse = async (request: Request, cacheControl: string): Promise<Response | null> => {
         if (!opts.assets) return null;
-        const response = await opts.assets.fetch(request);
+        const url = new URL(request.url);
+        const deviceFrame = url.pathname === '/frontbase-admin/device-inference.html' || url.pathname === '/admin/device-inference.html';
+        let response = await opts.assets.fetch(request);
+        if (deviceFrame && [301, 302, 307, 308].includes(response.status)) {
+            // Cloudflare canonicalizes HTML files. The filesystem adapter uses the exact filename.
+            url.pathname = url.pathname.slice(0, -'.html'.length);
+            response = await opts.assets.fetch(new Request(url, request));
+        }
         // 304 is a HIT, not a miss: both the Static Assets binding and the Node
         // disk shim answer a matching If-None-Match with 304. Treating it as a
         // miss (`!response.ok`) 404s the very revalidation the no-cache policy
@@ -729,6 +736,11 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // the bytes cached and gets a 404 instead of "still valid".
         if (response.status !== 200 && response.status !== 304) return null;
         const headers = new Headers(response.headers);
+        if (deviceFrame) {
+            headers.set('Document-Isolation-Policy', 'isolate-and-credentialless');
+            headers.set('Content-Security-Policy', "frame-ancestors 'self'");
+            cacheControl = 'no-cache';
+        }
         headers.set('Cache-Control', cacheControl);
         headers.set('X-Content-Type-Options', 'nosniff');
         return new Response(response.body, { status: response.status, statusText: response.statusText, headers });

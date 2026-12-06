@@ -77,8 +77,11 @@ function validateShellStage(consoleRoot, basePath, stageLabel) {
     // agreement with reality is the guarantee. A stale shell loading assets
     // that are no longer staged (or bundles no shell can reach) must both
     // fail, in both directions.
+    // The isolated on-device inference frame has its own Vite entry point.
+    const devicePage = join(consoleRoot, 'device-inference.html');
+    const entries = existsSync(devicePage) ? html + readFileSync(devicePage, 'utf8') : html;
     const referenced = [...new Set(
-        [...html.matchAll(new RegExp(`(?:src|href)=["']${basePath}assets/([^"'?]+)["']`, 'g'))].map((m) => m[1]),
+        [...entries.matchAll(new RegExp(`(?:src|href)=["']${basePath}assets/([^"'?]+)["']`, 'g'))].map((m) => m[1]),
     )].sort();
     if (referenced.length === 0) {
         throw new Error(`console shell references no ${basePath}assets/ bundles (${stageLabel}) — not a vite build output. Re-run \`pnpm console:build\`.`);
