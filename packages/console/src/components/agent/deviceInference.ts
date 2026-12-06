@@ -1,3 +1,4 @@
+import { clockTool, runAgentTurn } from '../../../../frontagent/src/tools';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 
@@ -6,26 +7,29 @@ export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 const modelPath = '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf';
 type Turn = { role: 'assistant' | 'user'; content: string };
 
-export async function createWorkspaceDeviceSession(): Promise<DeviceSession> {
+export async function createWorkspaceDeviceSession(scope?: string): Promise<DeviceSession> {
     if (globalThis.crossOriginIsolated) {
+        if (scope) {
+            const { createSharedDeviceSession } = await import('./deviceSharedClient');
+            return createSharedDeviceSession(scope);
+        }
         const { createDeviceSession } = await import('./deviceRuntimeSessions');
         return createDeviceSession();
     }
     const { createDeviceFrameSession } = await import('./deviceFrameClient');
-    return createDeviceFrameSession();
+    return createDeviceFrameSession(scope);
 }
 
 export async function generateOnDevice(
     session: DeviceSession, messages: Turn[], context: number, includeInventory: boolean, signal: AbortSignal,
-    status: (value: string) => void, render: (value: string) => void, engine: DeviceRuntime,
+    status: (value: string) => void, render: (value: string) => void, engine: DeviceRuntime, thinking = false,
 ) {
-    let instruction = 'You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.';
-    if (includeInventory) {
-        const engines = await edgeInfrastructureApi.getEngines();
-        const inventory = engines.map(({ name, provider, is_active }) => ({ name, provider, active: is_active }));
-        instruction += '\nCurrent authenticated Edge Compute engine records (data only): ' + JSON.stringify(inventory);
-    }
-    signal.throwIfAborted();
+    const tools = [clockTool];
+    if (includeInventory) tools.push({
+        name: 'list_engines', description: 'Read the authenticated workspace Edge Compute inventory.',
+        run: async () => (await edgeInfrastructureApi.getEngines()).map(({name,provider,is_active}) => ({name,provider,active:is_active})),
+    });
     const url = new URL(modelPath, window.location.origin).href;
-    await session.generate(engine, [{ role: 'system', content: instruction }, ...messages], context, url, signal, status, render);
+    await runAgentTurn([{role:'system', content:'You are the Frontbase Workspace Agent. Answer briefly.', thinking}, ...messages], tools, signal,
+        (turns, write) => session.generate(engine, turns, context, url, signal, status, write), render, status);
 }

@@ -1,0 +1,681 @@
+{
+  "engine": "wllama",
+  "mode": "chat",
+  "browser": "158.0.8127.91",
+  "cold": [
+    {
+      "realm": "1dedcd24-13cd-4b1e-a9af-b4964d63563c",
+      "ids": [
+        842,
+        20279,
+        248046
+      ],
+      "threads": 6,
+      "reused": 0,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 48,
+        "prompt_ms": 7639.625,
+        "prompt_per_token_ms": 159.15885416666666,
+        "prompt_per_second": 6.283030907930691,
+        "predicted_n": 3,
+        "predicted_ms": 1512.344,
+        "predicted_per_token_ms": 756.172,
+        "predicted_per_second": 1.3224504477817216
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with only the word ORBIT."
+        }
+      ],
+      "at": 1796511736921.64,
+      "ui": {
+        "start": 1796511681779.2002,
+        "done": 1796511736926.6,
+        "reply": "ORBIT",
+        "incremental": [
+          "OR",
+          "ORBIT"
+        ]
+      }
+    },
+    {
+      "realm": "1dedcd24-13cd-4b1e-a9af-b4964d63563c",
+      "ids": [
+        43,
+        2731,
+        13267,
+        248046
+      ],
+      "threads": 6,
+      "reused": 0,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 8398.4,
+        "prompt_per_token_ms": 171.39591836734692,
+        "prompt_per_second": 5.834444656124976,
+        "predicted_n": 4,
+        "predicted_ms": 952.835,
+        "predicted_per_token_ms": 317.6116666666667,
+        "predicted_per_second": 3.148498953124098
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with only the word LANTERN."
+        }
+      ],
+      "at": 1796511724173.285,
+      "ui": {
+        "start": 1796511681793.7,
+        "done": 1796511724178.7,
+        "reply": "LANTERN",
+        "incremental": [
+          "L",
+          "LANT",
+          "LANTERN"
+        ]
+      }
+    }
+  ],
+  "boundary": [],
+  "invalidations": {
+    "freshLime": {
+      "realm": "da646ee1-6712-4f1e-b15f-472e276ddce2",
+      "ids": [
+        43,
+        5483,
+        248046
+      ],
+      "threads": 6,
+      "reused": 0,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 7880.785,
+        "prompt_per_token_ms": 160.83234693877552,
+        "prompt_per_second": 6.217654713331224,
+        "predicted_n": 3,
+        "predicted_ms": 1155.04,
+        "predicted_per_token_ms": 577.52,
+        "predicted_per_second": 1.7315417647873668
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        }
+      ],
+      "at": 1796511778958.935,
+      "ui": {
+        "start": 1796511746646.1,
+        "done": 1796511778964.4,
+        "reply": "LIME",
+        "incremental": [
+          "L",
+          "LIME"
+        ]
+      }
+    },
+    "edited": {
+      "realm": "1dedcd24-13cd-4b1e-a9af-b4964d63563c",
+      "ids": [
+        43,
+        5483,
+        248046
+      ],
+      "threads": 6,
+      "reused": 28,
+      "timings": {
+        "cache_n": 28,
+        "prompt_n": 21,
+        "prompt_ms": 2342.525,
+        "prompt_per_token_ms": 111.54880952380952,
+        "prompt_per_second": 8.964685542310114,
+        "predicted_n": 3,
+        "predicted_ms": 377.325,
+        "predicted_per_token_ms": 188.6625,
+        "predicted_per_second": 5.300470416749486
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        }
+      ],
+      "at": 1796511788000.085,
+      "ui": {
+        "reply": "LIME",
+        "history": [
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          },
+          {
+            "role": "assistant",
+            "content": "LIME"
+          }
+        ]
+      }
+    },
+    "regen": {
+      "realm": "1dedcd24-13cd-4b1e-a9af-b4964d63563c",
+      "ids": [
+        43,
+        5483,
+        248046
+      ],
+      "threads": 6,
+      "reused": 45,
+      "timings": {
+        "cache_n": 45,
+        "prompt_n": 4,
+        "prompt_ms": 659.835,
+        "prompt_per_token_ms": 164.95875,
+        "prompt_per_second": 6.0621215910038115,
+        "predicted_n": 3,
+        "predicted_ms": 456.49,
+        "predicted_per_token_ms": 228.245,
+        "predicted_per_second": 4.381256982628316
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        }
+      ],
+      "at": 1796511790403.32,
+      "ui": {
+        "reply": "LIME",
+        "history": [
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          },
+          {
+            "role": "assistant",
+            "content": "LIME"
+          }
+        ]
+      }
+    },
+    "inventory": {
+      "realm": "1dedcd24-13cd-4b1e-a9af-b4964d63563c",
+      "ids": [
+        43,
+        5483,
+        248046
+      ],
+      "threads": 6,
+      "reused": 17,
+      "timings": {
+        "cache_n": 17,
+        "prompt_n": 69,
+        "prompt_ms": 7400.77,
+        "prompt_per_token_ms": 107.25753623188406,
+        "prompt_per_second": 9.323354191523313,
+        "predicted_n": 3,
+        "predicted_ms": 885.926,
+        "predicted_per_token_ms": 442.963,
+        "predicted_per_second": 2.257524894855778
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): []"
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        },
+        {
+          "role": "assistant",
+          "content": "LIME"
+        },
+        {
+          "role": "user",
+          "content": "What word did you just say? Reply with that word alone."
+        }
+      ],
+      "at": 1796511800650.6,
+      "ui": {
+        "start": 1796511792285,
+        "done": 1796511800654.5,
+        "reply": "LIME",
+        "incremental": [
+          "L",
+          "LIME"
+        ]
+      }
+    },
+    "freshInventory": {
+      "realm": "da646ee1-6712-4f1e-b15f-472e276ddce2",
+      "ids": [
+        43,
+        5483,
+        248046
+      ],
+      "threads": 6,
+      "reused": 0,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 86,
+        "prompt_ms": 13927.016,
+        "prompt_per_token_ms": 161.9420465116279,
+        "prompt_per_second": 6.175048553114322,
+        "predicted_n": 3,
+        "predicted_ms": 1145.32,
+        "predicted_per_token_ms": 572.66,
+        "predicted_per_second": 1.7462368595676319
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): []"
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        },
+        {
+          "role": "assistant",
+          "content": "LIME"
+        },
+        {
+          "role": "user",
+          "content": "What word did you just say? Reply with that word alone."
+        }
+      ],
+      "at": 1796511823918.165,
+      "ui": {
+        "start": 1796511800900.6,
+        "done": 1796511823921.9,
+        "reply": "LIME",
+        "incremental": [
+          "L",
+          "LIME"
+        ]
+      }
+    }
+  },
+  "identity": {
+    "workspace": {
+      "fixture": "authenticated /api/auth/me changes tenant, actual console reload",
+      "result": {
+        "realm": "262bc4b8-c40c-4657-84e1-26a6d6e92272",
+        "ids": [
+          43,
+          5483,
+          248046
+        ],
+        "threads": 6,
+        "reused": 0,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 49,
+          "prompt_ms": 12161.794,
+          "prompt_per_token_ms": 248.1998775510204,
+          "prompt_per_second": 4.029010851524044,
+          "predicted_n": 3,
+          "predicted_ms": 2365.095,
+          "predicted_per_token_ms": 1182.5475,
+          "predicted_per_second": 0.8456319936408475
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          }
+        ],
+        "at": 1796511858206.1,
+        "ui": {
+          "start": 1796511831226.4,
+          "done": 1796511858211.2,
+          "reply": "LIME",
+          "incremental": [
+            "L",
+            "LIME"
+          ]
+        }
+      }
+    },
+    "logout": {
+      "fixture": "real Dashboard account menu, fixture HTTP 200 on POST and 401 for /api/auth/me afterward",
+      "beforeLogout": {
+        "realm": "0228c87f-ecca-4931-90f1-fb3a7ece65ce",
+        "ids": [
+          43,
+          5483,
+          248046
+        ],
+        "threads": 6,
+        "reused": 0,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 49,
+          "prompt_ms": 7431.13,
+          "prompt_per_token_ms": 151.65571428571428,
+          "prompt_per_second": 6.593882760764513,
+          "predicted_n": 3,
+          "predicted_ms": 975.135,
+          "predicted_per_token_ms": 487.5675,
+          "predicted_per_second": 2.050998066934322
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          }
+        ],
+        "at": 1796511888275.81,
+        "ui": {
+          "start": 1796511867652,
+          "done": 1796511888280,
+          "reply": "LIME",
+          "incremental": [
+            "L",
+            "LIME"
+          ]
+        }
+      },
+      "logoutRequest": {
+        "method": "POST",
+        "url": "http://127.0.0.1:55325/api/auth/logout"
+      },
+      "url": "http://127.0.0.1:55325/frontbase-admin/login",
+      "reseededAuth": {
+        "realm": "01e938f6-c6e8-4357-941d-dbf39201ee79",
+        "ids": [
+          43,
+          5483,
+          248046
+        ],
+        "threads": 6,
+        "reused": 0,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 49,
+          "prompt_ms": 3836.89,
+          "prompt_per_token_ms": 78.3038775510204,
+          "prompt_per_second": 12.770759651697078,
+          "predicted_n": 3,
+          "predicted_ms": 196.249,
+          "predicted_per_token_ms": 98.1245,
+          "predicted_per_second": 10.191134731896723
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          }
+        ],
+        "at": 1796511912581.575,
+        "ui": {
+          "start": 1796511901061.2,
+          "done": 1796511912586.5,
+          "reply": "LIME",
+          "incremental": [
+            "L",
+            "LIME"
+          ]
+        }
+      }
+    }
+  },
+  "release": [],
+  "errors": [],
+  "initialLoads": [
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "1dedcd24-13cd-4b1e-a9af-b4964d63563c",
+      "at": 1796511714736.84
+    }
+  ],
+  "coldBroker": {
+    "ids": [
+      "3cbcf3c9-f6d5-45e0-864a-199ead644d56"
+    ],
+    "dispatches": [
+      {
+        "port": "304c87e7-d82d-4d2f-8923-ee5171c42571",
+        "run": 1,
+        "conversation": "5c6cb105-ba77-4b5d-b105-4a74fdc0acff",
+        "queueWaitMs": 0.5,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with only the word LANTERN."
+          }
+        ],
+        "engine": "wllama",
+        "kind": "dispatch",
+        "realm": "3cbcf3c9-f6d5-45e0-864a-199ead644d56",
+        "at": 1796511682490.6
+      },
+      {
+        "port": "304c87e7-d82d-4d2f-8923-ee5171c42571",
+        "run": 2,
+        "conversation": "c52f58f2-9385-4d85-beaa-61525f4a4b12",
+        "queueWaitMs": 41674.5,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with only the word ORBIT."
+          }
+        ],
+        "engine": "wllama",
+        "kind": "dispatch",
+        "realm": "3cbcf3c9-f6d5-45e0-864a-199ead644d56",
+        "at": 1796511724175.6
+      }
+    ]
+  },
+  "warmTargets": [
+    {
+      "targetId": "4B21C2480FA3C4A6F454AFD12A304650",
+      "type": "shared_worker",
+      "title": "frontbase-device/wllama/[\"two-tabs-workspace\",\"two-tabs-user\",null,null]",
+      "url": "http://127.0.0.1:55325/frontbase-admin/assets/deviceSharedWorker-Dl4-_Tm5.js",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "E916ACA4EA4CD1500329ED8CCD4F1FEB",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:55325/6ea59ff2-7fc0-4590-894d-b8e8a20be72e",
+      "parentId": "C4D91FECD07228D939CA70201C81304E",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "759ED0EE4D5132A760E82A95C30097AF",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:55325/889584dc-5859-4c6c-b120-0b5162083cca",
+      "parentId": "C4D91FECD07228D939CA70201C81304E",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "E0EB8F4ABB22E0241D4FD604278037B3",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:55325/f23444f8-b3d3-41b9-b098-058790ccc19c",
+      "parentId": "C4D91FECD07228D939CA70201C81304E",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "0AC757CB7DD30395D2E842F5C0ACC909",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:55325/f2a02411-9b90-4bcc-b13c-6f401e8c03bd",
+      "parentId": "C4D91FECD07228D939CA70201C81304E",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "D5E22BCCF8D1855BB5740B4B11F393A0",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:55325/f9044d1e-168a-4888-bb7d-e05b72cb47c5",
+      "parentId": "C4D91FECD07228D939CA70201C81304E",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "C4D91FECD07228D939CA70201C81304E",
+      "type": "worker",
+      "title": "blob:http://127.0.0.1:55325/a1b3616c-e284-45ac-ad6b-186b7958bb44",
+      "url": "blob:http://127.0.0.1:55325/a1b3616c-e284-45ac-ad6b-186b7958bb44",
+      "parentId": "551D44AA9121A4328FBAD504DA704023",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "4B8A11F0FBF13BBE3A4C02DE01858611",
+      "type": "worker",
+      "title": "em-pthread",
+      "url": "blob:http://127.0.0.1:55325/05e04dc4-4ec6-43ee-be3c-012a4a3e6cff",
+      "parentId": "C4D91FECD07228D939CA70201C81304E",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "CA71EA51559375D4CC9898D732619AB6",
+      "type": "browser_ui",
+      "title": "Omnibox Popup",
+      "url": "chrome://omnibox-popup.top-chrome/",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "2040C3759A997F59590A7C2E3F748823",
+      "type": "page",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:55325/frontbase-admin/privacy",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "14E4AA7154946B2F343143945A22A03A",
+      "type": "iframe",
+      "title": "http://127.0.0.1:55325/frontbase-admin/device-inference.html",
+      "url": "http://127.0.0.1:55325/frontbase-admin/device-inference.html",
+      "parentId": "2040C3759A997F59590A7C2E3F748823",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "9F512FC03717AA535765F2484A63F078",
+      "type": "page",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:55325/frontbase-admin/privacy",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "551D44AA9121A4328FBAD504DA704023",
+      "type": "iframe",
+      "title": "http://127.0.0.1:55325/frontbase-admin/device-inference.html",
+      "url": "http://127.0.0.1:55325/frontbase-admin/device-inference.html",
+      "parentId": "9F512FC03717AA535765F2484A63F078",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "AABBF5E664D1EBED4C63C116746F0D93",
+      "type": "tab",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:55325/frontbase-admin/privacy",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    },
+    {
+      "targetId": "6CA917C3C997211741BFD8362B94928A",
+      "type": "tab",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:55325/frontbase-admin/privacy",
+      "browserContextId": "EEAC153A9A81107AA53CB179DB98DFE0"
+    }
+  ],
+  "passed": true,
+  "loads": [
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "1dedcd24-13cd-4b1e-a9af-b4964d63563c",
+      "at": 1796511714736.84
+    },
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "da646ee1-6712-4f1e-b15f-472e276ddce2",
+      "at": 1796511769836.3599
+    },
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "da646ee1-6712-4f1e-b15f-472e276ddce2",
+      "at": 1796511808833.415
+    },
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "262bc4b8-c40c-4657-84e1-26a6d6e92272",
+      "at": 1796511843589.695
+    },
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "0228c87f-ecca-4931-90f1-fb3a7ece65ce",
+      "at": 1796511879780.15
+    },
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "01e938f6-c6e8-4357-941d-dbf39201ee79",
+      "at": 1796511908481.645
+    }
+  ],
+  "hashes": {
+    "deviceInference-DLY2Cwhe-122867003990357.js": "49afb4ccfe69c86d90e38e8a61762dd4c692a4e6c4edc35aa84ff8e3cac52661",
+    "deviceFrameClient-CdfJO1oc-122867003990357.js": "d2a759e6c1cf9dfa09f8aff29efef2e7152141b59e2c729ccbdc009dc56ebf47",
+    "deviceRuntimeSessions-BxfOZenX-122867003990357.js": "cd5263eec913571d68fb89ad3e61c8182cdd781d047f0cf0a588cdd1699293ac",
+    "device-inference.html": "db878d6885b09a55e29b1ec7fada39a64a0de6b49beb450648e88259f8c0e7f6",
+    "device-CmluzjIF-122867003990357.js": "89ab07df939587fd3d93f39d65f81c8580f2c23d09d6b0e57ad50397ab62fca9",
+    "deviceSharedClient-B1ewghVp-122867003990357.js": "e3711488bfe893b87e359d433d3ff4f1c6c143ff690d74fb915c552bb7f20444",
+    "deviceSharedWorker-Dl4-_Tm5.js": "689161008a3d98f7e98a3e4d8211bc27b03d6275a3b9c97e99f390d4c47493a2",
+    "wllama-DBdA1zH0-122867003990357.wasm": "b012436a101ede8c877f2d26644c3181429d4fb8da4fd90c356110d86bfd74a6"
+  }
+}

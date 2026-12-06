@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Bot, X, Maximize2, Minimize2, Send, AlertTriangle, Loader2, Zap, MessageCircle, Settings } from 'lucide-react';
+import { Bot, X, Maximize2, Minimize2, Send, Pencil, RotateCcw, AlertTriangle, Loader2, Zap, MessageCircle, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
@@ -35,9 +35,10 @@ interface SSEHandlers {
 
 const deviceId = 'browser-cpu-wasm';
 const deviceModel = 'Qwen3.5-0.8B Q4_K_M';
-function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers, device?: {context:number;inventory:boolean;runtime:DeviceRuntime}) {
+function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers, device?: {context:number;inventory:boolean;runtime:DeviceRuntime;thinking:boolean;scope?:string}) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [usage, setUsage] = useState('');
     const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
     const deviceSession = useRef<Promise<DeviceSession> | null>(null);
@@ -50,7 +51,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     const handlerRef = useRef(handlers?.onEvent);
     handlerRef.current = handlers?.onEvent;
 
-    const append = useCallback(async (message: { role: string; content: string }) => {
+    const append = useCallback(async (message: { role: string; content: string }, history: ChatMessage[] = messages) => {
         const userMsg: ChatMessage = {
             id: crypto.randomUUID(),
             role: 'user',
@@ -63,7 +64,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             content: '',
         };
 
-        setMessages(prev => [...prev, userMsg, assistantMsg]);
+        setMessages([...history, userMsg, assistantMsg]);
         setIsLoading(true);
 
         // Abort any in-flight request
@@ -72,7 +73,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         abortRef.current = controller;
 
         try {
-            const allMessages = [...messages, userMsg].map(m => ({
+            const allMessages = [...history, userMsg].filter(m => m.content.length > 0).map(m => ({
                 role: m.role,
                 content: m.content,
             }));
@@ -80,7 +81,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (device) {
                 const { createWorkspaceDeviceSession, generateOnDevice } = await import('./deviceInference');
                 controller.signal.throwIfAborted();
-                const pending = deviceSession.current ??= createWorkspaceDeviceSession();
+                const pending = deviceSession.current ??= createWorkspaceDeviceSession(device.scope);
                 let session: DeviceSession;
                 try { session = await pending; }
                 catch (error) {
@@ -88,9 +89,9 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                     throw error;
                 }
                 controller.signal.throwIfAborted();
-                await generateOnDevice(session, allMessages, device.context, device.inventory, controller.signal, setProgress, content => {
+                await generateOnDevice(session, allMessages, device.context, device.inventory, controller.signal, text => { if (text.startsWith('Context ')) setUsage(text); else setProgress(text); }, content => {
                     setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
-                }, device.runtime);
+                }, device.runtime, device.thinking);
                 return;
             }
             const response = await fetch(apiUrl, {
@@ -209,7 +210,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     const reset = useCallback(() => {
         abortRef.current?.abort();
         releaseDevice();
-        setMessages([]);
+        setMessages([]); setUsage('');
         setIsLoading(false);
     }, [releaseDevice]);
 
@@ -220,9 +221,9 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             abortRef.current?.abort();
             releaseDevice();
         };
-    }, [deviceRuntime, device?.context, releaseDevice]);
+    }, [deviceRuntime, device?.context, device?.scope, releaseDevice]);
     useEffect(() => () => abortRef.current?.abort(), []);
-    return { messages, append, isLoading, reset, progress, cancel: () => abortRef.current?.abort() };
+    return { messages, append, isLoading, reset, progress, usage, cancel: () => abortRef.current?.abort() };
 }
 
 // =============================================================================
@@ -248,11 +249,13 @@ export const WorkspaceAgentChat: React.FC<{
     isOpen: boolean,
     onClose: () => void,
     profileSlug?: string,
-}> = ({ isOpen, onClose, profileSlug = 'workspace-agent' }) => {
+    deviceScope?: string,
+}> = ({ isOpen, onClose, profileSlug = 'workspace-agent', deviceScope }) => {
     const cloud = isCloud();
     const [isExpanded, setIsExpanded] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [localInput, setLocalInput] = useState('');
+    const [editing, setEditing] = useState<string>();
     const scrollRef = useRef<HTMLDivElement>(null);
 
     const [choice,setChoice]=useState<ModelChoice>();
@@ -264,11 +267,12 @@ export const WorkspaceAgentChat: React.FC<{
         queryFn:()=>modelRequest<{sources:WorkspaceSource[];selection:ModelChoice|null}>(modelApi),
         refetchInterval:isOpen && !cloud ? (queued ? 4000 : 30000) : false,retry:false});
     const sources: WorkspaceSource[] = [...(catalog.data?.sources || []), {id:deviceId,provider:'browser',name:'This device - CPU (WASM)',kind:'CPU',model:deviceModel}];
-    const [context,setContext] = useState(8192);
+    const [context,setContext] = useState(4096);
+    const [thinking,setThinking] = useState(false);
     const [runtime, setRuntime] = useState<DeviceRuntime>('wllama');
     const [inventory,setInventory] = useState(false);
     const preferred=choice || catalog.data?.selection;
-    const active=sources.find(s=>s.id===preferred?.source) || sources.find(s=>s.status==='ready') || sources.find(s=>s.kind==='GPU') || sources[0];
+    const active=sources.find(s=>s.id===preferred?.source) || sources.find(s=>s.id===deviceId);
     const discovered=useQuery({queryKey:['workspace-model-list',active?.id],enabled:!!active && !active.model && isOpen && !cloud,
         queryFn:()=>modelRequest<{models:string[]}>(modelApi+'/'+encodeURIComponent(active!.id)+'/models'),staleTime:60000,retry:false});
     const availableModels=active?.model ? [active.model] : discovered.data?.models || [];
@@ -278,7 +282,6 @@ export const WorkspaceAgentChat: React.FC<{
     const restartable=offline && active?.provider==='kaggle' && ['failed','expired','stopped','heartbeat lost'].includes(active!.status || '');
     const persist=async (next:ModelChoice)=>{
         setChoice(next);setNotice('');
-        if(next.source===deviceId)return;
         setSaving(true);
         try {await modelRequest(modelApi+'/selection',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(next)});}
         catch {setNotice('Could not save the workspace default.');}
@@ -341,7 +344,7 @@ export const WorkspaceAgentChat: React.FC<{
     }, []);
 
     const device = !cloud && active?.id===deviceId;
-    const { messages, append, isLoading, progress, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, isOpen && device ? {context,inventory,runtime} : undefined);
+    const { messages, append, isLoading, progress, reset, cancel } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, isOpen && device ? {context,inventory,runtime,thinking,scope:deviceScope} : undefined);
 
     useEffect(()=>{
         if(!queued || !isOpen || active?.id!==queued.source || isLoading)return;
@@ -370,7 +373,9 @@ export const WorkspaceAgentChat: React.FC<{
 
         // Keep local turns on this device when the remote catalog refreshes.
         if (device) setChoice({source: deviceId, model: deviceModel});
-        append({ role: 'user', content: trimmed });
+        const editIndex = editing ? messages.findIndex(message => message.id === editing) : -1;
+        void append({ role: 'user', content: trimmed }, editIndex >= 0 ? messages.slice(0, editIndex) : messages);
+        setEditing(undefined);
         setLocalInput('');
     };
 
@@ -455,7 +460,7 @@ export const WorkspaceAgentChat: React.FC<{
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsExpanded(!isExpanded)}>
                         {isExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" onClick={onClose}>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" aria-label="Close workspace chat" onClick={onClose}>
                         <X className="h-4 w-4" />
                     </Button>
                 </div>
@@ -465,6 +470,9 @@ export const WorkspaceAgentChat: React.FC<{
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {device && <div className="space-y-1 text-xs">
+                        {messages.length > 0 && !isLoading && <button type="button" className="float-right underline" onClick={() => {
+                            setEditing(undefined); setLocalInput(''); reset();
+                        }}>New chat</button>}
                         <label>CPU runtime <select aria-label="CPU runtime" disabled={isLoading} value={runtime} onChange={e => setRuntime(e.currentTarget.value as DeviceRuntime)}>
                             <option value="wllama">wllama</option>
                             <option value="zig">Frontbase Zig (experimental)</option>
@@ -473,6 +481,8 @@ export const WorkspaceAgentChat: React.FC<{
                         <label>Context window <select aria-label="Context window" disabled={isLoading} value={context} onChange={e=>setContext(Number(e.target.value))}>
                             <option value={4096}>4K</option><option value={8192}>8K</option><option value={32768}>32K (experimental)</option>
                         </select></label>
+                        <label><input type="checkbox" checked={thinking} disabled={isLoading} onChange={e=>setThinking(e.target.checked)} /> Reason before answering</label>
+                        {usage && <output className="block">{usage} tokens on last turn</output>}
                         <p>First use downloads the model to this browser. Replies run on your CPU.</p>
                         <label><input type="checkbox" checked={inventory} disabled={isLoading} onChange={e=>setInventory(e.target.checked)} /> Include current edge engine inventory</label>
                         {isLoading && <button type="button" onClick={cancel}>Stop generation</button>}
@@ -544,7 +554,7 @@ export const WorkspaceAgentChat: React.FC<{
                         </div>
                     )}
 
-                    {messages.map((m) => (
+                    {messages.map((m, index) => (
                         <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                             <div className={`max-w-[85%] rounded-lg p-3 text-sm ${
                                 m.role === 'user'
@@ -552,6 +562,21 @@ export const WorkspaceAgentChat: React.FC<{
                                   : 'bg-muted/50 border border-border'
                             }`}>
                                 <div className="whitespace-pre-wrap">{m.content}</div>
+                                {device && !isLoading && m.role === 'user' && (
+                                    <button type="button" aria-label="Edit message" title="Edit and resend from here"
+                                        className="mt-1 opacity-70 hover:opacity-100" onClick={() => { setEditing(m.id); setLocalInput(m.content); }}>
+                                        <Pencil className="h-3 w-3" />
+                                    </button>
+                                )}
+                                {device && !isLoading && m.role === 'assistant' && index === messages.length - 1 && messages[index - 1]?.role === 'user' && (
+                                    <button type="button" aria-label="Regenerate reply" title="Regenerate reply"
+                                        className="mt-1 opacity-70 hover:opacity-100" onClick={() => {
+                                            setEditing(undefined);
+                                            void append(messages[index - 1], messages.slice(0, index - 1));
+                                        }}>
+                                        <RotateCcw className="h-3 w-3" />
+                                    </button>
+                                )}
                             </div>
                         </div>
                     ))}
@@ -568,6 +593,7 @@ export const WorkspaceAgentChat: React.FC<{
 
             <div className="p-3 border-t border-border bg-muted/10">
                 <form onSubmit={onSubmit} className="flex items-center gap-2">
+                    {editing && <button type="button" className="text-xs" onClick={() => { setEditing(undefined); setLocalInput(''); }}>Cancel edit</button>}
                     <Input
                         value={localInput}
                         onChange={(e) => setLocalInput(e.target.value)}

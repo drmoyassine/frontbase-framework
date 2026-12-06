@@ -1,0 +1,1745 @@
+{
+  "engine": "zig",
+  "mode": "all",
+  "browser": "158.0.8127.91",
+  "cold": [
+    {
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "ids": [
+        842,
+        20279
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        753,
+        753,
+        753,
+        753,
+        753,
+        753
+      ],
+      "promptTokens": 48,
+      "decodeSteps": 2,
+      "generated": 2,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 50,
+            "checkpointTokens": 41,
+            "liveKvBytes": 1228800,
+            "ownedPageBytes": 3145728
+          }
+        ],
+        "reservedKvBytes": 6291456,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 610074624,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with only the word ORBIT."
+        }
+      ],
+      "at": 1796512244012.01,
+      "ui": {
+        "start": 1796512225070,
+        "done": 1796512244015.3,
+        "reply": "ORBIT",
+        "incremental": [
+          "OR",
+          "ORBIT"
+        ]
+      }
+    },
+    {
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "ids": [
+        43,
+        2731,
+        13267
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        904,
+        904,
+        904,
+        904,
+        904,
+        904
+      ],
+      "promptTokens": 49,
+      "decodeSteps": 3,
+      "generated": 3,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 52,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1277952,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 3145728,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 20250624,
+        "wasmHeapBytes": 586678272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with only the word LANTERN."
+        }
+      ],
+      "at": 1796512240206.96,
+      "ui": {
+        "start": 1796512225069.9001,
+        "done": 1796512240212,
+        "reply": "LANTERN",
+        "incremental": [
+          "L",
+          "LANT",
+          "LANTERN"
+        ]
+      }
+    }
+  ],
+  "boundary": [
+    {
+      "target": 127,
+      "attempt": 0,
+      "consumed": 131,
+      "slot": {
+        "positions": 131,
+        "checkpointTokens": 123,
+        "liveKvBytes": 3219456,
+        "ownedPageBytes": 6291456
+      },
+      "row": {
+        "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+        "ids": [
+          3793
+        ],
+        "stop": 248046,
+        "threads": 6,
+        "threadJobs": [
+          902,
+          902,
+          902,
+          902,
+          902,
+          902
+        ],
+        "promptTokens": 130,
+        "decodeSteps": 1,
+        "generated": 1,
+        "reused": 0,
+        "stats": {
+          "slots": [
+            {
+              "positions": 42,
+              "checkpointTokens": 42,
+              "liveKvBytes": 1032192,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 131,
+              "checkpointTokens": 123,
+              "liveKvBytes": 3219456,
+              "ownedPageBytes": 6291456
+            }
+          ],
+          "reservedKvBytes": 9437184,
+          "reusableKvBytes": 0,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 613220352,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. Reply with the single word OK."
+          }
+        ],
+        "at": 1796512256922.125,
+        "ui": {
+          "start": 1796512246107.3,
+          "done": 1796512256926.3,
+          "reply": "OK",
+          "incremental": [
+            "OK"
+          ]
+        }
+      }
+    },
+    {
+      "target": 127,
+      "attempt": 1,
+      "consumed": 127,
+      "slot": {
+        "positions": 127,
+        "checkpointTokens": 119,
+        "liveKvBytes": 3121152,
+        "ownedPageBytes": 3145728
+      },
+      "row": {
+        "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+        "ids": [
+          3793
+        ],
+        "stop": 248046,
+        "threads": 6,
+        "threadJobs": [
+          902,
+          902,
+          902,
+          902,
+          902,
+          902
+        ],
+        "promptTokens": 126,
+        "decodeSteps": 1,
+        "generated": 1,
+        "reused": 0,
+        "stats": {
+          "slots": [
+            {
+              "positions": 42,
+              "checkpointTokens": 42,
+              "liveKvBytes": 1032192,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 127,
+              "checkpointTokens": 119,
+              "liveKvBytes": 3121152,
+              "ownedPageBytes": 3145728
+            }
+          ],
+          "reservedKvBytes": 9437184,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 613220352,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. Reply with the single word OK."
+          }
+        ],
+        "at": 1796512268391.2651,
+        "ui": {
+          "start": 1796512258301.8,
+          "done": 1796512268395.3,
+          "reply": "OK",
+          "incremental": [
+            "OK"
+          ]
+        }
+      }
+    },
+    {
+      "target": 128,
+      "attempt": 0,
+      "consumed": 128,
+      "slot": {
+        "positions": 128,
+        "checkpointTokens": 120,
+        "liveKvBytes": 3145728,
+        "ownedPageBytes": 3145728
+      },
+      "row": {
+        "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+        "ids": [
+          3793
+        ],
+        "stop": 248046,
+        "threads": 6,
+        "threadJobs": [
+          902,
+          902,
+          902,
+          902,
+          902,
+          902
+        ],
+        "promptTokens": 127,
+        "decodeSteps": 1,
+        "generated": 1,
+        "reused": 0,
+        "stats": {
+          "slots": [
+            {
+              "positions": 42,
+              "checkpointTokens": 42,
+              "liveKvBytes": 1032192,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 128,
+              "checkpointTokens": 120,
+              "liveKvBytes": 3145728,
+              "ownedPageBytes": 3145728
+            }
+          ],
+          "reservedKvBytes": 9437184,
+          "reusableKvBytes": 3145728,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 613220352,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. Reply with the single word OK."
+          }
+        ],
+        "at": 1796512279762.355,
+        "ui": {
+          "start": 1796512269485.2,
+          "done": 1796512279766.5999,
+          "reply": "OK",
+          "incremental": [
+            "OK"
+          ]
+        }
+      }
+    },
+    {
+      "target": 129,
+      "attempt": 0,
+      "consumed": 129,
+      "slot": {
+        "positions": 129,
+        "checkpointTokens": 121,
+        "liveKvBytes": 3170304,
+        "ownedPageBytes": 6291456
+      },
+      "row": {
+        "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+        "ids": [
+          3793
+        ],
+        "stop": 248046,
+        "threads": 6,
+        "threadJobs": [
+          902,
+          902,
+          902,
+          902,
+          902,
+          902
+        ],
+        "promptTokens": 128,
+        "decodeSteps": 1,
+        "generated": 1,
+        "reused": 0,
+        "stats": {
+          "slots": [
+            {
+              "positions": 42,
+              "checkpointTokens": 42,
+              "liveKvBytes": 1032192,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 129,
+              "checkpointTokens": 121,
+              "liveKvBytes": 3170304,
+              "ownedPageBytes": 6291456
+            }
+          ],
+          "reservedKvBytes": 9437184,
+          "reusableKvBytes": 0,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 613220352,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. Reply with the single word OK."
+          }
+        ],
+        "at": 1796512290640.625,
+        "ui": {
+          "start": 1796512281682.9,
+          "done": 1796512290643.5,
+          "reply": "OK",
+          "incremental": [
+            "OK"
+          ]
+        }
+      }
+    },
+    {
+      "target": 512,
+      "attempt": 0,
+      "consumed": 512,
+      "slot": {
+        "positions": 512,
+        "checkpointTokens": 504,
+        "liveKvBytes": 12582912,
+        "ownedPageBytes": 12582912
+      },
+      "row": {
+        "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+        "ids": [
+          3793
+        ],
+        "stop": 248046,
+        "threads": 6,
+        "threadJobs": [
+          2702,
+          2702,
+          2702,
+          2702,
+          2702,
+          2702
+        ],
+        "promptTokens": 511,
+        "decodeSteps": 1,
+        "generated": 1,
+        "reused": 0,
+        "stats": {
+          "slots": [
+            {
+              "positions": 42,
+              "checkpointTokens": 42,
+              "liveKvBytes": 1032192,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 512,
+              "checkpointTokens": 504,
+              "liveKvBytes": 12582912,
+              "ownedPageBytes": 12582912
+            }
+          ],
+          "reservedKvBytes": 15728640,
+          "reusableKvBytes": 0,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 619511808,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. Reply with the single word OK."
+          }
+        ],
+        "at": 1796512329948.085,
+        "ui": {
+          "start": 1796512291850.8,
+          "done": 1796512329952,
+          "reply": "OK",
+          "incremental": [
+            "OK"
+          ]
+        }
+      }
+    },
+    {
+      "target": 512,
+      "attempt": 0,
+      "consumed": 512,
+      "slot": {
+        "positions": 512,
+        "checkpointTokens": 504,
+        "liveKvBytes": 12582912,
+        "ownedPageBytes": 12582912
+      },
+      "row": {
+        "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+        "ids": [
+          3793
+        ],
+        "stop": 248046,
+        "threads": 6,
+        "threadJobs": [
+          2702,
+          2702,
+          2702,
+          2702,
+          2702,
+          2702
+        ],
+        "promptTokens": 511,
+        "decodeSteps": 1,
+        "generated": 1,
+        "reused": 0,
+        "stats": {
+          "slots": [
+            {
+              "positions": 42,
+              "checkpointTokens": 42,
+              "liveKvBytes": 1032192,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 512,
+              "checkpointTokens": 504,
+              "liveKvBytes": 12582912,
+              "ownedPageBytes": 12582912
+            }
+          ],
+          "reservedKvBytes": 15728640,
+          "reusableKvBytes": 0,
+          "checkpointBufferBytes": 40501248,
+          "wasmHeapBytes": 619511808,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Notes: blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue blue. Reply with the single word OK."
+          }
+        ],
+        "at": 1796512374499.03,
+        "ui": {
+          "start": 1796512331516.7,
+          "done": 1796512374502.5999,
+          "reply": "OK",
+          "incremental": [
+            "OK"
+          ]
+        }
+      }
+    }
+  ],
+  "invalidations": {
+    "freshLime": {
+      "realm": "4e46ec27-e294-48ce-a2e8-6ac9f859309d",
+      "ids": [
+        43,
+        5483
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        753,
+        753,
+        753,
+        753,
+        753,
+        753
+      ],
+      "promptTokens": 49,
+      "decodeSteps": 2,
+      "generated": 2,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 51,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1253376,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 3145728,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 20250624,
+        "wasmHeapBytes": 586678272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        }
+      ],
+      "at": 1796512405804.065,
+      "ui": {
+        "start": 1796512383043.2,
+        "done": 1796512405809.5999,
+        "reply": "LIME",
+        "incremental": [
+          "L",
+          "LIME"
+        ]
+      }
+    },
+    "edited": {
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "ids": [
+        43,
+        5483
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        753,
+        753,
+        753,
+        753,
+        753,
+        753
+      ],
+      "promptTokens": 49,
+      "decodeSteps": 2,
+      "generated": 2,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 51,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1253376,
+            "ownedPageBytes": 3145728
+          }
+        ],
+        "reservedKvBytes": 15728640,
+        "reusableKvBytes": 9437184,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 619511808,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        }
+      ],
+      "at": 1796512422963.0251,
+      "ui": {
+        "reply": "LIME",
+        "history": [
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          },
+          {
+            "role": "assistant",
+            "content": "LIME"
+          }
+        ]
+      }
+    },
+    "regen": {
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "ids": [
+        43,
+        5483
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        453,
+        453,
+        453,
+        453,
+        453,
+        453
+      ],
+      "promptTokens": 49,
+      "decodeSteps": 2,
+      "generated": 2,
+      "reused": 42,
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 51,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1253376,
+            "ownedPageBytes": 3145728
+          }
+        ],
+        "reservedKvBytes": 15728640,
+        "reusableKvBytes": 9437184,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 619511808,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        }
+      ],
+      "at": 1796512425981.365,
+      "ui": {
+        "reply": "LIME",
+        "history": [
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          },
+          {
+            "role": "assistant",
+            "content": "LIME"
+          }
+        ]
+      }
+    },
+    "inventory": {
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "ids": [
+        43,
+        5483
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        1053,
+        1053,
+        1053,
+        1053,
+        1053,
+        1053
+      ],
+      "promptTokens": 105,
+      "decodeSteps": 2,
+      "generated": 2,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 107,
+            "checkpointTokens": 98,
+            "liveKvBytes": 2629632,
+            "ownedPageBytes": 3145728
+          }
+        ],
+        "reservedKvBytes": 15728640,
+        "reusableKvBytes": 9437184,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 619511808,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): [{\"name\":\"Orchid A10\",\"provider\":\"kaggle\",\"active\":true}]"
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        },
+        {
+          "role": "assistant",
+          "content": "LIME"
+        },
+        {
+          "role": "user",
+          "content": "What word did you just say? Reply with that word alone."
+        }
+      ],
+      "at": 1796512436545.475,
+      "ui": {
+        "start": 1796512427219.2,
+        "done": 1796512436549.2,
+        "reply": "LIME",
+        "incremental": [
+          "L",
+          "LIME"
+        ]
+      }
+    },
+    "freshInventory": {
+      "realm": "15a951be-f15b-4383-b98a-09f6b3d04203",
+      "ids": [
+        43,
+        5483
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        1053,
+        1053,
+        1053,
+        1053,
+        1053,
+        1053
+      ],
+      "promptTokens": 105,
+      "decodeSteps": 2,
+      "generated": 2,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 107,
+            "checkpointTokens": 98,
+            "liveKvBytes": 2629632,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 3145728,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 20250624,
+        "wasmHeapBytes": 586678272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): [{\"name\":\"Orchid A10\",\"provider\":\"kaggle\",\"active\":true}]"
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        },
+        {
+          "role": "assistant",
+          "content": "LIME"
+        },
+        {
+          "role": "user",
+          "content": "What word did you just say? Reply with that word alone."
+        }
+      ],
+      "at": 1796512448155.055,
+      "ui": {
+        "start": 1796512436742.0999,
+        "done": 1796512448160.2,
+        "reply": "LIME",
+        "incremental": [
+          "L",
+          "LIME"
+        ]
+      }
+    },
+    "changed": {
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "ids": [
+        34,
+        656,
+        3045,
+        357,
+        19,
+        15
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        1657,
+        1657,
+        1657,
+        1657,
+        1657,
+        1657
+      ],
+      "promptTokens": 131,
+      "decodeSteps": 6,
+      "generated": 6,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 137,
+            "checkpointTokens": 124,
+            "liveKvBytes": 3366912,
+            "ownedPageBytes": 6291456
+          }
+        ],
+        "reservedKvBytes": 15728640,
+        "reusableKvBytes": 6291456,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 619511808,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): [{\"name\":\"Cobalt A40\",\"provider\":\"lightning\",\"active\":false}]"
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        },
+        {
+          "role": "assistant",
+          "content": "LIME"
+        },
+        {
+          "role": "user",
+          "content": "What word did you just say? Reply with that word alone."
+        },
+        {
+          "role": "assistant",
+          "content": "LIME"
+        },
+        {
+          "role": "user",
+          "content": "What edge engine name is in the current inventory? Only give its name."
+        }
+      ],
+      "at": 1796512460418.23,
+      "ui": {
+        "start": 1796512448221.2,
+        "done": 1796512460421.8,
+        "reply": "Cobalt A40",
+        "incremental": [
+          "C",
+          "Cob",
+          "Cobalt",
+          "Cobalt A",
+          "Cobalt A4",
+          "Cobalt A40"
+        ]
+      }
+    },
+    "freshChanged": {
+      "realm": "e433a0a8-39a1-43e4-b98d-d9b19cb5ef29",
+      "ids": [
+        34,
+        656,
+        3045,
+        357,
+        19,
+        15
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        1657,
+        1657,
+        1657,
+        1657,
+        1657,
+        1657
+      ],
+      "promptTokens": 131,
+      "decodeSteps": 6,
+      "generated": 6,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 137,
+            "checkpointTokens": 124,
+            "liveKvBytes": 3366912,
+            "ownedPageBytes": 6291456
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 6291456,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 20250624,
+        "wasmHeapBytes": 589824000,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): [{\"name\":\"Cobalt A40\",\"provider\":\"lightning\",\"active\":false}]"
+        },
+        {
+          "role": "user",
+          "content": "Reply with exactly the single word LIME."
+        },
+        {
+          "role": "assistant",
+          "content": "LIME"
+        },
+        {
+          "role": "user",
+          "content": "What word did you just say? Reply with that word alone."
+        },
+        {
+          "role": "assistant",
+          "content": "LIME"
+        },
+        {
+          "role": "user",
+          "content": "What edge engine name is in the current inventory? Only give its name."
+        }
+      ],
+      "at": 1796512473826.54,
+      "ui": {
+        "start": 1796512460575.8,
+        "done": 1796512473832.3,
+        "reply": "Cobalt A40",
+        "incremental": [
+          "C",
+          "Cob",
+          "Cobalt",
+          "Cobalt A",
+          "Cobalt A4",
+          "Cobalt A40"
+        ]
+      }
+    }
+  },
+  "identity": {
+    "workspace": {
+      "fixture": "authenticated /api/auth/me changes tenant, actual console reload",
+      "result": {
+        "realm": "596793ac-29f9-4295-86e8-706951950515",
+        "ids": [
+          43,
+          5483
+        ],
+        "stop": 248046,
+        "threads": 6,
+        "threadJobs": [
+          753,
+          753,
+          753,
+          753,
+          753,
+          753
+        ],
+        "promptTokens": 49,
+        "decodeSteps": 2,
+        "generated": 2,
+        "reused": 0,
+        "stats": {
+          "slots": [
+            {
+              "positions": 51,
+              "checkpointTokens": 42,
+              "liveKvBytes": 1253376,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 0,
+              "checkpointTokens": 0,
+              "liveKvBytes": 0,
+              "ownedPageBytes": 0
+            }
+          ],
+          "reservedKvBytes": 3145728,
+          "reusableKvBytes": 0,
+          "checkpointBufferBytes": 20250624,
+          "wasmHeapBytes": 586678272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          }
+        ],
+        "at": 1796512487080.515,
+        "ui": {
+          "start": 1796512480779.5,
+          "done": 1796512487084,
+          "reply": "LIME",
+          "incremental": [
+            "L",
+            "LIME"
+          ]
+        }
+      }
+    },
+    "logout": {
+      "fixture": "real Dashboard account menu, fixture HTTP 200 on POST and 401 for /api/auth/me afterward",
+      "beforeLogout": {
+        "realm": "005fa20a-0e7c-4d1f-8734-6b814fe76116",
+        "ids": [
+          43,
+          5483
+        ],
+        "stop": 248046,
+        "threads": 6,
+        "threadJobs": [
+          753,
+          753,
+          753,
+          753,
+          753,
+          753
+        ],
+        "promptTokens": 49,
+        "decodeSteps": 2,
+        "generated": 2,
+        "reused": 0,
+        "stats": {
+          "slots": [
+            {
+              "positions": 51,
+              "checkpointTokens": 42,
+              "liveKvBytes": 1253376,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 0,
+              "checkpointTokens": 0,
+              "liveKvBytes": 0,
+              "ownedPageBytes": 0
+            }
+          ],
+          "reservedKvBytes": 3145728,
+          "reusableKvBytes": 0,
+          "checkpointBufferBytes": 20250624,
+          "wasmHeapBytes": 586678272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          }
+        ],
+        "at": 1796512498205.26,
+        "ui": {
+          "start": 1796512493861.3,
+          "done": 1796512498208.6,
+          "reply": "LIME",
+          "incremental": [
+            "L",
+            "LIME"
+          ]
+        }
+      },
+      "logoutRequest": {
+        "method": "POST",
+        "url": "http://127.0.0.1:55756/api/auth/logout"
+      },
+      "url": "http://127.0.0.1:55756/frontbase-admin/login",
+      "reseededAuth": {
+        "realm": "cc407ced-8ef9-4ab8-8989-9ef6fd73b72c",
+        "ids": [
+          43,
+          5483
+        ],
+        "stop": 248046,
+        "threads": 6,
+        "threadJobs": [
+          753,
+          753,
+          753,
+          753,
+          753,
+          753
+        ],
+        "promptTokens": 49,
+        "decodeSteps": 2,
+        "generated": 2,
+        "reused": 0,
+        "stats": {
+          "slots": [
+            {
+              "positions": 51,
+              "checkpointTokens": 42,
+              "liveKvBytes": 1253376,
+              "ownedPageBytes": 3145728
+            },
+            {
+              "positions": 0,
+              "checkpointTokens": 0,
+              "liveKvBytes": 0,
+              "ownedPageBytes": 0
+            }
+          ],
+          "reservedKvBytes": 3145728,
+          "reusableKvBytes": 0,
+          "checkpointBufferBytes": 20250624,
+          "wasmHeapBytes": 586678272,
+          "modelAllocations": 1,
+          "modelBytes": 521555200
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with exactly the single word LIME."
+          }
+        ],
+        "at": 1796512515535.335,
+        "ui": {
+          "start": 1796512510771.3,
+          "done": 1796512515538.8,
+          "reply": "LIME",
+          "incremental": [
+            "L",
+            "LIME"
+          ]
+        }
+      }
+    }
+  },
+  "release": [
+    {
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 6291456,
+        "reusableKvBytes": 3145728,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 610074624,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "engine": "zig",
+      "kind": "released",
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "at": 1796512246083.24
+    },
+    {
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 9437184,
+        "reusableKvBytes": 6291456,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 613220352,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "engine": "zig",
+      "kind": "released",
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "at": 1796512258280.635
+    },
+    {
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 9437184,
+        "reusableKvBytes": 6291456,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 613220352,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "engine": "zig",
+      "kind": "released",
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "at": 1796512269463.3
+    },
+    {
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 9437184,
+        "reusableKvBytes": 6291456,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 613220352,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "engine": "zig",
+      "kind": "released",
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "at": 1796512281663.405
+    },
+    {
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 9437184,
+        "reusableKvBytes": 6291456,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 613220352,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "engine": "zig",
+      "kind": "released",
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "at": 1796512291834.3
+    },
+    {
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 15728640,
+        "reusableKvBytes": 12582912,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 619511808,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "engine": "zig",
+      "kind": "released",
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "at": 1796512331491.875
+    },
+    {
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 15728640,
+        "reusableKvBytes": 12582912,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 619511808,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "engine": "zig",
+      "kind": "released",
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "at": 1796512376209.195
+    }
+  ],
+  "errors": [],
+  "inFlight": {
+    "ui": {
+      "url": "http://127.0.0.1:55756/frontbase-admin/privacy",
+      "visible": [
+        "Reply with exactly the single word LIME.",
+        "LIME",
+        "What word did you just say? Reply with that word alone.",
+        "LIME",
+        "What edge engine name is in the current inventory? Only give its name.",
+        ""
+      ],
+      "statuses": [
+        "Reading prompt on CPU · 124/131",
+        "error reporting",
+        "error monitoring (Sentry) only run after you explicitly consent via the banner. Visitor IPs are masked at capture time. You can withdraw consent at any time."
+      ],
+      "input": ""
+    },
+    "events": [
+      {
+        "kind": "queued",
+        "realm": "a92cef1c-5c26-413f-a0c5-ab91bad67324",
+        "last": "What edge engine name is in the current inventory? Only give its name."
+      },
+      {
+        "kind": "dispatch",
+        "realm": "a92cef1c-5c26-413f-a0c5-ab91bad67324",
+        "last": "What edge engine name is in the current inventory? Only give its name."
+      }
+    ]
+  },
+  "initialLoads": [
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "at": 1796512235736.73
+    }
+  ],
+  "coldBroker": {
+    "ids": [
+      "a63babb4-e08f-4a89-ba81-a66723fb0ab6"
+    ],
+    "dispatches": [
+      {
+        "port": "6ecf39e6-b0e0-4034-a3cc-28d5e10f7472",
+        "run": 1,
+        "conversation": "24d30988-3aa8-4a35-8727-eba6355ee97b",
+        "queueWaitMs": 3,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with only the word LANTERN."
+          }
+        ],
+        "engine": "zig",
+        "kind": "dispatch",
+        "realm": "a63babb4-e08f-4a89-ba81-a66723fb0ab6",
+        "at": 1796512225525.3
+      },
+      {
+        "port": "6ecf39e6-b0e0-4034-a3cc-28d5e10f7472",
+        "run": 2,
+        "conversation": "fd57c980-8ccb-4507-b905-d25379fa222b",
+        "queueWaitMs": 14681.100000023842,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with only the word ORBIT."
+          }
+        ],
+        "engine": "zig",
+        "kind": "dispatch",
+        "realm": "a63babb4-e08f-4a89-ba81-a66723fb0ab6",
+        "at": 1796512240209.2002
+      }
+    ]
+  },
+  "warmTargets": [
+    {
+      "targetId": "A1BC4BB24F06025ED2EEE652A94A3790",
+      "type": "shared_worker",
+      "title": "frontbase-device/zig/[\"two-tabs-workspace\",\"two-tabs-user\",null,null]",
+      "url": "http://127.0.0.1:55756/frontbase-admin/assets/deviceSharedWorker-Dl4-_Tm5.js",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "47E0C04E883F93B8C5F8529C3A9FC5B8",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-4",
+      "url": "http://127.0.0.1:55756/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "CE98718271EB8728E03C49E9C2D4F083",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "A65DCC19737C213EA4F1D282193B8CEC",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-3",
+      "url": "http://127.0.0.1:55756/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "CE98718271EB8728E03C49E9C2D4F083",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "90F792DA7FA87DE766CBAB4448668132",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-5",
+      "url": "http://127.0.0.1:55756/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "CE98718271EB8728E03C49E9C2D4F083",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "26FF9E4D1E64FBC21C7645F671E58CA2",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-2",
+      "url": "http://127.0.0.1:55756/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "CE98718271EB8728E03C49E9C2D4F083",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "CE98718271EB8728E03C49E9C2D4F083",
+      "type": "worker",
+      "title": "frontbase-zig-cpu",
+      "url": "http://127.0.0.1:55756/frontbase-admin/assets/zigWorker-D15tLCTk.js",
+      "parentId": "B1B062F44B8FCC2FED864FAA644FF9DC",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "B37FD4AC148876FD86317B0622B1B85C",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-1",
+      "url": "http://127.0.0.1:55756/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "CE98718271EB8728E03C49E9C2D4F083",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "EE88DD39B5758975D96E0AE5C4509423",
+      "type": "page",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:55756/frontbase-admin/privacy",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "B1B062F44B8FCC2FED864FAA644FF9DC",
+      "type": "iframe",
+      "title": "http://127.0.0.1:55756/frontbase-admin/device-inference.html",
+      "url": "http://127.0.0.1:55756/frontbase-admin/device-inference.html",
+      "parentId": "EE88DD39B5758975D96E0AE5C4509423",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "5AC441960B7C370AE72073A1CE88F9ED",
+      "type": "browser_ui",
+      "title": "Omnibox Popup",
+      "url": "chrome://omnibox-popup.top-chrome/",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "FB0083D875BC263B678297BAA13ABB27",
+      "type": "page",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:55756/frontbase-admin/privacy",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "5B9B889E2DA3271E8BA2FEBFEE92C43F",
+      "type": "iframe",
+      "title": "http://127.0.0.1:55756/frontbase-admin/device-inference.html",
+      "url": "http://127.0.0.1:55756/frontbase-admin/device-inference.html",
+      "parentId": "FB0083D875BC263B678297BAA13ABB27",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "3848DF5F8B561AA75D508BBAAECB4201",
+      "type": "tab",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:55756/frontbase-admin/privacy",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    },
+    {
+      "targetId": "6B3017673904A46EE6E72B9A51028F77",
+      "type": "tab",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:55756/frontbase-admin/privacy",
+      "browserContextId": "DF9F7B0BFCB7F5FA5D72D907EEF25273"
+    }
+  ],
+  "passed": true,
+  "loads": [
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "de95cb27-4957-47d1-8255-5a30cf47debd",
+      "at": 1796512235736.73
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "4e46ec27-e294-48ce-a2e8-6ac9f859309d",
+      "at": 1796512398681.075
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "15a951be-f15b-4383-b98a-09f6b3d04203",
+      "at": 1796512438631.605
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "e433a0a8-39a1-43e4-b98d-d9b19cb5ef29",
+      "at": 1796512462504.37
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "596793ac-29f9-4295-86e8-706951950515",
+      "at": 1796512483052.66
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "005fa20a-0e7c-4d1f-8734-6b814fe76116",
+      "at": 1796512495251.2651
+    },
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "cc407ced-8ef9-4ab8-8989-9ef6fd73b72c",
+      "at": 1796512512530.4849
+    }
+  ],
+  "hashes": {
+    "deviceInference-DLY2Cwhe-122867003990357.js": "49afb4ccfe69c86d90e38e8a61762dd4c692a4e6c4edc35aa84ff8e3cac52661",
+    "deviceRuntimeSessions-BxfOZenX-122867003990357.js": "cd5263eec913571d68fb89ad3e61c8182cdd781d047f0cf0a588cdd1699293ac",
+    "deviceFrameClient-CdfJO1oc-122867003990357.js": "d2a759e6c1cf9dfa09f8aff29efef2e7152141b59e2c729ccbdc009dc56ebf47",
+    "device-inference.html": "db878d6885b09a55e29b1ec7fada39a64a0de6b49beb450648e88259f8c0e7f6",
+    "device-CmluzjIF-122867003990357.js": "89ab07df939587fd3d93f39d65f81c8580f2c23d09d6b0e57ad50397ab62fca9",
+    "deviceSharedClient-B1ewghVp-122867003990357.js": "e3711488bfe893b87e359d433d3ff4f1c6c143ff690d74fb915c552bb7f20444",
+    "deviceSharedWorker-Dl4-_Tm5.js": "689161008a3d98f7e98a3e4d8211bc27b03d6275a3b9c97e99f390d4c47493a2",
+    "zigWorker-D15tLCTk.js": "9f64888c1734af8dc5d10ac855bc6fbfbbbdf972922a8de80bebd1c274259ca1",
+    "qwen35-smp-rdot-hMw-63w0-122867003990357.wasm": "d7fd62911819dab5b7fbc01488b1fb71a724bb63e6f463e2278c679461811f37",
+    "qwen35-worker-rdot-gniihRBk-122867003990357.wasm": "93091500f101511e51cc8b81a82c5058114b41fbcfcf9d14be50ab8f950c3c47",
+    "zigLaneWorker-FuPSamiX.js": "5bf9b303a65e338fe0e10bd465e1fc1b081841b233b7d30e712d51f27289b3d9"
+  }
+}

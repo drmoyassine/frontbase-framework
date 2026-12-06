@@ -84,7 +84,11 @@ const STAGED_SHELL = join(here, 'console-dist', 'frontbase-admin', 'index.html')
 const BUILT_SHELL = join(pkgDir('@frontbase/console'), 'dist', 'index.html');
 const builtCommunityShell=existsSync(BUILT_SHELL)?readFileSync(BUILT_SHELL,'utf8'):null;
 const rebuiltCommunity=!!builtCommunityShell?.includes('/frontbase-admin/assets/')&&existsSync(STAGED_SHELL)&&builtCommunityShell!==readFileSync(STAGED_SHELL,'utf8');
-if (!existsSync(STAGED_SHELL) || rebuiltCommunity || process.argv.includes('--refresh-console')) {
+const agentArchive = 'frontbase-frontagent-' + JSON.parse(readFileSync(join(pkgDir('@frontbase/frontagent'), 'package.json'), 'utf8')).version + '.tgz';
+const builtAgent = join(dirname(BUILT_SHELL), 'frontagent', agentArchive);
+const stagedAgent = join(dirname(STAGED_SHELL), 'frontagent', agentArchive);
+const rebuiltAgent = existsSync(builtAgent) && (!existsSync(stagedAgent) || !readFileSync(builtAgent).equals(readFileSync(stagedAgent)));
+if (!existsSync(STAGED_SHELL) || rebuiltCommunity || rebuiltAgent || process.argv.includes('--refresh-console')) {
     const skip = existsSync(join(pkgDir('@frontbase/console'), 'dist', 'index.html'));
     console.log(`→ staging console artifact (${skip ? 'dist exists, skipping console build' : 'building console first'})...`);
     // process.execPath, NOT shell:true: with a shell, Node joins args unquoted

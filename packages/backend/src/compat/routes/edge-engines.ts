@@ -484,7 +484,10 @@ export function registerEdgeEnginesRoutes(
         const b = await c.req.json().catch(() => ({})) as { name?: string; role?: string };
         const kv = kvFor(c.get('tenant'));
         const profiles = await kv.getJson<Array<Record<string, unknown>>>('agent_profiles', []);
-        const profile = { id: crypto.randomUUID(), name: b.name ?? 'Default Profile', role: b.role ?? 'assistant' };
+        const visitor = b as {visitor_instructions?: unknown; visitor_clock?: unknown};
+        const profile = { id: crypto.randomUUID(), name: b.name ?? 'Default Profile', role: b.role ?? 'assistant',
+            ...(typeof visitor.visitor_instructions === 'string' && {visitor_instructions: visitor.visitor_instructions.slice(0,2000)}),
+            ...(visitor.visitor_clock === true && {visitor_clock: true}) };
         profiles.push(profile);
         await kv.setJson('agent_profiles', profiles, now());
         return c.json({ id: profile.id, name: profile.name, profile }, 201);

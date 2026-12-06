@@ -160,6 +160,9 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
     app.put(list+'/selection',async c=>{
         const t=c.get('tenant'), body=selection.safeParse(await c.req.json().catch(()=>null));
         if(!body.success)return c.json({detail:'Invalid selection'},400);
+        if(body.data.source==='browser-cpu-wasm' && body.data.model==='Qwen3.5-0.8B Q4_K_M') {
+            await kv(t).setJson(pref,body.data,now());return c.body(null,204);
+        }
         const source=(await inventory(t)).find(s=>s.id===body.data.source);
         if(!source || (source.model && source.model!==body.data.model))return c.json({detail:'Model source unavailable'},404);
         await kv(t).setJson(pref,body.data,now());return c.body(null,204);

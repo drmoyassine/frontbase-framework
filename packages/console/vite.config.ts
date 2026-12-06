@@ -260,7 +260,11 @@ export default defineConfig(({ mode }) => {
         name: "isolate-device-inference",
         configureServer(server) {
           server.middlewares.use((req, res, next) => {
-            if (req.url?.split("?")[0].endsWith("/device-inference.html")) {
+            const pathname = req.url?.split("?")[0] ?? "";
+            if (pathname.endsWith("/deviceSharedWorker.ts")) {
+              res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+            }
+            if (pathname.endsWith("/device-inference.html")) {
               res.setHeader("Document-Isolation-Policy", "isolate-and-credentialless");
               res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
             }

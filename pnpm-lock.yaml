@@ -627,6 +627,8 @@ importers:
         specifier: ^5.6.0
         version: 5.11.1
 
+  packages/frontagent: {}
+
   packages/hydrate:
     dependencies:
       '@frontbase/edge-core':

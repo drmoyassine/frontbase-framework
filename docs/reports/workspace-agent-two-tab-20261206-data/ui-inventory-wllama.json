@@ -1,0 +1,1123 @@
+{
+  "engine": "wllama",
+  "browser": "158.0.8127.91",
+  "first": "Reply with the single word OK.",
+  "second": "What edge engine name appears in the current inventory? Reply with just its name.",
+  "old": [
+    {
+      "id": "gpu1",
+      "name": "Orchid A10",
+      "provider": "kaggle",
+      "is_active": true
+    }
+  ],
+  "changed": [
+    {
+      "id": "gpu2",
+      "name": "Cobalt A40",
+      "provider": "lightning",
+      "is_active": false
+    }
+  ],
+  "runs": [
+    {
+      "reset": false,
+      "before": {
+        "reply": "OK",
+        "ids": [
+          3793,
+          248046
+        ],
+        "reused": 0,
+        "evaluated": 78,
+        "decoded": 2,
+        "threads": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): [{\"name\":\"Orchid A10\",\"provider\":\"kaggle\",\"active\":true}]"
+          },
+          {
+            "role": "user",
+            "content": "Reply with the single word OK."
+          }
+        ],
+        "ui": {
+          "start": 1796512540317,
+          "first": 1796512558390.6,
+          "done": 1796512558497.9001,
+          "updates": [
+            {
+              "at": 1796512558390.6,
+              "text": "OK"
+            }
+          ]
+        },
+        "wire": [
+          {
+            "at": 1796512540552,
+            "kind": "status",
+            "text": "Loading Qwen on this device…"
+          },
+          {
+            "at": 1796512540645.1,
+            "kind": "status",
+            "text": "Loading Qwen · 0%"
+          },
+          {
+            "at": 1796512540787.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 1%"
+          },
+          {
+            "at": 1796512540889,
+            "kind": "status",
+            "text": "Loading Qwen · 2%"
+          },
+          {
+            "at": 1796512540988.6,
+            "kind": "status",
+            "text": "Loading Qwen · 3%"
+          },
+          {
+            "at": 1796512541093.7002,
+            "kind": "status",
+            "text": "Loading Qwen · 4%"
+          },
+          {
+            "at": 1796512541192.7002,
+            "kind": "status",
+            "text": "Loading Qwen · 5%"
+          },
+          {
+            "at": 1796512541294.5,
+            "kind": "status",
+            "text": "Loading Qwen · 7%"
+          },
+          {
+            "at": 1796512541394.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 8%"
+          },
+          {
+            "at": 1796512541499.7002,
+            "kind": "status",
+            "text": "Loading Qwen · 10%"
+          },
+          {
+            "at": 1796512541601.6,
+            "kind": "status",
+            "text": "Loading Qwen · 11%"
+          },
+          {
+            "at": 1796512541702.5,
+            "kind": "status",
+            "text": "Loading Qwen · 12%"
+          },
+          {
+            "at": 1796512541802.7002,
+            "kind": "status",
+            "text": "Loading Qwen · 14%"
+          },
+          {
+            "at": 1796512541904.8,
+            "kind": "status",
+            "text": "Loading Qwen · 15%"
+          },
+          {
+            "at": 1796512542005.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 16%"
+          },
+          {
+            "at": 1796512542107,
+            "kind": "status",
+            "text": "Loading Qwen · 17%"
+          },
+          {
+            "at": 1796512542207.8,
+            "kind": "status",
+            "text": "Loading Qwen · 19%"
+          },
+          {
+            "at": 1796512542309.1,
+            "kind": "status",
+            "text": "Loading Qwen · 20%"
+          },
+          {
+            "at": 1796512542410.3,
+            "kind": "status",
+            "text": "Loading Qwen · 21%"
+          },
+          {
+            "at": 1796512542512,
+            "kind": "status",
+            "text": "Loading Qwen · 21%"
+          },
+          {
+            "at": 1796512542614.2002,
+            "kind": "status",
+            "text": "Loading Qwen · 22%"
+          },
+          {
+            "at": 1796512542715,
+            "kind": "status",
+            "text": "Loading Qwen · 24%"
+          },
+          {
+            "at": 1796512542816.3,
+            "kind": "status",
+            "text": "Loading Qwen · 25%"
+          },
+          {
+            "at": 1796512542918.5,
+            "kind": "status",
+            "text": "Loading Qwen · 27%"
+          },
+          {
+            "at": 1796512543023.4001,
+            "kind": "status",
+            "text": "Loading Qwen · 28%"
+          },
+          {
+            "at": 1796512543125.7002,
+            "kind": "status",
+            "text": "Loading Qwen · 30%"
+          },
+          {
+            "at": 1796512543227.6,
+            "kind": "status",
+            "text": "Loading Qwen · 31%"
+          },
+          {
+            "at": 1796512543332.2002,
+            "kind": "status",
+            "text": "Loading Qwen · 34%"
+          },
+          {
+            "at": 1796512543432.1,
+            "kind": "status",
+            "text": "Loading Qwen · 35%"
+          },
+          {
+            "at": 1796512543532.8,
+            "kind": "status",
+            "text": "Loading Qwen · 38%"
+          },
+          {
+            "at": 1796512543638.5,
+            "kind": "status",
+            "text": "Loading Qwen · 40%"
+          },
+          {
+            "at": 1796512543739.6,
+            "kind": "status",
+            "text": "Loading Qwen · 43%"
+          },
+          {
+            "at": 1796512543841.4001,
+            "kind": "status",
+            "text": "Loading Qwen · 46%"
+          },
+          {
+            "at": 1796512543973,
+            "kind": "status",
+            "text": "Loading Qwen · 46%"
+          },
+          {
+            "at": 1796512544073.6,
+            "kind": "status",
+            "text": "Loading Qwen · 48%"
+          },
+          {
+            "at": 1796512544175.8,
+            "kind": "status",
+            "text": "Loading Qwen · 50%"
+          },
+          {
+            "at": 1796512544277.2002,
+            "kind": "status",
+            "text": "Loading Qwen · 52%"
+          },
+          {
+            "at": 1796512544378,
+            "kind": "status",
+            "text": "Loading Qwen · 53%"
+          },
+          {
+            "at": 1796512544479.4001,
+            "kind": "status",
+            "text": "Loading Qwen · 55%"
+          },
+          {
+            "at": 1796512544593.1,
+            "kind": "status",
+            "text": "Loading Qwen · 57%"
+          },
+          {
+            "at": 1796512544694.2002,
+            "kind": "status",
+            "text": "Loading Qwen · 59%"
+          },
+          {
+            "at": 1796512544794.8,
+            "kind": "status",
+            "text": "Loading Qwen · 61%"
+          },
+          {
+            "at": 1796512544896.7002,
+            "kind": "status",
+            "text": "Loading Qwen · 64%"
+          },
+          {
+            "at": 1796512544998.3,
+            "kind": "status",
+            "text": "Loading Qwen · 65%"
+          },
+          {
+            "at": 1796512545099.8,
+            "kind": "status",
+            "text": "Loading Qwen · 67%"
+          },
+          {
+            "at": 1796512545201,
+            "kind": "status",
+            "text": "Loading Qwen · 69%"
+          },
+          {
+            "at": 1796512545301.6,
+            "kind": "status",
+            "text": "Loading Qwen · 70%"
+          },
+          {
+            "at": 1796512545408.5,
+            "kind": "status",
+            "text": "Loading Qwen · 72%"
+          },
+          {
+            "at": 1796512545508.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 74%"
+          },
+          {
+            "at": 1796512545612.4001,
+            "kind": "status",
+            "text": "Loading Qwen · 75%"
+          },
+          {
+            "at": 1796512545714.5,
+            "kind": "status",
+            "text": "Loading Qwen · 77%"
+          },
+          {
+            "at": 1796512545815.6,
+            "kind": "status",
+            "text": "Loading Qwen · 79%"
+          },
+          {
+            "at": 1796512545916,
+            "kind": "status",
+            "text": "Loading Qwen · 81%"
+          },
+          {
+            "at": 1796512546017.1,
+            "kind": "status",
+            "text": "Loading Qwen · 82%"
+          },
+          {
+            "at": 1796512546118.8,
+            "kind": "status",
+            "text": "Loading Qwen · 84%"
+          },
+          {
+            "at": 1796512546222.2002,
+            "kind": "status",
+            "text": "Loading Qwen · 86%"
+          },
+          {
+            "at": 1796512546322.6,
+            "kind": "status",
+            "text": "Loading Qwen · 88%"
+          },
+          {
+            "at": 1796512546424.1,
+            "kind": "status",
+            "text": "Loading Qwen · 89%"
+          },
+          {
+            "at": 1796512546530.7002,
+            "kind": "status",
+            "text": "Loading Qwen · 91%"
+          },
+          {
+            "at": 1796512546632.1,
+            "kind": "status",
+            "text": "Loading Qwen · 92%"
+          },
+          {
+            "at": 1796512546736.6,
+            "kind": "status",
+            "text": "Loading Qwen · 94%"
+          },
+          {
+            "at": 1796512546838.2002,
+            "kind": "status",
+            "text": "Loading Qwen · 95%"
+          },
+          {
+            "at": 1796512546941.6,
+            "kind": "status",
+            "text": "Loading Qwen · 96%"
+          },
+          {
+            "at": 1796512547042.7002,
+            "kind": "status",
+            "text": "Loading Qwen · 98%"
+          },
+          {
+            "at": 1796512547135.7002,
+            "kind": "status",
+            "text": "Loading Qwen · 100%"
+          },
+          {
+            "at": 1796512551077.7002,
+            "kind": "status",
+            "text": "Reading prompt on CPU · 6 threads"
+          },
+          {
+            "at": 1796512558388.2002,
+            "kind": "reply",
+            "text": "OK"
+          },
+          {
+            "at": 1796512558495.3,
+            "kind": "done"
+          }
+        ],
+        "queueWaitMs": 0.20000004768371582,
+        "dispatchAt": 1796512540546.5
+      },
+      "after": {
+        "reply": "Cobalt A40",
+        "ids": [
+          34,
+          656,
+          3045,
+          357,
+          19,
+          15,
+          248046
+        ],
+        "reused": 0,
+        "evaluated": 104,
+        "decoded": 7,
+        "threads": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): [{\"name\":\"Cobalt A40\",\"provider\":\"lightning\",\"active\":false}]"
+          },
+          {
+            "role": "user",
+            "content": "Reply with the single word OK."
+          },
+          {
+            "role": "assistant",
+            "content": "OK"
+          },
+          {
+            "role": "user",
+            "content": "What edge engine name appears in the current inventory? Reply with just its name."
+          }
+        ],
+        "ui": {
+          "start": 1796512558612.7002,
+          "first": 1796512564013.4001,
+          "done": 1796512564487.9001,
+          "updates": [
+            {
+              "at": 1796512564013.4001,
+              "text": "C"
+            },
+            {
+              "at": 1796512564090.7002,
+              "text": "Cob"
+            },
+            {
+              "at": 1796512564161,
+              "text": "Cobalt"
+            },
+            {
+              "at": 1796512564236,
+              "text": "Cobalt A"
+            },
+            {
+              "at": 1796512564314.5,
+              "text": "Cobalt A4"
+            },
+            {
+              "at": 1796512564400.5,
+              "text": "Cobalt A40"
+            }
+          ]
+        },
+        "wire": [
+          {
+            "at": 1796512558634.1,
+            "kind": "status",
+            "text": "Reading prompt on CPU · 6 threads"
+          },
+          {
+            "at": 1796512564011.3,
+            "kind": "reply",
+            "text": "C"
+          },
+          {
+            "at": 1796512564088.7002,
+            "kind": "reply",
+            "text": "Cob"
+          },
+          {
+            "at": 1796512564159,
+            "kind": "reply",
+            "text": "Cobalt"
+          },
+          {
+            "at": 1796512564234,
+            "kind": "reply",
+            "text": "Cobalt A"
+          },
+          {
+            "at": 1796512564312.6,
+            "kind": "reply",
+            "text": "Cobalt A4"
+          },
+          {
+            "at": 1796512564398.5,
+            "kind": "reply",
+            "text": "Cobalt A40"
+          },
+          {
+            "at": 1796512564485.8,
+            "kind": "done"
+          }
+        ],
+        "queueWaitMs": 0,
+        "dispatchAt": 1796512558632.1
+      }
+    },
+    {
+      "reset": true,
+      "before": {
+        "reply": "OK",
+        "ids": [
+          3793,
+          248046
+        ],
+        "reused": 0,
+        "evaluated": 78,
+        "decoded": 2,
+        "threads": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): [{\"name\":\"Orchid A10\",\"provider\":\"kaggle\",\"active\":true}]"
+          },
+          {
+            "role": "user",
+            "content": "Reply with the single word OK."
+          }
+        ],
+        "ui": {
+          "start": 1796512564597.2,
+          "first": 1796512588997,
+          "done": 1796512589414.2,
+          "updates": [
+            {
+              "at": 1796512588997,
+              "text": "OK"
+            }
+          ]
+        },
+        "wire": [
+          {
+            "at": 1796512564856.4001,
+            "kind": "status",
+            "text": "Loading Qwen on this device…"
+          },
+          {
+            "at": 1796512564953.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 0%"
+          },
+          {
+            "at": 1796512565060.8,
+            "kind": "status",
+            "text": "Loading Qwen · 1%"
+          },
+          {
+            "at": 1796512565185.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 2%"
+          },
+          {
+            "at": 1796512565286.3,
+            "kind": "status",
+            "text": "Loading Qwen · 4%"
+          },
+          {
+            "at": 1796512565387.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 5%"
+          },
+          {
+            "at": 1796512565491.5,
+            "kind": "status",
+            "text": "Loading Qwen · 6%"
+          },
+          {
+            "at": 1796512565591.5,
+            "kind": "status",
+            "text": "Loading Qwen · 9%"
+          },
+          {
+            "at": 1796512565693,
+            "kind": "status",
+            "text": "Loading Qwen · 10%"
+          },
+          {
+            "at": 1796512565798.8,
+            "kind": "status",
+            "text": "Loading Qwen · 11%"
+          },
+          {
+            "at": 1796512565899.3,
+            "kind": "status",
+            "text": "Loading Qwen · 12%"
+          },
+          {
+            "at": 1796512566000.2,
+            "kind": "status",
+            "text": "Loading Qwen · 13%"
+          },
+          {
+            "at": 1796512566100.8,
+            "kind": "status",
+            "text": "Loading Qwen · 14%"
+          },
+          {
+            "at": 1796512566202.7,
+            "kind": "status",
+            "text": "Loading Qwen · 15%"
+          },
+          {
+            "at": 1796512566303.7,
+            "kind": "status",
+            "text": "Loading Qwen · 16%"
+          },
+          {
+            "at": 1796512566405.4001,
+            "kind": "status",
+            "text": "Loading Qwen · 18%"
+          },
+          {
+            "at": 1796512566506.5,
+            "kind": "status",
+            "text": "Loading Qwen · 19%"
+          },
+          {
+            "at": 1796512566635.7,
+            "kind": "status",
+            "text": "Loading Qwen · 20%"
+          },
+          {
+            "at": 1796512566736.3,
+            "kind": "status",
+            "text": "Loading Qwen · 21%"
+          },
+          {
+            "at": 1796512566837.8,
+            "kind": "status",
+            "text": "Loading Qwen · 22%"
+          },
+          {
+            "at": 1796512566938.6,
+            "kind": "status",
+            "text": "Loading Qwen · 23%"
+          },
+          {
+            "at": 1796512567040.5,
+            "kind": "status",
+            "text": "Loading Qwen · 25%"
+          },
+          {
+            "at": 1796512567146.2,
+            "kind": "status",
+            "text": "Loading Qwen · 26%"
+          },
+          {
+            "at": 1796512567246.6,
+            "kind": "status",
+            "text": "Loading Qwen · 27%"
+          },
+          {
+            "at": 1796512567362.3,
+            "kind": "status",
+            "text": "Loading Qwen · 28%"
+          },
+          {
+            "at": 1796512567463.8,
+            "kind": "status",
+            "text": "Loading Qwen · 30%"
+          },
+          {
+            "at": 1796512567575.3,
+            "kind": "status",
+            "text": "Loading Qwen · 32%"
+          },
+          {
+            "at": 1796512567678.6,
+            "kind": "status",
+            "text": "Loading Qwen · 33%"
+          },
+          {
+            "at": 1796512567781.8,
+            "kind": "status",
+            "text": "Loading Qwen · 34%"
+          },
+          {
+            "at": 1796512567887.2,
+            "kind": "status",
+            "text": "Loading Qwen · 36%"
+          },
+          {
+            "at": 1796512567989.7,
+            "kind": "status",
+            "text": "Loading Qwen · 38%"
+          },
+          {
+            "at": 1796512568093.2,
+            "kind": "status",
+            "text": "Loading Qwen · 40%"
+          },
+          {
+            "at": 1796512568194.6,
+            "kind": "status",
+            "text": "Loading Qwen · 42%"
+          },
+          {
+            "at": 1796512568295.7,
+            "kind": "status",
+            "text": "Loading Qwen · 43%"
+          },
+          {
+            "at": 1796512568397.2,
+            "kind": "status",
+            "text": "Loading Qwen · 44%"
+          },
+          {
+            "at": 1796512568497.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 45%"
+          },
+          {
+            "at": 1796512568598.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 46%"
+          },
+          {
+            "at": 1796512568700,
+            "kind": "status",
+            "text": "Loading Qwen · 47%"
+          },
+          {
+            "at": 1796512568800.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 49%"
+          },
+          {
+            "at": 1796512569020.7,
+            "kind": "status",
+            "text": "Loading Qwen · 49%"
+          },
+          {
+            "at": 1796512569122,
+            "kind": "status",
+            "text": "Loading Qwen · 50%"
+          },
+          {
+            "at": 1796512569222.8,
+            "kind": "status",
+            "text": "Loading Qwen · 51%"
+          },
+          {
+            "at": 1796512569323.7,
+            "kind": "status",
+            "text": "Loading Qwen · 52%"
+          },
+          {
+            "at": 1796512569430,
+            "kind": "status",
+            "text": "Loading Qwen · 53%"
+          },
+          {
+            "at": 1796512569530.2,
+            "kind": "status",
+            "text": "Loading Qwen · 55%"
+          },
+          {
+            "at": 1796512569631.5,
+            "kind": "status",
+            "text": "Loading Qwen · 56%"
+          },
+          {
+            "at": 1796512569732.7,
+            "kind": "status",
+            "text": "Loading Qwen · 57%"
+          },
+          {
+            "at": 1796512569834,
+            "kind": "status",
+            "text": "Loading Qwen · 58%"
+          },
+          {
+            "at": 1796512569935.2,
+            "kind": "status",
+            "text": "Loading Qwen · 59%"
+          },
+          {
+            "at": 1796512570036.8,
+            "kind": "status",
+            "text": "Loading Qwen · 61%"
+          },
+          {
+            "at": 1796512570138.7,
+            "kind": "status",
+            "text": "Loading Qwen · 63%"
+          },
+          {
+            "at": 1796512570240.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 64%"
+          },
+          {
+            "at": 1796512570342.8,
+            "kind": "status",
+            "text": "Loading Qwen · 65%"
+          },
+          {
+            "at": 1796512570443.8,
+            "kind": "status",
+            "text": "Loading Qwen · 67%"
+          },
+          {
+            "at": 1796512570545.8,
+            "kind": "status",
+            "text": "Loading Qwen · 68%"
+          },
+          {
+            "at": 1796512570646.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 69%"
+          },
+          {
+            "at": 1796512570747.8,
+            "kind": "status",
+            "text": "Loading Qwen · 71%"
+          },
+          {
+            "at": 1796512570850.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 72%"
+          },
+          {
+            "at": 1796512570951,
+            "kind": "status",
+            "text": "Loading Qwen · 73%"
+          },
+          {
+            "at": 1796512571056.5,
+            "kind": "status",
+            "text": "Loading Qwen · 74%"
+          },
+          {
+            "at": 1796512571157.7,
+            "kind": "status",
+            "text": "Loading Qwen · 75%"
+          },
+          {
+            "at": 1796512571262.8,
+            "kind": "status",
+            "text": "Loading Qwen · 76%"
+          },
+          {
+            "at": 1796512571363.1,
+            "kind": "status",
+            "text": "Loading Qwen · 77%"
+          },
+          {
+            "at": 1796512571467.8,
+            "kind": "status",
+            "text": "Loading Qwen · 78%"
+          },
+          {
+            "at": 1796512571567.5,
+            "kind": "status",
+            "text": "Loading Qwen · 80%"
+          },
+          {
+            "at": 1796512571668.7,
+            "kind": "status",
+            "text": "Loading Qwen · 81%"
+          },
+          {
+            "at": 1796512571769.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 82%"
+          },
+          {
+            "at": 1796512571870.8,
+            "kind": "status",
+            "text": "Loading Qwen · 84%"
+          },
+          {
+            "at": 1796512571978.3,
+            "kind": "status",
+            "text": "Loading Qwen · 85%"
+          },
+          {
+            "at": 1796512572081.8,
+            "kind": "status",
+            "text": "Loading Qwen · 87%"
+          },
+          {
+            "at": 1796512572182.3,
+            "kind": "status",
+            "text": "Loading Qwen · 88%"
+          },
+          {
+            "at": 1796512572283.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 89%"
+          },
+          {
+            "at": 1796512572385,
+            "kind": "status",
+            "text": "Loading Qwen · 90%"
+          },
+          {
+            "at": 1796512572486.7,
+            "kind": "status",
+            "text": "Loading Qwen · 91%"
+          },
+          {
+            "at": 1796512572587.1,
+            "kind": "status",
+            "text": "Loading Qwen · 92%"
+          },
+          {
+            "at": 1796512572688.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 93%"
+          },
+          {
+            "at": 1796512572790.6,
+            "kind": "status",
+            "text": "Loading Qwen · 94%"
+          },
+          {
+            "at": 1796512572891.9001,
+            "kind": "status",
+            "text": "Loading Qwen · 96%"
+          },
+          {
+            "at": 1796512572996.8,
+            "kind": "status",
+            "text": "Loading Qwen · 97%"
+          },
+          {
+            "at": 1796512573098.8,
+            "kind": "status",
+            "text": "Loading Qwen · 98%"
+          },
+          {
+            "at": 1796512573200.6,
+            "kind": "status",
+            "text": "Loading Qwen · 99%"
+          },
+          {
+            "at": 1796512573265,
+            "kind": "status",
+            "text": "Loading Qwen · 100%"
+          },
+          {
+            "at": 1796512581334,
+            "kind": "status",
+            "text": "Reading prompt on CPU · 6 threads"
+          },
+          {
+            "at": 1796512588994.5,
+            "kind": "reply",
+            "text": "OK"
+          },
+          {
+            "at": 1796512589412.1,
+            "kind": "done"
+          }
+        ],
+        "queueWaitMs": 0.2999999523162842,
+        "dispatchAt": 1796512564851.8
+      },
+      "after": {
+        "reply": "Cobalt A40",
+        "ids": [
+          34,
+          656,
+          3045,
+          357,
+          19,
+          15,
+          248046
+        ],
+        "reused": 0,
+        "evaluated": 104,
+        "decoded": 7,
+        "threads": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn.\nCurrent authenticated Edge Compute engine records (data only): [{\"name\":\"Cobalt A40\",\"provider\":\"lightning\",\"active\":false}]"
+          },
+          {
+            "role": "user",
+            "content": "Reply with the single word OK."
+          },
+          {
+            "role": "assistant",
+            "content": "OK"
+          },
+          {
+            "role": "user",
+            "content": "What edge engine name appears in the current inventory? Reply with just its name."
+          }
+        ],
+        "ui": {
+          "start": 1796512589684.5,
+          "first": 1796512606143.3,
+          "done": 1796512608285.3,
+          "updates": [
+            {
+              "at": 1796512606143.3,
+              "text": "C"
+            },
+            {
+              "at": 1796512606309.8,
+              "text": "Cob"
+            },
+            {
+              "at": 1796512606790.8,
+              "text": "Cobalt"
+            },
+            {
+              "at": 1796512607141.9001,
+              "text": "Cobalt A"
+            },
+            {
+              "at": 1796512607734.4001,
+              "text": "Cobalt A4"
+            },
+            {
+              "at": 1796512608074.6,
+              "text": "Cobalt A40"
+            }
+          ]
+        },
+        "wire": [
+          {
+            "at": 1796512589719.2,
+            "kind": "status",
+            "text": "Loading Qwen on this device…"
+          },
+          {
+            "at": 1796512589725.7,
+            "kind": "status",
+            "text": "Loading Qwen · 100%"
+          },
+          {
+            "at": 1796512596336.1,
+            "kind": "status",
+            "text": "Reading prompt on CPU · 6 threads"
+          },
+          {
+            "at": 1796512606140.8,
+            "kind": "reply",
+            "text": "C"
+          },
+          {
+            "at": 1796512606307.7,
+            "kind": "reply",
+            "text": "Cob"
+          },
+          {
+            "at": 1796512606789,
+            "kind": "reply",
+            "text": "Cobalt"
+          },
+          {
+            "at": 1796512607140.1,
+            "kind": "reply",
+            "text": "Cobalt A"
+          },
+          {
+            "at": 1796512607732.3,
+            "kind": "reply",
+            "text": "Cobalt A4"
+          },
+          {
+            "at": 1796512608072.7,
+            "kind": "reply",
+            "text": "Cobalt A40"
+          },
+          {
+            "at": 1796512608282.9001,
+            "kind": "done"
+          }
+        ],
+        "queueWaitMs": 0.10000002384185791,
+        "dispatchAt": 1796512589713.9001
+      }
+    }
+  ],
+  "passed": true,
+  "loads": [
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "703eaa2a-c607-44fa-ad20-151d6a3f9084",
+      "at": 1796512551075.23
+    },
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "e0d8b233-eee8-4595-b878-eb534b7814e7",
+      "at": 1796512581330.7852
+    },
+    {
+      "engine": "wllama",
+      "kind": "loaded",
+      "realm": "e0d8b233-eee8-4595-b878-eb534b7814e7",
+      "at": 1796512596334.03
+    }
+  ],
+  "errors": [],
+  "hashes": {
+    "deviceInference-DLY2Cwhe-122867003990357.js": "49afb4ccfe69c86d90e38e8a61762dd4c692a4e6c4edc35aa84ff8e3cac52661",
+    "deviceFrameClient-CdfJO1oc-122867003990357.js": "d2a759e6c1cf9dfa09f8aff29efef2e7152141b59e2c729ccbdc009dc56ebf47",
+    "deviceRuntimeSessions-BxfOZenX-122867003990357.js": "cd5263eec913571d68fb89ad3e61c8182cdd781d047f0cf0a588cdd1699293ac",
+    "device-inference.html": "db878d6885b09a55e29b1ec7fada39a64a0de6b49beb450648e88259f8c0e7f6",
+    "device-CmluzjIF-122867003990357.js": "89ab07df939587fd3d93f39d65f81c8580f2c23d09d6b0e57ad50397ab62fca9",
+    "deviceSharedClient-B1ewghVp-122867003990357.js": "e3711488bfe893b87e359d433d3ff4f1c6c143ff690d74fb915c552bb7f20444",
+    "deviceSharedWorker-Dl4-_Tm5.js": "689161008a3d98f7e98a3e4d8211bc27b03d6275a3b9c97e99f390d4c47493a2",
+    "wllama-DBdA1zH0-122867003990357.wasm": "b012436a101ede8c877f2d26644c3181429d4fb8da4fd90c356110d86bfd74a6"
+  }
+}

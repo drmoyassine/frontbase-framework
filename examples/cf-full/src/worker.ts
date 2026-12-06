@@ -723,8 +723,9 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         if (!opts.assets) return null;
         const url = new URL(request.url);
         const deviceFrame = url.pathname === '/frontbase-admin/device-inference.html' || url.pathname === '/admin/device-inference.html';
+        const visitorFrame = /^\/(?:frontbase-admin|admin)\/frontagent\/visitor\.html$/.test(url.pathname);
         let response = await opts.assets.fetch(request);
-        if (deviceFrame && [301, 302, 307, 308].includes(response.status)) {
+        if ((deviceFrame || visitorFrame) && [301, 302, 307, 308].includes(response.status)) {
             // Cloudflare canonicalizes HTML files. The filesystem adapter uses the exact filename.
             url.pathname = url.pathname.slice(0, -'.html'.length);
             response = await opts.assets.fetch(new Request(url, request));
@@ -736,9 +737,17 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // the bytes cached and gets a 404 instead of "still valid".
         if (response.status !== 200 && response.status !== 304) return null;
         const headers = new Headers(response.headers);
+        if (/^\/(?:frontbase-admin|admin)\/assets\/deviceSharedWorker-[\w.-]+\.js$/.test(url.pathname)) {
+            headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
+        }
         if (deviceFrame) {
             headers.set('Document-Isolation-Policy', 'isolate-and-credentialless');
             headers.set('Content-Security-Policy', "frame-ancestors 'self'");
+            cacheControl = 'no-cache';
+        }
+        if (visitorFrame) {
+            headers.set('Document-Isolation-Policy', 'isolate-and-credentialless');
+            headers.set('Referrer-Policy', 'no-referrer');
             cacheControl = 'no-cache';
         }
         headers.set('Cache-Control', cacheControl);

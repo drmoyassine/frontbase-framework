@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WllamaSession } from './wllamaSession';
 
 const backend = vi.hoisted(() => ({
-    load: vi.fn(), complete: vi.fn(), exit: vi.fn(), threads: vi.fn(), info: vi.fn(),
+    load: vi.fn(), complete: vi.fn(), exit: vi.fn(), threads: vi.fn(), info: vi.fn(), save: vi.fn(), restore: vi.fn(),
 }));
 vi.mock('@wllama/wllama', () => ({
     Wllama: class {
         loadModelFromUrl = backend.load; createChatCompletion = backend.complete; exit = backend.exit;
         getNumThreads = backend.threads; getLoadedContextInfo = backend.info;
+        saveSlotState = backend.save; restoreSlotState = backend.restore;
     },
 }));
 const messages = [{ role: 'user' as const, content: 'what day is today?' }];
@@ -20,6 +21,8 @@ describe('wllama chat session', () => {
         vi.stubGlobal('crossOriginIsolated', true);
         vi.stubGlobal('navigator', { hardwareConcurrency: 8 });
         backend.threads.mockReturnValue(6);
+        backend.save.mockResolvedValue(new Uint8Array([15, 6]));
+        backend.restore.mockResolvedValue(12);
         backend.info.mockReturnValue({ n_ctx: 4096, n_batch: 32, n_ubatch: 32 });
         backend.complete.mockImplementation(async ({ onData }) => {
             onData({ choices: [{ delta: { content: 'A' } }] });
@@ -44,7 +47,19 @@ describe('wllama chat session', () => {
         expect(backend.exit).toHaveBeenCalledOnce();
     });
 
-    it('reloads after configuration changes, failed inference, and cancellation', async () => {
+    it('switches native snapshots only between their owning chats and evicts the oldest inactive one', async () => {
+        const session = new WllamaSession();
+        for (const conversationId of ['first', 'first', 'second', 'first', 'second', 'third', 'first']) {
+            await session.run({ ...options(), conversationId });
+        }
+        expect(backend.load).toHaveBeenCalledOnce();
+        expect(backend.complete.mock.calls.map(([request]) => request.cache_prompt)).toEqual([false, true, false, true, true, false, false]);
+        expect(backend.restore).toHaveBeenCalledTimes(2);
+        expect(backend.restore).toHaveBeenCalledWith(new Uint8Array([15, 6]), 0);
+        await session.close();
+    });
+
+    it('reloads after configuration changes or failed inference and retains the model on cancellation', async () => {
         const session = new WllamaSession();
         await session.run(options());
         backend.complete.mockRejectedValueOnce(new Error('native failure'));
@@ -54,7 +69,26 @@ describe('wllama chat session', () => {
         backend.complete.mockImplementationOnce(async () => controller.abort());
         await expect(session.run({ ...options(), signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' });
         await session.run(options());
-        expect(backend.load).toHaveBeenCalledTimes(4);
+        expect(backend.load).toHaveBeenCalledTimes(3);
+        await session.close();
+    });
+
+    it('drops an aborted slot without losing the other chat and explicitly forgets a released snapshot', async () => {
+        const session = new WllamaSession();
+        const ask = (conversationId: string) => session.run({ ...options(), conversationId });
+        await ask('A');
+        await ask('B');
+        const controller = new AbortController();
+        backend.complete.mockImplementationOnce(async () => controller.abort());
+        await expect(session.run({ ...options(), conversationId: 'A', signal: controller.signal }))
+            .rejects.toMatchObject({ name: 'AbortError' });
+        await ask('B');
+        await ask('A');
+        await session.releaseConversation('B');
+        await ask('B');
+        expect(backend.complete.mock.calls.map(([request]) => request.cache_prompt))
+            .toEqual([false, false, true, true, false, false]);
+        expect(backend.load).toHaveBeenCalledOnce();
         await session.close();
     });
 

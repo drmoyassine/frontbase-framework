@@ -1,4 +1,4 @@
-export type ZigTurn = { role: 'system' | 'user' | 'assistant'; content: string };
+export type ZigTurn = { role: 'system' | 'user' | 'assistant'; content: string; thinking?: boolean };
 const encoder = new TextEncoder();
 const splitQwen = /'[sStTmMdD]|'[rR][eE]|'[vV][eE]|'[lL][lL]|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+/gu;
 
@@ -100,7 +100,7 @@ export class QwenTokenizer {
     }
     // Exact text-only, no-thinking path of the model's Qwen3.5 chat template.
     // Special tokens are injected by the template, never by workspace inventory text.
-    chat(messages: ZigTurn[]) {
+    chat(messages: ZigTurn[], thinking = messages[0]?.thinking === true) {
         const start = this.id('<|im_start|>');
         const end = this.id('<|im_end|>');
         const line = this.encode('\n');
@@ -110,7 +110,9 @@ export class QwenTokenizer {
             for (const token of this.encode(message.role + '\n' + message.content.trim())) ids.push(token);
             ids.push(end, ...line);
         }
-        ids.push(start, ...this.encode('assistant\n'), this.id('<think>'), ...this.encode('\n\n'), this.id('</think>'), ...this.encode('\n\n'));
+        ids.push(start, ...this.encode('assistant\n'), this.id('<think>'));
+        if (thinking) ids.push(...this.encode('\n'));
+        else ids.push(...this.encode('\n\n'), this.id('</think>'), ...this.encode('\n\n'));
         return ids;
     }
     tokenBytes(id: number) {

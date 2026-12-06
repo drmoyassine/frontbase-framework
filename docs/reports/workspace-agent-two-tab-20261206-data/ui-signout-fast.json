@@ -1,0 +1,25 @@
+{
+  "engine": "fast",
+  "browser": "158.0.8127.91",
+  "dom": [
+    {
+      "at": 1796512986383.9001,
+      "url": "http://127.0.0.1:49683/frontbase-admin/dashboard",
+      "seen": [],
+      "loading": false
+    }
+  ],
+  "logout": {
+    "at": 1796512986327,
+    "method": "POST",
+    "url": "http://127.0.0.1:49683/api/auth/logout"
+  },
+  "bRevokedAt": 1796512986444.4001,
+  "afterSignout": [],
+  "passed": true,
+  "loads": [],
+  "errors": [],
+  "hashes": {
+    "deviceScope-CmsSHamP-251053662111473.js": "3bfa2a0d769c3a31a148d7f47d653a4ff5f5d3ee9f9cb3544dc7f8d07a4108d1"
+  }
+}

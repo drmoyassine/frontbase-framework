@@ -19,6 +19,8 @@ interface AgentProfile {
     name: string;
     slug: string;
     system_prompt: string;
+    visitor_instructions?: string;
+    visitor_clock?: boolean;
     permissions: Record<string, string[]>;
     excluded_endpoints?: string[];
     // Feature-parity generation parameters (NULL = provider default)
@@ -73,7 +75,7 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
         },
         onSuccess: (saved) => {
             queryClient.invalidateQueries({ queryKey: ['edge-agent-profiles', engineId] });
-            setSelectedProfileId(saved.id);
+            setSelectedProfileId(saved.profile?.id ?? saved.id);
         }
     });
 
@@ -252,6 +254,13 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                                 />
                             </div>
 
+                            <fieldset className="space-y-2"><legend>Published app · Frontagent</legend>
+                                  <label>Public visitor instructions<Textarea maxLength={2000} value={editForm.visitor_instructions || ''} onChange={e=>setEditForm(f=>({...f,visitor_instructions:e.target.value}))}/></label>
+                                  <label><input type="checkbox" checked={!!editForm.visitor_clock} onChange={e=>setEditForm(f=>({...f,visitor_clock:e.target.checked}))}/> Allow device date and time tool</label>
+                                  <p className="text-xs">Paste this iframe into your app to publish these visitor settings. Copy it again after editing them.</p>
+                                  <Textarea aria-label="Visitor agent embed" readOnly value={'<iframe title="Frontagent" allow="cross-origin-isolated" src="' + location.origin +
+                                      '/frontbase-admin/frontagent/visitor.html#' + new URLSearchParams({name:editForm.name || 'Frontagent', instructions:editForm.visitor_instructions || '', clock:editForm.visitor_clock ? '1' : '0'}).toString().replaceAll('&','&amp;') + '"></iframe>'}/>
+                              </fieldset>
                             {/* Generation parameters — feature parity with the Workspace Agent */}
                             <div className="space-y-4 rounded-md border border-border p-4 bg-muted/10">
                                 <div className="flex items-center justify-between">

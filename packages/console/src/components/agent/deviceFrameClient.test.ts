@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessageChannel as NativeChannel } from 'node:worker_threads';
 import { createDeviceFrameSession } from './deviceFrameClient';
+import { revokeDeviceScope } from './deviceScope';
 
 const direct = vi.hoisted(() => ({ generate: vi.fn(), close: vi.fn() }));
 vi.mock('./deviceRuntimeSessions', () => ({ createDeviceSession: () => direct }));
@@ -11,8 +12,9 @@ function submit(session: ReturnType<typeof createDeviceFrameSession>, signal: Ab
 
 function accept(frame: HTMLIFrameElement, isolated = true) {
     const connected = new Promise<MessagePort>(resolve => {
-        vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation((_, origin, transfer) => {
+        vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation((message: unknown, origin?: string | WindowPostMessageOptions, transfer?: Transferable[]) => {
             expect(origin).toBe(location.origin);
+            if ((message as { type?: string })?.type === 'frontbase-device-revoke') return;
             const host = transfer![0] as MessagePort;
             host.postMessage({ ready: true, isolated });
             resolve(host);
@@ -75,6 +77,31 @@ describe('device inference frame', () => {
         } finally { session.close(); host.close(); }
     });
 
+    it('retains a shared host and orders cancellation before a retry', async () => {
+        const session = createDeviceFrameSession('workspace');
+        const controller = new AbortController();
+        const first = submit(session, controller.signal);
+        const rejected = expect(first).rejects.toMatchObject({ name: 'AbortError' });
+        const originalFrame = frame();
+        const host = await accept(originalFrame);
+        const events: {id?: string; cancel?: string}[] = [];
+        host.onmessage = event => {
+            events.push(event.data);
+            if (events.length === 3) event.ports[0].postMessage({ kind: 'done' });
+            event.ports[0]?.close();
+        };
+        await vi.waitFor(() => expect(events).toHaveLength(1));
+        controller.abort();
+        const retry = submit(session, new AbortController().signal);
+        await rejected;
+        await retry;
+        expect(frame()).toBe(originalFrame);
+        expect(events[1].cancel).toBe(events[0].id);
+        expect(events[2].id).not.toBe(events[0].id);
+        session.close();
+        host.close();
+    });
+
     it('discards the executing frame on abort so an immediate retry gets a fresh host', async () => {
         const session = createDeviceFrameSession();
         const controller = new AbortController();
@@ -91,6 +118,35 @@ describe('device inference frame', () => {
         await next;
         session.close();
         oldReply.close(); oldHost.close(); newHost.close();
+    });
+
+    it('keeps one isolated host shell across closed chats until its authenticated scope is invalidated', async () => {
+        const first = createDeviceFrameSession('user-one/project');
+        const initial = submit(first, new AbortController().signal);
+        const shared = frame();
+        const host = await accept(shared);
+        host.onmessage = event => {
+            event.ports[0]?.postMessage({ kind: 'done' });
+            event.ports[0]?.close();
+        };
+        await initial;
+        first.close();
+        expect(frame()).toBe(shared);
+
+        const second = createDeviceFrameSession('user-one/project');
+        const next = submit(second, new AbortController().signal);
+        const peer = await accept(shared);
+        peer.onmessage = event => {
+            event.ports[0]?.postMessage({ kind: 'done' });
+            event.ports[0]?.close();
+        };
+        await next;
+        expect(document.querySelectorAll('iframe')).toHaveLength(1);
+        revokeDeviceScope('user-one/project');
+        expect(frame()).toBeNull();
+        await expect(submit(second, new AbortController().signal)).rejects.toThrow('closed');
+        host.close();
+        peer.close();
     });
 
     it('cancels and closes the single-thread fallback exactly once, even during an unfinished turn', async () => {

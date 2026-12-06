@@ -4,6 +4,7 @@ import type { ZigTurn } from './zigTokenizer';
 
 export interface ZigMetrics {
     promptTokens: number;
+    cachedPromptTokens: number;
     generatedTokens: number;
     decodeSteps: number;
     prefillMs: number;
@@ -11,10 +12,13 @@ export interface ZigMetrics {
     threads: number;
     warm: boolean;
     threadJobs?: number[];
+    outputTokenIds?: number[];
+    stopTokenId?: number;
+    cacheStats?: ReturnType<typeof zigCacheStats>;
 }
 export type ZigEvent =
     | { kind: 'status' | 'delta' | 'error'; text: string }
-    | { kind: 'ready'; promptTokens: number; threads: number }
+    | { kind: 'ready'; promptTokens: number; cachedPromptTokens: number; threads: number }
     | ({ kind: 'done' } & ZigMetrics);
 
 type Backend = {
@@ -23,14 +27,48 @@ type Backend = {
     registerTensor(layer: number, slot: number, ptr: number, type: number, columns: number, rows: number): number;
     resetModel(context: number): number;
     setFastMode?(mode: number): number;
+    savePromptState(): number;
+    restorePromptState(): number;
+    selectCacheSlot(id: number): number;
+    releaseCacheSlot(id: number): void;
+    kvPageBytes(): number;
+    kvReservedPages(): number;
+    kvFreePages(): number;
+    slotPages(id: number): number;
+    slotPositions(id: number): number;
+    slotCheckpoint(id: number): number;
+    checkpointBufferBytes(): number;
+    modelAllocationCount(): number;
+    modelAllocationBytes(): number;
     tokenBuffer(): number;
     prefill(count: number, logits: number): number;
     step(token: number, logits: number): number;
 };
 
+type ChatCheckpoint = { slot: number; context: number; fast256?: boolean; tokens?: number[] };
 interface LoadedModel {
     backend: Backend;
     tokenizer: Pick<QwenTokenizer, 'chat' | 'tokenBytes' | 'endTokens'>;
+    generationSuffixLength: number;
+    conversations?: Map<string, ChatCheckpoint>;
+}
+
+export function releaseZigConversation(model: LoadedModel, owner: string) {
+    const chat = model.conversations?.get(owner);
+    if (!chat) return;
+    model.backend.releaseCacheSlot(chat.slot);
+    model.conversations!.delete(owner);
+}
+
+export function zigCacheStats({ backend }: LoadedModel) {
+    const pageBytes = backend.kvPageBytes();
+    const slots = [0, 1].map(id => ({
+        positions: backend.slotPositions(id), checkpointTokens: backend.slotCheckpoint(id),
+        liveKvBytes: backend.slotPositions(id) * (pageBytes / 128), ownedPageBytes: backend.slotPages(id) * pageBytes,
+    }));
+    return { slots, reservedKvBytes: backend.kvReservedPages() * pageBytes, reusableKvBytes: backend.kvFreePages() * pageBytes,
+        checkpointBufferBytes: backend.checkpointBufferBytes(), wasmHeapBytes: backend.memory.buffer.byteLength,
+        modelAllocations: backend.modelAllocationCount(), modelBytes: backend.modelAllocationBytes() };
 }
 
 export async function loadZigModel(instance: WebAssembly.Instance, weights: Blob): Promise<LoadedModel> {
@@ -74,39 +112,79 @@ export async function loadZigModel(instance: WebAssembly.Instance, weights: Blob
             throw new Error('Unsupported Qwen tensor: ' + t.name);
         }
     }
-    return { backend, tokenizer };
+    return { backend, tokenizer, generationSuffixLength: tokenizer.chat([]).length };
 }
 
 export function runZigTurn(
-    { backend, tokenizer }: LoadedModel, messages: ZigTurn[],
+    model: LoadedModel, messages: ZigTurn[],
     context: number, maxTokens: number, threads: number, warm: boolean, send: (event: ZigEvent) => void,
+    conversationId?: string, cancelled?: () => boolean,
     fast256 = false,
 ) {
+    if (cancelled?.()) throw new DOMException('Cancelled', 'AbortError');
     if (![4096, 8192, 32768].includes(context)) throw new Error('Unsupported context size.');
-    if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 256) throw new Error('Unsupported generation limit.');
+    if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 1024) throw new Error('Unsupported generation limit.');
+    const { backend, tokenizer } = model;
     const prompt = tokenizer.chat(messages);
     if (!prompt.length || prompt.length >= context) throw new Error('The prompt exceeds the selected context window.');
-    if (backend.resetModel(context) < 0) throw new Error('Could not initialize the selected Zig context.');
-    // An older module can still serve the original mode. Never silently run an opt-in fast turn on it.
+    // Historic assistant messages use a different template from the suffix that
+    // starts generation. Only the transcript preceding that suffix is immutable.
+    const thinking = messages[0]?.thinking === true;
+    const suffix = thinking ? tokenizer.chat([], true).length : model.generationSuffixLength;
+    const historyEnd = conversationId ? prompt.length - suffix : 0;
+    const chats: Map<string, ChatCheckpoint> = model.conversations ??= new Map();
+    let chat = conversationId ? chats.get(conversationId) : undefined;
+    if (!chat && chats.size === 2) releaseZigConversation(model, chats.keys().next().value!);
+    chat ??= { slot: [...chats.values()].some(c => c.slot === 0) ? 1 : 0, context };
+    if (conversationId) {
+        chats.delete(conversationId);
+        chats.set(conversationId, chat);
+    }
+    const slot = chat.slot;
+    if (backend.selectCacheSlot(slot) !== 0) throw new Error('Could not select the Zig conversation.');
+    const checkCancelled = () => {
+        if (!cancelled?.()) return;
+        if (conversationId) releaseZigConversation(model, conversationId);
+        else backend.releaseCacheSlot(slot);
+        throw new DOMException('Cancelled', 'AbortError');
+    };
+    const saved = chat.tokens;
+    chat.tokens = undefined;
+    let cachedPromptTokens = 0;
+    if (saved && chat.fast256 === fast256 && chat.context === context && saved.length <= historyEnd
+        && saved.every((id, i) => id === prompt[i])
+        && (backend.setFastMode?.(Number(fast256)) ?? 0) === 0 && backend.restorePromptState() === saved.length) {
+        cachedPromptTokens = saved.length;
+    } else if (backend.resetModel(context) < 0) {
+        throw new Error('Could not initialize the selected Zig context.');
+    }
     if (backend.setFastMode ? backend.setFastMode(Number(fast256)) !== 0 : fast256) {
         throw new Error('This Zig module cannot use the selected 256-value scaling mode.');
     }
-    send({ kind: 'ready', promptTokens: prompt.length, threads });
+    chat.fast256 = fast256;
+    send({ kind: 'ready', promptTokens: prompt.length, cachedPromptTokens, threads });
 
     const start = performance.now();
     const buffer = backend.tokenBuffer();
     let next = -1;
     let lastUpdate = -Infinity;
-    for (let position = 0; position < prompt.length; position += 32) {
+    let checkpoint = cachedPromptTokens > 0 && cachedPromptTokens === historyEnd ? saved : undefined;
+    for (let position = cachedPromptTokens; position < prompt.length;) {
+        checkCancelled();
         if (performance.now() - lastUpdate > 500) {
             send({ kind: 'status', text: 'Reading prompt on CPU · ' + position + '/' + prompt.length });
             lastUpdate = performance.now();
         }
-        const count = Math.min(32, prompt.length - position);
+        const end = position < historyEnd ? historyEnd : prompt.length;
+        const count = Math.min(32, end - position);
         // KV allocation may grow memory during prefill. Reacquire the view each batch.
         new Uint32Array(backend.memory.buffer, buffer, count).set(prompt.slice(position, position + count));
         next = backend.prefill(count, Number(position + count === prompt.length));
         if (next < 0) throw new Error('Zig could not evaluate the input tokens.');
+        position += count;
+        if (position === historyEnd && conversationId && backend.savePromptState() === position) {
+            checkpoint = prompt.slice(0, position);
+        }
     }
     const prefillMs = performance.now() - start;
     const limit = Math.min(maxTokens, context - prompt.length);
@@ -114,11 +192,26 @@ export function runZigTurn(
     let generatedTokens = 0;
     let decodeSteps = 0;
     let decodeMs = 0;
+    const outputTokenIds: number[] = [];
+    let waitingForAnswer = thinking;
+    let pending = '';
     while (generatedTokens < limit && !tokenizer.endTokens.has(next)) {
+        checkCancelled();
+        outputTokenIds.push(next);
         const text = decoder.decode(tokenizer.tokenBytes(next), { stream: true });
-        if (text) send({ kind: 'delta', text });
+        if (waitingForAnswer) {
+            pending += text;
+            const end = pending.indexOf('</think>');
+            if (end >= 0) {
+                waitingForAnswer = false;
+                const visible = pending.slice(end + 8).trimStart();
+                if (visible) send({ kind: 'delta', text: visible });
+            }
+            pending = pending.slice(-7);
+        } else if (text) send({ kind: 'delta', text });
         generatedTokens++;
         if (generatedTokens < limit) {
+            checkCancelled();
             const begin = performance.now();
             next = backend.step(next, 1);
             decodeMs += performance.now() - begin;
@@ -126,7 +219,12 @@ export function runZigTurn(
             if (next < 0) throw new Error('Zig could not evaluate the generated token.');
         }
     }
+    if (waitingForAnswer) throw new Error('Reasoning used the turn budget before an answer. Try a shorter prompt or direct mode.');
     const tail = decoder.decode();
     if (tail) send({ kind: 'delta', text: tail });
-    send({ kind: 'done', promptTokens: prompt.length, generatedTokens, decodeSteps, prefillMs, decodeMs, threads, warm });
+    checkCancelled();
+    chat.context = context;
+    chat.tokens = checkpoint;
+    send({ kind: 'done', promptTokens: prompt.length, cachedPromptTokens, generatedTokens, decodeSteps, prefillMs, decodeMs,
+        threads, warm, outputTokenIds, stopTokenId: tokenizer.endTokens.has(next) ? next : undefined, cacheStats: zigCacheStats(model) });
 }
