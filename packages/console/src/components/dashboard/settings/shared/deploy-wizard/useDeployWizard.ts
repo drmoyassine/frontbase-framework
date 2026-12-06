@@ -30,7 +30,7 @@ import type { CatalogModel } from '../edgeConstants';
 // Types
 // ============================================================================
 
-export type WizardStep = 'provider' | 'compute-type' | 'engine-config' | 'ai-model' | 'deploying';
+export type WizardStep = 'provider' | 'compute-type' | 'engine-config' | 'ai-model' | 'gpu-model' | 'deploying';
 export type ComputeType = 'cpu' | 'gpu' | 'community';
 
 // ============================================================================
@@ -41,7 +41,7 @@ export function useDeployWizard() {
     const { toast } = useToast();
     const queryClient = useQueryClient();
     const { data: providers = [] } = useEdgeProviders();
-    const { data: engines = [], refetch: refetchEngines } = useEdgeEngines();
+    const { refetch: refetchEngines } = useEdgeEngines();
     const { data: edgeDbs = [] } = useEdgeDatabases();
     const { data: edgeCaches = [] } = useEdgeCaches();
     const { data: edgeQueues = [] } = useEdgeQueues();
@@ -52,25 +52,28 @@ export function useDeployWizard() {
     const [isDeploying, setIsDeploying] = useState(false);
 
     // Step 1: Compute type (declared first — filteredProviders depends on it)
-    const [computeType, setComputeType] = useState<ComputeType | null>(null);
+    const [computeType, setComputeType] = useState<ComputeType>('cpu');
 
     // Step 2: Provider
     const [selectedProviderId, setSelectedProviderId] = useState('');
+    const [workersAI, setWorkersAI] = useState(false);
     const validProviders = useMemo(
-        () => providers.filter(p => p.is_active && KNOWN_EDGE_PROVIDERS.has(p.provider)),
+        () => providers.filter(p => p.is_active),
         [providers]
     );
 
-    // Filtered by compute type: GPU → only GPU-capable, CPU → all edge providers
+    // CPU engines and GPU notebooks use separate provider capabilities.
     const filteredProviders = useMemo(
         () => computeType === 'gpu'
             ? validProviders.filter(p => GPU_CAPABLE_PROVIDERS.has(p.provider))
-            : validProviders,
+            : validProviders.filter(p => KNOWN_EDGE_PROVIDERS.has(p.provider)),
         [validProviders, computeType]
     );
     const selectedProvider = filteredProviders.find(p => p.id === selectedProviderId);
     const selectedProviderType = selectedProvider?.provider || 'cloudflare';
 
+    const cloudflareCPU = computeType === 'cpu' && selectedProvider?.provider === 'cloudflare';
+    const attachWorkersAI = cloudflareCPU && workersAI;
 
     // Step 3: Engine config
     // NOTE: Lite bundle deprecated in frontend (2026-03-24). Always deploy full.
@@ -80,19 +83,21 @@ export function useDeployWizard() {
     const [selectedCacheId, setSelectedCacheId] = useState('none');
     const [selectedQueueId, setSelectedQueueId] = useState('none');
 
-
-    // Step 4: AI Model (GPU only)
+    // Optional Cloudflare CPU binding
     const [catalogFilter, setCatalogFilter] = useState('');
     const [catalogTypeFilter, setCatalogTypeFilter] = useState('all');
     const [selectedModels, setSelectedModels] = useState<CatalogModel[]>([]);
 
 
+    useEffect(() => {
+        setWorkersAI(false);
+        setSelectedModels([]);
+    }, [selectedProviderId, computeType]);
 
-    // Catalog query — only when GPU + we have a provider
     const { data: catalog, isLoading: catalogLoading } = useQuery({
         queryKey: ['gpu-catalog', selectedProviderId],
         queryFn: () => fetchGPUCatalog(selectedProviderId),
-        enabled: computeType === 'gpu' && !!selectedProviderId && step === 'ai-model',
+        enabled: attachWorkersAI && !!selectedProviderId && step === 'ai-model',
     });
 
     // Filter catalog
@@ -128,7 +133,8 @@ export function useDeployWizard() {
         if (!isOpen) {
             setStep('compute-type');
             setError(null);
-            setComputeType(null);
+            setComputeType('cpu');
+            setWorkersAI(false);
             setSelectedProviderId('');
             setEngineType('full');
             setWorkerName('frontbase-edge');
@@ -155,10 +161,10 @@ export function useDeployWizard() {
         if (step === 'compute-type') {
             setStep('provider');
         } else if (step === 'provider') {
-            if (!selectedProviderId) { setError('Select a provider'); return; }
-            setStep('engine-config');
+            if (!selectedProvider) { setError('Select a provider'); return; }
+            setStep(computeType === 'gpu' ? 'gpu-model' : 'engine-config');
         } else if (step === 'engine-config') {
-            if (computeType === 'gpu') {
+            if (attachWorkersAI) {
                 setStep('ai-model');
             } else {
                 handleDeploy();
@@ -171,7 +177,7 @@ export function useDeployWizard() {
     const goBack = () => {
         setError(null);
         if (step === 'provider') setStep('compute-type');
-        else if (step === 'engine-config') setStep('provider');
+        else if (step === 'engine-config' || step === 'gpu-model') setStep('provider');
         else if (step === 'ai-model') setStep('engine-config');
     };
 
@@ -223,8 +229,8 @@ export function useDeployWizard() {
                 if (newEngine) targetEngineId = newEngine.id;
             }
 
-            // ----- Attach GPU models if GPU path ----------------------------
-            if (computeType === 'gpu' && selectedModels.length > 0 && targetEngineId) {
+            // Attach selected Workers AI models to the deployed Cloudflare engine.
+            if (attachWorkersAI && selectedModels.length > 0 && targetEngineId) {
                 for (let i = 0; i < selectedModels.length; i++) {
                     const model = selectedModels[i];
                     const isLast = i === selectedModels.length - 1;
@@ -249,7 +255,7 @@ export function useDeployWizard() {
             handleOpenChange(false);
         } catch (e: any) {
             setError(e.message);
-            setStep(computeType === 'gpu' ? 'ai-model' : 'engine-config');
+            setStep(attachWorkersAI ? 'ai-model' : 'engine-config');
         } finally {
             setIsDeploying(false);
         }
@@ -262,14 +268,16 @@ export function useDeployWizard() {
             case 'compute-type': return 'Compute Type';
             case 'provider': return 'Select Provider';
             case 'engine-config': return `${providerLabel} Engine Configuration`;
-            case 'ai-model': return 'Select AI Model';
+            case 'ai-model': return 'Select Workers AI Models';
+            case 'gpu-model': return selectedProvider?.provider === 'huggingface' ? 'Deploy a Hugging Face Space' : selectedProvider?.provider === 'lightning' ? 'Lightning AI GPU Deployment' : 'Kaggle GPU Deployment';
             case 'deploying': return 'Deploying...';
         }
     };
 
     const stepNumber = () => {
         const steps: WizardStep[] = computeType === 'gpu'
-            ? ['compute-type', 'provider', 'engine-config', 'ai-model']
+            ? ['compute-type', 'provider', 'gpu-model']
+            : attachWorkersAI ? ['compute-type', 'provider', 'engine-config', 'ai-model']
             : ['compute-type', 'provider', 'engine-config'];
         const idx = steps.indexOf(step);
         return idx >= 0 ? `Step ${idx + 1} of ${steps.length}` : '';
@@ -278,7 +286,7 @@ export function useDeployWizard() {
     // ── Can proceed? ─────────────────────────────────────────────────────
     const canNext = () => {
         if (step === 'compute-type') return true;
-        if (step === 'provider') return !!selectedProviderId;
+        if (step === 'provider') return !!selectedProvider;
         if (step === 'engine-config') {
             return !!workerName;
         }
@@ -295,13 +303,13 @@ export function useDeployWizard() {
         goNext, goBack, canNext, stepTitle, stepNumber,
 
         // Step 1: Compute
-        computeType, setComputeType, selectComputeAndProceed,
+        computeType, selectComputeAndProceed, cloudflareCPU, workersAI, setWorkersAI, attachWorkersAI,
 
         // Step 2: Provider (filtered by compute type)
         validProviders, filteredProviders, selectedProviderId, setSelectedProviderId,
         selectedProvider, selectedProviderType,
 
-        // Step 3: Engine config
+        // CPU engine configuration
         engineType, setEngineType,
         workerName, setWorkerName,
         selectedDbId, setSelectedDbId,

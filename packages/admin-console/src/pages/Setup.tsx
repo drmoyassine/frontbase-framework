@@ -9,6 +9,7 @@ export function Setup({ status }: { status: SetupStatus }) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [prepareAgent, setPrepareAgent] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [claimAuthorized, setClaimAuthorized] = useState(false);
     const [checkingClaim, setCheckingClaim] = useState(true);
@@ -53,7 +54,10 @@ export function Setup({ status }: { status: SetupStatus }) {
             await postSetup(email, password);
             try {
                 await loginProductAdmin(email, password);
-                window.location.replace(PRODUCT_DASHBOARD);
+                if (prepareAgent) {
+                    try { sessionStorage.setItem('frontbase:prepare-qwen-after-setup','yes'); } catch { /* Manual download remains available. */ }
+                }
+                window.location.replace(prepareAgent ? '/frontbase-admin/settings?tab=keys' : PRODUCT_DASHBOARD);
             } catch {
                 // Setup is now locked. Leave this artifact even if the automatic
                 // login unexpectedly fails and let the product console retry.
@@ -163,6 +167,10 @@ export function Setup({ status }: { status: SetupStatus }) {
                     Password-reset email requires mail delivery to be configured for this installation.
                 </p>
 
+                <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" checked={prepareAgent} onChange={e=>setPrepareAgent(e.target.checked)} />
+                    Set up Workspace Agent and download Qwen to this browser (508 MiB)
+                </label>
                 <button
                     type="submit"
                     disabled={loading}

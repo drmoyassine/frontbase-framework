@@ -74,10 +74,13 @@ for (const f of DIST_FILES) {
         return src.length > 100_000;
     });
 }
-await check('worker.mjs: only supported node:crypto with nodejs_compat enabled', async () => {
+await check('worker.mjs: only approved Worker Node modules with nodejs_compat enabled', async () => {
+    // The compact editor and Inspector archives use Brotli and Buffer in the Worker.
+    // Keep the entry allowlist narrow so a dependency cannot add a Node-only import.
+    const supported = new Set(['crypto', 'zlib', 'buffer']);
     const specifiers = [...readDist('worker.mjs').matchAll(/['"]node:([^'"]+)['"]/g)];
     const configs = [join(exampleRoot, 'wrangler.toml'), join(exampleRoot, '..', '..', 'wrangler.toml')];
-    return specifiers.every((match) => match[1] === 'crypto')
+    return specifiers.every((match) => supported.has(match[1]!))
         && configs.every((path) => /compatibility_flags\s*=\s*\[[^\]]*["']nodejs_compat["']/.test(readFileSync(path, 'utf8')));
 });
 await check('vercel.mjs: Node host has no native libSQL dependency', async () =>

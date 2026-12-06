@@ -14,6 +14,7 @@ import { formatBytes } from './types';
 interface SourceViewerProps {
     filePath: string;
     content: string;
+    description?: string;
     isDirty?: boolean;
     onContentChange?: (filePath: string, newContent: string) => void;
 }
@@ -21,6 +22,7 @@ interface SourceViewerProps {
 export const SourceViewer: React.FC<SourceViewerProps> = ({
     filePath,
     content,
+    description,
     isDirty = false,
     onContentChange,
 }) => {
@@ -38,6 +40,7 @@ export const SourceViewer: React.FC<SourceViewerProps> = ({
 
     return (
         <div className="flex-1 flex flex-col min-w-0">
+            {description && <p className="px-4 py-2 text-xs text-muted-foreground">{description}</p>}
             {/* File header */}
             <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-muted/50">
                 <div className="flex items-center gap-2 text-xs">
@@ -49,18 +52,20 @@ export const SourceViewer: React.FC<SourceViewerProps> = ({
                     )}
                 </div>
                 <Badge variant={isDirty ? 'default' : 'secondary'} className="text-[10px]">
-                    {isDirty ? 'Modified' : 'Saved'}
+                    {!onContentChange ? 'Read only' : isDirty ? 'Modified' : 'Saved'}
                 </Badge>
             </div>
             {/* Monaco Editor */}
             <div className="flex-1 min-h-0">
                 <Editor
                     height="100%"
-                    language="typescript"
+                    language={filePath.endsWith('.py') ? 'python' : filePath.endsWith('.json') ? 'json' : 'typescript'}
+                    loading={<textarea aria-label={filePath} readOnly value={content} className="w-full h-full p-2 font-mono text-xs" />}
                     theme={isDark ? 'vs-dark' : 'light'}
                     value={content}
                     onChange={handleChange}
                     options={{
+                        readOnly: !onContentChange,
                         fontSize: 12,
                         fontFamily: "'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace",
                         minimap: { enabled: false },

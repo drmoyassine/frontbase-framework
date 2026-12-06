@@ -50,9 +50,11 @@ try {
     for (const [name, before, after, failure] of faults) {
         const anchors = Array.isArray(before) ? before : [before];
         const replacements = Array.isArray(after) ? after : [after];
-        let mutant = original;
+        // Fault anchors use LF. Keep the exact original bytes for restoration on Windows.
+        const sourceText = original.replaceAll('\r\n', '\n');
+        let mutant = sourceText;
         for (const [index, anchor] of anchors.entries()) {
-            assert.equal(original.split(anchor).length, 2, name + ' unique source anchor');
+            assert.equal(sourceText.split(anchor).length, 2, name + ' unique source anchor');
             mutant = mutant.replace(anchor, replacements[index]);
         }
         try {

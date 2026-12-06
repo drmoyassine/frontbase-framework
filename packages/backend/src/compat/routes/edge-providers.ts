@@ -214,6 +214,9 @@ export function registerEdgeProvidersRoutes(
             let baseConfig: Record<string, unknown>;
             try { baseConfig = providerAccountConfig(provider, b.config ?? b.provider_credentials ?? {}); }
             catch { return c.json({ detail: 'Enter the HTTPS scan endpoint and its bearer token.' }, 422); }
+            if(provider==='lightning' && existing.provider==='lightning' && !baseConfig.api_key){
+                baseConfig.api_key=(await store.getEdgeResourceConfig(id))?.api_key;
+            }
             if (provider === 's3' && existing.provider === 's3') {
                 const stored = await store.getEdgeResourceConfig(id);
                 baseConfig = { ...stored, ...baseConfig };
@@ -325,6 +328,11 @@ export function registerEdgeProvidersRoutes(
         const account = await providerFor(c.get('tenant'), accountId);
         if (!account) return providerNotFound(c);
         const provider = String(account.provider ?? '');
+        if(provider==='lightning'){
+            const body=await c.req.json().catch(()=>({})) as {project_id?:unknown};
+            const saved=await readCredentials(c.get('tenant'),accountId,provider);
+            return c.json(await discoverResources(provider,{api_key:saved.api_key,project_id:body?.project_id}));
+        }
         if (provider === 'postgrest') return c.json({ success: true, resources: [
             { id: accountId, name: String(account.name), type: 'postgrest_endpoint' },
         ] });

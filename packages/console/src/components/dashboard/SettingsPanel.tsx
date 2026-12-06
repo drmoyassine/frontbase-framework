@@ -21,6 +21,7 @@ import { SiteSettingsForm } from './settings/shared/SiteSettingsForm';
 import { BookingSiteAppearance } from './settings/shared/BookingSiteAppearance';
 import { AdminInviteForm } from './settings/shared/AdminInviteForm';
 import { EdgeAPIKeysForm } from './settings/shared/EdgeAPIKeysForm';
+import { FrontAgentSettings } from '@/components/agent/FrontAgentSettings';
 import { EdgeProvidersSection } from './settings/shared/EdgeProvidersSection';
 import { SecuritySettingsForm } from './settings/shared/SecuritySettingsForm';
 import { PlanUsageSection } from './settings/shared/PlanUsageSection';
@@ -62,7 +63,7 @@ export const SettingsPanel: React.FC = () => {
           {CLOUD && <TabsTrigger value="plan">Plan & Usage</TabsTrigger>}
           <TabsTrigger value="team">Team</TabsTrigger>
           <TabsTrigger value="privacy">Privacy & Tracking</TabsTrigger>
-          <TabsTrigger value="keys">API Keys</TabsTrigger>
+          <TabsTrigger value="keys">FrontAgents &amp; Keys</TabsTrigger>
           <TabsTrigger value="accounts">Connected Accounts</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
@@ -110,6 +111,7 @@ export const SettingsPanel: React.FC = () => {
 
         {/* API Keys Tab */}
         <TabsContent value="keys" className="space-y-6 mt-6">
+          <FrontAgentSettings />
           <EdgeAPIKeysForm withCard />
         </TabsContent>
 

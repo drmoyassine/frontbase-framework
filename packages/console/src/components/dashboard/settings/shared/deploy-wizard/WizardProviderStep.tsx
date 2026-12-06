@@ -18,7 +18,7 @@ const CONNECT_NEW_VALUE = '__connect_new__';
 export function WizardProviderStep({ filteredProviders, selectedProviderId, setSelectedProviderId, computeType }: DeployWizardState) {
     const [connectOpen, setConnectOpen] = useState(false);
 
-    // When GPU is selected, only allow connecting GPU-capable providers
+    // Match the existing-account filter when connecting a new model-inference host.
     const connectAllowedProviders = useMemo(
         () => computeType === 'gpu'
             ? [...GPU_CAPABLE_PROVIDERS]

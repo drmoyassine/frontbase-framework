@@ -300,13 +300,13 @@ export function registerEdgeMiscRoutes(
     });
 
     app.post('/api/edge-gpu/', async (c) => {
-        const b = await c.req.json().catch(() => ({})) as { name?: string; provider?: string; edge_engine_id?: string };
+        const b = await c.req.json().catch(() => ({})) as { name?: string; provider?: string; edge_engine_id?: string; model_id?:string; model_type?:string };
         const engine = await p2(c.get('tenant')).getEdgeResource(b.edge_engine_id ?? '');
         if (!engine || engine.kind !== 'engine') {
             return c.json({ detail: 'Edge engine not found' }, 404);
         }
         const id = crypto.randomUUID();
-        await p2(c.get('tenant')).upsertEdgeResource({ id, kind: 'gpu', name: b.name ?? 'GPU Model', provider: b.provider ?? 'cloudflare' }, now());
+        await p2(c.get('tenant')).upsertEdgeResource({ id, kind: 'gpu', name: b.name ?? 'GPU Model', provider: b.provider ?? 'cloudflare', config:JSON.stringify({edge_engine_id:b.edge_engine_id,model_id:b.model_id,model_type:b.model_type}) }, now());
         return c.json({ id, name: b.name ?? 'GPU Model' });
     });
 

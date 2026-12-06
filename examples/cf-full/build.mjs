@@ -16,7 +16,7 @@
 import * as esbuild from 'esbuild';
 import {vercelNativeBuildMetadata} from '../../scripts/deployment-setup/native-build-metadata.mjs';
 import {hostedAssets} from '../../scripts/deployment-setup/hosted-assets.mjs';
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, copyFileSync, cpSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -84,7 +84,11 @@ const STAGED_SHELL = join(here, 'console-dist', 'frontbase-admin', 'index.html')
 const BUILT_SHELL = join(pkgDir('@frontbase/console'), 'dist', 'index.html');
 const builtCommunityShell=existsSync(BUILT_SHELL)?readFileSync(BUILT_SHELL,'utf8'):null;
 const rebuiltCommunity=!!builtCommunityShell?.includes('/frontbase-admin/assets/')&&existsSync(STAGED_SHELL)&&builtCommunityShell!==readFileSync(STAGED_SHELL,'utf8');
-if (!existsSync(STAGED_SHELL) || rebuiltCommunity || process.argv.includes('--refresh-console')) {
+const agentArchive = 'frontbase-frontagent-' + JSON.parse(readFileSync(join(pkgDir('@frontbase/frontagent'), 'package.json'), 'utf8')).version + '.tgz';
+const builtAgent = join(dirname(BUILT_SHELL), 'frontagent', agentArchive);
+const stagedAgent = join(dirname(STAGED_SHELL), 'frontagent', agentArchive);
+const rebuiltAgent = existsSync(builtAgent) && (!existsSync(stagedAgent) || !readFileSync(builtAgent).equals(readFileSync(stagedAgent)));
+if (!existsSync(STAGED_SHELL) || rebuiltCommunity || rebuiltAgent || process.argv.includes('--refresh-console')) {
     const skip = existsSync(join(pkgDir('@frontbase/console'), 'dist', 'index.html'));
     console.log(`→ staging console artifact (${skip ? 'dist exists, skipping console build' : 'building console first'})...`);
     // process.execPath, NOT shell:true: with a shell, Node joins args unquoted
@@ -457,8 +461,22 @@ const editorConstants = {name:'editor-constants', setup(build) {
         path:join(resolveDir,'frontend-layout-editor.js'), sideEffects:false
     }));
 }};
+// Preserve the exact inspected sources. Decode only for an authenticated source request.
+const inspectorArchive=brotliCompressSync(JSON.stringify(Object.fromEntries(
+    ['src/worker.ts','src/tenancy.ts'].map(path=>[path,readFileSync(join(here,path),'utf8')])
+))).toString('base64');
 await emitEdgeArtifact({entry:'src/worker.ts',outfile:'dist/worker.mjs',external:NODE_BUILTINS,
-    extraDefines:{__FRONTBASE_COMPACT_EDITOR__:JSON.stringify(editorScript.code)},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants]});
+    banner:`import {brotliDecompressSync} from 'node:zlib';import {Buffer} from 'node:buffer';const decodeText=data=>brotliDecompressSync(Buffer.from(data,'base64')).toString();const inspectHostSource=()=>JSON.parse(decodeText('${inspectorArchive}'));const readCompactEditor=()=>decodeText('${brotliCompressSync(editorScript.code).toString('base64')}');`,
+    extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:'inspectHostSource',__FRONTBASE_HAS_COMPACT_EDITOR__:'true',__FRONTBASE_COMPACT_EDITOR__:'readCompactEditor'},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants]});
+// A final minification pass can shorten cross-module identifiers after bundling.
+const workerPath = join(here,'dist/worker.mjs');
+const bundledWorker = readFileSync(workerPath,'utf8');
+if (gzipSync(bundledWorker,{level:9}).length > 1024 * 1024) {
+    const compact = await esbuild.transform(bundledWorker,{minify:true,target:'es2022',legalComments:'eof'});
+    if (gzipSync(compact.code,{level:9}).length < gzipSync(bundledWorker,{level:9}).length) {
+        writeFileSync(workerPath,compact.code);
+    }
+}
 const undiciLicense = readFileSync(join(pkgDir('@frontbase/edge-infra'), 'node_modules/undici/LICENSE'), 'utf8');
 await emitEdgeArtifact({ entry: 'src/vercel.ts', outfile: 'dist/vercel.mjs', platform: 'node', external: NODE_BUILTINS,
     banner: `/*! Bundled Undici license:\n${undiciLicense.replaceAll('*/', '* /')}\n*/\nimport { createRequire as __frontbaseHttpRequire } from 'node:module'; const require = __frontbaseHttpRequire(import.meta.url);`,

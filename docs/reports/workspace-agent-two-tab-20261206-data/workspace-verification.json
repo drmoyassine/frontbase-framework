@@ -1,0 +1,45 @@
+{
+  "scope": "Implementation commit 795985c3 is on the isolated codex/shared-device-memory branch, based on d58add97. The feature has no changes to kernels.zig or worker.zig. Chrome used a production-built local console, synthetic account and inventory responses, and the actual Qwen model. Production deployment was outside this verification.",
+  "checks": [
+    {
+      "check": "pnpm -r check",
+      "outcome": "Passed across the workspace."
+    },
+    {
+      "check": "pnpm -r build",
+      "outcome": "Exited 0. The full example Cloudflare Worker was 1028.5 KiB gzipped against the repository's 1024 KiB size budget."
+    },
+    {
+      "check": "Device-specific TypeScript check",
+      "outcome": "Passed using the console package's TypeScript compiler."
+    },
+    {
+      "check": "Workspace Agent, auth and recovery Vitest regressions",
+      "outcome": "95 tests passed across 10 files on the final source."
+    },
+    {
+      "check": "Staged cf-full host smoke",
+      "outcome": "Passed, including the inference frame isolation and SharedWorker response headers."
+    },
+    {
+      "check": "Staged asset identity",
+      "outcome": "Every final console asset matched the source bytes of the tested build before instrumentation. The final index.html SHA-256 is 2875ef6503095500de3e2a69fb8741e7c18c06c0f5e5884cb0ff4a8f2ea378ab."
+    },
+    {
+      "check": "Pinned weights HTTP regression",
+      "outcome": "Passed HEAD, partial GET, range validation and credential isolation."
+    },
+    {
+      "check": "Backend tenant matrix",
+      "outcome": "175/175 identifier-bearing operations isolated."
+    },
+    {
+      "check": "Unmodified backend compatibility gate",
+      "outcome": "252/334 operations measured with zero violations or unreachable operations. 31 operations were externally disabled and 51 had product-verified refusals."
+    },
+    {
+      "check": "Existing backend conformance fixture mutation",
+      "outcome": "Failed the unique cache URL collision assertion. The baseline uses fresh databases per operation, so reusing that URL across operations does not create the intended conflict. The feature does not modify the backend checker or its fixtures."
+    }
+  ]
+}

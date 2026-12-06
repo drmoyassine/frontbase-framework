@@ -1,0 +1,333 @@
+{
+  "engine": "zig",
+  "mode": "all",
+  "browser": "158.0.8127.91",
+  "cold": [
+    {
+      "realm": "be904377-0dc3-4f0d-84d3-885c4f77808f",
+      "ids": [
+        842,
+        20279
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        753,
+        753,
+        753,
+        753,
+        753,
+        753
+      ],
+      "promptTokens": 48,
+      "decodeSteps": 2,
+      "generated": 2,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 50,
+            "checkpointTokens": 41,
+            "liveKvBytes": 1228800,
+            "ownedPageBytes": 3145728
+          }
+        ],
+        "reservedKvBytes": 6291456,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 610074624,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with only the word ORBIT."
+        }
+      ],
+      "at": 1796511953970.7148,
+      "ui": {
+        "start": 1796511935011,
+        "done": 1796511953975.5,
+        "reply": "ORBIT",
+        "incremental": [
+          "OR",
+          "ORBIT"
+        ]
+      }
+    },
+    {
+      "realm": "be904377-0dc3-4f0d-84d3-885c4f77808f",
+      "ids": [
+        43,
+        2731,
+        13267
+      ],
+      "stop": 248046,
+      "threads": 6,
+      "threadJobs": [
+        904,
+        904,
+        904,
+        904,
+        904,
+        904
+      ],
+      "promptTokens": 49,
+      "decodeSteps": 3,
+      "generated": 3,
+      "reused": 0,
+      "stats": {
+        "slots": [
+          {
+            "positions": 52,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1277952,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 3145728,
+        "reusableKvBytes": 0,
+        "checkpointBufferBytes": 20250624,
+        "wasmHeapBytes": 586678272,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+        },
+        {
+          "role": "user",
+          "content": "Reply with only the word LANTERN."
+        }
+      ],
+      "at": 1796511949451.4348,
+      "ui": {
+        "start": 1796511935010.9001,
+        "done": 1796511949457.1,
+        "reply": "LANTERN",
+        "incremental": [
+          "L",
+          "LANT",
+          "LANTERN"
+        ]
+      }
+    }
+  ],
+  "boundary": [],
+  "invalidations": {},
+  "identity": {},
+  "release": [
+    {
+      "stats": {
+        "slots": [
+          {
+            "positions": 42,
+            "checkpointTokens": 42,
+            "liveKvBytes": 1032192,
+            "ownedPageBytes": 3145728
+          },
+          {
+            "positions": 0,
+            "checkpointTokens": 0,
+            "liveKvBytes": 0,
+            "ownedPageBytes": 0
+          }
+        ],
+        "reservedKvBytes": 6291456,
+        "reusableKvBytes": 3145728,
+        "checkpointBufferBytes": 40501248,
+        "wasmHeapBytes": 610074624,
+        "modelAllocations": 1,
+        "modelBytes": 521555200
+      },
+      "engine": "zig",
+      "kind": "released",
+      "realm": "be904377-0dc3-4f0d-84d3-885c4f77808f",
+      "at": 1796511956045.6099
+    }
+  ],
+  "errors": [],
+  "initialLoads": [
+    {
+      "heapBytes": 563281920,
+      "engine": "zig",
+      "kind": "loaded",
+      "realm": "be904377-0dc3-4f0d-84d3-885c4f77808f",
+      "at": 1796511944775.8098
+    }
+  ],
+  "coldBroker": {
+    "ids": [
+      "179e8354-5bb2-40c7-9f0c-6517f9adeacf"
+    ],
+    "dispatches": [
+      {
+        "port": "76c7923e-dfa1-4460-b05a-dda7bc02bd93",
+        "run": 1,
+        "conversation": "00e4ee24-135d-4cda-a7ba-5a9ce2a1f843",
+        "queueWaitMs": 0.5,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with only the word LANTERN."
+          }
+        ],
+        "engine": "zig",
+        "kind": "dispatch",
+        "realm": "179e8354-5bb2-40c7-9f0c-6517f9adeacf",
+        "at": 1796511935231.4001
+      },
+      {
+        "port": "76c7923e-dfa1-4460-b05a-dda7bc02bd93",
+        "run": 2,
+        "conversation": "7c4e7c56-333d-47c8-b95a-4c66b29c1169",
+        "queueWaitMs": 14212.399999976158,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the Frontbase Workspace Agent. Answer briefly. You have read-only access to information included in this turn."
+          },
+          {
+            "role": "user",
+            "content": "Reply with only the word ORBIT."
+          }
+        ],
+        "engine": "zig",
+        "kind": "dispatch",
+        "realm": "179e8354-5bb2-40c7-9f0c-6517f9adeacf",
+        "at": 1796511949454.3
+      }
+    ]
+  },
+  "warmTargets": [
+    {
+      "targetId": "0174F0358562F682BA936EA6187D6D55",
+      "type": "shared_worker",
+      "title": "frontbase-device/zig/[\"two-tabs-workspace\",\"two-tabs-user\",null,null]",
+      "url": "http://127.0.0.1:57320/frontbase-admin/assets/deviceSharedWorker-Dl4-_Tm5.js",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "32816A094EC7AF4F243E4CE11513AFAA",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-3",
+      "url": "http://127.0.0.1:57320/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "925B3739E32FB571A52F7314709C9577",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "925B3739E32FB571A52F7314709C9577",
+      "type": "worker",
+      "title": "frontbase-zig-cpu",
+      "url": "http://127.0.0.1:57320/frontbase-admin/assets/zigWorker-D15tLCTk.js",
+      "parentId": "3C104F57D870FC181FE26F5D6DBAC362",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "FBF75721C79E66F92C93BB724DC11BE7",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-5",
+      "url": "http://127.0.0.1:57320/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "925B3739E32FB571A52F7314709C9577",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "F700D351801C256BF8454D905A871367",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-4",
+      "url": "http://127.0.0.1:57320/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "925B3739E32FB571A52F7314709C9577",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "81B02D0FA73612694C1E2587563382AA",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-2",
+      "url": "http://127.0.0.1:57320/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "925B3739E32FB571A52F7314709C9577",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "8D97EFA210D96F2434C7F4D4A4BE9053",
+      "type": "worker",
+      "title": "frontbase-zig-cpu-1",
+      "url": "http://127.0.0.1:57320/frontbase-admin/assets/zigLaneWorker-FuPSamiX.js",
+      "parentId": "925B3739E32FB571A52F7314709C9577",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "931E7A12219763A6AAB7E4FC10E2F4D8",
+      "type": "page",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:57320/frontbase-admin/privacy",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "3C104F57D870FC181FE26F5D6DBAC362",
+      "type": "iframe",
+      "title": "http://127.0.0.1:57320/frontbase-admin/device-inference.html",
+      "url": "http://127.0.0.1:57320/frontbase-admin/device-inference.html",
+      "parentId": "931E7A12219763A6AAB7E4FC10E2F4D8",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "46AB52A93510532A150200164B799E60",
+      "type": "browser_ui",
+      "title": "Omnibox Popup",
+      "url": "chrome://omnibox-popup.top-chrome/",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "807253C80DDA5C565DD1C42D2222B7B4",
+      "type": "page",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:57320/frontbase-admin/privacy",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "B17E839F845D2CF45A2AB81CCB28F986",
+      "type": "iframe",
+      "title": "http://127.0.0.1:57320/frontbase-admin/device-inference.html",
+      "url": "http://127.0.0.1:57320/frontbase-admin/device-inference.html",
+      "parentId": "807253C80DDA5C565DD1C42D2222B7B4",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "54FC1545F4D996FF66C15DEECB8A8856",
+      "type": "tab",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:57320/frontbase-admin/privacy",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    },
+    {
+      "targetId": "9359440A08F9F10F005D3AB40253F88F",
+      "type": "tab",
+      "title": "Frontbase - Build Apps Visually",
+      "url": "http://127.0.0.1:57320/frontbase-admin/privacy",
+      "browserContextId": "1FB5CE33F2E6D30018657A1DBC9131A5"
+    }
+  ]
+}

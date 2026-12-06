@@ -1,0 +1,92 @@
+[
+  {
+    "name": "empty",
+    "slots": [
+      {
+        "positions": 0,
+        "checkpoint": 0,
+        "pages": 0
+      },
+      {
+        "positions": 0,
+        "checkpoint": 0,
+        "pages": 0
+      }
+    ],
+    "reservedKvMiB": 0,
+    "freeKvMiB": 0,
+    "heapMiB": 24.75
+  },
+  {
+    "name": "2 live owners",
+    "slots": [
+      {
+        "positions": 129,
+        "checkpoint": 129,
+        "pages": 2
+      },
+      {
+        "positions": 127,
+        "checkpoint": 127,
+        "pages": 1
+      }
+    ],
+    "reservedKvMiB": 9,
+    "freeKvMiB": 0,
+    "heapMiB": 72.375
+  },
+  {
+    "name": "32K owner evicts other slot at cap",
+    "slots": [
+      {
+        "positions": 32768,
+        "checkpoint": 32768,
+        "pages": 256
+      },
+      {
+        "positions": 0,
+        "checkpoint": 0,
+        "pages": 0
+      }
+    ],
+    "reservedKvMiB": 768,
+    "freeKvMiB": 0,
+    "heapMiB": 831.375
+  },
+  {
+    "name": "full clear",
+    "slots": [
+      {
+        "positions": 0,
+        "checkpoint": 0,
+        "pages": 0
+      },
+      {
+        "positions": 0,
+        "checkpoint": 0,
+        "pages": 0
+      }
+    ],
+    "reservedKvMiB": 768,
+    "freeKvMiB": 768,
+    "heapMiB": 831.375
+  },
+  {
+    "name": "refill",
+    "slots": [
+      {
+        "positions": 0,
+        "checkpoint": 0,
+        "pages": 0
+      },
+      {
+        "positions": 32768,
+        "checkpoint": 32768,
+        "pages": 256
+      }
+    ],
+    "reservedKvMiB": 768,
+    "freeKvMiB": 0,
+    "heapMiB": 831.375
+  }
+]

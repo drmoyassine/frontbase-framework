@@ -1,20 +1,4 @@
-/**
- * DeployEngineWizard — Unified deploy wizard with CPU / GPU flow.
- *
- * Steps:
- *   1. Provider  — select CF provider account
- *   2. Compute   — CPU vs GPU toggle cards
- *   3. Config    — Lite/Full, worker name, DB, cache, queue
- *   4. AI Model  — GPU only: search + select from Workers AI catalog
- *   5. Deploying — spinner while deploy is in progress
- *
- * Architecture:
- *   - useDeployWizard.ts   — All state, navigation, and deploy logic
- *   - WizardProviderStep   — Step 1 UI
- *   - WizardComputeStep    — Step 2 UI
- *   - WizardConfigStep     — Step 3 UI (main per-provider customization point)
- *   - WizardAIModelStep    — Step 4 UI
- */
+/** Deploy a CPU engine or manage a GPU notebook on a connected account. */
 
 import { Rocket, Loader2, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,6 +12,8 @@ import { useDeployWizard } from './deploy-wizard/useDeployWizard';
 import { WizardProviderStep } from './deploy-wizard/WizardProviderStep';
 import { WizardComputeStep } from './deploy-wizard/WizardComputeStep';
 import { WizardConfigStep } from './deploy-wizard/WizardConfigStep';
+import { LightningDeploy } from './LightningDeployment';
+import { KaggleDeploymentForm } from './KaggleDeployments';
 import { WizardAIModelStep } from './deploy-wizard/WizardAIModelStep';
 
 // ============================================================================
@@ -41,7 +27,7 @@ export function DeployEngineWizard() {
         open, handleOpenChange,
         step, error, isDeploying,
         goNext, goBack, canNext, stepTitle, stepNumber,
-        computeType, selectedModels,
+        attachWorkersAI, selectedModels,
         selectedProvider, selectedProviderType,
     } = wizard;
 
@@ -54,7 +40,7 @@ export function DeployEngineWizard() {
 
             {/* Main deploy wizard dialog */}
             <Dialog open={open} onOpenChange={handleOpenChange}>
-                <DialogContent className="sm:max-w-[680px]">
+                <DialogContent className="sm:max-w-[680px] max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>{stepTitle()}</DialogTitle>
                         <DialogDescription>
@@ -76,6 +62,8 @@ export function DeployEngineWizard() {
                         {step === 'compute-type' && <WizardComputeStep {...wizard} />}
                         {step === 'provider' && <WizardProviderStep {...wizard} />}
                         {step === 'engine-config' && <WizardConfigStep {...wizard} />}
+                        {step === 'gpu-model' && selectedProvider?.provider === 'kaggle' && <KaggleDeploymentForm key={selectedProvider.id} account={selectedProvider.id} />}
+                        {step === 'gpu-model' && (selectedProvider?.provider === 'lightning' || selectedProvider?.provider === 'huggingface') && <LightningDeploy provider={selectedProvider.provider} key={selectedProvider.id} account={selectedProvider.id} close={()=>handleOpenChange(false)} />}
                         {step === 'ai-model' && <WizardAIModelStep {...wizard} />}
 
                         {step === 'deploying' && (
@@ -99,20 +87,20 @@ export function DeployEngineWizard() {
                                 )}
                             </div>
                             <div className="flex gap-2">
-                                <Button variant="ghost" onClick={() => handleOpenChange(false)} size="sm">Cancel</Button>
-                                <Button
+                                <Button variant="ghost" onClick={() => handleOpenChange(false)} size="sm">{step === 'gpu-model' ? 'Close' : 'Cancel'}</Button>
+                                {step !== 'gpu-model' && <Button
                                     onClick={goNext}
                                     disabled={!canNext() || isDeploying}
                                     size="sm"
                                 >
-                                    {step === 'engine-config' && computeType === 'cpu' ? (
+                                    {step === 'engine-config' && !attachWorkersAI ? (
                                         <><Rocket className="w-4 h-4 mr-1" /> Deploy</>
                                     ) : step === 'ai-model' ? (
                                         <><Rocket className="w-4 h-4 mr-1" /> {selectedModels.length > 0 ? `Deploy with ${selectedModels.length} Model${selectedModels.length > 1 ? 's' : ''}` : 'Deploy without Model'}</>
                                     ) : (
                                         <>Next <ChevronRight className="w-4 h-4 ml-1" /></>
                                     )}
-                                </Button>
+                                </Button>}
                             </div>
                         </DialogFooter>
                     )}

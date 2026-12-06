@@ -140,6 +140,7 @@ export const SYSTEM_ENGINE_ID = 'local-edge';
 export const isSystemEngine = (id: unknown): boolean => typeof id === 'string' && id === SYSTEM_ENGINE_ID;
 
 export interface SystemEdgeDescriptor {
+    bindingNames?: string[];
     /** Where this worker is deployed. Cloudflare today; deno/vercel/netlify later. */
     provider: string;
     /** Display name. Defaults to "Local Edge". */

@@ -1,11 +1,14 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Bot, X, Maximize2, Minimize2, Send, AlertTriangle, Loader2, Zap, MessageCircle, Settings } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Bot, X, Maximize2, Minimize2, Send, Pencil, RotateCcw, AlertTriangle, Loader2, Zap, MessageCircle, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { isCloud } from '@/lib/edition';
 import { agentApi, type MyAgentCredits } from '@/services/agentApi';
-import { WorkspaceAgentSettingsModal } from './WorkspaceAgentSettingsModal';
+import { deviceId, defaults, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice } from './workspaceModels';
+import type { DeviceRuntime } from './deviceInference';
+import { createDeviceSessionRetention } from './deviceSessionRetention';
 
 // =============================================================================
 // SSE Chat Hook — parses plain SSE events from the PydanticAI backend
@@ -31,15 +34,18 @@ interface SSEHandlers {
     onEvent?: (event: SSEEvent) => void;
 }
 
-function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers) {
+function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers, device?: {context:number;inventory:boolean;runtime:DeviceRuntime;thinking:boolean;scope?:string;visible:boolean}) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [usage, setUsage] = useState('');
+    const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
+    const [deviceSession] = useState(createDeviceSessionRetention);
     // Keep the latest handler without churning the append callback identity.
     const handlerRef = useRef(handlers?.onEvent);
     handlerRef.current = handlers?.onEvent;
 
-    const append = useCallback(async (message: { role: string; content: string }) => {
+    const append = useCallback(async (message: { role: string; content: string }, history: ChatMessage[] = messages) => {
         const userMsg: ChatMessage = {
             id: crypto.randomUUID(),
             role: 'user',
@@ -52,7 +58,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             content: '',
         };
 
-        setMessages(prev => [...prev, userMsg, assistantMsg]);
+        setMessages([...history, userMsg, assistantMsg]);
         setIsLoading(true);
 
         // Abort any in-flight request
@@ -61,11 +67,21 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         abortRef.current = controller;
 
         try {
-            const allMessages = [...messages, userMsg].map(m => ({
+            const allMessages = [...history, userMsg].filter(m => m.content.length > 0).map(m => ({
                 role: m.role,
                 content: m.content,
             }));
 
+            if (device) {
+                const { createWorkspaceDeviceSession, generateOnDevice } = await import('./deviceInference');
+                controller.signal.throwIfAborted();
+                const session = await deviceSession.get(() => createWorkspaceDeviceSession(device.scope));
+                controller.signal.throwIfAborted();
+                await generateOnDevice(session, allMessages, device.context, device.inventory, controller.signal, text => { if (text.startsWith('Context ')) setUsage(text); else setProgress(text); }, content => {
+                    setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
+                }, device.runtime, device.thinking);
+                return;
+            }
             const response = await fetch(apiUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -87,6 +103,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
 
             while (true) {
                 const { done, value } = await reader.read();
+                controller.signal.throwIfAborted();
                 if (done) break;
 
                 buffer += decoder.decode(value, { stream: true });
@@ -103,7 +120,9 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                     if (jsonStr === '[DONE]') continue;
 
                     try {
-                        const event: SSEEvent = JSON.parse(jsonStr);
+                        const raw = JSON.parse(jsonStr);
+                        const delta=raw.choices?.[0]?.delta?.content ?? raw.delta?.text ?? raw.response;
+                        const event:SSEEvent=typeof delta==='string' ? {type:'text',content:delta} : raw;
                         // Surface every event to the component (quota / balance updates).
                         handlerRef.current?.(event);
 
@@ -155,7 +174,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 }
             }
         } catch (error: unknown) {
-            if (error instanceof Error && error.name === 'AbortError') return;
+            if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
 
             console.error('[SSEChat Error]', error);
 
@@ -170,30 +189,47 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 return next;
             });
         } finally {
-            setIsLoading(false);
+            if (abortRef.current === controller) {
+                abortRef.current = null;
+                setIsLoading(false);
+                setProgress('');
+            }
         }
-    }, [apiUrl, bodyPayload, messages]);
+    }, [apiUrl, bodyPayload, messages, device, deviceSession]);
 
     const reset = useCallback(() => {
         abortRef.current?.abort();
-        setMessages([]);
+        deviceSession.close();
+        setMessages([]); setUsage('');
         setIsLoading(false);
-    }, []);
+    }, [deviceSession]);
 
-    return { messages, append, isLoading, reset };
+    // Zig modes share the same model and worker. Only their per-turn arithmetic changes.
+    const deviceRuntime = device?.runtime === 'zig-fast-256' ? 'zig' : device?.runtime;
+    useEffect(() => {
+        function close() {
+            abortRef.current?.abort();
+            deviceSession.close();
+        }
+        if (deviceRuntime) window.addEventListener('pagehide', close);
+        return () => {
+            window.removeEventListener('pagehide', close);
+            close();
+        };
+    }, [deviceRuntime, device?.context, device?.scope, deviceSession]);
+    useEffect(() => {
+        if (device?.visible) deviceSession.resume();
+        else if (deviceRuntime) {
+            abortRef.current?.abort();
+            deviceSession.pause();
+        }
+    }, [device?.visible, deviceRuntime, deviceSession]);
+    return { messages, append, isLoading, reset, progress, usage, cancel: () => abortRef.current?.abort() };
 }
 
 // =============================================================================
 // Available Models (static list for UI selectors — self-host mode only)
 // =============================================================================
-
-const AVAILABLE_MODELS: Record<string, string[]> = {
-    openai: ['gpt-4o', 'gpt-4o-mini', 'o1', 'o1-mini', 'o3-mini', 'gpt-3.5-turbo'],
-    anthropic: ['claude-sonnet-4-20250514', 'claude-3-5-haiku-latest', 'claude-3-opus-latest'],
-    google: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-1.5-pro'],
-    ollama: ['llama3', 'mistral', 'qwen2.5-coder'],
-    workers_ai: ['@cf/meta/llama-3.1-8b-instruct']
-};
 
 const UNLIMITED = -1;
 
@@ -205,90 +241,49 @@ export const WorkspaceAgentChat: React.FC<{
     isOpen: boolean,
     onClose: () => void,
     profileSlug?: string,
-}> = ({ isOpen, onClose, profileSlug = 'workspace-agent' }) => {
+    deviceScope?: string,
+}> = ({ isOpen, onClose, profileSlug = 'workspace-agent', deviceScope }) => {
     const cloud = isCloud();
     const [isExpanded, setIsExpanded] = useState(false);
-    const [settingsOpen, setSettingsOpen] = useState(false);
     const [localInput, setLocalInput] = useState('');
+    const [editing, setEditing] = useState<string>();
     const scrollRef = useRef<HTMLDivElement>(null);
 
-    const [providerStatus, setProviderStatus] = useState<'checking' | 'ok' | 'missing'>('checking');
-
-    // Provider / model selection (self-host mode only — cloud uses the shared provider).
-    const [providers, setProviders] = useState<Array<{ id: string; name: string; provider: string }>>([]);
-    const [selectedProviderId, setSelectedProviderId] = useState<string>('');
-    const [selectedModelId, setSelectedModelId] = useState<string>('');
-
+    const [notice,setNotice]=useState('');
+    const [starting,setStarting]=useState(false);
+    const [queued,setQueued]=useState<{source:string;text:string}>();
+    const {catalog, sources, scope, preferred:saved}=useModelCatalog(isOpen && !cloud, queued ? 4000 : 30000);
+    const [chatChoice,setChatChoice]=useState<ModelChoice>();
+    const preferred=chatChoice ?? saved;
+    useEffect(()=>{ if (!isOpen) setChatChoice(undefined); },[isOpen]);
+    const active=sources.find(s=>s.id===(preferred?.source ?? deviceId));
+    const {context, thinking, runtime, inventory}=preferred?.local ?? defaults;
+    const {availableModels,discovered}=useSourceModels(active,scope,isOpen && !cloud);
+    const selectedModelId=preferred?.source===active?.id && availableModels.includes(preferred?.model || '') ? preferred!.model : availableModels[0] || '';
+    const providerStatus=cloud ? 'ok' : catalog.isLoading ? 'checking' : active ? 'ok' : 'missing';
+    const offline=active?.kind==='GPU' && active.status!=='ready';
+    const restartable=offline && active?.provider==='kaggle' && ['failed','expired','stopped','heartbeat lost'].includes(active!.status || '');
+    async function startNotebook(){
+        if(!active || !restartable || starting)return;
+        setStarting(true);setNotice('');
+        try{
+            await modelRequest('/api/edge-kaggle/'+encodeURIComponent(active.account!)+'/deployments/'+encodeURIComponent(active.id.slice(9))+'/restart',{method:'POST'});
+            if(localInput.trim())setQueued({source:active.id,text:localInput.trim()});
+            await catalog.refetch();
+        }catch(e){setNotice(e instanceof Error ? e.message : 'Could not start the notebook.');}
+        finally{setStarting(false);}
+    }
     // Cloud-mode credit quota state.
     const [mode, setMode] = useState<'workspace' | 'support'>('workspace');
     const [credits, setCredits] = useState<MyAgentCredits | null>(null);
     const [quotaInfo, setQuotaInfo] = useState<{ resetsAt: string; pool: string; blocked: boolean } | null>(null);
 
-    // Update available models when provider changes (self-host)
-    const activeProvider = providers.find(p => p.id === selectedProviderId);
-    const providerType = activeProvider?.provider || 'openai';
-    const availableModels = AVAILABLE_MODELS[providerType] || ['default'];
-
-    useEffect(() => {
-        if (!isOpen) return;
-
-        if (cloud) {
-            // Cloud: the provider is shared (master-admin configured). Treat as ready and
-            // load the tenant's credit balance. If no shared provider exists, the agent
-            // stream surfaces an error event on first turn.
-            setProviderStatus('ok');
-            agentApi.getMyCredits().then(setCredits).catch(() => setCredits(null));
-            return;
-        }
-
-        // Self-host: discover the tenant's own LLM providers.
-        setProviderStatus('checking');
-        fetch('/api/edge-providers/')
-            .then(res => res.json())
-            .then(data => {
-                if (Array.isArray(data)) {
-                    const llmProviders = data.filter(
-                        (p: { provider: string; is_active: boolean }) =>
-                            ['openai', 'anthropic', 'workers_ai', 'ollama', 'google'].includes(p.provider) && p.is_active
-                    );
-
-                    if (llmProviders.length > 0) {
-                        setProviders(llmProviders);
-                        setProviderStatus('ok');
-                        const first = llmProviders[0];
-                        setSelectedProviderId(first.id);
-                        const pt = first.provider;
-                        const models = AVAILABLE_MODELS[pt] || ['default'];
-                        setSelectedModelId(models[0]);
-                    } else {
-                        setProviderStatus('missing');
-                    }
-                } else {
-                    setProviderStatus('missing');
-                }
-            })
-            .catch(() => setProviderStatus('ok'));
-    }, [isOpen, cloud]);
-
-    // Handle provider selection change (self-host)
-    const onProviderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const newId = e.target.value;
-        setSelectedProviderId(newId);
-
-        const newProv = providers.find(p => p.id === newId);
-        if (newProv) {
-            const models = AVAILABLE_MODELS[newProv.provider] || ['default'];
-            setSelectedModelId(models[0]);
-        }
-    };
-
-    const agentUrl = '/api/agent/chat';
-    const chatBody = useMemo(() => ({
-        // Cloud ignores provider_id (shared provider); self-host uses the selection.
-        provider_id: cloud ? undefined : selectedProviderId,
-        model_id: cloud ? undefined : selectedModelId,
-        use_type: mode, // 'workspace' (consumes credits) | 'support' (free)
-    }), [selectedProviderId, selectedModelId, mode, cloud]);
+    useEffect(()=>{
+        if(isOpen && cloud)agentApi.getMyCredits().then(setCredits).catch(()=>setCredits(null));
+    },[cloud,isOpen]);
+    const agentUrl = cloud ? '/api/agent/chat' : modelApi+'/chat';
+    const chatBody = useMemo(()=> cloud ? {profile_slug:profileSlug,use_type:mode} :
+        {source:active?.id,model:selectedModelId},[active?.id,cloud,selectedModelId,profileSlug,mode]);
 
     // SSE event routing for quota / balance events.
     const handleSSEEvent = useCallback((event: SSEEvent) => {
@@ -321,7 +316,27 @@ export const WorkspaceAgentChat: React.FC<{
         }
     }, []);
 
-    const { messages, append, isLoading } = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent });
+    const device = !cloud && active?.id===deviceId;
+    const localChat = useSSEChat(agentUrl, chatBody, undefined, cloud ? undefined :
+        {context,inventory,runtime,thinking,scope:deviceScope,visible:isOpen && device});
+    const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent });
+    const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
+
+    const conversationModel = active?.id + '/' + selectedModelId;
+    const previousModel = useRef(conversationModel);
+    useEffect(() => {
+        if (previousModel.current === conversationModel) return;
+        previousModel.current = conversationModel;
+        remoteChat.reset(); setEditing(undefined); setLocalInput(''); setQueued(undefined);
+    }, [conversationModel, remoteChat.reset]);
+
+    useEffect(()=>{
+        if(!queued || !isOpen || active?.id!==queued.source || isLoading)return;
+        if(active.status==='ready'){
+            setQueued(undefined);
+            if(localInput.trim()===queued.text){void append({role:'user',content:queued.text});setLocalInput('');}
+        }else if(active.status==='failed'){setQueued(undefined);setNotice('Notebook startup failed. Open Runtime Logs for details.');}
+    },[active?.id,active?.status,isOpen,isLoading,queued,append,localInput]);
 
     // Auto-scroll to bottom when new messages arrive
     useEffect(() => {
@@ -336,11 +351,14 @@ export const WorkspaceAgentChat: React.FC<{
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         const trimmed = localInput.trim();
-        if (isLoading || providerStatus === 'missing' || !trimmed) {
+        if (isLoading || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline)) || !trimmed) {
             return;
         }
 
-        append({ role: 'user', content: trimmed });
+        if (!cloud && active) setChatChoice({source:active.id,model:selectedModelId,local:preferred?.local ?? defaults});
+        const editIndex = editing ? messages.findIndex(message => message.id === editing) : -1;
+        void append({ role: 'user', content: trimmed }, editIndex >= 0 ? messages.slice(0, editIndex) : messages);
+        setEditing(undefined);
         setLocalInput('');
     };
 
@@ -394,47 +412,14 @@ export const WorkspaceAgentChat: React.FC<{
                     </div>
                 )}
 
-                {/* Provider & Model Selection (self-host only) */}
-                {!cloud && providerStatus === 'ok' && (
-                    <div className="flex items-center gap-2 text-xs">
-                        <select
-                            value={selectedProviderId}
-                            onChange={onProviderChange}
-                            className="bg-background border border-border rounded px-1.5 py-1 outline-none text-muted-foreground w-24 overflow-hidden text-ellipsis whitespace-nowrap"
-                            disabled={isLoading}
-                        >
-                            {providers.map(p => (
-                                <option key={p.id} value={p.id}>{p.name}</option>
-                            ))}
-                        </select>
-                        <select
-                            value={selectedModelId}
-                            onChange={(e) => setSelectedModelId(e.target.value)}
-                            className="bg-background border border-border rounded px-1.5 py-1 outline-none text-muted-foreground w-28 overflow-hidden text-ellipsis whitespace-nowrap"
-                            disabled={isLoading}
-                        >
-                            {availableModels.map(m => (
-                                <option key={m} value={m}>{m}</option>
-                            ))}
-                        </select>
-                    </div>
-                )}
-
                 <div className="flex items-center gap-1">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-muted-foreground hover:text-foreground"
-                        onClick={() => setSettingsOpen(true)}
-                        title="Agent settings"
-                        aria-label="Agent settings"
-                    >
+                    <Link to="/settings?tab=keys" onClick={onClose} title="FrontAgents & Keys" aria-label="Agent settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted">
                         <Settings className="h-3.5 w-3.5" />
-                    </Button>
+                    </Link>
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsExpanded(!isExpanded)}>
                         {isExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" onClick={onClose}>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" aria-label="Close workspace chat" onClick={onClose}>
                         <X className="h-4 w-4" />
                     </Button>
                 </div>
@@ -442,6 +427,18 @@ export const WorkspaceAgentChat: React.FC<{
 
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4" ref={scrollRef}>
+                    {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
+                    {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active)}</p>}
+                    {device && <div className="space-y-1 text-xs">
+                        {messages.length > 0 && !isLoading && <button type="button" className="float-right underline" onClick={() => {
+                            setEditing(undefined); setLocalInput(''); reset();
+                        }}>New chat</button>}
+                        {usage && <output className="block text-muted-foreground">{usage} tokens on last turn</output>}
+                        {isLoading && <button type="button" onClick={cancel}>Stop generation</button>}
+                    </div>}
+                    {offline && <div className="p-2 text-sm">{active?.provider==='lightning'?'Lightning GPU':active?.provider==='huggingface'?'Hugging Face Space':'Notebook'}: {active?.status}. {restartable ?
+                        <Button type="button" size="sm" disabled={starting} onClick={()=>void startNotebook()}>Start notebook</Button> :
+                        <span>{queued ? <>Your message will send when ready. <button onClick={()=>setQueued(undefined)}>Cancel pending send</button></> : active?.provider==='lightning' && ['rejected','stopped'].includes(active.status||'')?'Deploy Qwen from Edge Compute to start a new session.':'Waiting for readiness.'}</span>}</div>}
                     {providerStatus === 'checking' && (
                         <div className="flex justify-center py-10">
                             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -454,9 +451,9 @@ export const WorkspaceAgentChat: React.FC<{
                                 <div className="flex items-start gap-2">
                                     <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
                                     <div>
-                                        <p className="font-medium text-amber-700 dark:text-amber-300">No LLM Provider Connected</p>
+                                        <p className="font-medium text-amber-700 dark:text-amber-300">No chat model connected</p>
                                         <p className="text-amber-600 dark:text-amber-400 mt-1">
-                                            Add an OpenAI, Anthropic, or Ollama provider in <strong>Edge Providers</strong> to use the workspace agent.
+                                            Connect an LLM provider or deploy a chat model in <strong>Edge Providers</strong> to use the workspace agent.
                                         </p>
                                     </div>
                                 </div>
@@ -506,7 +503,7 @@ export const WorkspaceAgentChat: React.FC<{
                         </div>
                     )}
 
-                    {messages.map((m) => (
+                    {messages.map((m, index) => (
                         <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                             <div className={`max-w-[85%] rounded-lg p-3 text-sm ${
                                 m.role === 'user'
@@ -514,6 +511,21 @@ export const WorkspaceAgentChat: React.FC<{
                                   : 'bg-muted/50 border border-border'
                             }`}>
                                 <div className="whitespace-pre-wrap">{m.content}</div>
+                                {device && !isLoading && m.role === 'user' && (
+                                    <button type="button" aria-label="Edit message" title="Edit and resend from here"
+                                        className="mt-1 opacity-70 hover:opacity-100" onClick={() => { setEditing(m.id); setLocalInput(m.content); }}>
+                                        <Pencil className="h-3 w-3" />
+                                    </button>
+                                )}
+                                {device && !isLoading && m.role === 'assistant' && index === messages.length - 1 && messages[index - 1]?.role === 'user' && (
+                                    <button type="button" aria-label="Regenerate reply" title="Regenerate reply"
+                                        className="mt-1 opacity-70 hover:opacity-100" onClick={() => {
+                                            setEditing(undefined);
+                                            void append(messages[index - 1], messages.slice(0, index - 1));
+                                        }}>
+                                        <RotateCcw className="h-3 w-3" />
+                                    </button>
+                                )}
                             </div>
                         </div>
                     ))}
@@ -521,7 +533,7 @@ export const WorkspaceAgentChat: React.FC<{
                         <div className="flex justify-start">
                             <div className="bg-muted/50 border border-border rounded-lg p-3 text-sm text-muted-foreground">
                                 <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
-                                <span>Thinking...</span>
+                                <span>{progress || 'Thinking...'}</span>
                             </div>
                         </div>
                     )}
@@ -530,6 +542,7 @@ export const WorkspaceAgentChat: React.FC<{
 
             <div className="p-3 border-t border-border bg-muted/10">
                 <form onSubmit={onSubmit} className="flex items-center gap-2">
+                    {editing && <button type="button" className="text-xs" onClick={() => { setEditing(undefined); setLocalInput(''); }}>Cancel edit</button>}
                     <Input
                         value={localInput}
                         onChange={(e) => setLocalInput(e.target.value)}
@@ -543,13 +556,12 @@ export const WorkspaceAgentChat: React.FC<{
                         className="flex-1 bg-background"
                         disabled={isLoading || providerStatus === 'missing'}
                     />
-                    <Button type="submit" disabled={isLoading || !localInput.trim() || providerStatus === 'missing'} size="sm">
+                    <Button type="submit" disabled={isLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
                         <Send className="h-4 w-4" />
                     </Button>
                 </form>
             </div>
 
-            <WorkspaceAgentSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </div>
     );
 };

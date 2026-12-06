@@ -13,7 +13,11 @@ import {SessionDataGate,recoverySnapshot,subscribeRecovery} from "@/lib/sessionR
 import { useDashboardStore } from "@/stores/dashboard";
 import { useBuilderStore } from "@/stores/builder";
 import { useShallow } from 'zustand/react/shallow';
+import { useActiveProject } from "@/stores/useActiveProject";
+import { useAuthStore } from "@/stores/auth";
 import { useAuth } from "@/lib/auth/useAuth";
+import { subscribeCookieSignouts } from "@/lib/auth/cookieSignout";
+import { revokeDeviceScope } from "@/components/agent/deviceScope";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { GlobalAgentChat } from "@/components/agent/GlobalAgentChat";
@@ -95,7 +99,21 @@ const persister = createSyncStoragePersister({
 const AdminApp = () => {
   const { fetchConnections } = useDashboardStore();
   const { loadPagesFromDatabase, loadVariablesFromDatabase, loadProjectFromDatabase } = useBuilderStore(useShallow(s => ({ loadPagesFromDatabase: s.loadPagesFromDatabase, loadVariablesFromDatabase: s.loadVariablesFromDatabase, loadProjectFromDatabase: s.loadProjectFromDatabase })));
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, tenant } = useAuth();
+  useEffect(() => {
+    if (isCloud()) return;
+    return subscribeCookieSignouts(() => {
+      const state = useAuthStore.getState();
+      return state._realUser?.id ?? state.user?.id;
+    }, () => useAuthStore.getState().cleanupAuthState());
+  }, []);
+  const project = useActiveProject(s => s.activeProjectId);
+  const impersonated = useAuthStore(s => s.isImpersonating ? s.user?.id : undefined);
+  const deviceScope = user?.id ? JSON.stringify([tenant?.id ?? user.tenant_id ?? user.tenant_slug ?? '_root', user.id, impersonated, project]) : undefined;
+  useEffect(() => {
+    if (!deviceScope) return;
+    return () => revokeDeviceScope(deviceScope);
+  }, [deviceScope]);
   const recovery=useSyncExternalStore(subscribeRecovery,recoverySnapshot,recoverySnapshot);
   const sessionDataGate=useRef(new SessionDataGate());
   const [mailAvailable,setMailAvailable] = useState(false);
@@ -161,7 +179,7 @@ const AdminApp = () => {
             {/* Global Chat Overlay (Protected via state) */}
             {isAuthenticated && enrollment === 'ready' && (
               <>
-                <GlobalAgentChat />
+                <GlobalAgentChat key={deviceScope} deviceScope={deviceScope} />
                 <MasterAdminImpersonator />
               </>
             )}

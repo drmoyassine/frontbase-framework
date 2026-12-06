@@ -38,3 +38,19 @@ it('shows a retry instead of silently switching to manual credentials on a statu
     expect(await screen.findByRole('alert')).toHaveTextContent('Connection options could not be loaded');
     expect(screen.queryByText('API token')).toBeNull();
 });
+
+it.each([true,false])('keeps the Kaggle token fallback when OAuth availability is %s', async available => {
+    mocks.status.mockResolvedValue({providers:[{provider:'kaggle',available}],connections:[]});
+    render(<QueryClientProvider client={new QueryClient()}><ConnectProviderDialog open provider="kaggle" onOpenChange={()=>{}} /></QueryClientProvider>);
+    await act(async () => {});
+    const button = await screen.findByRole('button',{name:/connect to kaggle/i});
+    expect(await screen.findByText('API token')).toBeVisible();
+    if (available) {
+        await screen.findByRole('button',{name:'Connect to kaggle'});
+        fireEvent.click(screen.getByRole('button',{name:'Connect to kaggle'}));
+        expect(mocks.connect).toHaveBeenCalledWith('kaggle','/frontbase-admin/settings?tab=accounts',undefined);
+    } else {
+        expect(await screen.findByText(/registered Kaggle organization client/)).toBeVisible();
+        expect(button).toBeDisabled();
+    }
+});

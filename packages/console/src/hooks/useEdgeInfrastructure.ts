@@ -610,7 +610,7 @@ export interface EdgeAPIKey {
     key?: string;  // Only present at creation
 }
 
-export function useEdgeAPIKeys(engineId?: string) {
+export function useEdgeAPIKeys(engineId?: string, enabled = true) {
     return useQuery({
         queryKey: ['edge-api-keys', engineId ?? 'all'],
         queryFn: async (): Promise<EdgeAPIKey[]> => {
@@ -620,6 +620,7 @@ export function useEdgeAPIKeys(engineId?: string) {
             const data = await res.json();
             return data.keys;
         },
+        enabled,
         staleTime: STALE.STANDARD,
     });
 }

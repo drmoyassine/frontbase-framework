@@ -13,6 +13,8 @@
 export type CompatFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 export interface GuardedFetchOptions {
+    /** Longer deadline for a streamed model response. */
+    streamingInference?: boolean;
     /** Opt into following 3xx redirects. Every hop is re-validated against the SSRF guard. */
     followRedirects?: boolean;
     /** Max redirect hops when followRedirects is on (default 5). */
@@ -74,8 +76,8 @@ export function checkedExternalUrl(raw: string): URL {
 /** Keep caller cancellation and the deadline active for the returned response
  * body as well as its headers. Listener lifetime is bounded by the deadline;
  * remove both listeners on the first abort. No AbortSignal.any runtime dependency. */
-function requestDeadlineSignal(caller: AbortSignal): { signal: AbortSignal; dispose: () => void } {
-    const deadline = AbortSignal.timeout(10_000);
+function requestDeadlineSignal(caller: AbortSignal, streamingInference = false): { signal: AbortSignal; dispose: () => void } {
+    const deadline = AbortSignal.timeout(streamingInference ? 120_000 : 10_000);
     const controller = new AbortController();
     const cleanup = () => {
         caller.removeEventListener('abort', callerAborted);
@@ -111,7 +113,7 @@ export async function guardedExternalFetch(
         const request = new Request(input, init);
         checkedExternalUrl(request.url);
         request.signal.throwIfAborted();
-        const cancellation = requestDeadlineSignal(request.signal);
+        const cancellation = requestDeadlineSignal(request.signal,opts.streamingInference);
         let response: Response;
         try {
             const guardedRequest = new Request(request, {
@@ -134,7 +136,7 @@ export async function guardedExternalFetch(
     if(opts.followRedirects&&init.body instanceof ReadableStream)throw Error('provider_request_redirect_replay_unsupported');
 
     for (let hop = 0; ; hop++) {
-        const cancellation=requestDeadlineSignal(init.signal??new AbortController().signal);
+        const cancellation=requestDeadlineSignal(init.signal??new AbortController().signal,opts.streamingInference);
         cancellation.signal.throwIfAborted();
         let response:Response;
         try{response = await fetchImpl(url, {
