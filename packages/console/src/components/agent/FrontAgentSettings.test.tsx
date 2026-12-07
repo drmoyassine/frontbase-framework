@@ -51,6 +51,9 @@ it('reveals the prompt editor for the self-hosted first administrator and saves 
     await screen.findByText('Saved for your Workspace Agent chats.');
     const [, options] = fetcher.mock.calls.find(([, options]) => options?.method === 'PUT')!;
     expect(JSON.parse(String(options?.body))).toMatchObject({ systemPrompt: 'Begin with TURN.', tools: ['local_date', 'pages_update'] });
+    expect(client.getQueryData(['workspace-frontagent-profile', undefined, 'admin', false])).toMatchObject({
+        profile: { systemPrompt: 'Begin with TURN.', tools: ['local_date', 'pages_update'] },
+    });
 });
 
 it('shows the two FrontAgent hosts and keeps browser runtime controls local to the browser selection', async () => {

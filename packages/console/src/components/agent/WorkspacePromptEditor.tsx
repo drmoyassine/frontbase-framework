@@ -57,6 +57,7 @@ function Editor({ registry, queryKey }: { registry: WorkspaceAgentProfile; query
         try {
             await modelRequest(profileApi, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
             await client.invalidateQueries({ queryKey });
+            client.setQueryData([...queryKey, false], { ...registry, profile: value });
             if (!value) setDraft(defaultDraft);
             setStatus(value ? 'Saved for your Workspace Agent chats.' : 'Restored the default Workspace Agent profile.');
             if (test) window.dispatchEvent(new Event(openWorkspaceAgentTest));

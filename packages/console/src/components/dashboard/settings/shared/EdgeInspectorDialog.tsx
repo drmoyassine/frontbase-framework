@@ -513,7 +513,8 @@ export const EdgeInspectorDialog: React.FC<EdgeInspectorDialogProps> = ({ engine
 
         // Agent Profiles
         if (selectedItem.section === 'agents') {
-            return <AgentProfilesPanel readOnly={!!snapshot} engineId={engine.id} engineName={engine.name} openApiSpec={openApiSpec} />;
+            return <AgentProfilesPanel readOnly={!!snapshot && !engine.is_system}
+                engineId={engine.id} engineName={engine.name} openApiSpec={openApiSpec} />;
         }
 
         // Logs (all providers) — pass settings for compatibility section

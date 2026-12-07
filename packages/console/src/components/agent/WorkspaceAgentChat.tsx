@@ -328,6 +328,7 @@ export const WorkspaceAgentChat: React.FC<{
     const device = !cloud && active?.id===deviceId;
     const hosted = !cloud && active?.hosted === true;
     const workspaceProfile = useWorkspaceAgentProfile(isOpen && (device || hosted));
+    const profileLoading = (device || hosted) && workspaceProfile.isFetching;
     const localChat = useSSEChat(agentUrl, chatBody, undefined, cloud ? undefined :
         {context,inventory,runtime,thinking,scope:deviceScope,visible:isOpen && device}, workspaceProfile.data);
     const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, undefined, workspaceProfile.data, hosted);
@@ -362,7 +363,7 @@ export const WorkspaceAgentChat: React.FC<{
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         const trimmed = localInput.trim();
-        if (isLoading || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline)) || !trimmed) {
+        if (isLoading || profileLoading || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline)) || !trimmed) {
             return;
         }
 
@@ -565,9 +566,9 @@ export const WorkspaceAgentChat: React.FC<{
                                     : `Ask ${selectedModelId || 'the agent'}...`
                         }
                         className="flex-1 bg-background"
-                        disabled={isLoading || providerStatus === 'missing'}
+                        disabled={isLoading || profileLoading || providerStatus === 'missing'}
                     />
-                    <Button type="submit" disabled={isLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
+                    <Button type="submit" disabled={isLoading || profileLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
                         <Send className="h-4 w-4" />
                     </Button>
                 </form>
