@@ -1,12 +1,20 @@
 # Self-Hosting Without Cloudflare (Docker / Node)
 
-The deployable CMS in `examples/cf-full` runs as a **single backendless
-container** — the exact same Hono engine the Cloudflare Worker runs, mounted by
-`src/node.ts` with three host swaps and nothing else:
+The default single-tenant Compose stack starts five services. The `frontbase`
+container runs the same Hono engine as the Cloudflare Worker and serves the
+published site, admin console, APIs, and Local Edge runtime.
+
+| Service | Role | Opt out in `.env` |
+|---|---|---|
+| `frontbase` | Application, Local Edge, and the BullMQ consumer | Required |
+| `postgres` | PostgreSQL application state | `FRONTBASE_POSTGRES_REPLICAS=0` |
+| `frontagent` | CPU model server for Workspace Agent | `FRONTBASE_AGENT_REPLICAS=0` |
+| `s3-garage` | Private S3-compatible object storage | `FRONTBASE_GARAGE_REPLICAS=0` |
+| `redis` | Shared cache and BullMQ backend | `FRONTBASE_REDIS_REPLICAS=0` |
 
 | Concern | Cloudflare Worker | Node / Docker |
 |---|---|---|
-| App database | D1 binding | `sqliteRunner` over a `file:` URL (default `/data/app.db` on a volume) |
+| App database | D1 binding by default | PostgreSQL on fresh Compose. Volume-backed SQLite is the local fallback. |
 | Console + static assets | Workers Static Assets binding | Disk-backed ASSETS shim over `console-dist/` (same binding contract, ETag/304 included) |
 | Background tasks | `ctx.waitUntil` | Fire-and-forget dispatcher (failures logged, never crash the process) |
 
@@ -14,15 +22,15 @@ Schema migrations self-apply at every boot (`migrateUp`), the homepage template
 seeds once, and `ADMIN_*` seeds are idempotent — existing users are never
 reseeded, so restarts are safe.
 
-There is no second process, no Python, no Redis: **backendless by design**.
-Generic Postgres/MySQL as the *app* database remains a documented unclosable
-constraint ([docs/known-limitation-postgres-mysql.md](../known-limitation-postgres-mysql.md)) —
-sqlite on a volume is the design, not a compromise. (Datasources your pages
-query — Supabase, Neon, HTTP-flavored libsql — connect exactly as on Workers.)
+Disabling local Redis falls back to in-process caching and direct workflow
+execution, unless external services are configured. Disabling Garage leaves
+storage unconfigured unless you supply S3 credentials. Disabling the hosted
+model keeps the browser FrontAgent available. A page or workflow datasource is
+configured separately from the app database.
 
 ## Prerequisites
 
-- Docker (any recent Docker Desktop / Engine), **or** Node ≥ 22.19 for bare metal.
+- Docker Engine with Docker Compose v2, or Node ≥ 22.19 for bare metal.
   Use the pinned pnpm10.15.1. The Docker image uses the maintained Node22 line.
 - Nothing pre-built: the console + hydration artifacts are staged from this
   repo's own source (`packages/console` + `packages/hydrate` — never committed)
@@ -43,57 +51,166 @@ stage after `git pull` (see Upgrades).
 ## Run with Docker
 
 ```bash
-cp .env.example .env        # repo root, next to docker-compose.yml (optional — SESSION_SECRET is recommended)
-docker compose up -d --build
-docker compose ps           # wait for (healthy)
+node scripts/self-host/init-env.mjs
+docker compose up -d --build --wait
+docker compose ps
 ```
 
-Open `http://127.0.0.1:8787/frontbase-admin`. To skip the browser setup flow,
-set `ADMIN_EMAIL` + `ADMIN_PASSWORD` in `.env` — the first administrator is
-seeded at boot (idempotent; changing the values later does nothing).
+Run the commands from the repository root. The initializer uses Node's standard
+library and creates `.env` once with unique installation secrets. On a Docker-only
+Linux VPS, run the initializer in a temporary Node container from the checkout:
 
-All configuration is runtime environment (see `.env.example`):
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" -w /workspace \
+  node:22-slim node scripts/self-host/init-env.mjs
+```
 
-Optional reset email requires an existing Resend key, an accepted sender and
-`FRONTBASE_PUBLIC_ORIGIN` set to the canonical HTTPS origin. Compose forwards
-these variables; [reset delivery](password-reset-delivery.md) documents the
-correct self-host console link, opaque failure behavior and receipt check.
-Do not infer a successful mail delivery from a forgot-password200 response.
+For first administrator setup, use
+`http://127.0.0.1:8787/setup#/setup?claim=<SETUP_TOKEN>` with the private token
+from `.env`. It expires after 24 hours. Alternatively set `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` before the first boot. After enrollment, open
+`http://127.0.0.1:8787/frontbase-admin`.
+
+Use [`.env.example`](../../.env.example) as the Compose environment reference.
+The initializer copies it, including the default `COMPOSE_PROFILES=bundled-1`
+setting. Leave that profile enabled and use the per-service switches to
+control which images Compose builds or pulls. If you use Compose v2.27 with
+an alternate `--env-file`, pass `--profile bundled-1` on the command line.
+Compose passes the variables listed
+in [`docker-compose.yml`](../../docker-compose.yml) to the container at runtime.
 
 | Variable | Required | Notes |
 |---|---|---|
 | `SESSION_SECRET` | recommended | Signs sessions AND derives the at-rest cipher for secret variables — see rotation below. When unset, a strong secret is generated on first boot and **persisted in the state DB** (`settings['_system']`), so sessions survive restarts; setting it explicitly keeps the at-rest cipher out of the database. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `APP_DB_URL` | no | Default `file:/data/app.db`. Keep it on `/data` (the volume). |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_ROLE` | no | First-admin seed at boot; idempotent |
 | `SETUP_TOKEN` / `SETUP_EXPIRES_AT` | no | Browser setup flow (alternative to seeding) |
 | `FRONTBASE_PORT` | no | Host port (container always listens on 8787) |
-| `STORAGE_ACCESS_KEY_ID` / `STORAGE_SECRET_ACCESS_KEY` / `STORAGE_ENDPOINT` / `STORAGE_REGION` | no | S3-compatible file storage |
-| `PORT` / `HOST` | no | Container-internal listen address (defaults 8787 / 0.0.0.0) |
+| `FRONTBASE_BIND_ADDRESS` | no | Host bind address. Use `127.0.0.1` for a reverse proxy running on the same host. |
+| `FRONTBASE_PUBLIC_ORIGIN` | for public account links | Canonical HTTPS origin, such as `https://frontbase.example.com` |
+| `PORT` / `HOST` | no | Listen port and address for bare-metal or direct image runs. Compose uses 8787 and 0.0.0.0 in the container. |
 
 Nothing secret is ever baked into the image; the build context
 (`.dockerignore`) excludes `.dev.vars`, `.env`, and `*.secret`.
 
 ### Choose the app database
 
-The state DB is pluggable on every host, resolved from the environment with a
-fixed precedence (`APP_DB_URL` → D1-over-REST trio → host default). On Docker
-the default is the volume-backed SQLite file; you can move it without touching
-the container layout:
+Configure one application database. The app database stores Frontbase pages,
+settings, users, and workflow definitions. Frontbase applies migrations at boot.
 
 | Set this | State DB |
 |---|---|
-| *(nothing)* | **`file:/data/app.db`** — the Docker default, on the persisted volume |
+| *(nothing on a fresh Compose install)* | Bundled PostgreSQL using the dedicated `frontbase` application login. |
+| `FRONTBASE_POSTGRES_REPLICAS=0` on a new install | SQLite at `/data/app.db` on the Frontbase volume, or the explicitly configured external database. |
 | `APP_DB_URL=:memory:` | In-memory SQLite (ephemeral — testing only) |
 | `APP_DB_URL=file:/data/app.db` | Same as the default (explicit) |
-| `APP_DB_URL=libsql://…` + `APP_DB_AUTH_TOKEN` | Turso / self-hosted sqld over HRANA — the DB now lives outside the container |
-| `APP_DB_D1_ACCOUNT_ID` + `APP_DB_D1_DATABASE_ID` + `CLOUDFLARE_API_TOKEN` | Cloudflare D1 over REST — D1 without Cloudflare-hosting the worker |
+| `APP_DB_URL=postgresql://…` or `postgres://…` | Direct PostgreSQL over TCP. Optional `APP_DB_POSTGRES_SCHEMA` sets the app schema. |
+| `APP_DB_URL=libsql://…` + `APP_DB_AUTH_TOKEN` | Turso or self-hosted sqld over HRANA |
+| `APP_DB_POSTGREST_URL` + `APP_DB_POSTGREST_TOKEN` | PostgreSQL over HTTPS with [Frontbase state RPCs](supabase-setup.md). Optional `APP_DB_POSTGREST_RPC_SCHEMA` and `APP_DB_POSTGREST_RPC_PREFIX` identify the deployed RPCs. |
+| `APP_DB_D1_ACCOUNT_ID` + `APP_DB_D1_DATABASE_ID` + `CLOUDFLARE_API_TOKEN` | Cloudflare D1 over REST |
 
-A HALF-configured set fails at boot naming the exact missing variable — never a
-silent fallback. The system card (Edge Resources → Databases) always names the
-RESOLVED backend, and `APP_DB_AUTH_TOKEN` (when you set one) never appears in
-any label, card, or error message. Dialect limit: the app-DB menu is
-SQLite-family — Postgres/MySQL app DBs remain the
-[documented unclosable gap](../known-limitation-postgres-mysql.md).
+For PostgreSQL on a new install, create a dedicated database and login with
+permission to run Frontbase migrations. A configured schema also requires the
+login to be able to create it if needed. Use the DSN supplied by your database
+host, with TLS parameters appropriate to that host. For a PostgreSQL container,
+use its service name on a shared Docker network. For Supabase over IPv4, check
+the session pooler connection string in your project's Connect panel.
+[Supabase connection options](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+```dotenv
+APP_DB_URL='postgresql://frontbase:URL_ENCODED_PASSWORD@db.example.com:5432/frontbase?sslmode=verify-full'
+APP_DB_POSTGRES_SCHEMA=frontbase
+```
+
+With an external database, set `FRONTBASE_POSTGRES_REPLICAS=0` to skip the
+bundled PostgreSQL service. Run `docker compose up -d --build` from the repository root. Wait for
+`docker compose ps` to report healthy, then check **Edge Resources → Edge
+Database** for the resolved provider. Back up PostgreSQL through its own
+backup tooling. Changing `APP_DB_URL` on an existing SQLite installation opens
+the selected database. Moving pages, accounts and settings requires a separate
+data migration.
+
+Set `APP_DB_URL=` (an empty value) for PostgREST or D1 when running the
+image directly. The Compose runtime can also detect the transport settings
+when `APP_DB_URL` is unset. Missing required
+PostgREST or D1 values fail at startup.
+
+### Optional services
+
+| Service | Configuration | Default behavior |
+|---|---|---|
+| Shared cache | `FRONTBASE_CACHE` JSON with `provider` set to `redis` or `upstash` | Bundled Redis, database 1 |
+| Workflow queue | `FRONTBASE_QUEUE` JSON with `provider` set to `bullmq` or `qstash` | BullMQ on bundled Redis, database 0 |
+| S3-compatible file storage | `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, `STORAGE_ENDPOINT`, `STORAGE_REGION` | Garage with a private tenant-scoped `files` binding |
+| Vector search and embeddings | `FRONTBASE_VECTOR` for libSQL or Vectorize, `FRONTBASE_EMBEDDING` for an OpenAI-compatible embeddings endpoint | Unconfigured |
+| Account mail | `RESEND_API_KEY` and accepted sender, or `FRONTBASE_MAIL_API_URL` and `FRONTBASE_MAIL_API_TOKEN`. Set `FRONTBASE_PUBLIC_ORIGIN` for account links. | Unconfigured |
+| Form protection | `FRONTBASE_FORM_TURNSTILE_SITE_KEY` and `FRONTBASE_FORM_TURNSTILE_SECRET`, or `FRONTBASE_FORM_SCANNER_URL` and `FRONTBASE_FORM_SCANNER_TOKEN` for file scanning | Unconfigured |
+
+Redis can provide both the shared cache and the BullMQ backend. The BullMQ
+consumer runs inside the `frontbase` process and requires
+`FRONTBASE_QUEUE_CALLBACK_SECRET` to authenticate its loopback callbacks.
+QStash calls `PUBLIC_URL` externally and verifies its configured signing keys.
+Resources adopted as defaults in Edge Resources take precedence over
+environment defaults for service resolution.
+[System services](../system-services.md) · [Reset email delivery](password-reset-delivery.md)
+
+Redis uses AOF persistence and `noeviction`. Database numbers separate cache
+and queue keys. Both share the same server's memory. Dragonfly is a candidate
+for the external Redis endpoint settings and has yet to be qualified in this stack.
+[BullMQ and Dragonfly](https://docs.bullmq.io/guide/redis-tm-compatibility/dragonfly)
+
+Garage provisions its bucket and scoped access key on first startup. Its S3
+port stays on the Compose network. Frontbase sends browsers same-origin signed
+upload and download links for the bundled bucket. Back up Garage's data and
+metadata along with the credentials in `.env`.
+
+## Hosted FrontAgent
+
+Select **FrontAgent · Hosted CPU** in **Settings → FrontAgents & Keys** to
+use the VPS model in Workspace Agent. The browser model is still available.
+Cloudflare and Vercel use the browser FrontAgent for this feature.
+
+On startup, the model service checks its volume for the configured GGUF.
+If the file is missing or invalid, the startup script downloads it to a
+temporary file, verifies its checksum, and atomically renames it into place
+before launching inference. Restarts reuse a valid file, including a verified
+file supplied for an offline install. The model endpoint becomes ready after
+the server loads the weights. Frontbase can start independently and report the
+hosted model as unavailable while it is warming up or if startup fails.
+
+The Compose defaults use two CPU threads, 4K context and one inference slot.
+Set `FRONTAGENT_THREADS` and `FRONTAGENT_CONTEXT` in `.env` to size the service
+for your VPS. The model server keeps its port private.
+Model weights stay on the VPS volume and working KV data stays in inference
+memory. SQLite is sufficient for this setup. PostgreSQL and Redis are
+independent choices for the rest of Frontbase.
+[llama.cpp Docker images](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md)
+
+### External API and MCP clients
+
+In **Settings → FrontAgents & Keys**, create a key with the **Hosted
+FrontAgent** purpose. Copy the key and endpoint URLs from the same screen.
+The key works with both transports and can be disabled or revoked from the
+key list. Workspace owners manage these keys. Each request uses the
+workspace attached to the key.
+
+| Client | Configuration |
+|---|---|
+| OpenAI-compatible | Base URL `https://your-host.example/api/frontagent/v1`. Model `qwen3.5-0.8b`. Text chat supports JSON responses, SSE with `stream: true`, and function calls. Your client supplies function definitions, executes calls, and sends their results back as tool messages. |
+| MCP | Streamable HTTP URL `https://your-host.example/api/frontagent/mcp`. Send `Authorization: Bearer <key>`. Tools include `list_engines`, `local_date`, and `frontagent_chat`. Clients that request progress receive incremental generated text via MCP progress notifications and the complete text in the tool result. |
+
+```bash
+curl -N https://your-host.example/api/frontagent/v1/chat/completions \
+  -H "Authorization: Bearer $FRONTAGENT_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3.5-0.8b","stream":true,"messages":[{"role":"user","content":"Say hello briefly."}]}'
+```
+
+Set `FRONTBASE_PUBLIC_ORIGIN` to the public HTTPS origin and pass streaming
+responses through your reverse proxy without buffering. Requests carrying a
+browser `Origin` must match that setting. The model server stays on the
+private Docker network. Chats are stateless and clients supply conversation
+history. Both endpoints are available when the Docker FrontAgent service is
+enabled.
 
 ## Run bare-metal (no Docker)
 
@@ -114,13 +231,20 @@ runs — useful for quick iteration without a rebuild.
   database (the image HEALTHCHECK uses it). `GET /api/console/health` is a
   static liveness 200. Do **not** use `/api/queue/health` — it reports
   `unhealthy` by design.
-- **Persistence:** one sqlite file on the named volume `frontbase-data`
+- **SQLite persistence:** one file on the named volume `frontbase-data`
   (`/data/app.db`). Back up by stopping the container and copying the file —
   sqlite's single-file property makes this trivial. `docker compose down`
   keeps the volume; `down -v` destroys it.
-- **Upgrades:** `git pull` → `pnpm install` → `pnpm console:build && pnpm
-  --filter @frontbase/example-cf-full build` → `docker compose up -d --build`.
-  Migrations apply automatically at boot.
+- **Upgrades:** retain `.env` and project volumes. On an existing
+  single-container install, set the four replica switches to `0` to keep that
+  footprint. An existing `/data/app.db` keeps SQLite when no database is
+  explicitly configured. A volume that has booted with bundled PostgreSQL
+  requires an explicit database selection before PostgreSQL can be disabled.
+  Enabling any bundled service later requires its own credentials. Rebuild
+  with `docker compose up -d --build`. Migrations apply automatically at boot.
+- **Disabling a running service:** stop it with `docker compose stop SERVICE`
+  before changing its switch to `0`. Then run `docker compose up -d` to update
+  Frontbase's binding. Its volume remains available if you enable it again.
 - **Behind a reverse proxy:** the engine builds URLs from the request URL; pass
   `Host` through (nginx `proxy_set_header Host $host;`). `X-Forwarded-*` is not
   trusted by default — terminate TLS at the proxy and proxy plain HTTP, or host
@@ -158,7 +282,9 @@ caveats above.
 
 The Node/Docker entry can start the shared Bindings wizard before opening an application database. Ordinary startup remains unchanged unless `FRONTBASE_BOOTSTRAP=1` is explicitly set. This mode is for a new installation, not changing the state database of an installed app.
 
-Set these runtime variables through the operator's private environment file or secret manager:
+The base Compose file starts the normal application. To use the Bindings
+preview, pass these runtime variables in a Compose override or the private
+environment of a direct image run:
 
 - `FRONTBASE_BOOTSTRAP=1`.
 - `FRONTBASE_PUBLIC_ORIGIN=https://your-host.example`: exact public origin. Terminate TLS at your reverse proxy and preserve its Host header. The app does not trust forwarded-host headers.

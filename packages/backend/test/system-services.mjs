@@ -192,6 +192,9 @@ test('envServiceDescriptor: cards only for complete env wiring', async () => {
     assert.equal(card.name, 'Upstash Redis (env)');
     assert.equal(card.provider, 'upstash');
     assert.equal(envServiceDescriptor({ provider: 'weird', url: 'https://x' }, ENV_CARD_LABELS.cache).name, 'weird (env)');
+    assert.equal(envServiceDescriptor({
+        provider: 'redis', url: 'redis://private-user:private-password@redis:6379/1?token=private-token#private-label',
+    }, ENV_CARD_LABELS.cache).url, 'redis://redis:6379/1');
 });
 
 // ---- vector (Phase 4): adapters, resolution, real test-connection probe -----

@@ -153,7 +153,10 @@ export DENO_DEPLOY_TOKEN=...
 pnpm run deploy:deno -- --project <my_app_name>
 ```
 
-**Docker**: a single container (SQLite volume, Redis optional) — see [docs/guides/self-host-docker.md](docs/guides/self-host-docker.md).
+**Docker Compose** starts Frontbase with PostgreSQL, a CPU FrontAgent, Garage
+object storage, and Redis-backed BullMQ. Each dependency can be disabled.
+See the [self-host guide](docs/guides/self-host-docker.md) and
+[Compose environment template](.env.example).
 
 The Vercel/Deno scripts read secrets from the environment (or stdin JSON with `--secrets-json`) — never from argv — and refuse to deploy without exactly one complete state-db set:
 
@@ -220,7 +223,7 @@ Three non-negotiable principles:
 | Doc | What it covers |
 |---|---|
 | [docs/guides/console-and-deploy.md](docs/guides/console-and-deploy.md) | Deploying the full CMS (flags, secrets, setup wizard) |
-| [docs/guides/self-host-docker.md](docs/guides/self-host-docker.md) | The single-container Docker path |
+| [docs/guides/self-host-docker.md](docs/guides/self-host-docker.md) | Self-hosted Docker Compose and service configuration |
 | [docs/guides/cli.md](docs/guides/cli.md) | The `@frontbase/compiler` CLI |
 | [docs/cloud-free-tier.md](docs/cloud-free-tier.md) | The managed-cloud mode: opt-in, plans, limits |
 | [docs/testing-plan.md](docs/testing-plan.md) | Automated / credential-gated / manual test tiers |

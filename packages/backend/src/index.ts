@@ -252,6 +252,7 @@ export { requireRole, canActOnTenant } from './auth/roles.js';
 export { TenantStore } from './db/tenants.js';
 export type { TenantRecord } from './db/tenants.js';
 export { Phase2Store } from './db/phase2-store.js';
+export { resolveFrontAgentKey, frontAgentApiPath, frontAgentMcpPath } from './compat/frontagent-access.js';
 export { createSecretCipher, noopCipher } from './db/secret-cipher.js';
 export type { SecretCipher } from './db/secret-cipher.js';
 export { tenantsRoutes } from './routes/tenants.js';

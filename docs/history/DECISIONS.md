@@ -84,6 +84,31 @@
 
 # Frontbase Framework: Decisions Log
 
+## 2026-12-07 Default single-tenant Docker stack
+
+Owner approved PostgreSQL, FrontAgent, Garage and Redis/BullMQ enabled on a
+fresh Compose installation, each with an independent opt-out. Frontbase
+retains the embedded Node edge engine. The bundled PostgreSQL application role
+is distinct from the bootstrap administrator. External bindings retain
+precedence, and an existing app database is preserved unless the operator
+selects another database. The host downloads and verifies model weights in
+the FrontAgent service. See the [Docker guide](../guides/self-host-docker.md).
+
+## 2026-12-06 Hosted FrontAgent starts with single-tenant Docker
+
+Owner scope for the first hosted FrontAgent API and MCP is single-tenant
+self-hosted Docker. Cloudflare Workers and Vercel use the browser FrontAgent
+for this feature. The [Docker guide](../guides/self-host-docker.md#hosted-frontagent)
+describes the private hosted Workspace Agent inference binding.
+
+### 2026-12-07 Hosted access through workspace keys
+
+The Docker host serves OpenAI-compatible text chat and Streamable HTTP MCP on
+the existing Frontbase origin. The existing API key registry owns a dedicated
+FrontAgent scope, and the key determines the workspace for tool calls. The
+model listener remains private. OpenAI clients execute their own function
+calls. MCP exposes generation and read-only workspace tools.
+
 ## 2026-10-29 PostgREST state-db connect mode for self-hosted Postgres
 
 Owner adds a requirement to the same-day Supabase/Postgres state-db path: a self-hosted Postgres exposed through PostgREST (HTTP only, no wire-protocol reachability) must be connectable directly as a state-db. The transport already exists in the one-runner inventory — `supabaseRunner`/`supabasePostgrestClient` (CF-20) executes SQL over PostgREST RPC through a database-defined `execute_query`/`execute_sql` function — so this reuses that runner rather than adding a driver. The wizard gains a PostgREST connect mode: configuration is the PostgREST endpoint URL (plus schema), credentials are entered privately as a bearer secret, and the target database must install the documented SQL helper function — a prerequisite stated in the wizard/docs, never silently assumed. OAuth-supabase provisioning (create/reuse of isolated `frontbase_edge_*` schemas) remains the managed path; PostgREST is the self-host/no-wire-protocol path, alongside direct DSN/Hyperdrive where the wire protocol is reachable. Transport honesty is preserved: PostgREST is HTTP-per-statement and is not presented as throughput-equivalent to wire-protocol Postgres; no general availability or parity claim.

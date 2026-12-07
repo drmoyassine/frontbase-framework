@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# Backendless single-container self-host of the FULL CMS — the same Hono engine
-# the Cloudflare Worker runs (src/node.ts entry), no sidecar services.
+# Frontbase application image, with the same Hono engine as the Cloudflare
+# Worker. The root Compose stack supplies the optional companion services.
 #
 # Build context is the REPO ROOT (pnpm workspace; this file sits at the root):
 #   docker compose up -d --build
