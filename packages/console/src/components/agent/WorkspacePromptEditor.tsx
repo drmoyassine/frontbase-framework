@@ -10,7 +10,7 @@ import { openWorkspaceAgentTest, profileApi, useWorkspaceAgentProfile, type Work
 
 export function WorkspacePromptEditor() {
     const role = useAuthStore(s => s.user?.role);
-    const allowed = !!role && ['master_admin', 'owner', 'tenant_admin', 'admin'].includes(role);
+    const allowed = !!role && ['master', 'master_admin', 'owner', 'tenant_admin', 'admin'].includes(role);
     const [open, setOpen] = useState(false);
     const title = useRef<HTMLHeadingElement>(null);
     const registry = useWorkspaceAgentProfile(allowed && open, true);
