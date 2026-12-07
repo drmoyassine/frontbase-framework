@@ -84,7 +84,7 @@ export function markComposePostgres() {
 
 const workspaceAI = {
     model,
-    label: 'FrontAgent · Hosted CPU',
+    label: 'FrontAgent · Docker Hosted · Qwen3.5-0.8B',
     async run(selected: string, input: { messages: { role: string; content: string }[]; stream: true; max_tokens: number }, signal?: AbortSignal) {
         if (selected !== model) throw new Error('Unknown hosted model');
         const response = await requestHostedCompletion(model, input, signal);

@@ -36,17 +36,20 @@ const API_BASE = '';
 
 interface EdgeAPIKeysFormProps {
     withCard?: boolean;
+    purpose?: 'edge' | 'frontagent';
     /** If provided, pre-scope to this engine and filter list accordingly */
     engineId?: string;
 }
 
-export const EdgeAPIKeysForm: React.FC<EdgeAPIKeysFormProps> = ({ withCard = false, engineId }) => {
+export const EdgeAPIKeysForm: React.FC<EdgeAPIKeysFormProps> = ({ withCard = false, engineId, purpose = 'edge' }) => {
     const queryClient = useQueryClient();
-    const { data: keys = [], isLoading } = useEdgeAPIKeys(engineId);
+    const frontAgent = purpose === 'frontagent';
+    const { data: allKeys = [], isLoading } = useEdgeAPIKeys(engineId);
+    const keys = allKeys.filter(key => (key.scope === 'frontagent') === frontAgent);
     const { data: engines = [] } = useEdgeEngines();
-    const { data: hosted } = useQuery({
+    const { data: hosted, isLoading: hostedLoading, isError: hostedError } = useQuery({
         queryKey: ['frontagent-access'],
-        enabled: withCard && !engineId,
+        enabled: frontAgent && !engineId,
         queryFn: async ({ signal }) => {
             const response = await fetch('/api/frontagent/access', { signal });
             if (response.status === 403 || response.status === 404) return null;
@@ -60,8 +63,8 @@ export const EdgeAPIKeysForm: React.FC<EdgeAPIKeysFormProps> = ({ withCard = fal
     const [creating, setCreating] = useState(false);
     const [name, setName] = useState('');
     const [engineSel, setEngineSel] = useState<string>(engineId || 'all');
-    const [purpose, setPurpose] = useState<'frontagent' | 'user'>();
-    const scope = hosted ? purpose ?? 'frontagent' : 'user';
+    const scope = frontAgent ? 'frontagent' : 'user';
+    const canCreate = !frontAgent || Boolean(hosted);
 
     // Created key reveal state
     const [revealedKey, setRevealedKey] = useState<string | null>(null);
@@ -78,14 +81,13 @@ export const EdgeAPIKeysForm: React.FC<EdgeAPIKeysFormProps> = ({ withCard = fal
     const resetForm = () => {
         setName('');
         setEngineSel(engineId || 'all');
-        setPurpose(undefined);
         setRevealedKey(null);
         setRevealCopied(false);
         setShowKey(true);
     };
 
     const handleCreate = async () => {
-        if (!name.trim()) return;
+        if (!name.trim() || !canCreate || creating) return;
         setCreating(true);
         try {
             const res = await fetch(`${API_BASE}/api/edge-api-keys`, {
@@ -183,7 +185,7 @@ export const EdgeAPIKeysForm: React.FC<EdgeAPIKeysFormProps> = ({ withCard = fal
         }
     };
 
-    const createKeyDialog = (
+    const createKeyDialog = canCreate && (
         <Dialog open={dialogOpen} onOpenChange={(open) => {
             setDialogOpen(open);
             if (!open) resetForm();
@@ -199,7 +201,9 @@ export const EdgeAPIKeysForm: React.FC<EdgeAPIKeysFormProps> = ({ withCard = fal
                     <DialogDescription>
                         {revealedKey
                             ? 'Copy your API key now. You can also reveal it later from the key list.'
-                            : 'Create a new API key for authenticating AI endpoint requests.'
+                            : frontAgent
+                                ? 'Use this key for model inference and read-only tools through the hosted OpenAI or MCP endpoint.'
+                                : 'Create a key for authenticating Edge API requests.'
                         }
                     </DialogDescription>
                 </DialogHeader>
@@ -254,17 +258,6 @@ export const EdgeAPIKeysForm: React.FC<EdgeAPIKeysFormProps> = ({ withCard = fal
                                 onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
                             />
                         </div>
-                        {hosted && <div className="space-y-2">
-                            <Label htmlFor="edge-key-purpose">Key purpose</Label>
-                            <Select value={scope} onValueChange={(value: 'frontagent' | 'user') => setPurpose(value)}>
-                                <SelectTrigger id="edge-key-purpose"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="frontagent">Hosted FrontAgent</SelectItem>
-                                    <SelectItem value="user">Edge API</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            {scope === 'frontagent' && <p className="text-xs text-muted-foreground">Allows model inference and read-only workspace tools.</p>}
-                        </div>}
                         {scope !== 'frontagent' && <div className="space-y-2">
                             <Label>Assign to Engine</Label>
                             <Select value={engineSel} onValueChange={setEngineSel} disabled={!!engineId}>
@@ -299,8 +292,14 @@ export const EdgeAPIKeysForm: React.FC<EdgeAPIKeysFormProps> = ({ withCard = fal
 
     const content = (
         <div className="space-y-4">
-            {hosted && <div className="space-y-3 rounded-lg border p-3 text-sm">
-                <p>Use a Hosted FrontAgent key as the bearer token for either endpoint. Model <code>{hosted.model}</code>.</p>
+            {frontAgent && hostedLoading && <p role="status" className="text-sm text-muted-foreground">Checking FrontAgent endpoints…</p>}
+            {frontAgent && !hostedLoading && !hosted && (
+                <p className="text-sm text-muted-foreground">
+                    {hostedError ? 'Could not load FrontAgent endpoints.' : 'Hosted API access is unavailable for this workspace.'}
+                </p>
+            )}
+            {frontAgent && hosted && <div className="space-y-3 rounded-lg border p-3 text-sm">
+                <p>Use a FrontAgent key as the bearer token for either endpoint. Model <code>{hosted.model}</code>.</p>
                 {([['OpenAI base URL', hosted.apiPath, 'frontagent-openai-url'], ['MCP URL', hosted.mcpPath, 'frontagent-mcp-url']] as const).map(([label, path, id]) => {
                     const url = window.location.origin + path;
                     return <div key={id} className="space-y-1">
@@ -431,10 +430,10 @@ export const EdgeAPIKeysForm: React.FC<EdgeAPIKeysFormProps> = ({ withCard = fal
                     <div>
                         <CardTitle className="flex items-center gap-2 text-base">
                             <Key className="h-4 w-4 text-amber-500" />
-                            API Keys
+                            {frontAgent ? 'FrontAgent API keys' : 'Edge API keys'}
                         </CardTitle>
                         <CardDescription>
-                            Manage API keys for authenticating requests to AI endpoints.
+                            {frontAgent ? 'Connect external apps to the hosted OpenAI and MCP endpoints.' : 'Manage keys for Edge API endpoints.'}
                         </CardDescription>
                     </div>
                     {createKeyDialog}

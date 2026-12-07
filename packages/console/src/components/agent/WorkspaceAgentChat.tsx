@@ -72,7 +72,8 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 content: m.content,
             }));
 
-            if (device) {
+            // Use the build-time edition here so Rollup can drop the lazy browser runtime in the cloud console.
+            if (import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' && device) {
                 const { createWorkspaceDeviceSession, generateOnDevice } = await import('./deviceInference');
                 controller.signal.throwIfAborted();
                 const session = await deviceSession.get(() => createWorkspaceDeviceSession(device.scope));
@@ -413,7 +414,7 @@ export const WorkspaceAgentChat: React.FC<{
                 )}
 
                 <div className="flex items-center gap-1">
-                    <Link to="/settings?tab=keys" onClick={onClose} title="FrontAgents & Keys" aria-label="Agent settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted">
+                    <Link to="/settings?tab=frontagent" onClick={onClose} title="FrontAgent" aria-label="Agent settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted">
                         <Settings className="h-3.5 w-3.5" />
                     </Link>
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsExpanded(!isExpanded)}>

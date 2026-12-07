@@ -172,9 +172,14 @@ metadata along with the credentials in `.env`.
 
 ## Hosted FrontAgent
 
-Select **FrontAgent · Hosted CPU** in **Settings → FrontAgents & Keys** to
+Select **FrontAgent · Docker Hosted · Qwen3.5-0.8B** in **Settings → FrontAgent** to
 use the VPS model in Workspace Agent. The browser model is still available.
 Cloudflare and Vercel use the browser FrontAgent for this feature.
+
+The Frontbase web image serves the browser WASM assets for wllama and both Zig
+modes. The browser loads its selected runtime on demand and stores the
+downloaded weights on the user's device. The separate `frontagent` service
+runs the native CPU build of llama.cpp with its own model volume.
 
 On startup, the model service checks its volume for the configured GGUF.
 If the file is missing or invalid, the startup script downloads it to a
@@ -194,8 +199,8 @@ independent choices for the rest of Frontbase.
 
 ### External API and MCP clients
 
-In **Settings → FrontAgents & Keys**, create a key with the **Hosted
-FrontAgent** purpose. Copy the key and endpoint URLs from the same screen.
+In **Settings → FrontAgent**, create a key under **FrontAgent API keys**.
+Copy the key and endpoint URLs from the same screen.
 The key works with both transports and can be disabled or revoked from the
 key list. Workspace owners manage these keys. Each request uses the
 workspace attached to the key.

@@ -30,8 +30,8 @@ import { isCloud } from '@/lib/edition';
 
 const CLOUD = isCloud();
 const VALID_TABS: string[] = CLOUD
-  ? ['general', 'plan', 'team', 'privacy', 'keys', 'accounts', 'security']
-  : ['general', 'team', 'privacy', 'keys', 'accounts', 'security'];
+  ? ['general', 'plan', 'team', 'privacy', 'frontagent', 'edge-keys', 'accounts', 'security']
+  : ['general', 'team', 'privacy', 'frontagent', 'edge-keys', 'accounts', 'security'];
 type SettingsTab = string;
 
 export const SettingsPanel: React.FC = () => {
@@ -47,6 +47,11 @@ export const SettingsPanel: React.FC = () => {
 
   if (rawTab === 'translations') { const next = new URLSearchParams(searchParams); next.set('tab','general'); next.set('section','translations'); return <Navigate replace to={'/settings?'+next.toString()} />; }
   if (rawTab === 'template') return <Navigate replace to="/data-studio/saved-views" />;
+  if (rawTab === 'keys') {
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', 'frontagent');
+    return <Navigate replace to={'/settings?' + next.toString()} />;
+  }
 
   return (
     <div className="space-y-6">
@@ -63,7 +68,8 @@ export const SettingsPanel: React.FC = () => {
           {CLOUD && <TabsTrigger value="plan">Plan & Usage</TabsTrigger>}
           <TabsTrigger value="team">Team</TabsTrigger>
           <TabsTrigger value="privacy">Privacy & Tracking</TabsTrigger>
-          <TabsTrigger value="keys">FrontAgents &amp; Keys</TabsTrigger>
+          <TabsTrigger value="frontagent">FrontAgent</TabsTrigger>
+          <TabsTrigger value="edge-keys">Edge API Keys</TabsTrigger>
           <TabsTrigger value="accounts">Connected Accounts</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
@@ -109,9 +115,12 @@ export const SettingsPanel: React.FC = () => {
           <PrivacySettingsForm withCard />
         </TabsContent>
 
-        {/* API Keys Tab */}
-        <TabsContent value="keys" className="space-y-6 mt-6">
+        <TabsContent value="frontagent" className="space-y-6 mt-6">
           <FrontAgentSettings />
+          <EdgeAPIKeysForm withCard purpose="frontagent" />
+        </TabsContent>
+
+        <TabsContent value="edge-keys" className="space-y-6 mt-6">
           <EdgeAPIKeysForm withCard />
         </TabsContent>
 
