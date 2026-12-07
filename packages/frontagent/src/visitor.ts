@@ -8,6 +8,11 @@ const agent = dockerProfile ? undefined : createFrontagent({ tools: config.get('
 const history: ZigTurn[] = [{ role: 'system', content: (config.get('instructions') || 'Help the visitor. Answer briefly.').slice(0, 2000) }];
 const form = document.querySelector('form')!;
 const prompt = document.querySelector('textarea')!;
+if (dockerProfile) {
+    document.getElementById('runtime-help')!.textContent = 'Replies run on this site’s server.';
+    prompt.maxLength = 3000;
+}
+window.addEventListener('hashchange', () => location.reload());
 const stop = document.querySelector<HTMLButtonElement>('#stop')!;
 const status = document.querySelector<HTMLElement>('[role=status]')!;
 let active: AbortController | undefined;
