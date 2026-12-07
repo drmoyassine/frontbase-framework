@@ -47,7 +47,7 @@ for (const path of ['/api/edge-caches/', '/api/edge-queues/']) {
 }
 
 const sources = await json(await request('/api/edge-workspace-models'), 200);
-const model = sources.sources.find(source => source.name === 'FrontAgent · Hosted CPU');
+const model = sources.sources.find(source => source.name === 'FrontAgent · Docker Hosted · Qwen3.5-0.8B');
 const providers = await json(await request('/api/storage/providers/'), 200);
 const garage = providers.find(provider => provider.name === 'Garage (deployment)');
 if (mode === 'lite') {

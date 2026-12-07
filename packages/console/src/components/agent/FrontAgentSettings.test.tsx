@@ -1,0 +1,52 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { FrontAgentSettings } from './FrontAgentSettings';
+
+vi.mock('@/lib/edition', async importOriginal => ({
+    ...await importOriginal<typeof import('@/lib/edition')>(),
+    isCloud: () => false,
+}));
+vi.mock('./BrowserModelInstall', () => ({ BrowserModelInstall: () => <p>Browser model download</p> }));
+vi.mock('@/services/agentSettingsApi', () => ({
+    agentSettingsApi: { get: async () => ({
+        settings: {
+            general: { temperature: 0.5, max_tokens: null, top_p: 1, timeout_seconds: 60 },
+            system: { disabled_mcp_servers: [], disabled_skills: [], disabled_tools: [] },
+        },
+        inherited_from: 'default',
+        can_modify_tenant: true,
+    }) },
+}));
+vi.mock('@/services/agentCatalogueApi', () => ({
+    agentCatalogueApi: { get: async () => ({ mcpServers: [], skills: [], coreTools: [] }) },
+}));
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+it('shows the two FrontAgent hosts and keeps browser runtime controls local to the browser selection', async () => {
+    vi.stubGlobal('ResizeObserver', class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    });
+    const docker = {
+        id: 'binding:local-edge', provider: 'binding', name: 'FrontAgent · Docker Hosted · Qwen3.5-0.8B',
+        kind: 'CPU', model: 'qwen3.5-0.8b',
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ sources: [docker], selection: null })));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><FrontAgentSettings /></QueryClientProvider>);
+    expect(await screen.findByRole('option', { name: docker.name })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'FrontAgent · Browser Hosted · Qwen3.5-0.8B' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Browser inference settings'));
+    expect(screen.getByLabelText('Browser CPU runtime')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Run the workspace agent on'), { target: { value: docker.id } });
+    expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
+    expect(screen.queryByText('Browser model download')).toBeNull();
+    expect(await screen.findByRole('tab', { name: 'Tools and integrations' })).toBeVisible();
+    expect(screen.queryByRole('dialog')).toBeNull();
+});

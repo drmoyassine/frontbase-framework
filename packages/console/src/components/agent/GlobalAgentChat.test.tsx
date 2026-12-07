@@ -13,7 +13,6 @@ const inference = vi.hoisted(() => ({
 vi.mock('@/lib/edition', async importOriginal => ({
     ...await importOriginal<typeof import('@/lib/edition')>(), isCloud: () => false,
 }));
-vi.mock('./WorkspaceAgentSettingsModal', () => ({ WorkspaceAgentSettingsModal: () => null }));
 vi.mock('./deviceInference', () => ({
     createWorkspaceDeviceSession: inference.create,
     generateOnDevice: async (...args: Parameters<typeof import('./deviceInference')['generateOnDevice']>) => {
@@ -29,8 +28,8 @@ it('opens the dashboard bubble and displays context usage after a local reply', 
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', {name: 'Toggle Agent Chat'}));
-    expect(await screen.findByText('This browser · Qwen3.5-0.8B')).toBeVisible();
-    expect(screen.getByRole('link', {name:'Agent settings'})).toHaveAttribute('href','/settings?tab=keys');
+    expect(await screen.findByText('FrontAgent · Browser Hosted · Qwen3.5-0.8B')).toBeVisible();
+    expect(screen.getByRole('link', {name:'Agent settings'})).toHaveAttribute('href','/settings?tab=frontagent');
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByText(/tokens on last turn/)).toBeNull();
     const input = screen.getByRole('textbox');
@@ -44,7 +43,7 @@ it('opens the dashboard bubble and displays context usage after a local reply', 
     const updated={sources:[remote],selection:{source:remote.id,model:remote.model}};
     vi.stubGlobal('fetch',vi.fn(async()=>Response.json(updated)));
     act(()=>{client.setQueriesData({queryKey:['workspace-model-sources']},()=>updated);});
-    expect(screen.getByText('This browser · Qwen3.5-0.8B')).toBeVisible();
+    expect(screen.getByText('FrontAgent · Browser Hosted · Qwen3.5-0.8B')).toBeVisible();
     fireEvent.click(screen.getByRole('button', {name: 'Close workspace chat'}));
     expect(screen.queryByRole('textbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', {name: 'Toggle Agent Chat'}));

@@ -10,7 +10,9 @@ vi.mock('./settings/shared/TranslationBatchForm',()=>({TranslationBatchForm:()=>
 vi.mock('./settings/shared/PrivacySettingsForm',()=>({PrivacySettingsForm:()=>null}));
 vi.mock('./settings/shared/SiteSettingsForm',()=>({SiteSettingsForm:()=>null}));
 vi.mock('./settings/shared/AdminInviteForm',()=>({AdminInviteForm:()=>null}));
-vi.mock('./settings/shared/EdgeAPIKeysForm',()=>({EdgeAPIKeysForm:()=>null}));
+vi.mock('./settings/shared/EdgeAPIKeysForm',()=>({EdgeAPIKeysForm:({ purpose }: { purpose?: string })=>
+ <p>{purpose === 'frontagent' ? 'FrontAgent key manager' : 'Edge key manager'}</p>}));
+vi.mock('@/components/agent/FrontAgentSettings',()=>({FrontAgentSettings:()=> <p>FrontAgent workspace settings</p>}));
 vi.mock('./settings/shared/EdgeProvidersSection',()=>({EdgeProvidersSection:()=>null}));
 vi.mock('./settings/shared/SecuritySettingsForm',()=>({SecuritySettingsForm:()=>null}));
 vi.mock('./settings/shared/PlanUsageSection',()=>({PlanUsageSection:()=>null}));
@@ -30,5 +32,20 @@ describe('retired template settings route',()=>{
   render(<MemoryRouter><SettingsPanel/></MemoryRouter>);
   expect(screen.queryByRole('tab',{name:'Template settings'})).toBeNull();
   expect(screen.getByRole('tab',{name:'General'})).toBeInTheDocument();
+ });
+});
+
+describe('FrontAgent settings links', () => {
+ it('keeps the old keys link and shows only FrontAgent settings and keys', async () => {
+  render(<MemoryRouter initialEntries={['/settings?tab=keys&from=legacy']}><Routes><Route path="/settings" element={<><SettingsPanel/><Destination/></>}/></Routes></MemoryRouter>);
+  expect(await screen.findByText('/settings?tab=frontagent&from=legacy')).toBeInTheDocument();
+  expect(screen.getByText('FrontAgent workspace settings')).toBeInTheDocument();
+  expect(screen.getByText('FrontAgent key manager')).toBeInTheDocument();
+  expect(screen.queryByText('Edge key manager')).toBeNull();
+ });
+ it('opens the regular key manager in a separate tab', () => {
+  render(<MemoryRouter initialEntries={['/settings?tab=edge-keys']}><SettingsPanel/></MemoryRouter>);
+  expect(screen.getByText('Edge key manager')).toBeInTheDocument();
+  expect(screen.queryByText('FrontAgent key manager')).toBeNull();
  });
 });

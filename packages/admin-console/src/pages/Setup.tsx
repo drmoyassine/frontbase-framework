@@ -60,7 +60,7 @@ export function Setup({ status }: { status: SetupStatus }) {
                 if (prepareAgent) {
                     try { sessionStorage.setItem('frontbase:prepare-qwen-after-setup','yes'); } catch { /* Manual download remains available. */ }
                 }
-                window.location.replace(prepareAgent ? '/frontbase-admin/settings?tab=keys' : PRODUCT_DASHBOARD);
+                window.location.replace(prepareAgent ? '/frontbase-admin/settings?tab=frontagent' : PRODUCT_DASHBOARD);
             } catch {
                 // Setup is now locked. Leave this artifact even if the automatic
                 // login unexpectedly fails and let the product console retry.

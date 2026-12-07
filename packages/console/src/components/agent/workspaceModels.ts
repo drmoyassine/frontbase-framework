@@ -16,8 +16,9 @@ export async function modelRequest<T>(url:string, init?:RequestInit):Promise<T> 
     return response.status===204 ? undefined as T : response.json();
 }
 export function sourceLabel(s:WorkspaceSource) {
-    if (s.provider==='browser') return 'This browser · Qwen3.5-0.8B';
-    const names:Record<string,string>={kaggle:'Kaggle',lightning:'Lightning AI',huggingface:'Hugging Face Spaces',binding:'Cloudflare Workers AI',cloudflare:'Cloudflare',workers_ai:'Workers AI'};
+    if (s.provider==='browser') return 'FrontAgent · Browser Hosted · Qwen3.5-0.8B';
+    if (s.provider==='binding') return s.name;
+    const names:Record<string,string>={kaggle:'Kaggle',lightning:'Lightning AI',huggingface:'Hugging Face Spaces',cloudflare:'Cloudflare',workers_ai:'Workers AI'};
     return [names[s.provider] || s.provider,s.name,s.status].filter(Boolean).join(' · ');
 }
 export function useModelCatalog(enabled:boolean, interval:number|false=false) {
