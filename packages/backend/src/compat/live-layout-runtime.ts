@@ -1,5 +1,6 @@
 import type {DbRunner} from '@frontbase/edge-infra';
 import type {QueryRegistry} from '@frontbase/compiler';
+import {routeBindings} from './published-route-bindings.js';
 import type {PageLayoutData,PageEntry,EngineOptions} from '@frontbase/edge-core';
 import {applyBlockVersion,selectBlockVersion} from '@frontbase/edge-core/block-versions';
 import {contextReader,evaluateCondition} from '@frontbase/edge-core/conditions';
@@ -63,16 +64,19 @@ export async function resolveLiveLayoutPage(
     publication:LiveLayoutIndex,version:string,owner:string,db:DbRunner,request:Request,
     reader:LivePageReader,locale=publication.configuration.site.locale,user:Record<string,unknown>|null=null,list?:LiveListRequest, loadLayout?:LoadLiveLayout,
     previewDraft?:{pageId:string;layout:PageLayoutData},
-):Promise<{sourcePageId:string;authored:PageLayoutData;displayPlan?:Awaited<ReturnType<LoadLiveLayout>>['displayPlan'];translationIds?:Awaited<ReturnType<LoadLiveLayout>>['translationIds'];page:PageEntry;document:NonNullable<EngineOptions['document']>;record:Record<string,unknown>;relatedInstitution?:Record<string,unknown>;context:Record<string,unknown>;lists?:Record<string,{count:number}>;choiceCollection(id:string):string|undefined;readChoices(id:string):Promise<{value:string;label:string;recordKey:string|number}[]>}|null>{
+):Promise<{sourcePageId:string;authored:PageLayoutData;displayPlan?:Awaited<ReturnType<LoadLiveLayout>>['displayPlan'];translationIds?:Awaited<ReturnType<LoadLiveLayout>>['translationIds'];renderPlan?:Awaited<ReturnType<LoadLiveLayout>>['renderPlan'];page:PageEntry;document:NonNullable<EngineOptions['document']>;record:Record<string,unknown>;relatedInstitution?:Record<string,unknown>;context:Record<string,unknown>;lists?:Record<string,{count:number}>;choiceCollection(id:string):string|undefined;readChoices(id:string):Promise<{value:string;label:string;recordKey:string|number}[]>}|null>{
     if(!owner||!publication.locales.includes(locale))throw Error('live_page_context_required');
     const url=new URL(request.url),path=url.pathname,c=publication.configuration;
     if(!publicationPathSchema.safeParse(path).success)return null;
-    const staticPage=publication.staticPages.find(page=>page.originalPath===path);
+    const routes=routeBindings(publication);
+    const pageIndex=routes?.staticPaths.get(path);
+    const staticPage=routes?(pageIndex===undefined?undefined:publication.staticPages[pageIndex]):publication.staticPages.find(page=>page.originalPath===path);
     const listing=path===c.routes.directory?'directory':path===c.routes.blog?'article-index':undefined;
     const route=staticPage||listing?null:await reader.resolveRoute(path);
     const role=staticPage?'static':listing??route?.role;
     if(!role)return null;
-    const template=staticPage??publication.templates.find(page=>page.role===role);
+    const templateIndex=routes?.templateRoles.get(role);
+    const template=staticPage??(routes?(templateIndex===undefined?undefined:publication.templates[templateIndex]):publication.templates.find(page=>page.role===role));
     if(!template)return null;
     if(previewDraft && (previewDraft.pageId!==template.pageId || !route))return null;
     const allowed=listing==='directory'?['type','q','page','sort','match']:listing?['q','page','sort','match']:[];
@@ -167,7 +171,7 @@ export async function resolveLiveLayoutPage(
         const [rows,count]=await Promise.all([read('directory.'+collection+'.list',params),read('directory.'+collection+'.count',params)]);
         return {rows:rows.slice(0,size),total:Number(count[0]!.total)};
     };
-    projected=await projectPublicationListRows(projected,db,owner,request,user,reader.liveQuery,undefined,context,{sourceQuery,list,directoryListing:listing==='directory',onListTotal:(id,total)=>totals.set(id,total),
+    projected=await projectPublicationListRows(projected,db,owner,request,user,reader.liveQuery,undefined,context,{renderPlan:artifact?.renderPlan,sourceQuery,list,directoryListing:listing==='directory',onListTotal:(id,total)=>totals.set(id,total),
         useDirectoryProjection:binding=>!!c.directoryViewProjection&&!!directoryViewRole(c,binding as any),
         translationCollection:binding=>{
             const role=directoryViewRole(c,binding as any);
@@ -253,7 +257,7 @@ export async function resolveLiveLayoutPage(
     };
     const parentQuery=role==='program'?plan.queries.find(query=>query.binding.queryId==='directory.institution.detail'):undefined;
     const relatedInstitution=parentQuery?records.get(parentQuery.id)?.[0]:undefined;
-    return {readChoices,choiceCollection,sourcePageId:template.pageId,authored,displayPlan:artifact?.displayPlan,translationIds:artifact?.translationIds,record:presentation.record,relatedInstitution,context,lists,
+    return {readChoices,choiceCollection,sourcePageId:template.pageId,authored,displayPlan:artifact?.displayPlan,translationIds:artifact?.translationIds,renderPlan:artifact?.renderPlan,record:presentation.record,relatedInstitution,context,lists,
         page:{title,description,slug:path.slice(1),layout:presentation.layout},
         document:{language:locale,direction:localeDirection(locale),canonicalUrl,robots:url.search||presentation.values.indexing==='noindex'?'noindex, follow':'index, follow',
             openGraph:{title,description,url:canonicalUrl,type:role==='article'?'article':'website',siteName:c.site.name,locale}}};

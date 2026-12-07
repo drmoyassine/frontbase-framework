@@ -7,7 +7,7 @@ import {sqliteRunner} from '@frontbase/edge-infra';
 import {createVersionedExploreDraft,emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
 import {homepageDisplayFields,messageSourceFingerprint,translationUnitId} from '@frontbase/edge-core/localization';
 import {createLiveDirectoryQueries,createDirectoryQueries} from '@frontbase/compiler/queries/directory';
-import {createEngine,directProvider,applyLayoutDraftOperation,layoutDraftTiles,validateDetailBindings} from '@frontbase/edge-core';
+import {createEngine,directProvider,applyLayoutDraftOperation,layoutDraftTiles,validateDetailBindings,renderResolvedPageDocument,publishedListBinding} from '@frontbase/edge-core';
 import {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from '../dist/compat/live-layout-publication.js';
 import {resolveLiveLayoutPage} from '../dist/compat/live-layout-runtime.js';
 import {renderLiveLayoutPublication,resolveLiveLayoutSurface} from '../dist/compat/live-layout-serving.js';
@@ -74,6 +74,12 @@ templates[2].layout.content[0].children.push(
 );
 const binding={componentId:'live-list',dataSourceId:'frontbase:publication',tableName:'institutions',source:{kind:'publication',hash:'a'.repeat(64)},pagination:{enabled:true,pageSize:1,page:0},sorting:{enabled:true,column:'title',direction:'asc'},filtering:{searchEnabled:true,filters:{}},columnOverrides:{}};
 const listPage={pageId:'00000000-0000-4000-8000-000000000009',originalPath:'/browse/',title:'Browse',description:'',layout:{root:{},content:[{id:'live-list',type:'Repeater',props:{binding},children:[{id:'live-title',type:'Heading',props:{text:'{{ record.title }}'}}]},{id:'browse-heading',type:'Heading',props:{text:'Browse institutions'}}]}};
+listPage.layout.content[1].styles={viewportOverrides:{mobile:{padding:'8px',margin:'4px'}}};
+const fullLiquidText='{%- if page.title -%}{{ page.title | upcase }}{%- endif -%}';
+listPage.layout.content.push({id:'compiled-liquid',type:'Text',props:{text:fullLiquidText}});
+listPage.layout.content.push({id:'publication-form',type:'Form',props:{publicFormDraft:{
+ version:1,title:'Fixture inquiry',submitLabel:'Send',fields:[{name:'name',label:'Name',type:'text',required:true}]
+}}});
 const plan=liveLayoutPublicationSchema.parse({schemaVersion:3,runtimeVersion:'live-layout-v1',configuration,templates,staticPages:[listPage],locales:['en','ar']});
 const store=new LiveLayoutPublicationStore(db,'one');
 const withoutIds=await store.prepare(plan,'2026-11-15T00:00:00Z');
@@ -96,6 +102,30 @@ await assert.rejects(()=>new LiveLayoutPublicationStore(maxPointer,'one').publis
 const open=await store.open(id),artifact=await open.loadLayout(open.layout.staticPages[0]);
 assert.equal(artifact.directoryPlan.version,1,'publication compiles directory and landing instructions');
 assert.ok(Object.isFrozen(artifact.directoryPlan));
+assert.equal(artifact.renderPlan.version,1);
+assert.ok(Object.isFrozen(artifact.renderPlan));
+assert.ok(artifact.renderPlan.nodes.some(([key,entry])=>key.includes('browse-heading')&&entry.responsiveCss.includes('max-width:640px')));
+assert.ok(artifact.renderPlan.lists.some(([key])=>key.includes('live-list')));
+assert.ok(open.layout.routeBindings.detailQueries.some(([role,query])=>role==='program'&&query==='directory.program.detail'));
+assert.ok(open.layout.routeBindings.staticPaths.some(([path])=>path==='/browse/'));
+assert.ok(artifact.renderPlan.liquid.some(([code])=>code===fullLiquidText));
+const sampleForm=artifact.renderPlan.forms.find(([id])=>id.includes('publication-form'))?.[1];
+assert.equal(sampleForm.form.fields[0].name,'name');
+assert.equal(sampleForm.en.formTitle,'Fixture inquiry');
+
+assert.doesNotMatch(JSON.stringify(artifact.renderPlan),/First title|Program one/,'render instructions contain no live row payload');
+const persistedList=artifact.layout.content[0];
+assert.equal(publishedListBinding(artifact.renderPlan,'default',artifact.layout,persistedList,persistedList.props.binding).compiled,true);
+const changedBinding={...persistedList.props.binding,viewId:'different-view'};
+assert.equal(publishedListBinding(artifact.renderPlan,'default',artifact.layout,persistedList,changedBinding).compiled,false,'changed effective bindings cannot claim published validation');
+const renderPage={title:'Browse',slug:'browse',layout:artifact.layout};
+const renderOptions={environment:'edge',manifest:{version:'fixture',pages:{},queries:{}},document:{faviconUrl:'/icon.png'}};
+const testRequest=new Request('https://live.example/browse/');
+const uncompiledDocument=await renderResolvedPageDocument(renderPage,testRequest,renderOptions);
+const compiledDocument=await renderResolvedPageDocument(renderPage,testRequest,{...renderOptions,renderPlan:artifact.renderPlan});
+assert.equal(compiledDocument,uncompiledDocument,'published skeleton preserves the rendered HTML');
+
+
 assert.ok(Object.isFrozen(open.layout.configuration.collections.program.fields));
 assert.deepEqual(artifact.translationIds.scope,{tenantId:'one',projectId:'proof-project'});
 assert.equal(artifact.translationIds.pageId,listPage.pageId);
