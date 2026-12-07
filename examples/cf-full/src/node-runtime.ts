@@ -107,6 +107,7 @@ const engine = await createCmsEngine({
     sessionSecret: SESSION_SECRET,
     setupToken: env.SETUP_TOKEN || undefined,
     setupExpiresAt: env.SETUP_EXPIRES_AT || undefined,
+    openSetup: env.FRONTBASE_OPEN_SETUP === '1',
     admin: { email: env.ADMIN_EMAIL || undefined, password: env.ADMIN_PASSWORD || undefined, role: env.ADMIN_ROLE || undefined },
     assets,
     dispatcher,
