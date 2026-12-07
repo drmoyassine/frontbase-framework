@@ -1,3 +1,7 @@
+2026-12-07 · The default single-tenant Docker stack includes PostgreSQL, FrontAgent, Garage and Redis/BullMQ. Each can be disabled independently. [Setup and upgrade guide](../guides/self-host-docker.md).
+
+2026-12-07 · Hosted FrontAgent external access passed isolated Docker verification with the official OpenAI and MCP clients. Workspace keys, client function calls, read-only MCP tools and streaming were exercised. [Client setup](../guides/self-host-docker.md#external-api-and-mcp-clients).
+
 2026-12-02 FORMS AND CTA PILOT. Study-in-USA published the two-tab Institution detail layout and shared Application and Consultation styling. Live bilingual desktop and mobile checks passed. Dedicated Application and Consultation workflows and applicant-email delivery remain open on the pilot. Review the Forms branch and qualify the combined source before including its changes in the Developer Preview candidate. [Release plan and next steps](../plans/frontbase-public-release-finalization-20261024.md#december-2-2026-checkpoint--forms-and-ctas).
 
 2026-11-27 OPEN. Build Cloudflare OAuth and short-lived Vercel installation renewal from current main and qualify renewal across upgrade and rollback. See [provider renewal task #20](https://github.com/drmoyassine/frontbase-framework/issues/20).

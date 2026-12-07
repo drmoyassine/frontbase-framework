@@ -26,6 +26,8 @@ import { createDiskAssets } from './assets-disk.js';
 import { resolveStateDb } from './state-db.js';
 import { createCmsEngine, readTranslationExecutionEnabled } from './worker.js';
 import { formSecurityFromEnv } from './form-security-env.js';
+import { composeServices, markComposePostgres, waitForComposePostgres } from './docker-services.js';
+import { createHostedFrontAgent } from './hosted-frontagent.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CONSOLE_ROOT = join(here, '..', 'console-dist');
@@ -39,7 +41,9 @@ const CONSOLE_ROOT = join(here, '..', 'console-dist');
 const assets = createDiskAssets(CONSOLE_ROOT);
 
 // ── runtime env ─────────────────────────────────────────────────────────────
-export async function createConfiguredNode(env: Record<string,string|undefined>, options:{wrapRunner?:(runner:DbRunner)=>DbRunner}={}) {
+export async function createConfiguredNode(input: Record<string,string|undefined>, options:{wrapRunner?:(runner:DbRunner)=>DbRunner}={}) {
+const compose = input.FRONTBASE_COMPOSE_STACK === '1' ? composeServices(input) : undefined;
+const env = compose?.env ?? input;
 // SESSION_SECRET is OPTIONAL: when absent, the engine generates a strong
 // secret on first boot and persists it in the state DB (resolveSessionSecret)
 // — on the default file:/data/app.db volume it survives every restart. Setting
@@ -56,6 +60,7 @@ if (!SESSION_SECRET) {
 // D1-over-REST trio are env-selectable. A HALF-configured choice dies here, at
 // boot, naming the missing var — never at first write.
 const stateDb = resolveStateDb({ env, host: 'node' });
+if (compose?.bundledPostgres) await waitForComposePostgres(stateDb.runner);
 
 // libsql does not create parent directories — make sure the volume path exists
 // before the runner opens the database file.
@@ -89,13 +94,15 @@ const envServices = parseEnvServices(env);
 // boot on a cold volume also seeds the homepage and, when ADMIN_* are set, the
 // first administrator (idempotent — a re-run with existing users never reseeds).
 const externalFetch = createNodeHttpTransport();
+const runner = options.wrapRunner?.(stateDb.runner) ?? stateDb.runner;
+const hostedModel = compose?.workspaceAI?.model;
 const engine = await createCmsEngine({
     externalFetch,
     formSecurity: formSecurityFromEnv(env),
     mailEnv: env,
     publicOrigin:env.FRONTBASE_PUBLIC_ORIGIN,
     providerOAuthEnv:env,
-    runner: options.wrapRunner?.(stateDb.runner)??stateDb.runner,
+    runner,
     translationExecutionEnabled: readTranslationExecutionEnabled(env.FRONTBASE_TRANSLATION_EXECUTION_ENABLED),
     sessionSecret: SESSION_SECRET,
     setupToken: env.SETUP_TOKEN || undefined,
@@ -104,6 +111,9 @@ const engine = await createCmsEngine({
     assets,
     dispatcher,
     storageProvider,
+    storageProviderFor: compose?.garage?.providerFor,
+    workspaceAI: compose?.workspaceAI,
+    hostedFrontAgentModel: hostedModel,
     // The edge-engines system card must describe THIS host, not Cloudflare —
     // and the resolved state DB, not a hardcoded local SQLite file (A-24).
     systemEdge: { provider: 'node', name: 'Self-host Edge', db: stateDb.label },
@@ -122,5 +132,7 @@ const engine = await createCmsEngine({
     envServices,
 });
 
-return {engine,stateDb,envServices,externalFetch};
+if (compose?.bundledPostgres) markComposePostgres();
+const hostedAccess = hostedModel ? createHostedFrontAgent(runner, hostedModel, env.FRONTBASE_PUBLIC_ORIGIN) : undefined;
+return {engine,stateDb,envServices,externalFetch,storageAccess:compose?.garage?.access,hostedAccess};
 }

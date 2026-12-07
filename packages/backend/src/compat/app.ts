@@ -173,6 +173,7 @@ export interface CreateCompatAppDeps {
      *  Deno/Vercel/Netlify entries later) and the real binding (D1). Defaults to a
      *  Cloudflare/D1 descriptor. */
     workspaceAI?: WorkspaceAI;
+    hostedFrontAgentModel?: string;
     systemEdge?: SystemEdgeDescriptor;
     /** Platform truth for the Edge Resources tabs (database/cache/queue/vector
      *  system cards). Host-owned like systemEdge: it knows which services are
@@ -702,7 +703,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
             const defaults = await serviceResolver.resolvedDefaults(tenant);
             return (defaults as unknown as Record<string, { id: string | null } | undefined>)[kind]?.id ?? null;
         });
-    registerEdgeMiscRoutes(app, runner, phase2For, secretCipher, now);
+    registerEdgeMiscRoutes(app, runner, phase2For, secretCipher, now, deps.hostedFrontAgentModel);
     // Tenant self-surface (the console's plan signal) — framework-only op set.
     // A-25 WA5: the runner unlocks the catalog-plan + usage resolution.
     registerTenantsRoutes(app, phase2For, now, runner);

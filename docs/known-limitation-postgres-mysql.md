@@ -3,6 +3,10 @@
 **Status:** accepted limitation (will not be closed on the fetch-only worker).
 **Last reviewed:** 2026-08-03 (addendum 2026-08-28).
 
+This historical note describes TCP datasources in the fetch-only worker.
+For direct PostgreSQL **application state** on Docker/Node, see the
+[current Docker guide](guides/self-host-docker.md#choose-the-app-database).
+
 ## Summary
 
 Generic **self-hosted Postgres** and **MySQL** datasources cannot be connected

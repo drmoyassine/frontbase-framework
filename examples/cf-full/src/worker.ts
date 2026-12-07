@@ -159,6 +159,7 @@ export interface CmsEngineOptions {
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
     workspaceAI?: WorkspaceAI;
+    hostedFrontAgentModel?: string;
     systemBindingNames?: string[];
     systemEdge?: { provider: string; name?: string; db?: string | null; cache?: string | null; queue?: string | null };
     /** Platform truth for the Edge Resources tabs (database/cache/queue/vector
@@ -487,6 +488,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
         workspaceAI: opts.workspaceAI,
+        hostedFrontAgentModel: opts.hostedFrontAgentModel,
         systemEdge: { ...(opts.systemEdge ?? {provider:'cloudflare',name:'Local Edge',db:'Cloudflare D1'}), bindingNames:opts.systemBindingNames },
         // Resource-tab truth for the same reason: this worker binds only D1 —
         // no KV/Queues/Vectorize — so the database tab gets a system card and

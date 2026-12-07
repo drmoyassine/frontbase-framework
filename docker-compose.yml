@@ -1,5 +1,5 @@
-# Backendless single-container Frontbase CMS — the same Hono engine the
-# Cloudflare Worker runs, on a local sqlite file in a named volume.
+# Single-tenant Frontbase. Prepare a private .env with scripts/self-host/init-env.mjs.
+# Set a FRONTBASE_*_REPLICAS switch to 0 to disable its bundled service.
 #
 #   1. (Optional) create .env next to this file (see .env.example) — SESSION_SECRET
 #      auto-generates and persists in the state DB when unset; set it explicitly
@@ -21,7 +21,25 @@ services:
     image: frontbase-cms:local
     environment:
       SESSION_SECRET: ${SESSION_SECRET:-}   # optional — auto-generated + persisted in the state DB when unset (see .env.example)
-      APP_DB_URL: ${APP_DB_URL:-file:/data/app.db}
+      APP_DB_URL: ${APP_DB_URL-@compose-default}
+      FRONTBASE_COMPOSE_STACK: "1"
+      FRONTBASE_POSTGRES_REPLICAS: ${FRONTBASE_POSTGRES_REPLICAS:-1}
+      FRONTBASE_POSTGRES_PASSWORD: ${FRONTBASE_POSTGRES_PASSWORD:-}
+      FRONTBASE_GARAGE_REPLICAS: ${FRONTBASE_GARAGE_REPLICAS:-1}
+      FRONTBASE_GARAGE_ACCESS_KEY: ${FRONTBASE_GARAGE_ACCESS_KEY:-}
+      FRONTBASE_GARAGE_SECRET_KEY: ${FRONTBASE_GARAGE_SECRET_KEY:-}
+      FRONTBASE_REDIS_REPLICAS: ${FRONTBASE_REDIS_REPLICAS:-1}
+      FRONTBASE_REDIS_PASSWORD: ${FRONTBASE_REDIS_PASSWORD:-}
+      FRONTBASE_AGENT_REPLICAS: ${FRONTBASE_AGENT_REPLICAS:-1}
+      APP_DB_AUTH_TOKEN:
+      APP_DB_POSTGRES_SCHEMA:
+      APP_DB_POSTGREST_URL:
+      APP_DB_POSTGREST_TOKEN:
+      APP_DB_POSTGREST_RPC_SCHEMA:
+      APP_DB_POSTGREST_RPC_PREFIX:
+      APP_DB_D1_ACCOUNT_ID:
+      APP_DB_D1_DATABASE_ID:
+      CLOUDFLARE_API_TOKEN:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_ROLE: ${ADMIN_ROLE:-master_admin}
@@ -31,14 +49,29 @@ services:
       STORAGE_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:-}
       STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
       STORAGE_REGION: ${STORAGE_REGION:-}
+      FRONTBASE_CACHE:
+      FRONTBASE_CACHE_URL:
+      FRONTBASE_CACHE_TOKEN:
+      FRONTBASE_QUEUE:
+      FRONTBASE_QUEUE_CALLBACK_SECRET:
+      BULLMQ_REDIS_URL:
+      QSTASH_TOKEN:
+      PUBLIC_URL:
+      FRONTBASE_VECTOR:
+      FRONTBASE_EMBEDDING:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_FROM: ${RESEND_FROM:-}
       FRONTBASE_MAIL_FROM: ${FRONTBASE_MAIL_FROM:-}
       FRONTBASE_MAIL_API_URL: ${FRONTBASE_MAIL_API_URL:-}
       FRONTBASE_MAIL_API_TOKEN: ${FRONTBASE_MAIL_API_TOKEN:-}
       FRONTBASE_PUBLIC_ORIGIN: ${FRONTBASE_PUBLIC_ORIGIN:-}
+      FRONTBASE_EMAIL_INBOUND_SECRET:
+      FRONTBASE_FORM_SCANNER_URL:
+      FRONTBASE_FORM_SCANNER_TOKEN:
+      FRONTBASE_FORM_TURNSTILE_SITE_KEY:
+      FRONTBASE_FORM_TURNSTILE_SECRET:
     ports:
-      - "${FRONTBASE_PORT:-8787}:8787"
+      - "${FRONTBASE_BIND_ADDRESS:-0.0.0.0}:${FRONTBASE_PORT:-8787}:8787"
     volumes:
       - frontbase-data:/data
     restart: unless-stopped
@@ -48,5 +81,85 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+  postgres:
+    image: postgres:17.12-bookworm
+    profiles: ["bundled-${FRONTBASE_POSTGRES_REPLICAS:-1}"]
+    scale: ${FRONTBASE_POSTGRES_REPLICAS:-1}
+    environment:
+      POSTGRES_DB: frontbase
+      POSTGRES_PASSWORD: ${FRONTBASE_POSTGRES_ADMIN_PASSWORD:-}
+      FRONTBASE_POSTGRES_PASSWORD: ${FRONTBASE_POSTGRES_PASSWORD:-}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/self-host/postgres-init.sql:/docker-entrypoint-initdb.d/10-frontbase.sql:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "frontbase", "-d", "frontbase"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  frontagent:
+    build:
+      context: ./scripts/self-host
+      dockerfile: FrontAgent.Dockerfile
+    image: frontbase-frontagent:local
+    profiles: ["bundled-${FRONTBASE_AGENT_REPLICAS:-1}"]
+    scale: ${FRONTBASE_AGENT_REPLICAS:-1}
+    environment:
+      FRONTAGENT_THREADS: ${FRONTAGENT_THREADS:-2}
+      FRONTAGENT_CONTEXT: ${FRONTAGENT_CONTEXT:-4096}
+    volumes:
+      - frontagent-models:/models
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5m
+  s3-garage:
+    image: dxflrs/garage:v2.6.0
+    profiles: ["bundled-${FRONTBASE_GARAGE_REPLICAS:-1}"]
+    scale: ${FRONTBASE_GARAGE_REPLICAS:-1}
+    entrypoint: ["/garage"]
+    command: ["server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_RPC_SECRET: ${FRONTBASE_GARAGE_RPC_SECRET:-}
+      GARAGE_DEFAULT_ACCESS_KEY: ${FRONTBASE_GARAGE_ACCESS_KEY:-}
+      GARAGE_DEFAULT_SECRET_KEY: ${FRONTBASE_GARAGE_SECRET_KEY:-}
+      GARAGE_DEFAULT_BUCKET: frontbase
+    volumes:
+      - ./scripts/self-host/garage.toml:/etc/garage.toml:ro
+      - garage-data:/var/lib/garage
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+  redis:
+    image: redis:7.4.7-alpine
+    profiles: ["bundled-${FRONTBASE_REDIS_REPLICAS:-1}"]
+    scale: ${FRONTBASE_REDIS_REPLICAS:-1}
+    environment:
+      FRONTBASE_REDIS_PASSWORD: ${FRONTBASE_REDIS_PASSWORD:-}
+    command:
+      - sh
+      - -ec
+      - |
+        : "$${FRONTBASE_REDIS_PASSWORD:?Run scripts/self-host/init-env.mjs first}"
+        exec docker-entrypoint.sh redis-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$FRONTBASE_REDIS_PASSWORD"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$FRONTBASE_REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
 volumes:
   frontbase-data:
+  postgres-data:
+  frontagent-models:
+  garage-data:
+  redis-data:
