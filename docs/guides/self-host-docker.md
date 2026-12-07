@@ -3,6 +3,7 @@
 The default single-tenant Compose stack starts five services. The `frontbase`
 container runs the same Hono engine as the Cloudflare Worker and serves the
 published site, admin console, APIs, and Local Edge runtime.
+The `frontbase-setup` job prepares credentials for those services and exits.
 
 | Service | Role | Opt out in `.env` |
 |---|---|---|
@@ -51,33 +52,34 @@ stage after `git pull` (see Upgrades).
 ## Run with Docker
 
 ```bash
-node scripts/self-host/init-env.mjs
 docker compose up -d --build --wait
 docker compose ps
 ```
 
-Run the commands from the repository root. The initializer uses Node's standard
-library and creates `.env` once with unique installation secrets. On a Docker-only
-Linux VPS, run the initializer in a temporary Node container from the checkout:
+Run the commands from the repository root. A fresh install needs Docker Compose
+and the checkout. The setup job generates unique credentials for bundled
+PostgreSQL, Garage, and Redis, plus the BullMQ callback secret and administrator
+setup token. It saves them in private Docker volumes and reuses them on restart.
+`frontbase-setup` normally shows `Exited (0)` in `docker compose ps -a`.
+
+To enroll the first administrator, retrieve the token on the Docker host:
 
 ```bash
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" -w /workspace \
-  node:22-slim node scripts/self-host/init-env.mjs
+docker compose exec -T frontbase sh -c '. /run/frontbase/credentials.env && printf "%s\n" "$SETUP_TOKEN"'
 ```
 
-For first administrator setup, use
-`http://127.0.0.1:8787/setup#/setup?claim=<SETUP_TOKEN>` with the private token
-from `.env`. It expires after 24 hours. Alternatively set `ADMIN_EMAIL` and
-`ADMIN_PASSWORD` before the first boot. After enrollment, open
-`http://127.0.0.1:8787/frontbase-admin`.
+Open `/setup#/setup?claim=<SETUP_TOKEN>` on your deployment's URL. Keep the
+token private. Generated tokens expire 24 hours after the setup job creates
+them. To renew an expired token before enrollment, supply a fresh `SETUP_TOKEN`
+and `SETUP_EXPIRES_AT` and run `docker compose up -d --wait` again. Alternatively,
+set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before first boot. After enrollment,
+open `/frontbase-admin`.
 
-Use [`.env.example`](../../.env.example) as the Compose environment reference.
-The initializer copies it, including the default `COMPOSE_PROFILES=bundled-1`
-setting. Leave that profile enabled and use the per-service switches to
-control which images Compose builds or pulls. If you use Compose v2.27 with
-an alternate `--env-file`, pass `--profile bundled-1` on the command line.
-Compose passes the variables listed
-in [`docker-compose.yml`](../../docker-compose.yml) to the container at runtime.
+Use [`.env.example`](../../.env.example) to set options in `.env` or in the
+deployment dashboard's Compose stack environment. The older
+`node scripts/self-host/init-env.mjs` command is still available if you prefer
+to keep explicit installation credentials in `.env`. Keep existing values
+when upgrading an initialized stack.
 
 | Variable | Required | Notes |
 |---|---|---|
@@ -235,13 +237,16 @@ runs — useful for quick iteration without a rebuild.
   (`/data/app.db`). Back up by stopping the container and copying the file —
   sqlite's single-file property makes this trivial. `docker compose down`
   keeps the volume; `down -v` destroys it.
-- **Upgrades:** retain `.env` and project volumes. On an existing
-  single-container install, set the four replica switches to `0` to keep that
-  footprint. An existing `/data/app.db` keeps SQLite when no database is
+- **Upgrades:** retain `.env` and project volumes, including the four
+  `*-credentials` volumes. For a stack initialized with the previous Compose
+  file, supply the original service credentials on the first upgrade. The setup
+  job reports a missing value for an initialized service without replacing it.
+  On an existing single-container install, set the four replica switches to `0`
+  to keep that footprint. An existing `/data/app.db` keeps SQLite when no database is
   explicitly configured. A volume that has booted with bundled PostgreSQL
   requires an explicit database selection before PostgreSQL can be disabled.
-  Enabling any bundled service later requires its own credentials. Rebuild
-  with `docker compose up -d --build`. Migrations apply automatically at boot.
+  Rebuild with `docker compose up -d --build --wait`. Migrations apply
+  automatically at boot.
 - **Disabling a running service:** stop it with `docker compose stop SERVICE`
   before changing its switch to `0`. Then run `docker compose up -d` to update
   Frontbase's binding. Its volume remains available if you enable it again.
@@ -261,10 +266,14 @@ operation, not routine.
 A boot-generated secret (no `SESSION_SECRET` set) is never rotated by the
 system — it persists in the state DB and is reused verbatim. Setting an
 explicit `SESSION_SECRET` later replaces it, with exactly the rotation
-caveats above.
+caveats above. Compose preserves an explicit `SESSION_SECRET` in its
+`frontbase-credentials` volume after the operator supplies it.
 
 ## Troubleshooting
 
+- **Setup job fails:** run `docker compose logs frontbase-setup`. If it reports
+  missing credentials for an initialized service, restore the original values
+  in the stack environment and run `docker compose up -d --wait` again.
 - **Build fails at `docker-gate.mjs`** — the `pnpm -r build` step above it
   failed to stage a complete console artifact (this should be near-impossible:
   that step validates its own staging). Reproduce locally with `pnpm install

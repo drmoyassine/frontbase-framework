@@ -11,11 +11,11 @@
  *      under settings['_system','boot.session_secret'].
  *   3. reuse — a second boot on the same state DB returns the SAME value with
  *      no second row (stable across isolates and redeploys).
- *   4. race convergence — a concurrent boot cannot create a second row
- *      (INSERT OR IGNORE); both readers see one winner.
+ *   4. race convergence — a concurrent boot cannot create a second row.
+ *      Both readers see one winner.
  *
  * Pure unit level: a fake DbRunner over a Map models the (tenant_slug, key)
- * primary key and honors INSERT OR IGNORE — no SQL driver, no files.
+ * primary key and requires the dialect's conflict-safe insert.
  */
 import { resolveSessionSecret } from '../dist/session-secret.mjs';
 
@@ -23,12 +23,14 @@ let failures = 0;
 const check = (label, ok) =>
     ok ? console.log(`  ✅ ${label}`) : (failures++, console.log(`  ❌ ${label}`));
 
-/** In-memory settings table with the real PK + OR IGNORE semantics. */
-function fakeRunner() {
+/** In-memory settings table keyed by the same fields as the database. */
+function fakeRunner(dialect) {
     const rows = new Map(); // slug+key → { value, updated_at }
     return {
+        dialect,
         async query(sql, params = []) {
-            if (/INSERT OR IGNORE/.test(sql)) {
+            const insert = dialect === 'postgres' ? /ON CONFLICT \(tenant_slug, key\) DO NOTHING$/ : /INSERT OR IGNORE/;
+            if (insert.test(sql)) {
                 const [slug, key, value, at] = params;
                 const id = slug + ' ' + key;
                 if (!rows.has(id)) rows.set(id, { value, updated_at: at });
@@ -78,14 +80,14 @@ console.log('=== session-secret resolver contract ===');
     check('independent deployments generate independent secrets', (await resolveSessionSecret(other, undefined)) !== first);
 }
 
-// 4. race: two boots against one state DB — OR IGNORE keeps one row, one value.
-{
-    const shared = fakeRunner();
+// 4. Two boots against one state DB keep one row and one value on either dialect.
+for (const dialect of ['sqlite', 'postgres']) {
+    const shared = fakeRunner(dialect);
     const [a, b] = await Promise.all([
         resolveSessionSecret(shared, undefined),
         resolveSessionSecret(shared, undefined),
     ]);
-    check('racing boots converge on one persisted value', a === b && shared.rowCount === 1);
+    check(`racing boots converge on one persisted value on ${dialect}`, a === b && shared.rowCount === 1);
 }
 
 // 5. env override AFTER a generated secret existed.
