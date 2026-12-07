@@ -1,35 +1,66 @@
-# Single-tenant Frontbase. Prepare a private .env with scripts/self-host/init-env.mjs.
+# Single-tenant Frontbase. Run docker compose up -d --build --wait.
+# The setup job creates private credentials in Docker volumes on first launch.
+# Use .env or the Compose stack environment for optional overrides.
 # Set a FRONTBASE_*_REPLICAS switch to 0 to disable its bundled service.
-#
-#   1. (Optional) create .env next to this file (see .env.example) — SESSION_SECRET
-#      auto-generates and persists in the state DB when unset; set it explicitly
-#      to keep the at-rest cipher out of the database (recommended, not required)
-#   2. docker compose up -d --build   (a clean checkout builds as-is: the image
-#      stages the console + hydration artifacts from in-repo source itself)
-#   3. http://127.0.0.1:8787/frontbase-admin  (or set ADMIN_* in .env to seed
-#      the first administrator at boot and skip the setup flow)
-#
-# The build context is the whole pnpm workspace (the image builds every
-# package and ships examples/cf-full's engine); the Dockerfile sits beside
-# this file at the repo root. Secrets are runtime env only — compose reads
-# them from .env (gitignored) and nothing secret is baked into the image.
+
+x-with-credentials: &with-credentials
+  - /bin/sh
+  - -ec
+  - |
+    set -a
+    . /run/frontbase/credentials.env
+    exec "$$@"
+  - --
+
+x-credentials-ready: &credentials-ready
+  frontbase-setup:
+    condition: service_completed_successfully
+    restart: true
+
 services:
+  frontbase-setup:
+    image: node:22-slim
+    command: ["node", "/bootstrap/compose-init.mjs"]
+    network_mode: none
+    read_only: true
+    restart: 'no'
+    environment:
+      FRONTBASE_POSTGRES_REPLICAS: ${FRONTBASE_POSTGRES_REPLICAS:-1}
+      FRONTBASE_GARAGE_REPLICAS: ${FRONTBASE_GARAGE_REPLICAS:-1}
+      FRONTBASE_REDIS_REPLICAS: ${FRONTBASE_REDIS_REPLICAS:-1}
+      FRONTBASE_POSTGRES_ADMIN_PASSWORD:
+      FRONTBASE_POSTGRES_PASSWORD:
+      FRONTBASE_GARAGE_RPC_SECRET:
+      FRONTBASE_GARAGE_ACCESS_KEY:
+      FRONTBASE_GARAGE_SECRET_KEY:
+      FRONTBASE_REDIS_PASSWORD:
+      FRONTBASE_QUEUE_CALLBACK_SECRET:
+      SESSION_SECRET:
+      SETUP_TOKEN:
+      SETUP_EXPIRES_AT:
+    volumes:
+      - ./scripts/self-host:/bootstrap:ro
+      - frontbase-credentials:/credentials/frontbase
+      - postgres-credentials:/credentials/postgres
+      - garage-credentials:/credentials/garage
+      - redis-credentials:/credentials/redis
+      - postgres-data:/previous/postgres:ro
+      - garage-data:/previous/garage:ro
+      - redis-data:/previous/redis:ro
   frontbase:
     build:
       context: .                      # repo root — the pnpm workspace
       dockerfile: Dockerfile
     image: frontbase-cms:local
+    depends_on: *credentials-ready
+    entrypoint: *with-credentials
+    command: ["node", "dist/node.mjs"]
     environment:
-      SESSION_SECRET: ${SESSION_SECRET:-}   # optional — auto-generated + persisted in the state DB when unset (see .env.example)
       APP_DB_URL: ${APP_DB_URL-@compose-default}
       FRONTBASE_COMPOSE_STACK: "1"
       FRONTBASE_POSTGRES_REPLICAS: ${FRONTBASE_POSTGRES_REPLICAS:-1}
-      FRONTBASE_POSTGRES_PASSWORD: ${FRONTBASE_POSTGRES_PASSWORD:-}
       FRONTBASE_GARAGE_REPLICAS: ${FRONTBASE_GARAGE_REPLICAS:-1}
-      FRONTBASE_GARAGE_ACCESS_KEY: ${FRONTBASE_GARAGE_ACCESS_KEY:-}
-      FRONTBASE_GARAGE_SECRET_KEY: ${FRONTBASE_GARAGE_SECRET_KEY:-}
       FRONTBASE_REDIS_REPLICAS: ${FRONTBASE_REDIS_REPLICAS:-1}
-      FRONTBASE_REDIS_PASSWORD: ${FRONTBASE_REDIS_PASSWORD:-}
       FRONTBASE_AGENT_REPLICAS: ${FRONTBASE_AGENT_REPLICAS:-1}
       APP_DB_AUTH_TOKEN:
       APP_DB_POSTGRES_SCHEMA:
@@ -43,8 +74,6 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_ROLE: ${ADMIN_ROLE:-master_admin}
-      SETUP_TOKEN: ${SETUP_TOKEN:-}
-      SETUP_EXPIRES_AT: ${SETUP_EXPIRES_AT:-}
       STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}
       STORAGE_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:-}
       STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
@@ -53,7 +82,6 @@ services:
       FRONTBASE_CACHE_URL:
       FRONTBASE_CACHE_TOKEN:
       FRONTBASE_QUEUE:
-      FRONTBASE_QUEUE_CALLBACK_SECRET:
       BULLMQ_REDIS_URL:
       QSTASH_TOKEN:
       PUBLIC_URL:
@@ -74,6 +102,7 @@ services:
       - "${FRONTBASE_BIND_ADDRESS:-0.0.0.0}:${FRONTBASE_PORT:-8787}:8787"
     volumes:
       - frontbase-data:/data
+      - frontbase-credentials:/run/frontbase:ro
     restart: unless-stopped
     healthcheck:                      # mirrors the image HEALTHCHECK so `docker compose ps` reports either way
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -83,14 +112,15 @@ services:
       start_period: 30s
   postgres:
     image: postgres:17.12-bookworm
-    profiles: ["bundled-${FRONTBASE_POSTGRES_REPLICAS:-1}"]
     scale: ${FRONTBASE_POSTGRES_REPLICAS:-1}
+    depends_on: *credentials-ready
+    entrypoint: *with-credentials
+    command: ["docker-entrypoint.sh", "postgres"]
     environment:
       POSTGRES_DB: frontbase
-      POSTGRES_PASSWORD: ${FRONTBASE_POSTGRES_ADMIN_PASSWORD:-}
-      FRONTBASE_POSTGRES_PASSWORD: ${FRONTBASE_POSTGRES_PASSWORD:-}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - postgres-credentials:/run/frontbase:ro
       - ./scripts/self-host/postgres-init.sql:/docker-entrypoint-initdb.d/10-frontbase.sql:ro
     restart: unless-stopped
     healthcheck:
@@ -103,7 +133,6 @@ services:
       context: ./scripts/self-host
       dockerfile: FrontAgent.Dockerfile
     image: frontbase-frontagent:local
-    profiles: ["bundled-${FRONTBASE_AGENT_REPLICAS:-1}"]
     scale: ${FRONTBASE_AGENT_REPLICAS:-1}
     environment:
       FRONTAGENT_THREADS: ${FRONTAGENT_THREADS:-2}
@@ -118,42 +147,42 @@ services:
       retries: 6
       start_period: 5m
   s3-garage:
-    image: dxflrs/garage:v2.6.0
-    profiles: ["bundled-${FRONTBASE_GARAGE_REPLICAS:-1}"]
+    build:
+      context: ./scripts/self-host
+      dockerfile: Garage.Dockerfile
+    image: frontbase-garage:local
     scale: ${FRONTBASE_GARAGE_REPLICAS:-1}
-    entrypoint: ["/garage"]
-    command: ["server", "--single-node", "--default-bucket"]
+    depends_on: *credentials-ready
+    entrypoint: *with-credentials
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
     environment:
-      GARAGE_RPC_SECRET: ${FRONTBASE_GARAGE_RPC_SECRET:-}
-      GARAGE_DEFAULT_ACCESS_KEY: ${FRONTBASE_GARAGE_ACCESS_KEY:-}
-      GARAGE_DEFAULT_SECRET_KEY: ${FRONTBASE_GARAGE_SECRET_KEY:-}
       GARAGE_DEFAULT_BUCKET: frontbase
     volumes:
       - ./scripts/self-host/garage.toml:/etc/garage.toml:ro
       - garage-data:/var/lib/garage
+      - garage-credentials:/run/frontbase:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "/garage", "status"]
+      test: ["CMD-SHELL", 'set -a; . /run/frontbase/credentials.env && /garage status']
       interval: 10s
       timeout: 3s
       retries: 6
   redis:
     image: redis:7.4.7-alpine
-    profiles: ["bundled-${FRONTBASE_REDIS_REPLICAS:-1}"]
     scale: ${FRONTBASE_REDIS_REPLICAS:-1}
-    environment:
-      FRONTBASE_REDIS_PASSWORD: ${FRONTBASE_REDIS_PASSWORD:-}
+    depends_on: *credentials-ready
+    entrypoint: *with-credentials
     command:
       - sh
       - -ec
       - |
-        : "$${FRONTBASE_REDIS_PASSWORD:?Run scripts/self-host/init-env.mjs first}"
         exec docker-entrypoint.sh redis-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$FRONTBASE_REDIS_PASSWORD"
     volumes:
       - redis-data:/data
+      - redis-credentials:/run/frontbase:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$FRONTBASE_REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      test: ["CMD-SHELL", '. /run/frontbase/credentials.env && REDISCLI_AUTH="$$FRONTBASE_REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
       interval: 5s
       timeout: 3s
       retries: 12
@@ -163,3 +192,7 @@ volumes:
   frontagent-models:
   garage-data:
   redis-data:
+  frontbase-credentials:
+  postgres-credentials:
+  garage-credentials:
+  redis-credentials:

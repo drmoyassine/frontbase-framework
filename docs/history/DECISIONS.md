@@ -94,6 +94,11 @@ precedence, and an existing app database is preserved unless the operator
 selects another database. The host downloads and verifies model weights in
 the FrontAgent service. See the [Docker guide](../guides/self-host-docker.md).
 
+Fresh Compose installations generate bundled service credentials in a setup
+job with no network access. Each service reads its own private credential
+volume. The setup job adopts supplied credentials on upgrade and requires
+the original values for initialized service data it has not yet adopted.
+
 ## 2026-12-06 Hosted FrontAgent starts with single-tenant Docker
 
 Owner scope for the first hosted FrontAgent API and MCP is single-tenant
