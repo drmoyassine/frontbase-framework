@@ -1,4 +1,6 @@
-import { clockTool, runAgentTurn } from '../../../../frontagent/src/tools';
+import { clockTool } from '../../../../frontagent/src/tools';
+import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
+import { runWorkspaceTurn } from './workspaceInferenceTools';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 
@@ -23,6 +25,7 @@ export async function createWorkspaceDeviceSession(scope?: string): Promise<Devi
 export async function generateOnDevice(
     session: DeviceSession, messages: Turn[], context: number, includeInventory: boolean, signal: AbortSignal,
     status: (value: string) => void, render: (value: string) => void, engine: DeviceRuntime, thinking = false,
+    profile?: WorkspaceAgentProfile,
 ) {
     const tools = [clockTool];
     if (includeInventory) tools.push({
@@ -30,6 +33,6 @@ export async function generateOnDevice(
         run: async () => (await edgeInfrastructureApi.getEngines()).map(({name,provider,is_active}) => ({name,provider,active:is_active})),
     });
     const url = new URL(modelPath, window.location.origin).href;
-    await runAgentTurn([{role:'system', content:'You are the Frontbase Workspace Agent. Answer briefly.', thinking}, ...messages], tools, signal,
-        (turns, write) => session.generate(engine, turns, context, url, signal, status, write), render, status);
+    await runWorkspaceTurn(messages, profile, tools, signal,
+        (turns, write) => session.generate(engine, turns, context, url, signal, status, write), render, status, thinking);
 }

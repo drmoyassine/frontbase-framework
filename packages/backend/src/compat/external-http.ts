@@ -10,11 +10,13 @@
  * fetch implementation for deterministic conformance tests or platform-specific
  * egress controls.
  */
-export type CompatFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+export type CompatFetch = (input: RequestInfo | URL, init?: RequestInit, options?: { streamingDownload?: true }) => Promise<Response>;
 
 export interface GuardedFetchOptions {
     /** Longer deadline for a streamed model response. */
     streamingInference?: boolean;
+    /** Allow a longer body deadline for a large, fixed model download. */
+    streamingDownload?: true;
     /** Opt into following 3xx redirects. Every hop is re-validated against the SSRF guard. */
     followRedirects?: boolean;
     /** Max redirect hops when followRedirects is on (default 5). */
@@ -76,8 +78,8 @@ export function checkedExternalUrl(raw: string): URL {
 /** Keep caller cancellation and the deadline active for the returned response
  * body as well as its headers. Listener lifetime is bounded by the deadline;
  * remove both listeners on the first abort. No AbortSignal.any runtime dependency. */
-function requestDeadlineSignal(caller: AbortSignal, streamingInference = false): { signal: AbortSignal; dispose: () => void } {
-    const deadline = AbortSignal.timeout(streamingInference ? 120_000 : 10_000);
+function requestDeadlineSignal(caller: AbortSignal, options: GuardedFetchOptions): { signal: AbortSignal; dispose: () => void } {
+    const deadline = AbortSignal.timeout(options.streamingDownload ? 900_000 : options.streamingInference ? 120_000 : 10_000);
     const controller = new AbortController();
     const cleanup = () => {
         caller.removeEventListener('abort', callerAborted);
@@ -113,7 +115,7 @@ export async function guardedExternalFetch(
         const request = new Request(input, init);
         checkedExternalUrl(request.url);
         request.signal.throwIfAborted();
-        const cancellation = requestDeadlineSignal(request.signal,opts.streamingInference);
+        const cancellation = requestDeadlineSignal(request.signal,opts);
         let response: Response;
         try {
             const guardedRequest = new Request(request, {
@@ -121,7 +123,7 @@ export async function guardedExternalFetch(
                 signal: cancellation.signal,
             });
             guardedRequest.signal.throwIfAborted();
-            response = await fetchImpl(guardedRequest);
+            response = await fetchImpl(guardedRequest,undefined,opts.streamingDownload ? {streamingDownload:true} : undefined);
         } catch (error) {
             cancellation.dispose();
             throw error;
@@ -136,14 +138,14 @@ export async function guardedExternalFetch(
     if(opts.followRedirects&&init.body instanceof ReadableStream)throw Error('provider_request_redirect_replay_unsupported');
 
     for (let hop = 0; ; hop++) {
-        const cancellation=requestDeadlineSignal(init.signal??new AbortController().signal,opts.streamingInference);
+        const cancellation=requestDeadlineSignal(init.signal??new AbortController().signal,opts);
         cancellation.signal.throwIfAborted();
         let response:Response;
         try{response = await fetchImpl(url, {
             ...init,
             redirect: 'manual',
             signal: cancellation.signal,
-        });}catch(error){cancellation.dispose();throw error;}
+        },opts.streamingDownload ? {streamingDownload:true} : undefined);}catch(error){cancellation.dispose();throw error;}
 
         // Not a redirect (or redirects not opted in) — return as-is.
         if (!(response.status >= 300 && response.status < 400))return response;

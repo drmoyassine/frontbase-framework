@@ -11,6 +11,7 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { registerWorkspaceAgentProfile } from './workspace-agent-profile.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
@@ -103,6 +104,7 @@ export function registerAgentCompatRoutes(
     kvFor: (t: string) => KeyValueStore,
     secretCipher: SecretCipher,
     externalFetch: CompatFetch,
+    workspaceNow?: () => string,
 ): void {
     const sse = (payload: unknown) => `data: ${JSON.stringify(payload)}\n\n`;
 
@@ -212,6 +214,41 @@ export function registerAgentCompatRoutes(
             ? payload.result as Record<string, unknown>
             : {};
     };
+
+    if (workspaceNow) {
+        async function discoverWorkspaceTools(tenant: string, enabled?: string[]) {
+            if (enabled && !enabled.some(name => name.startsWith('mcp:'))) return [];
+            const rows = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? ORDER BY name', [tenant]);
+            const relevant = rows.filter(row => Boolean(row.is_active ?? true)
+                && (!enabled || enabled.some(name => name.startsWith('mcp:' + row.id + ':')))).slice(0, 10);
+            return (await Promise.all(relevant.map(async row => {
+                try {
+                    const view = await redactConfig(row);
+                    const filter = view.toolFilter;
+                    const result = await mcpRequest(row, 'tools/list');
+                    const tools = Array.isArray(result.tools) ? result.tools : [];
+                    return tools.filter(tool => typeof tool?.name === 'string' && /^[\w.-]{1,120}$/.test(tool.name)
+                        && (filter == null || (Array.isArray(filter) && filter.includes(tool.name))))
+                        .map(tool => ({
+                            name: 'mcp:' + row.id + ':' + tool.name,
+                            label: String(row.name) + ' · ' + tool.name,
+                            description: String(tool.description ?? tool.name).slice(0, 400),
+                            write: tool.annotations?.readOnlyHint !== true,
+                            row, remoteName: tool.name as string,
+                        })).filter(tool => !enabled || enabled.includes(tool.name)).slice(0, 50);
+                } catch { return []; }
+            }))).flat();
+        }
+        registerWorkspaceAgentProfile(app, kvFor, workspaceNow, runner, {
+            discover: async (tenant, enabled) => (await discoverWorkspaceTools(tenant, enabled))
+                .map(({ name,label,description,write }) => ({ name,label,description,write })),
+            call: async (tenant, name, args) => {
+                const [tool] = await discoverWorkspaceTools(tenant, [name]);
+                if (!tool) throw new Error('MCP tool unavailable');
+                return mcpRequest(tool.row, 'tools/call', { name: tool.remoteName, arguments: args });
+            },
+        });
+    }
 
     // POST /api/agent/chat
     app.post('/api/agent/chat', async (c) => {

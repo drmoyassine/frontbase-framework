@@ -2085,3 +2085,21 @@ The backend mutation suite caught removal of the single-winner lock and invalid 
 The owner requested distinct browser and Docker FrontAgent labels, inline profile and tools, separate FrontAgent and Edge API keys, and a repair for the cloud console asset check. The previous Settings link redirects to FrontAgent. The two key views keep their existing backend scopes and registry.
 
 Reproduced the cloud-only staging failure and verified that the emitted HTML and entry chunks could not reach the two orphaned device-chat bundles. A build-time edition guard omits that lazy import in cloud mode, allowing both console editions to pass the original validator. The same CI staging and cloud smoke command passed locally with 27 smoke checks. Workspace check and build, self-host smoke, 11 focused console tests, the first-admin form test, and 29 staging fixture checks passed. The full Worker still exceeds the repository's 1024 KiB gzip target at 1034.1 KiB in the verified release worktree. No production deployment was attempted for these changes.
+
+## 2026-12-08 VPS browser model download
+
+Reproduced the VPS HTTP 500 with a reconstructed Node response whose URL field is empty. The model proxy now captures the guarded request destination and limits metadata redirects to Hugging Face hosts. A real transfer also cut off at the outbound client's ten-second deadline. Only the pinned model transfer opts into a longer bounded deadline.
+
+The isolated Node server rejected an anonymous request, served model metadata, and streamed all 16 browser-sized ranges from Hugging Face. The resulting 532,517,120 bytes matched the pinned SHA-256. Workspace checks, build, self-host smoke, workspace weight and outbound request tests, all five Node HTTP mutations, and compatibility security passed. Response conformance recorded 212 validated operations with zero violations. The full Worker remains over the repository's gzip target. Changes are local and production was not updated.
+
+## 2026-12-08 Browser FrontAgent tool replies
+
+The browser agent advertised the clock on ordinary chat turns and rendered its private call syntax when Qwen omitted the closing tag. A parser-only repair still sent the counting question into a tool loop in local Chrome on all three engines. The built-in clock now supplies device time as local context for the user message. Previously observed turns keep their timestamp while the message lives in memory. Host-registered tools retain the bounded dispatch loop. Complete JSON is accepted with or without its closing delimiter, while malformed calls fail before dispatch or display.
+
+With the pinned Qwen3.5-0.8B model at 4K, local Chrome streamed a greeting, every integer from 1 through 10, and the correct device weekday on wllama, Zig Fast 256, and Zig. All nine replies completed without tool dispatch. Seven focused tests passed, including prefix stability and withholding device time when the clock is disabled. This verification used the shared browser runtime locally.
+
+## 2026-12-08 Shared Workspace Agent and visitor profiles
+
+Owner authorized the shared Browser and Docker system prompt and tool settings, an administrator-only keyboard editor, Local Edge profile saving, visitor runtime selection, and verified deployments to Study in USA and the VPS.
+
+The editor uses the existing authenticated Workspace Agent and MCP paths. Grants are personal to the administrator and scoped to the workspace. Local Edge now accepts profile creation, editing and deletion. A Docker visitor profile resolves public instructions from a saved record and exposes text generation only. Browser visitor embeds retain their on-device runtime.

@@ -1,8 +1,10 @@
 import { clockTool, createFrontagent } from './index';
+import { streamChatCompletion } from './chat-stream';
 import type { ZigTurn } from '../../console/src/components/agent/zigTokenizer';
 const config = new URLSearchParams(location.hash.slice(1));
 document.querySelector('h1')!.textContent = config.get('name') || 'Frontagent';
-const agent = createFrontagent({ tools: config.get('clock') === '1' ? [clockTool] : [] });
+const dockerProfile = config.get('docker');
+const agent = dockerProfile ? undefined : createFrontagent({ tools: config.get('clock') === '1' ? [clockTool] : [] });
 const history: ZigTurn[] = [{ role: 'system', content: (config.get('instructions') || 'Help the visitor. Answer briefly.').slice(0, 2000) }];
 const form = document.querySelector('form')!;
 const prompt = document.querySelector('textarea')!;
@@ -25,7 +27,17 @@ form.onsubmit = async event => {
     active = new AbortController();
     const answer = line('');
     try {
-        await agent.generate(history, active.signal, text => { answer.textContent = text; }, text => { status.textContent = text; });
+        const render = (text: string) => { answer.textContent = text; };
+        if (dockerProfile) {
+            const response = await fetch('/api/frontagent/visitor/' + encodeURIComponent(dockerProfile), {
+                method: 'POST', credentials: 'omit', signal: active.signal,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ messages: history.slice(1).slice(-30), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+            });
+            await streamChatCompletion(response, active.signal, render);
+        } else {
+            await agent!.generate(history, active.signal, render, text => { status.textContent = text; });
+        }
         status.textContent = '';
     } catch (error) { status.textContent = active.signal.aborted ? 'Stopped' : String(error); }
     finally {
@@ -34,4 +46,4 @@ form.onsubmit = async event => {
         active = undefined; prompt.disabled = false; stop.disabled = true; prompt.focus();
     }
 };
-window.addEventListener('pagehide', () => { active?.abort(); void agent.close(); }, {once:true});
+window.addEventListener('pagehide', () => { active?.abort(); void agent?.close(); }, {once:true});

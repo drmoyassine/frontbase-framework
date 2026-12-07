@@ -38,14 +38,14 @@ export interface NodeHttpOptions{
     /** Trusted deterministic test/platform seam. A real dispatcher must retain this lookup. */
     createDispatcher?:(lookup:LookupFunction)=>Dispatcher;
 }
-export type NodeHttpTransport=((input:RequestInfo|URL,init?:RequestInit)=>Promise<Response>)&{close():Promise<void>};
+export type NodeHttpTransport=((input:RequestInfo|URL,init?:RequestInit,options?:{streamingDownload?:true})=>Promise<Response>)&{close():Promise<void>};
 export function createNodeHttpTransport(options:NodeHttpOptions={}):NodeHttpTransport{
     const lookup=publicAddressLookup(options.resolve),dispatcher=options.createDispatcher?.(lookup)??new Agent({connect:{lookup,autoSelectFamily:true},maxOrigins:128});
-    const doFetch=async(input:RequestInfo|URL,init?:RequestInit):Promise<Response>=>{
+    const doFetch=async(input:RequestInfo|URL,init?:RequestInit,options?:{streamingDownload?:true}):Promise<Response>=>{
         try{
             destination(input instanceof Request?input.url:String(input));
             const request=new Request(input,init);destination(request.url);request.signal.throwIfAborted();
-            const signal=AbortSignal.any([request.signal,AbortSignal.timeout(10000)]);
+            const signal=AbortSignal.any([request.signal,AbortSignal.timeout(options?.streamingDownload ? 900_000 : 10_000)]);
             const response=await httpFetch(request.url,{method:request.method,headers:[...request.headers],body:request.body as unknown as HttpRequestInit['body'],duplex:'half',redirect:'manual',signal,dispatcher});
             const headers=new Headers();for(const[key,value]of response.headers)headers.append(key,value);
             return new Response(response.body as unknown as BodyInit|null,{status:response.status,statusText:response.statusText,headers});

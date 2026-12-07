@@ -197,6 +197,17 @@ memory. SQLite is sufficient for this setup. PostgreSQL and Redis are
 independent choices for the rest of Frontbase.
 [llama.cpp Docker images](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md)
 
+On **Settings → FrontAgent**, hold **Ctrl+Shift** and press **Plus**, then
+**Minus**, to open the administrator prompt editor. Saved settings follow
+your account in the workspace. Enable tools individually. Tools marked
+**write** can change workspace data or run a workflow.
+
+For a visitor chat, open **Edge Compute → Inspect → AI Agents → Agent
+Profiles** on Local Edge. Set the public instructions and choose **Browser
+Hosted** or **Docker Hosted**, then add the displayed iframe to your page.
+Saving a Docker Hosted profile enables bounded, public inference on the
+VPS. It uses public visitor instructions and has no workspace tools.
+
 ### External API and MCP clients
 
 In **Settings → FrontAgent**, create a key under **FrontAgent API keys**.

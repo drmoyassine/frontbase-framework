@@ -94,6 +94,7 @@ import { registerEdgeProvidersRoutes } from './routes/edge-providers.js';
 import { registerKaggleDeployments, registerKaggleHeartbeat } from './routes/kaggle-deployments.js';
 import {localLogBuffer,registerLocalLogs} from './routes/workspace-logs.js';
 import {registerWorkspaceModels, type WorkspaceAI} from './routes/workspace-models.js';
+import {registerFrontAgentVisitors} from './routes/frontagent-visitors.js';
 import { registerSpaces } from './routes/huggingface-spaces.js';
 import { registerLightning } from './routes/lightning-deployments.js';
 import { registerKaggleInference } from './routes/kaggle-inference.js';
@@ -513,6 +514,9 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
         c.header('Cache-Control','no-store');c.header('Vary','Cookie');
         try{const principal=await resolvePrincipal(c.req.raw);return c.json({enabled:!!principal.tenant&&frontendEditorAllowed(principal.user)});}catch{return c.json({enabled:false});}
     });
+    if (!deps.cloudMode && deps.workspaceAI?.hosted) {
+        registerFrontAgentVisitors(app, deps.workspaceAI, kvFor('_root'), runner, deps.adminPasskeyOrigin);
+    }
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
     // console surface). This prevents the compat guard from shadowing the
@@ -715,8 +719,10 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     registerAdminPlansRoutes(app, (t) => phase2For(deps.adminPlansTenant?.(t) ?? t), now);
     // Wave 5 — workspace agent
     registerLocalLogs(app,phase2For,externalFetch,recentRuntimeLogs);
-    if (!deps.cloudMode) registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI);
-    registerAgentCompatRoutes(app, runner, kvFor, secretCipher, externalFetch);
+    if (!deps.cloudMode) {
+        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI);
+    }
+    registerAgentCompatRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).

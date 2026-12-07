@@ -8,7 +8,7 @@ export const modelApi = '/api/edge-workspace-models';
 export type LocalOptions = {runtime: DeviceRuntime; context: number; thinking: boolean; inventory: boolean};
 export const defaults: LocalOptions = {runtime:'wllama', context:4096, thinking:false, inventory:false};
 export type ModelChoice = {source:string;model:string;local?: LocalOptions};
-export type WorkspaceSource = {id:string;provider:string;name:string;kind:'CPU'|'GPU'|'LLM Provider';model?:string;account?:string;status?:string};
+export type WorkspaceSource = {id:string;provider:string;name:string;kind:'CPU'|'GPU'|'LLM Provider';model?:string;account?:string;status?:string;hosted?:boolean};
 const browser: WorkspaceSource = {id:deviceId,provider:'browser',name:'This browser',kind:'CPU',model:deviceModel};
 export async function modelRequest<T>(url:string, init?:RequestInit):Promise<T> {
     const response=await fetch(url,init);
