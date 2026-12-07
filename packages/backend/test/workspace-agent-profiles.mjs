@@ -81,6 +81,11 @@ assert.equal((await call(visitor, 'POST', { messages }, null, '_root', 'https://
 const guest = await call(visitor, 'POST', { messages }, null);
 assert.equal(await guest.text(), stream);
 assert.deepEqual(calls[1].messages, [{ role: 'system', content: 'PUBLIC' }, ...messages]);
+const behindTls = await app.fetch(new Request('http://frontbase.example' + visitor, {
+    method: 'POST', headers: { origin: host, 'sec-fetch-site': 'same-origin', 'content-type': 'application/json' },
+    body: JSON.stringify({ messages }),
+}));
+assert.equal(await behindTls.text(), stream);
 assert.equal((await call(profiles + '/' + profile.id, 'DELETE')).status, 204);
 assert.equal((await call(visitor, 'POST', { messages }, null)).status, 404);
 assert.equal((await call(api + '/profile/tool', 'POST', update, null)).status, 401);

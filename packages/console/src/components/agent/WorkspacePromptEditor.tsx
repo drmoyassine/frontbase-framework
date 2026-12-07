@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuthStore } from '@/stores/auth';
 import { modelRequest } from './workspaceModels';
-import { profileApi, useWorkspaceAgentProfile, type WorkspaceAgentDraft, type WorkspaceAgentProfile } from './workspaceAgentProfile';
+import { openWorkspaceAgentTest, profileApi, useWorkspaceAgentProfile, type WorkspaceAgentDraft, type WorkspaceAgentProfile } from './workspaceAgentProfile';
 
 export function WorkspacePromptEditor() {
     const role = useAuthStore(s => s.user?.role);
@@ -52,13 +52,14 @@ function Editor({ registry, queryKey }: { registry: WorkspaceAgentProfile; query
         setDraft(current => ({ ...current, [group]: current[group].includes(id) ?
             current[group].filter(item => item !== id) : [...current[group], id] }));
     }
-    async function save(value: WorkspaceAgentDraft | null) {
+    async function save(value: WorkspaceAgentDraft | null, test = false) {
         setBusy(true);
         try {
             await modelRequest(profileApi, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
             await client.invalidateQueries({ queryKey });
             if (!value) setDraft(defaultDraft);
             setStatus(value ? 'Saved for your Workspace Agent chats.' : 'Restored the default Workspace Agent profile.');
+            if (test) window.dispatchEvent(new Event(openWorkspaceAgentTest));
         } catch (error) {
             setStatus(error instanceof Error ? error.message : 'Could not save profile.');
         } finally { setBusy(false); }
@@ -80,6 +81,9 @@ function Editor({ registry, queryKey }: { registry: WorkspaceAgentProfile; query
         </fieldset>
         <div className="flex flex-wrap gap-2">
             <Button onClick={() => void save(draft)} disabled={!draft.name.trim() || !draft.systemPrompt.trim()}>Save my profile</Button>
+            <Button variant="outline" onClick={() => void save(draft, true)} disabled={!draft.name.trim() || !draft.systemPrompt.trim()}>
+                Save and test in new chat
+            </Button>
             <Button variant="outline" onClick={() => void save(null)}>Use default profile</Button>
         </div>
         <p role="status">{status}</p>

@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/auth';
 import { modelApi, modelRequest } from './workspaceModels';
 
 export const profileApi = modelApi + '/profile';
+export const openWorkspaceAgentTest = 'frontbase:open-workspace-agent-test';
 export type WorkspaceAgentDraft = { name: string; systemPrompt: string; tools: string[]; skills: string[] };
 export type WorkspaceAgentProfile = {
     profile: WorkspaceAgentDraft | null;

@@ -388,7 +388,7 @@ export const WorkspaceAgentChat: React.FC<{
                     <div className="bg-primary/20 text-primary p-1.5 rounded-md shrink-0">
                         <Bot className="h-4 w-4" />
                     </div>
-                    <span className="font-semibold text-sm truncate">Workspace Agent</span>
+                    <span className="font-semibold text-sm truncate">{workspaceProfile.data?.profile?.name || 'Workspace Agent'}</span>
 
                     {/* Mode toggle (cloud only) */}
                     {cloud && (

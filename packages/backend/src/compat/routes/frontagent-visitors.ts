@@ -24,9 +24,16 @@ export function registerFrontAgentVisitors(
     app.post('/api/frontagent/visitor/:id', bodyLimit({ maxSize: 24000 }), async c => {
         c.header('Cache-Control', 'no-store');
         const id = profileId.safeParse(c.req.param('id'));
-        if (!id.success || c.req.header('Sec-Fetch-Site') === 'cross-site') return c.json({ detail: 'Visitor agent unavailable' }, 404);
+        const fetchSite = c.req.header('Sec-Fetch-Site');
+        if (!id.success || fetchSite === 'cross-site') return c.json({ detail: 'Visitor agent unavailable' }, 404);
         const origin = c.req.header('Origin');
-        if (origin && origin !== (publicOrigin ?? new URL(c.req.url).origin)) return c.json({ detail: 'Visitor agent unavailable' }, 403);
+        const url = new URL(c.req.url);
+        // The Node adapter sees HTTP behind a TLS-terminating reverse proxy.
+        // A browser's same-origin signal and the request Host must both agree.
+        if (origin && origin !== (publicOrigin ?? url.origin)
+            && (publicOrigin || fetchSite !== 'same-origin' || origin !== 'https://' + url.host || url.protocol !== 'http:')) {
+            return c.json({ detail: 'Visitor agent unavailable' }, 403);
+        }
         if (!c.req.header('Content-Type')?.startsWith('application/json')) return c.json({ detail: 'Expected JSON' }, 415);
         const body = await c.req.json().catch(() => null);
         const parsed = input.safeParse(body);
