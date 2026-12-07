@@ -1,4 +1,5 @@
 import {savedFormChoices} from './form-view-choices.js';
+import {routeBindings} from './published-route-bindings.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
 import type {DbRunner} from '@frontbase/edge-infra';
 import {renderResolvedPageDocument,audienceConditionUser,type PageLayoutData} from '@frontbase/edge-core';
@@ -93,12 +94,13 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             });
             if(sitemap)return sitemap;
         }
-        const redirect=publication.redirects.find(item=>item.from===sourceUrl.pathname);
+        const routes=routeBindings(publication);
+        const redirect=routes?routes.redirects.get(sourceUrl.pathname):publication.redirects.find(item=>item.from===sourceUrl.pathname)?.to;
         if(redirect){
-            const target=new URL(redirect.to,sourceUrl);
+            const target=new URL(redirect,sourceUrl);
             const exists=await resolveLiveLayoutPage(publication,active.pointer.hash,owner,db,new Request(target),reader,locale,audienceConditionUser(audience),undefined,active.loadLayout);
             if(!exists)return new Response('Not found',{status:404,headers});
-            headers.set('Location',(locale===sourceLocale?'':'/'+locale)+redirect.to+url.search);
+            headers.set('Location',(locale===sourceLocale?'':'/'+locale)+redirect+url.search);
             return new Response(null,{status:301,headers});
         }
         const resolved=await resolveLiveLayoutPage(publication,active.pointer.hash,owner,db,sourceRequest,reader,locale,audienceConditionUser(audience),list,active.loadLayout,options.previewDraft);
@@ -111,7 +113,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             ...(resolved.page.layout.root?.bookingForX? [BOOKING_PALETTE_KEY] : []),
             ...(typeof menuHash==='string'&&/^[a-f0-9]{64}$/.test(menuHash)?['app_menus:publication:v1:'+menuHash]:[])]);
         let layout=await resolveAppMenuLayout(settings,owner,resolved.page.layout,sourceUrl.pathname,audience,publication.configuration.site.name,resolved.sourcePageId,options.previewPalette);
-        layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false)).layout;
+        layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false,displayPlan)).layout;
         let localizedFields:LiveDisplayField[]|undefined;
         let translationStorage:Awaited<ReturnType<typeof configuredTranslationStorage>>|undefined;
         const institutionFields=locale!==sourceLocale?directorySources(publication.configuration).institution.fieldMapping:undefined;
@@ -204,6 +206,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const html = await renderResolvedPageDocument(page, request, {
             manifest, environment: 'edge', document, swBundle: options.swBundle,
             interpolations: displayPlanInterpolations(displayPlan),
+            renderPlan: resolved.renderPlan,
             formRecord:readFormRecord,
             lists: resolved.lists,
             issueInquiry: options.inquiry || options.prepared || options.previewDraft

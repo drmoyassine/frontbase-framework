@@ -3,12 +3,13 @@ import type {DbRunner} from '@frontbase/edge-infra';
 import {stableStringify} from '@frontbase/compiler/manifest';
 import {directoryConfigurationSchema,immutableDirectoryConfiguration,liveViewBindings,projectSharedDirectoryPreview,projectTemplatePresentation,compilePublishedDirectoryProjection,type PublishedDirectoryProjectionPlan} from '@frontbase/edge-core/directory/configuration';
 import {publicationTemplateSchema,publicationPathSchema} from '@frontbase/edge-core/directory/publication';
-import type {PageLayoutData} from '@frontbase/edge-core';
+import {compilePublishedRenderPlan,type PageLayoutData,type PublishedRenderPlan,type PublicFormDraft} from '@frontbase/edge-core';
 import {detailBindingColumnsSchema,validateDetailBindings} from '@frontbase/edge-core';
 import {compileDisplaySurfacePlan,type DisplaySurfacePlan} from '@frontbase/edge-core/localization';
 import {publicationHash,publicationBytesHash} from './publication-hash.js';
 import {compileTranslationIds,translationIdentityPlanSchema,type TranslationIdentityPlan} from './live-translation-identities.js';
 import {TranslationStorageStore} from './translation-storage.js';
+import {compilePublishedRoutes} from './published-route-bindings.js';
 
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
 const locale=z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/);
@@ -49,9 +50,23 @@ export type LiveLayoutPublication=z.infer<typeof liveLayoutPublicationSchema>;
 type Template = LiveLayoutPublication['templates'][number];
 type StaticPage = LiveLayoutPublication['staticPages'][number];
 type LayoutReference<T> = Omit<T, 'layout'> & { artifact: string };
-type LayoutArtifact = { version: 1; layout: PageLayoutData; displayPlan: DisplaySurfacePlan; translationIds?:TranslationIdentityPlan; directoryPlan?:PublishedDirectoryProjectionPlan };
+type LayoutArtifact = { version: 1; layout: PageLayoutData; displayPlan: DisplaySurfacePlan; translationIds?:TranslationIdentityPlan; directoryPlan?:PublishedDirectoryProjectionPlan; renderPlan?:PublishedRenderPlan };
+const renderInstructions = z.object({
+    version:z.literal(1),
+    nodes:z.array(z.tuple([z.string(),z.object({type:z.string(),classification:z.enum(['static','interactive','data','layout','landing','unknown']),styleInput:z.string(),responsiveCss:z.string(),visibilityCss:z.string()}).strict()])).max(20000),
+    lists:z.array(z.tuple([z.string(),z.object({input:z.string(),columns:z.array(z.string()).optional()}).strict()])).max(20000),
+    forms:z.array(z.tuple([z.string(),z.object({input:z.string(),form:z.custom<PublicFormDraft>(value=>!!value&&typeof value==='object'&&Array.isArray((value as PublicFormDraft).fields)),en:z.record(z.string()),ar:z.record(z.string())}).strict()])).max(20000).optional(),
+    liquid:z.array(z.tuple([z.string(),z.object({engine:z.string(),tokens:z.array(z.tuple([z.number().int(),z.number().int().nonnegative(),z.number().int().nonnegative(),z.number().int().nonnegative(),z.number().int().nonnegative()]))}).strict()])).max(20000).optional(),
+}).strict();
+const routeInstructions=z.object({
+    version:z.literal(1),staticPaths:z.array(z.tuple([publicationPathSchema,z.number().int().min(0).max(999)])).max(1000),
+    templateRoles:z.array(z.tuple([z.string(),z.number().int().min(0).max(6)])).max(7),
+    detailQueries:z.array(z.tuple([z.enum(['institution','program','article','editorial']),z.enum(['directory.institution.detail','directory.program.detail','directory.article.detail','directory.page.detail'])])).max(4),
+    redirects:z.array(z.tuple([publicationPathSchema,publicationPathSchema])).max(5000),
+}).strict();
 const manifestSchema = z.object({
     format: z.literal('live-layout-index-v1'),
+    routeBindings:routeInstructions.optional(),
     schemaVersion: z.literal(3), runtimeVersion: z.literal('live-layout-v1'), siteBindingsCompiled: z.literal(true),
     configuration: z.unknown().transform(immutableDirectoryConfiguration),
     institutionBindingColumns:detailBindingColumnsSchema.optional(),
@@ -69,6 +84,7 @@ const artifactEnvelope = z.object({
         const plan = value as DisplaySurfacePlan | null;
         return !!plan && plan.version === 1 && Array.isArray(plan.nodes) && Array.isArray(plan.programs) && Array.isArray(plan.interpolations);
     }),
+    renderPlan:renderInstructions.optional(),
     translationIds:translationIdentityPlanSchema.optional(),
     directoryPlan:z.custom<PublishedDirectoryProjectionPlan>(value=>!!value&&typeof value==='object'&&(value as PublishedDirectoryProjectionPlan).version===1).optional(),
 }).strict();
@@ -175,7 +191,7 @@ export class LiveLayoutPublicationStore{
             displayPlans[entry.pageId] = displayPlan;
             return {...page, layout} as unknown as T;
         };
-        const {format: _format, ...metadata} = layout;
+        const {format: _format, routeBindings:_routes, ...metadata} = layout;
         // Admin callers may inspect the complete release. Bound concurrent store reads.
         const templates: Template[] = [];
         const staticPages: StaticPage[] = [];
@@ -207,6 +223,8 @@ export class LiveLayoutPublicationStore{
             const {layout, ...metadata} = page;
             const displayPlan=displayPlans[page.pageId]!;
             const directoryPlan=compilePublishedDirectoryProjection(layout as unknown as PageLayoutData);
+            // Compile from the canonical bytes the loader will restore. CSS declaration order is significant.
+            const renderPlan=compilePublishedRenderPlan(JSON.parse(stableStringify(layout)) as PageLayoutData);
             let translationIds:TranslationIdentityPlan|undefined;
             if(projectId){
                 try{
@@ -218,7 +236,7 @@ export class LiveLayoutPublicationStore{
                     if(!(error instanceof z.ZodError))throw error;
                 }
             }
-            let raw = stableStringify({version: 1, layout, displayPlan, translationIds, directoryPlan});
+            let raw = stableStringify({version: 1, layout, displayPlan, translationIds, directoryPlan, renderPlan});
             // Preserve the existing size allowance for layout/binding content.
             if (raw.length > 4_000_000) raw = stableStringify({version: 1, layout, displayPlan, translationIds});
             if (translationIds && raw.length > 4_000_000) raw = stableStringify({version: 1, layout, displayPlan});
@@ -231,7 +249,9 @@ export class LiveLayoutPublicationStore{
         const templateRefs = [], staticRefs = [];
         for (const page of validated.templates) templateRefs.push(await indexPage(page));
         for (const page of validated.staticPages) staticRefs.push(await indexPage(page));
-        const manifest = manifestSchema.parse({...metadata,format:'live-layout-index-v1',templates:templateRefs,staticPages:staticRefs});
+        const pages={templates:templateRefs,staticPages:staticRefs};
+        const manifest = manifestSchema.parse({...metadata,format:'live-layout-index-v1',...pages,
+            routeBindings:compilePublishedRoutes({...pages,redirects:metadata.redirects})});
         const raw = stableStringify(manifest);
         if (raw.length > 8_000_000) throw Error('layout_manifest_size');
         const id = await bytesHash(raw);
@@ -251,7 +271,7 @@ export class LiveLayoutPublicationStore{
         const base=await this.open(baseHash);
         if(!base)throw Error('layout_route_base_unavailable');
         if(!('format' in base.layout))return this.prepare({...base.layout,configuration},now);
-        const raw=stableStringify(manifestSchema.parse({...base.layout,configuration}));
+        const raw=stableStringify(manifestSchema.parse({...base.layout,configuration,routeBindings:compilePublishedRoutes(base.layout)}));
         const id=await bytesHash(raw);
         await this.save(manifestKey(id),raw,now);
         return id;

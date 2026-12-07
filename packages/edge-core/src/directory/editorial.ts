@@ -1,15 +1,26 @@
 import { z } from 'zod';
 import type { PageComponent } from '../ssr/types.js';
 
-const safeLink = z.string().max(2048).refine(value => {
-    try { const decoded = decodeURIComponent(value), url = new URL(value);
+const maxEditorialHref = 2048;
+const maxRunText = 60000;
+const maxRunsPerBlock = 500;
+const maxBlocks = 1000;
+const maxBodyLength = 200000;
+const maxBodyRuns = 2000;
+const kinds = ['paragraph', 'heading', 'list_item', 'quote'] as const;
+const validRunText = (text: string) => !text.includes('\0');
+function validEditorialLink(value: string): boolean {
+    try {
+        const decoded = decodeURIComponent(value), url = new URL(value);
         return !/[{}"'<>\\\x00-\x20]/.test(decoded) && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password;
     } catch { return false; }
-});
-const run = z.object({ text: z.string().max(60000).refine(v => !v.includes('\0')), href: safeLink.optional() }).strict();
-const block = z.object({ kind: z.enum(['paragraph', 'heading', 'list_item', 'quote']), level: z.number().int().min(1).max(6).optional(), runs: z.array(run).min(1).max(500) }).strict()
+}
+const safeLink = z.string().max(maxEditorialHref).refine(validEditorialLink);
+const run = z.object({ text: z.string().max(maxRunText).refine(validRunText), href: safeLink.optional() }).strict();
+const block = z.object({ kind: z.enum(kinds), level: z.number().int().min(1).max(6).optional(), runs: z.array(run).min(1).max(maxRunsPerBlock) }).strict()
     .refine(b => b.kind === 'heading' ? b.level !== undefined : b.level === undefined);
-export const editorialBodySchema = z.array(block).min(1).max(1000).refine(v => JSON.stringify(v).length <= 200000 && v.reduce((n,b) => n + b.runs.length, 0) <= 2000);
+export const editorialBodySchema = z.array(block).min(1).max(maxBlocks)
+    .refine(v => JSON.stringify(v).length <= maxBodyLength && v.reduce((n,b) => n + b.runs.length, 0) <= maxBodyRuns);
 const plain = (max: number) => z.string().max(max).refine(v => !v.includes('\0'));
 /** Permanent public raster URL; signed/private URLs are not durable content. */
 export const editorialCoverUrlSchema = z.string().max(2048).refine(value => {
@@ -51,7 +62,8 @@ export function isValidatedEditorialBody(value: unknown): value is EditorialBody
 }
 export function parseEditorialBody(value: unknown): EditorialBody {
     if (isValidatedEditorialBody(value)) return value;
-    const body = editorialBodySchema.parse(typeof value === 'string' ? JSON.parse(value) : value);
+    const input: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+    const body = parseStoredBody(input) ?? editorialBodySchema.parse(input);
     for (const block of body) {
         for (const run of block.runs) Object.freeze(run);
         Object.freeze(block.runs);
@@ -60,6 +72,39 @@ export function parseEditorialBody(value: unknown): EditorialBody {
     Object.freeze(body);
     validatedBodies.add(body);
     return body;
+}
+/** Live rows contain JSON or decoded JSONB. Validate that plain shape in
+ * one pass and preserve the canonical field order used by the authoring schema.
+ * Unusual or invalid input goes through Zod for the existing parsing semantics. */
+function parseStoredBody(input: unknown): EditorialBody | undefined {
+    if (!Array.isArray(input) || input.length === 0 || input.length > maxBlocks) return;
+    const body: EditorialBody = [];
+    let totalRuns = 0;
+    for (const item of input) {
+        if (!item || typeof item !== 'object' || Object.getPrototypeOf(item) !== Object.prototype) return;
+        const { kind, level, runs } = item;
+        const heading = kind === 'heading';
+        if (!Object.hasOwn(item, 'kind') || !Object.hasOwn(item, 'runs') || !kinds.includes(kind) || Object.keys(item).length !== (heading ? 3 : 2)
+            || (heading ? !Object.hasOwn(item, 'level') || !Number.isInteger(level) || level < 1 || level > 6 : level !== undefined)
+            || !Array.isArray(runs) || runs.length === 0 || runs.length > maxRunsPerBlock) return;
+        totalRuns += runs.length;
+        if (totalRuns > maxBodyRuns) return;
+        const acceptedRuns: EditorialBody[number]['runs'] = [];
+        for (const entry of runs) {
+            if (!entry || typeof entry !== 'object' || Object.getPrototypeOf(entry) !== Object.prototype) return;
+            const { text, href } = entry;
+            if (!Object.hasOwn(entry, 'text') || typeof text !== 'string' || text.length > maxRunText || !validRunText(text)) return;
+            if (href === undefined) {
+                if (Object.keys(entry).length !== 1) return;
+                acceptedRuns.push({ text });
+            } else {
+                if (!Object.hasOwn(entry, 'href') || Object.keys(entry).length !== 2 || typeof href !== 'string' || href.length > maxEditorialHref || !validEditorialLink(href)) return;
+                acceptedRuns.push({ text, href });
+            }
+        }
+        body.push(heading ? { kind, level, runs: acceptedRuns } : { kind, runs: acceptedRuns });
+    }
+    if (JSON.stringify(body).length <= maxBodyLength) return body;
 }
 const literal = (text: string) => text.replace(/\{(?=[{%])/g, '{\u200b');
 /** Conversion data becomes existing safe primitives; no HTML/Liquid execution. */

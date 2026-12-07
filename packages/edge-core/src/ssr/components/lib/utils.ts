@@ -2,18 +2,20 @@
  * Utility functions for SSR components
  */
 
-/**
- * Escape HTML entities to prevent XSS attacks
- */
+const htmlEntities: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;',
+};
+
+const htmlEntity = (character: string): string => htmlEntities[character]!;
+
+/** Escape each character once, including ampersands in pre-existing entities. */
 export function escapeHtml(str: string): string {
     if (!str || typeof str !== 'string') return '';
-
-    return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    return str.replace(/[&<>"']/g, htmlEntity);
 }
 
 /**

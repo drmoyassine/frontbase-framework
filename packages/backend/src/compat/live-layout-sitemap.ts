@@ -105,7 +105,7 @@ export async function liveLayoutSitemap(layout:LiveLayoutIndex,reader:LivePageRe
     const ns='http://www.sitemaps.org/schemas/sitemap/0.9';
     if(!match){
         const groups:{role:Role|'static';total:number;size:number}[]=await Promise.all([...templates].map(async ([role,page])=>{
-            const [counts,size]=await Promise.all([reader.queries['directory.'+role+'.count']!.execute({},{tenant:owner}),recordShardSize(page)]);
+            const [counts,size]=await Promise.all([reader.queries['directory.'+role+'.count']!.execute({sitemap:true},{tenant:owner}),recordShardSize(page)]);
             return {role,total:Number(counts[0]?.total),size};
         }));
         groups.unshift({role:'static',total:staticPages.size,size:shardSize});
@@ -127,7 +127,7 @@ export async function liveLayoutSitemap(layout:LiveLayoutIndex,reader:LivePageRe
         for(const [path,page] of legacy?entries:entries.slice(offset,offset+limit))rows.push({path,page,identity:''});
     }else{
         if(offset>0){
-            const counts=await reader.queries['directory.'+role+'.count']!.execute({},{tenant:owner});
+            const counts=await reader.queries['directory.'+role+'.count']!.execute(legacy?{}:{sitemap:true},{tenant:owner});
             const total=Number(counts[0]?.total);
             if(!Number.isSafeInteger(total)||total<0)throw Error('invalid_sitemap_count');
             if(offset>=total)return reply('','application/xml',404);

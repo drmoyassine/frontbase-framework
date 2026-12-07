@@ -67,6 +67,8 @@ await esbuild.build({
 const raw = statSync(join(here, 'dist', 'worker.mjs')).size;
 const gz = gzipSync(readFileSync(join(here, 'dist', 'worker.mjs')), { level: 9 }).length;
 console.log('=== edge-core CF worker artifact ===');
-console.log(`worker.mjs min:      ${(raw / 1024).toFixed(1)} KB`);
-console.log(`worker.mjs min+gzip: ${(gz / 1024).toFixed(1)} KB  (CF free limit 1024 KB — ${gz <= 1024 * 1024 ? 'PASS ✅' : 'FAIL ❌'})`);
+// https://developers.cloudflare.com/workers/platform/limits/#worker-size
+const WORKER_SIZE_LIMIT = 64 * 1024 * 1024;
+console.log(`worker.mjs min:      ${(raw / 1024 / 1024).toFixed(2)} MiB (64 MiB Cloudflare limit, entry module ${raw <= WORKER_SIZE_LIMIT ? 'within limit' : 'exceeds limit'})`);
+console.log(`worker.mjs min+gzip: ${(gz / 1024).toFixed(1)} KiB (informational)`);
 console.log(`  includes inlined /sw.js: ${(SW_SOURCE.length / 1024).toFixed(1)} KB`);
