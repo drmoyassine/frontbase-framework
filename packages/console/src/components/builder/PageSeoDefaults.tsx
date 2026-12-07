@@ -1,24 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { readTemplatePolicy, type TemplatePolicy } from '@frontbase/edge-core/template-policy';
 import type { Page } from '@/types/builder';
 import { TemplatePolicyFields } from './TemplatePolicyFields';
+import { useSeoLocales } from './useSeoLocales';
 
 export function PageSeoDefaults({page, onChange}: {
     page: Page;
     onChange: (layout: NonNullable<Page['layoutData']>) => void;
 }) {
     const [locale, setLocale] = useState('');
-    const [locales, setLocales] = useState<string[]>([]);
-    useEffect(() => {
-        let active = true;
-        fetch('/api/project/translation-generation/', {credentials:'include'})
-            .then(response => response.ok ? response.json() : null)
-            .then(value => {
-                if (active) setLocales([value?.configuration?.sourceLocale, ...value?.configuration?.targetLocales ?? []].filter(Boolean));
-            })
-            .catch(() => {});
-        return () => { active = false; };
-    }, []);
+    const locales = useSeoLocales();
     let policy: TemplatePolicy;
     try {
         policy = readTemplatePolicy(page.layoutData?.root);

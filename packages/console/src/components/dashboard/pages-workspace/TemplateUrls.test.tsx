@@ -9,7 +9,8 @@ vi.mock('@/hooks/data/useRecordFields',()=>({useRecordFields:()=>({fields:[{name
 vi.mock('@/hooks/useVariables',()=>({useVariables:()=>({detailColumns:{program:['program_note']}})}));
 vi.mock('@/components/builder/VariableInput',()=>({VariableInput:({value,onChange,ariaLabel,recordColumns}:any)=><input aria-label={ariaLabel} data-record-columns={recordColumns.join(',')} value={value} onChange={e=>onChange(e.target.value)}/>}));
 const data={pageId:'program',name:'Program detail',role:'program',revision:'a'.repeat(64),policy:emptyTemplatePolicy(),locale:'en',records:[{identity:'programs:1',id:1,title:'Psychology',path:'/psychology/'}],columns:['id','title']};
-beforeEach(()=>{vi.stubGlobal('fetch',vi.fn(async(url:string,options?:any)=>new Response(JSON.stringify(options?.method==='POST'?{title:'Resolved title',description:'Resolved description',canonical:'https://public.test/psychology/'}:url.includes('translation-generation')?{configuration:{targetLocales:['ar']}}:options?.method==='PUT'?{...data,revision:'b'.repeat(64),policy:JSON.parse(options.body).policy}:data))));});
+const publication={pointer:null,pageIds:[],locales:['en','ar'],availableLocales:['en','ar']};
+beforeEach(()=>{vi.stubGlobal('fetch',vi.fn(async(url:string,options?:any)=>new Response(JSON.stringify(options?.method==='POST'?{title:'Resolved title',description:'Resolved description',canonical:'https://public.test/psychology/'}:url==='/api/project/live-layout/'?publication:options?.method==='PUT'?{...data,revision:'b'.repeat(64),policy:JSON.parse(options.body).policy}:data))));});
 describe('clean template URLs editor',()=>{
     it('opens record setup before publication and guards unsaved fields on exit',async()=>{
         vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url.includes('translation-generation')?{}:{...data,records:[]}))));
@@ -25,6 +26,7 @@ describe('clean template URLs editor',()=>{
         render(<TemplateUrls pageId="program" name="Program detail" onClose={()=>{}} onSaved={()=>{}} design={()=>{}}/>);
         fireEvent.click(await screen.findByRole('button',{name:/Psychology/}));
         expect(screen.queryByLabelText('SEO title')).not.toBeInTheDocument();
+        await screen.findByRole('option',{name:'ar'});
         fireEvent.change(screen.getByLabelText('Editing language'),{target:{value:'ar'}});await userEvent.click(screen.getByRole('tab',{name:'SEO'}));
         expect(await screen.findByLabelText('SEO title')).toHaveAttribute('data-record-columns','id,title,tuition,institutions.title,columns.program_note');
         fireEvent.change(await screen.findByLabelText('SEO title'),{target:{value:'{{ record.title }} · الدراسة'}});
@@ -36,6 +38,7 @@ describe('clean template URLs editor',()=>{
     it('saves localized structured data as a template default from Multiple URLs',async()=>{
         render(<TemplateUrls pageId="program" name="Program detail" onClose={()=>{}} onSaved={()=>{}} design={()=>{}}/>);
         await userEvent.click(await screen.findByRole('button',{name:'Template defaults'}));
+        await screen.findByRole('option',{name:'ar'});
         fireEvent.change(screen.getByLabelText('Editing language'),{target:{value:'ar'}});
         await userEvent.click(screen.getByText('Structured data',{exact:true}));
         await userEvent.selectOptions(screen.getByLabelText('What does this page describe?'),'EducationalOccupationalProgram');

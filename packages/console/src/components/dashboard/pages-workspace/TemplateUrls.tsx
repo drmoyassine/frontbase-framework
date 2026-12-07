@@ -8,6 +8,7 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
 import {TemplatePolicyFields,useTemplatePolicyColumns} from '@/components/builder/TemplatePolicyFields';
+import {useSeoLocales} from '@/components/builder/useSeoLocales';
 import {ConditionsEditor} from '@/components/builder/ConditionsEditor';
 import {useRecordFields} from '@/hooks/data/useRecordFields';
 import {resolveTemplatePolicy,templatePolicySchema,type TemplatePolicy,type TemplatePatch} from '@frontbase/edge-core/template-policy';
@@ -18,7 +19,8 @@ type Target={kind:'record';identity:string}|{kind:'defaults'}|{kind:'rule';id:st
 export function TemplateUrls({pageId,name,onClose,onSaved,design,onContent,liveRecords,restoreFocus,initialSection='urls'}:{initialSection?:'urls'|'source';pageId:string;name:string;onClose:()=>void;onSaved:()=>void;design:()=>void;liveRecords?:boolean;restoreFocus?:()=>void;onContent?:(record:{id:string|number;title:string})=>void}){
     const [sourceOpen,setSourceOpen]=useState(initialSection==='source'),[sourceDirty,setSourceDirty]=useState(false);
     const [data,setData]=useState<Settings|null>(null),[policy,setPolicy]=useState<TemplatePolicy|null>(null),[error,setError]=useState(''),[saving,setSaving]=useState(false);
-    const [search,setSearch]=useState(''),[target,setTarget]=useState<Target|null>(null),[locale,setLocale]=useState(''),[languages,setLanguages]=useState<string[]>([]),[selected,setSelected]=useState<string[]>([]),[page,setPage]=useState(0),[rules,setRules]=useState(false);
+    const [search,setSearch]=useState(''),[target,setTarget]=useState<Target|null>(null),[locale,setLocale]=useState(''),[selected,setSelected]=useState<string[]>([]),[page,setPage]=useState(0),[rules,setRules]=useState(false);
+    const languages=useSeoLocales();
     const [view,setView]=useState<'urls'|'exceptions'|'choose'>('urls');
     const [liveResult,setLiveResult]=useState<{records:RecordUrl[];nextOffset:number|null}|null>(null);
     const [exceptionRecords,setExceptionRecords]=useState<RecordUrl[]>([]);
@@ -30,7 +32,6 @@ export function TemplateUrls({pageId,name,onClose,onSaved,design,onContent,liveR
     const {fields}=useRecordFields(data?.binding?.tableName,data?.binding?.dataSourceId,data?.binding?.sourceSchema);
     useEffect(()=>{let active=true;setData(null);setPolicy(null);setError('');
         fetch(`/api/project/template-urls/${encodeURIComponent(pageId)}/`,{credentials:'include'}).then(async response=>{if(!response.ok)throw Error('Could not load template URLs');const result=await response.json();templatePolicySchema.parse(result.policy);if(active){setData(result);setPolicy(result.policy);}}).catch(e=>{if(active)setError(e.message);});
-        fetch('/api/project/translation-generation/',{credentials:'include'}).then(async response=>response.ok?response.json():null).then(result=>{if(active)setLanguages(result?.configuration?.targetLocales??[]);}).catch(()=>{});
         return()=>{active=false;};
     },[pageId]);
     const dirty=!!data&&!!policy&&JSON.stringify(data.policy)!==JSON.stringify(policy);
