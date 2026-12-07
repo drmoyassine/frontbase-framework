@@ -21,6 +21,14 @@ test('Garage first boot can reuse an empty SQLite file without changing the volu
     assert.equal(garageVolumeInitialized(volume), false);
     assert.deepEqual(readdirSync(meta), ['db.sqlite']);
 
+    const journal = file + '-wal';
+    writeFileSync(journal, '');
+    assert.equal(garageVolumeInitialized(volume), false);
+    assert.deepEqual(readdirSync(meta).sort(), ['db.sqlite', 'db.sqlite-wal']);
+    writeFileSync(journal, 'Potential uncheckpointed state');
+    assert.equal(garageVolumeInitialized(volume), true);
+    rmSync(journal);
+
     const marker = join(meta, 'node_key');
     writeFileSync(marker, 'identity');
     assert.equal(garageVolumeInitialized(volume), true);
