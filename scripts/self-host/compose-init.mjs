@@ -1,5 +1,6 @@
 import { chownSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { garageVolumeInitialized } from './garage-state.mjs';
 import { createInstallSecrets } from './install-secrets.mjs';
 
 const generated = createInstallSecrets();
@@ -62,7 +63,7 @@ try {
     ], existsSync('/previous/postgres/PG_VERSION'));
     const garage = enabled('GARAGE') && credentials('garage', [
         'FRONTBASE_GARAGE_RPC_SECRET', 'FRONTBASE_GARAGE_ACCESS_KEY', 'FRONTBASE_GARAGE_SECRET_KEY',
-    ], hasFiles('/previous/garage/meta'));
+    ], garageVolumeInitialized('/previous/garage'));
     const redis = enabled('REDIS') && credentials('redis', ['FRONTBASE_REDIS_PASSWORD'],
         hasFiles('/previous/redis/appendonlydir') || existsSync('/previous/redis/dump.rdb'));
     const saved = readCredentials('frontbase');
