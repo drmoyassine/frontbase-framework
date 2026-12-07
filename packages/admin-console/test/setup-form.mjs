@@ -79,6 +79,15 @@ assert.equal(document.querySelector('form'),null);assert.ok(document.body.textCo
 globalThis.setupClaimError='The secure setup link has expired. Request a new link.';await React.act(async()=>window.dispatchEvent(new window.HashChangeEvent('hashchange')));assert.match(document.querySelector('[role="alert"]').textContent,/has expired/);assert.equal(document.querySelector('form'),null);delete globalThis.setupClaimError;
 globalThis.setupClaimAllowed=true;await React.act(async()=>window.dispatchEvent(new window.HashChangeEvent('hashchange')));assert.ok(document.getElementById('setup-email'));assert.equal(document.getElementById('setup-token'),null);
 await React.act(async()=>second.unmount());delete globalThis.setupClaimAllowed;
+const open = createRoot(document.getElementById('root'));
+globalThis.setupClaimError = 'Open setup must not exchange a claim';
+globalThis.setupCurrentStatus = { needsSetup: true, setupEnabled: true, setupAuthorized: true, setupTokenRequired: false };
+await React.act(async () => open.render(React.createElement(Setup, { status: globalThis.setupCurrentStatus })));
+assert.ok(document.querySelector('form'));
+assert.equal(document.querySelector('[role="alert"]'), null);
+assert.doesNotMatch(document.body.textContent, /secure setup link/i);
+await React.act(async () => open.unmount());
+delete globalThis.setupClaimError;
 dom.window.close();
 delete globalThis.setupFormCalls;
 console.log('PASS setup form: visible email, accessible reveal, confirmation and guarded submit');

@@ -1719,3 +1719,6 @@ A transactional Builder Form requires a recoverable receipt in its destination d
 ### Institution slug routes (2026-12-03)
 
 The existing Record source & URLs panel can bind an institution slug field to a local pattern. The pattern fills empty original URLs. Existing source paths keep priority. The detail resolver, directory link projection and sitemap use the same scoped directory queries and stable record IDs. Route-only review starts from the active page artifacts and publishes the route setting independently of layout drafts. Translation units retain their existing field identities. [Hosted verification](PUBLIC-RELEASE-AUDIT.md).
+## 2026-12-07 browser first-admin enrollment
+
+Runtime deployments on Docker, Cloudflare, and Vercel may enable `FRONTBASE_OPEN_SETUP=1` to let the first visitor complete admin setup without a private claim. The existing database-backed initialization lock still permits one enrollment. Deployments that omit the option keep private setup. The setting applies to enrollment in the configured application database. Provider onboarding and database selection keep their separate authorization.

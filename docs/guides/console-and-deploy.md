@@ -150,6 +150,13 @@ it through the same resolver the deployed edge entry uses at boot:
 | `SESSION_SECRET` | Vercel: generated only with `--first-install`; omitted on `--redeploy` to preserve the host value. Explicit replacement requires `--rotate-session-secret`. Deno retains its existing generation behavior. |
 | `ADMIN_EMAIL` + `ADMIN_PASSWORD` | optional admin seeding for first install (else a one-time setup link is printed); omit on Vercel redeploy |
 
+For a fresh runtime deployment with its state database already configured,
+set `FRONTBASE_OPEN_SETUP=1` in the Worker's runtime variables or in the Vercel
+environment for that deployment. Open `/frontbase-admin` to enroll the first
+administrator without a private link. Anyone who reaches a public setup page
+first can enroll. Frontbase closes setup after enrollment. The provider wizards
+use a separate authenticated handoff to authorize resource provisioning.
+
 `:memory:`/`file:` are refused on the edge hosts (isolates share no memory and
 expose no writable filesystem); Docker keeps the `file:` default. A
 half-configured set fails the deploy naming the exact missing variable.

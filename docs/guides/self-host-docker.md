@@ -75,6 +75,11 @@ and `SETUP_EXPIRES_AT` and run `docker compose up -d --wait` again. Alternativel
 set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before first boot. After enrollment,
 open `/frontbase-admin`.
 
+Set `FRONTBASE_OPEN_SETUP=1` in the Compose environment to create the first
+administrator directly in the browser. Leave `ADMIN_EMAIL` and `ADMIN_PASSWORD`
+empty and open `/frontbase-admin`. Anyone who reaches a public setup page first
+can enroll. Frontbase closes setup after one successful enrollment.
+
 Use [`.env.example`](../../.env.example) to set options in `.env` or in the
 deployment dashboard's Compose stack environment. The older
 `node scripts/self-host/init-env.mjs` command is still available if you prefer

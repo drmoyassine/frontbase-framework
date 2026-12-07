@@ -965,3 +965,7 @@ Source8bf6248 combines both streams plus bounded finalization repairs; deployed 
 ## 2026-11-15 live-only data serving — active replacement claim
 
 The owner deprecated all content-snapshot serving. The snapshot export/publication work above is superseded and will not be deployed. Publish layouts and bindings; resolve all record content, translations, route membership, SEO and browsing through existing adapters live. Keep layout history and access controls; no saved-record fallback. See [the ordered implementation and acceptance plan](../plans/live-data-serving-20261115.md). Implementation is open: no live-only deployment or Workers Free qualification is claimed. Prior snapshot CPU/browser receipts remain historical evidence only. Preserve unrelated worktree changes and existing production data.
+
+## 2026-12-07 opt-in browser first-admin enrollment
+
+Enrollment passed locally on Node and on the built Cloudflare and Vercel handlers. The first successful enrollment closes setup. [Docker guide](../guides/self-host-docker.md#run-with-docker) · [Cloudflare and Vercel guide](../guides/console-and-deploy.md).

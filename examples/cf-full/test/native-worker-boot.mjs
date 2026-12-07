@@ -49,7 +49,21 @@ try {
   const pending={version:1,installationId,email:'pending@example.test',passwordHash:await hashPassword(password)};
   const pendingEnv={DB:enrolledBinding,ASSETS:env.ASSETS,SESSION_SECRET:sessionSecret,FRONTBASE_INSTALLATION_ID:installationId,
    FRONTBASE_ADMINISTRATOR_HANDOFF:await(await createSecretCipher(sessionSecret)).encrypt(JSON.stringify(pending))};
+  const openSetup = process.argv.includes('--open-setup');
+  if (openSetup) {
+   delete pendingEnv.FRONTBASE_ADMINISTRATOR_HANDOFF;
+   pendingEnv.FRONTBASE_OPEN_SETUP = '1';
+  }
   const prepared=await load('administrator-first');
+  if (openSetup) {
+   const firstVisit = await prepared.fetch(new Request(base + '/frontbase-admin'), pendingEnv, ctx);
+   assert.equal(firstVisit.status, 302);
+   assert.equal(firstVisit.headers.get('location'), '/setup');
+   const enrollment = await prepared.fetch(new Request(base + '/api/console/setup', {
+    method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({email:pending.email,password}),
+   }), pendingEnv, ctx);
+   assert.equal(enrollment.status, 200, await enrollment.clone().text());
+  }
   const ready=await prepared.fetch(new Request(base+'/api/console/setup/status'),pendingEnv,ctx);
   assert.equal(ready.status,200);assert.equal((await ready.json()).needsSetup,false);
   const signIn=await prepared.fetch(new Request(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:pending.email,password})}),pendingEnv,ctx);
@@ -59,7 +73,7 @@ try {
   assert.equal((await upgraded.fetch(new Request(base+'/api/pages/',{headers:{cookie:session}}),pendingEnv,ctx)).status,200);
   assert.equal(enrolledDb.prepare('SELECT COUNT(*) AS n FROM users').get().n,1);
   const closed=await upgraded.fetch(new Request(base+'/api/console/setup',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}),pendingEnv,ctx);assert.equal(closed.status,410);
-  console.log('PASS built Worker: pending secret creates administrator once, login works, upgrade retains session and setup closes');
+  console.log(openSetup ? 'PASS built Worker: open enrollment, sign-in, upgrade retains closed setup' : 'PASS built Worker: pending secret creates administrator once, login works, upgrade retains session and setup closes');
  }finally{enrolledDb.close();}
  const broken=await load('broken');assert.equal((await broken.fetch(new Request(base+'/'),{ASSETS:env.ASSETS},ctx)).status,500);console.log('PASS missing state fails closed');
 } finally {db.close();}

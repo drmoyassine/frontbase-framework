@@ -81,6 +81,7 @@ export interface CmsEnv extends TransactionalEmailEnv {
     SESSION_SECRET?: string;
     SETUP_TOKEN?: string;
     SETUP_EXPIRES_AT?: string;
+    FRONTBASE_OPEN_SETUP?: string;
     ADMIN_EMAIL?: string;
     ADMIN_PASSWORD?: string;
     ADMIN_ROLE?: string;
@@ -146,6 +147,7 @@ export interface CmsEngineOptions {
     formSecurity?: Parameters<typeof createCompatApp>[0]['formSecurity'];
     setupToken?: string;
     setupExpiresAt?: string;
+    openSetup?: boolean;
     admin?: { email?: string; password?: string; role?: string };
     now?: () => string;
     /** F3b: background dispatcher. */
@@ -273,6 +275,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         sessionSecret,
         setupToken: opts.setupToken,
         setupExpiresAt: opts.setupExpiresAt,
+        openSetup: opts.openSetup,
         seedRole: opts.admin?.role ?? 'master_admin',
         now,
         dispatcher: opts.dispatcher,
@@ -1100,6 +1103,7 @@ const worker = {
                     },
                     setupToken: env.SETUP_TOKEN,
                     setupExpiresAt: env.SETUP_EXPIRES_AT,
+                    openSetup: env.FRONTBASE_OPEN_SETUP === '1',
                     admin: { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD, role: env.ADMIN_ROLE },
                     assets: env.ASSETS,
                     // A-25 cloud wiring (absent ⇒ self-host byte-identical).

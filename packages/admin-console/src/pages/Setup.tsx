@@ -16,8 +16,11 @@ export function Setup({ status }: { status: SetupStatus }) {
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const { setupEnabled, setupExpired } = status;
+    const openSetup = setupEnabled && status.setupTokenRequired === false;
+    const canEnroll = setupEnabled && (openSetup || (!checkingClaim && claimAuthorized));
 
     useEffect(() => {
+        if (openSetup) return;
         let active = true;
         const authorize = () => { void authorizeInitialSetupClaim(setupEnabled)
             .then((authorized) => {
@@ -34,7 +37,7 @@ export function Setup({ status }: { status: SetupStatus }) {
         authorize();
         window.addEventListener('hashchange', authorize);
         return () => { active = false; window.removeEventListener('hashchange', authorize); };
-    }, [setupEnabled]);
+    }, [openSetup, setupEnabled]);
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -46,7 +49,7 @@ export function Setup({ status }: { status: SetupStatus }) {
         setLoading(true);
 
         try {
-            if (!claimAuthorized) throw new Error('Open a valid secure setup link before creating an administrator.');
+            if (!canEnroll) throw new Error('Administrator setup is unavailable in this browser.');
             const current = await getSetupStatus();
             if (current.setupExpired) throw new Error('The setup authorization has expired. Your entries are preserved. Renew the secure setup link, then try again.');
             if (!current.setupEnabled) throw new Error('Administrator setup is no longer available. Your entries are preserved.');
@@ -80,7 +83,7 @@ export function Setup({ status }: { status: SetupStatus }) {
                 Create the first admin account for this deployment.
             </p>
 
-            {checkingClaim && (
+            {!openSetup && checkingClaim && (
                 <p className="mt-8 rounded border px-4 py-3 text-sm text-muted-foreground">
                     Verifying your secure setup link…
                 </p>
@@ -98,13 +101,13 @@ export function Setup({ status }: { status: SetupStatus }) {
                 </p>
             )}
 
-            {!checkingClaim && setupEnabled && claimAuthorized && (
+            {!openSetup && !checkingClaim && setupEnabled && claimAuthorized && (
                 <p className="mt-8 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
                     Secure setup link verified. Choose the first administrator credentials below.
                 </p>
             )}
 
-            {!checkingClaim && setupEnabled && !claimAuthorized && (
+            {!openSetup && !checkingClaim && setupEnabled && !claimAuthorized && (
                 <p className="mt-8 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                     Open the secure setup link provided when you deployed Frontbase. If it has expired, generate a new setup link for this installation.
                 </p>
@@ -112,7 +115,7 @@ export function Setup({ status }: { status: SetupStatus }) {
 
                 {error && <p role="alert" className="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-            {!checkingClaim && setupEnabled && claimAuthorized && <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+            {canEnroll && <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
                 <div>
                     <label htmlFor="setup-email" className="block text-sm font-medium text-muted-foreground">Email</label>
                     <input
