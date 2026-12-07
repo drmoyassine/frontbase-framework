@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { LightningDeploy } from './LightningDeployment';
 import { EdgeEnginesSection } from './EdgeEnginesSection';
+import { EdgeInspectorDialog } from './EdgeInspectorDialog';
 
 const fixture=vi.hoisted(()=>({provider:'kaggle'}));
 vi.mock('@/hooks/useEdgeInfrastructure', async original => ({
@@ -17,6 +18,24 @@ vi.mock('@monaco-editor/react', () => ({
 vi.mock('./DeployEngineWizard', () => ({DeployEngineWizard: () => null}));
 vi.mock('./ImportEngineMenu', () => ({ImportEngineMenu: () => null}));
 afterEach(() => {cleanup(); fixture.provider="kaggle"; vi.unstubAllGlobals();});
+it('allows Local Edge profile editing when the source snapshot is read-only', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ files: {}, profiles: [], sources: [], keys: [], selection: null })));
+    const engine = {
+        id: 'local-edge', name: 'Self-host Edge', url: 'https://edge.test', is_system: true, provider: 'node',
+    } as Parameters<typeof EdgeInspectorDialog>[0]['engine'];
+    const snapshot = { sourcePath: '/fixtures/source', deploymentNote: 'Read-only source', endpoints: {}, sections: [], panels: {}, diagnostics: null };
+    render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>
+        <EdgeInspectorDialog engine={engine} providerId="node" snapshot={snapshot} />
+    </QueryClientProvider>);
+    fireEvent.click(screen.getByRole('button',{name:'Inspect Self-host Edge'}));
+    fireEvent.click(screen.getByRole('button',{name:'AI AGENTS'}));
+    fireEvent.click(screen.getByRole('button',{name:'Agent Profiles'}));
+    const create = await screen.findByRole('button',{name:'Create agent profile'});
+    expect(create).toBeEnabled();
+    fireEvent.click(create);
+    expect(screen.getByRole('button',{name:'Save Profile'})).toBeEnabled();
+});
 it('lists a stopped GPU-only deployment, filters on its filename, and opens its session controls', async () => {
     const fetcher=vi.fn(async (url: string) => {
         if (url.endsWith('/logs')) return Response.json({source:'Notebook runtime', entries:[{time:'12:00',message:'Model loaded'}]});
