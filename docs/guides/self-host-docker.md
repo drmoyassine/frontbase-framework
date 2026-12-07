@@ -274,6 +274,8 @@ caveats above. Compose preserves an explicit `SESSION_SECRET` in its
 - **Setup job fails:** run `docker compose logs frontbase-setup`. If it reports
   missing credentials for an initialized service, restore the original values
   in the stack environment and run `docker compose up -d --wait` again.
+  A failed first Garage boot can leave an empty SQLite metadata file. Setup
+  can reuse that file when there are no storage objects or other metadata.
 - **Build fails at `docker-gate.mjs`** — the `pnpm -r build` step above it
   failed to stage a complete console artifact (this should be near-impossible:
   that step validates its own staging). Reproduce locally with `pnpm install
