@@ -6,6 +6,7 @@
  * Parity gate: golden-corpus byte-identical rendering (Decision A-15 §5).
  */
 export { renderPage } from './ssr/PageRenderer.js';
+export {compilePublishedRenderPlan, publishedListBinding, type PublishedRenderPlan} from './ssr/publication-plan.js';
 export type { PageLayoutData, PageComponent } from './ssr/PageRenderer.js';
 export { applyLayoutDraftOperation, layoutDraftTiles, type LayoutDraftOperation } from './layout-draft.js';
 export { inlineTemplateSchema, inlineTemplateScopes, inlineTemplatePatch, readInlineTemplate, listCounts, listCountAlias, inlineVariableAllowed,

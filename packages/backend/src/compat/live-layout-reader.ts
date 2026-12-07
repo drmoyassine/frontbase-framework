@@ -1,3 +1,4 @@
+import {routeBindings} from './published-route-bindings.js';
 import {savedViewFilters,type SavedFilter} from '@frontbase/edge-core/saved-view-filters';
 import {detailBindingColumnsSchema,detailBindingRoles,validateDetailBindings,type DetailBindingColumns,type PageLayoutData} from '@frontbase/edge-core';
 import {savedWhere} from './saved-view-query.js';
@@ -74,10 +75,11 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
             }));
         };
     }
+    const preparedQueries=routeBindings(layout)?.detailQueries;
     return {queries,liveQuery,detailColumns,close:()=>runner.close?.(),resolveRoute:async path=>{
-        const roles=layout.templates.map(page=>page.role).filter((role):role is LiveRoute['role']=>['institution','program','article','editorial'].includes(role));
-        const matches=await Promise.all(roles.map(async role=>{
-            const query=queries['directory.'+(role==='editorial'?'page':role)+'.detail'];
+        const bindings=preparedQueries??layout.templates.map(page=>page.role).filter((role):role is LiveRoute['role']=>['institution','program','article','editorial'].includes(role)).map(role=>[role,'directory.'+(role==='editorial'?'page':role)+'.detail'] as const);
+        const matches=await Promise.all(bindings.map(async ([role,queryId])=>{
+            const query=queries[queryId];
             if(!query)return null;
             const rows=await query.execute({path},{tenant:owner});
             return rows[0]?{role,row:rows[0]}:null;

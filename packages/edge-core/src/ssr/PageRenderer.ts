@@ -1,5 +1,6 @@
 import type {CompiledInterpolation} from '../liquid-core/sync.js';
 import {publicationPageContext} from '../template-policy.js';
+import {publishedFormSkeleton,publishedLiquidPrograms,publishedRenderSkeleton,type PublishedRenderPlan} from './publication-plan.js';
 import {bindingWithTemplateFields} from '../directory/live-list.js';
 import {publicConditionContext, contextReader} from '../conditions.js';
 import { applyBlockVersion, selectBlockVersion, validateBlockVersions, blockVersionPossible, cloneBlockTree } from '../block-versions.js';
@@ -56,7 +57,7 @@ import { renderLandingComponent } from './landingDispatcher.js';
  * NOW ASYNC due to LiquidJS template resolution.
  */
 export type ComponentRenderObserver=(component:PageComponent,html:string,context:TemplateContext)=>void;
-type RenderBudget={remaining:number;issueInquiry?:InquiryTicketIssuer;observe?:ComponentRenderObserver;interpolations?:ReadonlyMap<string,CompiledInterpolation>;recordScopes?:WeakMap<object,Record<string,any>>;navigate?: ReturnType<typeof propHrefResolver>;formRecord?:()=>Record<string,unknown>};
+type RenderBudget={remaining:number;renderPlan?:PublishedRenderPlan;issueInquiry?:InquiryTicketIssuer;observe?:ComponentRenderObserver;interpolations?:ReadonlyMap<string,CompiledInterpolation>;recordScopes?:WeakMap<object,Record<string,any>>;navigate?: ReturnType<typeof propHrefResolver>;formRecord?:()=>Record<string,unknown>};
 type RenderResult = string | Promise<string>;
 const inactiveInquiryVersion = Symbol('inactive inquiry version');
 type InquiryRenderContext = TemplateContext & {[inactiveInquiryVersion]?:boolean};
@@ -136,7 +137,7 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
 
     const renderVisible = (isClientSideCondition: boolean, visibilityResult: boolean): RenderResult => {
         if (!isClientSideCondition && !visibilityResult) return '';
-        const propsValue = resolvePropsValue(props, context, budget.interpolations, budget.recordScopes, budget.navigate);
+        const propsValue = resolvePropsValue(props, context, budget.interpolations, budget.recordScopes, budget.navigate, publishedLiquidPrograms(budget.renderPlan));
         const renderResolved = (resolvedProps: Record<string, unknown>): RenderResult => {
             if (type === 'Navbar' && resolvedProps.logo) {
                 const favicon = typeof context.app?.faviconUrl === 'string' ? context.app.faviconUrl : undefined;
@@ -183,7 +184,8 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
                 return renderLayoutComponent(type,id,resolvedProps,styles||{},html,component.visibility);
             }
 
-            const classification = classifyComponent(type);
+            const skeleton = publishedRenderSkeleton(budget.renderPlan, component);
+            const classification = skeleton?.classification ?? classifyComponent(type);
 
             // Render children recursively (async)
             const initialRows=(type==='Repeater'||type==='Card'&&props?.binding)&&Array.isArray(props?.initialRows)?props.initialRows as Record<string,unknown>[]:undefined;
@@ -204,9 +206,9 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
                 // Build responsive CSS for viewport-specific style overrides (font-size, colors, etc.)
                 // Check both styles and stylesData (builder uses stylesData with viewportOverrides)
                 const stylesForCSS = component.stylesData || component.styles;
-                const responsiveCSS = stylesForCSS ? buildResponsiveCSS(id, stylesForCSS) : '';
+                const responsiveCSS = skeleton?.responsiveCss ?? (stylesForCSS ? buildResponsiveCSS(id, stylesForCSS) : '');
                 // Build visibility CSS for hidden viewports
-                const visibilityCSS = buildVisibilityCSS(id, component.visibility);
+                const visibilityCSS = skeleton?.visibilityCss ?? buildVisibilityCSS(id, component.visibility);
                 // Combine CSS - prepend to component HTML
                 const combinedCSS = responsiveCSS + visibilityCSS;
 
@@ -220,18 +222,19 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
                     case 'data':
                         if (type === 'Form' && budget.issueInquiry && props?.publicFormDraft && !isClientSideCondition && !(context as InquiryRenderContext)[inactiveInquiryVersion]) {
                             // Only literal published configuration can grant submission authority.
-                            const parsed = publicFormDraftSchema.safeParse(props.publicFormDraft);
-                            if (parsed.success && parsed.data.submission) {
-                                const form = parsed.data;
+                            const prepared=publishedFormSkeleton(budget.renderPlan,component);
+                            const parsed=prepared?undefined:publicFormDraftSchema.safeParse(props.publicFormDraft);
+                            const form=prepared?.form??(parsed?.success?parsed.data:undefined);
+                            if (form?.submission) {
                                 const locale=typeof context.app?.navigationLocale==='string'?context.app.navigationLocale:'en';
-                                const display=nativeFormDisplayCopy(form,locale);
+                                const display=prepared?{...(locale.startsWith('ar')?prepared.ar:prepared.en)}:nativeFormDisplayCopy(form,locale);
                                 for(const key of Object.keys(display))if(typeof props[key]==='string')display[key]=props[key];
                                 for(const field of form.fields)if(field.defaultValue)display['formDefault_'+field.name]=field.defaultValue;
                                 for(const step of form.steps??[])step.summary?.forEach((item,index)=>{
                                     display['formSummaryValue_'+step.key+'_'+index]=item.value;
                                 });
                                 const formContext=budget.formRecord&&form.steps?.some(step=>step.summary?.length)?{...context,record:budget.formRecord()}:context;
-                                return Promise.resolve(resolvePropsValue(display,formContext,budget.interpolations,budget.recordScopes)).then(async copy=>{
+                                return Promise.resolve(resolvePropsValue(display,formContext,budget.interpolations,budget.recordScopes,undefined,publishedLiquidPrograms(budget.renderPlan))).then(async copy=>{
                                     const result=await budget.issueInquiry!(id, localizedPublicForm(form,copy));
                                     return combinedCSS + renderPublicFormDraft(id,form,typeof result==='object'?result.ticket:result,copy,typeof result==='object'?result.choices:undefined,locale,resolvedProps);
                                 });
@@ -304,6 +307,7 @@ export async function renderPage(
     interpolations?:ReadonlyMap<string,CompiledInterpolation>,
     issueInquiry?:InquiryTicketIssuer,
     formRecord?:()=>Record<string,unknown>,
+    renderPlan?:PublishedRenderPlan,
 ): Promise<string> {
     if (!layoutData || !layoutData.content) {
         return '<div class="fb-empty">No content</div>';
@@ -322,7 +326,7 @@ export async function renderPage(
     const { rootStyle, rootClass } = resolveRootStyles(rootProps);
 
     // Render all top-level components (async) - wrapped for proper block layout
-    const budget:RenderBudget = { remaining: 20000, issueInquiry,observe,interpolations,recordScopes:new WeakMap(), navigate: propHrefResolver(context.app),formRecord };
+    const budget:RenderBudget = { remaining: 20000, renderPlan,issueInquiry,observe,interpolations,recordScopes:new WeakMap(), navigate: propHrefResolver(context.app),formRecord };
     const contentHtml = await joinRendered(layoutData.content.map(component => renderComponent(component, context, budget)));
 
     // Community Edition Badge Injection

@@ -150,6 +150,8 @@ export function parseCookies(cookieHeader: string): Record<string, string> {
     return cookies;
 }
 
+let englishRegionNames: Intl.DisplayNames | undefined;
+
 /**
  * Build visitor context from request headers
  */
@@ -214,7 +216,7 @@ function buildVisitorContext(request: Request): VisitorContext {
     // Convert country code to full name using built-in Intl API
     if (countryCode && countryCode.length === 2 && countryCode !== 'XX') {
         try {
-            const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+            const regionNames = englishRegionNames ??= new Intl.DisplayNames(['en'], { type: 'region' });
             country = regionNames.of(countryCode) || countryCode;
         } catch (e) {
             console.warn('[SSR] Failed to convert country code:', countryCode);
@@ -268,10 +270,12 @@ function buildUrlContext(request: Request): Record<string, string> {
  */
 export function buildSystemContext(): SystemContext {
     const now = new Date();
+    const datetime = now.toISOString();
+    const [date, time] = datetime.split('T');
     return {
-        date: now.toISOString().split('T')[0],
-        time: now.toISOString().split('T')[1],
-        datetime: now.toISOString(),
+        date: date!,
+        time: time!,
+        datetime,
         timestamp: now.getTime(),
         year: now.getUTCFullYear(),
         month: now.getUTCMonth() + 1,

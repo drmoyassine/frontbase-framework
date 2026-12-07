@@ -81,6 +81,7 @@ export function enforceScope(q: RegisteredQuery, principal: Principal): { status
 }
 
 type ResolvedPageOptions = Pick<EngineOptions, 'manifest' | 'environment' | 'document' | 'swBundle' | 'observeComponent' | 'interpolations'> & {
+    renderPlan?: import('./ssr/publication-plan.js').PublishedRenderPlan;
     lists?: TemplateContext['lists'];
     issueInquiry?: import('./ssr/PageRenderer.js').InquiryTicketIssuer;
     formRecord?: () => Record<string,unknown>;
@@ -140,7 +141,7 @@ export async function renderResolvedPageDocument(
     renderContext.url = Object.fromEntries(url.searchParams);
     const hasVersions=(nodes:typeof page.layout.content):boolean=>nodes.some(node=>!!node.versions?.length||hasVersions(node.children??[]));
     const publicPage = hasVersions(page.layout.content) ? { ...page, layout: { ...page.layout, content: publicBlockTree(page.layout.content, contextReader(renderContext as unknown as Record<string, unknown>)) } } : page;
-    const body = await renderPage(publicPage.layout, renderContext, opts.observeComponent,opts.interpolations,opts.issueInquiry,opts.formRecord);
+    const body = await renderPage(publicPage.layout, renderContext, opts.observeComponent,opts.interpolations,opts.issueInquiry,opts.formRecord,opts.renderPlan);
     const html = renderDocument(publicPage, body, {
         environment,
         registerServiceWorker: environment === 'edge' && !!opts.swBundle,

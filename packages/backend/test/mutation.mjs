@@ -181,7 +181,7 @@ await withSourceMutation(
 await withSourceMutation(
     'compat API key: one-way verifier',
     COMPAT_EDGE_MISC,
-    'await sha256Hex(key), 1, parsed.data.expires_at',
+    'await edgeApiKeyHash(key), 1, parsed.data.expires_at',
     'key, 1, parsed.data.expires_at',
     async () => {
         buildPackage(PKG);

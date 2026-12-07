@@ -1,6 +1,7 @@
 import {templateRoute} from './template-route.js';
 import {templateListingIds,templateLiveListingFilter} from './template-listing.js';
-import {bindingWithTemplateFields,templateRecordFields} from '@frontbase/edge-core/directory/configuration';
+import {bindingWithTemplateFields} from '@frontbase/edge-core/directory/configuration';
+import {publishedListBinding,type PublishedRenderPlan} from '@frontbase/edge-core';
 import { z } from 'zod';
 import type { DbRunner } from '@frontbase/edge-infra';
 import { applyBlockVersion, blockVersionPossible, selectBlockVersion, type VersionedBlock } from '@frontbase/edge-core/block-versions';
@@ -167,7 +168,7 @@ function hasPublicationListBinding(nodes:PageComponent[]):boolean{
  *  catalog localizes pinned publication reads (query + returned text) and gives live views
  *  full-dataset localized sort/filter semantics (readLocalizedLiveList); without a catalog live
  *  views keep coherent source semantics. */
-export async function projectPublicationListRows(layout:PageLayoutData,db:DbRunner,owner:string,request:Request,user:Record<string,unknown>|null=null,liveQuery?:PublishedLiveQuery,catalog?:readonly LocalizedCatalogEntry[],pageContext:Record<string,unknown>={},liveOnly?:{sourceQuery:PublishedLiveQuery;list?:LiveListRequest;directoryListing?:boolean;onListTotal?:(id:string,total:number)=>void;useDirectoryProjection?:(binding:Record<string,any>)=>boolean;translationCollection?:(binding:Record<string,any>)=>string|undefined}):Promise<PageLayoutData>{
+export async function projectPublicationListRows(layout:PageLayoutData,db:DbRunner,owner:string,request:Request,user:Record<string,unknown>|null=null,liveQuery?:PublishedLiveQuery,catalog?:readonly LocalizedCatalogEntry[],pageContext:Record<string,unknown>={},liveOnly?:{renderPlan?:PublishedRenderPlan;sourceQuery:PublishedLiveQuery;list?:LiveListRequest;directoryListing?:boolean;onListTotal?:(id:string,total:number)=>void;useDirectoryProjection?:(binding:Record<string,any>)=>boolean;translationCollection?:(binding:Record<string,any>)=>string|undefined}):Promise<PageLayoutData>{
     if(liveOnly&&catalog)throw Error('content_catalog_deprecated');
     const {publicationRecordContext:_authoredContext,...root}=layout.root??{};
     const scopedLayout={...layout,root:{...root,...(pageContext.recordId!==undefined?{publicationRecordContext:pageContext}:{})}};
@@ -178,12 +179,12 @@ export async function projectPublicationListRows(layout:PageLayoutData,db:DbRunn
     const projectNode=async(node:PageComponent):Promise<PageComponent>=>{
         if(liveOnly&&node.visibilityCondition&&!evaluateCondition(node.visibilityCondition,read))return node;
         const versionId=selectBlockVersion(node,read),effective=node.versions?.length?applyBlockVersion(node,versionId):node;
-        let binding=effective.props?.binding?bindingWithTemplateFields(effective.props.binding as any,[...effective.children??[],...(effective.type==='Card'&&layout.root?.templatePolicy?[{id:'$template-policy-fields',type:'Text',props:{templatePolicy:layout.root.templatePolicy}}]:[])]):undefined;
-        if(binding&&effective.type==='Card'&&layout.root?.templatePolicy){const fields=templateRecordFields([{id:'$template-policy',type:'Text',props:{templatePolicy:layout.root.templatePolicy}}]);binding={...binding,columnOrder:[...new Set([...binding.columnOrder??[],...fields])]};}
+        const compiled=effective.props?.binding?publishedListBinding(liveOnly?.renderPlan,versionId,layout,effective,effective.props.binding as any):undefined;
+        const binding=compiled?.binding;
         let result=node;
         if(binding?.source?.kind==='publication'||binding&&!binding.source){
             const live=!binding.source;
-            if(live){liveViewBindingSchema.parse(binding);if(!liveQuery)throw Error('live_list_resolver_unavailable');}
+            if(live){if(!compiled?.compiled)liveViewBindingSchema.parse(binding);if(!liveQuery)throw Error('live_list_resolver_unavailable');}
             const controls=effective.props?.controls as any??{};
             const page=Math.max(0,Number(url.searchParams.get('page')||1)-1),search=url.searchParams.get('q')??'';
             const listingArtifact=!liveOnly&&live&&node.type!=='Card'?(await new SitePublicationStore(db,owner).activeVersion())?.artifact:null;

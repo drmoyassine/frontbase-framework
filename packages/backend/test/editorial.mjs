@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { emptyDirectoryConfiguration, editorialSaveRequestSchema } from '@frontbase/edge-core/directory/configuration';
+import { emptyDirectoryConfiguration, editorialSaveRequestSchema, editorialBodySchema, parseEditorialBody } from '@frontbase/edge-core/directory/configuration';
 import { editorialAdapter } from '../dist/compat/editorial-adapter.js';
 import { createCompatApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
@@ -10,6 +10,32 @@ import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
 
 const id='00000000-0000-4000-8000-000000000001', body=[{kind:'paragraph',runs:[{text:'Literal <script> {{ body }}'}]}];
+// The public read shortcut must agree with the authoring schema on JSON and JSONB.
+for (const candidate of [
+    [{runs:[{href:'https://example.test/page',text:'عربي <&>'}],level:2,kind:'heading'}],
+    body,
+    [],
+    [{kind:'heading',runs:[{text:'Missing level'}]}],
+    [{kind:'paragraph',level:2,runs:[{text:'Unexpected level'}]}],
+    [{kind:'paragraph',surplus:true,runs:[{text:'Unexpected key'}]}],
+    ...['javascript:alert(1)','https://user:pass@example.test','https://example.test/%22x'].map(href=>[{kind:'paragraph',runs:[{text:'Link',href}]}]),
+    [{kind:'paragraph',runs:[{text:'x'.repeat(60001)}]}],
+    [{kind:'paragraph',runs:[{text:'NUL\0'}]}],
+    [{kind:'quote',runs:[{text:'x',extra:'unexpected'}]}],
+    Array.from({length:4},()=>({kind:'paragraph',runs:Array.from({length:100},()=>({text:'x'.repeat(600)}))})),
+    Array.from({length:5},()=>({kind:'paragraph',runs:Array.from({length:401},()=>({text:'x'}))})),
+]) {
+    const expected=editorialBodySchema.safeParse(candidate);
+    for (const input of [candidate, JSON.stringify(candidate)]) {
+        if (!expected.success) {
+            assert.throws(()=>parseEditorialBody(input));
+            continue;
+        }
+        const parsed=parseEditorialBody(input);
+        assert.equal(JSON.stringify(parsed),JSON.stringify(expected.data));
+        assert.ok(Object.isFrozen(parsed)&&Object.isFrozen(parsed[0].runs[0]));
+    }
+}
 const content={title:'Changed title',excerpt:'',body,language:'en',byline:'Public author',coverUrl:null,coverAlt:'',reviewState:'draft',reviewNote:''};
 const config=emptyDirectoryConfiguration();config.site.origin='https://usa.test';config.datasourceId='owned';
 const m=config.collections.article;m.table='editorial_documents';m.scope={field:'country_id',value:22};Object.assign(m.fields,{id:'id',title:'title',originalPath:'original_path',summary:'excerpt',body:'body_blocks',contentRole:'collection_role',sourceOrigin:'source_origin',byline:'public_byline',publishedAt:'published_gmt'});

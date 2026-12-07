@@ -7,6 +7,7 @@ import {evaluateCondition,conditionUsesClient,contextReader,resolveValue,valueUs
  */
 
 import { liquid } from './lib/liquid.js';
+import {linkPublishedLiquid,type PublishedLiquid} from './lib/published-liquid.js';
 import {renderCompiledInterpolation,type CompiledInterpolation,isSimpleInterpolation,renderSync,bindingAlternatives,resolveBinding,bindingContext,resolvePath} from '../liquid-core/sync.js';
 import type { InlineTemplate } from '../inline-template.js';
 import type { TemplateContext } from './lib/context.js';
@@ -47,6 +48,7 @@ export function resolvePropsValue(
     programs?: ReadonlyMap<string, CompiledInterpolation>,
     recordScopes?: WeakMap<object, Record<string, any>>,
     navigate: ((href: string) => string) | undefined = propHrefResolver(context.app),
+    publishedLiquid?:ReadonlyMap<string,PublishedLiquid>,
 ): Record<string, unknown> | Promise<Record<string, unknown>> {
     if (!props) return {};
     const resolved: Record<string, unknown> = {};
@@ -59,7 +61,7 @@ export function resolvePropsValue(
     for (const key of Object.keys(props)) {
         const value = props[key];
         if (key === 'actionBindings' && Array.isArray(value) && context.record) {
-            const actions = value.map(action => action && typeof action === 'object' && !Array.isArray(action) ? resolvePropsValue(action, context, programs, recordScopes, navigate) : action);
+            const actions = value.map(action => action && typeof action === 'object' && !Array.isArray(action) ? resolvePropsValue(action, context, programs, recordScopes, navigate, publishedLiquid) : action);
             assign(key, actions.some(action => action instanceof Promise) ? Promise.all(actions) : actions);
         } else if (typeof value === 'string' && (value.includes('{{') || value.includes('{%'))) {
             if(!scope){
@@ -71,15 +73,17 @@ export function resolvePropsValue(
             }
             const failed = (error: unknown) => { console.error(`Template error in prop "${key}":`, error); return value; };
             try {
+                const liquidPlan=publishedLiquid?.get(value);
+                const linked=liquidPlan&&linkPublishedLiquid(value,liquidPlan);
                 const compiled=programs?.get(value);
-                assign(key, compiled?renderCompiledInterpolation(compiled,scope):isSimpleInterpolation(value) ? renderSync(value, scope) : liquid.parseAndRender(value, scope).catch(failed));
+                assign(key, compiled?renderCompiledInterpolation(compiled,scope):isSimpleInterpolation(value) ? renderSync(value, scope) : (linked?liquid.render(linked,scope):liquid.parseAndRender(value, scope)).catch(failed));
                 if (key === 'src' && props.fallbackOnError === true) {
                     const expression = value.match(/^\s*\{\{([^{}]+)\}\}\s*$/)?.[1];
                     const alternatives = expression ? bindingAlternatives(expression) : null;
                     if (alternatives && alternatives.length > 1) resolved._imageFallbackSrc = resolveBinding(alternatives.slice(1).join(' || '), scope);
                 }
             } catch (error) { resolved[key] = failed(error); }
-        } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) assign(key, resolvePropsValue(value as Record<string, unknown>, context, programs, recordScopes, navigate));
+        } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) assign(key, resolvePropsValue(value as Record<string, unknown>, context, programs, recordScopes, navigate, publishedLiquid));
         else resolved[key] = value;
     }
     if (Array.isArray(props.inlineTemplate)) {

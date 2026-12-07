@@ -10,7 +10,7 @@ for (const [label,find,replacement] of [
     expectRed(label,runGate(dir,'test/directory-bindings.mjs'));
 });
 if (!buildPackage(pkg) || runGate(dir,'test/directory-bindings.mjs') !== 0) process.exit(2);
-await withSourceMutation('semantic article rejects executable properties','packages/edge-core/src/directory/editorial.ts',"const run = z.object({ text: z.string().max(60000).refine(v => !v.includes('\\0')), href: safeLink.optional() }).strict();","const run = z.object({ text: z.string().max(60000).refine(v => !v.includes('\\0')), href: safeLink.optional() }).passthrough();",async()=>{
+await withSourceMutation('semantic article rejects executable properties','packages/edge-core/src/directory/editorial.ts',"const run = z.object({ text: z.string().max(maxRunText).refine(validRunText), href: safeLink.optional() }).strict();","const run = z.object({ text: z.string().max(maxRunText).refine(validRunText), href: safeLink.optional() }).passthrough();",async()=>{
     if (!buildPackage(pkg)) throw new Error('Article mutation must compile');
     expectRed('semantic article rejects executable properties',runGate(dir,'test/directory-bindings.mjs'));
 });

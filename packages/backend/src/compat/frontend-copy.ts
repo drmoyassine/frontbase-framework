@@ -1,13 +1,14 @@
 import {z} from 'zod';
 import type {DbRunner} from '@frontbase/edge-infra';
 import type {PageLayoutData} from '@frontbase/edge-core';
-import {homepageDisplayFields,homepageDisplayLayout,applyHomepageDisplayFields,isSourceRecordScalar,type DisplayField} from '@frontbase/edge-core/localization';
+import {homepageDisplayFields,homepageDisplayLayout,applyHomepageDisplayFields,isSourceRecordScalar,type DisplayField,type DisplaySurfacePlan} from '@frontbase/edge-core/localization';
 import {publicationHash} from './publication-hash.js';
 
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
 const copyEntry=z.object({id:hash,locale:z.string().min(2).max(40),source:hash,text:z.string().min(1).max(12000)}).strict();
 const catalogSchema=z.object({version:z.literal(1),operationId:z.string().uuid(),parent:hash.nullable(),actor:z.string().min(1).max(160),at:z.string(),entries:z.array(copyEntry).max(4000)}).strict();
 type Catalog=z.infer<typeof catalogSchema>;
+const verifiedCopyCatalogs=new Map<string,{raw:string;catalog:Catalog}>();
 const ACTIVE='frontend_copy:active:v1',key=(digest:string)=>'frontend_copy:version:v1:'+digest;
 export class FrontendCopyConflict extends Error {}
 export const frontendEditorRoles=new Set(['owner','admin','tenant_admin','master_admin','master_admin_root']);
@@ -32,9 +33,29 @@ export function copyDisplayLayout(input:PageLayoutData):PageLayoutData{
     if(input.root?.localeMessages)layout.root={...layout.root,localeMessages:input.root.localeMessages};
     return layout;
 }
+const isCopyField=(field:DisplayField,includeRecords:boolean)=>
+    (includeRecords||!field.record)&&(!field.path.includes('initialRows')||!!field.record);
+
+const copyIdentityHashes=new Map<string,string>();
+async function projectedCopyId(owner:string,pageId:string,field:DisplayField,layout:PageLayoutData):Promise<string>{
+    const identity=copyFieldIdentity(pageId,field,layout);
+    if(field.record)return publicationHash(identity);
+    const key=JSON.stringify([owner,identity]);
+    const cached=copyIdentityHashes.get(key);
+    if(cached)return cached;
+    const id=await publicationHash(identity);
+    // Reuse only settled hashes of named layout fields. The current catalog,
+    // source text and record membership still come from each request.
+    if(key.length<=768){
+        if(copyIdentityHashes.size>=2048)copyIdentityHashes.delete(copyIdentityHashes.keys().next().value!);
+        copyIdentityHashes.set(key,id);
+    }
+    return id;
+}
+
 export async function copyFields(pageId:string,layout:PageLayoutData,locale:string,catalog:Catalog|null,includeRecords=true,includeSourceRecordScalars=false):Promise<CopyField[]>{
     const entries=new Map(catalog?.entries.filter(entry=>entry.locale===locale).map(entry=>[entry.id,entry])??[]);
-    return Promise.all(homepageDisplayFields(layout,undefined,{includeSourceRecordScalars}).filter(field=>(includeRecords||!field.record)&&(!field.path.includes('initialRows')||!!field.record)).map(async field=>{
+    return Promise.all(homepageDisplayFields(layout,undefined,{includeSourceRecordScalars}).filter(field=>isCopyField(field,includeRecords)).map(async field=>{
         const id=await publicationHash(copyFieldIdentity(pageId,field,layout)),source=await publicationHash(field.sourceValue??field.text),entry=entries.get(id);
         return {...field,id,source,current:!field.sourceOnly&&entry?.source===source?entry.text:field.text};
     }));
@@ -46,9 +67,22 @@ export class FrontendCopyStore{
         if(!rows.length)return {hash:null,catalog:null};
         const digest=hash.parse(JSON.parse(String(rows[0]!.value)));
         const version=await this.db.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',[this.owner,key(digest)]);
-        if(!version.length||String(version[0]!.value).length>2*1024*1024)throw Error('copy_unavailable');
-        const catalog=catalogSchema.parse(JSON.parse(String(version[0]!.value)));
+        const raw=version.length?String(version[0]!.value):null;
+        if(raw===null||raw.length>2*1024*1024)throw Error('copy_unavailable');
+        const scope=JSON.stringify([this.owner,digest]);
+        const cached=verifiedCopyCatalogs.get(scope);
+        if(cached?.raw===raw)return {hash:digest,catalog:cached.catalog};
+        const catalog=catalogSchema.parse(JSON.parse(raw));
         if(await publicationHash(catalog)!==digest)throw Error('copy_unavailable');
+        // Check ownership, the current pointer, and exact bytes on every read.
+        // The cached object only avoids revalidating an identical snapshot.
+        if(raw.length<=131072){
+            for(const entry of catalog.entries)Object.freeze(entry);
+            Object.freeze(catalog.entries);
+            Object.freeze(catalog);
+            if(verifiedCopyCatalogs.size>=8)verifiedCopyCatalogs.delete(verifiedCopyCatalogs.keys().next().value!);
+            verifiedCopyCatalogs.set(scope,{raw,catalog});
+        }
         return {hash:digest,catalog};
     }
     /** One pointer CAS publishes the complete batch. Prepared versions are immutable recovery receipts. */
@@ -68,12 +102,21 @@ export class FrontendCopyStore{
         return {hash:digest,operationId,saved:entries.length};
     }
 }
-export async function projectFrontendCopy(db:DbRunner,owner:string,pageId:string,layout:PageLayoutData,locale:string,includeRecords=true){
+export async function projectFrontendCopy(db:DbRunner,owner:string,pageId:string,layout:PageLayoutData,locale:string,includeRecords=true,plan?:DisplaySurfacePlan){
     const current=await new FrontendCopyStore(db,owner).read();
     if(!current.catalog)return {layout,hash:null};
     const display=copyDisplayLayout(layout);
-    const fields=await copyFields(pageId,display,locale,current.catalog,includeRecords),values=new Map(fields.filter(field=>field.current!==field.text).map(field=>[JSON.stringify([field.blockId,field.versionId??'default',field.path]),field.current]));
-    return {layout:applyHomepageDisplayFields(display,values,{partial:true}),hash:current.hash};
+    const entries=new Map(current.catalog.entries.filter(entry=>entry.locale===locale).map(entry=>[entry.id,entry]));
+    const values=new Map<string,string>();
+    if(!entries.size)return {layout:applyHomepageDisplayFields(display,values,{partial:true,fields:[]}),hash:current.hash};
+    const fields=homepageDisplayFields(display,plan).filter(field=>isCopyField(field,includeRecords));
+    const matched=await Promise.all(fields.map(async field=>{
+        const entry=entries.get(await projectedCopyId(owner,pageId,field,display));
+        if(!entry||entry.text===field.text||entry.source!==await publicationHash(field.text))return;
+        values.set(JSON.stringify([field.blockId,field.versionId??'default',field.path]),entry.text);
+        return field;
+    }));
+    return {layout:applyHomepageDisplayFields(display,values,{partial:true,fields:matched.filter(field=>field!==undefined)}),hash:current.hash};
 }
 /** Hydrated list reads use the same record-key identity as initial HTML, never row offsets. */
 export async function projectFrontendCopyRows(db:DbRunner,owner:string,binding:Record<string,any>,rows:Record<string,unknown>[],locale:string){
