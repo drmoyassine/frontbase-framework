@@ -2123,3 +2123,5 @@ The initial deployment reached Study in USA and the VPS. On the VPS, Docker Host
 On the VPS, the browser downloaded and installed the full model and answered the same counting prompt at 8K. The live Local Edge inspector exposed an additional UI gate that treated the read-only source snapshot as a profile lock. Profile editing is enabled on the system engine independently of the source snapshot.
 
 The VPS also exposed a stale prompt in the first message of a newly opened test chat. Saving now updates the chat profile cache before opening a test chat, and submissions wait for a pending profile fetch. Nine console tests, including Local Edge editing and saved profile handoff, passed on the follow-up.
+
+On the final VPS workspace build, both runtimes returned the verification word supplied only by the freshly saved system prompt. Local Edge saved a visitor profile and both embeds returned the public verification code. The Docker widget sent its request without credentials. The browser embed now refreshes when its visitor configuration changes, and the Docker embed displays server-hosted copy and its actual message length limit.
