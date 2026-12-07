@@ -1,3 +1,13 @@
+2026-12-07 · EasyPanel Garage recovery follow-up. A read-only inspection found a 4 KiB empty SQLite database, a zero-byte write-ahead log, no schema tables and no storage objects. Extend the first-boot check to recognize that exact empty log case while protecting populated logs and initialized storage.
+
+2026-12-07 · Garage first-boot recovery verified locally. EasyPanel logged a missing legacy Garage RPC secret. The pinned Garage image reproduced an empty SQLite file after rejecting a blank RPC secret. The repaired setup reuses that volume and started Frontbase, PostgreSQL, Redis and Garage with the expected bucket. A second setup against the initialized volume still required the original credentials. The focused test passed on Windows and in the Node 22 container. Workspace checks, the workspace build and the Docker artifact gate passed. The VPS volume contents are unverified and the repair is local. [Docker guide](../guides/self-host-docker.md#troubleshooting).
+
+2026-12-07 · Automatic Docker credentials verified locally. Compose v2.27.1 started all five services without `.env`. Administrator enrollment and sign-in succeeded, and recreating the stack preserved credentials and the session while keeping setup closed. An upgrade adopted existing credentials and preserved PostgreSQL data, and missing legacy credentials stopped setup before adoption. All four opt-outs and later Redis enablement passed. Workspace checks, the Node image build, session tests, five setup-access mutation tests and security and tenant isolation checks passed. Response conformance recorded 252 validated responses, zero violations and 50 unreachable operations across 334 operations. The separate Cloudflare artifact is 1033.6 KiB compressed against its 1024 KiB budget. Changes are local and awaiting VPS rollout. [Docker guide](../guides/self-host-docker.md).
+
+2026-12-07 · The default single-tenant Docker stack includes PostgreSQL, FrontAgent, Garage and Redis/BullMQ. Each can be disabled independently. [Setup and upgrade guide](../guides/self-host-docker.md).
+
+2026-12-07 · Hosted FrontAgent external access passed isolated Docker verification with the official OpenAI and MCP clients. Workspace keys, client function calls, read-only MCP tools and streaming were exercised. [Client setup](../guides/self-host-docker.md#external-api-and-mcp-clients).
+
 2026-12-02 FORMS AND CTA PILOT. Study-in-USA published the two-tab Institution detail layout and shared Application and Consultation styling. Live bilingual desktop and mobile checks passed. Dedicated Application and Consultation workflows and applicant-email delivery remain open on the pilot. Review the Forms branch and qualify the combined source before including its changes in the Developer Preview candidate. [Release plan and next steps](../plans/frontbase-public-release-finalization-20261024.md#december-2-2026-checkpoint--forms-and-ctas).
 
 2026-11-27 OPEN. Build Cloudflare OAuth and short-lived Vercel installation renewal from current main and qualify renewal across upgrade and rollback. See [provider renewal task #20](https://github.com/drmoyassine/frontbase-framework/issues/20).
@@ -955,3 +965,7 @@ Source8bf6248 combines both streams plus bounded finalization repairs; deployed 
 ## 2026-11-15 live-only data serving — active replacement claim
 
 The owner deprecated all content-snapshot serving. The snapshot export/publication work above is superseded and will not be deployed. Publish layouts and bindings; resolve all record content, translations, route membership, SEO and browsing through existing adapters live. Keep layout history and access controls; no saved-record fallback. See [the ordered implementation and acceptance plan](../plans/live-data-serving-20261115.md). Implementation is open: no live-only deployment or Workers Free qualification is claimed. Prior snapshot CPU/browser receipts remain historical evidence only. Preserve unrelated worktree changes and existing production data.
+
+## 2026-12-07 opt-in browser first-admin enrollment
+
+Enrollment passed locally on Node and on the built Cloudflare and Vercel handlers. The first successful enrollment closes setup. [Docker guide](../guides/self-host-docker.md#run-with-docker) · [Cloudflare and Vercel guide](../guides/console-and-deploy.md).

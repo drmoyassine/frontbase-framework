@@ -81,6 +81,7 @@ export interface CmsEnv extends TransactionalEmailEnv {
     SESSION_SECRET?: string;
     SETUP_TOKEN?: string;
     SETUP_EXPIRES_AT?: string;
+    FRONTBASE_OPEN_SETUP?: string;
     ADMIN_EMAIL?: string;
     ADMIN_PASSWORD?: string;
     ADMIN_ROLE?: string;
@@ -146,6 +147,7 @@ export interface CmsEngineOptions {
     formSecurity?: Parameters<typeof createCompatApp>[0]['formSecurity'];
     setupToken?: string;
     setupExpiresAt?: string;
+    openSetup?: boolean;
     admin?: { email?: string; password?: string; role?: string };
     now?: () => string;
     /** F3b: background dispatcher. */
@@ -159,6 +161,7 @@ export interface CmsEngineOptions {
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
     workspaceAI?: WorkspaceAI;
+    hostedFrontAgentModel?: string;
     systemBindingNames?: string[];
     systemEdge?: { provider: string; name?: string; db?: string | null; cache?: string | null; queue?: string | null };
     /** Platform truth for the Edge Resources tabs (database/cache/queue/vector
@@ -272,6 +275,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         sessionSecret,
         setupToken: opts.setupToken,
         setupExpiresAt: opts.setupExpiresAt,
+        openSetup: opts.openSetup,
         seedRole: opts.admin?.role ?? 'master_admin',
         now,
         dispatcher: opts.dispatcher,
@@ -487,6 +491,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
         workspaceAI: opts.workspaceAI,
+        hostedFrontAgentModel: opts.hostedFrontAgentModel,
         systemEdge: { ...(opts.systemEdge ?? {provider:'cloudflare',name:'Local Edge',db:'Cloudflare D1'}), bindingNames:opts.systemBindingNames },
         // Resource-tab truth for the same reason: this worker binds only D1 —
         // no KV/Queues/Vectorize — so the database tab gets a system card and
@@ -1098,6 +1103,7 @@ const worker = {
                     },
                     setupToken: env.SETUP_TOKEN,
                     setupExpiresAt: env.SETUP_EXPIRES_AT,
+                    openSetup: env.FRONTBASE_OPEN_SETUP === '1',
                     admin: { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD, role: env.ADMIN_ROLE },
                     assets: env.ASSETS,
                     // A-25 cloud wiring (absent ⇒ self-host byte-identical).

@@ -30,13 +30,28 @@ export interface BullmqDriverOpts {
 export async function bullmqDriver(opts: BullmqDriverOpts): Promise<BullmqDriver> {
     const mq = await import('bullmq');
     const name = opts.queueName ?? 'frontbase';
-    const connection = { url: opts.redisUrl };
+    const url = new URL(opts.redisUrl);
+    if (!['redis:', 'rediss:'].includes(url.protocol)) throw new Error('invalid_bullmq_redis_url');
+    const db = Number(url.pathname.slice(1) || '0');
+    if (!Number.isSafeInteger(db) || db < 0) throw new Error('invalid_bullmq_redis_db');
+    const connection = {
+        host: url.hostname.replace(/^\[|\]$/g, ''),
+        port: Number(url.port || 6379),
+        username: decodeURIComponent(url.username) || undefined,
+        password: decodeURIComponent(url.password) || undefined,
+        db,
+        ...(url.protocol === 'rediss:' ? { tls: {} } : {}),
+    };
     const queue = new mq.Queue(name, { connection });
+    queue.on('error', () => console.warn('[frontbase] BullMQ queue connection error'));
     let worker: { close(): Promise<void> } | null = null;
     return {
         async publish(job) {
             try {
-                await queue.add('job', job, { removeOnComplete: 100 });
+                await queue.add('job', job, {
+                    attempts: 3, backoff: { type: 'exponential', delay: 1000 },
+                    removeOnComplete: 100, removeOnFail: 100,
+                });
                 return true;
             } catch {
                 return false;
@@ -47,6 +62,7 @@ export async function bullmqDriver(opts: BullmqDriverOpts): Promise<BullmqDriver
             const w = new mq.Worker(name, async (job: { data: unknown }) => {
                 await handler(job.data);
             }, { connection });
+            w.on('error', () => console.warn('[frontbase] BullMQ worker connection error'));
             worker = w;
         },
         async close() {

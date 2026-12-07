@@ -7,10 +7,11 @@ import type { Phase2Store } from '../../db/phase2-store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { zApiKeyCreate, zApiKeyUpdate } from '../zod.gen.js';
 import { apiAccessBlocked, planLimitsForCaller, principalRole } from '../plans/gates.js';
+import { edgeApiKeyHash, frontAgentApiPath, frontAgentKeyScope, frontAgentMcpPath } from '../frontagent-access.js';
 
-async function sha256Hex(value: string): Promise<string> {
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
-    return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+function canManageFrontAgentKeys(c: { get(name: 'principal'): unknown }) {
+    const role = principalRole(c);
+    return role === 'master_admin' || role === 'owner';
 }
 
 /**
@@ -69,7 +70,15 @@ export function registerEdgeMiscRoutes(
     p2: (t: string) => Phase2Store,
     cipher: SecretCipher,
     now: () => string,
+    hostedFrontAgentModel?: string,
 ): void {
+    if (hostedFrontAgentModel) {
+        app.get('/api/frontagent/access', c => {
+            if (!canManageFrontAgentKeys(c)) return c.json({ detail: 'Workspace owner access required' }, 403);
+            c.header('Cache-Control', 'no-store');
+            return c.json({ model: hostedFrontAgentModel, apiPath: frontAgentApiPath, mcpPath: frontAgentMcpPath });
+        });
+    }
     // edge-api-keys (5)
     const listApiKeys = async (c: any) => {
         const keys = await runner.query(
@@ -85,8 +94,9 @@ export function registerEdgeMiscRoutes(
         // Compute can_reveal in JavaScript for D1 compatibility (CASE expression may cause issues)
         // ciphertext and revealed_at are internal-only, not exposed in the list response
         // Convert timestamps to product format (+00:00 offset instead of Z)
+        const visible = keys.filter(k => k.scope !== frontAgentKeyScope || canManageFrontAgentKeys(c));
         return c.json({
-            keys: keys.map((k: Record<string, unknown>) => {
+            keys: visible.map((k: Record<string, unknown>) => {
                 return {
                     id: k.id,
                     name: k.name,
@@ -102,7 +112,7 @@ export function registerEdgeMiscRoutes(
                     can_reveal: k.ciphertext !== null && k.revealed_at === null,
                 };
             }),
-            total: keys.length,
+            total: visible.length,
         });
     };
     // Register both with and without trailing slash to match product
@@ -115,7 +125,11 @@ export function registerEdgeMiscRoutes(
         if (!cipher.isEncrypted(await cipher.encrypt('probe'))) {
             return c.json({ detail: 'Secret encryption is not configured' }, 503);
         }
-        if (!['user', 'management', 'all'].includes(parsed.data.scope)) {
+        if (parsed.data.scope === frontAgentKeyScope) {
+            if (!hostedFrontAgentModel || !canManageFrontAgentKeys(c)) return c.json({ detail: 'Hosted FrontAgent key creation is unavailable' }, 403);
+            if (parsed.data.edge_engine_id) return c.json({ detail: 'Hosted FrontAgent keys apply to the workspace' }, 400);
+            if (parsed.data.expires_at != null && !Number.isFinite(Date.parse(parsed.data.expires_at))) return c.json({ detail: 'Invalid key expiration' }, 400);
+        } else if (!['user', 'management', 'all'].includes(parsed.data.scope)) {
             return c.json({ detail: 'invalid_scope' }, 400);
         }
         // A-25 WA5 plan gate: `api_access`. The edge keys minted here are
@@ -140,7 +154,7 @@ export function registerEdgeMiscRoutes(
             `INSERT INTO edge_api_keys
              (id, tenant_slug, name, scope, key_hash, is_active, expires_at, created_at, updated_at)
              VALUES (?,?,?,?,?,?,?,?,?)`,
-            [id, c.get('tenant'), parsed.data.name, parsed.data.scope, await sha256Hex(key), 1, parsed.data.expires_at ?? null, timestamp, timestamp],
+            [id, c.get('tenant'), parsed.data.name, parsed.data.scope, await edgeApiKeyHash(key), 1, parsed.data.expires_at ?? null, timestamp, timestamp],
         );
         await runner.exec(
             `INSERT INTO edge_api_key_secrets
@@ -149,6 +163,7 @@ export function registerEdgeMiscRoutes(
             [id, c.get('tenant'), prefix, encrypted, timestamp],
         );
         await auditSecret(runner, c.get('tenant'), 'edge_api_key_created', id, timestamp);
+        if (parsed.data.scope === frontAgentKeyScope) c.header('Cache-Control', 'no-store');
         const productTimestamp = toProductTimestamp(timestamp);
         return c.json({
             id,
@@ -179,6 +194,11 @@ export function registerEdgeMiscRoutes(
         );
         if (!current[0]) return c.json({ detail: 'API key not found' }, 404);
         const row = current[0];
+        if (row.scope === frontAgentKeyScope) {
+            if (!canManageFrontAgentKeys(c)) return c.json({ detail: 'API key not found' }, 404);
+            if (parsed.data.scope) return c.json({ detail: 'Hosted FrontAgent key scope cannot change' }, 400);
+            if (parsed.data.expires_at != null && !Number.isFinite(Date.parse(parsed.data.expires_at))) return c.json({ detail: 'Invalid key expiration' }, 400);
+        }
         const timestamp = now();
         await runner.exec(
             `UPDATE edge_api_keys
@@ -203,10 +223,10 @@ export function registerEdgeMiscRoutes(
     app.delete('/api/edge-api-keys/:key_id', async (c) => {
         const id = c.req.param('key_id');
         const existing = await runner.query(
-            'SELECT id FROM edge_api_keys WHERE tenant_slug = ? AND id = ?',
+            'SELECT id, scope FROM edge_api_keys WHERE tenant_slug = ? AND id = ?',
             [c.get('tenant'), id],
         );
-        if (!existing[0]) return c.json({ detail: 'API key not found' }, 404);
+        if (!existing[0] || (existing[0].scope === frontAgentKeyScope && !canManageFrontAgentKeys(c))) return c.json({ detail: 'API key not found' }, 404);
         await runner.exec('DELETE FROM edge_api_key_secrets WHERE tenant_slug = ? AND key_id = ?', [c.get('tenant'), id]);
         await runner.exec('DELETE FROM edge_api_keys WHERE tenant_slug = ? AND id = ?', [c.get('tenant'), id]);
         await auditSecret(runner, c.get('tenant'), 'edge_api_key_deleted', id, now());
@@ -216,11 +236,12 @@ export function registerEdgeMiscRoutes(
     app.get('/api/edge-api-keys/:key_id/reveal', async (c) => {
         const id = c.req.param('key_id');
         const rows = await runner.query(
-            `SELECT ciphertext, revealed_at FROM edge_api_key_secrets
-             WHERE tenant_slug = ? AND key_id = ?`,
+            `SELECT s.ciphertext, s.revealed_at, k.scope FROM edge_api_key_secrets s
+             INNER JOIN edge_api_keys k ON k.id = s.key_id AND k.tenant_slug = s.tenant_slug
+             WHERE s.tenant_slug = ? AND s.key_id = ?`,
             [c.get('tenant'), id],
         );
-        if (!rows[0]) return c.json({ detail: 'API key not found' }, 404);
+        if (!rows[0] || (rows[0].scope === frontAgentKeyScope && !canManageFrontAgentKeys(c))) return c.json({ detail: 'API key not found' }, 404);
         const ciphertext = rows[0].ciphertext;
         if (!ciphertext || rows[0].revealed_at) {
             return c.json({ detail: 'API key has already been revealed' }, 410);
@@ -234,6 +255,7 @@ export function registerEdgeMiscRoutes(
         );
         if (claimed !== 1) return c.json({ detail: 'API key has already been revealed' }, 410);
         await auditSecret(runner, c.get('tenant'), 'edge_api_key_revealed', id, timestamp);
+        if (rows[0].scope === frontAgentKeyScope) c.header('Cache-Control', 'no-store');
         return c.json({ key });
     });
 

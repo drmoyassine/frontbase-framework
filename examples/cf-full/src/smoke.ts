@@ -278,6 +278,32 @@ await check('secure setup link → HttpOnly claim → first master admin', async
     return setup.status === 200 && body.user?.role === 'master_admin';
 });
 
+await check('open setup redirects, enrolls one admin, and closes', async () => {
+    const fresh = await createCmsEngine({
+        runner: sqliteRunner(':memory:'),
+        sessionSecret: 'open-setup-smoke-session-secret',
+        openSetup: true,
+        assets: assetBinding,
+    });
+    const request = (path: string, body?: object) => fresh.fetch(new Request('https://smoke.local' + path, body ? {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://smoke.local' },
+        body: JSON.stringify(body),
+    } : undefined));
+    const before = await request('/frontbase-admin');
+    if (before.status !== 302 || before.headers.get('location') !== '/setup') return false;
+    const status = await (await request('/api/console/setup/status')).json() as Record<string, boolean>;
+    if (!status.needsSetup || !status.setupEnabled || !status.setupAuthorized || status.setupTokenRequired) return false;
+    if ((await request('/api/console/setup/db', {})).status !== 403) return false;
+    const firstAdmin = (email: string) => request('/api/console/setup', { email, password: 'correct horse battery staple' });
+    const attempts = await Promise.all([firstAdmin('first@example.test'), firstAdmin('second@example.test')]);
+    if (attempts.map(response => response.status).sort().join(',') !== '200,410') return false;
+    const after = await request('/setup');
+    const closed = await (await request('/api/console/setup/status')).json() as Record<string, boolean>;
+    return after.status === 302 && after.headers.get('location') === '/frontbase-admin/dashboard'
+        && !closed.needsSetup && !closed.setupEnabled && (await firstAdmin('third@example.test')).status === 410;
+});
+
 // ---- Retained setup/health and retired legacy console API ----
 await check('GET /api/console/health is public → 200', async () =>
     (await req('/api/console/health')).status === 200);

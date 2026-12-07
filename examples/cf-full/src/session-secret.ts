@@ -10,18 +10,16 @@
  * after migrateUp.
  *
  * Precedence:
- *   1. env SESSION_SECRET (non-empty) — wins, byte-identical to the old
- *      contract: CLI deploys generate + set it, Docker compose requires it,
- *      the smokes pass an explicit value.
+ *   1. env SESSION_SECRET (non-empty) — use the value provided by the CLI
+ *      or the operator.
  *   2. previously generated — read back from the state DB
  *      (settings['_system', 'boot.session_secret']) and reused. Every
  *      isolate of the deployment reads the same row ⇒ consistent across
  *      isolates and stable across redeploys. The row is unreachable by the
  *      console API: tenant slugs always come from authenticated principals,
  *      and no principal ever resolves to '_system'.
- *   3. nothing persisted — generate (32 random bytes, hex) and INSERT OR
- *      IGNORE; a re-SELECT returns the winner, so two isolates racing the
- *      first boot converge on one value.
+ *   3. nothing persisted — generate (32 random bytes, hex) and insert if
+ *      absent. A re-SELECT returns the winner when multiple isolates race.
  *
  * Tradeoff, stated plainly: a generated secret lives in the state DB, so
  * anyone with raw DB read access holds it (for D1/Turso that is already
@@ -29,6 +27,8 @@
  * generated value — with the usual rotation caveat: every session resets
  * and stored secret variables must be re-entered.
  */
+
+import type { DbRunner } from '@frontbase/edge-infra';
 
 /** The reserved settings row: (tenant_slug, key) → hex secret. */
 const SYSTEM_SLUG = '_system';
@@ -42,7 +42,7 @@ function generateSecret(): string {
 }
 
 export async function resolveSessionSecret(
-    runner: { query(sql: string, params?: unknown[]): Promise<Record<string, unknown>[]>; exec(sql: string, params?: unknown[]): Promise<number> },
+    runner: Pick<DbRunner, 'dialect' | 'query' | 'exec'>,
     envSecret: string | undefined,
 ): Promise<string> {
     // 1. Explicit env — the documented contract everywhere an operator (or a
@@ -58,11 +58,12 @@ export async function resolveSessionSecret(
     const persisted = existing[0]?.value;
     if (typeof persisted === 'string' && persisted.trim()) return persisted;
 
-    // 3. First boot on this state DB — generate and persist. OR IGNORE keeps
-    // the race benign: the loser's re-SELECT reads the winner's row.
+    // Keep the first value when two runtimes start against the same database.
     const generated = generateSecret();
     await runner.exec(
-        `INSERT OR IGNORE INTO settings (tenant_slug, key, value, updated_at) VALUES (?, ?, ?, ?)`,
+        runner.dialect === 'postgres'
+            ? `INSERT INTO settings (tenant_slug, key, value, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT (tenant_slug, key) DO NOTHING`
+            : `INSERT OR IGNORE INTO settings (tenant_slug, key, value, updated_at) VALUES (?, ?, ?, ?)`,
         [SYSTEM_SLUG, SECRET_KEY, generated, new Date().toISOString()],
     );
     const rows = await runner.query(

@@ -4,8 +4,8 @@
  *   - Both /setup and /setup/db are LOCKED once any user exists (410) — they are
  *     first-run-only. This is the hard boundary that stops a running instance from
  *     being re-bootstrapped or having its DB swapped (SEC audit CRIT-2/CRIT-3).
- *   - POST /setup requires SETUP_TOKEN. Without it, setup is disabled (fail
- *     closed) so the first public visitor cannot claim a fresh deployment.
+ *   - POST /setup requires SETUP_TOKEN unless the deployer opts into open
+ *     first-admin enrollment. Open enrollment still uses the single-winner lock.
  *   - POST /setup/claim exchanges the deploy link's URL-fragment capability for
  *     a short-lived HttpOnly cookie. The raw claim is removed from browser
  *     history before the administrator form is shown.
@@ -28,6 +28,8 @@ export interface SetupRouteDeps {
      *  without an expiry remain accepted, but every issued browser cookie is
      *  still short-lived. */
     setupExpiresAt?: string;
+    /** Allow browser enrollment without a claim on a fresh installation. */
+    openSetup?: boolean;
     /** The role the first admin is seeded as (from ADMIN_ROLE at deploy). NOT from the request. */
     seedRole?: string;
     /** Replace the runner (DB picker: POST /setup/db rebuilds it). Pre-init only. */
@@ -41,6 +43,7 @@ export interface SetupRouteDeps {
 
 export function setupRoutes(deps: SetupRouteDeps): Hono {
     const app = new Hono();
+    const openSetup = deps.openSetup === true && Boolean(deps.claimInitialization);
     const CLAIM_COOKIE = 'fb_setup_claim';
     const CLAIM_COOKIE_SECONDS = 15 * 60;
 
@@ -118,10 +121,10 @@ export function setupRoutes(deps: SetupRouteDeps): Hono {
         c.header('Cache-Control', 'no-store');
         return c.json({
             needsSetup: !initialized,
-            setupAuthorized: !initialized && await hasValidClaimCookie(c.req.raw),
-            setupEnabled: !initialized && Boolean(deps.setupToken) && !setupExpired(),
-            setupTokenRequired: Boolean(deps.setupToken),
-            setupExpired: !initialized && Boolean(deps.setupToken) && setupExpired(),
+            setupAuthorized: !initialized && (openSetup || await hasValidClaimCookie(c.req.raw)),
+            setupEnabled: !initialized && (openSetup || Boolean(deps.setupToken) && !setupExpired()),
+            setupTokenRequired: !openSetup && Boolean(deps.setupToken),
+            setupExpired: !initialized && !openSetup && Boolean(deps.setupToken) && setupExpired(),
         });
     });
 
@@ -139,14 +142,20 @@ export function setupRoutes(deps: SetupRouteDeps): Hono {
     });
 
     // POST /setup — seed the first admin. First-run only (410 once any user exists).
-    // Browser bootstrap is fail-closed without a deploy-time token.
     app.post('/setup', async (c) => {
         if (await isInitialized()) return c.json({ error: 'already_initialized' }, 410);
-        if (!deps.setupToken) return c.json({ error: 'setup_disabled' }, 403);
-        if (setupExpired()) return c.json({ error: 'setup_link_expired' }, 403);
+        if (!openSetup && !deps.setupToken) return c.json({ error: 'setup_disabled' }, 403);
+        if (!openSetup && setupExpired()) return c.json({ error: 'setup_link_expired' }, 403);
+        if (openSetup && c.req.header('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') {
+            return c.json({ error: 'unsupported_media_type' }, 415);
+        }
         const body = await c.req.json().catch(() => ({})) as { email?: string; password?: string; setupToken?: string };
-        if (!body.email || !body.password) return c.json({ error: 'validation_failed' }, 400);
-        const authorized = await hasValidClaimCookie(c.req.raw) || await tokenMatches(body.setupToken);
+        if (typeof body?.email !== 'string' || !body.email || typeof body.password !== 'string' || !body.password) return c.json({ error: 'validation_failed' }, 400);
+        if (openSetup && (body.email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(body.email)
+            || body.password.length < 8 || body.password.length > 256)) {
+            return c.json({ error: 'validation_failed' }, 400);
+        }
+        const authorized = openSetup || await hasValidClaimCookie(c.req.raw) || await tokenMatches(body.setupToken);
         if (!authorized) return c.json({ error: 'invalid_setup_token' }, 403);
 
         // The role comes from deploy config (ADMIN_ROLE), NEVER the request body —

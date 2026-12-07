@@ -47,18 +47,30 @@ declare module 'bullmq' {
     export interface JobsOptions {
         attempts?: number;
         removeOnComplete?: boolean | number;
+        removeOnFail?: boolean | number;
+        backoff?: { type: string; delay: number };
+    }
+    interface Connection {
+        host: string;
+        port: number;
+        username?: string;
+        password?: string;
+        db: number;
+        tls?: object;
     }
     export class Queue {
-        constructor(name: string, opts?: { connection: { url: string } });
+        constructor(name: string, opts?: { connection: Connection });
         add(name: string, data: unknown, opts?: JobsOptions): Promise<{ id?: string }>;
+        on(event: 'error', callback: (error: Error) => void): void;
         close(): Promise<void>;
     }
     export class Worker {
         constructor(
             name: string,
             processor: (job: { data: unknown }) => Promise<void>,
-            opts?: { connection: { url: string } },
+            opts?: { connection: Connection },
         );
+        on(event: 'error', callback: (error: Error) => void): void;
         close(): Promise<void>;
     }
 }

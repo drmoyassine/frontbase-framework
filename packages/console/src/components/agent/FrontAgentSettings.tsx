@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { isCloud } from '@/lib/edition';
-import { WorkspaceAgentSettingsModal } from './WorkspaceAgentSettingsModal';
+import { WorkspaceAgentProfileSettings } from './WorkspaceAgentProfileSettings';
 import { BrowserModelInstall } from './BrowserModelInstall';
 import { defaults, deviceId, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice, type LocalOptions } from './workspaceModels';
 
@@ -34,6 +34,7 @@ function ModelSettings() {
     }
     return <div className="space-y-4 text-sm">
         <fieldset className="space-y-4" disabled={busy || catalog.isLoading}>
+            <legend className="sr-only">Workspace model settings</legend>
             <label className="block">Run the workspace agent on
                 <select className={field} value={choice.source} onChange={e=>update({source:e.target.value,model:'',local})}>
                     {!source && <option value={choice.source}>Unavailable model source</option>}
@@ -43,9 +44,9 @@ function ModelSettings() {
             {source && !source.model && <label className="block">Model<select className={field} value={model} onChange={e=>update({...choice,model:e.target.value})}>
                 {availableModels.map(m=><option key={m}>{m}</option>)}
             </select></label>}
-            {source?.id===deviceId && <details><summary className="cursor-pointer">Browser inference settings</summary>
+            {source?.id===deviceId && <details className="rounded-md border p-3"><summary className="cursor-pointer font-medium">Browser inference settings</summary>
                 <div className="mt-3 space-y-3">
-                    <label className="block">CPU runtime<select className={field} value={local.runtime} onChange={e=>options({runtime:e.target.value as LocalOptions['runtime']})}>
+                    <label className="block">Browser CPU runtime<select className={field} value={local.runtime} onChange={e=>options({runtime:e.target.value as LocalOptions['runtime']})}>
                         <option value="wllama">wllama</option><option value="zig">Frontbase Zig (experimental)</option><option value="zig-fast-256">Zig fast 256 (experimental)</option>
                     </select></label>
                     <label className="block">Context window<select className={field} value={local.context} onChange={e=>options({context:Number(e.target.value)})}>
@@ -55,7 +56,7 @@ function ModelSettings() {
                     <label className="block"><input type="checkbox" checked={local.inventory} onChange={e=>options({inventory:e.target.checked})}/> Allow local chat to read the current workspace’s edge engine inventory</label>
                 </div>
             </details>}
-            <Button onClick={()=>void save()} disabled={!draft || !model || !source || !!catalog.error}>Save workspace settings</Button>
+            <Button onClick={()=>void save()} disabled={!draft || !model || !source || !!catalog.error}>Save model settings</Button>
         </fieldset>
         {(catalog.error || discovered.error) && <p role="alert">{String(catalog.error || discovered.error)}</p>}
         {message && <p role="status">{message}</p>}
@@ -63,10 +64,13 @@ function ModelSettings() {
     </div>;
 }
 export function FrontAgentSettings() {
-    const [open,setOpen]=useState(false);
-    return <Card><CardHeader><CardTitle>Workspace Agent</CardTitle></CardHeader><CardContent className="space-y-4">
-        {!isCloud() && <ModelSettings />}
-        <Button variant="outline" onClick={()=>setOpen(true)}>Agent profile and tools</Button>
-        <WorkspaceAgentSettingsModal open={open} onClose={()=>setOpen(false)} />
-    </CardContent></Card>;
+    return <>
+        {!isCloud() && (
+            <Card>
+                <CardHeader><CardTitle>Workspace model</CardTitle></CardHeader>
+                <CardContent><ModelSettings /></CardContent>
+            </Card>
+        )}
+        <WorkspaceAgentProfileSettings />
+    </>;
 }

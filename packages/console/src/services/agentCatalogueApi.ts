@@ -2,7 +2,7 @@
  * Agent Catalogue API client.
  *
  * Fetches the global catalogue of MCP servers, skills, and core tools for
- * the settings modal. Used to populate the exclusion toggles.
+ * FrontAgent settings. Used to populate the tool toggles.
  */
 import { agentIntegrationsGetAgentCatalogue } from '@/client';
 import type { CatalogueResponse } from '../types/agentSettings';

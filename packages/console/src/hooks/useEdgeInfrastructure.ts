@@ -599,6 +599,7 @@ export interface EdgeAPIKey {
     id: string;
     name: string;
     prefix: string;
+    scope?: string;
     edge_engine_id: string | null;
     engine_name: string | null;
     is_active: boolean;

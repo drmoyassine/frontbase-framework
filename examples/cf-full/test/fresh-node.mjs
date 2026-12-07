@@ -15,12 +15,25 @@ const origin='http://127.0.0.1:'+port,credentials={email:'fixture@example.com',p
 const environment={...process.env,APP_DB_URL:'file:'+join(directory,'state.db').replaceAll('\\','/'),PORT:String(port),HOST:'127.0.0.1',SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_EMAIL:credentials.email,ADMIN_PASSWORD:credentials.password,ADMIN_ROLE:'master_admin'};
 // Prevent an operator's inherited optional provider configuration from affecting the fixture.
 for(const key of Object.keys(environment))if(key.startsWith('FRONTBASE_')||key.startsWith('STORAGE_')||key.startsWith('RESEND_')||key.startsWith('APP_DB_')&&key!=='APP_DB_URL')delete environment[key];
+const openSetup = process.argv.includes('--open-setup');
+if (openSetup) {
+ delete environment.ADMIN_EMAIL;
+ delete environment.ADMIN_PASSWORD;
+ environment.FRONTBASE_OPEN_SETUP = '1';
+}
 let child=null,logs='',cookie='',pageId='';
 const stop=async()=>{if(!child||child.exitCode!==null)return;const ended=once(child,'exit');child.kill('SIGTERM');await ended;child=null;};
 async function start(){child=spawn(process.execPath,[join(root,'dist/node.mjs')],{cwd:root,env:environment,windowsHide:true,stdio:['ignore','pipe','pipe']});child.stdout.on('data',data=>{logs+=data;});child.stderr.on('data',data=>{logs+=data;});for(let attempt=0;attempt<120;attempt++){if(child.exitCode!==null)throw Error('fresh_node_boot_failed');try{if((await fetch(origin+'/api/console/setup/status',{signal:AbortSignal.timeout(1000)})).ok)return;}catch{}await new Promise(resolve=>setTimeout(resolve,100));}throw Error('fresh_node_boot_timeout');}
 async function request(path,method='GET',body,authenticated=true){return fetch(origin+path,{method,headers:{...(authenticated&&cookie?{cookie}:{}),...(body?{'content-type':'application/json',origin,'x-frontbase-editor':'1'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'manual',signal:AbortSignal.timeout(10000)});}
 try{
  await start();assert.equal((await request('/api/pages/','GET',undefined,false)).status,401);
+ if (openSetup) {
+  const firstVisit = await request('/frontbase-admin');
+  assert.equal(firstVisit.status, 302);
+  assert.equal(firstVisit.headers.get('location'), '/setup');
+  assert.equal((await request('/api/console/setup', 'POST', credentials, false)).status, 200);
+  assert.equal((await request('/api/console/setup', 'POST', credentials, false)).status, 410);
+ }
  const login=await request('/api/auth/login','POST',credentials,false);assert.equal(login.status,200);cookie=login.headers.get('set-cookie').split(';')[0];
  const created=await request('/api/pages/','POST',{name:'Fresh Node acceptance',slug:'fresh-node-acceptance',isPublic:true,layout_data:{root:{},content:[{id:'fresh-heading',type:'Heading',props:{text:'Fresh Node published marker'}}]}});assert.equal(created.status,201);const value=await created.json();pageId=value.data?.id??value.id;assert.ok(pageId);
  const published=await request('/api/pages/'+pageId+'/publish/local/','POST',{});assert.equal(published.status,200,await published.clone().text());

@@ -3,11 +3,11 @@ import {bullmqDriver} from '@frontbase/edge-infra';
 import {createConfiguredNode} from './node-runtime.js';
 const env=process.env;
 const die=(msg:string):never=>{console.error('[frontbase] '+msg);process.exit(1);};
-const {engine,stateDb,envServices,externalFetch}=await createConfiguredNode(env);
+const {engine,stateDb,envServices,externalFetch,storageAccess,hostedAccess}=await createConfiguredNode(env);
 const port = Number(env.PORT ?? 8787);
 if (!Number.isInteger(port) || port < 1 || port > 65535) die(`PORT is not a valid port number: ${env.PORT}`);
 const server = serve(
-    { fetch: (req) => engine.fetch(req), port, hostname: env.HOST ?? '0.0.0.0' },
+    { fetch: async (req) => (await hostedAccess?.(req)) ?? (await storageAccess?.(req)) ?? engine.fetch(req), port, hostname: env.HOST ?? '0.0.0.0' },
     (info) => console.log(`[frontbase] CMS listening on http://${info.address}:${info.port} (db: ${stateDb.displayUrl})`),
 );
 
@@ -34,7 +34,7 @@ if (envServices.queue?.provider === 'bullmq' && envServices.queue.url) {
                     },
                     body: JSON.stringify(job),
                 });
-                if (!res.ok) console.error(`[frontbase] queue receive answered ${res.status} — BullMQ will retry per its attempts policy`);
+                if (!res.ok) throw new Error(`Queue receive returned ${res.status}`);
             });
             queueWorker = driver;
             console.log('[frontbase] BullMQ consumer started (loop-back to /api/system/queue/receive)');

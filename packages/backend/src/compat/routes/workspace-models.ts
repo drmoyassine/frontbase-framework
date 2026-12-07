@@ -11,7 +11,11 @@ import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
-export interface WorkspaceAI {run(model:string, input:{messages:{role:string;content:string}[];stream:true;max_tokens:number}):Promise<ReadableStream<Uint8Array>>}
+export interface WorkspaceAI {
+    model?: string;
+    label?: string;
+    run(model:string, input:{messages:{role:string;content:string}[];stream:true;max_tokens:number}, signal?:AbortSignal):Promise<ReadableStream<Uint8Array>>;
+}
 type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string};
 const selection = z.object({source:z.string().min(1).max(400), model:z.string().min(1).max(200)});
 const chat = selection.extend({messages:z.array(z.object({role:z.enum(['user','assistant']),content:z.string().min(1).max(32000)})).min(1).max(100)});
@@ -61,7 +65,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const rows=await listSpaces(store,account,spaces!,request,now);
             for(const row of rows) sources.push({id:'space:'+row.id,name:row.model,kind:'GPU',provider:'huggingface',account:String(account.id),model:row.model,status:row.status});
         }
-        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:cfModel});
+        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:binding.label??'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:binding.model??cfModel});
         for(const row of attachments!) {
             if(row.provider!=='workers_ai')continue;
             const cfg=await store.decodeEdgeResourceConfig(row.config);
@@ -188,7 +192,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 if(source.status!=='ready')return c.json({detail:'Space is '+source.status},409);
                 res=await spaceChat(stores(t),source.account!,source.id.slice(6),body.data.messages,request,c.req.raw.signal);
             }else if(source.provider==='binding'){
-                res=new Response(await binding!.run(model,input),{headers:{'content-type':'text/event-stream'}});
+                res=new Response(await binding!.run(model,input,c.req.raw.signal),{headers:{'content-type':'text/event-stream'}});
             }else{
                 const {base,headers}=await connection(t,source);
                 res=await guardedExternalFetch(request,base+(source.provider==='anthropic'?'/messages':'/chat/completions'),{method:'POST',headers,body:JSON.stringify({...input,model}),signal:c.req.raw.signal},{streamingInference:true});
