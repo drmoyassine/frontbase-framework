@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { isCloud } from '@/lib/edition';
 import { WorkspaceAgentProfileSettings } from './WorkspaceAgentProfileSettings';
 import { BrowserModelInstall } from './BrowserModelInstall';
+import { WorkspacePromptEditor } from './WorkspacePromptEditor';
 import { defaults, deviceId, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice, type LocalOptions } from './workspaceModels';
 
 const field='block mt-1 w-full max-w-xl rounded-md border bg-background px-3 py-2';
@@ -65,6 +66,7 @@ function ModelSettings() {
 }
 export function FrontAgentSettings() {
     return <>
+        {!isCloud() && <WorkspacePromptEditor />}
         {!isCloud() && (
             <Card>
                 <CardHeader><CardTitle>Workspace model</CardTitle></CardHeader>

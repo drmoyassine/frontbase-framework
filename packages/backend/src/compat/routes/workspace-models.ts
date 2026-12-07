@@ -6,6 +6,7 @@ import type { KeyValueStore } from '../store.js';
 import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
+import { defaultWorkspaceAgentPrompt, workspaceAgentProfile } from './workspace-agent-profile.js';
 
 import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
@@ -14,11 +15,13 @@ type App = Hono<{Variables:ConsoleAuthVars}>;
 export interface WorkspaceAI {
     model?: string;
     label?: string;
+    hosted?: boolean;
     run(model:string, input:{messages:{role:string;content:string}[];stream:true;max_tokens:number}, signal?:AbortSignal):Promise<ReadableStream<Uint8Array>>;
 }
-type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string};
+type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string;hosted?:boolean};
 const selection = z.object({source:z.string().min(1).max(400), model:z.string().min(1).max(200)});
-const chat = selection.extend({messages:z.array(z.object({role:z.enum(['user','assistant']),content:z.string().min(1).max(32000)})).min(1).max(100)});
+const workspaceMessages = z.array(z.object({role:z.enum(['user','assistant']),content:z.string().min(1).max(32000)})).min(1).max(100);
+const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional()});
 const cfModel = '@cf/meta/llama-3.1-8b-instruct';
 const providers = new Set(['openai','openrouter','anthropic','ollama','google','openai_compatible','workers_ai','cloudflare']);
 const pref = 'workspace-chat-model-v1';
@@ -65,7 +68,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const rows=await listSpaces(store,account,spaces!,request,now);
             for(const row of rows) sources.push({id:'space:'+row.id,name:row.model,kind:'GPU',provider:'huggingface',account:String(account.id),model:row.model,status:row.status});
         }
-        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:binding.label??'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:binding.model??cfModel});
+        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:binding.label??'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:binding.model??cfModel,hosted:binding.hosted});
         for(const row of attachments!) {
             if(row.provider!=='workers_ai')continue;
             const cfg=await store.decodeEdgeResourceConfig(row.config);
@@ -137,23 +140,37 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         const bytes = 532517120;
         const range = c.req.header('Range');
         if (range && !/^bytes=\d+-\d*$/.test(range)) return c.body(null,416);
-        const metadata = await guardedExternalFetch(request, hub, {method:'HEAD',signal:c.req.raw.signal}, {followRedirects:true});
-        if (!metadata.ok || Number(metadata.headers.get('content-length')) !== bytes) return c.body(null,502);
-        const headers = new Headers({'Content-Type':'application/octet-stream','Content-Length':String(bytes),
-            'Accept-Ranges':'bytes','Cache-Control':'private, max-age=31536000, immutable','ETag':'"qwen35-08b-q4km-v1"'});
-        if (c.req.method === 'HEAD') return new Response(null,{headers});
-        const target = new URL(metadata.url);
-        if (target.hostname !== 'huggingface.co' && !target.hostname.endsWith('.hf.co')) return c.body(null,502);
-        const weights = await guardedExternalFetch(request,target,{headers:range ? {Range:range} : {},signal:c.req.raw.signal},{streamingInference:true});
-        if (!weights.ok || (range && weights.status !== 206)) {
-            await weights.body?.cancel();
-            return c.body(null,weights.status === 416 ? 416 : 502);
+        const signal = c.req.raw.signal;
+        let target = new URL(hub);
+        const fetchMetadata: CompatFetch = (input, init) => {
+            // The egress adapter may reconstruct the response without Response.url.
+            // Capture the destination after the redirect guard has checked it.
+            const url = new URL(input instanceof Request ? input.url : input);
+            if (url.hostname !== 'huggingface.co' && !url.hostname.endsWith('.hf.co')) {
+                throw new Error('unexpected_workspace_weights_host');
+            }
+            target = url;
+            return request(url, init);
+        };
+        try {
+            const metadata = await guardedExternalFetch(fetchMetadata, hub, {method:'HEAD',signal}, {followRedirects:true});
+            if (!metadata.ok || Number(metadata.headers.get('content-length')) !== bytes) return c.body(null,502);
+            const headers = new Headers({'Content-Type':'application/octet-stream','Content-Length':String(bytes),
+                'Accept-Ranges':'bytes','Cache-Control':'private, max-age=31536000, immutable','ETag':'"qwen35-08b-q4km-v1"'});
+            if (c.req.method === 'HEAD') return new Response(null,{headers});
+            const weights = await guardedExternalFetch(request,target,{headers:range ? {Range:range} : {},signal},{streamingDownload:true});
+            if (!weights.ok || (range && weights.status !== 206)) {
+                await weights.body?.cancel();
+                return c.body(null,weights.status === 416 ? 416 : 502);
+            }
+            for (const key of ['Content-Length','Content-Range']) {
+                const value = weights.headers.get(key);
+                if (value) headers.set(key,value);
+            }
+            return new Response(weights.body,{status:weights.status,headers});
+        } catch {
+            return c.body(null,502);
         }
-        for (const key of ['Content-Length','Content-Range']) {
-            const value = weights.headers.get(key);
-            if (value) headers.set(key,value);
-        }
-        return new Response(weights.body,{status:weights.status,headers});
     });
     app.get(list,async c=>c.json({sources:await inventory(c.get('tenant')),selection:await kv(c.get('tenant')).getJson(pref,null)}));
     app.get(list+'/:id/models',async c=>{
@@ -192,7 +209,14 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 if(source.status!=='ready')return c.json({detail:'Space is '+source.status},409);
                 res=await spaceChat(stores(t),source.account!,source.id.slice(6),body.data.messages,request,c.req.raw.signal);
             }else if(source.provider==='binding'){
-                res=new Response(await binding!.run(model,input,c.req.raw.signal),{headers:{'content-type':'text/event-stream'}});
+                const completion = binding!.hosted ? {
+                    ...input, messages: [
+                        { role: 'system', content: body.data.system
+                            ?? (await workspaceAgentProfile(c.get('principal'), kv(t)))?.systemPrompt
+                            ?? defaultWorkspaceAgentPrompt }, ...input.messages,
+                    ],
+                } : input;
+                res=new Response(await binding!.run(model,completion,c.req.raw.signal),{headers:{'content-type':'text/event-stream'}});
             }else{
                 const {base,headers}=await connection(t,source);
                 res=await guardedExternalFetch(request,base+(source.provider==='anthropic'?'/messages':'/chat/completions'),{method:'POST',headers,body:JSON.stringify({...input,model}),signal:c.req.raw.signal},{streamingInference:true});

@@ -63,6 +63,20 @@ export function registerThemesRoutes(app: App, storeFor: (t: string) => ThemesSt
         const sorted = rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
         return c.json(sorted.map(serialize));
     });
+    app.get('/api/themes/:theme_id/', async c => {
+        const row = (await storeFor(c.get('tenant')).list()).find(theme => theme.id === c.req.param('theme_id'));
+        return row ? c.json(serialize(row)) : c.json({ detail: 'Theme not found' }, 404);
+    });
+    app.put('/api/themes/:theme_id/', async c => {
+        const role = (c.get('principal').user as { role?: string }).role;
+        if (!['master_admin', 'owner', 'tenant_admin', 'admin'].includes(role ?? '')) return c.json({ detail: 'Forbidden' }, 403);
+        const input = await c.req.json().catch(() => null) as { styles_data?: unknown } | null;
+        if (!input?.styles_data || typeof input.styles_data !== 'object' || Array.isArray(input.styles_data)) {
+            return c.json({ detail: 'Theme styles must be an object' }, 400);
+        }
+        const row = await storeFor(c.get('tenant')).update(c.req.param('theme_id'), JSON.stringify(input.styles_data), now());
+        return row ? c.json(serialize(row)) : c.json({ detail: 'Editable theme not found' }, 404);
+    });
     // POST /api/themes/
     app.post('/api/themes/', async (c) => {
         const body = await c.req.json().catch(() => null) as { name?: string; component_type?: string; styles_data?: unknown } | null;

@@ -21,4 +21,29 @@ const agents=[],closed=new Set();try{
  }
  const mock=new MockAgent();mock.disableNetConnect();agents.push(mock);const transport=createNodeHttpTransport({createDispatcher:()=>mock});mock.get('https://api.example').intercept({path:'/slow',method:'GET'}).reply(200,'late').delay(80);const controller=new AbortController();const pending=transport('https://api.example/slow',{signal:controller.signal});controller.abort(Error('PRIVATE_ABORT_REASON'));await assert.rejects(pending,error=>error.message==='provider_node_http_failed');await transport.close();closed.add(mock);assert.equal(raw,0);
 }finally{globalThis.fetch=previous;for(const agent of agents)if(!closed.has(agent))await agent.close();}
-console.log('node-http: public IP policy, pinned DNS/mixed/rebinding denial, actual pre-socket refusal, native Request/owner/body preservation, manual redirects, cancellation and no raw fallback PASS');
+const downloadAgent=new MockAgent();
+downloadAgent.disableNetConnect();
+const downloadTransport=createNodeHttpTransport({createDispatcher:()=>downloadAgent});
+const downloadPool=downloadAgent.get('https://api.example');
+const originalTimeout=AbortSignal.timeout;
+const bodyDeadlines=[];
+try {
+    AbortSignal.timeout=milliseconds=>{
+        bodyDeadlines.push(milliseconds);
+        return originalTimeout(milliseconds);
+    };
+    downloadPool.intercept({path:'/ordinary',method:'GET'}).reply(200,'ordinary');
+    assert.equal(await (await downloadTransport('https://api.example/ordinary')).text(),'ordinary');
+    downloadPool.intercept({path:'/model',method:'GET'}).reply(200,'weights');
+    assert.equal(await (await downloadTransport('https://api.example/model',{}, {streamingDownload:true})).text(),'weights');
+    assert.deepEqual(bodyDeadlines,[10_000,900_000]);
+    downloadPool.intercept({path:'/cancel-model',method:'GET'}).reply(200,'late').delay(80);
+    const caller=new AbortController();
+    const cancelled=downloadTransport('https://api.example/cancel-model',{signal:caller.signal},{streamingDownload:true});
+    caller.abort();
+    await assert.rejects(cancelled,/provider_node_http_failed/);
+} finally {
+    AbortSignal.timeout=originalTimeout;
+    await downloadTransport.close();
+}
+console.log('node-http: public IP policy, pinned DNS, request preservation, redirect and cancellation guards, and model download deadlines PASS');

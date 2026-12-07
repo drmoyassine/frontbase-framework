@@ -478,16 +478,14 @@ export function registerEdgeEnginesRoutes(
     // POST /api/edge-engines/{engine_id}/agent-profiles
     app.post('/api/edge-engines/:engine_id/agent-profiles', async (c) => {
         const engine = await p2(c.get('tenant')).getEdgeResource(c.req.param('engine_id'));
-        if (!engine || engine.kind !== 'engine') {
+        if (!isSystemEngine(c.req.param('engine_id')) && (!engine || engine.kind !== 'engine')) {
             return c.json({ detail: 'Edge engine not found' }, 404);
         }
         const b = await c.req.json().catch(() => ({})) as { name?: string; role?: string };
         const kv = kvFor(c.get('tenant'));
         const profiles = await kv.getJson<Array<Record<string, unknown>>>('agent_profiles', []);
-        const visitor = b as {visitor_instructions?: unknown; visitor_clock?: unknown};
-        const profile = { id: crypto.randomUUID(), name: b.name ?? 'Default Profile', role: b.role ?? 'assistant',
-            ...(typeof visitor.visitor_instructions === 'string' && {visitor_instructions: visitor.visitor_instructions.slice(0,2000)}),
-            ...(visitor.visitor_clock === true && {visitor_clock: true}) };
+        const profile = { ...b, ...visitorProfile(b), id: crypto.randomUUID(),
+            name: b.name ?? 'Default Profile', role: b.role ?? 'assistant' };
         profiles.push(profile);
         await kv.setJson('agent_profiles', profiles, now());
         return c.json({ id: profile.id, name: profile.name, profile }, 201);
@@ -496,7 +494,7 @@ export function registerEdgeEnginesRoutes(
     // PUT /api/edge-engines/{engine_id}/agent-profiles/{profile_id}
     app.put('/api/edge-engines/:engine_id/agent-profiles/:profile_id', async (c) => {
         const engine = await p2(c.get('tenant')).getEdgeResource(c.req.param('engine_id'));
-        if (!engine || engine.kind !== 'engine') {
+        if (!isSystemEngine(c.req.param('engine_id')) && (!engine || engine.kind !== 'engine')) {
             return c.json({ detail: 'Edge engine not found' }, 404);
         }
         const b = await c.req.json().catch(() => ({})) as { name?: string; role?: string };
@@ -505,7 +503,7 @@ export function registerEdgeEnginesRoutes(
         const profiles = await kv.getJson<Array<{ id?: string }>>('agent_profiles', []);
         const idx = profiles.findIndex((p) => p.id === profileId);
         if (idx < 0) return c.json({ detail: 'Agent profile not found' }, 404);
-        const updated = { ...b, id: profileId };
+        const updated = { ...profiles[idx], ...b, ...visitorProfile(b), id: profileId };
         profiles[idx] = updated;
         await kv.setJson('agent_profiles', profiles, now());
         return c.json({ success: true, profile: updated });
@@ -514,7 +512,7 @@ export function registerEdgeEnginesRoutes(
     // DELETE /api/edge-engines/{engine_id}/agent-profiles/{profile_id}
     app.delete('/api/edge-engines/:engine_id/agent-profiles/:profile_id', async (c) => {
         const engine = await p2(c.get('tenant')).getEdgeResource(c.req.param('engine_id'));
-        if (!engine || engine.kind !== 'engine') {
+        if (!isSystemEngine(c.req.param('engine_id')) && (!engine || engine.kind !== 'engine')) {
             return c.json({ detail: 'Edge engine not found' }, 404);
         }
         const profileId = c.req.param('profile_id');
@@ -526,4 +524,15 @@ export function registerEdgeEnginesRoutes(
         await kv.setJson('agent_profiles', profiles.filter((p) => p.id !== profileId), now());
         return c.body(null, 204);
     });
+}
+
+function visitorProfile(value: { name?: string; role?: string }) {
+    const fields = value as {visitor_instructions?: unknown; visitor_clock?: unknown; visitor_runtime?: unknown};
+    return {
+        ...(fields.visitor_instructions !== undefined && {
+            visitor_instructions: typeof fields.visitor_instructions === 'string' ? fields.visitor_instructions.slice(0, 2000) : '',
+        }),
+        ...(fields.visitor_clock !== undefined && { visitor_clock: fields.visitor_clock === true }),
+        ...(fields.visitor_runtime !== undefined && { visitor_runtime: fields.visitor_runtime === 'docker' ? 'docker' : 'browser' }),
+    };
 }

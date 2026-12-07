@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FrontAgentSettings } from './FrontAgentSettings';
+import { WorkspacePromptEditor } from './WorkspacePromptEditor';
+import { useAuthStore } from '@/stores/auth';
 
 vi.mock('@/lib/edition', async importOriginal => ({
     ...await importOriginal<typeof import('@/lib/edition')>(),
@@ -25,6 +27,30 @@ vi.mock('@/services/agentCatalogueApi', () => ({
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    useAuthStore.setState({ user: null });
+});
+
+it('reveals the prompt editor by shortcut for a workspace admin and saves the selected write grant', async () => {
+    useAuthStore.setState({ user: {
+        id: 'admin', role: 'admin', email: 'admin@example.test', created_at: '', updated_at: '',
+    } });
+    const fetcher = vi.fn(async (_url: string, options?: RequestInit) => options?.method === 'PUT'
+        ? new Response(null, { status: 204 })
+        : Response.json({ profile: null, defaultPrompt: 'Be brief.', skills: [],
+            tools: [{ name: 'pages_update', label: 'Edit page', write: true }] }));
+    vi.stubGlobal('fetch', fetcher);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><WorkspacePromptEditor /></QueryClientProvider>);
+    expect(screen.queryByLabelText('System prompt')).toBeNull();
+    fireEvent.keyDown(window, { key: '+', code: 'Equal', ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: '_', code: 'Minus', ctrlKey: true, shiftKey: true });
+    const prompt = await screen.findByLabelText('System prompt');
+    fireEvent.change(prompt, { target: { value: 'Begin with TURN.' } });
+    fireEvent.click(screen.getByLabelText('Edit page (write)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save my profile' }));
+    await screen.findByText('Saved for your Workspace Agent chats.');
+    const [, options] = fetcher.mock.calls.find(([, options]) => options?.method === 'PUT')!;
+    expect(JSON.parse(String(options?.body))).toMatchObject({ systemPrompt: 'Begin with TURN.', tools: ['local_date', 'pages_update'] });
 });
 
 it('shows the two FrontAgent hosts and keeps browser runtime controls local to the browser selection', async () => {

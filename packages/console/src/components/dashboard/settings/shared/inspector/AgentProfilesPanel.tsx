@@ -12,6 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { API_BASE } from './types';
+import { useModelCatalog } from '@/components/agent/workspaceModels';
 
 interface AgentProfile {
     id?: string;
@@ -21,6 +22,7 @@ interface AgentProfile {
     system_prompt: string;
     visitor_instructions?: string;
     visitor_clock?: boolean;
+    visitor_runtime?: 'browser' | 'docker';
     permissions: Record<string, string[]>;
     excluded_endpoints?: string[];
     // Feature-parity generation parameters (NULL = provider default)
@@ -43,6 +45,12 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
     const [selectedProfileId, setSelectedProfileId] = useState<string | 'new' | null>(null);
 
     const [editForm, setEditForm] = useState<Partial<AgentProfile>>({});
+    const { sources } = useModelCatalog(true);
+    const dockerAvailable = sources.some(source => source.hosted);
+    const dockerVisitor = editForm.visitor_runtime === 'docker';
+    const embedSettings = new URLSearchParams(dockerVisitor
+        ? { name: editForm.name || 'FrontAgent', docker: editForm.id ?? '' }
+        : { name: editForm.name || 'FrontAgent', instructions: editForm.visitor_instructions || '', clock: editForm.visitor_clock ? '1' : '0' });
 
     const { data: profiles = [], isLoading, error } = useQuery<AgentProfile[]>({
         queryKey: ['edge-agent-profiles', engineId],
@@ -75,6 +83,7 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
         },
         onSuccess: (saved) => {
             queryClient.invalidateQueries({ queryKey: ['edge-agent-profiles', engineId] });
+            setEditForm(saved.profile ?? saved);
             setSelectedProfileId(saved.profile?.id ?? saved.id);
         }
     });
@@ -255,11 +264,17 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                             </div>
 
                             <fieldset className="space-y-2"><legend>Published app · Frontagent</legend>
+                                  <label>Visitor runtime<select className="ml-2 rounded-md border bg-background p-1" value={editForm.visitor_runtime ?? 'browser'}
+                                      onChange={e => setEditForm(f => ({ ...f, visitor_runtime: e.target.value === 'docker' ? 'docker' : 'browser' }))}>
+                                      <option value="browser">Browser Hosted</option>
+                                      <option value="docker" disabled={!dockerAvailable}>Docker Hosted</option>
+                                  </select></label>
                                   <label>Public visitor instructions<Textarea maxLength={2000} value={editForm.visitor_instructions || ''} onChange={e=>setEditForm(f=>({...f,visitor_instructions:e.target.value}))}/></label>
                                   <label><input type="checkbox" checked={!!editForm.visitor_clock} onChange={e=>setEditForm(f=>({...f,visitor_clock:e.target.checked}))}/> Allow device date and time tool</label>
-                                  <p className="text-xs">Paste this iframe into your app to publish these visitor settings. Copy it again after editing them.</p>
-                                  <Textarea aria-label="Visitor agent embed" readOnly value={'<iframe title="Frontagent" allow="cross-origin-isolated" src="' + location.origin +
-                                      '/frontbase-admin/frontagent/visitor.html#' + new URLSearchParams({name:editForm.name || 'Frontagent', instructions:editForm.visitor_instructions || '', clock:editForm.visitor_clock ? '1' : '0'}).toString().replaceAll('&','&amp;') + '"></iframe>'}/>
+                                  <p className="text-xs">{dockerVisitor ? 'Save the profile to enable visitor requests on your VPS. Paste the iframe into your page.' :
+                                      'Paste the iframe into your page. Copy it again after editing the visitor settings.'}</p>
+                                  {(!dockerVisitor || !!editForm.id) && <Textarea aria-label="Visitor agent embed" readOnly value={'<iframe title="FrontAgent" allow="cross-origin-isolated" style="width:100%;height:500px;border:0" src="' + location.origin +
+                                      '/frontbase-admin/frontagent/visitor.html#' + embedSettings.toString().replaceAll('&','&amp;') + '"></iframe>'}/>}
                               </fieldset>
                             {/* Generation parameters — feature parity with the Workspace Agent */}
                             <div className="space-y-4 rounded-md border border-border p-4 bg-muted/10">

@@ -264,6 +264,13 @@ export class ThemesStore {
         );
         return { id, name: input.name, component_type: input.component_type, styles_data: input.styles_data, is_system: input.is_system ? 1 : 0, created_at: now, updated_at: now };
     }
+    async update(id: string, styles: string, now: string): Promise<ThemeRow | undefined> {
+        const rows = await this.runner.query(
+            'UPDATE themes SET styles_data = ?, updated_at = ? WHERE tenant_slug = ? AND id = ? AND is_system = 0 RETURNING id, name, component_type, styles_data, is_system, created_at, updated_at',
+            [styles, now, this.tenant, id],
+        );
+        return rows[0] as unknown as ThemeRow | undefined;
+    }
     async delete(id: string): Promise<boolean> {
         await this.runner.exec('DELETE FROM themes WHERE tenant_slug = ? AND id = ?', [this.tenant, id]);
         return true;
