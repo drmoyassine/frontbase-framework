@@ -30,9 +30,9 @@ afterEach(() => {
     useAuthStore.setState({ user: null });
 });
 
-it('reveals the prompt editor by shortcut for a workspace admin and saves the selected write grant', async () => {
+it('reveals the prompt editor for the self-hosted first administrator and saves the selected write grant', async () => {
     useAuthStore.setState({ user: {
-        id: 'admin', role: 'admin', email: 'admin@example.test', created_at: '', updated_at: '',
+        id: 'admin', role: 'master', email: 'admin@example.test', created_at: '', updated_at: '',
     } });
     const fetcher = vi.fn(async (_url: string, options?: RequestInit) => options?.method === 'PUT'
         ? new Response(null, { status: 204 })
