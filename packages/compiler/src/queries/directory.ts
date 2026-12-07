@@ -96,7 +96,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
             offset:z.number().int().min(0).max(mode==='routes'?6399999:19999).optional(),
             limit:z.number().int().min(1).max(mode==='routes'?128:48).optional(),
         });
-        const paramsSchema = parameters.default({}).refine(p=>!p.sitemap||mode==='routes'&&!authoring).refine(p => (!p.translatedTitles || !authoring && !!p.q && (mode==='list'||mode==='count'))).refine(p => mode === 'detail'
+        const paramsSchema = parameters.default({}).refine(p=>!p.sitemap||!authoring&&(mode==='routes'||mode==='count')).refine(p => (!p.translatedTitles || !authoring && !!p.q && (mode==='list'||mode==='count'))).refine(p => mode === 'detail'
             ? (Number(!!p.path)+Number(p.id!==undefined)===1) && p.q === undefined && p.offset === undefined && p.limit === undefined && p.institutionId === undefined && p.sort === undefined && p.match === undefined
             : p.path === undefined && p.id===undefined && (p.institutionId === undefined || role === 'program') && (mode==='routes' && p.sitemap===true
                 || (p.limit ?? c.browsing.pageSize) <= c.browsing.pageSize && (p.offset??0)<=19999));
@@ -108,7 +108,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 const values: unknown[] = []; const bind = (v: unknown) => { values.push(v); return dialect === 'postgres' ? `$${values.length}` : '?'; };
                 const field = (alias: string, name: string) => `${alias}.${quote(name)}`;
                 const institutionSlug = role === 'institution' ? slugRoute : undefined;
-                const programSlug = role === 'program' && mode !== 'count' ? programRoute : undefined;
+                const programSlug = role === 'program' && (mode !== 'count' || p.sitemap) ? programRoute : undefined;
                 const originalPathMatch = (column: string, path: string) =>
                     `${column} = ${bind(path)} OR ${column} = ${bind(c.site.origin + path)}`;
                 const institutionPathMatch = (alias: string, path: string) => {
@@ -151,6 +151,25 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     } else {
                         where.push(`EXISTS (SELECT 1 FROM ${quote(institution.tableName)} di WHERE ${parentKey} AND ${scoped('di', institution, 'institution')} AND ${cityExists('di')})`);
                     }
+                }
+                if (p.sitemap) {
+                    // Apply the same URL-candidate predicate before counting or paging.
+                    const present = (column: string) => "NULLIF(TRIM(" + column + "), '') IS NOT NULL";
+                    const originalPath = (column: string) => {
+                        const originPrefix = c.site.origin.toLowerCase() + '/';
+                        return "(SUBSTR(" + column + ", 1, 1) = '/' OR LOWER(SUBSTR(" + column + ", 1, " +
+                            originPrefix.length + ")) = " + bind(originPrefix) + ")";
+                    };
+                    const hasUrl = field('d', mapping.fieldMapping.originalPath);
+                    const candidates = [originalPath(hasUrl)];
+                    if (institutionSlug) candidates.push("(NOT (" + present(hasUrl) + ") AND " + present(field('d',institutionSlug.field)) + ")");
+                    if (programSlug) {
+                        const parentUrl = field('di', institution.fieldMapping.originalPath);
+                        const parent = originalPath(parentUrl) + (slugRoute
+                            ? " OR (NOT (" + present(parentUrl) + ") AND " + present(field('di',slugRoute.field)) + ")" : '');
+                        candidates.push("(NOT (" + present(hasUrl) + ") AND " + present(field('d',programSlug.field)) + " AND (" + parent + "))");
+                    }
+                    where.push('(' + candidates.join(' OR ') + ')');
                 }
                 if (p.institutionId !== undefined) where.push(`${field('d', mapping.fieldMapping.institutionId)} = ${bind(p.institutionId)}`);
                 for (const filter of p.programFilters ?? []) {
@@ -210,7 +229,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     return choices;
                 }
                 if(mode==='count'){
-                    const rows=await query(`SELECT COUNT(*) AS total FROM ${quote(mapping.tableName)} d WHERE ${where.join(' AND ')}`,values);
+                    const rows=await query(`SELECT COUNT(*) AS total FROM ${quote(mapping.tableName)} d${joins} WHERE ${where.join(' AND ')}`,values);
                     const total=Number(rows[0]?.total);
                     if(!Number.isSafeInteger(total)||total<0)throw Error('directory_count_invalid');
                     return [{total}];
