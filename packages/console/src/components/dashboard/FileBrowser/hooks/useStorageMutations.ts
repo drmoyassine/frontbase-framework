@@ -77,7 +77,7 @@ export function useStorageMutations(options: UseStorageMutationsOptions) {
     const updateBucketMutation = useMutation({
         mutationFn: (data: any) => {
             const targetPid = data._providerId || pid;
-            return updateBucket(targetPid, data.id, data.public, data.fileSizeLimit, data.allowedMimeTypes);
+            return updateBucket(targetPid, data.id, data.public, data.fileSizeLimit, data.allowedMimeTypes, data.confirmPublic);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['storage-buckets'] });

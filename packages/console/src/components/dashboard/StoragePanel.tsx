@@ -45,6 +45,7 @@ import { fetchBuckets, FetchBucketsResult } from './FileBrowser/api';
 
 interface StorageProviderRecord {
   deployment_managed?: boolean;
+  supports_bucket_management?: boolean;
   id: string;
   name: string;
   provider: string;
@@ -463,13 +464,13 @@ export const StoragePanel: React.FC = () => {
 
       // Find the EDGE_STORAGE_PROVIDERS entry for the label
       const edgeProv = EDGE_STORAGE_PROVIDERS.find(ep => ep.value === sp.provider);
-      const provLabel = edgeProv?.label || PROVIDER_CONFIGS[sp.provider]?.label || sp.provider;
+      const provLabel = sp.supports_bucket_management ? 'Garage' : edgeProv?.label || PROVIDER_CONFIGS[sp.provider]?.label || sp.provider;
 
       provBuckets.forEach(b => {
         allBuckets.push({
           ...b,
           providerId: sp.id,
-          provider: sp.provider,
+          provider: sp.supports_bucket_management ? 'garage' : sp.provider,
           providerLabel: provLabel,
         });
       });
@@ -487,6 +488,7 @@ export const StoragePanel: React.FC = () => {
   // Available provider names for the filter dropdown
   const availableProviders = React.useMemo(() => {
     return storageProviders.map(sp => {
+      if (sp.supports_bucket_management) return { label: 'Garage', value: 'garage' };
       const edgeProv = EDGE_STORAGE_PROVIDERS.find(ep => ep.value === sp.provider);
       return {
         label: edgeProv?.label || PROVIDER_CONFIGS[sp.provider]?.label || sp.provider,
@@ -497,10 +499,10 @@ export const StoragePanel: React.FC = () => {
 
   // Connected providers for the bucket create dialog
   const connectedProviders = React.useMemo(() => {
-    return storageProviders.filter(sp=>!sp.deployment_managed).map(sp => ({
+    return storageProviders.filter(sp=>!sp.deployment_managed || sp.supports_bucket_management).map(sp => ({
       id: sp.id,
       name: sp.name,
-      provider: sp.provider,
+      provider: sp.supports_bucket_management ? 'garage' : sp.provider,
       providerAccountId: sp.provider_account_id,
     }));
   }, [storageProviders]);
@@ -584,7 +586,7 @@ export const StoragePanel: React.FC = () => {
                       </Badge>
                     </div>
                     <div className="flex items-center gap-0.5">
-                      {sp.deployment_managed ? <Badge variant="outline">Deployment managed · private</Badge> : <><TestConnectionButton providerId={sp.id} />
+                      {sp.deployment_managed ? <Badge variant="outline">{sp.supports_bucket_management ? 'Deployment managed · public and private' : 'Deployment managed · private'}</Badge> : <><TestConnectionButton providerId={sp.id} />
                       <Button
                         variant="ghost"
                         size="icon"

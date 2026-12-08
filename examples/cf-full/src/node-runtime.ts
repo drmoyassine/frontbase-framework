@@ -95,6 +95,7 @@ const envServices = parseEnvServices(env);
 // first administrator (idempotent — a re-run with existing users never reseeds).
 const externalFetch = createNodeHttpTransport();
 const runner = options.wrapRunner?.(stateDb.runner) ?? stateDb.runner;
+const garage = compose?.garage(runner);
 const hostedModel = compose?.workspaceAI?.model;
 const engine = await createCmsEngine({
     externalFetch,
@@ -112,7 +113,7 @@ const engine = await createCmsEngine({
     assets,
     dispatcher,
     storageProvider,
-    storageProviderFor: compose?.garage?.providerFor,
+    storageProviderFor: garage?.providerFor,
     workspaceAI: compose?.workspaceAI,
     hostedFrontAgentModel: hostedModel,
     // The edge-engines system card must describe THIS host, not Cloudflare —
@@ -135,5 +136,5 @@ const engine = await createCmsEngine({
 
 if (compose?.bundledPostgres) markComposePostgres();
 const hostedAccess = hostedModel ? createHostedFrontAgent(runner, hostedModel, env.FRONTBASE_PUBLIC_ORIGIN) : undefined;
-return {engine,stateDb,envServices,externalFetch,storageAccess:compose?.garage?.access,hostedAccess};
+return {engine,stateDb,envServices,externalFetch,storageAccess:garage?.access,hostedAccess};
 }

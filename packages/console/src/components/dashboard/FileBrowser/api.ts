@@ -60,12 +60,14 @@ export async function updateBucket(
     id: string,
     isPublic: boolean,
     fileSizeLimit?: number,
-    allowedMimeTypes?: string[]
+    allowedMimeTypes?: string[],
+    confirmPublic?: boolean,
 ) {
     const res = await api.put(`/api/storage/buckets/${id}?provider_id=${providerId}`, {
         public: isPublic,
         file_size_limit: fileSizeLimit,
         allowed_mime_types: allowedMimeTypes,
+        confirm_public: confirmPublic || undefined,
     });
     const data = res.data;
     if (!data.success) throw new Error(data.error || 'Failed to update bucket');

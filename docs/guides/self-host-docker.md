@@ -165,10 +165,22 @@ and queue keys. Both share the same server's memory. Dragonfly is a candidate
 for the external Redis endpoint settings and has yet to be qualified in this stack.
 [BullMQ and Dragonfly](https://docs.bullmq.io/guide/redis-tm-compatibility/dragonfly)
 
-Garage provisions its bucket and scoped access key on first startup. Its S3
-port stays on the Compose network. Frontbase sends browsers same-origin signed
-upload and download links for the bundled bucket. Back up Garage's data and
-metadata along with the credentials in `.env`.
+Garage provisions one physical bucket and a scoped access key on first startup.
+Its S3 port stays on the Compose network. **File Storage** shows two defaults
+with isolated object namespaces. `files` keeps existing uploads private and
+issues signed download links for up to one hour. `public` starts empty and
+issues links that anyone can open without signing in or waiting for a new URL.
+
+Admins can choose **File Storage → New Bucket** to create custom Garage buckets,
+then use **Settings** to change visibility or set upload limits. Confirm before
+making an existing private bucket public. Switching it back to private revokes
+anonymous links. Custom buckets can be deleted once empty. The two default
+buckets remain managed by the deployment.
+
+Share links include the dashboard's origin and use `/api/storage/objects/`.
+Previously issued `/_frontbase/garage/` links remain usable until they expire.
+Back up the Frontbase database, Garage data and metadata, and `.env`
+credentials together. The database holds custom bucket settings.
 
 ## Hosted FrontAgent
 
