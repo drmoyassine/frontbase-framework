@@ -259,6 +259,7 @@ export function useFileBrowserState() {
         setBucketForm({
             name: bucket.name,
             public: bucket.public,
+            initiallyPublic: bucket.public,
             fileSizeLimit: bucket.file_size_limit ? (bucket.file_size_limit / (1024 * 1024)).toString() : '',
             allowedMimeTypes: bucket.allowed_mime_types?.join(', ') || '',
         });

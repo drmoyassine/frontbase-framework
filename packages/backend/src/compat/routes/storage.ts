@@ -10,10 +10,11 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
-import { sigv4StorageProvider, supabaseStorageProvider, NATIVE_R2_PROVIDER_ID } from '@frontbase/edge-infra';
+import { sigv4StorageProvider, supabaseStorageProvider, NATIVE_R2_PROVIDER_ID, StorageBucketError } from '@frontbase/edge-infra';
 import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from '../external-http.js';
 import type { StorageProvider, StorageProviderFactory } from '@frontbase/edge-infra';
 import { s3BucketSelection } from '../s3-bucket-selection.js';
+import { principalRole } from '../plans/gates.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
@@ -175,6 +176,17 @@ export function registerStorageRoutes(
     storageProviderFor?: StorageProviderFactory,
 ): void {
     const boundProviderId=storageProviderFor?.deploymentBinding?.id??NATIVE_R2_PROVIDER_ID;
+    const managesBoundBuckets = storageProviderFor?.deploymentBinding?.supportsBucketManagement === true;
+    const canManageBuckets = (c: { get(name: 'principal'): unknown }) =>
+        ['master_admin', 'owner', 'tenant_admin', 'admin'].includes(principalRole(c) ?? '');
+    const protectBoundBuckets = async (c: Context<{ Variables: ConsoleAuthVars }>, next: () => Promise<void>) => {
+        if (['POST', 'PUT', 'DELETE'].includes(c.req.method) && c.req.query('provider_id') === boundProviderId && managesBoundBuckets && !canManageBuckets(c)) {
+            return c.json({ detail: 'Workspace administrator access required' }, 403);
+        }
+        await next();
+    };
+    app.use('/api/storage/buckets', protectBoundBuckets);
+    app.use('/api/storage/buckets/*', protectBoundBuckets);
     const redactConfig = (record: Record<string, unknown>) => {
         const { config: _config, config_ciphertext: _ciphertext, id, name, provider, provider_account_id, account_name, is_active, created_at, updated_at, ...rest } = record;
         return {
@@ -270,7 +282,11 @@ export function registerStorageRoutes(
             // labeled with the provider type — not CMS rows.
             try {
                 const label = providerType.charAt(0).toUpperCase() + providerType.slice(1);
-                const buckets = (await managed.client.listBuckets()).map((b) => ({ ...b, provider: label,...(nativeProviderFor(providerId)?{deployment_managed:true,max_signed_url_expiry:3600}:{}) }));
+                const buckets = (await managed.client.listBuckets()).map(b => ({
+                    ...b, provider: label, ...(nativeProviderFor(providerId) ? {
+                        deployment_managed: !managesBoundBuckets || !canManageBuckets(c) || b.deployment_managed !== false, max_signed_url_expiry: 3600,
+                    } : {}),
+                }));
                 return c.json({ success: true, buckets });
             } catch (e) {
                 return c.json({ detail: `Failed to list buckets: ${(e as Error).message}` }, 500);
@@ -320,6 +336,7 @@ export function registerStorageRoutes(
                 });
                 return c.json({ success: true, bucket });
             } catch (e) {
+                if (e instanceof StorageBucketError) return c.json({ detail: e.message }, e.status);
                 return c.json({ detail: `Failed to create bucket: ${(e as Error).message}` }, 500);
             }
         }
@@ -368,6 +385,7 @@ export function registerStorageRoutes(
                 try {
                     return c.json({ success: true, bucket: await managed.client.getBucket(c.req.param('bucket_id')) });
                 } catch (e) {
+                    if (e instanceof StorageBucketError) return c.json({ detail: e.message }, e.status);
                     return c.json({ detail: `Failed to get bucket: ${(e as Error).message}` }, 500);
                 }
             }
@@ -410,7 +428,7 @@ export function registerStorageRoutes(
             }
             const b = await c.req.json().catch(() => ({})) as {
                 name?: string; provider?: string; config?: unknown;
-                public?: boolean; file_size_limit?: number; allowed_mime_types?: string[];
+                public?: boolean; file_size_limit?: number; allowed_mime_types?: string[]; confirm_public?: boolean;
             };
             const id = c.req.param('bucket_id');
             const managed = await resolveManaged(c.get('tenant'), providerId, c.req.raw);
@@ -422,8 +440,10 @@ export function registerStorageRoutes(
                         isPublic: b.public,
                         fileSizeLimit: b.file_size_limit,
                         allowedMimeTypes: b.allowed_mime_types,
+                        confirmPublic: b.confirm_public === true,
                     });
                 } catch (e) {
+                    if (e instanceof StorageBucketError) return c.json({ detail: e.message }, e.status);
                     return c.json({ detail: `Failed to update bucket: ${(e as Error).message}` }, 500);
                 }
                 // Product shape: message only, no bucket echo.
@@ -488,6 +508,7 @@ export function registerStorageRoutes(
                     await managed.client.deleteBucket(id);
                     return c.json({ success: true, message: 'Bucket deleted' });
                 } catch (e) {
+                    if (e instanceof StorageBucketError) return c.json({ detail: e.message }, e.status);
                     return c.json({ detail: `Failed to delete bucket: ${(e as Error).message}` }, 500);
                 }
             }
@@ -851,7 +872,7 @@ export function registerStorageRoutes(
         let publicUrl: string;
         try {
             publicUrl = resolved.client.publicUrl
-                ? resolved.client.publicUrl(bucketId, filePath)
+                ? await resolved.client.publicUrl(bucketId, filePath)
                 : await resolved.client.signedUrl(bucketId, filePath, 24 * 60 * 60);
         } catch { /* non-fatal — the upload itself succeeded */ publicUrl = ''; }
         return c.json({ success: true, path: filePath, publicUrl });
@@ -1010,7 +1031,7 @@ export function registerStorageRoutes(
         // Product: the adapter's inherent public URL. Providers without one
         // (env-wired memory) fall back to a long signed URL.
         const publicUrl = resolved.client.publicUrl
-            ? resolved.client.publicUrl(bucket, path)
+            ? await resolved.client.publicUrl(bucket, path)
             : await resolved.client.signedUrl(bucket, path, 24 * 60 * 60);
         return c.json({ success: true, publicUrl });
     });
@@ -1032,7 +1053,8 @@ export function registerStorageRoutes(
         const kv = kvFor(c.get('tenant'));
         const providers = await kv.getJson<Array<Record<string, unknown>>>('storage_providers', []);
         const native=nativeProviderFor(boundProviderId);
-        return c.json([...providers.filter(p=>!native || p.id!==native.id),...(native?[native]:[])].map(redactConfig));
+        const managed = native && managesBoundBuckets ? { ...native, supports_bucket_management: canManageBuckets(c) } : native;
+        return c.json([...providers.filter(p=>!native || p.id!==native.id),...(managed?[managed]:[])].map(redactConfig));
     });
 
     // POST /api/storage/providers/

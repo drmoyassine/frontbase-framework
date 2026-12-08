@@ -56,6 +56,8 @@ export interface ConfirmDialogState {
 }
 
 export interface BucketFormState {
+    initiallyPublic?: boolean;
+    confirmPublic?: boolean;
     name: string;
     public: boolean;
     fileSizeLimit: string;

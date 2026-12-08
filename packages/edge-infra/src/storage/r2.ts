@@ -1,7 +1,8 @@
 /** Native private R2 storage. No Cloudflare account token or S3 credential. */
 import type { StorageProvider, FileEntry } from './providers.js';
 export const NATIVE_R2_PROVIDER_ID = '__frontbase_native_r2';
-export const NATIVE_R2_ACCESS_PATH = '/_frontbase/storage/object';
+export const NATIVE_R2_ACCESS_PATH = '/api/storage/objects/r2';
+export const LEGACY_NATIVE_R2_ACCESS_PATH = '/_frontbase/storage/object';
 export interface R2ObjectBinding {
     key:string;size:number;uploaded?:Date;httpMetadata?:{contentType?:string};arrayBuffer():Promise<ArrayBuffer>;
 }
@@ -98,7 +99,7 @@ export function createNativeR2Storage(rawBinding:R2BucketBinding,secret:string,{
         return provider;
     }
     async function fetchAccess(request:Request):Promise<Response>{
-        const url=new URL(request.url);if(url.pathname!==NATIVE_R2_ACCESS_PATH || url.searchParams.getAll('token').length!==1)return denied();
+        const url=new URL(request.url);if(![NATIVE_R2_ACCESS_PATH,LEGACY_NATIVE_R2_ACCESS_PATH].includes(url.pathname) || url.searchParams.getAll('token').length!==1)return denied();
         const a=await verify(url.searchParams.get('token')??'');if(!a || a.origin!==url.origin || a.method!==request.method)return denied();
         if(request.headers.get('origin') && request.headers.get('origin')!==url.origin)return denied();
         try{

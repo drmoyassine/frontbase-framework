@@ -33,7 +33,7 @@ export interface StorageProvider {
     /** Fetch one bucket by id/name. */
     getBucket?(id: string): Promise<BucketEntry>;
     /** Update bucket settings (public flag, limits). */
-    updateBucket?(id: string, opts: { isPublic?: boolean; fileSizeLimit?: number; allowedMimeTypes?: string[] }): Promise<void>;
+    updateBucket?(id: string, opts: UpdateBucketOpts): Promise<void>;
     /** Delete a bucket (must be empty). */
     deleteBucket?(id: string): Promise<void>;
     /** Remove every object in a bucket. */
@@ -47,11 +47,11 @@ export interface StorageProvider {
     /** Move/rename within a bucket, server-side (product move_file — no download). */
     move?(bucket: string, sourceKey: string, destinationKey: string): Promise<void>;
     /** The provider's inherent public URL for an object (product get_public_url). */
-    publicUrl?(bucket: string, key: string): string;
+    publicUrl?(bucket: string, key: string): string | Promise<string>;
 }
 
 /** Host-only per-tenant native binding factory; never accepted from client JSON. */
-export type StorageProviderFactory = ((tenant:string, request?:Request) => StorageProvider) & {deploymentBinding?:{id:string;name:string;provider:'s3'|'r2'|'supabase';maxSignedUrlExpiry?:number;supportsSignedUpload?:boolean}};
+export type StorageProviderFactory = ((tenant:string, request?:Request) => StorageProvider) & {deploymentBinding?:{id:string;name:string;provider:'s3'|'r2'|'supabase';maxSignedUrlExpiry?:number;supportsSignedUpload?:boolean;supportsBucketManagement?:boolean}};
 
 export interface BucketEntry {
     id: string;
@@ -77,6 +77,14 @@ export interface CreateBucketOpts {
     isPublic?: boolean;
     fileSizeLimit?: number;
     allowedMimeTypes?: string[];
+}
+
+export interface UpdateBucketOpts extends Omit<CreateBucketOpts, 'name'> {
+    confirmPublic?: boolean;
+}
+
+export class StorageBucketError extends Error {
+    constructor(readonly status: 400 | 404 | 409, message: string) { super(message); }
 }
 
 export interface PutOpts {

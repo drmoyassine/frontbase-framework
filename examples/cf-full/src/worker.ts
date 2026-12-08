@@ -36,7 +36,7 @@ import type { PageEntry } from '@frontbase/edge-core';
 import { createConsole, createCompatApp, createSupabaseCloudAuth, assertStripeKeyMode, migrateUp, seedOwner, UserStore, PagesStore, Phase2Store, SyncStore, enrichLayoutBindings, stripLayoutEnrichment, createSecretCipher, inspectTable, datasourceRunner, dialectOf, resolveDatasourceConfig, mergeAccountConfig, KeyValueStore, readProjectAsset, readProjectSettings, parseEnvServices, createSystemServiceResolver, envServiceDescriptor, ENV_CARD_LABELS, resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost, seedPlanCatalog, PLAN_CATALOG_TENANT, createTransactionalMail, createAdminMfa, isLocalAdmin, type TransactionalEmailEnv, type CloudIdentityProvider, type EnrichableDatasource, type SchemaColumnSnapshot, type StoredProjectAsset, type EnvServices } from '@frontbase/backend';
 import { createBuilderEngine } from '@frontbase/builder';
 import { registerComponents } from '@frontbase/builder/registry';
-import { s3StorageProvider, kvCache, createNativeR2Storage, NATIVE_R2_ACCESS_PATH, type R2BucketBinding, type KVNamespaceBinding, type CacheProvider, type DbRunner, type StorageProvider, type StorageProviderFactory } from '@frontbase/edge-infra';
+import { s3StorageProvider, kvCache, createNativeR2Storage, NATIVE_R2_ACCESS_PATH, LEGACY_NATIVE_R2_ACCESS_PATH, type R2BucketBinding, type KVNamespaceBinding, type CacheProvider, type DbRunner, type StorageProvider, type StorageProviderFactory } from '@frontbase/edge-infra';
 import { resolveStateDb, StateDbConfigError, type ResolvedStateDb } from './state-db.js';
 import {currentLiveSchema,isInitializedLiveRequest} from './live-serving-startup.js';
 import { resolveSessionSecret } from './session-secret.js';
@@ -722,7 +722,11 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     }
 
     // Capability authentication is self-contained; no ambient session can bypass it.
-    if(nativeStorage)app.all(NATIVE_R2_ACCESS_PATH,c=>nativeStorage.fetchAccess(c.req.raw));
+    if (nativeStorage) {
+        for (const path of [NATIVE_R2_ACCESS_PATH, LEGACY_NATIVE_R2_ACCESS_PATH]) {
+            app.all(path, c => nativeStorage.fetchAccess(c.req.raw));
+        }
+    }
 
     const assetResponse = async (request: Request, cacheControl: string): Promise<Response | null> => {
         if (!opts.assets) return null;

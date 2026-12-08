@@ -21,6 +21,12 @@ interface ShareLinkDialogProps {
     onGetPublicUrl: () => Promise<string>;
 }
 
+function absoluteShareUrl(url: string): string {
+    if (!url) return '';
+    const absolute = new URL(url, window.location.origin);
+    return absolute.protocol === 'https:' || absolute.protocol === 'http:' ? absolute.href : '';
+}
+
 export function ShareLinkDialog({
     open, onOpenChange, fileName, isPublicBucket, maxExpiry,
     onGenerateUrl, onGetPublicUrl,
@@ -45,7 +51,7 @@ export function ShareLinkDialog({
         if (open && isPublicBucket) {
             setIsLoading(true);
             onGetPublicUrl()
-                .then((url) => setGeneratedUrl(url))
+                .then((url) => setGeneratedUrl(absoluteShareUrl(url)))
                 .catch(() => setGeneratedUrl(''))
                 .finally(() => setIsLoading(false));
         }
@@ -56,7 +62,7 @@ export function ShareLinkDialog({
         setCopied(false);
         try {
             const url = await onGenerateUrl(effectiveExpiry);
-            setGeneratedUrl(url);
+            setGeneratedUrl(absoluteShareUrl(url));
         } catch {
             setGeneratedUrl('');
         } finally {

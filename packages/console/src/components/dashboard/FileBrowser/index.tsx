@@ -187,6 +187,7 @@ export function FileBrowser({
             updateBucketMutation.mutate({
                 id: editingBucketId,
                 public: bucketForm.public,
+                confirmPublic: bucketForm.confirmPublic,
                 fileSizeLimit: fileSize,
                 allowedMimeTypes: mimeTypes,
                 _providerId: editingBucketProvider?.id,

@@ -12,6 +12,7 @@ vi.mock('@/components/ui/select',()=>({
  SelectTrigger:()=>null,SelectValue:()=>null,SelectContent:({children}:any)=><>{children}</>,SelectItem:({value,children}:any)=><option value={value}>{children}</option>
 }));
 import { BucketListView } from './BucketListView';
+import { BucketDialog } from './dialogs/BucketDialog';
 import { ShareLinkDialog } from './dialogs/ShareLinkDialog';
 import { StoragePanel } from '../StoragePanel';
 afterEach(()=>{cleanup();vi.clearAllMocks();vi.unstubAllGlobals();});
@@ -75,12 +76,60 @@ test('native signed links offer only supported durations and clamp prior selecti
  fireEvent.click(screen.getByRole('button',{name:/Generate/}));
  await screen.findByDisplayValue('https://app.example/signed');expect(generate).toHaveBeenCalledWith(3600);
 });
+test('Garage sharing displays, opens and copies the signed path on the dashboard origin',async()=>{
+ const path='/api/storage/objects/signed/frontbase/frontbase/v1/ZG9ja2Vy/X3Jvb3Q/files/example%20image.jpg?X-Amz-Credential=example%2Fgarage%2Fs3&X-Amz-Signature=synthetic';
+ const expected=window.location.origin+path;
+ const writeText=vi.fn().mockResolvedValue(undefined);
+ const open=vi.spyOn(window,'open').mockReturnValue(null);
+ vi.stubGlobal('navigator',{clipboard:{writeText}});
+ try{
+  mount(<ShareLinkDialog open onOpenChange={vi.fn()} fileName="example image.jpg" isPublicBucket={false}
+   onGenerateUrl={vi.fn().mockResolvedValue(path)} onGetPublicUrl={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button',{name:'Generate Link'}));
+  await screen.findByDisplayValue(expected);
+  fireEvent.click(screen.getByRole('button',{name:'Open'}));
+  expect(open).toHaveBeenCalledWith(expected,'_blank');
+  fireEvent.click(screen.getByRole('button',{name:'Copy Link'}));
+  expect(writeText).toHaveBeenCalledWith(expected);
+  await screen.findByRole('button',{name:'Copied!'});
+ }finally{open.mockRestore();}
+});
+test('sharing a public file resolves a relative provider URL',async()=>{
+ const path='/public/files/example.jpg';
+ mount(<ShareLinkDialog open onOpenChange={vi.fn()} fileName="example.jpg" isPublicBucket
+  onGenerateUrl={vi.fn()} onGetPublicUrl={vi.fn().mockResolvedValue(path)}/>);
+ await screen.findByDisplayValue(window.location.origin+path);
+});
 test('native provider is labeled managed and cannot be removed or selected for bucket creation',async()=>{
  api.get.mockImplementation(async(path:string)=>({data:path==='/api/storage/providers/'?[{id:'bound-native',name:'Cloudflare R2 (bound)',provider:'r2',account_name:'Platform binding',deployment_managed:true,is_active:true}]:{success:true,buckets:[{id:'files',name:'files',public:false,deployment_managed:true}]}}));
  mount(<StoragePanel/>);await screen.findByText('Cloudflare R2 (bound)');
  expect(screen.getByText('Deployment managed · private')).toBeTruthy();
  expect(screen.queryByRole('button',{name:'Remove Cloudflare R2 (bound)'})).toBeNull();
  expect(screen.getByText('Creatable providers: none')).toBeTruthy();
+});
+
+test('the deployment Garage provider is offered for custom bucket creation', async () => {
+ api.get.mockImplementation(async (path: string) => ({ data: path === '/api/storage/providers/'
+  ? [{ id: 'bound-native', name: 'Garage (deployment)', provider: 's3', deployment_managed: true, supports_bucket_management: true }]
+  : { success: true, buckets: [] } }));
+ mount(<StoragePanel />);
+ expect(await screen.findByText('Creatable providers: Garage (deployment)')).toBeTruthy();
+ expect(screen.getByText('Deployment managed · public and private')).toBeTruthy();
+});
+
+test('editing a private Garage bucket requires confirming public access before saving', () => {
+ const submit = vi.fn();
+ function EditGarageBucket() {
+  const [form, setForm] = React.useState({ name: 'photos', public: false, initiallyPublic: false, fileSizeLimit: '', allowedMimeTypes: '' });
+  return <BucketDialog open onOpenChange={vi.fn()} mode="edit" providerType="garage" form={form} onFormChange={setForm} onSubmit={() => submit(form)} />;
+ }
+ mount(<EditGarageBucket />);
+ fireEvent.click(screen.getByRole('switch', { name: 'Public Bucket' }));
+ const save = screen.getByRole('button', { name: 'Save Changes' });
+ expect(save).toBeDisabled();
+ fireEvent.click(screen.getByRole('checkbox', { name: 'Allow anyone with the URL to access existing files.' }));
+ fireEvent.click(save);
+ expect(submit).toHaveBeenCalledWith(expect.objectContaining({ public: true, confirmPublic: true }));
 });
 
 test('a bound provider can explicitly refuse emptying without removing native R2 support',async()=>{

@@ -67,10 +67,10 @@ export { vectorizeAdapter } from './vector/vectorize.js';
 export type { VectorizeOpts } from './vector/vectorize.js';
 
 // storage (S3-compatible — R2/S3/B2/MinIO; Phase 3a / F4)
-export { s3StorageProvider, sigv4StorageProvider, supabaseStorageProvider, memoryStorageProvider } from './storage/providers.js';
+export { s3StorageProvider, sigv4StorageProvider, supabaseStorageProvider, memoryStorageProvider, StorageBucketError } from './storage/providers.js';
 export type { StorageProvider, StorageProviderFactory, PutOpts, S3StorageOpts, SigV4StorageOpts, SupabaseStorageOpts, BucketEntry, FileEntry, CreateBucketOpts } from './storage/providers.js';
 
-export { createNativeR2Storage, NATIVE_R2_PROVIDER_ID, NATIVE_R2_ACCESS_PATH } from './storage/r2.js';
+export { createNativeR2Storage, NATIVE_R2_PROVIDER_ID, NATIVE_R2_ACCESS_PATH, LEGACY_NATIVE_R2_ACCESS_PATH } from './storage/r2.js';
 export type { R2BucketBinding } from './storage/r2.js';
 
 // provisioning (CF Management API — D1/KV/Queues; Phase 3a / F5)

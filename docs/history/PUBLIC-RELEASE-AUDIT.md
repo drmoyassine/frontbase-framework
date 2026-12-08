@@ -2125,3 +2125,13 @@ On the VPS, the browser downloaded and installed the full model and answered the
 The VPS also exposed a stale prompt in the first message of a newly opened test chat. Saving now updates the chat profile cache before opening a test chat, and submissions wait for a pending profile fetch. Nine console tests, including Local Edge editing and saved profile handoff, passed on the follow-up.
 
 On the final VPS workspace build, both runtimes returned the verification word supplied only by the freshly saved system prompt. Local Edge saved a visitor profile and both embeds returned the public verification code. The Docker widget sent its request without credentials. The browser embed now refreshes when its visitor configuration changes, and the Docker embed displays server-hosted copy and its actual message length limit.
+
+## 2026-12-08 Garage share links
+
+Reproduced root-relative links in the File Storage share dialog on the Docker path. The dialog now resolves signed and public URLs against the visible dashboard origin before displaying, copying, or opening them. Tests preserve the percent-encoded signature query and the existing external provider origin. Garage storage scope and grant enforcement are covered by the unchanged deployment-storage test. All eight File Storage UI tests, `pnpm -r check`, and `pnpm -r build` passed. The fix is local.
+
+## 2026-12-08 Garage public and custom buckets
+
+Owner authorized default private and public buckets, administrator management of custom buckets, a shared storage object URL, and verification on the Docker VPS. Preserve the existing private object namespace and issued Garage links.
+
+The focused Garage API and object-delivery fixture, all 10 File Storage UI tests, deployment S3 and native R2 tests and their mutation gates, compatibility security, workspace check and build, and direct live startup passed. The broad Worker smoke failed three RAG assertions while its storage checks passed. Compatibility conformance reported 212 conforms, zero violations and 40 unreachable operations, and strict mode exited 1. Docker Desktop was unavailable for a local Compose test. VPS verification is tracked separately from these local checks.

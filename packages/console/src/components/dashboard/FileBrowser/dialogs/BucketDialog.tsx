@@ -76,6 +76,8 @@ export function BucketDialog({ open, onOpenChange, mode, form, onFormChange, onS
         ? (selectedProvider?.provider || '')
         : (editProviderType || '');
     const capabilities = PROVIDER_CAPABILITIES[resolvedProviderType] || DEFAULT_CAPABILITIES;
+    const confirmPublic = mode === 'edit' && resolvedProviderType === 'garage' && form.public && !form.initiallyPublic;
+    const confirmPublicId = React.useId();
 
     const isVercel = resolvedProviderType === 'vercel';
 
@@ -239,7 +241,7 @@ export function BucketDialog({ open, onOpenChange, mode, form, onFormChange, onS
                             <Switch
                                 id="public"
                                 checked={capabilities.supportsPublicBuckets ? form.public : false}
-                                onCheckedChange={(checked) => onFormChange({ ...form, public: checked })}
+                                onCheckedChange={(checked) => onFormChange({ ...form, public: checked, confirmPublic: false })}
                                 disabled={!capabilities.supportsPublicBuckets}
                             />
                             <Label htmlFor="public" className={!capabilities.supportsPublicBuckets ? 'text-muted-foreground' : ''}>
@@ -252,6 +254,11 @@ export function BucketDialog({ open, onOpenChange, mode, form, onFormChange, onS
                                 <span>{capabilities.publicBucketHint}</span>
                             </div>
                         )}
+                        {confirmPublic && <div className="flex items-start gap-2 text-sm">
+                            <input id={confirmPublicId} type="checkbox" checked={form.confirmPublic === true}
+                                onChange={event => onFormChange({ ...form, confirmPublic: event.target.checked })} />
+                            <Label htmlFor={confirmPublicId}>Allow anyone with the URL to access existing files.</Label>
+                        </div>}
                     </div>
 
                     {/* Max file size — only for providers that support it */}
@@ -263,7 +270,8 @@ export function BucketDialog({ open, onOpenChange, mode, form, onFormChange, onS
                                 type="number"
                                 value={form.fileSizeLimit}
                                 onChange={(e) => onFormChange({ ...form, fileSizeLimit: e.target.value })}
-                                placeholder="No limit"
+                                max={resolvedProviderType === 'garage' ? 10 : undefined}
+                                placeholder={resolvedProviderType === 'garage' ? '10' : 'No limit'}
                             />
                         </div>
                     )}
@@ -285,7 +293,7 @@ export function BucketDialog({ open, onOpenChange, mode, form, onFormChange, onS
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button
                         onClick={handleSubmit}
-                        disabled={isPending || (mode === 'create' && showProviderDropdown && !selectedProviderId) || (isVercel && mode === 'create' && !vercelReady)}
+                        disabled={isPending || (confirmPublic && !form.confirmPublic) || (mode === 'create' && showProviderDropdown && !selectedProviderId) || (isVercel && mode === 'create' && !vercelReady)}
                     >
                         {mode === 'create' ? 'Create' : 'Save Changes'}
                     </Button>
