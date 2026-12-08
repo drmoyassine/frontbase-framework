@@ -62,8 +62,11 @@ try {
     const defaults = await (await api(buckets)).json();
     assert.deepEqual(defaults.buckets.map(bucket => [bucket.name, bucket.public, bucket.deployment_managed]),
         [['files', false, true], ['public', true, true]]);
+    const discovery = await app.fetch(new Request(origin + '/api/storage/providers/', { headers: { 'test-role': 'master_admin' } }));
+    assert.equal(discovery.status, 200, await discovery.clone().text());
+    assert.equal((await discovery.json()).find(item => item.id === garage.providerFor.deploymentBinding.id).supports_bucket_management, true);
     assert.equal((await api(buckets, 'POST', { name: 'custom', public: false }, 'viewer')).status, 403);
-    const created = await api(buckets, 'POST', { name: 'custom', public: false, file_size_limit: 4, allowed_mime_types: ['text/plain'] });
+    const created = await api(buckets, 'POST', { name: 'custom', public: false, file_size_limit: 4, allowed_mime_types: ['text/plain'] }, 'master_admin');
     assert.equal(created.status, 200, await created.clone().text());
     assert.equal((await api(buckets, 'POST', { name: 'custom', public: false })).status, 409);
     assert.equal((await api(buckets + '/files', 'DELETE')).status, 409);

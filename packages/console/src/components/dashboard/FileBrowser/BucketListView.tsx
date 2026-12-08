@@ -178,7 +178,7 @@ export function BucketListView({
                             <HardDrive className="h-5 w-5" />
                             Storage Buckets
                         </CardTitle>
-                        <CardDescription>Select a bucket to browse files. Deployment-managed buckets keep their private settings.</CardDescription>
+                        <CardDescription>Select a bucket to browse files.</CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
                         <Button size="sm" onClick={handleOpenCreateBucket} disabled={connectedProviders?.length===0 || !connectedProviders && !!buckets?.length && buckets.every(b=>b.deployment_managed)} title={connectedProviders?.length===0?'Add a storage provider that supports bucket creation':undefined}>
