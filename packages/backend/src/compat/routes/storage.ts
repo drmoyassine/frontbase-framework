@@ -1052,9 +1052,12 @@ export function registerStorageRoutes(
     app.get('/api/storage/providers/', async (c) => {
         const kv = kvFor(c.get('tenant'));
         const providers = await kv.getJson<Array<Record<string, unknown>>>('storage_providers', []);
-        const native=nativeProviderFor(boundProviderId);
-        const managed = native && managesBoundBuckets ? { ...native, supports_bucket_management: canManageBuckets(c) } : native;
-        return c.json([...providers.filter(p=>!native || p.id!==native.id),...(managed?[managed]:[])].map(redactConfig));
+        const native = nativeProviderFor(boundProviderId);
+        const records = providers.filter(provider => !native || provider.id !== native.id).map(redactConfig);
+        if (!native) return c.json(records);
+        return c.json([...records, { ...redactConfig(native),
+            ...(managesBoundBuckets ? { supports_bucket_management: canManageBuckets(c) } : {}),
+        }]);
     });
 
     // POST /api/storage/providers/
