@@ -449,6 +449,23 @@ await esbuild.build({
     external: NODE_BUILTINS,
     banner: { js: "import { createRequire as __frontbaseCreateRequire } from 'node:module'; const require = __frontbaseCreateRequire('/frontbase-pg.mjs');" },
 });
+// Use the AI SDK’s Web branches in the Worker. workerd exposes a Node-like
+// process object, but downloads and tracing do not need Node-only fallbacks.
+const aiSdkWorkerRuntime = {
+    name: 'ai-sdk-worker-runtime',
+    setup(build) {
+        build.onLoad({ filter: /[\\/]node_modules[\\/](?:ai|@ai-sdk[\\/]provider-utils)[\\/]dist[\\/]index\.m?js$/ }, ({ path }) => {
+            const contents = readFileSync(path, 'utf8');
+            const webRuntime = contents
+                .replace(/\bisNodeRuntime\(\)(?!\s*\{)/g, 'false')
+                .replace(/^async function getDefaultDownloadFetch\(\) \{[\s\S]*?^\}/m,
+                    'async function getDefaultDownloadFetch() { return globalThis.fetch; }')
+                .replace(/^(?:async )?function createSafeNodeFetch\(\) \{[\s\S]*?^\}/m, '');
+            return { contents: webRuntime, loader: 'js' };
+        });
+    },
+};
+
 const pgWorkerExternal = {
     name: 'pg-worker-external',
     setup(build) {
@@ -472,7 +489,7 @@ const inspectorArchive=brotliCompressSync(JSON.stringify(Object.fromEntries(
 ))).toString('base64');
 await emitEdgeArtifact({entry:'src/worker.ts',outfile:'dist/worker.mjs',external:NODE_BUILTINS,
     banner:`import {brotliDecompressSync} from 'node:zlib';import {Buffer} from 'node:buffer';const decodeText=data=>brotliDecompressSync(Buffer.from(data,'base64')).toString();const inspectHostSource=()=>JSON.parse(decodeText('${inspectorArchive}'));const readCompactEditor=()=>decodeText('${brotliCompressSync(editorScript.code).toString('base64')}');`,
-    extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:'inspectHostSource',__FRONTBASE_HAS_COMPACT_EDITOR__:'true',__FRONTBASE_COMPACT_EDITOR__:'readCompactEditor'},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants]});
+    extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:'inspectHostSource',__FRONTBASE_HAS_COMPACT_EDITOR__:'true',__FRONTBASE_COMPACT_EDITOR__:'readCompactEditor'},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants,aiSdkWorkerRuntime]});
 // A final minification pass can shorten cross-module identifiers after bundling.
 const workerPath = join(here,'dist/worker.mjs');
 const bundledWorker = readFileSync(workerPath,'utf8');
