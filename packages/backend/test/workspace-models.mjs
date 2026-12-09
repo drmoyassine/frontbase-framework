@@ -8,7 +8,9 @@ await migrateUp(db);
 const text = 'data: {"choices":[{"delta":{"content":"hello"}}]}\n\ndata: [DONE]\n\n';
 const events = () => new Response(text, { headers: { 'content-type': 'text/event-stream' } });
 const cfId = 'a'.repeat(32);
-const app = await createCompatApp({
+const completions = [];
+const anthropicEvents = "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"hello\"}}\n\n";
+const deps = {
     makeRunner: async () => db,
     sessionSecret: 'workspace-fixture-012345678901234567890',
     resolvePrincipal: async r => ({ user: { role: 'owner', id: 'operator' }, tenant: r.headers.get('tenant') }),
@@ -22,8 +24,15 @@ const app = await createCompatApp({
         if (req.url === 'https://inference.example.org/v1/models') return Response.json({data:[{id:'fixture-chat'}]});
         if (req.url === 'https://inference.example.org/v1/chat/completions') {
             assert.equal(req.headers.get('authorization'), 'Bearer fixture-key');
-            assert.equal((await req.json()).model, 'fixture-chat');
+            const input = await req.json();
+            assert.equal(input.model, 'fixture-chat');
+            completions.push({ provider: 'openai', input });
             return events();
+        }
+        if (req.url === 'https://api.anthropic.com/v1/messages') {
+            assert.equal(req.headers.get('x-api-key'), 'anthropic-fixture');
+            completions.push({ provider: 'anthropic', input: await req.json() });
+            return new Response(anthropicEvents, { headers: { 'content-type': 'text/event-stream' } });
         }
         const base = 'https://api.cloudflare.com/client/v4/accounts/'+cfId+'/workers/';
         assert.equal(req.headers.get('authorization'), 'Bearer cloud-token');
@@ -39,7 +48,8 @@ const app = await createCompatApp({
             {timestamp:Date.now(),$metadata:{service:'different',level:'unrelated'}}
         ]}}});
     },
-});
+};
+const app = await createCompatApp(deps);
 const api='/api/edge-workspace-models';
 function call(path, method='GET', body, tenant='_root') {
     return app.fetch(new Request('https://demo.example.workers.dev'+path,{method,
@@ -84,3 +94,54 @@ assert.match(history.source,/Cloudflare Workers Logs/);
 assert.deepEqual(history.entries.map(e=>e.message),['info · ok']);
 assert.doesNotMatch(JSON.stringify(history),/private payload|unrelated|cloud-token/);
 console.log('Workspace provider and CPU streaming, saved selection, isolation, inline request and Cloudflare logs passed.');
+
+// Two application instances share the same state, as two deployment isolates would.
+const author = await createCompatApp(deps);
+const edit = (path, method, body) => author.fetch(new Request('https://demo.example.workers.dev' + path, {
+    method, headers: { tenant: '_root', 'content-type': 'application/json' }, body: JSON.stringify(body),
+}));
+const profile = { name: 'Workspace Agent', systemPrompt: 'New published persona', skills: [], tools: ['local_date'] };
+const readPath = api + '/profile';
+const visitorPath = '/api/edge-engines/local-edge/agent-profiles';
+const old = await edit(readPath, 'PUT', { ...profile, systemPrompt: 'Original published persona' });
+assert.equal(old.status, 204, await old.text());
+const original = (await (await call(readPath + '?catalogue=1')).json()).revisions;
+const saved = await edit(readPath + '/revisions', 'PUT', { version: original.version, profile });
+assert.equal(saved.status, 200, await saved.clone().text());
+const workspaceDraft = await saved.json();
+const oldTurn = { source: llm.id, model: 'fixture-chat', messages: [{ role: 'user', content: 'Before publish' }] };
+assert.equal(await (await call(api + '/chat', 'POST', oldTurn)).text(), text);
+assert.deepEqual(completions.at(-1).input.messages[0], { role: 'system', content: 'Original published persona' });
+const published = await edit(readPath + '/revisions', 'POST', { version: workspaceDraft.version, action: 'publish' });
+assert.equal(published.status, 200, await published.clone().text());
+assert.equal((await (await call(readPath)).json()).profile.systemPrompt, profile.systemPrompt);
+assert.equal(await (await call(api + '/chat', 'POST', oldTurn)).text(), text);
+assert.deepEqual(completions.at(-1).input.messages[0], { role: 'system', content: profile.systemPrompt });
+
+const anthropic = await (await call('/api/edge-providers/', 'POST', {
+    name: 'Anthropic fixture', provider: 'anthropic', config: { api_key: 'anthropic-fixture' },
+})).json();
+const anthropicTurn = { ...oldTurn, source: 'account:' + anthropic.id, model: 'claude-fixture' };
+assert.equal(await (await call(api + '/chat','POST',anthropicTurn)).text(), anthropicEvents);
+assert.deepEqual(completions.at(-1).input.messages, anthropicTurn.messages);
+assert.equal(completions.at(-1).input.system, profile.systemPrompt);
+
+const created = await edit(visitorPath, 'POST', {
+    name: 'Visitor', slug: 'visitor', system_prompt: 'Private persona', visitor_instructions: 'Original visitor persona',
+});
+assert.equal(created.status, 201, await created.clone().text());
+const guest = await created.json();
+const guestPath = '/api/frontagent/visitor/' + guest.id;
+const guestDraft = await edit(visitorPath + '/' + guest.id + '/revisions', 'PUT', {
+    version: guest.revisionState.version, profile: { visitor_instructions: 'New visitor persona' },
+});
+assert.equal(guestDraft.status, 200, await guestDraft.clone().text());
+const guestState = (await guestDraft.json()).revisionState;
+const guestBefore = await call(guestPath);
+assert.equal((await guestBefore.json()).instructions, 'Original visitor persona');
+const guestPublish = await edit(visitorPath + '/' + guest.id + '/revisions', 'POST', { version: guestState.version, action: 'publish' });
+assert.equal(guestPublish.status, 200, await guestPublish.clone().text());
+const guestAfter = await call(guestPath);
+assert.deepEqual(await guestAfter.json(), { name: 'Visitor', instructions: 'New visitor persona', runtime: 'browser', clock: false });
+assert.equal((await call(guestPath + '?tenant=other')).status, 404);
+console.log('Separate editor and serving instances propagated published workspace and visitor personas to the next turn and reload.');

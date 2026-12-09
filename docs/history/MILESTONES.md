@@ -1,3 +1,5 @@
+2026-12-09 · Published agent runtime integration passed local verification. New turns and visitor reloads pick up published revisions, with device-only continuity during a temporary profile outage. The shared published harness streamed a fixture turn in Chrome. Local WASM model integration is the next runtime phase.
+
 2026-12-09 · Frontbase agent definition and editor integration implemented locally. Workspace and visitor profiles migrate into revisions, with editor draft, publish and rollback actions. A visitor embed using a profile ID resolves the published revision on reload.
 
 2026-12-09 · Unified npm distribution released. @drmoyassine/frontbase 0.1.0 replaces the proposed separate public packages. It exposes the verified headless agent and migrated LiteParse through subpaths. Frontbase editor and inference integration, durable runs, hybrid orchestration and scheduling follow.

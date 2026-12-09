@@ -1,8 +1,8 @@
 import { clockTool, createFrontagent } from './index';
 import { streamChatCompletion } from './chat-stream';
+import { resolveVisitorProfile, type VisitorProfile } from './visitor-profile';
 import type { ZigTurn } from '../../console/src/components/agent/zigTokenizer';
 const config = new URLSearchParams(location.hash.slice(1));
-type VisitorProfile = { name: string; instructions: string; clock: boolean; runtime: 'browser' | 'docker' };
 const form = document.querySelector('form')!;
 const prompt = document.querySelector('textarea')!;
 const submit = form.querySelector<HTMLButtonElement>('button[type=submit], button:not([type])');
@@ -23,12 +23,9 @@ async function start() {
         try {
             const endpoint = new URL('/api/frontagent/visitor/' + encodeURIComponent(profileId), location.origin);
             if (config.has('tenant')) endpoint.searchParams.set('tenant', config.get('tenant')!);
-            const response = await fetch(endpoint, {
-                credentials: 'omit', signal: AbortSignal.timeout(15000),
-            });
-            if (!response.ok) throw new Error('Visitor agent unavailable');
-            profile = await response.json() as VisitorProfile;
-            status.textContent = '';
+            const resolved = await resolveVisitorProfile(endpoint);
+            profile = resolved.value;
+            status.textContent = resolved.fromCache ? 'Using the last published profile on this device.' : '';
         } catch {
             status.textContent = 'This visitor agent is unavailable.';
             return;
