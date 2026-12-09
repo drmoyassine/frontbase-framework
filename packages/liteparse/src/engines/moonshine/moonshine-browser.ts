@@ -102,6 +102,8 @@ export interface MoonshineBrowserOptions {
    * config) for the double-shell reason noted above.
    */
   modelOrigin?: ModelOrigin;
+  /** Location of the browser ONNX runtime assets. */
+  wasmPaths?: string | { mjs: string; wasm: string };
   /** Force one model for every call (default: slot-1 model per language). */
   model?: MoonshineModelId | (string & {});
   /**
@@ -378,7 +380,7 @@ export class MoonshineRunner {
     // rapidocr runner verified a path-relative value gets inlined into /public).
     // Files land there via scripts/copy-ort-wasm.mjs — the SAME copy OCR uses,
     // so an app with both engines shares one set of wasm assets.
-    ort.env.wasm.wasmPaths = self.location.origin + "/" + "ort/";
+    ort.env.wasm.wasmPaths = this.opts.wasmPaths ?? (self.location.origin + "/ort/");
     // >1 thread WITHOUT cross-origin isolation still loads the threaded WASM
     // but its kernels compute NaN (the "falling back" log does NOT swap the
     // file) — only opt into threads when actually isolated.

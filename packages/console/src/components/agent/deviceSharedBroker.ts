@@ -4,6 +4,7 @@ import type { ZigTurn } from './zigTokenizer';
 import { isWllamaCompletion, type WllamaCompletion } from './wllamaCompletion';
 
 export const deviceModelPath = '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf';
+export const deviceProjectorPath = '/api/edge-workspace-models/weights/qwen35-08b-mmproj-f16-v1.gguf';
 export type DeviceJob = { messages: ZigTurn[]; context: number; url: string; fast256?: boolean; completion?: WllamaCompletion };
 export type ResultEvent =
     | { kind: 'status' | 'reply' | 'error'; text: string }
@@ -29,7 +30,8 @@ type Send = (client: Client, message: ToClient) => boolean;
 
 export function validJob(job: DeviceJob, origin: string, engine: DeviceRuntime | undefined) {
     if (!job || job.url !== origin + deviceModelPath || ![4096, 8192, 32768].includes(job.context)) return false;
-    if (job.completion !== undefined) return engine === 'wllama' && isWllamaCompletion(job.completion);
+    if (job.completion !== undefined) return engine === 'wllama' && isWllamaCompletion(job.completion)
+        && (job.completion.projectorUrl === undefined || job.completion.projectorUrl === origin + deviceProjectorPath);
     return Array.isArray(job.messages) && job.messages.length > 0 && job.messages.every(message =>
             message && ['system','user','assistant'].includes(message.role) && typeof message.content === 'string');
 }

@@ -141,6 +141,7 @@ export class RapidOcrRunner {
    *  rather than silently no-op'ing. NOT read from global worker config — see the
    *  import-block note on why this module cannot touch ocr-worker.ts. */
   private modelOrigin: ModelOrigin | null;
+  private readonly wasmPaths?: string | { mjs: string; wasm: string };
   /** Per-engine CTC decoder (owns the one-shot layout log). Built in doInit once the
    *  dict is loaded — the decode logic itself lives in shared/ctc-decode.ts. */
   private ctcDecoder: ReturnType<typeof createCtcDecoder> | null = null;
@@ -159,9 +160,11 @@ export class RapidOcrRunner {
   constructor(opts?: {
     dbParams?: Partial<DBParams>,
     modelOrigin?: ModelOrigin,
+    wasmPaths?: string | { mjs: string; wasm: string },
   }) {
     this.dbParams = { ...DEFAULT_DB_PARAMS, ...opts?.dbParams };
     this.modelOrigin = opts?.modelOrigin ?? null;
+    this.wasmPaths = opts?.wasmPaths;
     // (ort env configuration moved to doInit — see the env block there. It must
     // be set before the FIRST InferenceSession.create, which ort reads exactly
     // once at initializeWebAssembly; construction-time vs init-time setup is
@@ -202,7 +205,7 @@ export class RapidOcrRunner {
     // Vite leave the dynamic import alone, and the browser fetches the files
     // directly from our own /ort/ (self-hosted — no CDN, no third party).
     // Files copied to /ort/ by scripts/copy-ort-wasm.mjs (public/ort in dev, dist/ort in build).
-    ort.env.wasm.wasmPaths = self.location.origin + "/" + "ort/";
+    ort.env.wasm.wasmPaths = this.wasmPaths ?? (self.location.origin + "/ort/");
     // Multi-threaded WASM needs cross-origin isolation (SharedArrayBuffer/Atomics).
     // Requesting >1 thread WITHOUT it still loads `ort-wasm-simd-threaded` but its
     // kernels compute NaN (the "falling back to single-threading" log does NOT swap
@@ -750,6 +753,8 @@ export function createRapidOcrRunner(opts?: {
    * this subpath bundle duplicates it (two shell instances → broken engine wiring).
    */
   modelOrigin?: ModelOrigin,
+  /** Location of the browser ONNX runtime assets. */
+  wasmPaths?: string | { mjs: string; wasm: string },
   /** Kick off model fetch + WASM session compile at construction instead of lazily on the
    *  first parse. init() is idempotent (singleton guard + in-flight promise), so the first
    *  recognize() either short-circuits (done) or awaits the same in-flight promise. Errors

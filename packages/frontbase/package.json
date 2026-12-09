@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@frontbase/agent": "workspace:*",
+    "@frontbase/frontagent": "workspace:*",
     "@frontbase/liteparse": "workspace:*"
   },
   "dependencies": {

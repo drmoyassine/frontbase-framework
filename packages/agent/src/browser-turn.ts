@@ -9,6 +9,7 @@ export function runBrowserAgentTurn(options: {
     messages: BrowserAgentMessage[];
     tools: DeviceAgentTool[];
     complete: typeof fetch;
+    vision?: boolean;
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {

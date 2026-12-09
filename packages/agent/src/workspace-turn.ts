@@ -9,7 +9,8 @@ export interface WorkspaceHarnessTool {
     description: string;
     run(args: Record<string, unknown>, signal: AbortSignal): unknown;
 }
-export type WorkspaceHarnessMessage = { role: 'user' | 'assistant'; content: string };
+export type WorkspaceHarnessImage = { name: string; dataUrl: string };
+export type WorkspaceHarnessMessage = { role: 'user' | 'assistant'; content: string; images?: WorkspaceHarnessImage[] };
 
 const maxToolCalls = 2;
 const workspaceModelBase = 'https://device.frontbase.invalid/v1';
@@ -65,6 +66,7 @@ export function runWorkspaceHarnessTurn(options: {
     tools: WorkspaceHarnessTool[];
     model: BuiltModel;
     execution: 'browser' | 'server';
+    vision?: boolean;
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {
@@ -94,14 +96,19 @@ export function runWorkspaceHarnessTurn(options: {
             },
         }),
     ]));
-    const messages: UIMessage[] = options.messages.map(({ role, content }) => ({
-        id: crypto.randomUUID(), role, parts: [{ type: 'text', text: content }],
+    const messages: UIMessage[] = options.messages.map(({ role, content, images }) => ({
+        id: crypto.randomUUID(), role, parts: [
+            { type: 'text', text: content },
+            ...(role === 'user' ? images ?? [] : []).map(image => ({
+                type: 'file' as const, mediaType: 'image/jpeg', filename: image.name, url: image.dataUrl,
+            })),
+        ],
     }));
     const request = new Request(workspaceModelBase, { method: 'POST', signal: options.signal });
     return runAgentTurn({
         req: request, turnStore: conversationStore(options.name),
         workspaceInference: {
-            execution: options.execution, profile, systemPrompt: options.systemPrompt, tools, model: options.model,
+            execution: options.execution, profile, systemPrompt: options.systemPrompt, tools, model: options.model, vision: options.vision,
         },
         token: '', authUserId: 'frontbase-workspace', contactId: 1, contactRow: {},
         callerAccess: {}, isInternalAdmin: false, agentContactId: null, channel: 'app_chat',

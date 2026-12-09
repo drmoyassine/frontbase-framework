@@ -62,6 +62,7 @@ export async function runHostedWorkspaceHarness(options: {
     complete: typeof fetch;
     anthropic?: { base: string; key: string };
     toolCalling: boolean;
+    vision?: boolean;
 }): Promise<Response> {
     const { request, dispatch, messages, modelId, complete, anthropic } = options;
     const headers = new Headers(request.headers);
@@ -101,6 +102,6 @@ export async function runHostedWorkspaceHarness(options: {
         : workspaceCompatibleModel(modelId, complete);
     return runWorkspaceHarnessTurn({
         execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
-        messages, tools, model, signal: request.signal,
+        messages, tools, model, vision: options.vision, signal: request.signal,
     });
 }

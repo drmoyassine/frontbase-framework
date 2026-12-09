@@ -60,6 +60,28 @@ for (const name of new Set([...Object.keys(dependencies), ...Object.keys(release
     throw new Error('Update the workspace distribution dependency ' + name + ' to match its source package');
   }
 }
+const browserPackage = resolve(packageRoot, '../frontagent');
+const browserRuntime = resolve(output, 'agent/browser-runtime');
+mkdirSync(browserRuntime);
+for (const file of ['dist', 'index.d.ts', 'LICENSE', 'THIRD-PARTY-NOTICES.txt']) {
+  cpSync(resolve(browserPackage, file), resolve(browserRuntime, file), { recursive: true });
+}
+exports['./agent/browser-runtime'] = {
+  types: './agent/browser-runtime/index.d.ts',
+  import: './agent/browser-runtime/dist/frontagent.js',
+};
+
+const dockerRuntime = resolve(output, 'agent/docker');
+mkdirSync(resolve(dockerRuntime, 'scripts/self-host'), { recursive: true });
+for (const file of ['FrontAgent.Dockerfile', 'start-frontagent.sh']) {
+  cpSync(resolve(packageRoot, '../../scripts/self-host', file), resolve(dockerRuntime, 'scripts/self-host', file));
+}
+writeFileSync(resolve(dockerRuntime, 'index.js'),
+  "export const buildContext = new URL('./scripts/self-host/', import.meta.url);\n" +
+  "export const dockerfile = new URL('./scripts/self-host/FrontAgent.Dockerfile', import.meta.url);\n");
+writeFileSync(resolve(dockerRuntime, 'index.d.ts'),
+  'export declare const buildContext: URL;\nexport declare const dockerfile: URL;\n');
+exports['./agent/docker'] = { types: './agent/docker/index.d.ts', import: './agent/docker/index.js' };
 cpSync(resolve(packageRoot, 'README.md'), resolve(output, 'README.md'));
 cpSync(resolve(output, 'agent/LICENSE'), resolve(output, 'LICENSE'));
 cpSync(resolve(modules[1].source, 'node_modules/xlsx/LICENSE'), resolve(output, 'LICENSE-SHEETJS'));

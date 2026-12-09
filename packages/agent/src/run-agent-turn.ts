@@ -198,7 +198,7 @@ export interface RunAgentTurnDeps {
    */
   turnStore?: TurnStore;
   /** Optional device-hosted inference. These dependencies are supplied by the host, never by the request body. */
-  workspaceInference?: { execution: 'browser' | 'server'; profile: AgentProfile; model: BuiltModel; tools: ToolSet; systemPrompt: string };
+  workspaceInference?: { execution: 'browser' | 'server'; vision?: boolean; profile: AgentProfile; model: BuiltModel; tools: ToolSet; systemPrompt: string };
   /**
    * Client for history replay reads. App chat: userClient (RLS as caller).
    * DEC-085 headless no-auth case: admin — a thread-scoped infrastructure
@@ -1094,7 +1094,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
   // Vision guard: if the primary model can't see, try the profile's vision
   // account (falling back to the admin-selected document-parsing VLM) for this
   // turn only. Only when nothing vision-capable resolves do we strip the files.
-  let visionSupported = modelSupportsVision(modelId, profile.llm_account);
+  let visionSupported = deps.workspaceInference?.vision ?? modelSupportsVision(modelId, profile.llm_account);
   let visionFallbackUsed = false;
 
   // An approval continuation replays stored history (text-only) — no new file

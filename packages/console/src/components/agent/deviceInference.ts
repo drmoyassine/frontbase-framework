@@ -3,11 +3,13 @@ import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { runWorkspaceTurn, workspaceTurnConfig } from './workspaceInferenceTools';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
+import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
+import { deviceProjectorPath } from './deviceSharedBroker';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 
 const modelPath = '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf';
-type Turn = { role: 'assistant' | 'user'; content: string };
+type Turn = BrowserAgentMessage;
 
 export async function createWorkspaceDeviceSession(scope?: string): Promise<DeviceSession> {
     if (globalThis.crossOriginIsolated) {
@@ -37,7 +39,8 @@ export async function generateOnDevice(
         const { generateWllamaWorkspaceTurn } = await import('./wllamaWorkspaceTurn');
         const { system, available } = workspaceTurnConfig(profile, tools);
         return generateWllamaWorkspaceTurn({ session, messages, context, url, signal, status, render, thinking,
-            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available });
+            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available,
+            projectorUrl: new URL(deviceProjectorPath, url).href });
     }
     await runWorkspaceTurn(messages, profile, tools, signal,
         (turns, write) => session.generate(engine, turns, context, url, signal, status, write), render, status, thinking);

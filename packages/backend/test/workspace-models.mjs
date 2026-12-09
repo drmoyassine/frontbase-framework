@@ -78,12 +78,47 @@ function call(path, method='GET', body, tenant='_root') {
     return app.fetch(new Request('https://demo.example.workers.dev'+path,{method,
         headers:{tenant,'content-type':'application/json'},body:body && JSON.stringify(body)}));
 }
+const projectorPath=api+'/weights/qwen35-08b-mmproj-f16-v1.gguf';
+const projectorBytes=204987232;
+const projectorHub='https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/mmproj-F16.gguf';
+const assetCalls=[];
+const pinnedAssets=await createCompatApp({ ...deps, externalFetch:async (input, init)=> {
+    const req=new Request(input,init);
+    assetCalls.push([req.method,req.url,req.headers.get('range')]);
+    assert.equal(req.headers.get('authorization'),null);
+    assert.equal(req.headers.get('cookie'),null);
+    if (req.method==='HEAD' && req.url===projectorHub) {
+        return new Response(null,{status:302,headers:{location:'https://cdn.hf.co/projector'}});
+    }
+    assert.equal(req.url,'https://cdn.hf.co/projector');
+    if (req.method==='HEAD') return new Response(null,{headers:{'content-length':String(projectorBytes)}});
+    assert.equal(req.headers.get('range'),'bytes=32-34');
+    return new Response('xyz',{status:206,headers:{'Content-Length':'3','Content-Range':'bytes 32-34/'+projectorBytes}});
+} });
+const asset = range => pinnedAssets.fetch(new Request('https://demo.example.workers.dev'+projectorPath,{
+    headers:{tenant:'_root',Range:range,Cookie:'private-fixture'},
+}));
+assert.equal((await asset('bytes=32-29')).status,416);
+assert.equal((await asset('bytes='+projectorBytes+'-')).status,416);
+assert.equal(assetCalls.length,0);
+const partial=await asset('bytes=32-34');
+assert.equal(partial.status,206);
+assert.equal(partial.headers.get('Content-Range'),'bytes 32-34/'+projectorBytes);
+assert.equal(await partial.text(),'xyz');
+assert.equal(assetCalls.length,3);
+
 const provider=await (await call('/api/edge-providers/','POST',{name:'Connected chat',provider:'openai_compatible',
     config:{base_url:'https://inference.example.org/v1',api_key:'fixture-key'}})).json();
 const sources=(await (await call(api)).json()).sources;
 const cpu=sources.find(s=>s.kind==='CPU');
 const llm=sources.find(s=>s.id==='account:'+provider.id);
 assert.equal(llm.kind,'LLM Provider');
+const imageTurn={source:llm.id,model:'fixture-chat',harness:true,messages:[{
+    role:'user',content:'Describe the picture.',images:[{name:'square.jpg',dataUrl:'data:image/jpeg;base64,/9j/AAAA'}],
+}]};
+assert.equal((await call(api+'/chat','POST',imageTurn)).status,400,'Do not send local images to remote providers');
+assert.equal((await call(api+'/chat','POST',{...imageTurn,source:cpu.id,model:cpu.model})).status,400);
+
 assert.deepEqual((await (await call(api+'/'+llm.id+'/models')).json()).models,['fixture-chat']);
 for(const choice of [{source:cpu.id,model:cpu.model},{source:llm.id,model:'fixture-chat'}]){
     assert.equal((await call(api+'/selection','PUT',choice)).status,204);
