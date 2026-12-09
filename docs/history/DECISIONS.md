@@ -1740,3 +1740,7 @@ The existing Record source & URLs panel can bind an institution slug field to a 
 ## 2026-12-07 browser first-admin enrollment
 
 Runtime deployments on Docker, Cloudflare, and Vercel may enable `FRONTBASE_OPEN_SETUP=1` to let the first visitor complete admin setup without a private claim. The existing database-backed initialization lock still permits one enrollment. Deployments that omit the option keep private setup. The setting applies to enrollment in the configured application database. Provider onboarding and database selection keep their separate authorization.
+
+## 2026-12-10 portable Frontbase model runtimes and media
+
+Distribute the existing wllama browser runtime and Docker inference recipe through separate subpaths of `@drmoyassine/frontbase`. Use the shared turn harness and published revisions. Prepare documents and audio through LiteParse on the device. Load the pinned vision projector for Browser Hosted wllama when an image is used and for Docker Hosted when explicitly enabled. Preserve Zig’s experimental source. The production shared-harness release and the local Phase B4 verification have separate entries in the [release audit](PUBLIC-RELEASE-AUDIT.md).
