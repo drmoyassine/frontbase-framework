@@ -6,7 +6,6 @@ import type { KeyValueStore } from '../store.js';
 import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
-import { normalizeWorkspaceTextStream, runHostedWorkspaceHarness, workspaceModelStream } from './workspace-harness.js';
 import { defaultWorkspaceAgentPrompt, workspaceAgentProfile } from './workspace-agent-profile.js';
 
 import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
@@ -224,6 +223,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 },{streamingInference:true});
             }
             if (harness) {
+                const { normalizeWorkspaceTextStream, runHostedWorkspaceHarness, workspaceModelStream } = await import('./workspace-harness.js');
                 const key=endpoint?.headers['x-api-key'];
                 if (anthropic && !key) return c.json({detail:'The connected Anthropic account has no API key.'},502);
                 return await runHostedWorkspaceHarness({

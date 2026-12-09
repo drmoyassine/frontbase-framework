@@ -5,11 +5,9 @@
  *      (edge-core engine + backend console + edge-infra D1 runner) → one file.
  *   3. Emit a Node smoke build so the login gate can be proven before deploy.
  *
- * Optional AI/queue/object-store SDKs (ai, @ai-sdk/*, @upstash/qstash,
- * @modelcontextprotocol/sdk, @aws-sdk/*) are dynamic-imported behind feature
- * executors a basic D1 CMS never invokes. We map them to a throwing stub so the
- * artifact is fully self-contained (no unresolved bare imports) and any attempt
- * to use those features fails with a clear message instead of a cryptic CF error.
+ * Legacy executors use optional SDKs that may be absent on the Worker. Those
+ * imports resolve to throwing stubs where needed. Workspace Agent uses its
+ * declared AI SDKs in the real hosted inference bundle.
  * @neondatabase/serverless is NOT stubbed — the console's edge-database
  * connect/schema flows (Supabase/Neon Postgres) need it at runtime.
  */
@@ -154,12 +152,19 @@ console.log('→ staged console-dist/icon.png (serves /static/icon.png)');
 // catches the stub's throw and falls back (warn + env/memory path).
 // @upstash/qstash is bundled FOR REAL (Phase 3): Receiver.verify runs on the
 // worker — stubbing it would break inbound signature authentication.
-const OPTIONAL = ['ai', '@ai-sdk/openai', '@ai-sdk/anthropic', '@ai-sdk/google', '@modelcontextprotocol/sdk', '@aws-sdk/client-s3', '@aws-sdk/s3-request-presigner', 'ioredis', 'bullmq'];
+const WORKSPACE_AGENT_SDKS = ['ai', '@ai-sdk/openai', '@ai-sdk/anthropic'];
+const OPTIONAL = [...WORKSPACE_AGENT_SDKS, '@ai-sdk/google', '@modelcontextprotocol/sdk', '@aws-sdk/client-s3', '@aws-sdk/s3-request-presigner', 'ioredis', 'bullmq'];
 const optionalStub = {
     name: 'stub-optional-deps',
     setup(build) {
         const filter = new RegExp('^(' + OPTIONAL.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(/.*)?$');
-        build.onResolve({ filter }, (args) => ({ path: args.path, namespace: 'stub-optional' }));
+        build.onResolve({ filter }, (args) => {
+            const workspaceSdk = WORKSPACE_AGENT_SDKS.some(name => args.path === name || args.path.startsWith(name + '/'));
+            // The legacy workflow executor deliberately has no optional SDKs in edge-infra.
+            // Workspace Agent declares its SDKs in the agent and backend packages.
+            if (workspaceSdk && !args.importer.replaceAll('\\', '/').endsWith('/packages/edge-infra/dist/executors/ai.js')) return;
+            return { path: args.path, namespace: 'stub-optional' };
+        });
         build.onLoad({ filter: /.*/, namespace: 'stub-optional' }, (args) => ({
             contents: `throw new Error(${JSON.stringify('optional dependency not bundled in this edge build: ')} + ${JSON.stringify(args.path)});`,
             loader: 'js',
