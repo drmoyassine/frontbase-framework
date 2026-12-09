@@ -255,4 +255,4 @@ What the framework does **not** yet do (tracked, not hidden): per-tenant edge en
 
 ## License
 
-The framework is [Apache-2.0](LICENSE). The adopted headless agent engine retains its upstream [MIT license](packages/agent/LICENSE).
+The framework is [Apache-2.0](LICENSE). The adopted [agent engine](packages/agent/LICENSE) and [LiteParse](packages/liteparse/LICENSE) retain their upstream MIT licenses. See the [Frontbase npm distribution](packages/frontbase/README.md) for installation and subpaths.

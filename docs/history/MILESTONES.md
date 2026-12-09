@@ -1,3 +1,5 @@
+2026-12-09 · Unified npm distribution released. @drmoyassine/frontbase 0.1.0 replaces the proposed separate public packages. It exposes the verified headless agent and migrated LiteParse through subpaths. Frontbase editor and inference integration, durable runs, hybrid orchestration and scheduling follow.
+
 2026-12-09 · Agent consolidation B1 implementation verified locally. The headless @frontbase/agent distribution passed the inherited acceptance suite after a clean install. Public npm publication awaits access to the @frontbase scope. Frontbase editor and runtime integration, LiteParse, durable runs, hybrid orchestration and scheduling follow.
 
 2026-12-07 · EasyPanel Garage recovery follow-up. A read-only inspection found a 4 KiB empty SQLite database, a zero-byte write-ahead log, no schema tables and no storage objects. Extend the first-boot check to recognize that exact empty log case while protecting populated logs and initialized storage.

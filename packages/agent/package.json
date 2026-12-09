@@ -83,8 +83,7 @@
     "check": "tsc --noEmit -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
     "test": "node src/acceptance/run.mjs .",
-    "test:source": "deno test --no-lock --node-modules-dir=manual --allow-all --no-check src",
-    "prepack": "pnpm run build && pnpm test"
+    "test:source": "deno test --no-lock --node-modules-dir=manual --allow-all --no-check src"
   },
   "dependencies": {
     "@ai-sdk/openai": "3.0.125",
@@ -94,7 +93,5 @@
     "liquidjs": "10.30.0",
     "zod": "3.25.76"
   },
-  "publishConfig": {
-    "access": "public"
-  }
+  "private": true
 }

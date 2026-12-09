@@ -1,0 +1,7 @@
+{
+  "agentProfile": "agent/agent-profile",
+  "consumerConfig": "agent/kernel/consumer-config",
+  "kernelEnv": "agent/kernel/env",
+  "controlPlane": "agent/control-plane",
+  "controlPlaneApi": "agent/control-plane-api"
+}

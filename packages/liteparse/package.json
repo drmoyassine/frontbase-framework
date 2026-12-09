@@ -1,0 +1,143 @@
+{
+  "name": "@frontbase/liteparse",
+  "version": "0.6.0",
+  "description": "Isomorphic document text extraction (PDF, Office, images) with swappable raster/OCR/VLM adapters. Runs in the browser, Node, and Deno/edge.",
+  "type": "module",
+  "license": "MIT",
+  "author": "drmoyassine",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drmoyassine/frontbase-framework.git",
+    "directory": "packages/liteparse"
+  },
+  "keywords": [
+    "document",
+    "extraction",
+    "pdf",
+    "docx",
+    "xlsx",
+    "ocr",
+    "vision",
+    "vlm",
+    "isomorphic",
+    "pdfjs"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./raster/sharp": {
+      "types": "./dist/raster/sharp.d.ts",
+      "import": "./dist/raster/sharp.js",
+      "require": "./dist/raster/sharp.cjs"
+    },
+    "./ocr/rapidocr-server": {
+      "types": "./dist/ocr/rapidocr-server.d.ts",
+      "import": "./dist/ocr/rapidocr-server.js",
+      "require": "./dist/ocr/rapidocr-server.cjs"
+    },
+    "./vlm/server": {
+      "types": "./dist/vlm/server.d.ts",
+      "import": "./dist/vlm/server.js",
+      "require": "./dist/vlm/server.cjs"
+    },
+    "./stt/server": {
+      "types": "./dist/stt/server.d.ts",
+      "import": "./dist/stt/server.js",
+      "require": "./dist/stt/server.cjs"
+    },
+    "./stt/moonshine-server": {
+      "types": "./dist/stt/moonshine-server.d.ts",
+      "import": "./dist/stt/moonshine-server.js",
+      "require": "./dist/stt/moonshine-server.cjs"
+    },
+    "./stt/worklet": {
+      "types": "./dist/stt/worklet.d.ts",
+      "import": "./dist/stt/worklet.js",
+      "require": "./dist/stt/worklet.cjs"
+    },
+    "./stt/dictation-worker": {
+      "types": "./dist/stt/dictation-worker.d.ts",
+      "import": "./dist/stt/dictation-worker.js",
+      "require": "./dist/stt/dictation-worker.cjs"
+    },
+    "./stt/dictation": {
+      "types": "./dist/stt/dictation.d.ts",
+      "import": "./dist/stt/dictation.js",
+      "require": "./dist/stt/dictation.cjs"
+    },
+    "./engines/rapidocr": {
+      "types": "./dist/engines/rapidocr.d.ts",
+      "import": "./dist/engines/rapidocr.js",
+      "require": "./dist/engines/rapidocr.cjs"
+    },
+    "./engines/moonshine": {
+      "types": "./dist/engines/moonshine.d.ts",
+      "import": "./dist/engines/moonshine.js",
+      "require": "./dist/engines/moonshine.cjs"
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "check": "tsc --noEmit",
+    "test": "vitest run --maxWorkers=2 --minWorkers=1"
+  },
+  "dependencies": {
+    "dommatrix": "^1.0.3",
+    "mammoth": "^1.12.0"
+  },
+  "peerDependencies": {
+    "onnxruntime-node": ">=1.20",
+    "onnxruntime-web": ">=1.20",
+    "pdfjs-dist": ">=4",
+    "@napi-rs/canvas": "^0.1.100",
+    "sharp": "^0.34.5"
+  },
+  "peerDependenciesMeta": {
+    "pdfjs-dist": {
+      "optional": true
+    },
+    "onnxruntime-node": {
+      "optional": true
+    },
+    "onnxruntime-web": {
+      "optional": true
+    },
+    "@napi-rs/canvas": {
+      "optional": true
+    },
+    "sharp": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^0.1.100",
+    "@types/node": "^22.7.0",
+    "fake-indexeddb": "^6.0.0",
+    "jszip": "^3.10.1",
+    "onnxruntime-node": "1.27.0",
+    "onnxruntime-web": "1.27.0",
+    "pdfjs-dist": "^4.8.0",
+    "sharp": "^0.34.5",
+    "tsup": "^8.3.0",
+    "typescript": "5.9.3",
+    "vitest": "^2.1.4",
+    "onnxruntime-common": "1.27.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "private": true
+}
