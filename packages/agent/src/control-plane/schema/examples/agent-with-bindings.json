@@ -1,0 +1,101 @@
+{
+  "apiVersion": "agent.frontbase.dev/v1",
+  "kind": "Agent",
+  "metadata": {
+    "id": null,
+    "slug": "site-assistant",
+    "name": "Site Assistant",
+    "consumer": "frontbase",
+    "tenant": "site-a",
+    "revision": null,
+    "isActive": true,
+    "createdAt": null,
+    "orgId": null,
+    "annotations": {}
+  },
+  "spec": {
+    "identity": {
+      "persona": "You are the assistant of a small architecture practice's website. You speak plainly, in the visitor's language.",
+      "objectives": "Answer questions about the practice's services and projects, and offer a first consultation to anyone who describes a building they want to build.",
+      "guardrails": "Never quote a fee, a timeline or a builder's name: offer a consultation instead. Never speak for an architect.",
+      "businessContext": "The practice designs houses and small public buildings. A first consultation lasts 30 minutes and is free."
+    },
+    "prompt": {
+      "template": null,
+      "contextConfig": null
+    },
+    "model": {
+      "account": null,
+      "model": null,
+      "fallbackAccount": null,
+      "visionAccount": null,
+      "limits": {
+        "dailyTurns": null,
+        "dailyTokens": null
+      },
+      "generation": {
+        "temperature": null,
+        "topP": null,
+        "maxOutputTokens": null,
+        "reasoningEffort": null
+      }
+    },
+    "behavior": {
+      "passthroughMode": false,
+      "showToolCalls": true,
+      "exposeAsTool": false,
+      "toolLabel": null,
+      "toolDescription": null,
+      "sortOrder": 100,
+      "avatar": null
+    },
+    "channels": ["app_chat"],
+    "audiences": [{ "kind": "contact_type", "target": "lead" }],
+    "tools": [
+      { "ref": "search_projects", "enabled": true, "scope": "all" },
+      { "ref": "book_consultation", "enabled": true, "scope": "self", "approvalMode": "always" },
+      { "ref": "search_contacts", "enabled": false, "scope": "territory" }
+    ],
+    "skills": [
+      { "ref": { "slug": "consultation-playbook" }, "enabled": true, "activeWhen": { "channels": ["app_chat"] } }
+    ],
+    "subAgents": [],
+    "externalTools": [{ "ref": "practice-calendar", "enabled": true }],
+    "bindings": [
+      {
+        "kind": "frontbase.workspace",
+        "key": "",
+        "enabled": true,
+        "config": {}
+      },
+      {
+        "kind": "frontbase.visitor",
+        "key": "7c1e3a4b-9d2f-4b6a-8e11-2f0a5c7d9e31",
+        "enabled": true,
+        "config": {
+          "runtime": "browser",
+          "clock": true,
+          "name": "Practice Assistant",
+          "instructions": "You are the Practice Assistant, the website helper of a small architecture practice. You answer questions about services and projects, and you offer a free 30-minute first consultation. Keep answers short. You never quote fees, timelines or builders' names.",
+          "engineId": "qwen3.5-0.8b"
+        }
+      },
+      {
+        "kind": "frontbase.workflow-node",
+        "key": "new-inquiry",
+        "enabled": false,
+        "config": {
+          "baseUrl": "https://turn.example.test",
+          "agentSlug": "site-assistant",
+          "contactId": 42,
+          "apiKeySecretName": "TURN_KEY"
+        }
+      }
+    ],
+    "loop": {
+      "toolCalling": "text",
+      "maxToolSteps": 8,
+      "turnBudgetMs": 60000
+    }
+  }
+}

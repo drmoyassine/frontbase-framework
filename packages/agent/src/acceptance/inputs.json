@@ -1,0 +1,314 @@
+{
+  "$comment": "The inputs of the engine's golden prompts (DEC-013). A consumer-neutral configuration and six cases: for each, the profile and the exact prompt context a turn would hold. `profile: null` means the engine's own fallback profile, which the branding builds. With these inputs the engine at 0.5.0 renders the six texts under golden/, byte for byte. Any build that takes the engine as it is must render the same six texts: run.mjs checks that against a built package, and acceptance_test.ts checks it against these sources. To change a prompt deliberately, change the engine, run `deno task acceptance:golden` from core/, and read the diff.",
+  "config": {
+    "branding": {
+      "fallbackProfileName": "Aster",
+      "fallbackPersona": "You are Aster, a helpful study-guidance assistant.",
+      "fallbackObjectives": "Help the caller with their question.",
+      "orgName": "Acme Tutoring",
+      "personaFallbackSuffix": "a helpful AI Assistant",
+      "senderName": "Acme AI Assistant",
+      "approvalReason": "This action modifies data and needs your approval before it runs.",
+      "agentName": "acme-agent",
+      "mcpClientName": "acme-agent-runtime"
+    },
+    "fieldLabels": {
+      "full_name": "Name",
+      "email": "Email",
+      "contact_type": "Contact type",
+      "roles": "Roles",
+      "scope_kind": "Scope",
+      "scope_dimensions": "Territories",
+      "student.country": "Country",
+      "notes": "Notes"
+    },
+    "alwaysOn": ["escalate_to_tech", "get_app_url", "navigate", "get_skill"]
+  },
+  "profiles": {
+    "assistant": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "Aster",
+      "slug": "aster",
+      "avatar": null,
+      "persona": "You are Aster, a helpful study-guidance assistant for Acme Tutoring's staff.",
+      "objectives": "Help staff find a student's records and decide the next step.",
+      "guardrails": "Never quote a fee unless a tool returned it.",
+      "static_context": "Acme Tutoring prepares students for entrance exams.",
+      "system_prompt_template": null,
+      "context_config": {
+        "use_raw_template": false,
+        "blocks": [
+          { "id": "caller", "type": "caller", "enabled": true, "fields": ["full_name", "email", "contact_type", "roles", "scope_kind", "scope_dimensions"] },
+          { "id": "viewing", "type": "viewing", "enabled": true, "detail_fields": ["student.full_name", "student.country", "notes", "program.program_name"], "include_list_filters": true },
+          { "id": "history", "type": "history", "enabled": true },
+          { "id": "greeting", "type": "custom", "enabled": true, "title": "House Style", "content": "Address {{ caller.full_name }} by first name. {{ tools | size }} tools are enabled this turn." }
+        ]
+      },
+      "model": null,
+      "passthrough_mode": false,
+      "show_tool_calls": true,
+      "channels": ["app_chat"],
+      "org_id": 1,
+      "llm_account_id": null,
+      "llm_account": null,
+      "vision_llm_account_id": null,
+      "vision_llm_account": null,
+      "daily_turn_limit": null,
+      "daily_token_limit": null,
+      "fallback_llm_account_id": null,
+      "fallback_llm_account": null,
+      "tools": [{ "tool_name": "search_students", "enabled": true, "scope": "territory", "active_when": null }],
+      "skills": [
+        { "name": "Exam Boards", "slug": "exam-boards", "description": "Which boards Acme prepares for, and their formats." },
+        { "name": "Fee Policy", "slug": "fee-policy", "description": "What may be said about fees, and when to ask." }
+      ],
+      "subagents": [],
+      "mcp_servers": [],
+      "http_tools": [],
+      "expose_as_tool": false,
+      "tool_label": null,
+      "tool_description": null,
+      "loop_config": null
+    },
+    "templated": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "name": "Rowan",
+      "slug": "rowan",
+      "avatar": null,
+      "persona": "You are Rowan, who answers with the page's own wording.",
+      "objectives": "Ignored on the raw-template path.",
+      "guardrails": "Ignored on the raw-template path.",
+      "static_context": "Ignored on the raw-template path.",
+      "system_prompt_template": "You are {{ profile.name }}, the {{ profile.channel }} assistant working with {{ caller.full_name }} ({{ caller.contact_type }}).\n{{ profile.persona }}\n{% if viewing.entity_summary %}\nCurrently viewing: {{ viewing.entity_summary }}\n{% endif %}\nEnabled tools: {{ tools | join: \", \" }}.",
+      "context_config": { "use_raw_template": true, "blocks": [] },
+      "model": null,
+      "passthrough_mode": false,
+      "show_tool_calls": true,
+      "channels": ["app_chat"],
+      "org_id": 1,
+      "llm_account_id": null,
+      "llm_account": null,
+      "vision_llm_account_id": null,
+      "vision_llm_account": null,
+      "daily_turn_limit": null,
+      "daily_token_limit": null,
+      "fallback_llm_account_id": null,
+      "fallback_llm_account": null,
+      "tools": [],
+      "skills": [],
+      "subagents": [],
+      "mcp_servers": [],
+      "http_tools": [],
+      "expose_as_tool": false,
+      "tool_label": null,
+      "tool_description": null,
+      "loop_config": null
+    }
+  },
+  "callers": {
+    "staff": {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "contact_id": 101,
+      "full_name": "Miriam Haddad",
+      "email": "miriam.haddad@example.test",
+      "contact_type": "internal",
+      "roles": ["advisor"],
+      "capabilities": ["students.read"],
+      "scope_kind": "territory",
+      "scope_dimensions": ["territory:KW", "territory:AE"],
+      "is_admin": false
+    },
+    "lead": {
+      "id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "contact_id": 4004,
+      "full_name": "Nour Fadel",
+      "email": "nour.fadel@example.test",
+      "contact_type": "lead",
+      "roles": [],
+      "capabilities": [],
+      "scope_kind": "self",
+      "scope_dimensions": [],
+      "is_admin": false
+    }
+  },
+  "cases": [
+    {
+      "name": "blocks",
+      "why": "The block path: caller, viewing (detail fields, with another entity's prefixed fields dropped), history, a titled Liquid block, attached skills. A turn hands the engine each field under its column name, without the entity prefix; the prefix in `detail_fields` says which entity a column belongs to.",
+      "profile": "assistant",
+      "ctx": {
+        "caller": "$staff",
+        "viewing": {
+          "entity_type": "student",
+          "entity_id": 2002,
+          "entity_label": "Omar Nassif",
+          "entity_summary": "Viewing student Omar Nassif (#2002) — Stage: Applied | Country: Kuwait.",
+          "entity_fields": {
+            "full_name": "Omar Nassif",
+            "country": "Kuwait",
+            "notes": "Prefers London universities.",
+            "program_name": "Business"
+          },
+          "filter_summary": "stage = applied",
+          "entity_org_id": 1
+        },
+        "tools": ["whoami", "search_students"],
+        "profile": { "name": "Aster", "channel": "app_chat", "persona": "$own" },
+        "history": {
+          "count": 3,
+          "messages": [
+            { "id": 1, "role": "user", "text": "Can you check Omar's applications?" },
+            { "id": 2, "role": "assistant", "text": "His Ashford application is still in progress." },
+            { "id": 3, "role": "user", "text": "What documents are missing?" }
+          ]
+        },
+        "features": {},
+        "lane": "interactive"
+      }
+    },
+    {
+      "name": "raw-template",
+      "why": "The raw-template path with a session: the template renders against the context, then the session block and the always-on rules follow.",
+      "profile": "templated",
+      "ctx": {
+        "caller": "$staff",
+        "viewing": {
+          "entity_type": "student",
+          "entity_id": 2002,
+          "entity_label": "Omar Nassif",
+          "entity_summary": "Viewing student Omar Nassif (#2002) — Stage: Applied | Country: Kuwait.",
+          "entity_fields": {},
+          "entity_org_id": 1
+        },
+        "tools": ["whoami", "escalate_to_tech"],
+        "profile": { "name": "Rowan", "channel": "app_chat", "persona": "$own" },
+        "features": {},
+        "session": {
+          "now": "Monday, August 25, 2026 at 10:00 AM",
+          "timezone": "Asia/Kuwait",
+          "document_processing": [{ "filename": "transcript.pdf" }]
+        },
+        "lane": "interactive"
+      }
+    },
+    {
+      "name": "fallback",
+      "why": "The engine's own fallback profile, built from the branding, for a lead who reaches no agent: the last-resort prompt.",
+      "profile": null,
+      "ctx": {
+        "caller": "$lead",
+        "viewing": { "entity_type": null, "entity_id": null, "entity_label": null, "entity_summary": null, "entity_fields": {} },
+        "tools": ["whoami", "get_app_url", "navigate"],
+        "profile": { "name": "$fallback", "channel": "app_chat", "persona": "$fallback" },
+        "features": {},
+        "lane": "interactive"
+      }
+    },
+    {
+      "name": "selection",
+      "why": "Checked rows passed as a feature: thirty summaries, capped at twenty-five with an overflow note.",
+      "profile": "assistant",
+      "ctx": {
+        "caller": "$staff",
+        "viewing": { "entity_type": null, "entity_id": null, "entity_label": "Applications", "entity_summary": null, "entity_fields": {}, "filter_summary": "stage = applied" },
+        "tools": ["whoami", "search_students"],
+        "profile": { "name": "Aster", "channel": "app_chat", "persona": "$own" },
+        "features": {
+          "selection": {
+            "entityType": "application",
+          "summaries": [
+                        { "id": 9001, "label": "Bulk Applicant 01 — Fixed Partner University" },
+            { "id": 9002, "label": "Bulk Applicant 02 — Fixed Partner University" },
+            { "id": 9003, "label": "Bulk Applicant 03 — Fixed Partner University" },
+            { "id": 9004, "label": "Bulk Applicant 04 — Fixed Partner University" },
+            { "id": 9005, "label": "Bulk Applicant 05 — Fixed Partner University" },
+            { "id": 9006, "label": "Bulk Applicant 06 — Fixed Partner University" },
+            { "id": 9007, "label": "Bulk Applicant 07 — Fixed Partner University" },
+            { "id": 9008, "label": "Bulk Applicant 08 — Fixed Partner University" },
+            { "id": 9009, "label": "Bulk Applicant 09 — Fixed Partner University" },
+            { "id": 9010, "label": "Bulk Applicant 10 — Fixed Partner University" },
+            { "id": 9011, "label": "Bulk Applicant 11 — Fixed Partner University" },
+            { "id": 9012, "label": "Bulk Applicant 12 — Fixed Partner University" },
+            { "id": 9013, "label": "Bulk Applicant 13 — Fixed Partner University" },
+            { "id": 9014, "label": "Bulk Applicant 14 — Fixed Partner University" },
+            { "id": 9015, "label": "Bulk Applicant 15 — Fixed Partner University" },
+            { "id": 9016, "label": "Bulk Applicant 16 — Fixed Partner University" },
+            { "id": 9017, "label": "Bulk Applicant 17 — Fixed Partner University" },
+            { "id": 9018, "label": "Bulk Applicant 18 — Fixed Partner University" },
+            { "id": 9019, "label": "Bulk Applicant 19 — Fixed Partner University" },
+            { "id": 9020, "label": "Bulk Applicant 20 — Fixed Partner University" },
+            { "id": 9021, "label": "Bulk Applicant 21 — Fixed Partner University" },
+            { "id": 9022, "label": "Bulk Applicant 22 — Fixed Partner University" },
+            { "id": 9023, "label": "Bulk Applicant 23 — Fixed Partner University" },
+            { "id": 9024, "label": "Bulk Applicant 24 — Fixed Partner University" },
+            { "id": 9025, "label": "Bulk Applicant 25 — Fixed Partner University" },
+            { "id": 9026, "label": "Bulk Applicant 26 — Fixed Partner University" },
+            { "id": 9027, "label": "Bulk Applicant 27 — Fixed Partner University" },
+            { "id": 9028, "label": "Bulk Applicant 28 — Fixed Partner University" },
+            { "id": 9029, "label": "Bulk Applicant 29 — Fixed Partner University" },
+            { "id": 9030, "label": "Bulk Applicant 30 — Fixed Partner University" }]
+          }
+        },
+        "lane": "interactive"
+      }
+    },
+    {
+      "name": "session-memories",
+      "why": "Session facts a turn starts warm with: the date, the caller's memories, and a document still being read — on the interactive lane, where approval cards exist.",
+      "profile": "assistant",
+      "ctx": {
+        "caller": "$staff",
+        "viewing": {
+          "entity_type": "student",
+          "entity_id": 2002,
+          "entity_label": "Omar Nassif",
+          "entity_summary": "Viewing student Omar Nassif (#2002) — Stage: Applied | Country: Kuwait.",
+          "entity_fields": {},
+          "entity_org_id": 1
+        },
+        "tools": ["whoami", "search_students", "escalate_to_tech"],
+        "profile": { "name": "Aster", "channel": "app_chat", "persona": "$own" },
+        "features": {},
+        "session": {
+          "now": "Monday, August 25, 2026 at 10:00 AM",
+          "timezone": "Asia/Kuwait",
+          "memories": [
+            { "kind": "preference", "content": "Prefers compact bullet answers over long prose." },
+            { "kind": "fact", "content": "Handles the MENA territory; primary markets Kuwait and Jordan." },
+            { "kind": "instruction", "content": "Always confirm before creating a task on a student." }
+          ]
+        },
+        "lane": "interactive"
+      }
+    },
+    {
+      "name": "headless-lane",
+      "why": "The same turn on the headless lane (a runner, an API caller): nobody is watching, so the line about approval cards is not there.",
+      "profile": "assistant",
+      "ctx": {
+        "caller": "$staff",
+        "viewing": {
+          "entity_type": "student",
+          "entity_id": 2002,
+          "entity_label": "Omar Nassif",
+          "entity_summary": "Viewing student Omar Nassif (#2002) — Stage: Applied | Country: Kuwait.",
+          "entity_fields": {},
+          "entity_org_id": 1
+        },
+        "tools": ["whoami", "search_students", "escalate_to_tech"],
+        "profile": { "name": "Aster", "channel": "api", "persona": "$own" },
+        "features": {},
+        "session": {
+          "now": "Monday, August 25, 2026 at 10:00 AM",
+          "timezone": "Asia/Kuwait",
+          "memories": [
+            { "kind": "preference", "content": "Prefers compact bullet answers over long prose." },
+            { "kind": "fact", "content": "Handles the MENA territory; primary markets Kuwait and Jordan." },
+            { "kind": "instruction", "content": "Always confirm before creating a task on a student." }
+          ]
+        },
+        "lane": "headless"
+      }
+    }
+  ]
+}

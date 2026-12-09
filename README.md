@@ -255,4 +255,4 @@ What the framework does **not** yet do (tracked, not hidden): per-tenant edge en
 
 ## License
 
-[Apache-2.0](LICENSE) for all packages in this repository.
+The framework is [Apache-2.0](LICENSE). The adopted headless agent engine retains its upstream [MIT license](packages/agent/LICENSE).

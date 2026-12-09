@@ -1,0 +1,3492 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Agent control plane API",
+    "summary": "Nine routes through which every system reads and writes one agent definition.",
+    "description": "The definition contract over HTTP (DEC-011). The router is one function, `handleControlPlaneRequest(request, deps)`, that takes a Web `Request` and answers a Web `Response`, and reaches a database only through a store port; so the same nine routes serve studygram, with a Supabase store behind an edge function, and any other host with its own store. The host may mount the API under any path: the router matches `/control/v1` wherever it appears in the pathname.\n\nFive rules hold on every route:\n\n- The router never throws. A fault inside it is a 500 with one sentence, and nothing about the fault reaches the caller.\n- A refusal says why and what to do next, in `error.message`, under a stable `error.code`.\n- Nothing is written that did not validate. A definition goes through the contract's validator first, and every problem comes back with its path into the definition.\n- A save is one transaction and one revision. The caller states the revision it read; if the agent has moved on, the save is refused with 409 and nothing is written.\n- Every route answers an `OPTIONS` request with 204 and no body, wherever it is mounted: the router adds `Access-Control-Allow-Methods: GET,PUT,POST,OPTIONS` and `Access-Control-Allow-Headers: authorization,content-type,if-match,if-none-match,x-api-key` to the host's own CORS headers. A preflight is infrastructure and is not listed under each route.\n- The router does not authenticate. The host settles who is calling before the router runs: a signed-in person, whose every statement then meets row-level security under their own login, or another system with a consumer key that is confined to its own (consumer, tenant). A request the host refuses is answered by the host, with 401, before any route here runs.\n\nThe agent definition's shape is `agent-definition.schema.json`, beside this document; its catalog entry, compile report and validation issue are defined in that file as well. `info.version` is the version of the package that ships this router.",
+    "version": "0.5.0",
+    "x-definition-version": "agent.frontbase.dev/v1"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Any host. Every path below begins with /control/v1 and may be mounted under the host's own prefix."
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    },
+    {
+      "consumerKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "agents",
+      "description": "Read, save and roll back one agent definition; compile it for a runtime surface; render it as text."
+    },
+    {
+      "name": "revisions",
+      "description": "An agent's history. Every save is one revision, recorded by the database."
+    },
+    {
+      "name": "catalog",
+      "description": "What each consumer can grant: the tools an editor may attach to an agent."
+    }
+  ],
+  "paths": {
+    "/agents": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "listAgents",
+        "summary": "The agents the caller may see",
+        "description": "A signed-in person sees the agents their row-level security lets them; a consumer key sees the agents of its own (consumer, tenant). At most 500 are answered; there is no pagination.",
+        "responses": {
+          "200": {
+            "description": "The agents, by slug.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentList"
+                },
+                "examples": {
+                  "agentList": {
+                    "$ref": "#/components/examples/agentList"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/NotPermitted"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "503": {
+            "$ref": "#/components/responses/StoreUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/agents/{slug}": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "getAgent",
+        "summary": "One agent as a definition; its revision is the ETag",
+        "description": "The agent's current definition, or that of one stored revision with `revision`. The `ETag` header is `\"r<n>\"`, n being the revision; send it back as `If-None-Match` and an unchanged agent answers 304.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/slug"
+          },
+          {
+            "$ref": "#/components/parameters/revisionQuery"
+          },
+          {
+            "$ref": "#/components/parameters/ifNoneMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The definition. A definition read back carries every field; one being authored may leave out the fields that have a default.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/etag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/cacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentEnvelope"
+                },
+                "examples": {
+                  "agentEnvelope": {
+                    "$ref": "#/components/examples/agentEnvelope"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "403": {
+            "$ref": "#/components/responses/NotPermitted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundAgent"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "503": {
+            "$ref": "#/components/responses/StoreUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "saveAgent",
+        "summary": "Save a definition: one transaction, one revision",
+        "description": "The body is a definition. It is validated first; a definition with problems is refused with every problem and nothing is written. `metadata.slug` must equal the slug in the path.\n\n**Which revision the save was prepared against.** `If-Match`, when sent, is the revision's ETag (`\"r3\"`, optionally `W/\"r3\"`); otherwise `metadata.revision` is taken; when neither says one, no check is made. If the agent has moved past that revision, the save is refused with 409 and nothing is written: reload the agent, apply the change again.\n\nA save rewrites the agent and its six link lists in one transaction, and the database records one revision. A save that changes nothing adds no revision. A skill may be named by its slug alone: the store finds its id, and refuses a slug no skill has.\n\nThe agent goes in inactive, its lists are written, and only then its real state, so that a routing conflict is judged on the complete agent: an agent that answers a channel for everyone cannot be saved while another such agent is active on the same channel.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/slug"
+          },
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "agent-definition.schema.json"
+              },
+              "examples": {
+                "definition": {
+                  "$ref": "#/components/examples/definition"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved. `created` is true when the agent did not exist before. `warnings` names values that are stored as written but that a runtime will not use as written.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/etag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                },
+                "examples": {
+                  "saved.created": {
+                    "$ref": "#/components/examples/saved.created"
+                  },
+                  "saved.again": {
+                    "$ref": "#/components/examples/saved.again"
+                  },
+                  "saved.warning": {
+                    "$ref": "#/components/examples/saved.warning"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadBody"
+          },
+          "403": {
+            "$ref": "#/components/responses/NotPermitted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundAgent"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/RevisionConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidDefinition"
+          },
+          "503": {
+            "$ref": "#/components/responses/StoreUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/agents/{slug}/rollback": {
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "rollbackAgent",
+        "summary": "Write an earlier revision back, as a new revision",
+        "description": "The stored revision's definition is saved again against the revision the agent is at now. The result is a new revision, so nothing is lost from the history. A stored revision that no longer validates cannot be written back.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollbackRequest"
+              },
+              "examples": {
+                "rollbackRequest": {
+                  "$ref": "#/components/examples/rollbackRequest"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Written back. `revision` is the new one; `restoredFrom` is the one that was written.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/etag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolledBack"
+                },
+                "examples": {
+                  "rolledBack": {
+                    "$ref": "#/components/examples/rolledBack"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadBody"
+          },
+          "403": {
+            "$ref": "#/components/responses/NotPermitted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundAgent"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/RevisionConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidBody"
+          },
+          "503": {
+            "$ref": "#/components/responses/StoreUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/slug"
+          }
+        ]
+      }
+    },
+    "/agents/{slug}/resolved": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "resolveAgent",
+        "summary": "The definition compiled for one runtime surface, with its report",
+        "description": "A compile returns a bundle, which is what the runtime receives, and a report that says for every field of the definition whether that runtime honoured it, approximated it or ignored it, and why. The report is true of the bundle and not of the deployment: seven things a kernel deployment honours are read from the agent tables, and the kernel report marks them approximated and says why.\n\n- `kernel`: the turn engine's own hydrated profile, resolved from the rows a live turn reads. `channel`, `entityType` and `route` are the facts the context gates are evaluated against.\n- `workspace`: frontbase's workspace agent: one system prompt, a flat tool list, skill ids.\n- `visitor`: a published visitor embed. It reads one thing only, the public instructions its binding declares; `key` selects the binding when an agent has more than one.\n- `prompt`: rendered text. A `{{placeholder}}` in the identity text has no value here, so a definition with one is refused; use the render route.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/slug"
+          },
+          {
+            "$ref": "#/components/parameters/target"
+          },
+          {
+            "$ref": "#/components/parameters/channel"
+          },
+          {
+            "$ref": "#/components/parameters/entityType"
+          },
+          {
+            "$ref": "#/components/parameters/route"
+          },
+          {
+            "$ref": "#/components/parameters/key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bundle and the report. The bundle's shape follows `target`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resolved"
+                },
+                "examples": {
+                  "resolved.visitor": {
+                    "$ref": "#/components/examples/resolved.visitor"
+                  },
+                  "resolved.workspace": {
+                    "$ref": "#/components/examples/resolved.workspace"
+                  },
+                  "resolved.kernel": {
+                    "$ref": "#/components/examples/resolved.kernel"
+                  },
+                  "resolved.prompt": {
+                    "$ref": "#/components/examples/resolved.prompt"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/NotPermitted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundAgent"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "503": {
+            "$ref": "#/components/responses/StoreUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/agents/{slug}/render": {
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "renderAgent",
+        "summary": "The definition as prompt text",
+        "description": "For a consumer that receives text only: a workflow node, a pipeline task, a one-shot classifier. The prompt carries the identity, in the kernel's own order with its own headings. `{{name}}` placeholders in the identity text are filled from `variables`; one with no value is refused, with its name, because a prompt with a hole in it reads as a complete instruction.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenderRequest"
+              },
+              "examples": {
+                "renderRequest": {
+                  "$ref": "#/components/examples/renderRequest"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The prompt, the identity fields it was rendered from, and the report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rendered"
+                },
+                "examples": {
+                  "rendered": {
+                    "$ref": "#/components/examples/rendered"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadBody"
+          },
+          "403": {
+            "$ref": "#/components/responses/NotPermitted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundAgent"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRender"
+          },
+          "503": {
+            "$ref": "#/components/responses/StoreUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/slug"
+          }
+        ]
+      }
+    },
+    "/revisions/{slug}": {
+      "get": {
+        "tags": [
+          "revisions"
+        ],
+        "operationId": "listRevisions",
+        "summary": "An agent's history",
+        "description": "Every revision the database holds for the agent. `source` says who wrote it: `migration`, `editor`, `api` or `db`.",
+        "responses": {
+          "200": {
+            "description": "The revisions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionList"
+                },
+                "examples": {
+                  "revisionList": {
+                    "$ref": "#/components/examples/revisionList"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/NotPermitted"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "503": {
+            "$ref": "#/components/responses/StoreUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/slug"
+          }
+        ]
+      }
+    },
+    "/catalog": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "getCatalog",
+        "summary": "What consumers can grant",
+        "description": "Each consumer's mirror of the tools it can grant. `consumer` asks for one consumer's entries; without it, every consumer's. An editor draws another system's tool toggles from these.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/consumer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The catalog.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                },
+                "examples": {
+                  "catalog": {
+                    "$ref": "#/components/examples/catalog"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/NotPermitted"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "503": {
+            "$ref": "#/components/responses/StoreUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "putCatalog",
+        "summary": "A consumer mirrors the tools it can grant",
+        "description": "Replaces the caller's catalog with the entries sent. Every entry is validated; if one has a problem, nothing is written. A consumer key can write only its own consumer's catalog.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogPut"
+              },
+              "examples": {
+                "catalogPut": {
+                  "$ref": "#/components/examples/catalogPut"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Written. `count` is the number of entries the catalog now holds for that consumer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogCount"
+                },
+                "examples": {
+                  "catalogCount": {
+                    "$ref": "#/components/examples/catalogCount"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadBody"
+          },
+          "403": {
+            "$ref": "#/components/responses/NotPermittedCatalog"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidCatalog"
+          },
+          "503": {
+            "$ref": "#/components/responses/StoreUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A signed-in person's session token. The host verifies it in code; the person's rights are row-level security under their own login."
+      },
+      "consumerKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Another system's consumer key. Only its hash is stored; the key is bound to one (consumer, tenant) and to reading, or to reading and writing."
+      }
+    },
+    "parameters": {
+      "slug": {
+        "name": "slug",
+        "in": "path",
+        "required": true,
+        "description": "The agent's slug.",
+        "schema": {
+          "$ref": "agent-definition.schema.json#/$defs/identifier"
+        }
+      },
+      "revisionQuery": {
+        "name": "revision",
+        "in": "query",
+        "required": false,
+        "description": "Read one stored revision instead of the current definition. A whole number above zero.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "ifMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": false,
+        "description": "The revision the save was prepared against, as its ETag: `\"r3\"`, or `W/\"r3\"`.",
+        "schema": {
+          "type": "string",
+          "pattern": "^(W/)?\"r[0-9]+\"$"
+        },
+        "examples": {
+          "revision 3": {
+            "value": "\"r3\""
+          }
+        }
+      },
+      "ifNoneMatch": {
+        "name": "If-None-Match",
+        "in": "header",
+        "required": false,
+        "description": "The ETag the caller already holds. An unchanged agent answers 304.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "target": {
+        "name": "target",
+        "in": "query",
+        "required": false,
+        "description": "The runtime surface to compile for. Absent: kernel.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "kernel",
+            "workspace",
+            "visitor",
+            "prompt"
+          ],
+          "default": "kernel"
+        }
+      },
+      "channel": {
+        "name": "channel",
+        "in": "query",
+        "required": false,
+        "description": "The turn's wake-up channel, for the context gates. Read by the kernel target only.",
+        "schema": {
+          "type": "string",
+          "default": "app_chat"
+        }
+      },
+      "entityType": {
+        "name": "entityType",
+        "in": "query",
+        "required": false,
+        "description": "What the caller is looking at, for the context gates. Read by the kernel target only.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "route": {
+        "name": "route",
+        "in": "query",
+        "required": false,
+        "description": "The page the caller is on, for the context gates. Read by the kernel target only.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "key": {
+        "name": "key",
+        "in": "query",
+        "required": false,
+        "description": "Which visitor binding to compile, when the agent has more than one. Read by the visitor target only.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "consumer": {
+        "name": "consumer",
+        "in": "query",
+        "required": false,
+        "description": "One consumer's catalog entries. Absent: every consumer's.",
+        "schema": {
+          "$ref": "agent-definition.schema.json#/$defs/identifier"
+        }
+      }
+    },
+    "headers": {
+      "etag": {
+        "description": "The revision, quoted: `\"r<n>\"`.",
+        "schema": {
+          "type": "string",
+          "pattern": "^\"r[0-9]+\"$"
+        },
+        "examples": {
+          "revision 4": {
+            "value": "\"r4\""
+          }
+        }
+      },
+      "cacheControl": {
+        "description": "A definition is private to the caller and changes on every save.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "private, no-cache"
+          ]
+        }
+      },
+      "allow": {
+        "description": "The methods this route answers.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "NotModified": {
+        "description": "The agent has not changed since the revision the caller holds. No body.",
+        "headers": {
+          "ETag": {
+            "$ref": "#/components/headers/etag"
+          }
+        }
+      },
+      "BadBody": {
+        "description": "The body is not JSON, or not one JSON object.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.badJson": {
+                "$ref": "#/components/examples/error.badJson"
+              },
+              "error.notObject": {
+                "$ref": "#/components/examples/error.notObject"
+              }
+            }
+          }
+        }
+      },
+      "TooLarge": {
+        "description": "The body is over 1,000,000 bytes.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.tooLarge": {
+                "$ref": "#/components/examples/error.tooLarge"
+              }
+            }
+          }
+        }
+      },
+      "NotPermitted": {
+        "description": "The caller may not do this: row-level security refused it for a person, or the key's scope does not reach it.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.notPermitted": {
+                "$ref": "#/components/examples/error.notPermitted"
+              }
+            }
+          }
+        }
+      },
+      "NotFoundAgent": {
+        "description": "There is no such agent, or it is not the caller's to see.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.noAgent": {
+                "$ref": "#/components/examples/error.noAgent"
+              }
+            }
+          }
+        }
+      },
+      "RevisionConflict": {
+        "description": "The agent has moved past the revision the save was prepared against. Nothing was written.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.conflict": {
+                "$ref": "#/components/examples/error.conflict"
+              }
+            }
+          }
+        }
+      },
+      "InvalidQuery": {
+        "description": "A query parameter or header holds a value the route cannot use.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.badQuery": {
+                "$ref": "#/components/examples/error.badQuery"
+              }
+            }
+          }
+        }
+      },
+      "InvalidDefinition": {
+        "description": "The definition has problems, with the path of each, and the warnings the validator gave. Nothing was written. Also answered when the slug in the body differs from the one in the path, when `If-Match` is not an ETag, or when a skill is named by a slug no skill has (then `warnings` is empty).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorWithWarnings"
+            },
+            "examples": {
+              "error.invalidDefinition": {
+                "$ref": "#/components/examples/error.invalidDefinition"
+              }
+            }
+          }
+        }
+      },
+      "InvalidBody": {
+        "description": "The body holds a value the route cannot use.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.invalidBody": {
+                "$ref": "#/components/examples/error.invalidBody"
+              }
+            }
+          }
+        }
+      },
+      "InvalidRender": {
+        "description": "`variables` is not an object, `skillDescriptions` is not an array of strings, or the prompt has a placeholder without a value. The last names each placeholder that is missing.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.variablesMissing": {
+                "$ref": "#/components/examples/error.variablesMissing"
+              }
+            }
+          }
+        }
+      },
+      "InvalidCatalog": {
+        "description": "One or more catalog entries have problems, with the path of each. Nothing was written.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.invalidCatalog": {
+                "$ref": "#/components/examples/error.invalidCatalog"
+              }
+            }
+          }
+        }
+      },
+      "NotPermittedCatalog": {
+        "description": "Refused for the caller, or a consumer key tried to write another consumer's catalog.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.notPermittedCatalog": {
+                "$ref": "#/components/examples/error.notPermittedCatalog"
+              }
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "The route does not answer this method. The `Allow` header says which it does.",
+        "headers": {
+          "Allow": {
+            "$ref": "#/components/headers/allow"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.methodNotAllowed": {
+                "$ref": "#/components/examples/error.methodNotAllowed"
+              }
+            }
+          }
+        }
+      },
+      "StoreUnavailable": {
+        "description": "The store behind the API could not answer. Nothing was written. Try again.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.unavailable": {
+                "$ref": "#/components/examples/error.unavailable"
+              }
+            }
+          }
+        }
+      },
+      "Unexpected": {
+        "description": "Anything else. A path that does not exist under the control plane API answers 404 with `not_found`; a fault inside the router answers 500 with `internal`, one sentence and nothing about the fault; and the host's own refusals — a request with no valid login and no key is 401 — are the host's and are not declared here.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "error.noRoute": {
+                "$ref": "#/components/examples/error.noRoute"
+              },
+              "error.internal": {
+                "$ref": "#/components/examples/error.internal"
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "AgentList": {
+        "type": "object",
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentListing"
+            }
+          }
+        },
+        "required": [
+          "agents"
+        ],
+        "additionalProperties": false
+      },
+      "AgentListing": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The agent's current revision: the newest one the database holds."
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "revision",
+          "isActive",
+          "updatedAt"
+        ],
+        "additionalProperties": true
+      },
+      "AgentEnvelope": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "$ref": "agent-definition.schema.json"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "additionalProperties": false
+      },
+      "Saved": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The revision this save produced."
+          },
+          "created": {
+            "type": "boolean",
+            "description": "True when the agent did not exist before this save."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "agent-definition.schema.json#/$defs/validationIssue"
+            }
+          }
+        },
+        "required": [
+          "slug",
+          "revision",
+          "created"
+        ],
+        "additionalProperties": false
+      },
+      "RollbackRequest": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The revision to write back."
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "additionalProperties": true
+      },
+      "RolledBack": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "restoredFrom": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "slug",
+          "revision",
+          "restoredFrom"
+        ],
+        "additionalProperties": false
+      },
+      "WorkspaceBundle": {
+        "description": "What frontbase's workspace agent reads.",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "systemPrompt": {
+            "type": "string",
+            "description": "The identity as one text, at most 4000 characters."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The enabled tools' names, at most 80."
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The enabled skills' ids, or slugs where a grant names a slug alone; at most 30."
+          }
+        },
+        "required": [
+          "name",
+          "systemPrompt",
+          "tools",
+          "skills"
+        ],
+        "additionalProperties": false
+      },
+      "VisitorBundle": {
+        "description": "What a published frontbase visitor embed reads.",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The agent's name in public: the binding's own, else the agent's."
+          },
+          "instructions": {
+            "type": "string",
+            "description": "The public persona, at most 2000 characters. Empty when the binding declares none."
+          },
+          "clock": {
+            "type": "boolean"
+          },
+          "runtime": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "docker"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "instructions",
+          "clock",
+          "runtime"
+        ],
+        "additionalProperties": false
+      },
+      "PromptBundle": {
+        "description": "What a consumer that receives text only reads.",
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "The rendered system prompt."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "heading": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The heading this identity text was rendered under."
+                },
+                "field": {
+                  "type": "string",
+                  "enum": [
+                    "identity.persona",
+                    "identity.objectives",
+                    "identity.guardrails",
+                    "identity.businessContext"
+                  ]
+                }
+              },
+              "required": [
+                "heading",
+                "field"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "sections"
+        ],
+        "additionalProperties": false
+      },
+      "KernelBundle": {
+        "description": "The definition as the turn engine receives it: the kernel's own hydrated agent profile, resolved from the rows a live turn reads. Its keys are the agent table's columns, in snake_case.",
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "persona",
+          "objectives",
+          "guardrails",
+          "static_context",
+          "system_prompt_template",
+          "context_config",
+          "model",
+          "passthrough_mode",
+          "show_tool_calls",
+          "channels",
+          "org_id",
+          "llm_account_id",
+          "llm_account",
+          "vision_llm_account_id",
+          "vision_llm_account",
+          "daily_turn_limit",
+          "daily_token_limit",
+          "fallback_llm_account_id",
+          "fallback_llm_account",
+          "tools",
+          "skills",
+          "subagents",
+          "mcp_servers",
+          "http_tools",
+          "expose_as_tool",
+          "tool_label",
+          "tool_description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "persona": {
+            "type": "string"
+          },
+          "objectives": {
+            "type": "string"
+          },
+          "guardrails": {
+            "type": "string"
+          },
+          "static_context": {
+            "type": "string"
+          },
+          "system_prompt_template": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "context_config": {
+            "anyOf": [
+              {
+                "$ref": "agent-definition.schema.json#/$defs/contextConfig"
+              },
+              {
+                "type": "object"
+              }
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "passthrough_mode": {
+            "type": "boolean"
+          },
+          "show_tool_calls": {
+            "type": "boolean"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "org_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "llm_account_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "llm_account": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "vision_llm_account_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vision_llm_account": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "daily_turn_limit": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "daily_token_limit": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fallback_llm_account_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fallback_llm_account": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tool_name": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "scope": {
+                  "$ref": "agent-definition.schema.json#/$defs/toolScope"
+                },
+                "active_when": {
+                  "$ref": "agent-definition.schema.json#/$defs/activeWhen"
+                }
+              },
+              "required": [
+                "tool_name",
+                "enabled",
+                "scope"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "slug",
+                "description"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "subagents": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_servers": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "http_tools": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "expose_as_tool": {
+            "type": "boolean"
+          },
+          "tool_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool_description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "loop_config": {
+            "$ref": "agent-definition.schema.json#/$defs/loopSettings"
+          },
+          "confirm_writes": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      },
+      "Resolved": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "kernel",
+              "workspace",
+              "visitor",
+              "prompt"
+            ]
+          },
+          "bundle": {
+            "description": "What the runtime receives. Its shape follows `target`.",
+            "type": "object"
+          },
+          "report": {
+            "$ref": "agent-definition.schema.json#/$defs/compileReport"
+          }
+        },
+        "required": [
+          "slug",
+          "revision",
+          "target",
+          "bundle",
+          "report"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "target": {
+                "const": "kernel"
+              },
+              "bundle": {
+                "$ref": "#/components/schemas/KernelBundle"
+              }
+            },
+            "required": [
+              "target"
+            ]
+          },
+          {
+            "properties": {
+              "target": {
+                "const": "workspace"
+              },
+              "bundle": {
+                "$ref": "#/components/schemas/WorkspaceBundle"
+              }
+            },
+            "required": [
+              "target"
+            ]
+          },
+          {
+            "properties": {
+              "target": {
+                "const": "visitor"
+              },
+              "bundle": {
+                "$ref": "#/components/schemas/VisitorBundle"
+              }
+            },
+            "required": [
+              "target"
+            ]
+          },
+          {
+            "properties": {
+              "target": {
+                "const": "prompt"
+              },
+              "bundle": {
+                "$ref": "#/components/schemas/PromptBundle"
+              }
+            },
+            "required": [
+              "target"
+            ]
+          }
+        ]
+      },
+      "RenderRequest": {
+        "type": "object",
+        "properties": {
+          "variables": {
+            "type": "object",
+            "description": "A value for each `{{name}}` placeholder in the identity text, keyed by the name as written between the braces.",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "skillDescriptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Lines describing the skills the consumer may look up, rendered under `## Available skills`. Skill bodies are never rendered."
+          }
+        },
+        "additionalProperties": true
+      },
+      "Rendered": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "sections": {
+            "$ref": "#/components/schemas/PromptBundle/properties/sections"
+          },
+          "report": {
+            "$ref": "agent-definition.schema.json#/$defs/compileReport"
+          }
+        },
+        "required": [
+          "slug",
+          "revision",
+          "prompt",
+          "sections",
+          "report"
+        ],
+        "additionalProperties": false
+      },
+      "RevisionList": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionListing"
+            }
+          }
+        },
+        "required": [
+          "slug",
+          "revisions"
+        ],
+        "additionalProperties": false
+      },
+      "RevisionListing": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who wrote it: migration, editor, api or db."
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "revision",
+          "source",
+          "author",
+          "createdAt"
+        ],
+        "additionalProperties": true
+      },
+      "Catalog": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "agent-definition.schema.json#/$defs/toolCatalogEntry"
+            }
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogPut": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "$ref": "agent-definition.schema.json#/$defs/toolCatalogEntry"
+            }
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "additionalProperties": true
+      },
+      "CatalogCount": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "description": "The body of every error.",
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "not_found",
+                  "not_permitted",
+                  "revision_conflict",
+                  "invalid",
+                  "variables_missing",
+                  "bad_request",
+                  "too_large",
+                  "method_not_allowed",
+                  "store_unavailable",
+                  "internal"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "What to do, in one sentence."
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "$ref": "agent-definition.schema.json#/$defs/validationIssue"
+                },
+                "description": "For invalid and variables_missing: every problem, with its path."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "ErrorWithWarnings": {
+        "description": "An invalid definition, with the warnings the validator gave beside its problems: values that would be stored as written but that a runtime would not use as written.",
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "not_found",
+                  "not_permitted",
+                  "revision_conflict",
+                  "invalid",
+                  "variables_missing",
+                  "bad_request",
+                  "too_large",
+                  "method_not_allowed",
+                  "store_unavailable",
+                  "internal"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "What to do, in one sentence."
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "$ref": "agent-definition.schema.json#/$defs/validationIssue"
+                },
+                "description": "For invalid and variables_missing: every problem, with its path."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "agent-definition.schema.json#/$defs/validationIssue"
+            }
+          }
+        },
+        "required": [
+          "error",
+          "warnings"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "examples": {
+      "agentList": {
+        "summary": "The agents this caller may see, by slug.",
+        "value": {
+          "agents": [
+            {
+              "slug": "Inquiry_Triage",
+              "name": "Inquiry Triage",
+              "revision": 1,
+              "isActive": true,
+              "updatedAt": "2026-12-09T10:00:00.000Z"
+            },
+            {
+              "slug": "site-assistant",
+              "name": "Site Assistant",
+              "revision": 2,
+              "isActive": true,
+              "updatedAt": "2026-12-09T10:00:00.000Z"
+            }
+          ]
+        }
+      },
+      "agentEnvelope": {
+        "summary": "The agent as it is stored: every field present, and the revision it was read from.",
+        "value": {
+          "definition": {
+            "apiVersion": "agent.frontbase.dev/v1",
+            "kind": "Agent",
+            "metadata": {
+              "id": null,
+              "slug": "site-assistant",
+              "name": "Site Assistant",
+              "consumer": "frontbase",
+              "tenant": "site-a",
+              "revision": 3,
+              "isActive": true,
+              "createdAt": null,
+              "orgId": null,
+              "annotations": {}
+            },
+            "spec": {
+              "identity": {
+                "persona": "You are the assistant of a small architecture practice's website. You speak plainly, in the visitor's language.",
+                "objectives": "Answer questions about the practice's services and projects, and offer a first consultation to anyone who describes a building they want to build.",
+                "guardrails": "Never quote a fee, a timeline or a builder's name: offer a consultation instead. Never speak for an architect.",
+                "businessContext": "The practice designs houses and small public buildings. A first consultation lasts 30 minutes and is free."
+              },
+              "prompt": {
+                "template": null,
+                "contextConfig": null
+              },
+              "model": {
+                "account": null,
+                "model": null,
+                "fallbackAccount": null,
+                "visionAccount": null,
+                "limits": {
+                  "dailyTurns": null,
+                  "dailyTokens": null
+                },
+                "generation": {
+                  "temperature": null,
+                  "topP": null,
+                  "maxOutputTokens": null,
+                  "reasoningEffort": null
+                }
+              },
+              "behavior": {
+                "passthroughMode": false,
+                "showToolCalls": true,
+                "exposeAsTool": false,
+                "toolLabel": null,
+                "toolDescription": null,
+                "sortOrder": 100,
+                "avatar": null
+              },
+              "channels": [
+                "app_chat"
+              ],
+              "audiences": [
+                {
+                  "kind": "contact_type",
+                  "target": "lead"
+                }
+              ],
+              "tools": [
+                {
+                  "ref": "search_projects",
+                  "enabled": true,
+                  "scope": "all",
+                  "activeWhen": null,
+                  "approvalMode": null
+                },
+                {
+                  "ref": "book_consultation",
+                  "enabled": true,
+                  "scope": "self",
+                  "activeWhen": null,
+                  "approvalMode": "always"
+                },
+                {
+                  "ref": "search_contacts",
+                  "enabled": false,
+                  "scope": "territory",
+                  "activeWhen": null,
+                  "approvalMode": null
+                }
+              ],
+              "skills": [
+                {
+                  "ref": {
+                    "id": "11111111-1111-4111-8111-111111111111",
+                    "slug": null
+                  },
+                  "enabled": true,
+                  "activeWhen": {
+                    "channels": [
+                      "app_chat"
+                    ]
+                  }
+                }
+              ],
+              "subAgents": [],
+              "externalTools": [
+                {
+                  "ref": "practice-calendar",
+                  "enabled": true
+                }
+              ],
+              "bindings": [
+                {
+                  "kind": "frontbase.workspace",
+                  "key": "",
+                  "config": {},
+                  "enabled": true
+                },
+                {
+                  "kind": "frontbase.visitor",
+                  "key": "7c1e3a4b-9d2f-4b6a-8e11-2f0a5c7d9e31",
+                  "config": {
+                    "runtime": "browser",
+                    "clock": true,
+                    "name": "Practice Assistant",
+                    "instructions": "You are the Practice Assistant, the website helper of a small architecture practice. You answer questions about services and projects, and you offer a free 30-minute first consultation. Keep answers short. You never quote fees, timelines or builders' names.",
+                    "engineId": "qwen3.5-0.8b"
+                  },
+                  "enabled": true
+                },
+                {
+                  "kind": "frontbase.workflow-node",
+                  "key": "new-inquiry",
+                  "config": {
+                    "baseUrl": "https://turn.example.test",
+                    "agentSlug": "site-assistant",
+                    "contactId": 42,
+                    "apiKeySecretName": "TURN_KEY"
+                  },
+                  "enabled": false
+                }
+              ],
+              "loop": {
+                "toolCalling": "text",
+                "maxToolSteps": 8,
+                "turnBudgetMs": 60000
+              }
+            }
+          }
+        }
+      },
+      "saved.created": {
+        "summary": "The agent did not exist: it was created at revision 1.",
+        "value": {
+          "slug": "site-assistant",
+          "revision": 1,
+          "created": true
+        }
+      },
+      "saved.again": {
+        "summary": "The agent existed: the save produced revision 2.",
+        "value": {
+          "slug": "site-assistant",
+          "revision": 2,
+          "created": false
+        }
+      },
+      "saved.warning": {
+        "summary": "Saved, with a warning: the slug is stored as written, but it is not in the form that travels in URLs and tool names unencoded.",
+        "value": {
+          "slug": "Inquiry_Triage",
+          "revision": 1,
+          "created": true,
+          "warnings": [
+            {
+              "path": "metadata.slug",
+              "message": "is not lowercase kebab-case; a slug in that form travels in URLs and tool names unencoded"
+            }
+          ]
+        }
+      },
+      "rolledBack": {
+        "summary": "Revision 1 was written back as the new revision, 3.",
+        "value": {
+          "slug": "site-assistant",
+          "revision": 3,
+          "restoredFrom": 1
+        }
+      },
+      "resolved.visitor": {
+        "summary": "Compiled for the visitor surface: the bundle that runtime receives, and the report on every field of the definition.",
+        "value": {
+          "slug": "site-assistant",
+          "revision": 3,
+          "target": "visitor",
+          "bundle": {
+            "name": "Practice Assistant",
+            "instructions": "You are the Practice Assistant, the website helper of a small architecture practice. You answer questions about services and projects, and you offer a free 30-minute first consultation. Keep answers short. You never quote fees, timelines or builders' names.",
+            "clock": true,
+            "runtime": "browser"
+          },
+          "report": {
+            "tier": "browser",
+            "surface": "browser.visitor",
+            "fields": [
+              {
+                "field": "identity.persona",
+                "verdict": "ignored",
+                "reason": "The visitor embed reads only the binding's public instructions; nothing is derived from the private identity."
+              },
+              {
+                "field": "identity.objectives",
+                "verdict": "ignored",
+                "reason": "The visitor embed reads only the binding's public instructions; nothing is derived from the private identity."
+              },
+              {
+                "field": "identity.guardrails",
+                "verdict": "ignored",
+                "reason": "The visitor embed reads only the binding's public instructions; nothing is derived from the private identity."
+              },
+              {
+                "field": "identity.businessContext",
+                "verdict": "ignored",
+                "reason": "The visitor embed reads only the binding's public instructions; nothing is derived from the private identity."
+              },
+              {
+                "field": "prompt.contextConfig",
+                "verdict": "ignored",
+                "reason": "The visitor embed gathers no context."
+              },
+              {
+                "field": "prompt.template",
+                "verdict": "ignored",
+                "reason": "The visitor embed has no template engine."
+              },
+              {
+                "field": "model.account",
+                "verdict": "ignored",
+                "reason": "The binding names the runtime; the definition's model is not read."
+              },
+              {
+                "field": "model.model",
+                "verdict": "ignored",
+                "reason": "The binding names the runtime; the definition's model is not read."
+              },
+              {
+                "field": "model.fallbackAccount",
+                "verdict": "ignored",
+                "reason": "The visitor embed has no fallback model."
+              },
+              {
+                "field": "model.visionAccount",
+                "verdict": "ignored",
+                "reason": "The visitor embed has no vision model."
+              },
+              {
+                "field": "model.generation",
+                "verdict": "ignored",
+                "reason": "The visitor surface fixes its own token budget; these are not applied."
+              },
+              {
+                "field": "model.limits.dailyTurns",
+                "verdict": "ignored",
+                "reason": "The surface rate-limits its visitors; daily limits per agent are not applied."
+              },
+              {
+                "field": "model.limits.dailyTokens",
+                "verdict": "ignored",
+                "reason": "The surface rate-limits its visitors; daily limits per agent are not applied."
+              },
+              {
+                "field": "behavior.passthroughMode",
+                "verdict": "ignored",
+                "reason": "The visitor embed has no passthrough mode."
+              },
+              {
+                "field": "behavior.showToolCalls",
+                "verdict": "ignored",
+                "reason": "The visitor embed has no tool display."
+              },
+              {
+                "field": "behavior.exposeAsTool",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool from a visitor embed."
+              },
+              {
+                "field": "behavior.toolLabel",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool from a visitor embed."
+              },
+              {
+                "field": "behavior.toolDescription",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool from a visitor embed."
+              },
+              {
+                "field": "behavior.sortOrder",
+                "verdict": "ignored",
+                "reason": "The embedding page places the embed; the agent has no order."
+              },
+              {
+                "field": "channels",
+                "verdict": "ignored",
+                "reason": "The binding places the embed; channels are not read."
+              },
+              {
+                "field": "audiences",
+                "verdict": "ignored",
+                "reason": "A visitor is anonymous; audiences are not evaluated."
+              },
+              {
+                "field": "tools.enabled",
+                "verdict": "ignored",
+                "reason": "The browser visitor embed calls no tools but the device clock."
+              },
+              {
+                "field": "tools[].scope",
+                "verdict": "ignored",
+                "reason": "The browser visitor embed calls no tools but the device clock."
+              },
+              {
+                "field": "tools[].activeWhen",
+                "verdict": "ignored",
+                "reason": "The browser visitor embed calls no tools but the device clock."
+              },
+              {
+                "field": "tools[].approvalMode",
+                "verdict": "ignored",
+                "reason": "The browser visitor embed calls no tools but the device clock."
+              },
+              {
+                "field": "skills.enabled",
+                "verdict": "ignored",
+                "reason": "The visitor embed loads no skills."
+              },
+              {
+                "field": "skills[].activeWhen",
+                "verdict": "ignored",
+                "reason": "The visitor embed loads no skills."
+              },
+              {
+                "field": "subAgents",
+                "verdict": "ignored",
+                "reason": "The visitor embed runs no sub-agents."
+              },
+              {
+                "field": "externalTools",
+                "verdict": "ignored",
+                "reason": "The visitor embed calls no external tool."
+              },
+              {
+                "field": "bindings",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "loop.toolCalling",
+                "verdict": "ignored",
+                "reason": "The visitor embed runs the browser loop as it is and reads no loop setting."
+              },
+              {
+                "field": "loop.maxToolSteps",
+                "verdict": "ignored",
+                "reason": "The visitor embed runs the browser loop as it is and reads no loop setting."
+              },
+              {
+                "field": "loop.turnBudgetMs",
+                "verdict": "ignored",
+                "reason": "The visitor embed runs the browser loop as it is and reads no loop setting."
+              }
+            ],
+            "notes": [],
+            "counts": {
+              "honoured": 1,
+              "approximated": 0,
+              "ignored": 32
+            }
+          }
+        }
+      },
+      "resolved.workspace": {
+        "summary": "Compiled for the workspace surface: the bundle that runtime receives, and the report on every field of the definition.",
+        "value": {
+          "slug": "site-assistant",
+          "revision": 3,
+          "target": "workspace",
+          "bundle": {
+            "name": "Site Assistant",
+            "systemPrompt": "You are the assistant of a small architecture practice's website. You speak plainly, in the visitor's language.\n\n## Objectives\nAnswer questions about the practice's services and projects, and offer a first consultation to anyone who describes a building they want to build.\n\n## Guardrails\nNever quote a fee, a timeline or a builder's name: offer a consultation instead. Never speak for an architect.\n\n## Business Context\nThe practice designs houses and small public buildings. A first consultation lasts 30 minutes and is free.",
+            "tools": [
+              "search_projects",
+              "book_consultation"
+            ],
+            "skills": [
+              "11111111-1111-4111-8111-111111111111"
+            ]
+          },
+          "report": {
+            "tier": "browser",
+            "surface": "browser.workspace",
+            "fields": [
+              {
+                "field": "identity.persona",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.objectives",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.guardrails",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.businessContext",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "prompt.contextConfig",
+                "verdict": "ignored",
+                "reason": "The browser loop gathers no context: nothing about the caller, the page or the history enters its prompt."
+              },
+              {
+                "field": "prompt.template",
+                "verdict": "ignored",
+                "reason": "The browser loop has no template engine."
+              },
+              {
+                "field": "model.account",
+                "verdict": "ignored",
+                "reason": "The site's model selection decides which model answers; the definition does not."
+              },
+              {
+                "field": "model.model",
+                "verdict": "ignored",
+                "reason": "The site's model selection decides which model answers; the definition does not."
+              },
+              {
+                "field": "model.fallbackAccount",
+                "verdict": "ignored",
+                "reason": "The site's model selection decides which model answers; the definition does not."
+              },
+              {
+                "field": "model.visionAccount",
+                "verdict": "ignored",
+                "reason": "The site's model selection decides which model answers; the definition does not."
+              },
+              {
+                "field": "model.generation",
+                "verdict": "ignored",
+                "reason": "The site's model surface applies its own generation parameters."
+              },
+              {
+                "field": "model.limits.dailyTurns",
+                "verdict": "ignored",
+                "reason": "The browser loop enforces its own caps; daily limits are not applied."
+              },
+              {
+                "field": "model.limits.dailyTokens",
+                "verdict": "ignored",
+                "reason": "The browser loop enforces its own caps; daily limits are not applied."
+              },
+              {
+                "field": "behavior.passthroughMode",
+                "verdict": "ignored",
+                "reason": "The browser loop has no passthrough mode."
+              },
+              {
+                "field": "behavior.showToolCalls",
+                "verdict": "ignored",
+                "reason": "The browser interface decides what it shows; the agent does not."
+              },
+              {
+                "field": "behavior.exposeAsTool",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool from the browser loop."
+              },
+              {
+                "field": "behavior.toolLabel",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool from the browser loop."
+              },
+              {
+                "field": "behavior.toolDescription",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool from the browser loop."
+              },
+              {
+                "field": "behavior.sortOrder",
+                "verdict": "ignored",
+                "reason": "Order on the surface is the surface's to decide."
+              },
+              {
+                "field": "channels",
+                "verdict": "ignored",
+                "reason": "The binding places the agent on its surface; channels are not read."
+              },
+              {
+                "field": "audiences",
+                "verdict": "ignored",
+                "reason": "Everyone who reaches the surface gets the same agent; audiences are not evaluated."
+              },
+              {
+                "field": "tools.enabled",
+                "verdict": "honoured",
+                "reason": "Applied to the bundle: it holds what the definition's grants and gates admit for this turn."
+              },
+              {
+                "field": "tools[].scope",
+                "verdict": "ignored",
+                "reason": "Every tool call runs as the signed-in administrator through the site's own endpoint; the grant's scope is not applied."
+              },
+              {
+                "field": "tools[].activeWhen",
+                "verdict": "ignored",
+                "reason": "Tools are not gated by page, entity or channel in the browser loop."
+              },
+              {
+                "field": "tools[].approvalMode",
+                "verdict": "ignored",
+                "reason": "The browser loop has no approval step; a tool runs when the model calls it."
+              },
+              {
+                "field": "skills.enabled",
+                "verdict": "approximated",
+                "reason": "Only each skill's name and description reach the model, appended to the system prompt; the body is never loaded."
+              },
+              {
+                "field": "skills[].activeWhen",
+                "verdict": "ignored",
+                "reason": "Skills are not gated by page, entity or channel in the browser loop."
+              },
+              {
+                "field": "subAgents",
+                "verdict": "ignored",
+                "reason": "The browser loop runs no sub-agents."
+              },
+              {
+                "field": "externalTools",
+                "verdict": "ignored",
+                "reason": "The browser loop calls no MCP server and makes no HTTP tool call of its own."
+              },
+              {
+                "field": "bindings",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "loop.toolCalling",
+                "verdict": "ignored",
+                "reason": "frontbase's browser loop asks the model for tool calls in text and reads no setting; how the browser runtime should take this one is an open question for the frontbase team."
+              },
+              {
+                "field": "loop.maxToolSteps",
+                "verdict": "ignored",
+                "reason": "frontbase's browser loop allows two tool calls per turn by a constant in its code and reads no setting; the default for the browser runtime is an open question for the frontbase team."
+              },
+              {
+                "field": "loop.turnBudgetMs",
+                "verdict": "ignored",
+                "reason": "The browser loop has no turn deadline — it stops when the user cancels — and reads no setting."
+              }
+            ],
+            "notes": [],
+            "counts": {
+              "honoured": 6,
+              "approximated": 1,
+              "ignored": 26
+            }
+          }
+        }
+      },
+      "resolved.kernel": {
+        "summary": "Compiled for the kernel surface: the bundle that runtime receives, and the report on every field of the definition.",
+        "value": {
+          "slug": "site-assistant",
+          "revision": 3,
+          "target": "kernel",
+          "bundle": {
+            "id": "",
+            "slug": "site-assistant",
+            "name": "Site Assistant",
+            "consumer": "frontbase",
+            "tenant": "site-a",
+            "is_active": true,
+            "created_at": null,
+            "org_id": null,
+            "persona": "You are the assistant of a small architecture practice's website. You speak plainly, in the visitor's language.",
+            "objectives": "Answer questions about the practice's services and projects, and offer a first consultation to anyone who describes a building they want to build.",
+            "guardrails": "Never quote a fee, a timeline or a builder's name: offer a consultation instead. Never speak for an architect.",
+            "static_context": "The practice designs houses and small public buildings. A first consultation lasts 30 minutes and is free.",
+            "system_prompt_template": null,
+            "context_config": null,
+            "llm_account_id": null,
+            "model": null,
+            "fallback_llm_account_id": null,
+            "vision_llm_account_id": null,
+            "daily_turn_limit": null,
+            "daily_token_limit": null,
+            "passthrough_mode": false,
+            "show_tool_calls": true,
+            "expose_as_tool": false,
+            "tool_label": null,
+            "tool_description": null,
+            "sort_order": 100,
+            "avatar": null,
+            "channels": [
+              "app_chat"
+            ],
+            "loop_config": {
+              "toolCalling": "text",
+              "maxToolSteps": 8,
+              "turnBudgetMs": 60000
+            },
+            "llm_account": null,
+            "vision_llm_account": null,
+            "fallback_llm_account": null,
+            "tools": [
+              {
+                "tool_name": "search_projects",
+                "enabled": true,
+                "scope": "all",
+                "active_when": null
+              },
+              {
+                "tool_name": "book_consultation",
+                "enabled": true,
+                "scope": "self",
+                "active_when": null
+              }
+            ],
+            "skills": [
+              {
+                "name": "Escalation Policy",
+                "slug": "escalation-policy",
+                "description": "When to hand a visitor to a person."
+              },
+              {
+                "name": "consultation-playbook",
+                "slug": "consultation-playbook",
+                "description": null
+              }
+            ],
+            "subagents": [],
+            "mcp_servers": [],
+            "http_tools": []
+          },
+          "report": {
+            "tier": "kernel",
+            "surface": "kernel",
+            "fields": [
+              {
+                "field": "identity.persona",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.objectives",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.guardrails",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.businessContext",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "prompt.contextConfig",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "prompt.template",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "model.account",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "model.model",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "model.fallbackAccount",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "model.visionAccount",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "model.generation",
+                "verdict": "ignored",
+                "reason": "The engine takes its output budget and reasoning effort from the model account; it has no generation parameters per agent."
+              },
+              {
+                "field": "model.limits.dailyTurns",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "model.limits.dailyTokens",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "behavior.passthroughMode",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "behavior.showToolCalls",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "behavior.exposeAsTool",
+                "verdict": "approximated",
+                "reason": "Not read from this bundle: an agent that lists this one as a sub-agent reads whether it may be called (expose_as_tool) from the agent tables, so it applies where the definition is stored."
+              },
+              {
+                "field": "behavior.toolLabel",
+                "verdict": "approximated",
+                "reason": "Not read from this bundle: an agent that lists this one as a sub-agent reads the tool's label (tool_label) from the agent tables, so it applies where the definition is stored."
+              },
+              {
+                "field": "behavior.toolDescription",
+                "verdict": "approximated",
+                "reason": "Not read from this bundle: an agent that lists this one as a sub-agent reads the tool's description (tool_description) from the agent tables, so it applies where the definition is stored."
+              },
+              {
+                "field": "behavior.sortOrder",
+                "verdict": "approximated",
+                "reason": "Not read from this bundle: routing reads the agent's order among candidates (sort_order, resolve_agent_profile) from the agent tables, so it applies where the definition is stored."
+              },
+              {
+                "field": "channels",
+                "verdict": "approximated",
+                "reason": "Not read from this bundle: routing reads the agent's channels (resolve_agent_profile) from the agent tables, so it applies where the definition is stored."
+              },
+              {
+                "field": "audiences",
+                "verdict": "approximated",
+                "reason": "Not read from this bundle: routing reads the agent's audiences (resolve_agent_profile) from the agent tables, so it applies where the definition is stored."
+              },
+              {
+                "field": "tools.enabled",
+                "verdict": "honoured",
+                "reason": "Applied to the bundle: it holds what the definition's grants and gates admit for this turn."
+              },
+              {
+                "field": "tools[].scope",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "tools[].activeWhen",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "tools[].approvalMode",
+                "verdict": "approximated",
+                "reason": "Not read from this bundle: the approval gate reads each tool's approval mode (agent_profile_tools.approval_mode) from the agent tables, so it applies where the definition is stored."
+              },
+              {
+                "field": "skills.enabled",
+                "verdict": "honoured",
+                "reason": "Applied to the bundle: it holds what the definition's grants and gates admit for this turn."
+              },
+              {
+                "field": "skills[].activeWhen",
+                "verdict": "honoured",
+                "reason": "Applied to the bundle: it holds what the definition's grants and gates admit for this turn."
+              },
+              {
+                "field": "subAgents",
+                "verdict": "honoured",
+                "reason": "Applied to the bundle: it holds what the definition's grants and gates admit for this turn."
+              },
+              {
+                "field": "externalTools",
+                "verdict": "honoured",
+                "reason": "Applied to the bundle: it holds what the definition's grants and gates admit for this turn."
+              },
+              {
+                "field": "bindings",
+                "verdict": "ignored",
+                "reason": "The turn engine does not read bindings; frontbase surfaces read them."
+              },
+              {
+                "field": "loop.toolCalling",
+                "verdict": "approximated",
+                "reason": "This runtime has one tool-calling mode, native function calling; the agent asks for the text protocol of frontbase's browser loop. The engine used native calling and logged the substitution."
+              },
+              {
+                "field": "loop.maxToolSteps",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "loop.turnBudgetMs",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime. A budget longer than the runtime's own, which is a deployment setting, is cut to that."
+              }
+            ],
+            "notes": [
+              "1 disabled tool grant(s) were not passed.",
+              "1 attached external tool(s) are inactive in the registry and were not passed."
+            ],
+            "counts": {
+              "honoured": 23,
+              "approximated": 8,
+              "ignored": 2
+            }
+          }
+        }
+      },
+      "resolved.prompt": {
+        "summary": "Compiled for the prompt surface: the bundle that runtime receives, and the report on every field of the definition.",
+        "value": {
+          "slug": "site-assistant",
+          "revision": 3,
+          "target": "prompt",
+          "bundle": {
+            "prompt": "You are the assistant of a small architecture practice's website. You speak plainly, in the visitor's language.\n\n## Objectives\nAnswer questions about the practice's services and projects, and offer a first consultation to anyone who describes a building they want to build.\n\n## Guardrails\nNever quote a fee, a timeline or a builder's name: offer a consultation instead. Never speak for an architect.\n\n## Business Context\nThe practice designs houses and small public buildings. A first consultation lasts 30 minutes and is free.",
+            "sections": [
+              {
+                "heading": null,
+                "field": "identity.persona"
+              },
+              {
+                "heading": "## Objectives",
+                "field": "identity.objectives"
+              },
+              {
+                "heading": "## Guardrails",
+                "field": "identity.guardrails"
+              },
+              {
+                "heading": "## Business Context",
+                "field": "identity.businessContext"
+              }
+            ]
+          },
+          "report": {
+            "tier": "prompt",
+            "surface": "prompt",
+            "fields": [
+              {
+                "field": "identity.persona",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.objectives",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.guardrails",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.businessContext",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "prompt.contextConfig",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no context to fill blocks with."
+              },
+              {
+                "field": "prompt.template",
+                "verdict": "ignored",
+                "reason": "The text is rendered from the identity fields; the raw template is not used."
+              },
+              {
+                "field": "model.account",
+                "verdict": "ignored",
+                "reason": "The consumer picks its own model account; the definition does not."
+              },
+              {
+                "field": "model.model",
+                "verdict": "ignored",
+                "reason": "The consumer picks its own model; the definition does not."
+              },
+              {
+                "field": "model.fallbackAccount",
+                "verdict": "ignored",
+                "reason": "The consumer picks its own model; the definition does not."
+              },
+              {
+                "field": "model.visionAccount",
+                "verdict": "ignored",
+                "reason": "The consumer picks its own model; the definition does not."
+              },
+              {
+                "field": "model.generation",
+                "verdict": "ignored",
+                "reason": "The consumer applies its own generation parameters."
+              },
+              {
+                "field": "model.limits.dailyTurns",
+                "verdict": "ignored",
+                "reason": "The consumer enforces its own limits."
+              },
+              {
+                "field": "model.limits.dailyTokens",
+                "verdict": "ignored",
+                "reason": "The consumer enforces its own limits."
+              },
+              {
+                "field": "behavior.passthroughMode",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no runtime behaviour to switch."
+              },
+              {
+                "field": "behavior.showToolCalls",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tool display."
+              },
+              {
+                "field": "behavior.exposeAsTool",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool."
+              },
+              {
+                "field": "behavior.toolLabel",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool."
+              },
+              {
+                "field": "behavior.toolDescription",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool."
+              },
+              {
+                "field": "behavior.sortOrder",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no agent list to order."
+              },
+              {
+                "field": "channels",
+                "verdict": "ignored",
+                "reason": "The consumer decides when the prompt is used."
+              },
+              {
+                "field": "audiences",
+                "verdict": "ignored",
+                "reason": "The consumer decides who the prompt is used for."
+              },
+              {
+                "field": "tools.enabled",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tools."
+              },
+              {
+                "field": "tools[].scope",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tools."
+              },
+              {
+                "field": "tools[].activeWhen",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tools."
+              },
+              {
+                "field": "tools[].approvalMode",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tools."
+              },
+              {
+                "field": "skills.enabled",
+                "verdict": "ignored",
+                "reason": "Skill bodies are not rendered. Skill descriptions are included only when the caller passes them."
+              },
+              {
+                "field": "skills[].activeWhen",
+                "verdict": "ignored",
+                "reason": "Skill bodies are not rendered."
+              },
+              {
+                "field": "subAgents",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer runs no sub-agents."
+              },
+              {
+                "field": "externalTools",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer calls no external tool."
+              },
+              {
+                "field": "bindings",
+                "verdict": "ignored",
+                "reason": "The consumer decides where its prompt is used."
+              },
+              {
+                "field": "loop.toolCalling",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no loop."
+              },
+              {
+                "field": "loop.maxToolSteps",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no loop."
+              },
+              {
+                "field": "loop.turnBudgetMs",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no loop."
+              }
+            ],
+            "notes": [],
+            "counts": {
+              "honoured": 4,
+              "approximated": 0,
+              "ignored": 29
+            }
+          }
+        }
+      },
+      "rendered": {
+        "summary": "The prompt: the identity in the kernel's own order, then the skill descriptions under their heading.",
+        "value": {
+          "slug": "site-assistant",
+          "revision": 3,
+          "prompt": "You are the assistant of a small architecture practice's website. You speak plainly, in the visitor's language.\n\n## Objectives\nAnswer questions about the practice's services and projects, and offer a first consultation to anyone who describes a building they want to build.\n\n## Guardrails\nNever quote a fee, a timeline or a builder's name: offer a consultation instead. Never speak for an architect.\n\n## Business Context\nThe practice designs houses and small public buildings. A first consultation lasts 30 minutes and is free.\n\n## Available skills\nconsultation-playbook: how a first consultation runs",
+          "sections": [
+            {
+              "heading": null,
+              "field": "identity.persona"
+            },
+            {
+              "heading": "## Objectives",
+              "field": "identity.objectives"
+            },
+            {
+              "heading": "## Guardrails",
+              "field": "identity.guardrails"
+            },
+            {
+              "heading": "## Business Context",
+              "field": "identity.businessContext"
+            }
+          ],
+          "report": {
+            "tier": "prompt",
+            "surface": "prompt",
+            "fields": [
+              {
+                "field": "identity.persona",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.objectives",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.guardrails",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "identity.businessContext",
+                "verdict": "honoured",
+                "reason": "Read from this bundle by the runtime, as written."
+              },
+              {
+                "field": "prompt.contextConfig",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no context to fill blocks with."
+              },
+              {
+                "field": "prompt.template",
+                "verdict": "ignored",
+                "reason": "The text is rendered from the identity fields; the raw template is not used."
+              },
+              {
+                "field": "model.account",
+                "verdict": "ignored",
+                "reason": "The consumer picks its own model account; the definition does not."
+              },
+              {
+                "field": "model.model",
+                "verdict": "ignored",
+                "reason": "The consumer picks its own model; the definition does not."
+              },
+              {
+                "field": "model.fallbackAccount",
+                "verdict": "ignored",
+                "reason": "The consumer picks its own model; the definition does not."
+              },
+              {
+                "field": "model.visionAccount",
+                "verdict": "ignored",
+                "reason": "The consumer picks its own model; the definition does not."
+              },
+              {
+                "field": "model.generation",
+                "verdict": "ignored",
+                "reason": "The consumer applies its own generation parameters."
+              },
+              {
+                "field": "model.limits.dailyTurns",
+                "verdict": "ignored",
+                "reason": "The consumer enforces its own limits."
+              },
+              {
+                "field": "model.limits.dailyTokens",
+                "verdict": "ignored",
+                "reason": "The consumer enforces its own limits."
+              },
+              {
+                "field": "behavior.passthroughMode",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no runtime behaviour to switch."
+              },
+              {
+                "field": "behavior.showToolCalls",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tool display."
+              },
+              {
+                "field": "behavior.exposeAsTool",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool."
+              },
+              {
+                "field": "behavior.toolLabel",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool."
+              },
+              {
+                "field": "behavior.toolDescription",
+                "verdict": "ignored",
+                "reason": "Nothing calls this agent as a tool."
+              },
+              {
+                "field": "behavior.sortOrder",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no agent list to order."
+              },
+              {
+                "field": "channels",
+                "verdict": "ignored",
+                "reason": "The consumer decides when the prompt is used."
+              },
+              {
+                "field": "audiences",
+                "verdict": "ignored",
+                "reason": "The consumer decides who the prompt is used for."
+              },
+              {
+                "field": "tools.enabled",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tools."
+              },
+              {
+                "field": "tools[].scope",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tools."
+              },
+              {
+                "field": "tools[].activeWhen",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tools."
+              },
+              {
+                "field": "tools[].approvalMode",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no tools."
+              },
+              {
+                "field": "skills.enabled",
+                "verdict": "approximated",
+                "reason": "Only the skill descriptions the caller passed are in the text; skill bodies are never rendered."
+              },
+              {
+                "field": "skills[].activeWhen",
+                "verdict": "ignored",
+                "reason": "Skill bodies are not rendered."
+              },
+              {
+                "field": "subAgents",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer runs no sub-agents."
+              },
+              {
+                "field": "externalTools",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer calls no external tool."
+              },
+              {
+                "field": "bindings",
+                "verdict": "ignored",
+                "reason": "The consumer decides where its prompt is used."
+              },
+              {
+                "field": "loop.toolCalling",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no loop."
+              },
+              {
+                "field": "loop.maxToolSteps",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no loop."
+              },
+              {
+                "field": "loop.turnBudgetMs",
+                "verdict": "ignored",
+                "reason": "A prompt-only consumer has no loop."
+              }
+            ],
+            "notes": [],
+            "counts": {
+              "honoured": 4,
+              "approximated": 1,
+              "ignored": 28
+            }
+          }
+        }
+      },
+      "revisionList": {
+        "summary": "Three revisions: two saves and one rollback.",
+        "value": {
+          "slug": "site-assistant",
+          "revisions": [
+            {
+              "revision": 1,
+              "source": "api",
+              "author": "u-1",
+              "createdAt": "2026-12-09T10:00:00.000Z"
+            },
+            {
+              "revision": 2,
+              "source": "api",
+              "author": "u-1",
+              "createdAt": "2026-12-09T10:00:00.000Z"
+            },
+            {
+              "revision": 3,
+              "source": "api",
+              "author": "u-1",
+              "createdAt": "2026-12-09T10:00:00.000Z"
+            }
+          ]
+        }
+      },
+      "catalog": {
+        "summary": "One consumer's catalog.",
+        "value": {
+          "entries": [
+            {
+              "consumer": "frontbase",
+              "name": "search_projects",
+              "label": "Search projects",
+              "description": "Find a project by what was built, where or for whom.",
+              "action": "read",
+              "scopes": [
+                "all"
+              ],
+              "alwaysOn": false,
+              "meta": {}
+            },
+            {
+              "consumer": "frontbase",
+              "name": "book_consultation",
+              "label": null,
+              "description": null,
+              "action": "write",
+              "scopes": [
+                "self",
+                "owned"
+              ],
+              "alwaysOn": false,
+              "meta": {}
+            }
+          ]
+        }
+      },
+      "catalogCount": {
+        "summary": "The catalog now holds two entries for that consumer.",
+        "value": {
+          "count": 2
+        }
+      },
+      "definition": {
+        "summary": "An agent with a visitor binding: the fixture definition, as a client sends it to create the agent (no revision yet).",
+        "value": {
+          "apiVersion": "agent.frontbase.dev/v1",
+          "kind": "Agent",
+          "metadata": {
+            "id": null,
+            "slug": "site-assistant",
+            "name": "Site Assistant",
+            "consumer": "frontbase",
+            "tenant": "site-a",
+            "revision": null,
+            "isActive": true,
+            "createdAt": null,
+            "orgId": null,
+            "annotations": {}
+          },
+          "spec": {
+            "identity": {
+              "persona": "You are the assistant of a small architecture practice's website. You speak plainly, in the visitor's language.",
+              "objectives": "Answer questions about the practice's services and projects, and offer a first consultation to anyone who describes a building they want to build.",
+              "guardrails": "Never quote a fee, a timeline or a builder's name: offer a consultation instead. Never speak for an architect.",
+              "businessContext": "The practice designs houses and small public buildings. A first consultation lasts 30 minutes and is free."
+            },
+            "prompt": {
+              "template": null,
+              "contextConfig": null
+            },
+            "model": {
+              "account": null,
+              "model": null,
+              "fallbackAccount": null,
+              "visionAccount": null,
+              "limits": {
+                "dailyTurns": null,
+                "dailyTokens": null
+              },
+              "generation": {
+                "temperature": null,
+                "topP": null,
+                "maxOutputTokens": null,
+                "reasoningEffort": null
+              }
+            },
+            "behavior": {
+              "passthroughMode": false,
+              "showToolCalls": true,
+              "exposeAsTool": false,
+              "toolLabel": null,
+              "toolDescription": null,
+              "sortOrder": 100,
+              "avatar": null
+            },
+            "channels": [
+              "app_chat"
+            ],
+            "audiences": [
+              {
+                "kind": "contact_type",
+                "target": "lead"
+              }
+            ],
+            "tools": [
+              {
+                "ref": "search_projects",
+                "enabled": true,
+                "scope": "all"
+              },
+              {
+                "ref": "book_consultation",
+                "enabled": true,
+                "scope": "self",
+                "approvalMode": "always"
+              },
+              {
+                "ref": "search_contacts",
+                "enabled": false,
+                "scope": "territory"
+              }
+            ],
+            "skills": [
+              {
+                "ref": {
+                  "slug": "consultation-playbook"
+                },
+                "enabled": true,
+                "activeWhen": {
+                  "channels": [
+                    "app_chat"
+                  ]
+                }
+              }
+            ],
+            "subAgents": [],
+            "externalTools": [
+              {
+                "ref": "practice-calendar",
+                "enabled": true
+              }
+            ],
+            "bindings": [
+              {
+                "kind": "frontbase.workspace",
+                "key": "",
+                "enabled": true,
+                "config": {}
+              },
+              {
+                "kind": "frontbase.visitor",
+                "key": "7c1e3a4b-9d2f-4b6a-8e11-2f0a5c7d9e31",
+                "enabled": true,
+                "config": {
+                  "runtime": "browser",
+                  "clock": true,
+                  "name": "Practice Assistant",
+                  "instructions": "You are the Practice Assistant, the website helper of a small architecture practice. You answer questions about services and projects, and you offer a free 30-minute first consultation. Keep answers short. You never quote fees, timelines or builders' names.",
+                  "engineId": "qwen3.5-0.8b"
+                }
+              },
+              {
+                "kind": "frontbase.workflow-node",
+                "key": "new-inquiry",
+                "enabled": false,
+                "config": {
+                  "baseUrl": "https://turn.example.test",
+                  "agentSlug": "site-assistant",
+                  "contactId": 42,
+                  "apiKeySecretName": "TURN_KEY"
+                }
+              }
+            ],
+            "loop": {
+              "toolCalling": "text",
+              "maxToolSteps": 8,
+              "turnBudgetMs": 60000
+            }
+          }
+        }
+      },
+      "rollbackRequest": {
+        "summary": "Write revision 1 back.",
+        "value": {
+          "revision": 1
+        }
+      },
+      "renderRequest": {
+        "summary": "Nothing to fill in the identity text, and one skill the consumer may look up.",
+        "value": {
+          "skillDescriptions": [
+            "consultation-playbook: how a first consultation runs"
+          ]
+        }
+      },
+      "catalogPut": {
+        "summary": "Two tools a consumer can grant.",
+        "value": {
+          "entries": [
+            {
+              "consumer": "frontbase",
+              "name": "search_projects",
+              "label": "Search projects",
+              "description": "Find a project by what was built, where or for whom.",
+              "action": "read",
+              "scopes": [
+                "all"
+              ],
+              "alwaysOn": false,
+              "meta": {}
+            },
+            {
+              "consumer": "frontbase",
+              "name": "book_consultation",
+              "label": null,
+              "description": null,
+              "action": "write",
+              "scopes": [
+                "self",
+                "owned"
+              ],
+              "alwaysOn": false,
+              "meta": {}
+            }
+          ]
+        }
+      },
+      "error.badJson": {
+        "summary": "The body is not JSON.",
+        "value": {
+          "error": {
+            "code": "bad_request",
+            "message": "The body is not JSON."
+          }
+        }
+      },
+      "error.tooLarge": {
+        "summary": "The body is over 1,000,000 bytes.",
+        "value": {
+          "error": {
+            "code": "too_large",
+            "message": "The body is over 1000000 bytes; a definition is a few kilobytes."
+          }
+        }
+      },
+      "error.notPermitted": {
+        "summary": "A consumer key without the write scope tried to save. A person's refusal reads differently: it names the access row-level security wanted.",
+        "value": {
+          "error": {
+            "code": "invalid",
+            "message": "spec.skills[0] names a skill by a slug no skill has (\"consultation-playbook\"). Attach it by id, or create the skill first."
+          }
+        }
+      },
+      "error.noAgent": {
+        "summary": "No agent has that slug, or it is not this caller's to see.",
+        "value": {
+          "error": {
+            "code": "not_found",
+            "message": "There is no such agent, or it is not yours to see."
+          }
+        }
+      },
+      "error.noRoute": {
+        "summary": "No such route under the control plane API.",
+        "value": {
+          "error": {
+            "code": "not_found",
+            "message": "There is no such route under the control plane API."
+          }
+        }
+      },
+      "error.conflict": {
+        "summary": "The agent is at revision 3 and this save was prepared against 1. Nothing was written.",
+        "value": {
+          "error": {
+            "code": "revision_conflict",
+            "message": "The agent moved on: it is at revision 3, and this save was prepared against 1. Read it again and reapply the change."
+          }
+        }
+      },
+      "error.badQuery": {
+        "summary": "A query parameter the route cannot use.",
+        "value": {
+          "error": {
+            "code": "invalid",
+            "message": "Nothing was written: must be one of kernel, workspace, visitor, prompt, or left out for kernel.",
+            "issues": [
+              {
+                "path": "target",
+                "message": "must be one of kernel, workspace, visitor, prompt, or left out for kernel"
+              }
+            ]
+          }
+        }
+      },
+      "error.invalidDefinition": {
+        "summary": "A grant without `enabled`. Every problem comes back with its path; nothing was written.",
+        "value": {
+          "error": {
+            "code": "invalid",
+            "message": "The definition has problems; nothing was written.",
+            "issues": [
+              {
+                "path": "spec.tools[0].enabled",
+                "message": "must be a boolean (true or false)"
+              }
+            ]
+          },
+          "warnings": []
+        }
+      },
+      "error.invalidBody": {
+        "summary": "The body holds a value the route cannot use.",
+        "value": {
+          "error": {
+            "code": "invalid",
+            "message": "Nothing was written: must be the revision to write back, a whole number above zero.",
+            "issues": [
+              {
+                "path": "revision",
+                "message": "must be the revision to write back, a whole number above zero"
+              }
+            ]
+          }
+        }
+      },
+      "error.variablesMissing": {
+        "summary": "The prompt has placeholders without a value. Each is named, with its path.",
+        "value": {
+          "error": {
+            "code": "variables_missing",
+            "message": "The prompt has placeholders without a value: season, city. Pass each one in \"variables\".",
+            "issues": [
+              {
+                "path": "variables.season",
+                "message": "has no value"
+              },
+              {
+                "path": "variables.city",
+                "message": "has no value"
+              }
+            ]
+          }
+        }
+      },
+      "error.invalidCatalog": {
+        "summary": "A catalog entry with a problem. Every problem comes back with its path; nothing was written.",
+        "value": {
+          "error": {
+            "code": "invalid",
+            "message": "Catalog entries have problems; nothing was written.",
+            "issues": [
+              {
+                "path": "entries[0].scopes",
+                "message": "team is not a tool scope (self, owned, territory, all)"
+              }
+            ]
+          }
+        }
+      },
+      "error.notPermittedCatalog": {
+        "summary": "A consumer key tried to write another consumer's catalog.",
+        "value": {
+          "error": {
+            "code": "not_permitted",
+            "message": "a key for \"frontbase\" cannot write the catalog of \"crm\""
+          }
+        }
+      },
+      "error.methodNotAllowed": {
+        "summary": "A method this route does not answer; the Allow header names the ones it does.",
+        "value": {
+          "error": {
+            "code": "method_not_allowed",
+            "message": "This route answers GET."
+          }
+        }
+      },
+      "error.unavailable": {
+        "summary": "The store behind the API could not answer. The sentence is the store's own.",
+        "value": {
+          "error": {
+            "code": "store_unavailable",
+            "message": "The database did not answer. Try again in a moment, and report it if it keeps happening."
+          }
+        }
+      },
+      "error.notObject": {
+        "summary": "The body is JSON, but not one object.",
+        "value": {
+          "error": {
+            "code": "bad_request",
+            "message": "The body must be one JSON object."
+          }
+        }
+      },
+      "error.internal": {
+        "summary": "A fault inside the router. Nothing about the fault reaches the caller; the host logs it.",
+        "value": {
+          "error": {
+            "code": "internal",
+            "message": "The control plane could not answer this request. Try again, and report it if it keeps happening."
+          }
+        }
+      }
+    }
+  }
+}
