@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
+import { activeDefinition, draftCommand, editorState, publishAgentRevision, revisionCommand, revisionSource, saveAgentDraft, workspaceDefinition, workspaceHistory, workspaceProfile } from '../agent-revisions.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
@@ -42,6 +43,22 @@ const idOnly = z.object({ id: uuid.or(z.literal('local-edge')) }).strict();
 const noArgs = z.object({}).strict();
 export const defaultWorkspaceAgentPrompt = 'You are the Frontbase Workspace Agent. Answer briefly.';
 
+// The list tool provides page identities. Use pages_get for the full editor record.
+function summarizePages(result: string): string {
+    const { success, data } = JSON.parse(result) as {
+        success: boolean; data: { id: string; title?: string; name: string; slug: string }[];
+    };
+    const summaries = [];
+    let remaining = 6000;
+    for (const { id, title, name, slug } of data) {
+        const summary = { id, title: title || name, slug };
+        remaining -= JSON.stringify(summary).length + 1;
+        if (remaining < 0) break;
+        summaries.push(summary);
+    }
+    return JSON.stringify({ success, data: summaries, total: data.length });
+}
+
 function profileKey(principal: Principal) {
     const user = principal.user as { role?: string; id?: string; sub?: string } | null;
     if (!user || !['master_admin', 'owner', 'tenant_admin', 'admin'].includes(user.role ?? '')) return null;
@@ -49,9 +66,11 @@ function profileKey(principal: Principal) {
     return subject ? 'workspace-frontagent-profile-v1:' + subject : null;
 }
 
-export async function workspaceAgentProfile(principal: Principal, store: KeyValueStore) {
+export async function workspaceAgentProfile(principal: Principal, store: KeyValueStore, tenant: string) {
     const key = profileKey(principal);
-    return key ? await store.getJson<z.infer<typeof profile> | null>(key, null) : null;
+    if (!key) return null;
+    const definition = activeDefinition((await workspaceHistory(store, key, tenant)).value);
+    return definition ? workspaceProfile(definition) : null;
 }
 
 type ConnectedTools = {
@@ -60,6 +79,7 @@ type ConnectedTools = {
 };
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools) {
     const path = '/api/edge-workspace-models/profile';
+    app.use(path + '/*', async (c, next) => { c.header('Cache-Control', 'no-store'); await next(); });
     async function skills(tenant: string) {
         const custom = await runner.query('SELECT id, name, description FROM agent_skills WHERE tenant_slug = ? AND description IS NOT NULL', [tenant]);
         return [
@@ -70,32 +90,87 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
     }
     app.get(path, async c => {
         const tenant = c.get('tenant'), store = kv(tenant);
-        const saved = await workspaceAgentProfile(c.get('principal'), store);
+        const key = profileKey(c.get('principal'));
+        const history = key ? (await workspaceHistory(store, key, tenant)).value : null;
+        const active = history && activeDefinition(history);
+        const saved = active ? workspaceProfile(active) : null;
         const discovered = await connected.discover(tenant, c.req.query('catalogue') === '1' ? undefined : saved?.tools ?? []);
-        return c.json({ profile: saved, defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
+        return c.json({ profile: saved, ...(history && c.req.query('catalogue') === '1' && { revisions: editorState(history, workspaceProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
             ...toolList.map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
             ...discovered,
         ] });
     });
+    async function validateGrants(tenant: string, draft: z.infer<typeof profile> | null) {
+        const external = draft?.tools.filter(name => !toolNames.has(name)) ?? [];
+        if (external.length) {
+            const available = new Set((await connected.discover(tenant, external)).map(tool => tool.name));
+            if (external.some(name => !available.has(name))) return 'A connected tool is unavailable';
+        }
+        if (draft?.skills.length) {
+            const available = new Set((await skills(tenant)).map(skill => skill.id));
+            if (draft.skills.some(id => !available.has(id))) return 'Unknown workspace skill';
+        }
+        return null;
+    }
+
     app.put(path, bodyLimit({ maxSize: 24000 }), async c => {
         const key = profileKey(c.get('principal'));
         if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
+        const tenant = c.get('tenant'), store = kv(tenant);
         const parsed = profile.nullable().safeParse(await c.req.json().catch(() => undefined));
         if (!parsed.success) return c.json({ detail: 'Invalid workspace agent profile' }, 400);
-        const external = parsed.data?.tools.filter(name => !toolNames.has(name)) ?? [];
-        if (external.length) {
-            const available = new Set((await connected.discover(c.get('tenant'), external)).map(tool => tool.name));
-            if (external.some(name => !available.has(name))) return c.json({ detail: 'A connected tool is unavailable' }, 400);
+        const definition = parsed.data && workspaceDefinition(parsed.data, tenant);
+        if (parsed.data && !definition) return c.json({ detail: 'Invalid workspace agent definition' }, 400);
+        const error = await validateGrants(tenant, parsed.data);
+        if (error) return c.json({ detail: error }, 400);
+        const { value, raw } = await workspaceHistory(store, key, tenant);
+        const date = now();
+        if (!await store.compareJson('agent-definition:' + key, raw, publishAgentRevision(value, definition, date), date)) {
+            return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
         }
-        if (parsed.data?.skills.length) {
-            const available = new Set((await skills(c.get('tenant'))).map(skill => skill.id));
-            if (parsed.data.skills.some(id => !available.has(id))) return c.json({ detail: 'Unknown workspace skill' }, 400);
-        }
-        await kv(c.get('tenant')).setJson(key, parsed.data, now());
         return c.body(null, 204);
     });
+
+    app.put(path + '/revisions', bodyLimit({ maxSize: 24000 }), async c => {
+        const key = profileKey(c.get('principal'));
+        if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
+        const tenant = c.get('tenant'), store = kv(tenant);
+        const body = draftCommand.safeParse(await c.req.json().catch(() => undefined));
+        if (!body.success) return c.json({ detail: 'Invalid draft request' }, 400);
+        const parsed = profile.nullable().safeParse(body.data.profile);
+        if (!parsed.success) return c.json({ detail: 'Invalid workspace agent profile' }, 400);
+        const definition = parsed.data && workspaceDefinition(parsed.data, tenant);
+        if (parsed.data && !definition) return c.json({ detail: 'Invalid workspace agent definition' }, 400);
+        const { value, raw } = await workspaceHistory(store, key, tenant);
+        const next = saveAgentDraft(value, definition);
+        if (value.version !== body.data.version || !await store.compareJson('agent-definition:' + key, raw, next, now())) {
+            return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
+        }
+        return c.json(editorState(next, workspaceProfile));
+    });
+
+    app.post(path + '/revisions', bodyLimit({ maxSize: 1024 }), async c => {
+        const key = profileKey(c.get('principal'));
+        if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
+        const tenant = c.get('tenant'), store = kv(tenant);
+        const body = revisionCommand.safeParse(await c.req.json().catch(() => undefined));
+        if (!body.success) return c.json({ detail: 'Invalid revision request' }, 400);
+        const { value, raw } = await workspaceHistory(store, key, tenant);
+        if (value.version !== body.data.version) return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
+        const definition = revisionSource(value, body.data);
+        if (definition === undefined) return c.json({ detail: 'Draft or revision not found' }, 404);
+        const error = await validateGrants(tenant, definition ? workspaceProfile(definition) : null);
+        if (error) return c.json({ detail: error }, 400);
+        const date = now();
+        const next = publishAgentRevision(value, definition, date, body.data.action === 'rollback' ? body.data.revision : undefined);
+        if (!await store.compareJson('agent-definition:' + key, raw, next, date)) {
+            return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
+        }
+        return c.json(editorState(next, workspaceProfile));
+    });
+
     app.post(path + '/tool', bodyLimit({ maxSize: 16000 }), async c => {
-        const saved = await workspaceAgentProfile(c.get('principal'), kv(c.get('tenant')));
+        const saved = await workspaceAgentProfile(c.get('principal'), kv(c.get('tenant')), c.get('tenant'));
         const input = toolInput.safeParse(await c.req.json().catch(() => null));
         if (!input.success) return c.json({ detail: 'Invalid tool input' }, 400);
         if (!saved?.tools.includes(input.data.name)) return c.json({ detail: 'Tool is disabled' }, 403);
@@ -129,6 +204,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
             await response.body?.cancel();
             return c.json({ detail: 'Tool request failed', status: response.status }, 422);
         }
-        return c.json({ result: (await response.text()).slice(0, 10000) });
+        const result = await response.text();
+        return c.json({ result: tool.name === 'pages_list' ? summarizePages(result) : result.slice(0, 10000) });
     });
 }

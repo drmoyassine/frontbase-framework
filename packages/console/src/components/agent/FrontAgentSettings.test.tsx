@@ -30,14 +30,25 @@ afterEach(() => {
     useAuthStore.setState({ user: null });
 });
 
-it('reveals the prompt editor for the self-hosted first administrator and saves the selected write grant', async () => {
+it('saves a workspace draft without changing chat, then publishes it', async () => {
     useAuthStore.setState({ user: {
         id: 'admin', role: 'master', email: 'admin@example.test', created_at: '', updated_at: '',
     } });
-    const fetcher = vi.fn(async (_url: string, options?: RequestInit) => options?.method === 'PUT'
-        ? new Response(null, { status: 204 })
-        : Response.json({ profile: null, defaultPrompt: 'Be brief.', skills: [],
-            tools: [{ name: 'pages_update', label: 'Edit page', write: true }] }));
+    const initial = { activeRevision: 1, version: 0, active: null, hasDraft: false, draft: null,
+        revisions: [{ revision: 1, name: null, publishedAt: null }] };
+    let saved: unknown;
+    const fetcher = vi.fn(async (_url: string, options?: RequestInit) => {
+        if (options?.method === 'PUT') {
+            saved = JSON.parse(String(options.body)).profile;
+            return Response.json({ ...initial, version: 1, hasDraft: true, draft: saved });
+        }
+        if (options?.method === 'POST') {
+            return Response.json({ ...initial, version: 2, activeRevision: 2, active: saved,
+                revisions: [...initial.revisions, { revision: 2, name: 'Workspace Agent', publishedAt: null }] });
+        }
+        return Response.json({ profile: saved ?? null, revisions: initial, defaultPrompt: 'Be brief.', skills: [],
+            tools: [{ name: 'pages_update', label: 'Edit page', write: true }] });
+    });
     vi.stubGlobal('fetch', fetcher);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><WorkspacePromptEditor /></QueryClientProvider>);
@@ -47,10 +58,14 @@ it('reveals the prompt editor for the self-hosted first administrator and saves 
     const prompt = await screen.findByLabelText('System prompt');
     fireEvent.change(prompt, { target: { value: 'Begin with TURN.' } });
     fireEvent.click(screen.getByLabelText('Edit page (write)'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save my profile' }));
-    await screen.findByText('Saved for your Workspace Agent chats.');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText('Draft saved.');
     const [, options] = fetcher.mock.calls.find(([, options]) => options?.method === 'PUT')!;
-    expect(JSON.parse(String(options?.body))).toMatchObject({ systemPrompt: 'Begin with TURN.', tools: ['local_date', 'pages_update'] });
+    expect(JSON.parse(String(options?.body))).toMatchObject({ version: 0,
+        profile: { systemPrompt: 'Begin with TURN.', tools: ['local_date', 'pages_update'] } });
+    expect(client.getQueryData(['workspace-frontagent-profile', undefined, 'admin', false])).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish draft' }));
+    await screen.findByText('Published for Workspace Agent chats.');
     expect(client.getQueryData(['workspace-frontagent-profile', undefined, 'admin', false])).toMatchObject({
         profile: { systemPrompt: 'Begin with TURN.', tools: ['local_date', 'pages_update'] },
     });

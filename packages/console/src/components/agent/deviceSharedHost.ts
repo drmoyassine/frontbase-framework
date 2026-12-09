@@ -20,7 +20,7 @@ export function createDeviceHost(engine: DeviceRuntime, send: (message: ToBroker
             controller.signal.throwIfAborted();
             const { messages, context, url } = message.job;
             await session.generate(engine === 'zig' && message.job.fast256 ? 'zig-fast-256' : engine, messages, context, url, controller.signal,
-                text => result({ kind: 'status', text }), text => result({ kind: 'reply', text }), message.conversation);
+                text => result({ kind: 'status', text }), text => result({ kind: 'reply', text }), message.conversation, message.job.completion);
             result({ kind: 'done' });
         } catch (error) {
             result({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
@@ -33,7 +33,7 @@ export function createDeviceHost(engine: DeviceRuntime, send: (message: ToBroker
             else if (message.type === 'stop' && active?.run === message.run) active.controller.abort();
             else if (message.type === 'release') {
                 releases = releases.then(async () => {
-                    try { await session.releaseConversation?.(message.conversation); }
+                    try { await session.releaseConversation?.(message.conversation, message.job.completion); }
                     catch {
                         // If native state cannot be dropped, replace that host's runtime before its next request.
                         const stale = session;

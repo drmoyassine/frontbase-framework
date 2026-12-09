@@ -1,0 +1,106 @@
+import { createAnthropic } from '@ai-sdk/anthropic';
+import {
+    runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
+    type WorkspaceHarnessMessage, type WorkspaceHarnessTool,
+} from '@frontbase/agent/workspace-turn';
+import { defaultWorkspaceAgentPrompt } from './workspace-agent-profile.js';
+
+const profilePath = '/api/edge-workspace-models/profile';
+type WorkspaceProfile = {
+    profile: { name: string; systemPrompt: string; skills: string[]; tools: string[] } | null;
+    tools: { name: string; description: string }[];
+    skills: { id: string; name: string; description: string }[];
+};
+
+export function workspaceModelStream(response: Response): Response {
+    if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+        void response.body?.cancel().catch(() => {});
+        return Response.json({ error: { message: 'The model could not stream this request.' } }, { status: 502 });
+    }
+    return new Response(response.body, { headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-store',
+    } });
+}
+
+/** Workers AI bindings and legacy Gradio deployments may emit text-only SSE. */
+export function normalizeWorkspaceTextStream(response: Response): Response {
+    if (!response.ok || !response.body) return response;
+    let pending = '';
+    const encoder = new TextEncoder();
+    const stream = response.body.pipeThrough(new TextDecoderStream()).pipeThrough(new TransformStream<string, Uint8Array>({
+        transform(chunk, controller) {
+            pending += chunk;
+            const lines = pending.split('\n');
+            pending = lines.pop() ?? '';
+            for (const line of lines) {
+                if (!line.startsWith('data:') || line.slice(5).trim() === '[DONE]') {
+                    controller.enqueue(encoder.encode(line + '\n'));
+                    continue;
+                }
+                const value = JSON.parse(line.slice(5));
+                const choice = value.choices?.[0];
+                const replacement = typeof value.response === 'string' || Array.isArray(value.tool_calls)
+                    ? { delta: { content: value.response, tool_calls: value.tool_calls }, finish_reason: value.finish_reason }
+                    : choice;
+                const normalized = replacement ? { ...value, choices: [{ index: 0, ...replacement }] } : value;
+                controller.enqueue(encoder.encode('data: ' + JSON.stringify(normalized) + '\n'));
+            }
+        },
+        flush(controller) {
+            if (pending) controller.enqueue(encoder.encode(pending + '\n\n'));
+        },
+    }));
+    return new Response(stream, { headers: response.headers });
+}
+
+export async function runHostedWorkspaceHarness(options: {
+    request: Request;
+    dispatch: (request: Request) => Promise<Response> | Response;
+    modelId: string;
+    messages: WorkspaceHarnessMessage[];
+    complete: typeof fetch;
+    anthropic?: { base: string; key: string };
+    toolCalling: boolean;
+}): Promise<Response> {
+    const { request, dispatch, messages, modelId, complete, anthropic } = options;
+    const headers = new Headers(request.headers);
+    headers.delete('content-length');
+    headers.delete('content-encoding');
+    headers.set('content-type', 'application/json');
+    const profileUrl = new URL(profilePath, request.url);
+    const selected = await dispatch(new Request(profileUrl, { headers, signal: request.signal }));
+    if (!selected.ok) {
+        await selected.body?.cancel();
+        return Response.json({ detail: 'The published workspace profile is unavailable.' }, { status: selected.status });
+    }
+    const settings = await selected.json() as WorkspaceProfile;
+    const active = settings.profile;
+    const skills = active ? settings.skills.filter(skill => active.skills.includes(skill.id)) : [];
+    const systemPrompt = (active?.systemPrompt ?? defaultWorkspaceAgentPrompt)
+        + (skills.length ? '\nWorkspace skill instructions:\n'
+            + skills.map(skill => skill.name + ': ' + skill.description).join('\n').slice(0, 6000) : '');
+    const tools: WorkspaceHarnessTool[] = options.toolCalling && active ? settings.tools
+        .filter(tool => active.tools.includes(tool.name))
+        .map(tool => ({
+            ...tool,
+            async run(args, signal) {
+                if (tool.name === 'local_date') return { time: new Date().toISOString(), timezone: 'UTC' };
+                const result = await dispatch(new Request(new URL(profilePath + '/tool', request.url), {
+                    method: 'POST', headers, signal, body: JSON.stringify({ name: tool.name, args }),
+                }));
+                if (!result.ok) {
+                    await result.body?.cancel();
+                    throw new Error('Workspace tool request failed (' + result.status + ').');
+                }
+                return (await result.json() as { result: string }).result;
+            },
+        })) : [];
+    const model = anthropic
+        ? workspaceModel(modelId, createAnthropic({ baseURL: anthropic.base, apiKey: anthropic.key, fetch: complete })(modelId))
+        : workspaceCompatibleModel(modelId, complete);
+    return runWorkspaceHarnessTurn({
+        execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
+        messages, tools, model, signal: request.signal,
+    });
+}

@@ -5,11 +5,9 @@
  *      (edge-core engine + backend console + edge-infra D1 runner) → one file.
  *   3. Emit a Node smoke build so the login gate can be proven before deploy.
  *
- * Optional AI/queue/object-store SDKs (ai, @ai-sdk/*, @upstash/qstash,
- * @modelcontextprotocol/sdk, @aws-sdk/*) are dynamic-imported behind feature
- * executors a basic D1 CMS never invokes. We map them to a throwing stub so the
- * artifact is fully self-contained (no unresolved bare imports) and any attempt
- * to use those features fails with a clear message instead of a cryptic CF error.
+ * Legacy executors use optional SDKs that may be absent on the Worker. Those
+ * imports resolve to throwing stubs where needed. Workspace Agent uses its
+ * declared AI SDKs in the real hosted inference bundle.
  * @neondatabase/serverless is NOT stubbed — the console's edge-database
  * connect/schema flows (Supabase/Neon Postgres) need it at runtime.
  */
@@ -154,12 +152,19 @@ console.log('→ staged console-dist/icon.png (serves /static/icon.png)');
 // catches the stub's throw and falls back (warn + env/memory path).
 // @upstash/qstash is bundled FOR REAL (Phase 3): Receiver.verify runs on the
 // worker — stubbing it would break inbound signature authentication.
-const OPTIONAL = ['ai', '@ai-sdk/openai', '@ai-sdk/anthropic', '@ai-sdk/google', '@modelcontextprotocol/sdk', '@aws-sdk/client-s3', '@aws-sdk/s3-request-presigner', 'ioredis', 'bullmq'];
+const WORKSPACE_AGENT_SDKS = ['ai', '@ai-sdk/openai', '@ai-sdk/anthropic'];
+const OPTIONAL = [...WORKSPACE_AGENT_SDKS, '@ai-sdk/google', '@modelcontextprotocol/sdk', '@aws-sdk/client-s3', '@aws-sdk/s3-request-presigner', 'ioredis', 'bullmq'];
 const optionalStub = {
     name: 'stub-optional-deps',
     setup(build) {
         const filter = new RegExp('^(' + OPTIONAL.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(/.*)?$');
-        build.onResolve({ filter }, (args) => ({ path: args.path, namespace: 'stub-optional' }));
+        build.onResolve({ filter }, (args) => {
+            const workspaceSdk = WORKSPACE_AGENT_SDKS.some(name => args.path === name || args.path.startsWith(name + '/'));
+            // The legacy workflow executor deliberately has no optional SDKs in edge-infra.
+            // Workspace Agent declares its SDKs in the agent and backend packages.
+            if (workspaceSdk && !args.importer.replaceAll('\\', '/').endsWith('/packages/edge-infra/dist/executors/ai.js')) return;
+            return { path: args.path, namespace: 'stub-optional' };
+        });
         build.onLoad({ filter: /.*/, namespace: 'stub-optional' }, (args) => ({
             contents: `throw new Error(${JSON.stringify('optional dependency not bundled in this edge build: ')} + ${JSON.stringify(args.path)});`,
             loader: 'js',
@@ -444,6 +449,23 @@ await esbuild.build({
     external: NODE_BUILTINS,
     banner: { js: "import { createRequire as __frontbaseCreateRequire } from 'node:module'; const require = __frontbaseCreateRequire('/frontbase-pg.mjs');" },
 });
+// Use the AI SDK’s Web branches in the Worker. workerd exposes a Node-like
+// process object, but downloads and tracing do not need Node-only fallbacks.
+const aiSdkWorkerRuntime = {
+    name: 'ai-sdk-worker-runtime',
+    setup(build) {
+        build.onLoad({ filter: /[\\/]node_modules[\\/](?:ai|@ai-sdk[\\/]provider-utils)[\\/]dist[\\/]index\.m?js$/ }, ({ path }) => {
+            const contents = readFileSync(path, 'utf8');
+            const webRuntime = contents
+                .replace(/\bisNodeRuntime\(\)(?!\s*\{)/g, 'false')
+                .replace(/^async function getDefaultDownloadFetch\(\) \{[\s\S]*?^\}/m,
+                    'async function getDefaultDownloadFetch() { return globalThis.fetch; }')
+                .replace(/^(?:async )?function createSafeNodeFetch\(\) \{[\s\S]*?^\}/m, '');
+            return { contents: webRuntime, loader: 'js' };
+        });
+    },
+};
+
 const pgWorkerExternal = {
     name: 'pg-worker-external',
     setup(build) {
@@ -467,7 +489,7 @@ const inspectorArchive=brotliCompressSync(JSON.stringify(Object.fromEntries(
 ))).toString('base64');
 await emitEdgeArtifact({entry:'src/worker.ts',outfile:'dist/worker.mjs',external:NODE_BUILTINS,
     banner:`import {brotliDecompressSync} from 'node:zlib';import {Buffer} from 'node:buffer';const decodeText=data=>brotliDecompressSync(Buffer.from(data,'base64')).toString();const inspectHostSource=()=>JSON.parse(decodeText('${inspectorArchive}'));const readCompactEditor=()=>decodeText('${brotliCompressSync(editorScript.code).toString('base64')}');`,
-    extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:'inspectHostSource',__FRONTBASE_HAS_COMPACT_EDITOR__:'true',__FRONTBASE_COMPACT_EDITOR__:'readCompactEditor'},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants]});
+    extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:'inspectHostSource',__FRONTBASE_HAS_COMPACT_EDITOR__:'true',__FRONTBASE_COMPACT_EDITOR__:'readCompactEditor'},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants,aiSdkWorkerRuntime]});
 // A final minification pass can shorten cross-module identifiers after bundling.
 const workerPath = join(here,'dist/worker.mjs');
 const bundledWorker = readFileSync(workerPath,'utf8');

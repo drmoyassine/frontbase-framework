@@ -1,11 +1,12 @@
 import { createZigSession } from './zigInference';
 import type { ZigTurn } from './zigTokenizer';
+import type { WllamaCompletion } from './wllamaCompletion';
 import { WllamaSession } from './wllamaSession';
 
 export type DeviceRuntime = 'wllama' | 'zig' | 'zig-fast-256';
 export type DeviceSession = {
     generate(engine: DeviceRuntime, messages: ZigTurn[], context: number, url: string,
-        signal: AbortSignal, status: (value: string) => void, render: (text: string) => void, conversationId?: string): Promise<void>;
+        signal: AbortSignal, status: (value: string) => void, render: (text: string) => void, conversationId?: string, completion?: WllamaCompletion): Promise<void>;
     releaseConversation?(id: string): Promise<void> | void;
     close(): Promise<void> | void;
 };
@@ -16,7 +17,7 @@ export function createDeviceSession(): DeviceSession {
     const lifetime = new AbortController();
     const privateChat = crypto.randomUUID();
     return {
-        async generate(engine, messages, context, url, signal, status, render, conversationId = privateChat) {
+        async generate(engine, messages, context, url, signal, status, render, conversationId = privateChat, completion) {
             const active = AbortSignal.any([signal, lifetime.signal]);
             active.throwIfAborted();
             if (engine === 'zig' || engine === 'zig-fast-256') {
@@ -29,8 +30,8 @@ export function createDeviceSession(): DeviceSession {
                 zig?.close();
                 zig = undefined;
                 wllama ??= new WllamaSession();
-                const result = await wllama.run({ url, context, messages, signal: active, status, render, conversationId,
-                    ...(messages[0]?.thinking ? {thinking: true, maxTokens: 1024} : {}) });
+                const result = await wllama.run({ url, context, messages: completion?.messages ?? messages, signal: active, status, render, conversationId, completion,
+                    ...((completion?.thinking ?? messages[0]?.thinking) ? {thinking: true, maxTokens: 1024} : {}) });
                 if (result?.timings) status('Context ' + (result.timings.prompt_n + result.timings.cache_n + result.timings.predicted_n) + '/' + context);
             }
         },

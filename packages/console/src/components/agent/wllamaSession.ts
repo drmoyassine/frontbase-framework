@@ -1,7 +1,10 @@
 import { Wllama, type ChatCompletionMessage, type ResultTimings } from '@wllama/wllama';
 import wasmUrl from '@wllama/wllama/esm/wasm/wllama.wasm?url';
 
+import type { WllamaCompletion } from './wllamaCompletion';
+
 type TurnOptions = {
+    completion?: WllamaCompletion;
     url: string;
     context: number;
     thinking?: boolean;
@@ -119,17 +122,20 @@ export class WllamaSession {
             let timings: ResultTimings | undefined;
             await runtime.createChatCompletion({
                 messages: options.messages, temperature: 0, max_tokens: options.maxTokens ?? 256,
+                tools: options.completion?.tools, tool_choice: options.completion?.tool_choice,
                 chat_template_kwargs: { enable_thinking: options.thinking === true }, cache_prompt: (options.cachePrompt ?? true) && canReuse,
                 stream: true, abortSignal: signal,
                 onData: chunk => {
                     if (signal.aborted) return;
                     if (chunk.timings) timings = chunk.timings;
                     const delta = chunk.choices[0]?.delta.content;
-                    if (delta) { text += delta; options.render?.(text); }
+                    if (delta) text += delta;
+                    if (options.completion) options.render?.(JSON.stringify(chunk));
+                    else if (delta) options.render?.(text);
                 },
             });
             signal.throwIfAborted();
-            if (!text.trim()) throw new Error('Qwen finished without a text reply.');
+            if (!options.completion && !text.trim()) throw new Error('Qwen finished without a text reply.');
             this.resident = conversation;
             const info = runtime.getLoadedContextInfo();
             return { text, threads: activeThreads, context: info.n_ctx, batch: info.n_batch,

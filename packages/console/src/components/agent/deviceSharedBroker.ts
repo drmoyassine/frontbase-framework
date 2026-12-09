@@ -1,8 +1,10 @@
 import type { DeviceRuntime } from './deviceRuntimeSessions';
 import type { ZigTurn } from './zigTokenizer';
 
+import { isWllamaCompletion, type WllamaCompletion } from './wllamaCompletion';
+
 export const deviceModelPath = '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf';
-export type DeviceJob = { messages: ZigTurn[]; context: number; url: string; fast256?: boolean };
+export type DeviceJob = { messages: ZigTurn[]; context: number; url: string; fast256?: boolean; completion?: WllamaCompletion };
 export type ResultEvent =
     | { kind: 'status' | 'reply' | 'error'; text: string }
     | { kind: 'done' };
@@ -25,9 +27,10 @@ type Client = { port: MessagePort; conversation: string; open: boolean; closed: 
 type Task = { client: Client; request: number; job: DeviceJob; run: number; queuedAt: number; cancelled: boolean; streamed: boolean };
 type Send = (client: Client, message: ToClient) => boolean;
 
-function validJob(job: DeviceJob, origin: string) {
-    return job && job.url === origin + deviceModelPath && [4096, 8192, 32768].includes(job.context)
-        && Array.isArray(job.messages) && job.messages.length > 0 && job.messages.every(message =>
+export function validJob(job: DeviceJob, origin: string, engine: DeviceRuntime | undefined) {
+    if (!job || job.url !== origin + deviceModelPath || ![4096, 8192, 32768].includes(job.context)) return false;
+    if (job.completion !== undefined) return engine === 'wllama' && isWllamaCompletion(job.completion);
+    return Array.isArray(job.messages) && job.messages.length > 0 && job.messages.every(message =>
             message && ['system','user','assistant'].includes(message.role) && typeof message.content === 'string');
 }
 
@@ -158,7 +161,7 @@ export function createDeviceBroker(origin: string, watchExit?: (lock: string, le
         }
         if (message.type === 'run') {
             if (client.detached) return;
-            if (!Number.isSafeInteger(message.request) || !validJob(message.job, origin)) {
+            if (!Number.isSafeInteger(message.request) || !validJob(message.job, origin, engine)) {
                 send(client, { type:'result', request:message.request, event:{kind:'error',text:'Invalid local model request.'} });
                 return;
             }

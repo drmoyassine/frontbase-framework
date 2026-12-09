@@ -1,0 +1,105 @@
+{
+  "name": "@frontbase/agent",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Frontbase agent turn engine, definition contract, and headless control plane",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drmoyassine/frontbase-framework.git",
+    "directory": "packages/agent"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./control-plane": {
+      "types": "./dist/control-plane/index.d.ts",
+      "import": "./dist/control-plane/index.js"
+    },
+    "./control-plane-api": {
+      "types": "./dist/control-plane-api/index.d.ts",
+      "import": "./dist/control-plane-api/index.js"
+    },
+    "./agent-model": {
+      "types": "./dist/agent-model.d.ts",
+      "import": "./dist/agent-model.js"
+    },
+    "./agent-profile": {
+      "types": "./dist/agent-profile.d.ts",
+      "import": "./dist/agent-profile.js"
+    },
+    "./agent-turn-http": {
+      "types": "./dist/agent-turn-http.d.ts",
+      "import": "./dist/agent-turn-http.js"
+    },
+    "./run-agent-turn": {
+      "types": "./dist/run-agent-turn.d.ts",
+      "import": "./dist/run-agent-turn.js"
+    },
+    "./kernel/consumer-config": {
+      "types": "./dist/kernel/consumer-config.d.ts",
+      "import": "./dist/kernel/consumer-config.js"
+    },
+    "./kernel/env": {
+      "types": "./dist/kernel/env.d.ts",
+      "import": "./dist/kernel/env.js"
+    },
+    "./backends/turn-store": {
+      "types": "./dist/backends/turn-store.d.ts",
+      "import": "./dist/backends/turn-store.js"
+    },
+    "./backends/supabase/turn-store": {
+      "types": "./dist/backends/supabase/turn-store.d.ts",
+      "import": "./dist/backends/supabase/turn-store.js"
+    },
+    "./approval-gate": {
+      "types": "./dist/approval-gate.d.ts",
+      "import": "./dist/approval-gate.js"
+    },
+    "./ext-mcp": {
+      "types": "./dist/ext-mcp.d.ts",
+      "import": "./dist/ext-mcp.js"
+    },
+    "./toolset-registry": {
+      "types": "./dist/toolset-registry.d.ts",
+      "import": "./dist/toolset-registry.js"
+    },
+    "./schema/agent-definition.json": "./src/control-plane/schema/agent-definition.schema.json",
+    "./schema/control-plane.openapi.json": "./src/control-plane/schema/control-plane.openapi.json",
+    "./workspace-turn": {
+      "types": "./dist/workspace-turn.d.ts",
+      "import": "./dist/workspace-turn.js"
+    },
+    "./browser-turn": {
+      "types": "./dist/browser-turn.d.ts",
+      "import": "./dist/browser-turn.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "reference",
+    "src/control-plane/schema"
+  ],
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.json",
+    "test": "node src/acceptance/run.mjs .",
+    "test:source": "deno test --no-lock --node-modules-dir=manual --allow-all --no-check src"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "3.0.125",
+    "@ai-sdk/openai-compatible": "3.0.67",
+    "@supabase/supabase-js": "2.117.3",
+    "ai": "7.0.166",
+    "liquidjs": "10.30.0",
+    "zod": "3.25.76"
+  },
+  "private": true
+}

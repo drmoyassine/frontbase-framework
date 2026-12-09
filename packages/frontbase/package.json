@@ -1,0 +1,35 @@
+{
+  "name": "@drmoyassine/frontbase",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Frontbase agent runtime and LiteParse document processing",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drmoyassine/frontbase-framework.git",
+    "directory": "packages/frontbase"
+  },
+  "license": "MIT AND Apache-2.0",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "node stage.mjs",
+    "test": "node ../agent/src/acceptance/run.mjs dist acceptance-exports.json",
+    "release:pack": "npm pack ./dist"
+  },
+  "devDependencies": {
+    "@frontbase/agent": "workspace:*",
+    "@frontbase/liteparse": "workspace:*"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "3.0.125",
+    "@ai-sdk/openai-compatible": "3.0.67",
+    "@supabase/supabase-js": "2.117.3",
+    "ai": "7.0.166",
+    "liquidjs": "10.30.0",
+    "zod": "3.25.76",
+    "dommatrix": "^1.0.3",
+    "mammoth": "^1.12.0"
+  }
+}

@@ -23,7 +23,8 @@
     "@frontbase/edge-core": "workspace:*",
     "@simplewebauthn/browser": "^13.3.0",
     "@wllama/wllama": "4.0.0",
-    "qrcode-generator": "2.0.4"
+    "qrcode-generator": "2.0.4",
+    "@frontbase/agent": "workspace:*"
   },
   "devDependencies": {
     "@ai-sdk/react": "3.0.161",

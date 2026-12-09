@@ -1,0 +1,922 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent.frontbase.dev/v1/agent-definition.schema.json",
+  "title": "Agent definition (agent.frontbase.dev/v1)",
+  "description": "The shape of an agent definition as the control plane's contract accepts one: what a client sends to save an agent, and what it reads back. The contract's validator (parseAgentDefinition, control-plane/validate.ts) remains the authority. This schema states what a schema can state — the fields, their types, the enumerations and what is required — and it accepts everything the validator accepts, so it never refuses a definition the validator would take. It does not state what only the validator can: that no key in the document names a secret (a secret is named, as apiKeySecretName, never carried); that nothing is nested more than 64 levels; that a tool, a skill, a sub-agent, an external tool, an audience and a binding each appear once; that an agent is not its own sub-agent; and that a visitor embed declares where it runs, which it does state, below. A definition that conforms here may still be refused by the validator. Fields the type requires but a client may leave out are filled in with their defaults when the definition is saved; a definition read back carries all of them.",
+  "$ref": "#/$defs/agentDefinition",
+  "$defs": {
+    "identifier": {
+      "description": "A name that travels inside a URL path and a tool name unencoded: not empty, and with no whitespace, control character or any of / \\ ? # % < > \" { } | ^ ` [ ]. Not \".\" or \"..\". Lowercase kebab-case is advised; the validator warns about another form and takes it.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\s\\u0000-\\u001f\\u007f/\\\\?#%<>\"{}|^`\\[\\]]+$",
+      "not": {
+        "enum": [
+          ".",
+          ".."
+        ]
+      }
+    },
+    "nonEmptyText": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nonBlankText": {
+      "description": "A string with at least one character that is not whitespace.",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "nullableText": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "optionalName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "nullableInteger": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "positiveIntegerOrNull": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "toolScope": {
+      "description": "How much data a tool may touch. The least a tool can hold is self.",
+      "type": "string",
+      "enum": [
+        "self",
+        "owned",
+        "territory",
+        "all"
+      ]
+    },
+    "approvalMode": {
+      "description": "When a write tool pauses for an approval card instead of running. Absent or null: the runtime's default for the tool's class.",
+      "type": "string",
+      "enum": [
+        "off",
+        "always",
+        "smart"
+      ]
+    },
+    "activeWhen": {
+      "description": "A context gate on a tool or a skill, evaluated against the turn. Absent, null or empty means always active. Every dimension that is present must match; inside a list, any one value matches. A gate has these three dimensions and no other.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "entityTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "toolGrant": {
+      "description": "One tool grant. The tool is referenced by its name in the consumer's catalog.",
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/nonEmptyText"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/toolScope"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activeWhen": {
+          "$ref": "#/$defs/activeWhen"
+        },
+        "approvalMode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/approvalMode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ref",
+        "enabled"
+      ],
+      "additionalProperties": true
+    },
+    "skillRef": {
+      "description": "A skill, referenced by its id and/or its slug. At least one of the two, and not empty.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/optionalName"
+        },
+        "slug": {
+          "$ref": "#/$defs/optionalName"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/nonEmptyText"
+            }
+          }
+        },
+        {
+          "required": [
+            "slug"
+          ],
+          "properties": {
+            "slug": {
+              "$ref": "#/$defs/nonEmptyText"
+            }
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "skillGrant": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/skillRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "activeWhen": {
+          "$ref": "#/$defs/activeWhen"
+        }
+      },
+      "required": [
+        "ref",
+        "enabled"
+      ],
+      "additionalProperties": true
+    },
+    "subAgentGrant": {
+      "description": "Another agent this agent may call as a tool. ref is that agent's id; an agent cannot be its own sub-agent.",
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/nonEmptyText"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "descriptionOverride": {
+          "$ref": "#/$defs/nullableText"
+        },
+        "deadlineMs": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "maxSteps": {
+          "$ref": "#/$defs/nullableInteger"
+        }
+      },
+      "required": [
+        "ref",
+        "enabled"
+      ],
+      "additionalProperties": true
+    },
+    "externalToolGrant": {
+      "description": "An entry of the consumer's external-tool registry: an MCP server or a templated HTTP call.",
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/nonEmptyText"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ref",
+        "enabled"
+      ],
+      "additionalProperties": true
+    },
+    "audience": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "contact_type",
+            "role",
+            "capability",
+            "user"
+          ]
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "target"
+      ],
+      "additionalProperties": true
+    },
+    "frontbaseVisitorConfig": {
+      "description": "What a published visitor embed reads. runtime says where the embed's loop runs, and is required. instructions is the public persona, written for visitors: nothing is derived from the agent's private identity, and a binding without instructions compiles to an empty string. The other keys are carried for frontbase and are not enforced by its runtime today.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nonBlankText"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "clock": {
+          "type": "boolean"
+        },
+        "runtime": {
+          "type": "string",
+          "enum": [
+            "browser",
+            "docker"
+          ]
+        },
+        "engineId": {
+          "$ref": "#/$defs/nullableText"
+        },
+        "role": {
+          "$ref": "#/$defs/nullableText"
+        }
+      },
+      "required": [
+        "runtime"
+      ],
+      "additionalProperties": true
+    },
+    "frontbaseWorkflowNodeConfig": {
+      "description": "How a frontbase workflow's agent node reaches the engine. baseUrl is the engine host the node posts /turn to: an http(s) URL without embedded credentials, a deployment fact and never a secret. The node's bearer key is named by apiKeySecretName, never carried.",
+      "type": "object",
+      "properties": {
+        "baseUrl": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[hH][tT][tT][pP][sS]?://[^/@]*(/.*)?$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "binding": {
+      "description": "How the agent is attached to a surface: a way it is woken or a place it is published. (kind, key) identifies one binding; key is whatever tells two bindings of a kind apart (a site, a job) and \"\" for a kind an agent has one of. config is the kind's own shape. A kind this version does not know passes with a config that is not validated, so a new surface needs no change to the contract. One of three holds: a frontbase.visitor binding declares where its embed runs (config is required and names the runtime); a frontbase.workflow-node binding's config, when it names a host, names one without embedded credentials; any other kind carries a config this version does not validate.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "config": {
+          "description": "The kind's own config. Required, and an object naming `runtime`, on a frontbase.visitor binding; absent or null reads as an empty config on any other kind.",
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "enabled"
+      ],
+      "additionalProperties": true,
+      "anyOf": [
+        {
+          "description": "A visitor binding: where the embed runs is declared.",
+          "properties": {
+            "kind": {
+              "const": "frontbase.visitor"
+            },
+            "config": {
+              "$ref": "#/$defs/frontbaseVisitorConfig"
+            }
+          },
+          "required": [
+            "config"
+          ]
+        },
+        {
+          "description": "A workflow's agent node: its host carries no credentials.",
+          "properties": {
+            "kind": {
+              "const": "frontbase.workflow-node"
+            },
+            "config": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/frontbaseWorkflowNodeConfig"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "description": "Any other kind: the config is not validated.",
+          "properties": {
+            "kind": {
+              "not": {
+                "enum": [
+                  "frontbase.visitor",
+                  "frontbase.workflow-node"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "loopSettings": {
+      "description": "How an agent's turn loop behaves where its runtime lets it choose. An absent key is the runtime's default, so {} is every default. An agent can only tighten: a runtime cuts a value above its own limit and says so in its compile report.",
+      "type": "object",
+      "properties": {
+        "toolCalling": {
+          "description": "How the runtime asks the model for a tool call. native: structured tool calls as the provider's API defines them. text: the model writes a call in a fixed text format and the runtime parses it. auto: whatever the runtime supports.",
+          "type": "string",
+          "enum": [
+            "native",
+            "text",
+            "auto"
+          ]
+        },
+        "maxToolSteps": {
+          "description": "Tool steps one main turn may take. A whole number; not above zero reads as the runtime's default.",
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "turnBudgetMs": {
+          "description": "Wall-clock budget for one main turn, in milliseconds. A whole number; not above zero reads as the runtime's default.",
+          "$ref": "#/$defs/nullableInteger"
+        }
+      },
+      "additionalProperties": true
+    },
+    "contextBlock": {
+      "description": "A context block of the kernel's block-based prompt path (caller, viewing, history, custom, …). Fields are left as the kernel types them, in snake_case. A stored block may carry keys this contract does not model; they pass through.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "fields": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nonEmptyText"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "detail_fields": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nonEmptyText"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max_messages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "token_budget": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "include_list_filters": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "contextConfig": {
+      "description": "The kernel's context_config. Null: the kernel's default prompt path with no block configuration.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "use_raw_template": {
+          "type": "boolean"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contextBlock"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "generationParams": {
+      "description": "Generation parameters. Null means the runtime's or the account's default.",
+      "type": "object",
+      "properties": {
+        "temperature": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "topP": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "maxOutputTokens": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "reasoningEffort": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            null
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "nullableNumber": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "agentDefinition": {
+      "description": "One portable agent definition: what the agent is. It references tools, skills, model accounts and sub-agents by name, slug or id, and never contains a secret, a URL with credentials, or anything specific to one deployment.",
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "agent.frontbase.dev/v1"
+        },
+        "kind": {
+          "const": "Agent"
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "description": "The agent's id where one exists; null for a definition not yet stored.",
+              "$ref": "#/$defs/optionalName"
+            },
+            "slug": {
+              "$ref": "#/$defs/identifier"
+            },
+            "name": {
+              "$ref": "#/$defs/nonBlankText"
+            },
+            "consumer": {
+              "description": "Who owns the agent: crm for the database's own agents, or another system's name. Absent reads as crm.",
+              "$ref": "#/$defs/identifier"
+            },
+            "tenant": {
+              "description": "A consumer's own subdivision, such as a frontbase site. Null for the CRM.",
+              "$ref": "#/$defs/nullableText"
+            },
+            "revision": {
+              "description": "The revision this definition was read from; null for one being authored. On a save, the revision the save was prepared against unless If-Match says another.",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isActive": {
+              "type": "boolean"
+            },
+            "createdAt": {
+              "$ref": "#/$defs/nullableText"
+            },
+            "orgId": {
+              "description": "The organisation the agent belongs to, where the consumer has one.",
+              "$ref": "#/$defs/nullableInteger"
+            },
+            "annotations": {
+              "description": "Values this contract does not model, carried unchanged (a column added to the agent table after this version). Never read by a compiler.",
+              "type": "object"
+            }
+          },
+          "required": [
+            "slug",
+            "name"
+          ],
+          "additionalProperties": true
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "identity": {
+              "type": "object",
+              "properties": {
+                "persona": {
+                  "type": "string"
+                },
+                "objectives": {
+                  "type": "string"
+                },
+                "guardrails": {
+                  "description": "Advisory text. The rules that bind are the runtime's own and are not part of the definition.",
+                  "type": "string"
+                },
+                "businessContext": {
+                  "description": "Always-included context text: policies, product facts.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "persona",
+                "objectives",
+                "guardrails",
+                "businessContext"
+              ],
+              "additionalProperties": true
+            },
+            "prompt": {
+              "type": "object",
+              "properties": {
+                "template": {
+                  "description": "A Liquid template used when the prompt runs in raw mode; null on the block path.",
+                  "$ref": "#/$defs/nullableText"
+                },
+                "contextConfig": {
+                  "$ref": "#/$defs/contextConfig"
+                }
+              },
+              "additionalProperties": true
+            },
+            "model": {
+              "type": "object",
+              "properties": {
+                "account": {
+                  "description": "Catalog id of the model account; null for the platform default. An id, never a key.",
+                  "$ref": "#/$defs/nullableText"
+                },
+                "model": {
+                  "description": "Model id on that account; null for the account's default.",
+                  "$ref": "#/$defs/nullableText"
+                },
+                "fallbackAccount": {
+                  "$ref": "#/$defs/nullableText"
+                },
+                "visionAccount": {
+                  "$ref": "#/$defs/nullableText"
+                },
+                "limits": {
+                  "type": "object",
+                  "properties": {
+                    "dailyTurns": {
+                      "$ref": "#/$defs/positiveIntegerOrNull"
+                    },
+                    "dailyTokens": {
+                      "$ref": "#/$defs/positiveIntegerOrNull"
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "generation": {
+                  "$ref": "#/$defs/generationParams"
+                }
+              },
+              "additionalProperties": true
+            },
+            "behavior": {
+              "type": "object",
+              "properties": {
+                "passthroughMode": {
+                  "type": "boolean"
+                },
+                "showToolCalls": {
+                  "type": "boolean"
+                },
+                "exposeAsTool": {
+                  "description": "Whether other agents may call this agent as a tool.",
+                  "type": "boolean"
+                },
+                "toolLabel": {
+                  "$ref": "#/$defs/nullableText"
+                },
+                "toolDescription": {
+                  "$ref": "#/$defs/nullableText"
+                },
+                "sortOrder": {
+                  "type": "integer"
+                },
+                "avatar": {
+                  "$ref": "#/$defs/nullableText"
+                }
+              },
+              "additionalProperties": true
+            },
+            "channels": {
+              "description": "The surfaces the agent answers on, where the consumer keeps them on the agent (app_chat, whatsapp, …).",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "audiences": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/audience"
+              }
+            },
+            "tools": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/toolGrant"
+              }
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/skillGrant"
+              }
+            },
+            "subAgents": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/subAgentGrant"
+              }
+            },
+            "externalTools": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/externalToolGrant"
+              }
+            },
+            "bindings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/binding"
+              }
+            },
+            "loop": {
+              "$ref": "#/$defs/loopSettings"
+            }
+          },
+          "required": [
+            "identity",
+            "prompt",
+            "model",
+            "behavior",
+            "channels",
+            "audiences",
+            "tools",
+            "skills",
+            "subAgents",
+            "externalTools",
+            "bindings"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "metadata",
+        "spec"
+      ],
+      "additionalProperties": true
+    },
+    "toolCatalogEntry": {
+      "description": "One tool a consumer can grant, as that consumer mirrors it into the catalog. The editor draws another system's toggles from these.",
+      "type": "object",
+      "properties": {
+        "consumer": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmptyText"
+        },
+        "label": {
+          "$ref": "#/$defs/nullableText"
+        },
+        "description": {
+          "$ref": "#/$defs/nullableText"
+        },
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "read",
+            "write",
+            null
+          ]
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/toolScope"
+          }
+        },
+        "alwaysOn": {
+          "description": "True for a tool the system always provides; it is not granted per agent. Absent reads as false.",
+          "type": "boolean"
+        },
+        "meta": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "consumer",
+        "name"
+      ],
+      "additionalProperties": true
+    },
+    "verdict": {
+      "description": "honoured: the runtime uses the field as written. approximated: the runtime uses it, but reads it from elsewhere than the bundle. ignored: the runtime does not read it.",
+      "type": "string",
+      "enum": [
+        "honoured",
+        "approximated",
+        "ignored"
+      ]
+    },
+    "fieldReport": {
+      "description": "How one definition field fared on one runtime surface.",
+      "type": "object",
+      "properties": {
+        "field": {
+          "description": "A path into the definition, such as tools[].scope.",
+          "type": "string"
+        },
+        "verdict": {
+          "$ref": "#/$defs/verdict"
+        },
+        "reason": {
+          "description": "One sentence a person can act on.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "verdict",
+        "reason"
+      ],
+      "additionalProperties": true
+    },
+    "compileReport": {
+      "description": "The honesty half of a compiled bundle: field by field, whether what the runtime received is the definition's intent. The report is true of the bundle, not of the deployment.",
+      "type": "object",
+      "properties": {
+        "tier": {
+          "type": "string",
+          "enum": [
+            "kernel",
+            "browser",
+            "prompt"
+          ]
+        },
+        "surface": {
+          "description": "The surface compiled for: kernel, browser.workspace, browser.visitor or prompt.",
+          "type": "string"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fieldReport"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "honoured": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "approximated": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ignored": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "honoured",
+            "approximated",
+            "ignored"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "tier",
+        "surface",
+        "fields",
+        "notes",
+        "counts"
+      ],
+      "additionalProperties": true
+    },
+    "validationIssue": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "A path into the input, such as spec.tools[3].ref. Empty for the whole document.",
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "message"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

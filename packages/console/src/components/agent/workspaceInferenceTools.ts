@@ -6,11 +6,7 @@ import type { ZigTurn } from './zigTokenizer';
 
 const fallbackPrompt = 'You are the Frontbase Workspace Agent. Answer briefly.';
 
-export function runWorkspaceTurn(
-    messages: ZigTurn[], settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], signal: AbortSignal,
-    generate: (turns: ZigTurn[], render: (text: string) => void) => Promise<void>,
-    render: (text: string) => void, status: (text: string) => void, thinking = false,
-) {
+export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[]) {
     const profile = settings?.profile;
     const skills = profile && settings?.skills.filter(skill => profile.skills.includes(skill.id));
     const system = (profile?.systemPrompt ?? settings?.defaultPrompt ?? fallbackPrompt)
@@ -22,6 +18,15 @@ export function runWorkspaceTurn(
                 body: JSON.stringify({ name: tool.name, args }), signal,
             })).result,
         }) : fallbackTools;
+    return { system, available };
+}
+
+export function runWorkspaceTurn(
+    messages: ZigTurn[], settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], signal: AbortSignal,
+    generate: (turns: ZigTurn[], render: (text: string) => void) => Promise<void>,
+    render: (text: string) => void, status: (text: string) => void, thinking = false,
+) {
+    const { system, available } = workspaceTurnConfig(settings, fallbackTools);
     return runAgentTurn([{ role: 'system', content: system, thinking }, ...messages], available, signal, generate, render, status);
 }
 

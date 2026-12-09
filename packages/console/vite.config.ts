@@ -285,6 +285,7 @@ export default defineConfig(({ mode }) => {
         // workspace ships a real @frontbase/builder package and this console
         // never imports one; an alias here would shadow the framework's.
         "@": path.resolve(__dirname, "./src"),
+        "@frontbase/agent/browser-turn": path.resolve(__dirname, "../agent/src/browser-turn.ts"),
         "@frontbase/types": path.resolve(__dirname, "./packages/types/src/index.ts"),
         "@frontbase/datatable": path.resolve(__dirname, "./packages/datatable/src/index.ts"),
         "@frontbase/infolist": path.resolve(__dirname, "./packages/infolist/src/index.ts"),

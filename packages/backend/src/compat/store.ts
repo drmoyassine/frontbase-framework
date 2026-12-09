@@ -80,6 +80,21 @@ export class TemplateVariableStore {
 export class KeyValueStore {
     constructor(private runner: DbRunner, private tenant: string) {}
 
+    async readJson<T>(key: string): Promise<{ value: T; raw: string } | null> {
+        const rows = await this.runner.query('SELECT value FROM settings WHERE tenant_slug = ? AND key = ?', [this.tenant, key]);
+        if (rows[0]?.value == null) return null;
+        const raw = String(rows[0].value);
+        return { value: JSON.parse(raw) as T, raw };
+    }
+
+    async compareJson(key: string, expected: string | null, value: unknown, now: string): Promise<boolean> {
+        const json = JSON.stringify(value);
+        const rows = expected === null
+            ? await this.runner.query('INSERT INTO settings (tenant_slug, key, value, updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug, key) DO NOTHING RETURNING key', [this.tenant, key, json, now])
+            : await this.runner.query('UPDATE settings SET value = ?, updated_at = ? WHERE tenant_slug = ? AND key = ? AND value = ? RETURNING key', [json, now, this.tenant, key, expected]);
+        return rows.length === 1;
+    }
+
     async getJson<T = unknown>(key: string, fallback: T): Promise<T> {
         const rows = await this.runner.query('SELECT value FROM settings WHERE tenant_slug = ? AND key = ?', [this.tenant, key]);
         const raw = rows[0]?.value;

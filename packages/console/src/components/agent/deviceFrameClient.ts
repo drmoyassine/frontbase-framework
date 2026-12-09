@@ -2,6 +2,7 @@ import { onDeviceScopeRevoked } from './deviceScope';
 import { createDeviceSession } from './deviceRuntimeSessions';
 import type { DeviceRuntime } from './deviceInference';
 import type { ZigTurn } from './zigTokenizer';
+import type { WllamaCompletion } from './wllamaCompletion';
 
 const frames = new Map<string, ReturnType<typeof newFrame>>();
 const scopeSessions = new Map<string, Set<() => void>>();
@@ -110,7 +111,7 @@ export function createDeviceFrameSession(scope?: string) {
 
     return {
         async generate(engine: DeviceRuntime, messages: ZigTurn[], context: number, url: string,
-            signal: AbortSignal, status: (value: string) => void, render: (value: string) => void) {
+            signal: AbortSignal, status: (value: string) => void, render: (value: string) => void, _conversationId?: string, completion?: WllamaCompletion) {
             signal.throwIfAborted();
             if (closed) throw new Error('Device session closed.');
             if (active) throw new Error('Device inference is busy.');
@@ -139,7 +140,8 @@ export function createDeviceFrameSession(scope?: string) {
                 running.throwIfAborted();
                 if (!port) {
                     fallback ??= createDeviceSession();
-                    await Promise.race([fallback.generate(engine, messages, context, url, running, status, render), aborted]);
+                    await Promise.race([fallback.generate(engine, messages, context, url, running, status, render,
+                        ...(completion ? [undefined, completion] as const : [])), aborted]);
                     return;
                 }
                 host = port;
@@ -153,7 +155,7 @@ export function createDeviceFrameSession(scope?: string) {
                         else if (data.kind === 'done') resolve();
                         else if (data.kind === 'error') reject(new Error(data.text));
                     };
-                    port.postMessage({ id: turnId, engine, messages, context, url }, [reply!.port2]);
+                    port.postMessage({ id: turnId, engine, messages, context, url, completion }, [reply!.port2]);
                 });
                 await Promise.race([completed, aborted]);
             } finally {

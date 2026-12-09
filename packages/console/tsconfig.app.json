@@ -29,6 +29,7 @@
       "react-dom": ["./node_modules/@types/react-dom/index.d.ts"],
       "react-dom/*": ["./node_modules/@types/react-dom/*"],
       "@/*": ["./src/*"],
+      "@frontbase/agent/browser-turn": ["../agent/src/browser-turn.ts"],
       "@frontbase/types": ["./packages/types/src/index.ts"],
       "@frontbase/datatable": ["./packages/datatable/src/index.ts"],
       "@frontbase/datatable/*": ["./packages/datatable/src/*"],

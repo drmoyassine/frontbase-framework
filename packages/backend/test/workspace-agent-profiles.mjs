@@ -69,6 +69,12 @@ const chat = await call(api + '/chat', 'POST', { source: 'binding:local-edge', m
 assert.equal(await chat.text(), stream);
 assert.deepEqual(calls[0].messages, [{ role: 'system', content: draft.systemPrompt }, ...messages]);
 
+const legacyVisitorId = crypto.randomUUID();
+await db.exec('INSERT INTO settings (tenant_slug, key, value, updated_at) VALUES (?, ?, ?, ?)',
+    ['_root', 'agent_profiles', JSON.stringify([{ id: legacyVisitorId, name: '', visitor_instructions: 'Legacy visitor instructions' }]), new Date().toISOString()]);
+assert.deepEqual(await (await call('/api/frontagent/visitor/' + legacyVisitorId, 'GET', undefined, null)).json(), {
+    name: 'Visitor Agent', instructions: 'Legacy visitor instructions', runtime: 'browser', clock: false,
+});
 const publicDraft = { name: 'Visitor', slug: 'visitor', system_prompt: 'PRIVATE', visitor_instructions: 'PUBLIC', visitor_runtime: 'browser' };
 const created = await call(profiles, 'POST', publicDraft);
 assert.equal(created.status, 201, await created.clone().text());
@@ -90,3 +96,64 @@ assert.equal((await call(profiles + '/' + profile.id, 'DELETE')).status, 204);
 assert.equal((await call(visitor, 'POST', { messages }, null)).status, 404);
 assert.equal((await call(api + '/profile/tool', 'POST', update, null)).status, 401);
 console.log('Workspace prompt isolation, grant enforcement, hosted streaming, Local Edge profile CRUD, and guest inference passed.');
+
+const legacyProfile = { name: 'Legacy profile', systemPrompt: 'Legacy published system prompt.', tools: ['pages_list'], skills: [] };
+await db.exec('INSERT INTO settings (tenant_slug, key, value, updated_at) VALUES (?, ?, ?, ?)',
+    ['_root', 'workspace-frontagent-profile-v1:legacy-owner', JSON.stringify(legacyProfile), new Date().toISOString()]);
+const legacy = await (await call(api + '/profile?catalogue=1', 'GET', undefined, 'legacy-owner')).json();
+assert.deepEqual(legacy.profile, legacyProfile);
+assert.equal(legacy.revisions.activeRevision, 1);
+const revisedProfile = { ...legacyProfile, systemPrompt: 'Draft-only system prompt.', tools: ['pages_update'] };
+const draftPath = api + '/profile/revisions';
+const revised = await call(draftPath, 'PUT', { version: 0, profile: revisedProfile }, 'legacy-owner');
+assert.equal(revised.status, 200, await revised.clone().text());
+const savedDraft = await revised.json();
+assert.equal(savedDraft.draft.systemPrompt, revisedProfile.systemPrompt);
+assert.equal(savedDraft.active.systemPrompt, legacyProfile.systemPrompt);
+assert.equal((await call(draftPath, 'PUT', { version: 0, profile: draft }, 'legacy-owner')).status, 409);
+assert.equal((await call(api + '/profile/tool', 'POST', update, 'legacy-owner')).status, 403);
+assert.equal((await (await call(api + '/profile', 'GET', undefined, 'legacy-owner')).json()).revisions, undefined);
+const published = await call(draftPath, 'POST', { version: savedDraft.version, action: 'publish' }, 'legacy-owner');
+assert.equal(published.status, 200, await published.clone().text());
+const active = await published.json();
+assert.equal(active.activeRevision, 2);
+assert.equal(active.hasDraft, false);
+const rolledBack = await call(draftPath, 'POST', { version: active.version, action: 'rollback', revision: 1 }, 'legacy-owner');
+assert.equal(rolledBack.status, 200, await rolledBack.clone().text());
+const rollback = await rolledBack.json();
+assert.equal(rollback.activeRevision, 3);
+assert.equal(rollback.revisions[0].restoredFrom, 1);
+assert.deepEqual(rollback.active, legacyProfile);
+assert.equal((await call(api + '/profile/tool', 'POST', update, 'legacy-owner')).status, 403);
+assert.equal((await call(draftPath, 'POST', { version: rollback.version, action: 'rollback', revision: 1 }, null)).status, 401);
+
+const newVisitor = await call(profiles + '?draft=1', 'POST', publicDraft);
+assert.equal(newVisitor.status, 201, await newVisitor.clone().text());
+const createdDraft = await newVisitor.json();
+const publicPath = '/api/frontagent/visitor/' + createdDraft.id;
+const editPath = profiles + '/' + createdDraft.id + '/revisions';
+assert.equal((await call(publicPath, 'GET', undefined, null)).status, 404);
+assert.equal((await call(editPath, 'POST', { action: 'publish', version: createdDraft.revisionState.version }, 'owner', 'other-tenant')).status, 404);
+assert.equal((await call(editPath, 'POST', { action: 'publish', version: createdDraft.revisionState.version }, 'member')).status, 403);
+const publishedVisitor = await call(editPath, 'POST', { action: 'publish', version: createdDraft.revisionState.version });
+assert.equal(publishedVisitor.status, 200, await publishedVisitor.clone().text());
+const visitorState = (await publishedVisitor.json()).revisionState;
+const firstPublic = await call(publicPath, 'GET', undefined, null);
+assert.equal(firstPublic.headers.get('cache-control'), 'no-store');
+assert.deepEqual(await firstPublic.json(), { name: 'Visitor', instructions: 'PUBLIC', runtime: 'browser', clock: false });
+const visitorDraft = await call(editPath, 'PUT', { version: visitorState.version, profile: {
+    visitor_instructions: 'NEW PUBLIC', system_prompt: 'NEW PRIVATE', visitor_runtime: 'docker',
+} });
+assert.equal(visitorDraft.status, 200, await visitorDraft.clone().text());
+assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).instructions, 'PUBLIC');
+const { revisionState } = await visitorDraft.json();
+const advanced = await call(editPath, 'POST', { action: 'publish', version: revisionState.version });
+assert.equal(advanced.status, 200, await advanced.clone().text());
+const next = (await advanced.json()).revisionState;
+assert.deepEqual(await (await call(publicPath, 'GET', undefined, null)).json(), {
+    name: 'Visitor', instructions: 'NEW PUBLIC', runtime: 'docker', clock: false,
+});
+const restored = await call(editPath, 'POST', { action: 'rollback', revision: 1, version: next.version });
+assert.equal(restored.status, 200, await restored.clone().text());
+assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).instructions, 'PUBLIC');
+console.log('Legacy profiles, draft isolation, publication, rollback, concurrency, tenant isolation and public projection passed.');

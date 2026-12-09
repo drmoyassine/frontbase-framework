@@ -1,6 +1,6 @@
 import { clockTool } from '../../../../frontagent/src/tools';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { runWorkspaceTurn } from './workspaceInferenceTools';
+import { runWorkspaceTurn, workspaceTurnConfig } from './workspaceInferenceTools';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 
@@ -33,6 +33,12 @@ export async function generateOnDevice(
         run: async () => (await edgeInfrastructureApi.getEngines()).map(({name,provider,is_active}) => ({name,provider,active:is_active})),
     });
     const url = new URL(modelPath, window.location.origin).href;
+    if (engine === 'wllama') {
+        const { generateWllamaWorkspaceTurn } = await import('./wllamaWorkspaceTurn');
+        const { system, available } = workspaceTurnConfig(profile, tools);
+        return generateWllamaWorkspaceTurn({ session, messages, context, url, signal, status, render, thinking,
+            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available });
+    }
     await runWorkspaceTurn(messages, profile, tools, signal,
         (turns, write) => session.generate(engine, turns, context, url, signal, status, write), render, status, thinking);
 }

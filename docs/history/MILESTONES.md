@@ -1,3 +1,13 @@
+2026-12-09 · Shared Workspace Agent harness verified in browser and hosted runtimes. Warm wllama profiling isolated follow-up prefill as the main cost of the page-list tool. Compact results reduced first visible text from 36.15 to 15.26 seconds in the paired test. Local Docker Hosted and an independent connected OpenAI-compatible test service passed real streaming and tool calls in Chrome. The Anthropic Messages fixture passed. A production rollout and broader provider qualification remain open.
+
+2026-12-09 · Published agent runtime integration passed local verification. New turns and visitor reloads pick up published revisions, with device-only continuity during a temporary profile outage. The shared published harness streamed a fixture turn in Chrome. Local WASM model integration is the next runtime phase.
+
+2026-12-09 · Frontbase agent definition and editor integration implemented locally. Workspace and visitor profiles migrate into revisions, with editor draft, publish and rollback actions. A visitor embed using a profile ID resolves the published revision on reload.
+
+2026-12-09 · Unified npm distribution released. @drmoyassine/frontbase 0.1.0 replaces the proposed separate public packages. It exposes the verified headless agent and migrated LiteParse through subpaths. Frontbase editor and inference integration, durable runs, hybrid orchestration and scheduling follow.
+
+2026-12-09 · Agent consolidation B1 implementation verified locally. The headless @frontbase/agent distribution passed the inherited acceptance suite after a clean install. Public npm publication awaits access to the @frontbase scope. Frontbase editor and runtime integration, LiteParse, durable runs, hybrid orchestration and scheduling follow.
+
 2026-12-07 · EasyPanel Garage recovery follow-up. A read-only inspection found a 4 KiB empty SQLite database, a zero-byte write-ahead log, no schema tables and no storage objects. Extend the first-boot check to recognize that exact empty log case while protecting populated logs and initialized storage.
 
 2026-12-07 · Garage first-boot recovery verified locally. EasyPanel logged a missing legacy Garage RPC secret. The pinned Garage image reproduced an empty SQLite file after rejecting a blank RPC secret. The repaired setup reuses that volume and started Frontbase, PostgreSQL, Redis and Garage with the expected bucket. A second setup against the initialized volume still required the original credentials. The focused test passed on Windows and in the Node 22 container. Workspace checks, the workspace build and the Docker artifact gate passed. The VPS volume contents are unverified and the repair is local. [Docker guide](../guides/self-host-docker.md#troubleshooting).
