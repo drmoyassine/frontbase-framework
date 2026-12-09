@@ -43,6 +43,22 @@ const idOnly = z.object({ id: uuid.or(z.literal('local-edge')) }).strict();
 const noArgs = z.object({}).strict();
 export const defaultWorkspaceAgentPrompt = 'You are the Frontbase Workspace Agent. Answer briefly.';
 
+// The list tool provides page identities. Use pages_get for the full editor record.
+function summarizePages(result: string): string {
+    const { success, data } = JSON.parse(result) as {
+        success: boolean; data: { id: string; title?: string; name: string; slug: string }[];
+    };
+    const summaries = [];
+    let remaining = 6000;
+    for (const { id, title, name, slug } of data) {
+        const summary = { id, title: title || name, slug };
+        remaining -= JSON.stringify(summary).length + 1;
+        if (remaining < 0) break;
+        summaries.push(summary);
+    }
+    return JSON.stringify({ success, data: summaries, total: data.length });
+}
+
 function profileKey(principal: Principal) {
     const user = principal.user as { role?: string; id?: string; sub?: string } | null;
     if (!user || !['master_admin', 'owner', 'tenant_admin', 'admin'].includes(user.role ?? '')) return null;
@@ -188,6 +204,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
             await response.body?.cancel();
             return c.json({ detail: 'Tool request failed', status: response.status }, 422);
         }
-        return c.json({ result: (await response.text()).slice(0, 10000) });
+        const result = await response.text();
+        return c.json({ result: tool.name === 'pages_list' ? summarizePages(result) : result.slice(0, 10000) });
     });
 }

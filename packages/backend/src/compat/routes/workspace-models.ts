@@ -6,22 +6,24 @@ import type { KeyValueStore } from '../store.js';
 import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
+import { normalizeWorkspaceTextStream, runHostedWorkspaceHarness, workspaceModelStream } from './workspace-harness.js';
 import { defaultWorkspaceAgentPrompt, workspaceAgentProfile } from './workspace-agent-profile.js';
 
 import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
+export type WorkspaceAIInput = { messages: { role: string; content: string }[]; stream: true; max_tokens: number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
     model?: string;
     label?: string;
     hosted?: boolean;
-    run(model:string, input:{messages:{role:string;content:string}[];stream:true;max_tokens:number}, signal?:AbortSignal):Promise<ReadableStream<Uint8Array>>;
+    run(model:string, input:WorkspaceAIInput, signal?:AbortSignal):Promise<ReadableStream<Uint8Array>>;
 }
 type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string;hosted?:boolean};
 const selection = z.object({source:z.string().min(1).max(400), model:z.string().min(1).max(200)});
 const workspaceMessages = z.array(z.object({role:z.enum(['user','assistant']),content:z.string().min(1).max(32000)})).min(1).max(100);
-const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional()});
+const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional(), harness:z.boolean().optional()});
 const cfModel = '@cf/meta/llama-3.1-8b-instruct';
 const providers = new Set(['openai','openrouter','anthropic','ollama','google','openai_compatible','workers_ai','cloudflare']);
 const pref = 'workspace-chat-model-v1';
@@ -194,29 +196,54 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
     });
     app.post(list+'/chat',async c=>{
         const body=chat.safeParse(await c.req.json().catch(()=>null));
-        if(!body.success || body.data.messages.reduce((n,m)=>n+m.content.length,0)>100000)return c.json({detail:'Conversation is too large or invalid'},400);
+        if(!body.success || body.data.messages.reduce((n,m)=>n+m.content.length,0)>100000)
+            return c.json({detail:'Conversation is too large or invalid'},400);
+        const {model, messages, harness} = body.data;
+        if (harness && (body.data.system !== undefined || messages.at(-1)?.role !== 'user'))
+            return c.json({detail:'A workspace agent turn requires a user message and the published profile.'},400);
         const t=c.get('tenant'), source=(await inventory(t)).find(s=>s.id===body.data.source);
-        if(!source || (source.model && source.model!==body.data.model))return c.json({detail:'Model source unavailable'},404);
-        const model=body.data.model;
+        if(!source || (source.model && source.model!==model))return c.json({detail:'Model source unavailable'},404);
+        if ((source.provider==='kaggle'||source.provider==='huggingface') && source.status!=='ready')
+            return c.json({detail:(source.provider==='kaggle'?'Notebook':'Space')+' is '+source.status},409);
         try {
-            const system = body.data.system ?? (await workspaceAgentProfile(c.get("principal"), kv(t), t))?.systemPrompt ?? defaultWorkspaceAgentPrompt;
-            const messages = [{ role: "system" as const, content: system }, ...body.data.messages];
-            const input = { messages, stream: true as const, max_tokens: 1024 };
-            let res:Response;
-            if(source.provider==='kaggle'){
-                if(source.status!=='ready')return c.json({detail:'Notebook is '+source.status},409);
-                const id=source.id.slice(9), key=await notebookCredential(stores(t),id,now());
-                const url=new URL('/api/kaggle-inference/'+encodeURIComponent(t)+'/'+encodeURIComponent(id)+'/v1/chat/completions',c.req.url);
-                res=await app.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({...input,model}),signal:c.req.raw.signal}));
-            }else if(source.provider==='huggingface'){
-                if(source.status!=='ready')return c.json({detail:'Space is '+source.status},409);
-                res=await spaceChat(stores(t),source.account!,source.id.slice(6),messages,request,c.req.raw.signal);
-            }else if(source.provider==='binding'){
-                res=new Response(await binding!.run(model,input,c.req.raw.signal),{headers:{'content-type':'text/event-stream'}});
-            }else{
-                const {base,headers}=await connection(t,source);
-                res=await guardedExternalFetch(request,base+(source.provider==='anthropic'?'/messages':'/chat/completions'),{method:'POST',headers,body:JSON.stringify({...(source.provider === 'anthropic' ? { ...input, messages: body.data.messages, system } : input),model}),signal:c.req.raw.signal},{streamingInference:true});
+            const internal = ['kaggle','huggingface','binding'].includes(source.provider);
+            const endpoint = internal ? undefined : await connection(t,source);
+            const anthropic = source.provider==='anthropic';
+            async function send(payload: WorkspaceAIInput, signal: AbortSignal) {
+                if(source!.provider==='kaggle'){
+                    const id=source!.id.slice(9), key=await notebookCredential(stores(t),id,now());
+                    const url=new URL('/api/kaggle-inference/'+encodeURIComponent(t)+'/'+encodeURIComponent(id)+'/v1/chat/completions',c.req.url);
+                    return app.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({...payload,model}),signal}));
+                }
+                if(source!.provider==='huggingface')
+                    return spaceChat(stores(t),source!.account!,source!.id.slice(6),payload.messages,request,signal);
+                if(source!.provider==='binding')
+                    return new Response(await binding!.run(model,payload,signal),{headers:{'content-type':'text/event-stream'}});
+                return guardedExternalFetch(request,endpoint!.base+(anthropic?'/messages':'/chat/completions'),{
+                    method:'POST',headers:endpoint!.headers,body:JSON.stringify({...payload,model}),signal,
+                },{streamingInference:true});
             }
+            if (harness) {
+                const key=endpoint?.headers['x-api-key'];
+                if (anthropic && !key) return c.json({detail:'The connected Anthropic account has no API key.'},502);
+                return await runHostedWorkspaceHarness({
+                    request:c.req.raw, dispatch:request=>app.fetch(request),
+                    modelId:model, messages, toolCalling:source.provider!=='huggingface',
+                    anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
+                    complete:async (input, init)=>{
+                        const completion=new Request(input,init);
+                        const payload=await completion.json() as WorkspaceAIInput;
+                        const upstream=workspaceModelStream(await send(payload,completion.signal));
+                        return source.provider==='huggingface'||(source.provider==='binding'&&!source.hosted)
+                            ? normalizeWorkspaceTextStream(upstream) : upstream;
+                    },
+                });
+            }
+            const system = body.data.system ?? (await workspaceAgentProfile(c.get('principal'), kv(t), t))?.systemPrompt ?? defaultWorkspaceAgentPrompt;
+            const res=await send({
+                messages:anthropic ? messages : [{role:'system',content:system},...messages],
+                stream:true, max_tokens:1024, ...(anthropic ? {system} : {}),
+            },c.req.raw.signal);
             if(!res.ok || !res.body || !res.headers.get('content-type')?.includes('text/event-stream')){
                 await res.body?.cancel();return c.json({detail:'Model rejected the chat request ('+res.status+')'},502);
             }

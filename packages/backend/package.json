@@ -122,6 +122,8 @@
     "jose": "6.2.10",
     "mysql2": "3.24.5",
     "zod": "^3.25.76",
+    "@ai-sdk/anthropic": "4.0.115",
+    "@frontbase/agent": "workspace:*",
     "@drmoyassine/frontbase": "0.1.0"
   }
 }

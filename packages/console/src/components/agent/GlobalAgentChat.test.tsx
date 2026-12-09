@@ -21,10 +21,12 @@ vi.mock('./deviceInference', () => ({
     },
 }));
 
+const workspaceProfile = { profile: null, defaultPrompt: 'Answer briefly.', tools: [], skills: [] };
+
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
 it('opens the dashboard bubble and displays context usage after a local reply', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ sources: [], selection: null })));
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.endsWith('/profile') ? workspaceProfile : { sources: [], selection: null })));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', {name: 'Toggle Agent Chat'}));
@@ -61,8 +63,9 @@ it.each([
     vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
         if (url.endsWith('/chat')) {
             requests.push(JSON.parse(String(options?.body)).messages);
-            return new Response('data: {"type":"text","content":"Hosted answer"}\n\n');
+            return new Response('data: {"type":"text-delta","delta":"Hosted answer"}\n\n');
         }
+        if (url.endsWith('/profile')) return Response.json(workspaceProfile);
         if (url.endsWith('/models')) return Response.json({models:['model']});
         return Response.json({ sources:[remote], selection });
     }));

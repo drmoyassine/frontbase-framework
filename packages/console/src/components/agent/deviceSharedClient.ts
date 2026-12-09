@@ -177,7 +177,7 @@ export function createSharedDeviceSession(scope: string): DeviceSession {
     const untrack = track(scope, revoke);
     window.addEventListener('pagehide', revoke);
     return {
-        async generate(engine, messages, context, url, signal, status, render) {
+        async generate(engine, messages, context, url, signal, status, render, conversationId, completion) {
             signal.throwIfAborted();
             if (closed) throw new Error('Device session closed.');
             if (active) throw new Error('Device inference is busy.');
@@ -195,10 +195,10 @@ export function createSharedDeviceSession(scope: string): DeviceSession {
                     } else fallback = createDeviceSession();
                 }
                 if (fallback) {
-                    await fallback.generate(engine, messages, context, url, signal, status, render);
+                    await fallback.generate(engine, messages, context, url, signal, status, render, conversationId, completion);
                 } else {
                     try {
-                        await connection!.run({ messages, context, url, fast256: engine === 'zig-fast-256' }, signal, status, render);
+                        await connection!.run({ messages, context, url, fast256: engine === 'zig-fast-256', completion }, signal, status, render);
                     } catch (error) {
                         if (!(error instanceof SharedWorkerUnavailable) || closed || signal.aborted) throw error;
                         // Handshake failed before sending the request. Retry once in this tab.
@@ -207,7 +207,7 @@ export function createSharedDeviceSession(scope: string): DeviceSession {
                         signal.throwIfAborted();
                         selected = hostEngine;
                         fallback = createDeviceSession();
-                        await fallback.generate(engine, messages, context, url, signal, status, render);
+                        await fallback.generate(engine, messages, context, url, signal, status, render, conversationId, completion);
                     }
                 }
             } finally { active = false; }

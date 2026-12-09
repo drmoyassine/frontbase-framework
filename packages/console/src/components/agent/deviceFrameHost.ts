@@ -1,9 +1,9 @@
 import { createDeviceSession } from './deviceRuntimeSessions';
 import { createSharedDeviceSession, invalidateSharedDeviceScope } from './deviceSharedClient';
 import type { DeviceRuntime } from './deviceInference';
-import type { ZigTurn } from './zigTokenizer';
+import { validJob, type DeviceJob } from './deviceSharedBroker';
 
-type Request = { id?: string; engine: DeviceRuntime; messages: ZigTurn[]; context: number; url: string };
+type Request = DeviceJob & { id?: string; engine: DeviceRuntime };
 
 window.addEventListener('message', event => {
     if (window.parent === window || event.source !== window.parent || event.origin !== location.origin) return;
@@ -38,8 +38,7 @@ window.addEventListener('message', event => {
         if (!response) return;
         try {
             if (active && !active.signal.aborted) throw new Error('Device inference is busy.');
-            if (!['wllama', 'zig', 'zig-fast-256'].includes(data.engine) || ![4096, 8192, 32768].includes(data.context)
-                || new URL(data.url, location.origin).href !== location.origin + '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf')
+            if (!['wllama', 'zig', 'zig-fast-256'].includes(data.engine) || !validJob(data, location.origin, data.engine))
                 throw new Error('Invalid device inference configuration.');
             const controller = new AbortController();
             active = controller;
@@ -48,7 +47,7 @@ window.addEventListener('message', event => {
             try {
                 await session.generate(data.engine, data.messages, data.context, data.url, controller.signal,
                     text => response.postMessage({ kind: 'status', text }),
-                    text => response.postMessage({ kind: 'reply', text }));
+                    text => response.postMessage({ kind: 'reply', text }), undefined, data.completion);
                 response.postMessage({ kind: 'done' });
             } finally { if (active === controller) active = undefined; }
         } catch (error) {

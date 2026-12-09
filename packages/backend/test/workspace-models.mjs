@@ -10,6 +10,27 @@ const events = () => new Response(text, { headers: { 'content-type': 'text/event
 const cfId = 'a'.repeat(32);
 const completions = [];
 const anthropicEvents = "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"hello\"}}\n\n";
+function anthropicHarnessEvents(input) {
+    const result = input.messages.flatMap(message => Array.isArray(message.content) ? message.content : [])
+        .find(part => part.type === 'tool_result');
+    const block = result
+        ? { type: 'text', text: '' }
+        : { type: 'tool_use', id: 'toolu_pages', name: 'pages_list', input: {} };
+    const delta = result ? { type: 'text_delta', text: 'The page title is Albireo Observatory.' }
+        : { type: 'input_json_delta', partial_json: '{}' };
+    const events = [
+        { type:'message_start', message:{id:'msg_tools',type:'message',role:'assistant',model:'claude-fixture',
+            content:[],stop_reason:null,stop_sequence:null,usage:{input_tokens:50,output_tokens:0}} },
+        { type:'content_block_start', index:0, content_block:block },
+        { type:'content_block_delta', index:0, delta },
+        { type:'content_block_stop', index:0 },
+        { type:'message_delta', delta:{stop_reason:result?'end_turn':'tool_use',stop_sequence:null},usage:{output_tokens:10} },
+        { type:'message_stop' },
+    ];
+    return new Response(events.map(e=>'event: '+e.type+'\ndata: '+JSON.stringify(e)+'\n\n').join(''), {
+        headers:{'content-type':'text/event-stream'},
+    });
+}
 const deps = {
     makeRunner: async () => db,
     sessionSecret: 'workspace-fixture-012345678901234567890',
@@ -31,7 +52,9 @@ const deps = {
         }
         if (req.url === 'https://api.anthropic.com/v1/messages') {
             assert.equal(req.headers.get('x-api-key'), 'anthropic-fixture');
-            completions.push({ provider: 'anthropic', input: await req.json() });
+            const input = await req.json();
+            completions.push({ provider: 'anthropic', input });
+            if (input.tools?.length) return anthropicHarnessEvents(input);
             return new Response(anthropicEvents, { headers: { 'content-type': 'text/event-stream' } });
         }
         const base = 'https://api.cloudflare.com/client/v4/accounts/'+cfId+'/workers/';
@@ -125,6 +148,32 @@ const anthropicTurn = { ...oldTurn, source: 'account:' + anthropic.id, model: 'c
 assert.equal(await (await call(api + '/chat','POST',anthropicTurn)).text(), anthropicEvents);
 assert.deepEqual(completions.at(-1).input.messages, anthropicTurn.messages);
 assert.equal(completions.at(-1).input.system, profile.systemPrompt);
+
+// The Messages adapter uses the same server harness, published grants and real tool dispatch.
+const page = await call('/api/pages/','POST',{ name:'Albireo Observatory', title:'Albireo Observatory', slug:'albireo-observatory' });
+assert.equal(page.status,201);
+const pageId = (await page.json()).data.id;
+assert.equal((await edit(readPath,'PUT',{...profile,tools:['pages_list']})).status,204);
+const modelRequestCount = completions.length;
+const native = await call(api+'/chat','POST',{ ...anthropicTurn,harness:true });
+assert.equal(native.status,200,await native.clone().text());
+const nativeEvents = await native.text();
+assert.match(nativeEvents, /"type":"tool-input-available"/);
+assert.match(nativeEvents, /"delta":"The page title is Albireo Observatory\."/);
+const steps = completions.slice(modelRequestCount);
+assert.equal(steps.length,2);
+for (const step of steps) {
+    assert.equal(step.provider,'anthropic');
+    assert.deepEqual(step.input.tools.map(tool=>tool.name),['pages_list']);
+    assert.ok(step.input.system.some(block=>block.text===profile.systemPrompt));
+}
+const nativeResult = steps[1].input.messages.at(-1).content.find(part=>part.type==='tool_result');
+assert.match(JSON.stringify(nativeResult), /Albireo Observatory/);
+assert.doesNotMatch(JSON.stringify(nativeResult), /layoutData|createdAt|deployments/);
+assert.equal((await call(api+'/profile/tool','POST',{name:'pages_update',args:{id:pageId,title:'Denied'}})).status,403);
+assert.equal((await call(api+'/chat','POST',{...anthropicTurn,harness:true,system:'Unpublished override'})).status,400);
+assert.equal((await call(api+'/chat','POST',{...anthropicTurn,harness:true},'other')).status,404);
+console.log('The hosted Anthropic harness streamed a native workspace tool result and preserved profile and tenant boundaries.');
 
 const created = await edit(visitorPath, 'POST', {
     name: 'Visitor', slug: 'visitor', system_prompt: 'Private persona', visitor_instructions: 'Original visitor persona',

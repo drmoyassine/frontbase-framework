@@ -19,6 +19,7 @@ import {
   createUIMessageStreamResponse,
   stepCountIs,
   streamText,
+  type ToolSet,
   type UIMessage,
 } from "ai";
 import {
@@ -38,6 +39,8 @@ import {
   asksForTextToolCalling,
   maxToolStepsFor,
   turnBudgetMsFor,
+  type AgentProfile,
+  type BuiltModel,
   type PromptContext,
 } from "./agent-profile.ts";
 import type { ToolCtx, SessionContext } from "./kernel/tool-context.ts";
@@ -194,6 +197,8 @@ export interface RunAgentTurnDeps {
    * admin/userClient (which then need not be provided at all).
    */
   turnStore?: TurnStore;
+  /** Optional device-hosted inference. These dependencies are supplied by the host, never by the request body. */
+  workspaceInference?: { execution: 'browser' | 'server'; profile: AgentProfile; model: BuiltModel; tools: ToolSet; systemPrompt: string };
   /**
    * Client for history replay reads. App chat: userClient (RLS as caller).
    * DEC-085 headless no-auth case: admin — a thread-scoped infrastructure
@@ -289,6 +294,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     corsHeaders,
     jsonResp,
   } = deps;
+  const isBrowserInference = deps.workspaceInference?.execution === 'browser';
   const contact_id = deps.contactId;
   const contactRow = deps.contactRow;
   const thread_id = deps.threadId;
@@ -321,7 +327,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     entityId: context?.entity_id ?? null,
     entityOrgId: context?.entity_org_id ?? null,
   };
-  const profile = await resolveAgentProfile(turnStore, {
+  const profile = deps.workspaceInference?.profile ?? await resolveAgentProfile(turnStore, {
     authUserId,
     contactId: contact_id,
     channel,
@@ -462,7 +468,10 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     }
   }
 
-  if (historyEnabled) {
+  if (deps.workspaceInference) {
+    // The browser owns its in-memory transcript. Keep its prefix for KV reuse.
+    serverHistory = uiMessages.slice(0, -1) as unknown as Record<string, unknown>[];
+  } else if (historyEnabled) {
     serverHistory = await getHistory(turnStore, userMessageThreadId, {
       maxMessages: historyBlock?.max_messages ?? 20,
       tokenBudget: historyBlock?.token_budget ?? 0,
@@ -971,8 +980,13 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     );
   }
   const turnAbortController = new AbortController();
-  if (toolCtx) toolCtx.turnAbortSignal = turnAbortController.signal;
-  let turnDeadlineTimer: ReturnType<typeof setTimeout> | null = setTimeout(
+  // Device inference is bounded by the user's cancellation and the tool-step limit.
+  // Slow CPUs may need longer prefill than the hosted runtime permits.
+  const turnSignal = isBrowserInference ? req.signal
+    : deps.workspaceInference ? AbortSignal.any([turnAbortController.signal, req.signal])
+    : turnAbortController.signal;
+  if (toolCtx) toolCtx.turnAbortSignal = turnSignal;
+  let turnDeadlineTimer: ReturnType<typeof setTimeout> | null = isBrowserInference ? null : setTimeout(
     () => turnAbortController.abort(new Error("turn deadline reached")),
     turnBudgetMs,
   );
@@ -983,7 +997,9 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     }
   };
 
-  const { tools, cleanup: cleanupToolset } = profile.passthrough_mode || !toolCtx
+  const { tools, cleanup: cleanupToolset } = deps.workspaceInference
+    ? { tools: deps.workspaceInference.tools as Record<string, unknown>, cleanup: async () => {} }
+    : profile.passthrough_mode || !toolCtx
     ? { tools: {} as Record<string, unknown>, cleanup: async () => {} }
     : await buildToolset(toolCtx, profile, subjectContactId, onFailure);
 
@@ -1046,7 +1062,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
 
   // resolveSystemPrompt renders the session block (date/time + in-flight docs) from
   // promptContext.session — built once above — for BOTH prompt paths AND sub-agents.
-  const systemPrompt = await resolveSystemPrompt(profile, promptContext);
+  const systemPrompt = deps.workspaceInference?.systemPrompt ?? await resolveSystemPrompt(profile, promptContext);
 
   // ---- Dry-run mode: return compiled prompt without LLM call ----
   if (dryRun) {
@@ -1066,7 +1082,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
 
   // ---- Build provider from the profile's LLM account ----
   const initialRunId = getLovableAiGatewayRunId(req);
-  let { gateway, model, modelId } = buildModel(profile, LOVABLE_API_KEY, initialRunId);
+  let { gateway, model, modelId } = deps.workspaceInference?.model ?? buildModel(profile, LOVABLE_API_KEY, initialRunId);
 
   // Build the current user message parts from the real incoming parts so that
   // image/PDF file parts reach the model (vision). docx/xlsx content was
@@ -1083,7 +1099,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
 
   // An approval continuation replays stored history (text-only) — no new file
   // parts — so it never re-routes to vision.
-  if (hasFileParts && !visionSupported && !isApprovalTurn) {
+  if (!deps.workspaceInference && hasFileParts && !visionSupported && !isApprovalTurn) {
     const visionAccount = await resolveVisionAccount(turnStore, profile);
     if (visionAccount) {
       const visionModelId = visionAccount.default_model?.trim() || modelId;
@@ -1175,7 +1191,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
       })(),
     );
   };
-  if (profile.passthrough_mode !== true) {
+  if (!deps.workspaceInference && profile.passthrough_mode !== true) {
     const fallbackAccount = await resolveFallbackAccount(turnStore, profile);
     if (fallbackAccount) {
       const fbModelId = fallbackAccount.default_model?.trim() || modelId;
@@ -1426,7 +1442,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     }
     if (gateDecision.kind === "not-applicable") return "not-applicable";
     // S5: the approval-card copy is consumer branding.
-    const reason = getBranding().approvalReason;
+    const reason = deps.workspaceInference ? "Review this operation before continuing." : getBranding().approvalReason;
     if (typeof input.toolCall.toolCallId === "string") {
       approvalBlockedReasons.set(input.toolCall.toolCallId, reason);
     }
@@ -1712,7 +1728,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
           thread_id: userMessageThreadId,
           sender_type: "assistant",
           sender_id: agentContactId ? String(agentContactId) : null,
-          sender_fullname: `${profile.name} (${getBranding().senderName})`,
+          sender_fullname: `${profile.name} (${deps.workspaceInference ? "Frontbase" : getBranding().senderName})`,
           content: assistantContent,
           parent_interaction_id: userInteractionId,
           metadata: rowMetadata,
@@ -1851,7 +1867,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
   // persisted state.
   const liveToolCalls = new Map<string, Record<string, unknown>>();
   let forcedCheckpointDone = false;
-  const forcedCheckpointTimer = setTimeout(
+  const forcedCheckpointTimer = isBrowserInference ? undefined : setTimeout(
     () => {
       if (forcedCheckpointDone || fallbackSwapped) return;
       forcedCheckpointDone = true;
@@ -1890,6 +1906,8 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
       ? {}
       : { tools: tools as Record<string, never> }),
     stopWhen: stepCountIs(maxToolSteps),
+    ...(deps.workspaceInference && { prepareStep: ({ stepNumber }) =>
+      stepNumber === maxToolSteps - 1 ? { toolChoice: 'none' as const } : undefined }),
     // TASK-231: capture in-flight tool calls for the pre-deadline checkpoint.
     onChunk: (chunkEvent: unknown) => {
       // deno-lint-ignore no-explicit-any
@@ -1924,8 +1942,9 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     // wheel by ~6s before producing the same answer — fail fast into the
     // TASK-205 fallback (which itself retries once) instead. The deadline
     // guarantees a hung stream can't hang the turn past the edge wall clock.
-    maxRetries: 1,
-    abortSignal: turnAbortController.signal,
+    ...(deps.workspaceInference?.execution === 'server' && { maxOutputTokens: 1024 }),
+    maxRetries: deps.workspaceInference ? 0 : 1,
+    abortSignal: turnSignal,
     ...(confirmWritesApproval ? { toolApproval: toolApprovalFn } : {}),
     onError: (err: unknown) => {
       console.error("streamText error", err);

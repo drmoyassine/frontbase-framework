@@ -70,7 +70,15 @@
       "import": "./dist/toolset-registry.js"
     },
     "./schema/agent-definition.json": "./src/control-plane/schema/agent-definition.schema.json",
-    "./schema/control-plane.openapi.json": "./src/control-plane/schema/control-plane.openapi.json"
+    "./schema/control-plane.openapi.json": "./src/control-plane/schema/control-plane.openapi.json",
+    "./workspace-turn": {
+      "types": "./dist/workspace-turn.d.ts",
+      "import": "./dist/workspace-turn.js"
+    },
+    "./browser-turn": {
+      "types": "./dist/browser-turn.d.ts",
+      "import": "./dist/browser-turn.js"
+    }
   },
   "files": [
     "dist",

@@ -294,8 +294,7 @@ export interface LoopConfig {
  * stay kernel: guardrails are governance content the kernel owns by DEC-015
  * principle, and the rest are runtime defaults, not identity.
  */
-export function getFallbackProfile(): AgentProfile {
-  const b = getBranding();
+export function getFallbackProfile(b = getBranding()): AgentProfile {
   return {
     id: "fallback",
     name: b.fallbackProfileName,

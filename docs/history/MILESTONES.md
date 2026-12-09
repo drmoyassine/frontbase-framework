@@ -1,3 +1,5 @@
+2026-12-09 · Shared Workspace Agent harness verified in browser and hosted runtimes. Warm wllama profiling isolated follow-up prefill as the main cost of the page-list tool. Compact results reduced first visible text from 36.15 to 15.26 seconds in the paired test. Local Docker Hosted and an independent connected OpenAI-compatible test service passed real streaming and tool calls in Chrome. The Anthropic Messages fixture passed. A production rollout and broader provider qualification remain open.
+
 2026-12-09 · Published agent runtime integration passed local verification. New turns and visitor reloads pick up published revisions, with device-only continuity during a temporary profile outage. The shared published harness streamed a fixture turn in Chrome. Local WASM model integration is the next runtime phase.
 
 2026-12-09 · Frontbase agent definition and editor integration implemented locally. Workspace and visitor profiles migrate into revisions, with editor draft, publish and rollback actions. A visitor embed using a profile ID resolves the published revision on reload.
