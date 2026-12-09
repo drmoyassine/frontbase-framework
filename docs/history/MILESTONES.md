@@ -1,3 +1,5 @@
+2026-12-09 · Frontbase agent definition and editor integration implemented locally. Workspace and visitor profiles migrate into revisions, with editor draft, publish and rollback actions. A visitor embed using a profile ID resolves the published revision on reload.
+
 2026-12-09 · Unified npm distribution released. @drmoyassine/frontbase 0.1.0 replaces the proposed separate public packages. It exposes the verified headless agent and migrated LiteParse through subpaths. Frontbase editor and inference integration, durable runs, hybrid orchestration and scheduling follow.
 
 2026-12-09 · Agent consolidation B1 implementation verified locally. The headless @frontbase/agent distribution passed the inherited acceptance suite after a clean install. Public npm publication awaits access to the @frontbase scope. Frontbase editor and runtime integration, LiteParse, durable runs, hybrid orchestration and scheduling follow.

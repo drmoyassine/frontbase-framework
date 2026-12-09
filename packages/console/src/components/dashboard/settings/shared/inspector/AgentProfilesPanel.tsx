@@ -1,3 +1,5 @@
+import { AgentRevisionControls, type AgentRevisionAction, type AgentRevisionState } from '@/components/agent/AgentRevisionControls';
+import { useAuthStore } from '@/stores/auth';
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bot, Plus, Trash2, Save, Loader2, Database, Zap, LayoutDashboard, Wrench, MessageSquare, Shield, Puzzle, ChevronDown, ChevronRight, Globe, Check, X } from 'lucide-react';
@@ -12,9 +14,10 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { API_BASE } from './types';
-import { useModelCatalog } from '@/components/agent/workspaceModels';
+import { modelRequest, useModelCatalog } from '@/components/agent/workspaceModels';
 
 interface AgentProfile {
+    revisionState?: AgentRevisionState<AgentProfile>;
     id?: string;
     engine_id?: string;
     name: string;
@@ -40,75 +43,94 @@ interface ParsedEndpoint {
     tag: string;
 }
 
-export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string, openApiSpec?: any; readOnly?:boolean }> = ({ engineId, engineName, openApiSpec, readOnly }) => {
+type AgentProfilesPanelProps = { engineId: string; engineName: string; openApiSpec?: any; readOnly?: boolean };
+
+export function AgentProfilesPanel(props: AgentProfilesPanelProps) {
+    const tenant = useAuthStore(s => s.tenant?.id ?? s.user?.tenant_id ?? s.user?.tenant_slug);
+    return <AgentProfileEditor key={JSON.stringify([tenant, props.engineId, props.readOnly])} {...props} tenant={tenant} />;
+}
+
+function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenant }: AgentProfilesPanelProps & { tenant?: string | null }) {
     const queryClient = useQueryClient();
     const [selectedProfileId, setSelectedProfileId] = useState<string | 'new' | null>(null);
 
     const [editForm, setEditForm] = useState<Partial<AgentProfile>>({});
     const { sources } = useModelCatalog(true);
+    const queryKey = ['edge-agent-profiles', tenant, engineId, readOnly];
+    const profilesUrl = API_BASE + '/api/edge-engines/' + encodeURIComponent(engineId) + '/agent-profiles';
     const dockerAvailable = sources.some(source => source.hosted);
-    const dockerVisitor = editForm.visitor_runtime === 'docker';
-    const embedSettings = new URLSearchParams(dockerVisitor
-        ? { name: editForm.name || 'FrontAgent', docker: editForm.id ?? '' }
-        : { name: editForm.name || 'FrontAgent', instructions: editForm.visitor_instructions || '', clock: editForm.visitor_clock ? '1' : '0' });
-
-    const { data: profiles = [], isLoading, error } = useQuery<AgentProfile[]>({
-        queryKey: ['edge-agent-profiles', engineId],
-        queryFn: async () => {
-            const url = `${API_BASE}/api/edge-engines/${engineId}/agent-profiles`;
-            const res = await fetch(url);
-            if (!res.ok) throw new Error('Failed to fetch agent profiles');
-            const data = await res.json();
-            return data.profiles || [];
-        },
-        enabled: !!engineId
+    const [revisionState, setRevisionState] = useState<AgentRevisionState<AgentProfile>>();
+    const { data, isLoading, error } = useQuery<{ profiles: AgentProfile[]; embedTenant?: string }>({
+        queryKey,
+        queryFn: () => modelRequest(profilesUrl + (readOnly ? '' : '?editor=1')),
+        enabled: !!engineId,
     });
+    const profiles = data?.profiles ?? [];
+    const published = revisionState?.active ?? (readOnly ? profiles.find(profile => profile.id === selectedProfileId) : undefined);
+    const revisions = revisionState;
+    const dirty = !!revisions && JSON.stringify(editForm) !== JSON.stringify(revisions.draft ?? revisions.active);
+    const embedSettings = published && new URLSearchParams(data?.embedTenant
+        ? { profile: published.id ?? '', tenant: data.embedTenant }
+        : published.visitor_runtime === 'docker'
+            ? { name: published.name, docker: published.id ?? '' }
+            : { name: published.name, instructions: published.visitor_instructions ?? '', clock: published.visitor_clock ? '1' : '0' });
 
+    function acceptRevision(saved: { profile: AgentProfile; revisionState: AgentRevisionState<AgentProfile> }) {
+        void queryClient.invalidateQueries({ queryKey: ['edge-agent-profiles', tenant] });
+        setEditForm(saved.profile);
+        setSelectedProfileId(saved.profile.id ?? null);
+        setRevisionState(saved.revisionState);
+    }
     const saveMutation = useMutation({
         mutationFn: async (profile: Partial<AgentProfile>) => {
             const isNew = selectedProfileId === 'new';
-            const url = isNew 
-                ? `${API_BASE}/api/edge-engines/${engineId}/agent-profiles`
-                : `${API_BASE}/api/edge-engines/${engineId}/agent-profiles/${profile.id}`;
-            
-            const res = await fetch(url, {
-                method: isNew ? 'POST' : 'PUT',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(profile)
+            const url = isNew ? profilesUrl + '?draft=1' : profilesUrl + '/' + encodeURIComponent(profile.id!) + '/revisions';
+            return modelRequest<{ profile: AgentProfile; revisionState: AgentRevisionState<AgentProfile> }>(url, {
+                method: isNew ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(isNew ? profile : { version: revisions?.version, profile }),
             });
-            if (!res.ok) throw new Error('Failed to save profile');
-            return res.json();
         },
-        onSuccess: (saved) => {
-            queryClient.invalidateQueries({ queryKey: ['edge-agent-profiles', engineId] });
-            setEditForm(saved.profile ?? saved);
-            setSelectedProfileId(saved.profile?.id ?? saved.id);
-        }
+        onSuccess: acceptRevision,
+    });
+    const revisionMutation = useMutation({
+        mutationFn: (action: AgentRevisionAction) => modelRequest<{ profile: AgentProfile; revisionState: AgentRevisionState<AgentProfile> }>(
+            profilesUrl + '/' + encodeURIComponent(selectedProfileId!) + '/revisions', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...action, version: revisions?.version }),
+            }),
+        onSuccess: acceptRevision,
     });
 
     const deleteMutation = useMutation({
-        mutationFn: async (id: string) => {
-            const url = `${API_BASE}/api/edge-engines/${engineId}/agent-profiles/${id}`;
-            const res = await fetch(url, {
-                method: 'DELETE',
-            });
-            if (!res.ok) throw new Error('Failed to delete profile');
-        },
+        mutationFn: (id: string) => modelRequest(profilesUrl + '/' + encodeURIComponent(id) +
+            (revisions ? '?version=' + revisions.version : ''), { method: 'DELETE' }),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['edge-agent-profiles', engineId] });
+            void queryClient.invalidateQueries({ queryKey: ['edge-agent-profiles', tenant] });
             setSelectedProfileId(null);
+            setRevisionState(undefined);
         }
     });
+    const busy = saveMutation.isPending || revisionMutation.isPending || deleteMutation.isPending;
+    const mutationError = saveMutation.error ?? revisionMutation.error ?? deleteMutation.error;
+
+    function resetMutationFeedback() {
+        saveMutation.reset();
+        revisionMutation.reset();
+        deleteMutation.reset();
+    }
 
     const handleSelect = (profile: AgentProfile) => {
+        resetMutationFeedback();
         setSelectedProfileId(profile.id!);
-        setEditForm({ ...profile });
+        const { revisionState: currentRevisions, ...editable } = profile;
+        setEditForm(editable);
+        setRevisionState(currentRevisions);
     };
 
     const handleNew = () => {
+        resetMutationFeedback();
         setSelectedProfileId('new');
+        setRevisionState(undefined);
         setEditForm({ name: '', slug: '', system_prompt: '', permissions: {}, excluded_endpoints: [], temperature: null, max_tokens: null, top_p: null });
     };
 
@@ -181,7 +203,7 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                     <span className="text-sm font-semibold flex items-center gap-2">
                         <Bot className="h-4 w-4" /> Agent Profiles
                     </span>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" disabled={readOnly} aria-label="Create agent profile" onClick={handleNew}>
+                    <Button variant="ghost" size="icon" className="h-6 w-6" disabled={readOnly || busy} aria-label="Create agent profile" onClick={handleNew}>
                         <Plus className="h-4 w-4" />
                     </Button>
                 </div>
@@ -192,7 +214,7 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                         ) : error ? <p role="alert">Could not load profiles.</p> : !profiles.length ? <p className="text-xs text-muted-foreground">No saved profiles.</p> : profiles.map(p => (
                             <button
                                 key={p.id}
-                                onClick={() => handleSelect(p)}
+                                onClick={() => handleSelect(p)} disabled={busy}
                                 className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors flex items-center justify-between group ${
                                     selectedProfileId === p.id ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-accent text-foreground'
                                 }`}
@@ -213,16 +235,20 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                             <h2 className="text-lg font-semibold">{selectedProfileId === 'new' ? 'Create Agent Profile' : readOnly ? 'Agent Profile' : 'Edit Profile'}</h2>
                             <div className="flex items-center gap-2">
                                 {selectedProfileId !== 'new' && (
-                                    <Button disabled={readOnly} variant="destructive" size="sm" onClick={() => deleteMutation.mutate(selectedProfileId)}>
+                                    <Button disabled={readOnly || busy} variant="destructive" size="sm" onClick={() => deleteMutation.mutate(selectedProfileId)}>
                                         <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
                                     </Button>
                                 )}
-                                <Button size="sm" onClick={() => saveMutation.mutate(editForm)} disabled={readOnly || saveMutation.isPending}>
+                                <Button size="sm" onClick={() => saveMutation.mutate(editForm)} disabled={readOnly || busy || !editForm.name?.trim() || (selectedProfileId !== "new" && !revisions)}>
                                     {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />}
-                                    Save Profile
+                                    Save draft
                                 </Button>
                             </div>
                         </div>
+
+                        {mutationError && <p role="alert">{mutationError.message}</p>}
+                        {!readOnly && revisions && <AgentRevisionControls key={selectedProfileId} state={revisions} disabled={busy} dirty={dirty}
+                            onApply={action => { resetMutationFeedback(); revisionMutation.mutate(action); }} />}
 
                         <Tabs defaultValue="identity" className="w-full">
                             <TabsList className="mb-4">
@@ -271,9 +297,10 @@ export const AgentProfilesPanel: React.FC<{ engineId: string, engineName: string
                                   </select></label>
                                   <label>Public visitor instructions<Textarea maxLength={2000} value={editForm.visitor_instructions || ''} onChange={e=>setEditForm(f=>({...f,visitor_instructions:e.target.value}))}/></label>
                                   <label><input type="checkbox" checked={!!editForm.visitor_clock} onChange={e=>setEditForm(f=>({...f,visitor_clock:e.target.checked}))}/> Allow device date and time tool</label>
-                                  <p className="text-xs">{dockerVisitor ? 'Save the profile to enable visitor requests on your VPS. Paste the iframe into your page.' :
-                                      'Paste the iframe into your page. Copy it again after editing the visitor settings.'}</p>
-                                  {(!dockerVisitor || !!editForm.id) && <Textarea aria-label="Visitor agent embed" readOnly value={'<iframe title="FrontAgent" allow="cross-origin-isolated" style="width:100%;height:500px;border:0" src="' + location.origin +
+                                  <p className="text-xs">{embedSettings
+                                      ? 'Paste this iframe into your page. Visitors receive the published profile.'
+                                      : 'Publish the profile to enable a visitor embed.'}</p>
+                                  {embedSettings && <Textarea aria-label="Visitor agent embed" readOnly value={'<iframe title="FrontAgent" allow="cross-origin-isolated" style="width:100%;height:500px;border:0" src="' + location.origin +
                                       '/frontbase-admin/frontagent/visitor.html#' + embedSettings.toString().replaceAll('&','&amp;') + '"></iframe>'}/>}
                               </fieldset>
                             {/* Generation parameters — feature parity with the Workspace Agent */}

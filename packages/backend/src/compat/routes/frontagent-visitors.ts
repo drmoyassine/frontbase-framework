@@ -6,6 +6,7 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import { createD1RateLimitCache } from '../rate-limit-store.js';
 import type { WorkspaceAI } from './workspace-models.js';
+import { publicVisitorProfile } from '../agent-revisions.js';
 
 const input = z.object({
     messages: z.array(z.object({ role: z.enum(['assistant', 'user']), content: z.string().min(1).max(3000) }))
@@ -15,10 +16,20 @@ const input = z.object({
 const profileId = z.string().uuid();
 
 export function registerFrontAgentVisitors(
-    app: Hono<{ Variables: ConsoleAuthVars }>, binding: WorkspaceAI, store: KeyValueStore, runner: DbRunner, publicOrigin?: string,
+    app: Hono<{ Variables: ConsoleAuthVars }>, binding: WorkspaceAI | undefined, storeFor: (tenant: string) => KeyValueStore, runner: DbRunner, publicOrigin?: string,
 ) {
-    const model = binding.model;
-    if (!binding.hosted || !model) return;
+    app.get('/api/frontagent/visitor/:id', async c => {
+        c.header('Cache-Control', 'no-store');
+        const id = profileId.safeParse(c.req.param('id'));
+        if (!id.success) return c.json({ detail: 'Visitor agent unavailable' }, 404);
+        const tenant = c.req.query('tenant') ?? '_root';
+        if (!/^[a-zA-Z0-9_-]{1,100}$/.test(tenant)) return c.json({ detail: 'Visitor agent unavailable' }, 404);
+        const profile = await publicVisitorProfile(storeFor(tenant), id.data, tenant);
+        if (!profile || (profile.runtime === 'docker' && (tenant !== '_root' || !binding?.hosted))) return c.json({ detail: 'Visitor agent unavailable' }, 404);
+        return c.json(profile);
+    });
+    const model = binding?.model;
+    if (!binding?.hosted || !model) return;
     const cache = createD1RateLimitCache(runner, 60);
     let busy = false;
     app.post('/api/frontagent/visitor/:id', bodyLimit({ maxSize: 24000 }), async c => {
@@ -39,9 +50,8 @@ export function registerFrontAgentVisitors(
         const parsed = input.safeParse(body);
         if (!parsed.success || parsed.data.messages.at(-1)?.role !== 'user') return c.json({ detail: 'Invalid conversation' }, 400);
 
-        const profiles = await store.getJson<{ id: string; visitor_runtime?: string; visitor_instructions?: string; visitor_clock?: boolean }[]>('agent_profiles', []);
-        const profile = profiles.find(item => item.id === id.data && item.visitor_runtime === 'docker');
-        if (!profile) return c.json({ detail: 'Visitor agent unavailable' }, 404);
+        const profile = await publicVisitorProfile(storeFor("_root"), id.data, "_root");
+        if (profile?.runtime !== 'docker') return c.json({ detail: 'Visitor agent unavailable' }, 404);
         if (busy) return c.json({ detail: 'Visitor agent is busy' }, 429);
         busy = true;
         const signal = AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(90_000)]);
@@ -51,7 +61,7 @@ export function registerFrontAgentVisitors(
             });
             if (denial) { busy = false; return c.json(denial.body, denial.status); }
             const messages = parsed.data.messages;
-            if (profile.visitor_clock) {
+            if (profile.clock) {
                 let time = new Date().toISOString();
                 if (parsed.data.timezone) {
                     try {
@@ -62,7 +72,7 @@ export function registerFrontAgentVisitors(
                 messages.at(-1)!.content = '[Current time: ' + time + ']\n' + messages.at(-1)!.content;
             }
             const stream = await binding.run(model, { stream: true, max_tokens: 384, messages: [
-                { role: 'system', content: profile.visitor_instructions || 'Help the visitor. Answer briefly.' }, ...messages,
+                { role: 'system', content: profile.instructions || 'Help the visitor. Answer briefly.' }, ...messages,
             ] }, signal);
             const reader = stream.getReader();
             const reply = new ReadableStream<Uint8Array>({

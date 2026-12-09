@@ -514,9 +514,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
         c.header('Cache-Control','no-store');c.header('Vary','Cookie');
         try{const principal=await resolvePrincipal(c.req.raw);return c.json({enabled:!!principal.tenant&&frontendEditorAllowed(principal.user)});}catch{return c.json({enabled:false});}
     });
-    if (!deps.cloudMode && deps.workspaceAI?.hosted) {
-        registerFrontAgentVisitors(app, deps.workspaceAI, kvFor('_root'), runner, deps.adminPasskeyOrigin);
-    }
+    registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin);
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
     // console surface). This prevents the compat guard from shadowing the

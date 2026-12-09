@@ -1,3 +1,4 @@
+import { legacyAgentSettings, legacyAgentSettingsKey, migrateLegacyAgentSettings, publishedVisitorProfiles } from '../agent-revisions.js';
 /**
  * CF-22 Work A2 Tier 2 — Functional `agent` and `mcp` surface (14 ops).
  * Agent chat SSE streaming, MCP tools/prompts resolution, MCP server CRUD,
@@ -179,7 +180,7 @@ export function registerAgentCompatRoutes(
         };
     };
     const profilesFor = (tenant: string) =>
-        kvFor(tenant).getJson<Array<{ id?: string; name?: string }>>('agent_profiles', []);
+        publishedVisitorProfiles(kvFor(tenant), tenant);
     const profileFor = async (tenant: string, slug: string) =>
         (await profilesFor(tenant)).find((item) => item.id === slug || item.name === slug);
     const profileDetail = (slug: string) => `Agent profile '${slug}' not found`;
@@ -293,7 +294,7 @@ export function registerAgentCompatRoutes(
             general: { temperature: 0.7, max_tokens: 4096, top_p: 0.9, timeout_seconds: 60 },
             system: { disabled_mcp_servers: [], disabled_skills: [], disabled_tools: [] },
         };
-        const stored = await kvFor(tenant).getJson<typeof profileDefaults>('agent_settings', profileDefaults);
+        const stored = await legacyAgentSettings(kvFor(tenant), profileDefaults);
         // Merge stored settings with defaults (stored values override defaults, but missing/null fields use defaults)
         const general = { ...profileDefaults.general, ...stored.general };
         const system = {
@@ -311,14 +312,15 @@ export function registerAgentCompatRoutes(
     // PUT /api/agent/settings
     app.put('/api/agent/settings', async (c) => {
         const b = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-        await kvFor(c.get('tenant')).setJson('agent_settings', b, '');
+        const tenant = c.get('tenant');
+        await kvFor(tenant).setJson(legacyAgentSettingsKey, migrateLegacyAgentSettings(b, tenant), '');
         return c.json({ message: 'Settings saved', scope: String(b.scope ?? 'user') });
     });
 
     // DELETE /api/agent/settings
     app.delete('/api/agent/settings', async (c) => {
         const kv = kvFor(c.get('tenant'));
-        await kv.setJson('agent_settings', {}, '');
+        await kv.setJson(legacyAgentSettingsKey, migrateLegacyAgentSettings({}, c.get('tenant')), '');
         const scope = c.req.query('scope') ?? 'user';
         return c.json({ deleted: 1, message: 'Settings reset', scope });
     });
@@ -650,7 +652,7 @@ export function registerAgentCompatRoutes(
         const b = await c.req.json().catch(() => ({})) as { skill_id?: string; skillId?: string; config_overrides?: unknown; configOverrides?: unknown };
         const profileId = c.req.param('profile_id');
         const skillId = b.skill_id ?? b.skillId ?? '';
-        const profiles = await kvFor(c.get('tenant')).getJson<Array<{ id?: string }>>('agent_profiles', []);
+        const profiles = await publishedVisitorProfiles(kvFor(c.get('tenant')), c.get('tenant'));
         if (!profiles.some((profile) => profile.id === profileId)) return c.json({ detail: 'Profile not found' }, 404);
         const skill = await runner.query(
             'SELECT id FROM agent_skills WHERE tenant_slug = ? AND id = ?',

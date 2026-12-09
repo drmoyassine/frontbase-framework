@@ -1,3 +1,4 @@
+import { AgentRevisionControls, type AgentRevisionState } from './AgentRevisionControls';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -45,48 +46,78 @@ export function WorkspacePromptEditor() {
 function Editor({ registry, queryKey }: { registry: WorkspaceAgentProfile; queryKey: unknown[] }) {
     const client = useQueryClient();
     const defaultDraft = { name: 'Workspace Agent', systemPrompt: registry.defaultPrompt, tools: ['local_date'], skills: [] };
-    const [draft, setDraft] = useState<WorkspaceAgentDraft>(registry.profile ?? defaultDraft);
+    const [revisions, setRevisions] = useState(registry.revisions);
+    const [draft, setDraft] = useState<WorkspaceAgentDraft>(registry.revisions?.draft ?? registry.profile ?? defaultDraft);
     const [status, setStatus] = useState('');
     const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
+    if (!revisions) return <p role="alert">Revision controls could not load. Reload the editor to try again.</p>;
+
+    const revision = revisions;
+    const dirty = JSON.stringify(draft) !== JSON.stringify(revision.hasDraft ? revision.draft ?? defaultDraft : revision.active ?? defaultDraft);
     function toggle(group: 'tools' | 'skills', id: string) {
         setDraft(current => ({ ...current, [group]: current[group].includes(id) ?
             current[group].filter(item => item !== id) : [...current[group], id] }));
     }
-    async function save(value: WorkspaceAgentDraft | null, test = false) {
+    async function update(method: 'PUT' | 'POST', body: object, message: string) {
         setBusy(true);
+        setFailed(false);
         try {
-            await modelRequest(profileApi, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
-            await client.invalidateQueries({ queryKey });
-            client.setQueryData([...queryKey, false], { ...registry, profile: value });
-            if (!value) setDraft(defaultDraft);
-            setStatus(value ? 'Saved for your Workspace Agent chats.' : 'Restored the default Workspace Agent profile.');
-            if (test) window.dispatchEvent(new Event(openWorkspaceAgentTest));
+            const next = await modelRequest<AgentRevisionState<WorkspaceAgentDraft>>(profileApi + '/revisions', {
+                method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, version: revision.version }),
+            });
+            setRevisions(next);
+            setDraft(next.hasDraft ? next.draft ?? defaultDraft : next.active ?? defaultDraft);
+            client.setQueryData([...queryKey, true], { ...registry, profile: next.active, revisions: next });
+            if (method === 'POST') {
+                client.setQueryData([...queryKey, false], { ...registry, profile: next.active, revisions: undefined });
+                void client.invalidateQueries({ queryKey: [...queryKey, false] });
+            }
+            setStatus(message);
         } catch (error) {
-            setStatus(error instanceof Error ? error.message : 'Could not save profile.');
+            setFailed(true);
+            setStatus(error instanceof Error ? error.message : 'Could not update the profile.');
         } finally { setBusy(false); }
     }
-    return <fieldset disabled={busy} className="space-y-4">
-        <label className="block">Profile name<Input value={draft.name} maxLength={100} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
-        <label className="block">System prompt<Textarea value={draft.systemPrompt} maxLength={4000} rows={7} onChange={event => setDraft({ ...draft, systemPrompt: event.target.value })} /></label>
-        <fieldset className="grid gap-2 rounded-md border p-3"><legend>Tools</legend>
-            {registry.tools.map(tool => <label key={tool.name} className="flex items-baseline gap-2">
-                <input type="checkbox" checked={draft.tools.includes(tool.name)} onChange={() => toggle('tools', tool.name)} />
-                <span>{tool.label}{tool.write && ' (write)'}</span>
-            </label>)}
-        </fieldset>
-        <fieldset className="grid gap-2 rounded-md border p-3"><legend>Skills</legend>
-            {registry.skills.map(skill => <label key={skill.id}>
-                <input type="checkbox" checked={draft.skills.includes(skill.id)} onChange={() => toggle('skills', skill.id)} /> {skill.name}
-            </label>)}
-            {registry.skills.length === 0 && <p className="text-sm text-muted-foreground">No configured workspace skills.</p>}
-        </fieldset>
-        <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void save(draft)} disabled={!draft.name.trim() || !draft.systemPrompt.trim()}>Save my profile</Button>
-            <Button variant="outline" onClick={() => void save(draft, true)} disabled={!draft.name.trim() || !draft.systemPrompt.trim()}>
-                Save and test in new chat
-            </Button>
-            <Button variant="outline" onClick={() => void save(null)}>Use default profile</Button>
-        </div>
-        <p role="status">{status}</p>
-    </fieldset>;
+    function preview() {
+        const candidate = revision.draft ?? defaultDraft;
+        const allowed = revision.active?.tools ?? defaultDraft.tools;
+        window.dispatchEvent(new CustomEvent(openWorkspaceAgentTest, { detail: {
+            ...registry, profile: { ...candidate, tools: candidate.tools.filter(name => allowed.includes(name)) },
+        } }));
+    }
+    return <div className="space-y-4">
+        <form aria-label="Workspace agent draft" onSubmit={event => {
+            event.preventDefault();
+            void update('PUT', { profile: draft }, 'Draft saved.');
+        }}>
+            <fieldset disabled={busy} className="space-y-4"><legend className="sr-only">Workspace profile</legend>
+                <label className="block">Profile name<Input name="name" required value={draft.name} maxLength={100} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
+                <label className="block">System prompt<Textarea name="systemPrompt" required value={draft.systemPrompt} maxLength={4000} rows={7} onChange={event => setDraft({ ...draft, systemPrompt: event.target.value })} /></label>
+                <fieldset className="grid gap-2 rounded-md border p-3"><legend>Tools</legend>
+                    {registry.tools.map(tool => <label key={tool.name} className="flex items-baseline gap-2">
+                        <input name="tools" value={tool.name} type="checkbox" checked={draft.tools.includes(tool.name)} onChange={() => toggle('tools', tool.name)} />
+                        <span>{tool.label}{tool.write && ' (write)'}</span>
+                    </label>)}
+                </fieldset>
+                <fieldset className="grid gap-2 rounded-md border p-3"><legend>Skills</legend>
+                    {registry.skills.map(skill => <label key={skill.id}>
+                        <input name="skills" value={skill.id} type="checkbox" checked={draft.skills.includes(skill.id)} onChange={() => toggle('skills', skill.id)} /> {skill.name}
+                    </label>)}
+                    {registry.skills.length === 0 && <p className="text-sm text-muted-foreground">No configured workspace skills.</p>}
+                </fieldset>
+                <div className="flex flex-wrap gap-2">
+                    <Button type="submit">Save draft</Button>
+                    <Button type="button" variant="outline" disabled={dirty || !revision.hasDraft} onClick={preview}>
+                        Test saved draft
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => void update('PUT', { profile: null }, 'Default settings saved as a draft.')}>Draft default settings</Button>
+                </div>
+                {revision.hasDraft && <p className="text-sm text-muted-foreground">Test chats use the draft prompt with tools already allowed by the published profile.</p>}
+            </fieldset>
+        </form>
+        <AgentRevisionControls state={revision} disabled={busy} dirty={dirty}
+            onApply={action => void update('POST', action, action.action === 'publish' ? 'Published for Workspace Agent chats.' : 'Previous settings published as a new revision.')} />
+        <p role={failed ? 'alert' : 'status'}>{status}</p>
+    </div>;
 }

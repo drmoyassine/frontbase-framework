@@ -1,3 +1,9 @@
+import { bodyLimit } from 'hono/body-limit';
+import {
+    activeDefinition, draftCommand, editorState, publishAgentRevision, revisionCommand, revisionSource, saveAgentDraft,
+    visitorDefinition, visitorDefinitionsKey, visitorHistories, visitorProfile as projectVisitorProfile,
+    type AgentHistory,
+} from '../agent-revisions.js';
 /**
  * Engine registration/local drafts and actual system-host health.
  * Legacy remote lifecycle/inspection actions explicitly refuse until a reviewed
@@ -464,66 +470,108 @@ export function registerEdgeEnginesRoutes(
     // POST /api/edge-engines/{engine_id}/inspect/domains/{domain_id}/verify
     app.post("/api/edge-engines/:engine_id/inspect/domains/:domain_id/verify", refuseRemoteEngine);
 
-    // GET /api/edge-engines/{engine_id}/agent-profiles
-    app.get('/api/edge-engines/:engine_id/agent-profiles', async (c) => {
-        const engine = await p2(c.get('tenant')).getEdgeResource(c.req.param('engine_id'));
-        if (!isSystemEngine(c.req.param('engine_id')) && (!engine || engine.kind !== 'engine')) {
-            return c.json({ detail: 'Edge engine not found' }, 404);
-        }
-        const kv = kvFor(c.get('tenant'));
-        const profiles = await kv.getJson<Array<Record<string, unknown>>>('agent_profiles', []);
-        return c.json({ profiles, total: profiles.length });
+    const profilesPath = '/api/edge-engines/:engine_id/agent-profiles';
+    const unchanged = { detail: 'Agent profiles changed. Reload and try again.' };
+    const missing = { detail: 'Agent profile not found' };
+    app.use(profilesPath + '/*', async (c, next) => {
+        c.header('Cache-Control', 'no-store');
+        const id = c.req.param('engine_id');
+        if (id && (isSystemEngine(id) || (await p2(c.get('tenant')).getEdgeResource(id))?.kind === 'engine')) return next();
+        return c.json({ detail: 'Edge engine not found' }, 404);
     });
 
-    // POST /api/edge-engines/{engine_id}/agent-profiles
-    app.post('/api/edge-engines/:engine_id/agent-profiles', async (c) => {
-        const engine = await p2(c.get('tenant')).getEdgeResource(c.req.param('engine_id'));
-        if (!isSystemEngine(c.req.param('engine_id')) && (!engine || engine.kind !== 'engine')) {
-            return c.json({ detail: 'Edge engine not found' }, 404);
-        }
-        const b = await c.req.json().catch(() => ({})) as { name?: string; role?: string };
-        const kv = kvFor(c.get('tenant'));
-        const profiles = await kv.getJson<Array<Record<string, unknown>>>('agent_profiles', []);
-        const profile = { ...b, ...visitorProfile(b), id: crypto.randomUUID(),
-            name: b.name ?? 'Default Profile', role: b.role ?? 'assistant' };
-        profiles.push(profile);
-        await kv.setJson('agent_profiles', profiles, now());
-        return c.json({ id: profile.id, name: profile.name, profile }, 201);
+    app.get(profilesPath, async c => {
+        const tenant = c.get('tenant');
+        const { value } = await visitorHistories(kvFor(tenant), tenant);
+        const editor = c.req.query('editor') === '1';
+        const profiles = Object.values(value).flatMap(history => {
+            const definition = editor ? history.draft ?? activeDefinition(history) : activeDefinition(history);
+            return definition ? [{ ...projectVisitorProfile(definition),
+                ...(editor && { revisionState: editorState(history, projectVisitorProfile) }) }] : [];
+        });
+        return c.json({ profiles, total: profiles.length, ...(editor && { embedTenant: tenant }) });
     });
 
-    // PUT /api/edge-engines/{engine_id}/agent-profiles/{profile_id}
-    app.put('/api/edge-engines/:engine_id/agent-profiles/:profile_id', async (c) => {
-        const engine = await p2(c.get('tenant')).getEdgeResource(c.req.param('engine_id'));
-        if (!isSystemEngine(c.req.param('engine_id')) && (!engine || engine.kind !== 'engine')) {
-            return c.json({ detail: 'Edge engine not found' }, 404);
-        }
-        const b = await c.req.json().catch(() => ({})) as { name?: string; role?: string };
-        const profileId = c.req.param('profile_id');
-        const kv = kvFor(c.get('tenant'));
-        const profiles = await kv.getJson<Array<{ id?: string }>>('agent_profiles', []);
-        const idx = profiles.findIndex((p) => p.id === profileId);
-        if (idx < 0) return c.json({ detail: 'Agent profile not found' }, 404);
-        const updated = { ...profiles[idx], ...b, ...visitorProfile(b), id: profileId };
-        profiles[idx] = updated;
-        await kv.setJson('agent_profiles', profiles, now());
-        return c.json({ success: true, profile: updated });
+    app.post(profilesPath, async c => {
+        const b = await c.req.json().catch(() => null);
+        if (!b || typeof b !== 'object' || Array.isArray(b)) return c.json({ detail: 'Invalid agent profile' }, 400);
+        const tenant = c.get('tenant'), kv = kvFor(tenant), date = now();
+        const id = crypto.randomUUID();
+        const definition = visitorDefinition({ ...b, ...visitorProfile(b), id,
+            name: b.name ?? 'Default Profile', role: b.role ?? 'assistant' }, tenant);
+        if (!definition) return c.json({ detail: 'Invalid agent definition' }, 400);
+        const { value, raw } = await visitorHistories(kv, tenant);
+        const empty: AgentHistory = { version: 0, revisions: [] };
+        const history = c.req.query('draft') === '1'
+            ? saveAgentDraft(empty, definition) : publishAgentRevision(empty, definition, date);
+        if (!await kv.compareJson(visitorDefinitionsKey, raw, { ...value, [id]: history }, date)) return c.json(unchanged, 409);
+        const profile = projectVisitorProfile(definition);
+        return c.json({ id, name: profile.name, profile, revisionState: editorState(history, projectVisitorProfile) }, 201);
     });
 
-    // DELETE /api/edge-engines/{engine_id}/agent-profiles/{profile_id}
-    app.delete('/api/edge-engines/:engine_id/agent-profiles/:profile_id', async (c) => {
-        const engine = await p2(c.get('tenant')).getEdgeResource(c.req.param('engine_id'));
-        if (!isSystemEngine(c.req.param('engine_id')) && (!engine || engine.kind !== 'engine')) {
-            return c.json({ detail: 'Edge engine not found' }, 404);
+    app.put(profilesPath + '/:profile_id', async c => {
+        const b = await c.req.json().catch(() => null);
+        if (!b || typeof b !== 'object' || Array.isArray(b)) return c.json({ detail: 'Invalid agent profile' }, 400);
+        const tenant = c.get('tenant'), kv = kvFor(tenant), date = now();
+        const id = c.req.param('profile_id') ?? '';
+        const { value, raw } = await visitorHistories(kv, tenant);
+        const history = Object.hasOwn(value, id) ? value[id] : undefined;
+        const active = history && activeDefinition(history);
+        if (!active || !history) return c.json(missing, 404);
+        const definition = visitorDefinition({ ...projectVisitorProfile(active), ...b, ...visitorProfile(b), id }, tenant);
+        if (!definition) return c.json({ detail: 'Invalid agent definition' }, 400);
+        const next = publishAgentRevision(history, definition, date);
+        if (!await kv.compareJson(visitorDefinitionsKey, raw, { ...value, [id]: next }, date)) return c.json(unchanged, 409);
+        return c.json({ success: true, profile: projectVisitorProfile(definition) });
+    });
+
+    app.put(profilesPath + '/:profile_id/revisions', bodyLimit({ maxSize: 24000 }), async c => {
+        const body = draftCommand.safeParse(await c.req.json().catch(() => null));
+        if (!body.success || !body.data.profile || typeof body.data.profile !== 'object' || Array.isArray(body.data.profile)) {
+            return c.json({ detail: 'Invalid draft request' }, 400);
         }
-        const profileId = c.req.param('profile_id');
-        const kv = kvFor(c.get('tenant'));
-        const profiles = await kv.getJson<Array<{ id?: string }>>('agent_profiles', []);
-        if (!profiles.some((profile) => profile.id === profileId)) {
-            return c.json({ detail: 'Agent profile not found' }, 404);
-        }
-        await kv.setJson('agent_profiles', profiles.filter((p) => p.id !== profileId), now());
+        const tenant = c.get('tenant'), kv = kvFor(tenant);
+        const id = c.req.param('profile_id') ?? '';
+        const { value, raw } = await visitorHistories(kv, tenant);
+        const history = Object.hasOwn(value, id) ? value[id] : undefined;
+        if (!history) return c.json(missing, 404);
+        if (history.version !== body.data.version) return c.json(unchanged, 409);
+        const previous = history.draft ?? activeDefinition(history);
+        const definition = visitorDefinition({ ...(previous && projectVisitorProfile(previous)), ...body.data.profile, id }, tenant);
+        if (!definition) return c.json({ detail: 'Invalid agent definition' }, 400);
+        const next = saveAgentDraft(history, definition);
+        if (!await kv.compareJson(visitorDefinitionsKey, raw, { ...value, [id]: next }, now())) return c.json(unchanged, 409);
+        return c.json({ profile: projectVisitorProfile(definition), revisionState: editorState(next, projectVisitorProfile) });
+    });
+
+    app.post(profilesPath + '/:profile_id/revisions', bodyLimit({ maxSize: 1024 }), async c => {
+        const body = revisionCommand.safeParse(await c.req.json().catch(() => null));
+        if (!body.success) return c.json({ detail: 'Invalid revision request' }, 400);
+        const tenant = c.get('tenant'), kv = kvFor(tenant);
+        const id = c.req.param('profile_id') ?? '';
+        const { value, raw } = await visitorHistories(kv, tenant);
+        const history = Object.hasOwn(value, id) ? value[id] : undefined;
+        if (!history) return c.json(missing, 404);
+        if (history.version !== body.data.version) return c.json(unchanged, 409);
+        const definition = revisionSource(history, body.data);
+        if (!definition) return c.json({ detail: 'Draft or revision not found' }, 404);
+        const date = now();
+        const next = publishAgentRevision(history, definition, date, body.data.action === 'rollback' ? body.data.revision : undefined);
+        if (!await kv.compareJson(visitorDefinitionsKey, raw, { ...value, [id]: next }, date)) return c.json(unchanged, 409);
+        return c.json({ profile: projectVisitorProfile(next.draft ?? definition), revisionState: editorState(next, projectVisitorProfile) });
+    });
+
+    app.delete(profilesPath + '/:profile_id', async c => {
+        const tenant = c.get('tenant'), kv = kvFor(tenant);
+        const id = c.req.param('profile_id') ?? '';
+        const { value, raw } = await visitorHistories(kv, tenant);
+        if (!Object.hasOwn(value, id)) return c.json(missing, 404);
+        if (c.req.query('version') !== undefined && c.req.query('version') !== String(value[id]?.version)) return c.json(unchanged, 409);
+        delete value[id];
+        if (!await kv.compareJson(visitorDefinitionsKey, raw, value, now())) return c.json(unchanged, 409);
         return c.body(null, 204);
     });
+
 }
 
 function visitorProfile(value: { name?: string; role?: string }) {

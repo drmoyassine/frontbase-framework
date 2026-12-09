@@ -251,7 +251,8 @@ export const WorkspaceAgentChat: React.FC<{
     onClose: () => void,
     profileSlug?: string,
     deviceScope?: string,
-}> = ({ isOpen, onClose, profileSlug = 'workspace-agent', deviceScope }) => {
+    preview?: WorkspaceAgentProfile,
+}> = ({ isOpen, onClose, profileSlug = 'workspace-agent', deviceScope, preview }) => {
     const cloud = isCloud();
     const [isExpanded, setIsExpanded] = useState(false);
     const [localInput, setLocalInput] = useState('');
@@ -292,7 +293,7 @@ export const WorkspaceAgentChat: React.FC<{
     },[cloud,isOpen]);
     const agentUrl = cloud ? '/api/agent/chat' : modelApi+'/chat';
     const chatBody = useMemo(()=> cloud ? {profile_slug:profileSlug,use_type:mode} :
-        {source:active?.id,model:selectedModelId},[active?.id,cloud,selectedModelId,profileSlug,mode]);
+        {source:active?.id,model:selectedModelId,...(preview?.profile && {system:preview.profile.systemPrompt})},[active?.id,cloud,selectedModelId,profileSlug,mode,preview]);
 
     // SSE event routing for quota / balance events.
     const handleSSEEvent = useCallback((event: SSEEvent) => {
@@ -327,11 +328,12 @@ export const WorkspaceAgentChat: React.FC<{
 
     const device = !cloud && active?.id===deviceId;
     const hosted = !cloud && active?.hosted === true;
-    const workspaceProfile = useWorkspaceAgentProfile(isOpen && (device || hosted));
+    const workspaceProfile = useWorkspaceAgentProfile(isOpen && !preview && (device || hosted));
+    const effectiveProfile = preview ?? workspaceProfile.data;
     const profileLoading = (device || hosted) && workspaceProfile.isFetching;
     const localChat = useSSEChat(agentUrl, chatBody, undefined, cloud ? undefined :
-        {context,inventory,runtime,thinking,scope:deviceScope,visible:isOpen && device}, workspaceProfile.data);
-    const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, undefined, workspaceProfile.data, hosted);
+        {context,inventory,runtime,thinking,scope:deviceScope,visible:isOpen && device}, effectiveProfile);
+    const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, undefined, effectiveProfile, hosted);
     const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
 
     const conversationModel = active?.id + '/' + selectedModelId;
@@ -389,7 +391,7 @@ export const WorkspaceAgentChat: React.FC<{
                     <div className="bg-primary/20 text-primary p-1.5 rounded-md shrink-0">
                         <Bot className="h-4 w-4" />
                     </div>
-                    <span className="font-semibold text-sm truncate">{workspaceProfile.data?.profile?.name || 'Workspace Agent'}</span>
+                    <span className="font-semibold text-sm truncate">{preview ? 'Workspace Agent · Draft preview' : effectiveProfile?.profile?.name || 'Workspace Agent'}</span>
 
                     {/* Mode toggle (cloud only) */}
                     {cloud && (

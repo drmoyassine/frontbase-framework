@@ -197,8 +197,11 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         if(!body.success || body.data.messages.reduce((n,m)=>n+m.content.length,0)>100000)return c.json({detail:'Conversation is too large or invalid'},400);
         const t=c.get('tenant'), source=(await inventory(t)).find(s=>s.id===body.data.source);
         if(!source || (source.model && source.model!==body.data.model))return c.json({detail:'Model source unavailable'},404);
-        const input={messages:body.data.messages,stream:true as const,max_tokens:1024},model=body.data.model;
+        const model=body.data.model;
         try {
+            const system = body.data.system ?? (await workspaceAgentProfile(c.get("principal"), kv(t), t))?.systemPrompt ?? defaultWorkspaceAgentPrompt;
+            const messages = [{ role: "system" as const, content: system }, ...body.data.messages];
+            const input = { messages, stream: true as const, max_tokens: 1024 };
             let res:Response;
             if(source.provider==='kaggle'){
                 if(source.status!=='ready')return c.json({detail:'Notebook is '+source.status},409);
@@ -207,19 +210,12 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 res=await app.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({...input,model}),signal:c.req.raw.signal}));
             }else if(source.provider==='huggingface'){
                 if(source.status!=='ready')return c.json({detail:'Space is '+source.status},409);
-                res=await spaceChat(stores(t),source.account!,source.id.slice(6),body.data.messages,request,c.req.raw.signal);
+                res=await spaceChat(stores(t),source.account!,source.id.slice(6),messages,request,c.req.raw.signal);
             }else if(source.provider==='binding'){
-                const completion = binding!.hosted ? {
-                    ...input, messages: [
-                        { role: 'system', content: body.data.system
-                            ?? (await workspaceAgentProfile(c.get('principal'), kv(t)))?.systemPrompt
-                            ?? defaultWorkspaceAgentPrompt }, ...input.messages,
-                    ],
-                } : input;
-                res=new Response(await binding!.run(model,completion,c.req.raw.signal),{headers:{'content-type':'text/event-stream'}});
+                res=new Response(await binding!.run(model,input,c.req.raw.signal),{headers:{'content-type':'text/event-stream'}});
             }else{
                 const {base,headers}=await connection(t,source);
-                res=await guardedExternalFetch(request,base+(source.provider==='anthropic'?'/messages':'/chat/completions'),{method:'POST',headers,body:JSON.stringify({...input,model}),signal:c.req.raw.signal},{streamingInference:true});
+                res=await guardedExternalFetch(request,base+(source.provider==='anthropic'?'/messages':'/chat/completions'),{method:'POST',headers,body:JSON.stringify({...(source.provider === 'anthropic' ? { ...input, messages: body.data.messages, system } : input),model}),signal:c.req.raw.signal},{streamingInference:true});
             }
             if(!res.ok || !res.body || !res.headers.get('content-type')?.includes('text/event-stream')){
                 await res.body?.cancel();return c.json({detail:'Model rejected the chat request ('+res.status+')'},502);
