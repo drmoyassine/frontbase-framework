@@ -556,11 +556,16 @@ export const KERNEL_MAX_TOOL_STEPS = 50;
 // ── Bundles of the reduced tiers ───────────────────────────────────────────
 
 /** What frontbase's workspace agent reads: one system prompt, tool names, skill ids. */
+export const WORKSPACE_DEFAULT_TOOL_CALLS = 2;
+export const WORKSPACE_MAX_TOOL_CALLS = KERNEL_MAX_TOOL_STEPS - 1;
+export const WORKSPACE_MAX_TURN_MS = 600_000;
+
 export interface WorkspaceBundle {
   name: string;
   systemPrompt: string;
   tools: string[];
   skills: string[];
+  loop?: LoopSettings;
 }
 
 /** What a published frontbase visitor embed reads. */

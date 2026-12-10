@@ -3,15 +3,16 @@ import { jsonSchema, tool, type ToolSet, type UIMessage } from 'ai';
 import { getFallbackProfile, type AgentProfile, type BuiltModel, type ModelGateway } from './agent-profile.ts';
 import type { TurnStore } from './backends/turn-store.ts';
 import { runAgentTurn } from './run-agent-turn.ts';
+import { WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from './control-plane/types.ts';
 
 export interface WorkspaceHarnessTool {
     name: string;
     description: string;
     run(args: Record<string, unknown>, signal: AbortSignal): unknown;
 }
-export type WorkspaceHarnessMessage = { role: 'user' | 'assistant'; content: string };
+export type WorkspaceHarnessImage = { name: string; dataUrl: string };
+export type WorkspaceHarnessMessage = { role: 'user' | 'assistant'; content: string; images?: WorkspaceHarnessImage[] };
 
-const maxToolCalls = 2;
 const workspaceModelBase = 'https://device.frontbase.invalid/v1';
 const workspaceBranding = {
     fallbackProfileName: 'Frontbase Agent', fallbackPersona: '', fallbackObjectives: '',
@@ -65,15 +66,20 @@ export function runWorkspaceHarnessTurn(options: {
     tools: WorkspaceHarnessTool[];
     model: BuiltModel;
     execution: 'browser' | 'server';
+    vision?: boolean;
+    loop?: LoopSettings;
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {
+    const maxToolCalls = Math.min(options.loop?.maxToolSteps || WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS);
+    const budget = options.loop?.turnBudgetMs;
     const profile: AgentProfile = {
         ...getFallbackProfile(workspaceBranding),
         name: options.name,
         persona: options.systemPrompt,
         guardrails: '',
-        loop_config: { maxToolSteps: maxToolCalls + 1 },
+        loop_config: { toolCalling: "native", maxToolSteps: maxToolCalls + 1,
+            ...(budget && { turnBudgetMs: Math.min(budget, WORKSPACE_MAX_TURN_MS) }) },
     };
     let calls = 0;
     const tools: ToolSet = Object.fromEntries(options.tools.map((entry, index) => [
@@ -94,14 +100,19 @@ export function runWorkspaceHarnessTurn(options: {
             },
         }),
     ]));
-    const messages: UIMessage[] = options.messages.map(({ role, content }) => ({
-        id: crypto.randomUUID(), role, parts: [{ type: 'text', text: content }],
+    const messages: UIMessage[] = options.messages.map(({ role, content, images }) => ({
+        id: crypto.randomUUID(), role, parts: [
+            { type: 'text', text: content },
+            ...(role === 'user' ? images ?? [] : []).map(image => ({
+                type: 'file' as const, mediaType: 'image/jpeg', filename: image.name, url: image.dataUrl,
+            })),
+        ],
     }));
     const request = new Request(workspaceModelBase, { method: 'POST', signal: options.signal });
     return runAgentTurn({
         req: request, turnStore: conversationStore(options.name),
         workspaceInference: {
-            execution: options.execution, profile, systemPrompt: options.systemPrompt, tools, model: options.model,
+            execution: options.execution, profile, systemPrompt: options.systemPrompt, tools, model: options.model, vision: options.vision,
         },
         token: '', authUserId: 'frontbase-workspace', contactId: 1, contactRow: {},
         callerAccess: {}, isInternalAdmin: false, agentContactId: null, channel: 'app_chat',

@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { bodyLimit } from 'hono/body-limit';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import type { KeyValueStore } from '../store.js';
@@ -12,16 +13,23 @@ import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
-export type WorkspaceAIInput = { messages: { role: string; content: string }[]; stream: true; max_tokens: number; system?: string; tools?: unknown[]; tool_choice?: unknown };
+type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
+export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
     model?: string;
     label?: string;
     hosted?: boolean;
+    vision?: boolean;
     run(model:string, input:WorkspaceAIInput, signal?:AbortSignal):Promise<ReadableStream<Uint8Array>>;
 }
-type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string;hosted?:boolean};
+type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string;hosted?:boolean;vision?:boolean};
 const selection = z.object({source:z.string().min(1).max(400), model:z.string().min(1).max(200)});
-const workspaceMessages = z.array(z.object({role:z.enum(['user','assistant']),content:z.string().min(1).max(32000)})).min(1).max(100);
+const jpeg = z.string().max(750000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/);
+const workspaceMessages = z.array(z.object({
+    role:z.enum(['user','assistant']),
+    content:z.string().min(1).max(32000),
+    images:z.array(z.object({name:z.string().min(1).max(200),dataUrl:jpeg})).max(2).optional(),
+})).min(1).max(100);
 const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional(), harness:z.boolean().optional()});
 const cfModel = '@cf/meta/llama-3.1-8b-instruct';
 const providers = new Set(['openai','openrouter','anthropic','ollama','google','openai_compatible','workers_ai','cloudflare']);
@@ -69,7 +77,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const rows=await listSpaces(store,account,spaces!,request,now);
             for(const row of rows) sources.push({id:'space:'+row.id,name:row.model,kind:'GPU',provider:'huggingface',account:String(account.id),model:row.model,status:row.status});
         }
-        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:binding.label??'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:binding.model??cfModel,hosted:binding.hosted});
+        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:binding.label??'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:binding.model??cfModel,hosted:binding.hosted,vision:binding.vision});
         for(const row of attachments!) {
             if(row.provider!=='workers_ai')continue;
             const cfg=await store.decodeEdgeResourceConfig(row.config);
@@ -134,13 +142,23 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         return data.data.map(m=>m.id).filter(id=>typeof id==='string' && id.length<=200).slice(0,3000);
     }
     const list='/api/edge-workspace-models';
-    // Serve one immutable public model to browsers that cannot follow Hub CDN
-    // redirects. Incoming cookies and account credentials stay at Frontbase.
-    app.get(list+'/weights/qwen35-08b-q4km-v1.gguf', async c => {
-        const hub = 'https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf';
-        const bytes = 532517120;
+    // Serve the pinned model and optional projector to browsers that cannot
+    // follow Hub CDN redirects. Incoming credentials stay at Frontbase.
+    const hubRevision = 'https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/';
+    const modelFiles = [
+        { id:'qwen35-08b-q4km-v1', file:'Qwen3.5-0.8B-Q4_K_M.gguf', bytes:532517120 },
+        { id:'qwen35-08b-mmproj-f16-v1', file:'mmproj-F16.gguf', bytes:204987232 },
+    ];
+    for (const {id, file, bytes} of modelFiles) app.get(list+'/weights/'+id+'.gguf', async c => {
+        const hub = hubRevision + file;
         const range = c.req.header('Range');
-        if (range && !/^bytes=\d+-\d*$/.test(range)) return c.body(null,416);
+        if (range) {
+            const match = /^bytes=(\d{1,10})-(\d{0,10})$/.exec(range);
+            const first = Number(match?.[1]);
+            const last = match?.[2] ? Number(match[2]) : bytes - 1;
+            if (!match || first >= bytes || last < first)
+                return c.body(null,416,{'Content-Range':'bytes */'+bytes});
+        }
         const signal = c.req.raw.signal;
         let target = new URL(hub);
         const fetchMetadata: CompatFetch = (input, init) => {
@@ -157,7 +175,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const metadata = await guardedExternalFetch(fetchMetadata, hub, {method:'HEAD',signal}, {followRedirects:true});
             if (!metadata.ok || Number(metadata.headers.get('content-length')) !== bytes) return c.body(null,502);
             const headers = new Headers({'Content-Type':'application/octet-stream','Content-Length':String(bytes),
-                'Accept-Ranges':'bytes','Cache-Control':'private, max-age=31536000, immutable','ETag':'"qwen35-08b-q4km-v1"'});
+                'Accept-Ranges':'bytes','Cache-Control':'private, max-age=31536000, immutable','ETag':'"'+id+'"'});
             if (c.req.method === 'HEAD') return new Response(null,{headers});
             const weights = await guardedExternalFetch(request,target,{headers:range ? {Range:range} : {},signal},{streamingDownload:true});
             if (!weights.ok || (range && weights.status !== 206)) {
@@ -193,15 +211,20 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         if(!source || (source.model && source.model!==body.data.model))return c.json({detail:'Model source unavailable'},404);
         await kv(t).setJson(pref,body.data,now());return c.body(null,204);
     });
-    app.post(list+'/chat',async c=>{
+    app.post(list+'/chat',bodyLimit({maxSize:1800000}),async c=>{
         const body=chat.safeParse(await c.req.json().catch(()=>null));
         if(!body.success || body.data.messages.reduce((n,m)=>n+m.content.length,0)>100000)
             return c.json({detail:'Conversation is too large or invalid'},400);
         const {model, messages, harness} = body.data;
+        const imageCount = messages.reduce((total, message) => total + (message.images?.length ?? 0), 0);
+        if (imageCount > 2 || messages.some(message => message.role !== 'user' && message.images?.length))
+            return c.json({detail:'Only user messages can include up to two images.'},400);
         if (harness && (body.data.system !== undefined || messages.at(-1)?.role !== 'user'))
             return c.json({detail:'A workspace agent turn requires a user message and the published profile.'},400);
         const t=c.get('tenant'), source=(await inventory(t)).find(s=>s.id===body.data.source);
         if(!source || (source.model && source.model!==model))return c.json({detail:'Model source unavailable'},404);
+        if (imageCount && !(harness && source.provider==='binding' && source.hosted && source.vision))
+            return c.json({detail:'Image attachments require a Docker Hosted model with vision enabled.'},400);
         if ((source.provider==='kaggle'||source.provider==='huggingface') && source.status!=='ready')
             return c.json({detail:(source.provider==='kaggle'?'Notebook':'Space')+' is '+source.status},409);
         try {
@@ -228,7 +251,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 if (anthropic && !key) return c.json({detail:'The connected Anthropic account has no API key.'},502);
                 return await runHostedWorkspaceHarness({
                     request:c.req.raw, dispatch:request=>app.fetch(request),
-                    modelId:model, messages, toolCalling:source.provider!=='huggingface',
+                    modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
                     anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
                     complete:async (input, init)=>{
                         const completion=new Request(input,init);
@@ -241,7 +264,8 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             }
             const system = body.data.system ?? (await workspaceAgentProfile(c.get('principal'), kv(t), t))?.systemPrompt ?? defaultWorkspaceAgentPrompt;
             const res=await send({
-                messages:anthropic ? messages : [{role:'system',content:system},...messages],
+                messages:anthropic ? messages.map(({role,content})=>({role,content}))
+                    : [{role:'system',content:system},...messages.map(({role,content})=>({role,content}))],
                 stream:true, max_tokens:1024, ...(anthropic ? {system} : {}),
             },c.req.raw.signal);
             if(!res.ok || !res.body || !res.headers.get('content-type')?.includes('text/event-stream')){

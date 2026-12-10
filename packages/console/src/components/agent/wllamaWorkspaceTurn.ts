@@ -1,6 +1,7 @@
 import { runBrowserAgentTurn, type BrowserAgentMessage, type DeviceAgentTool } from '@frontbase/agent/browser-turn';
+import type { LoopSettings } from '@frontbase/agent/control-plane';
 import type { DeviceSession } from './deviceRuntimeSessions';
-import { isWllamaCompletion } from './wllamaCompletion';
+import { readWllamaCompletion } from './wllamaCompletion';
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
 
 type TurnOptions = {
@@ -12,20 +13,21 @@ type TurnOptions = {
     status: (value: string) => void;
     render: (value: string) => void;
     thinking: boolean;
+    projectorUrl?: string;
     name: string;
     system: string;
     tools: DeviceAgentTool[];
+    loop?: LoopSettings;
 };
 
 export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
-    const { session, messages, context, url, signal, status, render, thinking, name, system, tools } = options;
+    const { session, messages, context, url, signal, status, render, thinking, projectorUrl, name, system, tools } = options;
     const response = await runBrowserAgentTurn({
-        name, systemPrompt: system, messages, tools, signal,
+        name, systemPrompt: system, messages, tools, signal, loop: options.loop, vision: !!projectorUrl,
         onTool: name => status('Using ' + name + '…'),
         async complete(input, init) {
             const request = new Request(input, init);
-            const completion: unknown = await request.json();
-            if (!isWllamaCompletion(completion)) throw new Error('Invalid Qwen completion request.');
+            const completion = readWllamaCompletion(await request.json());
             const producer = new AbortController();
             const active = AbortSignal.any([signal, request.signal, producer.signal]);
             const encoder = new TextEncoder();
@@ -34,7 +36,7 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
                     const send = (event: string) => {
                         if (!producer.signal.aborted) controller.enqueue(encoder.encode('data: ' + event + '\n\n'));
                     };
-                    void session.generate('wllama', [], context, url, active, status, send, undefined, { ...completion, thinking })
+                    void session.generate('wllama', [], context, url, active, status, send, undefined, { ...completion, thinking, projectorUrl })
                         .then(() => {
                             if (producer.signal.aborted) return;
                             send('[DONE]');

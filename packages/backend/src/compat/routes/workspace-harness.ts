@@ -1,3 +1,4 @@
+import type { FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -7,7 +8,7 @@ import { defaultWorkspaceAgentPrompt } from './workspace-agent-profile.js';
 
 const profilePath = '/api/edge-workspace-models/profile';
 type WorkspaceProfile = {
-    profile: { name: string; systemPrompt: string; skills: string[]; tools: string[] } | null;
+    profile: FrontbaseWorkspaceDraft | null;
     tools: { name: string; description: string }[];
     skills: { id: string; name: string; description: string }[];
 };
@@ -62,6 +63,7 @@ export async function runHostedWorkspaceHarness(options: {
     complete: typeof fetch;
     anthropic?: { base: string; key: string };
     toolCalling: boolean;
+    vision?: boolean;
 }): Promise<Response> {
     const { request, dispatch, messages, modelId, complete, anthropic } = options;
     const headers = new Headers(request.headers);
@@ -101,6 +103,6 @@ export async function runHostedWorkspaceHarness(options: {
         : workspaceCompatibleModel(modelId, complete);
     return runWorkspaceHarnessTurn({
         execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
-        messages, tools, model, signal: request.signal,
+        messages, tools, model, vision: options.vision, loop: active?.loop, signal: request.signal,
     });
 }

@@ -193,9 +193,6 @@ importers:
       '@ai-sdk/anthropic':
         specifier: 4.0.115
         version: 4.0.115(zod@3.25.76)
-      '@drmoyassine/frontbase':
-        specifier: 0.1.0
-        version: 0.1.0(@napi-rs/canvas@0.1.100)(@opentelemetry/api@1.9.1)(onnxruntime-node@1.27.0)(onnxruntime-web@1.27.0)(pdfjs-dist@4.10.38)(sharp@0.34.5)
       '@frontbase/agent':
         specifier: workspace:*
         version: link:../agent
@@ -277,12 +274,21 @@ importers:
       '@frontbase/edge-core':
         specifier: workspace:*
         version: link:../edge-core
+      '@frontbase/liteparse':
+        specifier: workspace:*
+        version: link:../liteparse
       '@simplewebauthn/browser':
         specifier: ^13.3.0
         version: 13.3.0
       '@wllama/wllama':
         specifier: 4.0.0
         version: 4.0.0
+      onnxruntime-web:
+        specifier: 1.27.0
+        version: 1.27.0
+      pdfjs-dist:
+        specifier: 4.10.38
+        version: 4.10.38
       qrcode-generator:
         specifier: 2.0.4
         version: 2.0.4
@@ -669,7 +675,11 @@ importers:
         specifier: ^5.6.0
         version: 5.11.1
 
-  packages/frontagent: {}
+  packages/frontagent:
+    devDependencies:
+      '@frontbase/agent':
+        specifier: workspace:*
+        version: link:../agent
 
   packages/frontbase:
     dependencies:
@@ -701,6 +711,9 @@ importers:
       '@frontbase/agent':
         specifier: workspace:*
         version: link:../agent
+      '@frontbase/frontagent':
+        specifier: workspace:*
+        version: link:../frontagent
       '@frontbase/liteparse':
         specifier: workspace:*
         version: link:../liteparse
@@ -1181,27 +1194,6 @@ packages:
     resolution: {integrity: sha512-+MKAJEOfaBe5SmV6t34p80MMKhjvUz0vRrvVJbPT0WElzaOJ/1xs+D+KDv+tD/NE5ujfrChEcshd4fLn0wpiqg==}
     peerDependencies:
       react: '>=16.8.0'
-
-  '@drmoyassine/frontbase@0.1.0':
-    resolution: {integrity: sha512-Ve0njyTa2YPKN1tfCXdXlpCys6Z5LSyisJtLFXZfyBuqHXjBZmg6tmYqwzRLlS4b/9SJWw3GUsjPNDbOCnFr+g==}
-    engines: {node: '>=22.19.0'}
-    peerDependencies:
-      '@napi-rs/canvas': ^0.1.100
-      onnxruntime-node: '>=1.20'
-      onnxruntime-web: '>=1.20'
-      pdfjs-dist: '>=4'
-      sharp: ^0.34.5
-    peerDependenciesMeta:
-      '@napi-rs/canvas':
-        optional: true
-      onnxruntime-node:
-        optional: true
-      onnxruntime-web:
-        optional: true
-      pdfjs-dist:
-        optional: true
-      sharp:
-        optional: true
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -7741,25 +7733,6 @@ snapshots:
     dependencies:
       react: 18.3.1
       tslib: 2.8.1
-
-  '@drmoyassine/frontbase@0.1.0(@napi-rs/canvas@0.1.100)(@opentelemetry/api@1.9.1)(onnxruntime-node@1.27.0)(onnxruntime-web@1.27.0)(pdfjs-dist@4.10.38)(sharp@0.34.5)':
-    dependencies:
-      '@ai-sdk/openai': 3.0.125(zod@3.25.76)
-      '@ai-sdk/openai-compatible': 3.0.67(zod@3.25.76)
-      '@supabase/supabase-js': 2.117.3(@opentelemetry/api@1.9.1)
-      ai: 7.0.166(zod@3.25.76)
-      dommatrix: 1.0.3
-      liquidjs: 10.30.0
-      mammoth: 1.13.1
-      zod: 3.25.76
-    optionalDependencies:
-      '@napi-rs/canvas': 0.1.100
-      onnxruntime-node: 1.27.0
-      onnxruntime-web: 1.27.0
-      pdfjs-dist: 4.10.38
-      sharp: 0.34.5
-    transitivePeerDependencies:
-      - '@opentelemetry/api'
 
   '@emnapi/runtime@1.11.3':
     dependencies:

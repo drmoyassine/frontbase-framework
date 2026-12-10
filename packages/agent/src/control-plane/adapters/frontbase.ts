@@ -31,10 +31,11 @@ import type {
   GenerationParams,
   JsonObject,
   JsonValue,
+  LoopSettings,
   ValidationIssue,
   ValidationResult,
 } from "../types.ts";
-import { emptyDefinition } from "../types.ts";
+import { emptyDefinition, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from "../types.ts";
 import { cloneJson, isJsonObject, refusing, scanJson, setKey } from "../validate.ts";
 
 export const WORKSPACE_BINDING_KIND = "frontbase.workspace";
@@ -55,6 +56,7 @@ export interface FrontbaseWorkspaceDraft {
   tools: string[];
   /** Ids of frontbase's own `agent_skills` rows. */
   skills: string[];
+  loop?: LoopSettings;
 }
 
 /** frontbase's own limits on a draft, as its server validates a save. */
@@ -113,8 +115,24 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
     issues.push({ path: "tools", message: `every tool name must be at most ${FRONTBASE_DRAFT_LIMITS.toolName} characters` });
   }
   const skills = listOf(input, "skills", (item) => UUID.test(item), FRONTBASE_DRAFT_LIMITS.skills, "skills", issues);
+  const loop: LoopSettings = {};
+  if (input.loop !== undefined) {
+    if (!isJsonObject(input.loop)) {
+      issues.push({ path: "loop", message: "must be an object" });
+    } else {
+      const mode = input.loop.toolCalling;
+      if (mode === "auto" || mode === "native" || mode === "text") loop.toolCalling = mode;
+      else if (mode !== undefined) issues.push({ path: "loop.toolCalling", message: "must be auto, native or text" });
+      for (const [key, maximum] of [["maxToolSteps", WORKSPACE_MAX_TOOL_CALLS], ["turnBudgetMs", WORKSPACE_MAX_TURN_MS]] as const) {
+        const value = input.loop[key];
+        if (value === undefined) continue;
+        if (value === null || (typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= maximum)) loop[key] = value;
+        else issues.push({ path: "loop." + key, message: "must be a positive integer up to " + maximum });
+      }
+    }
+  }
   if (issues.length) return invalid(issues);
-  return { ok: true, value: { name, systemPrompt, tools, skills }, warnings: [] };
+  return { ok: true, value: { name, systemPrompt, tools, skills, ...(Object.keys(loop).length && { loop }) }, warnings: [] };
 }
 
 /** Keep first occurrences, in order. */
@@ -145,6 +163,7 @@ export function definitionFromFrontbaseWorkspace(
   });
   def.metadata.id = init.id ?? null;
   def.spec.identity.persona = draft.systemPrompt;
+  if (draft.loop) def.spec.loop = { ...draft.loop };
   def.spec.tools = unique(draft.tools).map((ref) => ({ ref, enabled: true, activeWhen: null, approvalMode: null }));
   def.spec.skills = unique(draft.skills).map((id) => ({ ref: { id, slug: null }, enabled: true, activeWhen: null }));
   def.spec.bindings = [{ kind: WORKSPACE_BINDING_KIND, key: "", enabled: true, config: {} }];
@@ -159,7 +178,7 @@ export function definitionFromFrontbaseWorkspace(
  */
 export function frontbaseWorkspaceFromDefinition(def: AgentDefinition): FrontbaseWorkspaceDraft {
   const { bundle } = compileWorkspace(def);
-  return { name: bundle.name.trim(), systemPrompt: bundle.systemPrompt.trim(), tools: bundle.tools, skills: bundle.skills };
+  return { ...bundle, name: bundle.name.trim(), systemPrompt: bundle.systemPrompt.trim() };
 }
 
 // ── Visitor profile ────────────────────────────────────────────────────────

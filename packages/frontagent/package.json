@@ -6,5 +6,6 @@
   "license": "Apache-2.0",
   "exports": { ".": { "types": "./index.d.ts", "import": "./dist/frontagent.js" } },
   "files": ["dist", "index.d.ts", "LICENSE", "THIRD-PARTY-NOTICES.txt"],
+  "devDependencies": { "@frontbase/agent": "workspace:*" },
   "scripts": { "build": "node build.mjs", "prepack": "node build.mjs" }
 }

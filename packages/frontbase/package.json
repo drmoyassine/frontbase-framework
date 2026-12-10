@@ -1,6 +1,6 @@
 {
   "name": "@drmoyassine/frontbase",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Frontbase agent runtime and LiteParse document processing",
   "type": "module",
@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@frontbase/agent": "workspace:*",
+    "@frontbase/frontagent": "workspace:*",
     "@frontbase/liteparse": "workspace:*"
   },
   "dependencies": {

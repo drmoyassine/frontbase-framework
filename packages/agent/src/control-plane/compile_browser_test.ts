@@ -76,7 +76,12 @@ Deno.test("compileWorkspace: the prompt is capped at frontbase's limit and says 
   assert(verdict(def, "identity.guardrails").reason.includes("left out"));
   // what the loop gets starts with the persona and holds the start of the objectives
   assert(bundle.systemPrompt.startsWith("p".repeat(3800) + "\n\n## Objectives\n"));
-  assertEquals(report.counts.approximated, 3, "objectives, guardrails, and the skills verdict");
+  assertEquals(report.fields.filter(field => field.verdict === "approximated").map(field => field.field).sort(), [
+    "identity.guardrails",
+    "identity.objectives",
+    "loop.toolCalling",
+    "skills.enabled",
+  ]);
 });
 
 Deno.test("compileWorkspace: a persona alone over the cap is cut", () => {

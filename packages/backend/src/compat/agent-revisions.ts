@@ -3,7 +3,7 @@ import {
     frontbaseVisitorFromDefinition, frontbaseWorkspaceFromDefinition, parseAgentDefinition,
     parseFrontbaseVisitorProfile, parseFrontbaseWorkspaceDraft,
     type AgentDefinition, type FrontbaseVisitorProfile, type FrontbaseWorkspaceDraft,
-} from '@drmoyassine/frontbase/agent/control-plane';
+} from '@frontbase/agent/control-plane';
 import type { KeyValueStore } from './store.js';
 import { z } from 'zod';
 

@@ -1,6 +1,6 @@
 import type { ChatCompletionParams } from '@wllama/wllama';
 
-export type WllamaCompletion = Pick<ChatCompletionParams, 'messages' | 'tools' | 'tool_choice'> & { thinking?: boolean };
+export type WllamaCompletion = Pick<ChatCompletionParams, 'messages' | 'tools' | 'tool_choice'> & { thinking?: boolean; projectorUrl?: string };
 
 export function isWllamaCompletion(value: unknown): value is WllamaCompletion {
     if (typeof value !== 'object' || value === null) return false;
@@ -11,7 +11,8 @@ export function isWllamaCompletion(value: unknown): value is WllamaCompletion {
                 return typeof message.content === 'string';
             case 'user':
                 return typeof message.content === 'string' || (Array.isArray(message.content)
-                    && message.content.every(part => part?.type === 'text' && typeof part.text === 'string'));
+                    && message.content.every(part => (part?.type === 'text' && typeof part.text === 'string')
+                        || (part?.type === 'image' && part.data instanceof ArrayBuffer && part.data.byteLength <= 600_000)));
             case 'assistant':
                 return (message.content == null || typeof message.content === 'string')
                     && (message.tool_calls === undefined || (Array.isArray(message.tool_calls)
@@ -24,4 +25,25 @@ export function isWllamaCompletion(value: unknown): value is WllamaCompletion {
         }
     }) && (tools === undefined || (Array.isArray(tools)
         && tools.every(entry => entry?.type === 'function' && typeof entry.function?.name === 'string')));
+}
+
+const imageUrl = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/;
+
+/** Convert AI SDK's OpenAI-compatible inline JPEG parts to the engine's byte representation. */
+export function readWllamaCompletion(input: unknown): WllamaCompletion {
+    const request = input as { messages?: { role: string; content: unknown }[] } | null;
+    if (Array.isArray(request?.messages)) {
+        for (const message of request.messages) {
+            if (message?.role !== 'user' || !Array.isArray(message.content)) continue;
+            message.content = message.content.map((part: { type?: string; image_url?: { url?: string } }) => {
+                if (part?.type !== 'image_url') return part;
+                const url = part.image_url?.url;
+                const encoded = typeof url === 'string' && url.length <= 800_025 && imageUrl.exec(url)?.[1];
+                if (!encoded) throw new Error('Unsupported model image.');
+                return { type: 'image', data: Uint8Array.from(atob(encoded), char => char.charCodeAt(0)).buffer };
+            });
+        }
+    }
+    if (!isWllamaCompletion(input)) throw new Error('Invalid Qwen completion request.');
+    return input;
 }

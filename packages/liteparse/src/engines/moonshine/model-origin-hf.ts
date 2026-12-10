@@ -59,7 +59,7 @@ function isSidecarRole(role: string): boolean {
  *   moonshine-streaming-tiny-en/frontend → HF …/onnx/tiny/frontend.ort
  *   moonshine-batch-base-en/tokenizer    → <own origin>/models/moonshine/batch-base-en/tokenizer.json
  */
-export function toMoonshineUrl(descriptor: ModelDescriptor): string {
+export function toMoonshineUrl(descriptor: ModelDescriptor, assetsBaseUrl?: URL): string {
   const slash = descriptor.id.indexOf("/");
   const modelId = slash > 0 ? descriptor.id.slice(0, slash) : "";
   const role = slash > 0 ? descriptor.id.slice(slash + 1) : "";
@@ -71,7 +71,7 @@ export function toMoonshineUrl(descriptor: ModelDescriptor): string {
     );
   }
   if (isSidecarRole(role)) {
-    return self.location.origin + "/models/moonshine/" + desc.dir + "/" + file.file;
+    return new URL("moonshine/" + desc.dir + "/" + file.file, assetsBaseUrl ?? new URL("/models/", self.location.origin)).href;
   }
   return fileUrl(desc, role);
 }
@@ -81,10 +81,10 @@ export function toMoonshineUrl(descriptor: ModelDescriptor): string {
  * origin's exact policy): a stalled HF/same-origin fetch fails LOUDLY after
  * 30 s instead of hanging the worker's parse budget with no diagnostics.
  */
-export function createMoonshineModelOrigin(): ModelOrigin {
+export function createMoonshineModelOrigin(assetsBaseUrl = new URL("/models/", self.location.origin)): ModelOrigin {
   return {
     async fetchModel(d: ModelDescriptor): Promise<Uint8Array> {
-      const url = toMoonshineUrl(d);
+      const url = toMoonshineUrl(d, assetsBaseUrl);
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
 

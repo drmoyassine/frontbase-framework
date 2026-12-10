@@ -361,3 +361,4 @@ export { inquiryTickets, purgeExpiredInquiries } from './compat/inquiries.js';
 export {datasourceAccountConfigFor} from './compat/providers/merge-account.js';
 
 export {createAdminMfa,isLocalAdmin} from './compat/routes/admin-mfa.js';
+export type { WorkspaceAI, WorkspaceAIInput } from './compat/routes/workspace-models.js';

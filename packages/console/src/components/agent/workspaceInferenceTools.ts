@@ -2,6 +2,7 @@ import { clockTool, runAgentTurn, type AgentTool } from '../../../../frontagent/
 import { streamChatCompletion } from '../../../../frontagent/src/chat-stream';
 import { modelRequest } from './workspaceModels';
 import { profileApi, type WorkspaceAgentProfile } from './workspaceAgentProfile';
+import { WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import type { ZigTurn } from './zigTokenizer';
 
 const fallbackPrompt = 'You are the Frontbase Workspace Agent. Answer briefly.';
@@ -23,22 +24,27 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
 
 export function runWorkspaceTurn(
     messages: ZigTurn[], settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], signal: AbortSignal,
-    generate: (turns: ZigTurn[], render: (text: string) => void) => Promise<void>,
+    generate: (turns: ZigTurn[], render: (text: string) => void, signal: AbortSignal) => Promise<void>,
     render: (text: string) => void, status: (text: string) => void, thinking = false,
 ) {
     const { system, available } = workspaceTurnConfig(settings, fallbackTools);
-    return runAgentTurn([{ role: 'system', content: system, thinking }, ...messages], available, signal, generate, render, status);
+    const loop = settings?.profile?.loop;
+    const cap = Math.min(loop?.maxToolSteps || WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS);
+    const active = loop?.turnBudgetMs
+        ? AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]) : signal;
+    return runAgentTurn([{ role: 'system', content: system, thinking }, ...messages], available, active,
+        (turns, write) => generate(turns, write, active), render, status, cap);
 }
 
 export function generateHostedWorkspaceTurn(
     url: string, selection: Record<string, unknown>, messages: ZigTurn[], settings: WorkspaceAgentProfile | undefined,
     signal: AbortSignal, status: (text: string) => void, render: (text: string) => void,
 ) {
-    return runWorkspaceTurn(messages, settings, [clockTool], signal, async ([system, ...turns], write) => {
+    return runWorkspaceTurn(messages, settings, [clockTool], signal, async ([system, ...turns], write, turnSignal) => {
         const response = await fetch(url, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: turnSignal,
             body: JSON.stringify({ ...selection, messages: turns, system: system?.content }),
         });
-        await streamChatCompletion(response, signal, write);
+        await streamChatCompletion(response, turnSignal, write);
     }, render, status);
 }

@@ -1,5 +1,7 @@
 import { runWorkspaceHarnessTurn, workspaceCompatibleModel, type WorkspaceHarnessMessage, type WorkspaceHarnessTool } from './workspace-turn.ts';
 
+import type { LoopSettings } from './control-plane/types.ts';
+
 export type DeviceAgentTool = WorkspaceHarnessTool;
 export type BrowserAgentMessage = WorkspaceHarnessMessage;
 
@@ -9,6 +11,8 @@ export function runBrowserAgentTurn(options: {
     messages: BrowserAgentMessage[];
     tools: DeviceAgentTool[];
     complete: typeof fetch;
+    vision?: boolean;
+    loop?: LoopSettings;
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {

@@ -1,5 +1,6 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
+import type { WorkspaceAI } from '@frontbase/backend';
 import type { DbRunner } from '@frontbase/edge-infra';
 import { requestHostedCompletion } from './hosted-frontagent.js';
 import { createGarageStorage } from './garage-storage.js';
@@ -60,7 +61,7 @@ export function composeServices(input: Env) {
         : undefined;
     return { env, bundledPostgres,
         garage: (runner: DbRunner) => garageCredentials && createGarageStorage(runner, garageCredentials.accessKey, garageCredentials.secretKey),
-        workspaceAI: enabled('AGENT') ? workspaceAI : undefined };
+        workspaceAI: enabled('AGENT') ? { ...workspaceAI, vision: env.FRONTAGENT_VISION === '1' } : undefined };
 }
 
 export async function waitForComposePostgres(runner: DbRunner) {
@@ -80,11 +81,11 @@ export function markComposePostgres() {
     writeFileSync(postgresMarker, 'postgres\n', { mode: 0o600 });
 }
 
-const workspaceAI = {
+const workspaceAI: WorkspaceAI = {
     model,
     hosted: true,
     label: 'FrontAgent · Docker Hosted · Qwen3.5-0.8B',
-    async run(selected: string, input: { messages: { role: string; content: string }[]; stream: true; max_tokens: number }, signal?: AbortSignal) {
+    async run(selected, input, signal) {
         if (selected !== model) throw new Error('Unknown hosted model');
         const response = await requestHostedCompletion(model, input, signal);
         if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {

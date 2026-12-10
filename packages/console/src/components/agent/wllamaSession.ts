@@ -23,6 +23,7 @@ type TurnOptions = {
 export class WllamaSession {
     private runtime?: Wllama;
     private configuration?: string;
+    private projector?: string;
     private resident?: string;
     private snapshot?: { conversation: string; state: Uint8Array };
     private readonly lifetime = new AbortController();
@@ -51,6 +52,7 @@ export class WllamaSession {
         const runtime = this.runtime;
         this.runtime = undefined;
         this.configuration = undefined;
+        this.projector = undefined;
         this.resident = undefined;
         this.snapshot = undefined;
         await runtime?.exit();
@@ -92,7 +94,11 @@ export class WllamaSession {
         // Native startup probes a multi-token sequence for recurrent cache support.
         if (!Number.isInteger(batch) || batch < 32 || batch > options.context)
             throw new RangeError('wllama batch size must be between 32 tokens and the context window.');
-        const configuration = JSON.stringify([options.url, options.context, threads, batch]);
+        const hasImages = options.messages.some(message => message.role === 'user'
+            && Array.isArray(message.content) && message.content.some(part => part.type === 'image'));
+        const projector = hasImages ? options.completion?.projectorUrl : this.projector;
+        if (hasImages && !projector) throw new Error('This Qwen session has no vision projector.');
+        const configuration = JSON.stringify([options.url, options.context, threads, batch, projector]);
         const warm = configuration === this.configuration;
         const conversation = options.conversationId ?? 'private';
         try {
@@ -101,8 +107,8 @@ export class WllamaSession {
                 signal.throwIfAborted();
                 this.runtime = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, allowOffline: true });
                 options.status?.('Loading Qwen on this device…');
-                await this.runtime.loadModelFromUrl(options.url, {
-                    n_ctx: options.context, n_gpu_layers: 0, offload_kqv: false, token_embd_on_gpu: false,
+                await this.runtime.loadModelFromUrl(projector ? { url: options.url, mmprojUrl: projector } : options.url, {
+                    n_ctx: options.context, n_gpu_layers: 0, offload_kqv: false, token_embd_on_gpu: false, mmproj_offload: false,
                     n_parallel: 1, n_threads: threads, n_batch: batch, n_ubatch: batch,
                     warmup: false, ctx_shift: false, signal,
                     progressCallback: ({ loaded, total }) => {
@@ -111,6 +117,7 @@ export class WllamaSession {
                     },
                 });
                 this.configuration = configuration;
+                this.projector = projector;
             }
             signal.throwIfAborted();
             const runtime = this.runtime!;

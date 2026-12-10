@@ -27,7 +27,7 @@ import type { ModelDescriptor, ModelOrigin } from "../../worker/model-origin.js"
  * - Recognition: breezedeus/cnocr-ppocr-en_PP-OCRv4 → en_PP-OCRv4_rec_infer.onnx
  * - Character dict: canonical PaddleOCR English charset → /models/ppocr-en-dict.txt (own origin)
  */
-function toModelUrl(descriptor: ModelDescriptor): string {
+function toModelUrl(descriptor: ModelDescriptor, assetsBaseUrl: URL): string {
   // PP-OCRv4 detection
   if (descriptor.id.startsWith("pp-ocrv4-det-latin")) {
     return "https://huggingface.co/breezedeus/cnstd-ppocr-ch_PP-OCRv4_det/resolve/main/ch_PP-OCRv4_det_infer.onnx";
@@ -46,7 +46,7 @@ function toModelUrl(descriptor: ModelDescriptor): string {
   // 94-char charset, but those indices map into the middle of the wrong block → symbol
   // salad (`Nlr^ny^p"lqv"v\1&|A@P!`). Same-origin also sidesteps any CORS variance.
   if (descriptor.id.startsWith("pp-ocrv4-dict-latin")) {
-    return self.location.origin + "/models/ppocr-en-dict.txt";
+    return new URL("ppocr-en-dict.txt", assetsBaseUrl).href;
   }
   throw new Error(`unknown model id: ${descriptor.id} (add to toModelUrl mapping)`);
 }
@@ -59,10 +59,10 @@ function toModelUrl(descriptor: ModelDescriptor): string {
  * worker forever → 60s parse timeout with no diagnostics. The AbortController
  * forces a loud failure instead.
  */
-export function createPublicModelOrigin(): ModelOrigin {
+export function createPublicModelOrigin(assetsBaseUrl = new URL("/models/", self.location.origin)): ModelOrigin {
   return {
     async fetchModel(d: ModelDescriptor): Promise<Uint8Array> {
-      const url = toModelUrl(d);
+      const url = toModelUrl(d, assetsBaseUrl);
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
 
