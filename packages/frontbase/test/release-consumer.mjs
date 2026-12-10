@@ -11,12 +11,12 @@ import { setTimeout as wait } from 'node:timers/promises';
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const distribution = join(packageRoot, 'dist');
 const name = '@drmoyassine/frontbase';
-const version = '0.3.0-next.0';
 const outputArgument = process.argv.indexOf('--output');
 const output = outputArgument === -1 ? mkdtempSync(join(tmpdir(), 'frontbase-framework-proof-'))
     : resolve(process.argv[outputArgument + 1]);
 mkdirSync(output, { recursive: true });
 const manifestAt = directory => JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'));
+const { version } = manifestAt(packageRoot);
 const writeJson = (file, body) => writeFileSync(file, JSON.stringify(body, null, 2) + '\n');
 const npmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
 const registry = 'https://registry.npmjs.org/';
