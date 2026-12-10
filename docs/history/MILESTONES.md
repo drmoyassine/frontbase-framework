@@ -1,3 +1,5 @@
+2026-12-10 · The unified framework 0.3.0-next.0 archive passed clean consumer imports and strict declarations. Its full initializer passed Docker Compose and local Cloudflare Workers and D1 acceptance. [Release evidence](PUBLIC-RELEASE-AUDIT.md).
+
 2026-12-10 · [Agent consolidation plan](../plans/frontbase-agent-consolidation.md). Phase B4 passed local checks at `16788bcc`, including real inference from the installed tarball in both runtimes. The next delivery is B4 review and release. Per-agent loop settings, a live connected provider and a staged cross-app handoff remain open before the Studygram cutover.
 
 2026-12-10 · Shared Workspace Agent deployed to Study in USA and the VPS from `fc4950ef`. Study in USA streamed with browser wllama. The VPS streamed from Docker Hosted Qwen and exercised `engine_status` with a published profile, then restored the original settings. Kaggle stayed queued and its cancellation was verified. [Release audit](PUBLIC-RELEASE-AUDIT.md)

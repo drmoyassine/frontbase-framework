@@ -29,7 +29,7 @@ export function createProgram(): Command {
         .description('Scaffold a new Frontbase project')
         .option('--pure', 'engine + compiler only (default)')
         .option('--with-infra', 'add edge-infra wiring placeholders')
-        .option('--full', 'add builder + console wiring placeholders')
+        .option('--full', 'scaffold the Docker and Cloudflare app from the unified distribution')
         .option('--json', 'agent JSON output')
         .action((name: string, opts: { pure?: boolean; withInfra?: boolean; full?: boolean; json?: boolean }, cmd: Command) => {
             const variant: InitVariant = opts.full ? 'full' : opts.withInfra ? 'with-infra' : 'pure';
@@ -40,7 +40,7 @@ export function createProgram(): Command {
                 summary: { total: res.files.length, passed: res.files.length, failed: 0, warnings: 0 },
                 issues: [],
                 recommendations: [
-                    `cd ${name} && pnpm install && pnpm build`,
+                    ...(res.files.includes('compose.yaml') ? [] : [`cd ${name} && pnpm install && pnpm build`]),
                     ...res.notes,
                 ],
                 details: { variant, files: res.files },
