@@ -1,3 +1,7 @@
+2026-12-11 · The 0.3.0-next.3 candidate passed clean local qualification for the full Frontbase package and all 11 standalone packages. The Compiler built its generated pure app, the standalone App served a published page, and the combined starter passed Docker and local Cloudflare. [Release evidence](PUBLIC-RELEASE-AUDIT.md).
+
+2026-12-11 · The 0.3.0-next.2 release build produces the full Frontbase package and standalone Agent and LiteParse preview tarballs. All three passed clean local installs and strict type checks. The GitHub and npm landing pages now lead with the self-host quick start. The new tarballs remain local. [Release evidence](PUBLIC-RELEASE-AUDIT.md).
+
 2026-12-10 · The unified framework 0.3.0-next.0 archive passed clean consumer imports and strict declarations. Its full initializer passed Docker Compose and local Cloudflare Workers and D1 acceptance. [Release evidence](PUBLIC-RELEASE-AUDIT.md).
 
 2026-12-10 · [Agent consolidation plan](../plans/frontbase-agent-consolidation.md). Phase B4 passed local checks at `16788bcc`, including real inference from the installed tarball in both runtimes. The next delivery is B4 review and release. Per-agent loop settings, a live connected provider and a staged cross-app handoff remain open before the Studygram cutover.

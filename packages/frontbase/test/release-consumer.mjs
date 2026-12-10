@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
+import { startPreviewRegistry } from './standalone-registry.mjs';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const distribution = join(packageRoot, 'dist');
@@ -16,7 +17,7 @@ const output = outputArgument === -1 ? mkdtempSync(join(tmpdir(), 'frontbase-fra
     : resolve(process.argv[outputArgument + 1]);
 mkdirSync(output, { recursive: true });
 const manifestAt = directory => JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'));
-const { version } = manifestAt(packageRoot);
+const { version, publishConfig } = manifestAt(packageRoot);
 const writeJson = (file, body) => writeFileSync(file, JSON.stringify(body, null, 2) + '\n');
 const npmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
 const registry = 'https://registry.npmjs.org/';
@@ -127,64 +128,208 @@ async function probeHost(label, port) {
     return { setupClosed: true, consoleAsset: asset, publishedPage: '/npm-proof' };
 }
 
-console.log('Proof directory: ' + output);
-const published = manifestAt(distribution);
-assert.equal(published.name, name);
-assert.equal(published.version, version);
-assert.equal(published.publishConfig.tag, 'next');
-const packed = JSON.parse(await npm('pack', ['pack', distribution, '--pack-destination', output, '--json'], output))[0];
-const archive = join(output, packed.filename);
-assert.equal(packed.version, version);
-const consumer = join(output, 'consumer');
-mkdirSync(consumer);
-writeJson(join(consumer, 'package.json'), {
-    name: 'unified-frontbase-consumer', private: true, type: 'module',
-});
-await npm('clean-install', ['install', '--save-exact', archive, 'typescript@6.0.3', '@types/node@24.10.0'], consumer);
-const installed = join(consumer, 'node_modules', name);
-assert.equal(manifestAt(installed).version, version);
-assert.ok(!existsSync(join(consumer, 'node_modules', '@frontbase')), 'Install depended on separately resolved internal packages');
-
-const specifiers = Object.keys(published.exports).map(key => name + key.slice(1));
-writeFileSync(join(consumer, 'verify-exports.mjs'), [
-    "import assert from 'node:assert/strict';",
-    "import { existsSync } from 'node:fs';",
-    "import { createRequire } from 'node:module';",
-    'const require = createRequire(import.meta.url);',
-    'let registrations = 0;',
-    'globalThis.AudioWorkletProcessor = class {};',
-    'globalThis.registerProcessor = (name, processor) => { assert.equal(typeof processor, "function"); registrations++; };',
-    'const commonJs = ' + JSON.stringify(Object.entries(published.exports)
-        .filter(([, target]) => target.require).map(([key]) => name + key.slice(1))) + ';',
-    'const specifiers = ' + JSON.stringify(specifiers) + ';',
-    'for (const specifier of specifiers) {',
-    '    const loaded = await (specifier.endsWith(".json") ? import(specifier, { with: { type: "json" } }) : import(specifier));',
-    '    if (!specifier.endsWith("/agent/ext-mcp") && !specifier.endsWith("/stt/worklet")) assert.ok(Object.keys(loaded).length, "Empty export " + specifier);',
-    '    if (commonJs.includes(specifier)) { const value = require(specifier); if (!specifier.endsWith("/stt/worklet")) assert.ok(Object.keys(value).length, "Empty CommonJS export " + specifier); }',
-    '    console.log("Imported " + specifier);',
-    '}',
-    'assert.equal(registrations, 2, "AudioWorklet registered in both module formats");',
-    'const app = await import("@drmoyassine/frontbase/app");',
-    'for (const url of Object.values(app)) assert.ok(existsSync(url));',
-    'assert.ok(existsSync(new URL("frontbase-admin/index.html", app.assetsDirectory)));',
-    'assert.ok(existsSync(new URL("react/hydrate.js", app.assetsDirectory)));',
-].join('\n') + '\n');
-await run('runtime-exports', process.execPath, ['verify-exports.mjs'], consumer);
-writeFileSync(join(consumer, 'consumer.ts'), specifiers.filter(specifier => !specifier.endsWith('.json'))
-    .map((specifier, i) => 'export type Export' + i + ' = typeof import(' + JSON.stringify(specifier) + ');').join('\n') + '\n');
-for (const mode of ['NodeNext', 'Bundler']) {
-    const config = 'tsconfig.' + mode + '.json';
-    writeJson(join(consumer, config), {
-        compilerOptions: {
-            module: mode === 'Bundler' ? 'ESNext' : mode, moduleResolution: mode, target: 'ES2022',
-            strict: true, noEmit: true, skipLibCheck: false, types: ['node'], lib: ['ES2022', 'DOM', 'DOM.Iterable'],
-        },
-        files: ['consumer.ts'],
-    });
-    await run('types-' + mode, process.execPath, ['node_modules/typescript/bin/tsc', '-p', config, '--pretty', 'false'], consumer);
+async function packPackage(source, packageName, logPrefix = '') {
+    const published = manifestAt(source);
+    assert.equal(published.name, packageName);
+    assert.equal(published.version, version);
+    assert.deepEqual(published.publishConfig, publishConfig);
+    const packed = JSON.parse(await npm(logPrefix + 'pack', ['pack', source, '--pack-destination', output, '--json'], output))[0];
+    const archive = join(output, packed.filename);
+    assert.equal(packed.version, version);
+    assert.ok(!packed.files.some(file => file.path.startsWith('standalone/')), 'Tarball includes nested standalone builds');
+    assert.ok(packed.files.some(file => file.path === 'LICENSE'), packageName + ' has no license in its tarball');
+    return { published, packed, archive, logPrefix };
 }
+
+async function verifyPackage(proof, consumerName, registry, expectedPackages = [proof.published.name]) {
+    const { published, packed, archive, logPrefix } = proof;
+    const packageName = published.name;
+    const consumer = join(output, consumerName);
+    mkdirSync(consumer);
+    writeJson(join(consumer, 'package.json'), { name: consumerName, private: true, type: 'module' });
+    if (registry) writeFileSync(join(consumer, '.npmrc'), '@drmoyassine:registry=' + registry + '\n');
+    const taggedName = publishConfig.tag === 'latest' ? packageName : packageName + '@' + publishConfig.tag;
+    await npm(logPrefix + 'clean-install', [
+        'install', '--save-exact', registry ? taggedName : archive,
+        'typescript@6.0.3', '@types/node@24.10.0',
+    ], consumer);
+    const installed = join(consumer, 'node_modules', packageName);
+    assert.equal(manifestAt(installed).version, version);
+    assert.ok(!existsSync(join(consumer, 'node_modules', '@frontbase')), 'Install depended on workspace packages');
+    const installedPackages = readdirSync(join(consumer, 'node_modules', '@drmoyassine'))
+        .map(module => '@drmoyassine/' + module).sort();
+    assert.deepEqual(installedPackages, expectedPackages.toSorted(), 'Unexpected Frontbase dependencies for ' + packageName);
+    for (const dependency of installedPackages) {
+        assert.equal(manifestAt(join(consumer, 'node_modules', dependency)).version, version);
+    }
+    if (packageName !== name) {
+        assert.ok(!existsSync(join(installed, 'app')), 'Standalone package includes the full app');
+        assert.ok(!existsSync(join(installed, 'console')), 'Standalone package includes the admin console');
+    }
+
+    const specifiers = Object.keys(published.exports).map(key => packageName + key.slice(1));
+    writeFileSync(join(consumer, 'verify-exports.mjs'), [
+        "import assert from 'node:assert/strict';",
+        "import { existsSync } from 'node:fs';",
+        "import { createRequire } from 'node:module';",
+        'const require = createRequire(import.meta.url);',
+        'let registrations = 0;',
+        'globalThis.AudioWorkletProcessor = class {};',
+        'globalThis.registerProcessor = (name, processor) => { assert.equal(typeof processor, "function"); registrations++; };',
+        'const commonJs = ' + JSON.stringify(Object.entries(published.exports)
+            .filter(([, target]) => target.require).map(([key]) => packageName + key.slice(1))) + ';',
+        'const specifiers = ' + JSON.stringify(specifiers) + ';',
+        'for (const specifier of specifiers) {',
+        '    const loaded = await (specifier.endsWith(".json") ? import(specifier, { with: { type: "json" } }) : import(specifier));',
+        '    if (!specifier.endsWith("/ext-mcp") && !specifier.endsWith("/stt/worklet")) assert.ok(Object.keys(loaded).length, "Empty export " + specifier);',
+        '    if (commonJs.includes(specifier)) { const value = require(specifier); if (!specifier.endsWith("/stt/worklet")) assert.ok(Object.keys(value).length, "Empty CommonJS export " + specifier); }',
+        '    console.log("Imported " + specifier);',
+        '}',
+        'assert.equal(registrations, specifiers.some(specifier => specifier.endsWith("/stt/worklet")) ? 2 : 0);',
+        'const appModule = specifiers.find(name => name.endsWith("/frontbase/app") || name.endsWith("/frontbase-app"));',
+        'if (appModule) {',
+        '    const app = await import(appModule);',
+        '    for (const url of Object.values(app)) assert.ok(existsSync(url));',
+        '    assert.ok(existsSync(new URL("frontbase-admin/index.html", app.assetsDirectory)));',
+        '    assert.ok(existsSync(new URL("react/hydrate.js", app.assetsDirectory)));',
+        '}',
+        'if (specifiers.includes("@drmoyassine/frontbase-console")) {',
+        '    const console = await import("@drmoyassine/frontbase-console");',
+        '    assert.ok(existsSync(new URL("frontbase-admin/index.html", console.assetsDirectory)));',
+        '    assert.ok(existsSync(new URL("frontbase-setup/spa.js", console.assetsDirectory)));',
+        '    assert.ok(existsSync(new URL("react/hydrate.js", console.assetsDirectory)));',
+        '}',
+        'if (specifiers.includes("@drmoyassine/frontbase-agent/docker")) {',
+        '    const docker = await import("@drmoyassine/frontbase-agent/docker");',
+        '    assert.ok(existsSync(docker.dockerfile));',
+        '    assert.ok(existsSync(new URL("start-frontagent.sh", docker.buildContext)));',
+        '}',
+    ].join('\n') + '\n');
+    await run(logPrefix + 'runtime-exports', process.execPath, ['verify-exports.mjs'], consumer);
+    writeFileSync(join(consumer, 'consumer.ts'), specifiers.filter(specifier => !specifier.endsWith('.json'))
+        .map((specifier, i) => 'export type Export' + i + ' = typeof import(' + JSON.stringify(specifier) + ');').join('\n') + '\n');
+    const typeFiles = ['consumer.ts'];
+    let readmeExample;
+    if (consumerName === 'agent-consumer' || consumerName === 'liteparse-consumer') {
+        const readme = readFileSync(join(installed, 'README.md'), 'utf8');
+        const match = /\x60\x60\x60js\r?\n([\s\S]+?)\r?\n\x60\x60\x60/.exec(readme);
+        assert.ok(match, 'Standalone README is missing its JavaScript example');
+        readmeExample = match[1] + '\n';
+        writeFileSync(join(consumer, 'readme-example.ts'), readmeExample);
+        typeFiles.push('readme-example.ts');
+    }
+    for (const mode of ['NodeNext', 'Bundler']) {
+        const config = 'tsconfig.' + mode + '.json';
+        writeJson(join(consumer, config), {
+            compilerOptions: {
+                module: mode === 'Bundler' ? 'ESNext' : mode, moduleResolution: mode, target: 'ES2022',
+                strict: true, noEmit: true, skipLibCheck: false, types: ['node'], lib: ['ES2022', 'DOM', 'DOM.Iterable'],
+            },
+            files: typeFiles,
+        });
+        await run(logPrefix + 'types-' + mode, process.execPath, ['node_modules/typescript/bin/tsc', '-p', config, '--pretty', 'false'], consumer);
+    }
+
+    if (consumerName === 'agent-consumer') {
+        await run('standalone-agent-acceptance', process.execPath, [
+            resolve(packageRoot, '../agent/src/acceptance/run.mjs'), installed,
+        ], consumer);
+        const runtimeFiles = readdirSync(join(installed, 'browser-runtime', 'dist', 'assets'));
+        assert.ok(runtimeFiles.some(file => /^wllama-.*\.wasm$/.test(file)));
+    }
+    if (consumerName === 'liteparse-consumer') {
+        writeFileSync(join(consumer, 'readme-example.mjs'), readmeExample);
+        const result = await run('liteparse-readme-example', process.execPath, ['readme-example.mjs'], consumer);
+        assert.match(result, /Ada/);
+    }
+    console.log(packageName + ': verified ' + specifiers.length + ' imports and strict NodeNext and Bundler types');
+    return { published, packed, archive, consumer, installed, specifiers };
+}
+
+console.log('Proof directory: ' + output);
+const full = await packPackage(distribution, name);
+const { published, packed, archive, consumer, installed, specifiers } = await verifyPackage(full, 'consumer');
 await run('agent-acceptance', process.execPath, [resolve(packageRoot, '../agent/src/acceptance/run.mjs'), installed, join(packageRoot, 'acceptance-exports.json')], consumer);
-console.log('Clean npm install verified ' + specifiers.length + ' runtime exports and strict NodeNext and Bundler types');
+
+const standaloneDir = join(distribution, 'standalone');
+const standaloneModules = readdirSync(standaloneDir);
+const standaloneProofs = new Map();
+for (const module of standaloneModules) {
+    const proof = await packPackage(join(standaloneDir, module), name + '-' + module, module + '-');
+    standaloneProofs.set(proof.published.name, proof);
+}
+assert.equal([...standaloneProofs.values()].reduce((count, proof) => count + Object.keys(proof.published.exports).length, 0), specifiers.length);
+
+function dependencyClosure(packageName, visited = new Set()) {
+    if (visited.has(packageName)) return visited;
+    visited.add(packageName);
+    const manifest = standaloneProofs.get(packageName).published;
+    for (const dependency of Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies, ...manifest.optionalDependencies })) {
+        if (standaloneProofs.has(dependency)) dependencyClosure(dependency, visited);
+    }
+    return visited;
+}
+
+const previewRegistry = await startPreviewRegistry([...standaloneProofs.values()]);
+const standalone = {};
+try {
+    const results = [];
+    for (let offset = 0; offset < standaloneModules.length; offset += 3) {
+        const batch = standaloneModules.slice(offset, offset + 3);
+        const batchResults = await Promise.allSettled(batch.map(async module => {
+            const packageName = name + '-' + module;
+            const dependencies = [...dependencyClosure(packageName)];
+            const result = await verifyPackage(standaloneProofs.get(packageName), module + '-consumer', previewRegistry.url, dependencies);
+            standalone[module] = {
+                name: packageName, archive: result.archive, exports: result.specifiers.length,
+                compressedBytes: result.packed.size, unpackedBytes: result.packed.unpackedSize,
+                integrity: result.packed.integrity, frontbasePackagesInstalled: dependencies.sort(),
+            };
+            if (module === 'compiler') await probeStandaloneCompiler(result);
+            if (module === 'app') await probeStandaloneApp(result);
+        }));
+        results.push(...batchResults);
+    }
+    for (const result of results) if (result.status === 'rejected') console.error(result.reason.message);
+    assert.ok(results.every(result => result.status === 'fulfilled'), 'A standalone package failed qualification');
+} finally {
+    await previewRegistry.close();
+}
+
+async function probeStandaloneCompiler({ published, installed, consumer }) {
+    const bin = join(installed, published.bin.frontbase);
+    assert.equal((await run('compiler-version', process.execPath, [bin, '--version'], consumer)).trim(), version);
+    const scaffold = join(consumer, 'project');
+    await run('compiler-pure-scaffold', process.execPath, [bin, 'init', scaffold, '--pure'], consumer);
+    const generated = manifestAt(scaffold);
+    assert.equal(generated.dependencies[name + '-edge-core'], version);
+    assert.equal(generated.devDependencies[name + '-compiler'], version);
+    assert.match(readFileSync(join(scaffold, 'vite.config.ts'), 'utf8'), /@drmoyassine\/frontbase-compiler\/vite/);
+    copyFileSync(join(consumer, '.npmrc'), join(scaffold, '.npmrc'));
+    await npm('compiler-project-install', ['install'], scaffold);
+    await npm('compiler-project-build', ['run', 'build'], scaffold);
+    await npm('compiler-project-test', ['test'], scaffold);
+
+    const fullScaffold = join(consumer, 'full');
+    await run('compiler-full-scaffold', process.execPath, [bin, 'init', fullScaffold, '--full'], consumer);
+    assert.deepEqual(manifestAt(fullScaffold).dependencies, { [name]: version });
+}
+
+async function probeStandaloneApp({ installed, consumer }) {
+    const port = await freePort();
+    const env = {
+        ...process.env, PORT: String(port), HOST: '127.0.0.1', APP_DB_URL: 'file:./frontbase.db',
+        FRONTBASE_OPEN_SETUP: '1', FRONTBASE_COMPOSE_STACK: '0', ADMIN_EMAIL: '', ADMIN_PASSWORD: '',
+        SETUP_TOKEN: '', SESSION_SECRET: '',
+    };
+    const running = launch(process.execPath, [join(installed, 'dist/node.mjs')], consumer, env);
+    try {
+        return await probeHost('Standalone Frontbase app on Node', port);
+    } finally {
+        running.child.kill();
+        writeFileSync(join(output, 'standalone-app-node.log'), running.log());
+    }
+}
 
 const bin = join(installed, published.bin.frontbase);
 const reported = await run('cli-version', process.execPath, [bin, '--version'], consumer);
@@ -219,7 +364,10 @@ async function verifyCloudflare() {
     const cli = join(wrangler, manifestAt(wrangler).bin.wrangler);
     const args = generated.scripts['dev:cloudflare'].split(' ').slice(1);
     // A standalone local Worker run makes no changes in a cloud account.
-    const running = launch(process.execPath, [cli, ...args, '--port', String(port)], scaffold, { ...process.env, WRANGLER_SEND_METRICS: 'false' });
+    // Keep local D1 state near the proof root to stay within Windows path limits.
+    const state = join(output, 'd1');
+    const running = launch(process.execPath, [cli, ...args, '--port', String(port), '--persist-to', state],
+        scaffold, { ...process.env, WRANGLER_SEND_METRICS: 'false' });
     try {
         return await probeHost('Cloudflare Workers and D1 (local)', port);
     } finally {
@@ -232,7 +380,7 @@ const hostResults = await Promise.allSettled([verifyDocker(), verifyCloudflare()
 const hostNames = ['docker', 'cloudflareLocal'];
 const hosts = Object.fromEntries(hostResults.map((result, i) => [hostNames[i], result.status === 'fulfilled' ? result.value : { error: result.reason.message }]));
 const evidence = { package: name, version, archive, integrity: packed.integrity, compressedBytes: packed.size,
-    unpackedBytes: packed.unpackedSize, exports: specifiers.length, strictTypes: ['NodeNext', 'Bundler'], hosts };
+    unpackedBytes: packed.unpackedSize, exports: specifiers.length, strictTypes: ['NodeNext', 'Bundler'], standalone, hosts };
 writeJson(join(output, 'receipt.json'), evidence);
 for (const result of hostResults) if (result.status === 'rejected') console.error(result.reason.message);
 assert.ok(hostResults.every(result => result.status === 'fulfilled'), 'One or more clean full-app hosts failed');

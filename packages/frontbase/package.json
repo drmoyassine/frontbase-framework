@@ -1,8 +1,8 @@
 {
   "name": "@drmoyassine/frontbase",
-  "version": "0.3.0-next.1",
+  "version": "0.3.0",
   "private": true,
-  "description": "Frontbase framework, agent runtime, document processing, and full app starter",
+  "description": "An open-source, self-hostable visual app builder and edge framework with local and hosted agents.",
   "type": "module",
   "repository": {
     "type": "git",
@@ -16,7 +16,7 @@
   "scripts": {
     "build": "node stage.mjs",
     "test": "node ../agent/src/acceptance/run.mjs dist acceptance-exports.json",
-    "release:pack": "npm pack ./dist",
+    "release:pack": "npm pack ./dist ./dist/standalone/agent ./dist/standalone/liteparse ./dist/standalone/builder ./dist/standalone/backend ./dist/standalone/compiler ./dist/standalone/edge-core ./dist/standalone/edge-infra ./dist/standalone/ui-components ./dist/standalone/translation ./dist/standalone/console ./dist/standalone/app",
     "test:release-consumer": "node test/release-consumer.mjs"
   },
   "devDependencies": {
@@ -47,5 +47,21 @@
     "@supabase/realtime-js": "2.117.3",
     "@supabase/storage-js": "2.117.3",
     "tslib": "2.8.1"
+  },
+  "homepage": "https://github.com/drmoyassine/frontbase-framework#readme",
+  "bugs": {
+    "url": "https://github.com/drmoyassine/frontbase-framework/issues"
+  },
+  "keywords": [
+    "app-builder",
+    "self-hosted",
+    "cloudflare-workers",
+    "edge",
+    "agents",
+    "local-ai"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest"
   }
 }

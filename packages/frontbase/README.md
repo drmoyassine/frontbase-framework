@@ -1,42 +1,77 @@
 # Frontbase
 
-Frontbase’s framework and headless libraries are distributed as one versioned npm package.
+**Build, publish, and self-host web apps.**
 
-Set up a new project with npm install @drmoyassine/frontbase.
+Frontbase is an open-source visual app builder and edge framework. Use the admin console to build pages, connect data, and publish your site. One application serves the site, console, and API on Docker or Cloudflare Workers.
 
-| Import | Purpose |
+> **Developer Preview.** Install Frontbase from the standard npm release channel.
+
+## Start a full app
+
+```sh
+npx --yes --package @drmoyassine/frontbase frontbase init my-app --full
+cd my-app
+docker compose up --build
+```
+
+Open [http://127.0.0.1:8787/frontbase-admin](http://127.0.0.1:8787/frontbase-admin) and create your first admin account. The generated Compose project binds to localhost and stores data on a named SQLite volume.
+
+### Run on Cloudflare
+
+From the same generated project, run the Worker with local D1.
+
+```sh
+npm install
+npm run dev:cloudflare
+```
+
+For a live Worker, follow the generated README to create and bind D1, set the setup and session secrets, and deploy. [Cloudflare deployment guide](https://github.com/drmoyassine/frontbase-framework/blob/main/docs/guides/console-and-deploy.md)
+
+## Build and run your app
+
+- **Build pages visually.** Edit layouts, connect data sources, and publish server-rendered pages from the admin console.
+- **Automate with workflows.** Use the same app runtime for public pages, API routes, and workflows.
+- **Choose where your agents run.** Use Browser Hosted inference with wllama, Docker Hosted Qwen, or a connected model provider. Published profiles define the agent's instructions and tools.
+- **Add document processing.** Extract text from PDFs, Office files, and images. Add local OCR, transcription, or a vision fallback when needed.
+
+## Use Frontbase in your own code
+
+```sh
+npm install @drmoyassine/frontbase
+```
+
+| Import | Use it for |
 | --- | --- |
-| @drmoyassine/frontbase/agent | Headless agent turn engine and host configuration |
-| @drmoyassine/frontbase/agent/control-plane | Definition validation and runtime compilers |
-| @drmoyassine/frontbase/agent/control-plane-api | HTTP router and store adapters |
-| @drmoyassine/frontbase/liteparse | Document extraction and processing adapters |
-| @drmoyassine/frontbase/liteparse/engines/rapidocr | Browser OCR |
-| @drmoyassine/frontbase/liteparse/engines/moonshine | Browser speech recognition |
+| `@drmoyassine/frontbase/builder` | Visual editing and canvas primitives |
+| `@drmoyassine/frontbase/edge-core` | Server rendering, routing, and workflows |
+| `@drmoyassine/frontbase/edge-infra` | Server-side data and infrastructure adapters |
+| `@drmoyassine/frontbase/backend` | Admin API and data stores |
+| `@drmoyassine/frontbase/compiler` | Schemas, manifests, and the CLI |
+| `@drmoyassine/frontbase/console`, `@drmoyassine/frontbase/app` | File URLs for built assets and host entry points |
+| `@drmoyassine/frontbase/ui-components`, `@drmoyassine/frontbase/translation` | Isomorphic components and translation primitives |
+| `@drmoyassine/frontbase/agent`, `@drmoyassine/frontbase/liteparse` | Agent execution and document processing |
 
-Load the agent and LiteParse independently. The install includes their JavaScript and type declarations. PDF.js and ONNX runtimes are optional peers. The host supplies the worker and model assets for the capabilities it enables.
+### Install individual packages
 
-From the Frontbase workspace, build the release with pnpm --filter @drmoyassine/frontbase... build. Then run pnpm --filter @drmoyassine/frontbase test. The publishable package is packages/frontbase/dist.
+Install any of the standalone packages below with `npm install <package>`. npm installs the sibling packages it needs.
 
-Both libraries retain their upstream MIT license. LiteParse bundles SheetJS 0.20.3 under the Apache-2.0 license for spreadsheet extraction.
+| Public package | Scope |
+| --- | --- |
+| `@drmoyassine/frontbase-agent`, `@drmoyassine/frontbase-liteparse` | Agent runtime and document processing |
+| `@drmoyassine/frontbase-builder`, `@drmoyassine/frontbase-ui-components` | Visual editor and shared components |
+| `@drmoyassine/frontbase-edge-core`, `@drmoyassine/frontbase-edge-infra` | Rendering runtime and infrastructure adapters |
+| `@drmoyassine/frontbase-backend`, `@drmoyassine/frontbase-compiler` | Admin API and schema and CLI tooling |
+| `@drmoyassine/frontbase-translation` | Translation contracts and adapters |
+| `@drmoyassine/frontbase-console` | Prebuilt console, first-admin setup, and hydration assets |
+| `@drmoyassine/frontbase-app` | Node and Cloudflare host entry points with the console assets |
 
-## On-device and Docker Qwen
+The full starter remains available as `@drmoyassine/frontbase`.
 
-Import `createFrontagent` from `@drmoyassine/frontbase/agent/browser-runtime` to run Qwen in the browser. The package includes JavaScript, WASM and Worker files. Serve the runtime’s complete `dist` directory when deploying without a bundler. HTTPS or localhost enables browser storage. Cross-origin isolation enables multiple CPU threads.
+## Documentation
 
-Pass `modelUrl` for a pinned GGUF hosted on your own origin. For vision, pass JPEG data URLs in a user message’s `images` array. Set `projectorUrl` when using a custom model. The first image request loads the projector for built-in Qwen.
+- [Self-host with Docker](https://github.com/drmoyassine/frontbase-framework/blob/main/docs/guides/self-host-docker.md)
+- [CLI reference](https://github.com/drmoyassine/frontbase-framework/blob/main/docs/guides/cli.md)
+- [Agent authoring](https://github.com/drmoyassine/frontbase-framework/blob/main/docs/guides/agent-authoring.md)
+- [Source and issues](https://github.com/drmoyassine/frontbase-framework)
 
-Import `buildContext` and `dockerfile` from `@drmoyassine/frontbase/agent/docker`. Convert the URLs to filesystem paths with `fileURLToPath` and use them with `docker build -f <dockerfile> <build-context>`.
-
-The Docker server exposes `/v1/chat/completions`. Set `FRONTAGENT_CONTEXT` or `FRONTAGENT_THREADS` to override the defaults of 4,096 tokens and two CPU threads. Set `FRONTAGENT_VISION=1` to enable the optional projector. A deployed Frontbase app can issue FrontAgent API keys for external clients.
-
-Workspace Agent accepts two files per message, up to 10 MB per file. LiteParse extracts document text and transcribes up to one minute of supported audio on the device. Image inputs can go directly to Browser Hosted wllama or vision-enabled Docker Hosted. Docker Hosted uses local OCR when vision is disabled. Video follows separately.
-
-## Unified framework prerelease
-
-The same package also exposes `/builder`, `/backend`, `/compiler`, `/edge-core`, `/edge-infra`, `/ui-components` and `/translation`. The `/console` and `/app` exports provide file URLs for the built console and the supported host entry points. Import server-side infrastructure from server code. The Cloudflare Worker is already bundled for its runtime.
-
-After installing the prerelease, run `npx frontbase init my-site --full`. The generated Docker project starts the full console with SQLite and a named data volume. It binds to localhost and opens first-admin setup. The Cloudflare project uses the same application, Wrangler static assets and a D1 binding. Run the generated local command first. The generated README covers creating a remote D1 database and setting Worker secrets before deployment.
-
-For a local archive, install it into the project that runs the CLI. Then copy the same archive into the generated site and run `npm install --save-exact ./drmoyassine-frontbase-0.3.0-next.1.tgz` there before starting either host. The published-package initializer pins its own version.
-
-Run `pnpm --filter @drmoyassine/frontbase... build` and `pnpm --filter @drmoyassine/frontbase test:release-consumer` to reproduce the standalone npm and full-app proof. The proof requires Docker Compose and a working local Wrangler runtime. It installs the archive into a new npm project and records the evidence in its printed output directory. The prerelease is configured for the `next` npm tag.
+The framework is Apache-2.0. The Agent engine and LiteParse retain their MIT licenses. Bundled third-party notices are included in the archives.

@@ -14,6 +14,7 @@ const release = readManifest(packageRoot);
 const modules = ['agent', 'liteparse', 'builder', 'backend', 'compiler', 'edge-core', 'edge-infra', 'ui-components', 'translation'];
 const exports = {};
 const imports = {};
+const standaloneImports = new Map();
 const dependencies = {};
 const optionalDependencies = {};
 const peerDependencies = {};
@@ -42,19 +43,23 @@ function mergeDependencies(destination, source) {
     }
 }
 
+function mapExportTargets(value, map) {
+    if (typeof value === 'string') return map(value);
+    return Object.fromEntries(Object.entries(value).map(([key, target]) => [key, mapExportTargets(target, map)]));
+}
+
 function rebaseExport(value, name) {
-    if (typeof value === 'string') {
-        const target = './' + name + '/' + value.slice(2);
-        if (!value.startsWith('./') || !existsSync(resolve(output, target))) {
+    return mapExportTargets(value, file => {
+        const target = './' + name + '/' + file.slice(2);
+        if (!file.startsWith('./') || !existsSync(resolve(output, target))) {
             throw new Error('Missing release entry point ' + target);
         }
         return target;
-    }
-    return Object.fromEntries(Object.entries(value).map(([key, target]) => [key, rebaseExport(target, name)]));
+    });
 }
 
 /** Rebase only module specifiers, including import types and import.meta.resolve. */
-function isolateModuleImports(file) {
+function isolateModuleImports(file, references) {
     const text = readFileSync(file, 'utf8');
     if (!text.includes('@frontbase/')) return;
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
@@ -63,6 +68,7 @@ function isolateModuleImports(file) {
         if (!node || !ts.isStringLiteralLike(node) || !node.text.startsWith('@frontbase/')) return;
         const mapped = '#' + node.text.slice(1);
         if (!Object.hasOwn(imports, mapped)) throw new Error('Unstaged module ' + node.text + ' in ' + file);
+        references.add(mapped);
         edits.push(node.getStart(source) + 1);
     }
     function walk(node) {
@@ -88,11 +94,11 @@ function isolateModuleImports(file) {
     if (rewritten !== text) writeFileSync(file, rewritten);
 }
 
-function isolateTree(directory) {
+function isolateTree(directory, references) {
     for (const item of readdirSync(directory, { withFileTypes: true })) {
         const file = resolve(directory, item.name);
-        if (item.isDirectory()) isolateTree(file);
-        else if (['.js', '.mjs', '.cjs', '.ts', '.cts', '.mts'].includes(extname(file))) isolateModuleImports(file);
+        if (item.isDirectory()) isolateTree(file, references);
+        else if (['.js', '.mjs', '.cjs', '.ts', '.cts', '.mts'].includes(extname(file))) isolateModuleImports(file, references);
     }
 }
 
@@ -131,7 +137,11 @@ for (const name of modules) {
         if (Object.hasOwn(peerDependencies, key)) peerDependenciesMeta[key] = value;
     }
 }
-for (const name of modules) isolateTree(resolve(output, name, 'dist'));
+for (const name of modules) {
+    const references = new Set();
+    isolateTree(resolve(output, name, 'dist'), references);
+    standaloneImports.set(name, references);
+}
 
 const browserPackage = resolve(root, 'packages/frontagent');
 const browserRuntime = resolve(output, 'agent/browser-runtime');
@@ -160,7 +170,9 @@ mkdirSync(resolve(output, 'app/dist'), { recursive: true });
 for (const file of ['node.mjs', 'worker.mjs', 'pg-worker.mjs']) {
     cpSync(resolve(host, 'dist', file), resolve(output, 'app/dist', file));
 }
-isolateModuleImports(resolve(output, 'app/dist/node.mjs'));
+const appReferences = new Set();
+isolateModuleImports(resolve(output, 'app/dist/node.mjs'), appReferences);
+standaloneImports.set('app', appReferences);
 cpSync(resolve(host, 'console-dist'), resolve(output, 'app/console-dist'), { recursive: true });
 assetExport('console', 'console', { assetsDirectory: '../app/console-dist/' });
 assetExport('app', 'app', {
@@ -206,13 +218,147 @@ cpSync(resolve(root, 'LICENSE'), resolve(output, 'LICENSE'));
 cpSync(resolve(root, 'packages/liteparse/node_modules/xlsx/LICENSE'), resolve(output, 'LICENSE-SHEETJS'));
 writeFileSync(resolve(output, 'NOTICE'), drizzleNotice + '\n'
     + 'Bundled @supabase/auth-js 2.117.3 with a declaration-only WebAuthn compatibility correction. The upstream license and JavaScript are retained.\n');
-const { name, version, description, type, repository, license, engines } = release;
+const { name, version, description, type, repository, license, engines, homepage, bugs, keywords } = release;
+const { publishConfig } = release;
 writeFileSync(resolve(output, 'package.json'), JSON.stringify({
-    name, version, description, type, repository, license, engines, exports, imports,
+    name, version, description, type, repository, license, engines, homepage, bugs, keywords, exports, imports,
     bin: { frontbase: './compiler/bin/frontbase.mjs' },
     dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta,
     bundledDependencies: ['drizzle-orm', '@supabase/auth-js', '@supabase/supabase-js'],
     files: [...modules, 'console', 'app', 'LICENSE', 'LICENSE-SHEETJS', 'NOTICE', 'README.md'],
-    publishConfig: { access: 'public', tag: 'next' },
+    publishConfig,
 }, null, 2) + '\n');
-console.log(name + '@' + version + ' staged with ' + Object.keys(exports).length + ' subpath exports');
+console.log(name + '@' + version + ' staged with ' + Object.keys(exports).length + ' exports');
+
+const standalonePackages = [...modules, 'console', 'app'];
+const publicNameFor = module => name + '-' + module;
+
+function standaloneDependencies(source) {
+    const result = {};
+    mergeDependencies(result, source);
+    for (const dependency of Object.keys(source ?? {})) {
+        const module = dependency.split('/')[1];
+        if (dependency === '@frontbase/' + module && standalonePackages.includes(module)) {
+            result[publicNameFor(module)] = version;
+        }
+    }
+    return result;
+}
+
+const consoleMetadata = {
+    type: 'module', description: 'Compiled Frontbase admin console, first-admin setup, and frontend hydration assets.',
+    repository: { ...repository, directory: 'packages/console' }, files: ['index.js', 'index.d.ts', 'console-dist'],
+};
+const appMetadata = {
+    ...hostManifest,
+    type: 'module',
+    description: 'Full Frontbase host entry points for Node and Cloudflare Workers with console assets.',
+    repository: { ...repository, directory: 'examples/cf-full' },
+    files: [...consoleMetadata.files, 'dist'],
+    dependencies: Object.fromEntries(Object.entries(hostManifest.dependencies).filter(([dependency]) => !buildOnly.has(dependency))),
+};
+
+for (const module of standalonePackages) {
+    const source = module === 'console' ? consoleMetadata
+        : module === 'app' ? appMetadata : readManifest(resolve(root, 'packages', module));
+    const moduleRepository = source.repository ?? { ...repository, directory: 'packages/' + module };
+    const destination = resolve(output, 'standalone', module);
+    cpSync(resolve(output, module), destination, { recursive: true });
+    const readme = resolve(packageRoot, 'standalone', module + '.md');
+    if (existsSync(readme)) {
+        cpSync(readme, resolve(destination, 'README.md'));
+    } else {
+        const title = module.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+        const publicName = publicNameFor(module);
+        const sourceLink = 'https://github.com/drmoyassine/frontbase-framework/tree/main/' + moduleRepository.directory;
+        writeFileSync(resolve(destination, 'README.md'), [
+            '# Frontbase ' + title, '', source.description, '',
+            '> Standalone Developer Preview', '',
+            '```sh', 'npm install ' + publicName, '```', '',
+            'See the [Frontbase npm guide](https://github.com/drmoyassine/frontbase-framework/blob/main/packages/frontbase/README.md) for the full starter and supported deployment paths.',
+            '[Package source](' + sourceLink + ')', '',
+        ].join('\n'));
+    }
+
+    const prefix = './' + module;
+    const publicExports = Object.fromEntries(Object.entries(exports)
+        .filter(([entry]) => entry === prefix || entry.startsWith(prefix + '/'))
+        .map(([entry, target]) => [
+            '.' + entry.slice(prefix.length),
+            mapExportTargets(target, file => './' + file.slice(prefix.length + 1)),
+        ]));
+    const runtimeDependencies = standaloneDependencies(source.dependencies);
+    const standaloneOptional = standaloneDependencies(source.optionalDependencies);
+    const standalonePeers = standaloneDependencies(source.peerDependencies);
+    const standalonePeerMeta = Object.fromEntries(Object.entries(source.peerDependenciesMeta ?? {}).map(([dependency, meta]) => [
+        dependency.startsWith('@frontbase/') ? publicNameFor(dependency.split('/')[1]) : dependency, meta,
+    ]));
+    const publicImports = {};
+    for (const specifier of standaloneImports.get(module) ?? []) {
+        const [, dependency, ...subpath] = specifier.split('/');
+        const target = publicNameFor(dependency);
+        publicImports[specifier] = [target, ...subpath].join('/');
+        if (dependency !== module && !Object.hasOwn(standalonePeers, target)
+            && !Object.hasOwn(standaloneOptional, target)) runtimeDependencies[target] = version;
+    }
+
+    const bundledDependencies = [];
+    const files = new Set([...(source.files ?? ['dist']), 'README.md', 'LICENSE']);
+    const licenseFile = resolve(destination, 'LICENSE');
+    const notices = [];
+    if (!existsSync(licenseFile)) cpSync(resolve(output, 'LICENSE'), licenseFile);
+    if (module === 'agent') {
+        for (const dependency of ['@supabase/auth-js', '@supabase/supabase-js']) {
+            const staged = resolve(output, 'node_modules', dependency);
+            cpSync(staged, resolve(destination, 'node_modules', dependency), { recursive: true });
+            const manifest = readManifest(staged);
+            runtimeDependencies[dependency] = manifest.version;
+            mergeDependencies(runtimeDependencies, manifest.dependencies);
+            bundledDependencies.push(dependency);
+        }
+        runtimeDependencies['@types/json-schema'] = dependencies['@types/json-schema'];
+        cpSync(resolve(output, 'LICENSE'), resolve(destination, 'LICENSE-FRONTBASE'));
+        files.add('browser-runtime').add('docker').add('LICENSE-FRONTBASE');
+        notices.push('The bundled Supabase SDK retains its upstream JavaScript and license. The WebAuthn declaration contains the release compatibility correction.');
+    }
+    if (module === 'backend') {
+        cpSync(resolve(output, 'node_modules/drizzle-orm'), resolve(destination, 'node_modules/drizzle-orm'), { recursive: true });
+        bundledDependencies.push('drizzle-orm');
+        notices.push(drizzleNotice);
+    }
+    if (module === 'console') {
+        cpSync(resolve(output, 'app/console-dist'), resolve(destination, 'console-dist'), { recursive: true });
+        const entry = resolve(destination, 'index.js');
+        writeFileSync(entry, readFileSync(entry, 'utf8').replace('../app/console-dist/', './console-dist/'));
+    }
+    if (['liteparse', 'console', 'app'].includes(module)) {
+        cpSync(resolve(output, 'LICENSE-SHEETJS'), resolve(destination, 'LICENSE-SHEETJS'));
+        files.add('LICENSE-SHEETJS');
+    }
+    if (module === 'console' || module === 'app') {
+        for (const library of ['agent', 'liteparse']) {
+            const filename = 'LICENSE-' + library.toUpperCase();
+            cpSync(resolve(output, library, 'LICENSE'), resolve(destination, filename));
+            files.add(filename);
+        }
+    }
+    if (notices.length) {
+        writeFileSync(resolve(destination, 'NOTICE'), notices.join('\n') + '\n');
+        files.add('NOTICE');
+    }
+    for (const dependency of Object.keys(runtimeDependencies)) delete standaloneOptional[dependency];
+
+    const publicName = publicNameFor(module);
+    const standaloneLicense = ['agent', 'liteparse', 'console', 'app'].includes(module)
+        ? 'MIT AND Apache-2.0' : source.license;
+    writeFileSync(resolve(destination, 'package.json'), JSON.stringify({
+        name: publicName, version, description: source.description, type: source.type,
+        repository: moduleRepository, homepage, bugs, keywords: source.keywords ?? keywords,
+        license: standaloneLicense, engines: source.engines ?? engines,
+        main: source.main, module: source.module, types: source.types, bin: source.bin,
+        files: [...files], exports: publicExports, imports: publicImports, dependencies: runtimeDependencies,
+        optionalDependencies: standaloneOptional, peerDependencies: standalonePeers, peerDependenciesMeta: standalonePeerMeta,
+        bundledDependencies, publishConfig,
+    }, null, 2) + '\n');
+    console.log(publicName + '@' + version + ' staged with ' + Object.keys(publicExports).length + ' exports');
+}

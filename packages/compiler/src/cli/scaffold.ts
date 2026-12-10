@@ -19,6 +19,9 @@ const compilerPackage = JSON.parse(readFileSync(
     'utf8',
 ));
 const unifiedDistribution = compilerPackage.name === '@drmoyassine/frontbase';
+const standaloneDistribution = compilerPackage.name === '@drmoyassine/frontbase-compiler';
+const packagePrefix = unifiedDistribution ? '@drmoyassine/frontbase/'
+    : standaloneDistribution ? '@drmoyassine/frontbase-' : '@frontbase/';
 function exactVersion(value: unknown): string {
     if (typeof value !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(value)) {
         throw new Error('Installed Frontbase package has an invalid version');
@@ -48,13 +51,13 @@ export function scaffoldProject(targetDir: string, variant: InitVariant): InitRe
     const write = (rel: string, content: string) => {
         const full = join(targetDir, rel);
         mkdirSync(join(full, '..'), { recursive: true });
-        writeFileSync(full, unifiedDistribution
-            ? content.replace(/@frontbase\/(edge-core|edge-infra|compiler|builder|backend)(?=[\/"':\s])/g, '@drmoyassine/frontbase/$1')
-            : content);
+        writeFileSync(full, content.replace(
+            /@frontbase\/(edge-core|edge-infra|compiler|builder|backend)(?=[\/"':\s])/g, packagePrefix + '$1',
+        ));
         files.push(rel);
     };
 
-    if (variant === 'full' && unifiedDistribution) {
+    if (variant === 'full' && (unifiedDistribution || standaloneDistribution)) {
         writeFullScaffold(targetDir, compilerPackageVersion, write);
         notes.push('Run docker compose up --build, or npm install followed by npm run dev:cloudflare.');
         return { path: targetDir, variant, files, notes };
@@ -88,12 +91,10 @@ export function scaffoldProject(targetDir: string, variant: InitVariant): InitRe
 }
 
 function packageJson(_variant: InitVariant): string {
-    const deps = [
-        unifiedDistribution ? JSON.stringify(compilerPackage.name) + ': ' + JSON.stringify(compilerPackageVersion)
-            : '"@frontbase/edge-core": ' + JSON.stringify(installedCoreVersion()),
-        '"zod": "^3.25.76"',
-    ];
-    const compilerDep = unifiedDistribution ? '' : '"@frontbase/compiler": ' + JSON.stringify(compilerPackageVersion) + ',';
+    const coreVersion = unifiedDistribution || standaloneDistribution ? compilerPackageVersion : installedCoreVersion();
+    const dependency = unifiedDistribution ? compilerPackage.name : packagePrefix + 'edge-core';
+    const deps = [JSON.stringify(dependency) + ': ' + JSON.stringify(coreVersion), '"zod": "^3.25.76"'];
+    const compilerDep = unifiedDistribution ? '' : JSON.stringify(compilerPackage.name) + ': ' + JSON.stringify(compilerPackageVersion) + ',';
     return `{
   "name": "my-frontbase-app",
   "version": "0.0.0",
@@ -205,7 +206,6 @@ const GEN_MANIFEST = `import { emitBrowserManifest } from '@frontbase/compiler';
 import { pages } from '../dist/pages.js';
 import { queries } from '../dist/queries.js';
 import { fileURLToPath } from 'node:url';
-import { writeFullScaffold } from './full-scaffold.js';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));

@@ -1,3 +1,7 @@
+2026-12-11 default npm channel amendment. Frontbase 0.3.0 and its 11 standalone packages are approved for npm latest after release qualification. The default npm tag controls what users install. The framework remains a Developer Preview under the current support policy.
+
+2026-12-11 npm distribution amendment. One Developer Preview release builds the full self-host starter and separately installable packages for all public framework surfaces. Qualification requires clean installs of each tarball and its own dependencies, standalone exports and generated project checks, and the existing full-app host checks.
+
 2026-12-07 Docker scope amendment. The owner approved a default single-tenant Compose stack with PostgreSQL, FrontAgent, Garage and Redis/BullMQ as independent opt-outs. The existing Developer Preview release gates still apply. [Docker guide](../guides/self-host-docker.md).
 
 The Docker scope includes hosted FrontAgent chat and read-only MCP tools with dedicated workspace keys. External-client verification is local. [Hosted client guide](../guides/self-host-docker.md#external-api-and-mcp-clients).
