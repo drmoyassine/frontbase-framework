@@ -115,6 +115,7 @@ const engine = await createCmsEngine({
     storageProvider,
     storageProviderFor: garage?.providerFor,
     workspaceAI: compose?.workspaceAI,
+    agentControlPlane: { source: env.FRONTBASE_AGENT_CONTROL_PLANE, key: env.FRONTBASE_AGENT_CONTROL_PLANE_KEY },
     hostedFrontAgentModel: hostedModel,
     // The edge-engines system card must describe THIS host, not Cloudflare —
     // and the resolved state DB, not a hardcoded local SQLite file (A-24).

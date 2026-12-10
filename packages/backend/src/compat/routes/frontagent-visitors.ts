@@ -7,6 +7,7 @@ import type { KeyValueStore } from '../store.js';
 import { createD1RateLimitCache } from '../rate-limit-store.js';
 import type { WorkspaceAI } from './workspace-models.js';
 import { publicVisitorProfile } from '../agent-revisions.js';
+import type { RemoteAgentPersonas } from '../remote-agent-personas.js';
 
 const input = z.object({
     messages: z.array(z.object({ role: z.enum(['assistant', 'user']), content: z.string().min(1).max(3000) }))
@@ -16,15 +17,22 @@ const input = z.object({
 const profileId = z.string().uuid();
 
 export function registerFrontAgentVisitors(
-    app: Hono<{ Variables: ConsoleAuthVars }>, binding: WorkspaceAI | undefined, storeFor: (tenant: string) => KeyValueStore, runner: DbRunner, publicOrigin?: string,
+    app: Hono<{ Variables: ConsoleAuthVars }>, binding: WorkspaceAI | undefined, storeFor: (tenant: string) => KeyValueStore, runner: DbRunner, publicOrigin?: string, personas?: RemoteAgentPersonas,
 ) {
+    async function visitorProfile(tenant: string, id: string) {
+        const store = storeFor(tenant);
+        const profile = await publicVisitorProfile(store, id, tenant);
+        if (!profile || !personas || (profile.runtime === 'docker' && (tenant !== '_root' || !binding?.hosted))) return profile;
+        const instructions = await personas.visitor(tenant, id, store);
+        return instructions === null ? profile : { ...profile, instructions };
+    }
     app.get('/api/frontagent/visitor/:id', async c => {
         c.header('Cache-Control', 'no-store');
         const id = profileId.safeParse(c.req.param('id'));
         if (!id.success) return c.json({ detail: 'Visitor agent unavailable' }, 404);
         const tenant = c.req.query('tenant') ?? '_root';
         if (!/^[a-zA-Z0-9_-]{1,100}$/.test(tenant)) return c.json({ detail: 'Visitor agent unavailable' }, 404);
-        const profile = await publicVisitorProfile(storeFor(tenant), id.data, tenant);
+        const profile = await visitorProfile(tenant, id.data);
         if (!profile || (profile.runtime === 'docker' && (tenant !== '_root' || !binding?.hosted))) return c.json({ detail: 'Visitor agent unavailable' }, 404);
         return c.json(profile);
     });
@@ -50,7 +58,7 @@ export function registerFrontAgentVisitors(
         const parsed = input.safeParse(body);
         if (!parsed.success || parsed.data.messages.at(-1)?.role !== 'user') return c.json({ detail: 'Invalid conversation' }, 400);
 
-        const profile = await publicVisitorProfile(storeFor("_root"), id.data, "_root");
+        const profile = await visitorProfile('_root', id.data);
         if (profile?.runtime !== 'docker') return c.json({ detail: 'Visitor agent unavailable' }, 404);
         if (busy) return c.json({ detail: 'Visitor agent is busy' }, 429);
         busy = true;

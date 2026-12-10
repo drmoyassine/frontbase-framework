@@ -13,6 +13,7 @@ import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
 import { registerWorkspaceAgentProfile } from './workspace-agent-profile.js';
+import type { RemoteAgentPersonas } from '../remote-agent-personas.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
@@ -106,6 +107,7 @@ export function registerAgentCompatRoutes(
     secretCipher: SecretCipher,
     externalFetch: CompatFetch,
     workspaceNow?: () => string,
+    personas?: RemoteAgentPersonas,
 ): void {
     const sse = (payload: unknown) => `data: ${JSON.stringify(payload)}\n\n`;
 
@@ -248,7 +250,7 @@ export function registerAgentCompatRoutes(
                 if (!tool) throw new Error('MCP tool unavailable');
                 return mcpRequest(tool.row, 'tools/call', { name: tool.remoteName, arguments: args });
             },
-        });
+        }, personas);
     }
 
     // POST /api/agent/chat

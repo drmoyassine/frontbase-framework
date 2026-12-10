@@ -127,6 +127,8 @@ export interface CmsEnv extends TransactionalEmailEnv {
     STRIPE_PRO_PRICE_ID?: string;
     /** Optional: enables email delivery of password-reset links (Resend). */
     FRONTBASE_PUBLIC_ORIGIN?: string;
+    FRONTBASE_AGENT_CONTROL_PLANE?: string;
+    FRONTBASE_AGENT_CONTROL_PLANE_KEY?: string;
     FRONTBASE_FORM_SCANNER_URL?: string;
     FRONTBASE_FORM_SCANNER_TOKEN?: string;
     FRONTBASE_FORM_TURNSTILE_SITE_KEY?: string;
@@ -161,6 +163,7 @@ export interface CmsEngineOptions {
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
     workspaceAI?: WorkspaceAI;
+    agentControlPlane?: Parameters<typeof createCompatApp>[0]['agentControlPlane'];
     hostedFrontAgentModel?: string;
     systemBindingNames?: string[];
     systemEdge?: { provider: string; name?: string; db?: string | null; cache?: string | null; queue?: string | null };
@@ -491,6 +494,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
         workspaceAI: opts.workspaceAI,
+        agentControlPlane: opts.agentControlPlane,
         hostedFrontAgentModel: opts.hostedFrontAgentModel,
         systemEdge: { ...(opts.systemEdge ?? {provider:'cloudflare',name:'Local Edge',db:'Cloudflare D1'}), bindingNames:opts.systemBindingNames },
         // Resource-tab truth for the same reason: this worker binds only D1 —
@@ -1137,6 +1141,7 @@ const worker = {
                     // on the raw strings — only actual secret changes recompute.
                     envServices,
                     workspaceAI:typeof env.AI?.run==='function' ? env.AI : undefined,
+                    agentControlPlane: { source: env.FRONTBASE_AGENT_CONTROL_PLANE, key: env.FRONTBASE_AGENT_CONTROL_PLANE_KEY },
                     systemBindingNames:Object.keys(env).sort(),
                     nativeCache: env.FRONTBASE_KV ? kvCache(env.FRONTBASE_KV) : undefined,
                     dispatcher: (work) => { if (currentCtx) currentCtx.waitUntil(work()); else void work(); },

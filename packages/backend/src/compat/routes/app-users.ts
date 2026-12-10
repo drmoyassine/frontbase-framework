@@ -8,17 +8,13 @@ import {KeyValueStore} from '../store.js';
 import {APP_USER_COOKIE,AppUserSessions} from '../app-user-sessions.js';
 import {appUserToken,configuredMenuAudienceAccounts} from '../menu-audience-host.js';
 import {supabaseMenuAudiencePorts} from '../menu-audience-supabase.js';
-import {resolveSupabase} from '../providers/supabase.js';
+import {publicAuthKey,resolveSupabase} from '../providers/supabase.js';
 import {checkedExternalUrl,type CompatFetch} from '../external-http.js';
 import {publicationHash} from '../publication-hash.js';
 import {createD1RateLimitCache} from '../rate-limit-store.js';
 
-/** Classify only PUBLIC key material. JWT decoding here never authenticates a visitor. */
-export function publicAuthKey(value:unknown):string|null{
-    if(typeof value!=='string'||!value.length||value.length>8192||/[\s\x00-\x1f]/.test(value))return null;
-    if(/^sb_publishable_[a-zA-Z0-9_-]+$/.test(value))return value;
-    try{const parts=value.split('.');if(parts.length!==3)return null;const payload=JSON.parse(atob(parts[1]!.replace(/-/g,'+').replace(/_/g,'/')));return payload.role==='anon'?value:null;}catch{return null;}
-}
+export {publicAuthKey};
+
 export function sameAppOrigin(request:Request):boolean{
     try{const value=request.headers.get('Origin');if(!value||request.headers.get('Sec-Fetch-Site')==='cross-site')return false;
         const origin=new URL(value),target=new URL(request.url);return origin.origin===value&&origin.host===target.host&&!origin.username&&!origin.password&&(origin.protocol==='https:'||origin.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
