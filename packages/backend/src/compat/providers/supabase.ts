@@ -18,6 +18,13 @@ import type { DatasourceResolver, ProviderEnricher } from './types.js';
 
 const SUPABASE_API = 'https://api.supabase.com/v1';
 
+/** Classify only PUBLIC key material. JWT decoding here never authenticates a visitor. */
+export function publicAuthKey(value:unknown):string|null{
+    if(typeof value!=='string'||!value.length||value.length>8192||/[\s\x00-\x1f]/.test(value))return null;
+    if(/^sb_publishable_[a-zA-Z0-9_-]+$/.test(value))return value;
+    try{const parts=value.split('.');if(parts.length!==3)return null;const payload=JSON.parse(atob(parts[1]!.replace(/-/g,'+').replace(/_/g,'/')));return payload.role==='anon'?value:null;}catch{return null;}
+}
+
 /**
  * Resolve a stored Supabase config into the supabaseRunner shape.
  * PURE. Favors explicit service_role_key; falls back to anon_key; derives the

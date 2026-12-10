@@ -11,6 +11,7 @@ await migrateUp(db);
 const home = 'https://frontbase.example';
 const upstream = 'https://studygram.example/functions/v1/control-plane/control/v1/agents/staging-persona';
 const readKey = 'isolated-fixture-read-access';
+const anonToken = 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from(JSON.stringify({ role: 'anon' })).toString('base64url') + '.fixture';
 const writerToken = 'isolated-fixture-writer';
 const owner = 'fixture-admin';
 const browserPath = '/api/edge-workspace-models/profile';
@@ -79,6 +80,7 @@ const deps = {
         const req = new Request(input, init);
         assert.equal(req.url, upstream);
         assert.equal(req.headers.get('x-api-key'), readKey);
+        assert.equal(req.headers.get('authorization'), 'Bearer ' + anonToken);
         assert.equal(req.redirect, 'manual');
         remoteReads++;
         if (!available) return new Response(null, { status: 503 });
@@ -104,9 +106,13 @@ const visitorResponse = await call(profiles, { method: 'POST', body: localVisito
 assert.equal(visitorResponse.status, 201, await visitorResponse.clone().text());
 const { profile: { id } } = await visitorResponse.json();
 const visitorUrl = '/api/frontagent/visitor/' + id;
-const config = { url: upstream, localTenant: '_root', consumer: 'frontbase', remoteTenant: 'integration-stage', slug: 'staging-persona',
+const config = { url: upstream, supabaseAnonKey: anonToken, localTenant: '_root', consumer: 'frontbase', remoteTenant: 'integration-stage', slug: 'staging-persona',
     workspaceSubject: owner, visitor: { profileId: id, bindingKey: 'staging-widget' } };
 const connection = { source: JSON.stringify(config), key: readKey };
+const elevatedToken = 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url') + '.fixture';
+await assert.rejects(createCompatApp({ ...deps, agentControlPlane: {
+    ...connection, source: JSON.stringify({ ...config, supabaseAnonKey: elevatedToken }),
+} }), /agent_control_plane_configuration_invalid/);
 app = await createCompatApp({ ...deps, agentControlPlane: connection });
 
 let revision = null;

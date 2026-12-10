@@ -2,9 +2,11 @@ import { compileVisitor, parseAgentDefinition, visitorBindings, WORKSPACE_PROMPT
 import { z } from 'zod';
 import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from './external-http.js';
 import type { KeyValueStore } from './store.js';
+import { publicAuthKey } from './providers/supabase.js';
 
 const configuration = z.object({
     url: z.string().max(2048),
+    supabaseAnonKey: z.string().max(2048).regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/).optional(),
     localTenant: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
     consumer: z.string().min(1).max(100),
     remoteTenant: z.string().min(1).max(100).nullable(),
@@ -56,12 +58,15 @@ export function createRemoteAgentPersonas(
     let url: URL;
     try {
         config = configuration.parse(JSON.parse(settings.source));
+        if (config.supabaseAnonKey && !publicAuthKey(config.supabaseAnonKey)) throw Error();
         url = checkedExternalUrl(config.url);
         if (url.search || url.hash || !url.pathname.endsWith('/control/v1/agents/' + config.slug)) throw Error();
     } catch {
         throw Error('agent_control_plane_configuration_invalid');
     }
     const apiKey = settings.key!;
+    const headers = new Headers({ Accept: 'application/json', 'x-api-key': apiKey });
+    if (config.supabaseAnonKey) headers.set('Authorization', 'Bearer ' + config.supabaseAnonKey);
     const identity = JSON.stringify([url.href, config.localTenant, config.consumer, config.remoteTenant, config.slug, config.workspaceSubject, config.visitor, apiKey]);
     const cacheKey = crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity)).then(bytes =>
         'agent-control-plane:last-good:v1:' + Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join(''));
@@ -89,7 +94,7 @@ export function createRemoteAgentPersonas(
         let response: Response;
         try {
             response = await guardedExternalFetch(fetch, url, {
-                headers: { Accept: 'application/json', 'x-api-key': apiKey },
+                headers,
                 signal: AbortSignal.timeout(4000),
             });
         } catch (error) {
