@@ -37,6 +37,6 @@ The same package also exposes `/builder`, `/backend`, `/compiler`, `/edge-core`,
 
 After installing the prerelease, run `npx frontbase init my-site --full`. The generated Docker project starts the full console with SQLite and a named data volume. It binds to localhost and opens first-admin setup. The Cloudflare project uses the same application, Wrangler static assets and a D1 binding. Run the generated local command first. The generated README covers creating a remote D1 database and setting Worker secrets before deployment.
 
-For a local archive, install it into the project that runs the CLI. Then copy the same archive into the generated site and run `npm install --save-exact ./drmoyassine-frontbase-0.3.0-next.0.tgz` there before starting either host. The published-package initializer pins its own version.
+For a local archive, install it into the project that runs the CLI. Then copy the same archive into the generated site and run `npm install --save-exact ./drmoyassine-frontbase-0.3.0-next.1.tgz` there before starting either host. The published-package initializer pins its own version.
 
 Run `pnpm --filter @drmoyassine/frontbase... build` and `pnpm --filter @drmoyassine/frontbase test:release-consumer` to reproduce the standalone npm and full-app proof. The proof requires Docker Compose and a working local Wrangler runtime. It installs the archive into a new npm project and records the evidence in its printed output directory. The prerelease is configured for the `next` npm tag.

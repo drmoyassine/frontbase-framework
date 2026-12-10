@@ -38,6 +38,7 @@ const post = (app, path, body, cookie) => req(app, path, { method: 'POST', heade
     const claim = await post(app, '/setup/claim', { setupToken: TOKEN });
     const claimCookie = claim.headers.get('set-cookie')?.split(';')[0];
     check('setup claim exchange → 200', claim.status === 200);
+    check('claim cookie stays Secure over an HTTP upstream', /; Secure(?:;|$)/i.test(claim.headers.get('set-cookie') ?? ''));
     check('claim cookie is HttpOnly + SameSite=Strict', /HttpOnly/i.test(claim.headers.get('set-cookie') ?? '') && /SameSite=Strict/i.test(claim.headers.get('set-cookie') ?? ''));
     check('claim cookie is scoped to setup API', /Path=\/api\/console\/setup/i.test(claim.headers.get('set-cookie') ?? ''));
 
@@ -57,6 +58,7 @@ const post = (app, path, body, cookie) => req(app, path, { method: 'POST', heade
     check('POST /setup → 200', escalate.status === 200);
     check('CRIT-2: body role IGNORED — seeded as owner, not master_admin', (await escalate.json()).user.role === 'owner');
     check('successful setup clears the claim cookie', /Max-Age=0/i.test(escalate.headers.get('set-cookie') ?? ''));
+    check('claim cookie is cleared with Secure over an HTTP upstream', /; Secure(?:;|$)/i.test(escalate.headers.get('set-cookie') ?? ''));
 
     // now initialized
     check('initialized app never reports setup authorization', (await (await req(app, '/setup/status', {headers:{cookie:claimCookie}})).json()).setupAuthorized === false);

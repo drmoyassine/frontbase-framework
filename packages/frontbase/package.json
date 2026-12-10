@@ -1,6 +1,6 @@
 {
   "name": "@drmoyassine/frontbase",
-  "version": "0.3.0-next.0",
+  "version": "0.3.0-next.1",
   "private": true,
   "description": "Frontbase framework, agent runtime, document processing, and full app starter",
   "type": "module",

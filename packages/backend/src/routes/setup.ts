@@ -45,6 +45,8 @@ export function setupRoutes(deps: SetupRouteDeps): Hono {
     const app = new Hono();
     const openSetup = deps.openSetup === true && Boolean(deps.claimInitialization);
     const CLAIM_COOKIE = 'fb_setup_claim';
+    // TLS may terminate at a proxy before the request reaches Frontbase.
+    const CLAIM_COOKIE_ATTRIBUTES = 'HttpOnly; Secure; SameSite=Strict; Path=/api/console/setup';
     const CLAIM_COOKIE_SECONDS = 15 * 60;
 
     const clockMs = () => Date.parse(deps.now());
@@ -97,16 +99,14 @@ export function setupRoutes(deps: SetupRouteDeps): Hono {
         if (!Number.isFinite(expiresMs) || clockMs() >= expiresMs || expiresMs > configuredExpiryMs()) return false;
         return constantTimeEqual(signature, await sign(String(expiresMs)));
     };
-    const claimCookie = async (requestUrl: string): Promise<string> => {
+    const claimCookie = async (): Promise<string> => {
         const expiresMs = Math.min(clockMs() + CLAIM_COOKIE_SECONDS * 1000, configuredExpiryMs());
         const value = `${expiresMs}.${await sign(String(expiresMs))}`;
-        const secure = new URL(requestUrl).protocol === 'https:' ? '; Secure' : '';
         const maxAge = Math.max(1, Math.floor((expiresMs - clockMs()) / 1000));
-        return `${CLAIM_COOKIE}=${encodeURIComponent(value)}; HttpOnly${secure}; SameSite=Strict; Path=/api/console/setup; Max-Age=${maxAge}`;
+        return `${CLAIM_COOKIE}=${encodeURIComponent(value)}; ${CLAIM_COOKIE_ATTRIBUTES}; Max-Age=${maxAge}`;
     };
-    const clearClaimCookie = (requestUrl: string): string => {
-        const secure = new URL(requestUrl).protocol === 'https:' ? '; Secure' : '';
-        return `${CLAIM_COOKIE}=; HttpOnly${secure}; SameSite=Strict; Path=/api/console/setup; Max-Age=0`;
+    const clearClaimCookie = (): string => {
+        return `${CLAIM_COOKIE}=; ${CLAIM_COOKIE_ATTRIBUTES}; Max-Age=0`;
     };
 
     // Is first-run setup still available? (No users yet.)
@@ -137,7 +137,7 @@ export function setupRoutes(deps: SetupRouteDeps): Hono {
         if (setupExpired()) return c.json({ error: 'setup_link_expired' }, 403);
         const body = await c.req.json().catch(() => ({})) as { setupToken?: string };
         if (!(await tokenMatches(body.setupToken))) return c.json({ error: 'invalid_setup_token' }, 403);
-        c.header('Set-Cookie', await claimCookie(c.req.url));
+        c.header('Set-Cookie', await claimCookie());
         return c.json({ ok: true });
     });
 
@@ -171,7 +171,7 @@ export function setupRoutes(deps: SetupRouteDeps): Hono {
             await deps.releaseInitialization?.();
             throw error;
         }
-        c.header('Set-Cookie', clearClaimCookie(c.req.url));
+        c.header('Set-Cookie', clearClaimCookie());
         return c.json({ ok: true, user: { email: body.email, role } });
     });
 
