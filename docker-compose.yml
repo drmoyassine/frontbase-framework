@@ -51,7 +51,7 @@ services:
     build:
       context: .                      # repo root — the pnpm workspace
       dockerfile: Dockerfile
-    image: frontbase-cms:local
+    image: ${FRONTBASE_CMS_IMAGE:-frontbase-cms:local}
     depends_on: *credentials-ready
     entrypoint: *with-credentials
     command: ["node", "dist/node.mjs"]
@@ -134,7 +134,7 @@ services:
     build:
       context: ./scripts/self-host
       dockerfile: FrontAgent.Dockerfile
-    image: frontbase-frontagent:local
+    image: ${FRONTBASE_AGENT_IMAGE:-frontbase-frontagent:local}
     scale: ${FRONTBASE_AGENT_REPLICAS:-1}
     environment:
       FRONTAGENT_THREADS: ${FRONTAGENT_THREADS:-2}
