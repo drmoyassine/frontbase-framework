@@ -1,3 +1,5 @@
+2026-12-11 npm namespace amendment. The full framework and standalone packages publish to @frontbase-framework. The 0.3.0 artifacts use the default npm tag and retain the Developer Preview support boundaries.
+
 2026-12-11 default npm channel amendment. Frontbase 0.3.0 and its 11 standalone packages are approved for npm latest after release qualification. The default npm tag controls what users install. The framework remains a Developer Preview under the current support policy.
 
 2026-12-11 npm distribution amendment. One Developer Preview release builds the full self-host starter and separately installable packages for all public framework surfaces. Qualification requires clean installs of each tarball and its own dependencies, standalone exports and generated project checks, and the existing full-app host checks.

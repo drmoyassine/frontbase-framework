@@ -9,7 +9,7 @@ Frontbase is an open-source visual app builder and edge framework. Use the admin
 ## Start a full app
 
 ```sh
-npx --yes --package @drmoyassine/frontbase frontbase init my-app --full
+npx --yes --package @frontbase-framework/frontbase frontbase init my-app --full
 cd my-app
 docker compose up --build
 ```
@@ -37,19 +37,19 @@ For a live Worker, follow the generated README to create and bind D1, set the se
 ## Use Frontbase in your own code
 
 ```sh
-npm install @drmoyassine/frontbase
+npm install @frontbase-framework/frontbase
 ```
 
 | Import | Use it for |
 | --- | --- |
-| `@drmoyassine/frontbase/builder` | Visual editing and canvas primitives |
-| `@drmoyassine/frontbase/edge-core` | Server rendering, routing, and workflows |
-| `@drmoyassine/frontbase/edge-infra` | Server-side data and infrastructure adapters |
-| `@drmoyassine/frontbase/backend` | Admin API and data stores |
-| `@drmoyassine/frontbase/compiler` | Schemas, manifests, and the CLI |
-| `@drmoyassine/frontbase/console`, `@drmoyassine/frontbase/app` | File URLs for built assets and host entry points |
-| `@drmoyassine/frontbase/ui-components`, `@drmoyassine/frontbase/translation` | Isomorphic components and translation primitives |
-| `@drmoyassine/frontbase/agent`, `@drmoyassine/frontbase/liteparse` | Agent execution and document processing |
+| `@frontbase-framework/frontbase/builder` | Visual editing and canvas primitives |
+| `@frontbase-framework/frontbase/edge-core` | Server rendering, routing, and workflows |
+| `@frontbase-framework/frontbase/edge-infra` | Server-side data and infrastructure adapters |
+| `@frontbase-framework/frontbase/backend` | Admin API and data stores |
+| `@frontbase-framework/frontbase/compiler` | Schemas, manifests, and the CLI |
+| `@frontbase-framework/frontbase/console`, `@frontbase-framework/frontbase/app` | File URLs for built assets and host entry points |
+| `@frontbase-framework/frontbase/ui-components`, `@frontbase-framework/frontbase/translation` | Isomorphic components and translation primitives |
+| `@frontbase-framework/frontbase/agent`, `@frontbase-framework/frontbase/liteparse` | Agent execution and document processing |
 
 ### Install individual packages
 
@@ -57,15 +57,15 @@ Install any of the standalone packages below with `npm install <package>`. npm i
 
 | Public package | Scope |
 | --- | --- |
-| `@drmoyassine/frontbase-agent`, `@drmoyassine/frontbase-liteparse` | Agent runtime and document processing |
-| `@drmoyassine/frontbase-builder`, `@drmoyassine/frontbase-ui-components` | Visual editor and shared components |
-| `@drmoyassine/frontbase-edge-core`, `@drmoyassine/frontbase-edge-infra` | Rendering runtime and infrastructure adapters |
-| `@drmoyassine/frontbase-backend`, `@drmoyassine/frontbase-compiler` | Admin API and schema and CLI tooling |
-| `@drmoyassine/frontbase-translation` | Translation contracts and adapters |
-| `@drmoyassine/frontbase-console` | Prebuilt console, first-admin setup, and hydration assets |
-| `@drmoyassine/frontbase-app` | Node and Cloudflare host entry points with the console assets |
+| `@frontbase-framework/agent`, `@frontbase-framework/liteparse` | Agent runtime and document processing |
+| `@frontbase-framework/builder`, `@frontbase-framework/ui-components` | Visual editor and shared components |
+| `@frontbase-framework/edge-core`, `@frontbase-framework/edge-infra` | Rendering runtime and infrastructure adapters |
+| `@frontbase-framework/backend`, `@frontbase-framework/compiler` | Admin API and schema and CLI tooling |
+| `@frontbase-framework/translation` | Translation contracts and adapters |
+| `@frontbase-framework/console` | Prebuilt console, first-admin setup, and hydration assets |
+| `@frontbase-framework/app` | Node and Cloudflare host entry points with the console assets |
 
-The full starter remains available as `@drmoyassine/frontbase`.
+The full starter remains available as `@frontbase-framework/frontbase`.
 
 ## Documentation
 

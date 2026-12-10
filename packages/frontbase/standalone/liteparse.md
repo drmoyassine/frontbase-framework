@@ -5,13 +5,13 @@
 > **Standalone Developer Preview.**
 
 ```sh
-npm install @drmoyassine/frontbase-liteparse
+npm install @frontbase-framework/liteparse
 ```
 
 ## Read your first document
 
 ```js
-import { parseDocument } from '@drmoyassine/frontbase-liteparse';
+import { parseDocument } from '@frontbase-framework/liteparse';
 
 const bytes = new TextEncoder().encode('name,city\nAda,London');
 const result = await parseDocument(bytes, { filename: 'contacts.csv' });

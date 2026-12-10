@@ -231,7 +231,8 @@ writeFileSync(resolve(output, 'package.json'), JSON.stringify({
 console.log(name + '@' + version + ' staged with ' + Object.keys(exports).length + ' exports');
 
 const standalonePackages = [...modules, 'console', 'app'];
-const publicNameFor = module => name + '-' + module;
+const publicScope = name.split('/')[0];
+const publicNameFor = module => publicScope + '/' + module;
 
 function standaloneDependencies(source) {
     const result = {};

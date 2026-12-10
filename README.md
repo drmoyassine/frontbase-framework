@@ -4,12 +4,12 @@
 
 Frontbase is an open-source visual app builder and edge framework. Design pages in the admin console, connect data, and publish your site from the same app that serves its API and workflows.
 
-[![Apache-2.0 license](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![npm preview](https://img.shields.io/npm/v/%40drmoyassine%2Ffrontbase/next)](https://www.npmjs.com/package/@drmoyassine/frontbase)
+[![Apache-2.0 license](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![npm preview](https://img.shields.io/npm/v/%40frontbase-framework%2Ffrontbase)](https://www.npmjs.com/package/@frontbase-framework/frontbase)
 
 ## Try the Developer Preview
 
 ```sh
-npx --yes --package @drmoyassine/frontbase frontbase init my-app --full
+npx --yes --package @frontbase-framework/frontbase frontbase init my-app --full
 cd my-app
 docker compose up --build
 ```

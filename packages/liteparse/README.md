@@ -9,7 +9,7 @@ Extracts text from PDFs (native + OCR + VLM fallback), Office files (`.docx`/`.x
 ## Install
 
 ```bash
-npm install @drmoyassine/frontbase
+npm install @frontbase-framework/liteparse
 # PDF support (optional peer — only if you parse PDFs):
 npm install pdfjs-dist
 ```
@@ -28,9 +28,9 @@ npm install onnxruntime-web
 ### Node: local rasterisation + OCR fallback (no VLM round-trip for rendering)
 
 ```ts
-import { parseDocument } from "@drmoyassine/frontbase/liteparse";
-import { createSharpRaster } from "@drmoyassine/frontbase/liteparse/raster/sharp";
-import { createRapidOcrServerEngine } from "@drmoyassine/frontbase/liteparse/ocr/rapidocr-server";
+import { parseDocument } from "@frontbase-framework/liteparse";
+import { createSharpRaster } from "@frontbase-framework/liteparse/raster/sharp";
+import { createRapidOcrServerEngine } from "@frontbase-framework/liteparse/ocr/rapidocr-server";
 
 const raster = await createSharpRaster();          // dynamically imports sharp + @napi-rs/canvas
 const ocrEngine = await createRapidOcrServerEngine(); // loads ONNX models (warm singleton)
@@ -43,14 +43,14 @@ const { text } = await parseDocument(pdfFile, { raster, ocrEngine, vlm });
 For server/edge pipelines that want explicit control over the fallback order, `parseWithFallbacks` runs an ordered list of slots and keeps the first one that yields text:
 
 ```ts
-import { parseWithFallbacks } from "@drmoyassine/frontbase/liteparse";
+import { parseWithFallbacks } from "@frontbase-framework/liteparse";
 // slots: whole-doc OCR (e.g. ocr.space) → per-page raster+OCR → VLM
 ```
 
 ## Usage
 
 ```ts
-import { parseDocument } from "@drmoyassine/frontbase/liteparse";
+import { parseDocument } from "@frontbase-framework/liteparse";
 
 const result = await parseDocument(file, { filename: "transcript.pdf", maxPages: 20 });
 console.log(result.text);
@@ -66,7 +66,7 @@ console.log(result.text);
 The vision-LLM gateway is injected, so the library ships zero provider coupling. In the browser, point at your own backend; on the server, use your AI gateway directly:
 
 ```ts
-import { parseDocument, type VlmGateway } from "@drmoyassine/frontbase/liteparse";
+import { parseDocument, type VlmGateway } from "@frontbase-framework/liteparse";
 
 const vlm: VlmGateway = {
   async readImage(png) {
@@ -87,8 +87,8 @@ See `src/examples/` for a browser gateway and a server gateway (OpenAI-compatibl
 
 | Interface | Browser | Node | Deno/edge |
 | --- | --- | --- | --- |
-| `RasterAdapter` | Canvas (`OffscreenCanvas`/`<canvas>`) | Sharp (`@drmoyassine/frontbase/liteparse/raster/sharp`) | none → VLM |
-| `OcrEngine` | RapidOCR (runner-injected) or VLM | RapidOCR (`@drmoyassine/frontbase/liteparse/ocr/rapidocr-server`) or VLM | VLM |
+| `RasterAdapter` | Canvas (`OffscreenCanvas`/`<canvas>`) | Sharp (`@frontbase-framework/liteparse/raster/sharp`) | none → VLM |
+| `OcrEngine` | RapidOCR (runner-injected) or VLM | RapidOCR (`@frontbase-framework/liteparse/ocr/rapidocr-server`) or VLM | VLM |
 | `VlmGateway` | injected (→ your backend) | injected (→ your AI gateway) | injected |
 
 `ocr: "auto"` (default) uses a registered local OCR engine (browser) when present, else falls back to the VLM gateway when one is supplied, else `none`. Any engine returning empty/error for a page falls through to the VLM gateway when configured.
@@ -106,7 +106,7 @@ npm install client-side-ocr onnxruntime-web
 
 ```ts
 import { createOCR } from "client-side-ocr";
-import { createRapidOcrEngine, setBrowserOcrEngine } from "@drmoyassine/frontbase/liteparse";
+import { createRapidOcrEngine, setBrowserOcrEngine } from "@frontbase-framework/liteparse";
 
 const ocr = await createOCR(); // downloads ONNX models on first use
 setBrowserOcrEngine(
@@ -137,7 +137,7 @@ import {
   createMoonshineSttEngine,
   createMoonshineModelOrigin,
   createServerSttGateway,
-} from "@drmoyassine/frontbase/liteparse";
+} from "@frontbase-framework/liteparse";
 
 setBrowserSttEngine(
   createMoonshineSttEngine({ modelOrigin: createMoonshineModelOrigin() }),
@@ -166,11 +166,11 @@ Host the two bundles as static assets and inject the worker (long-lived —
 don't spawn it per session):
 
 ```ts
-import { createDictation } from "@drmoyassine/frontbase/liteparse";
+import { createDictation } from "@frontbase-framework/liteparse";
 
 const dictation = createDictation({
-  worker: new Worker("<assets>/dictation-worker.js", { type: "module" }), // @drmoyassine/frontbase/liteparse/stt/dictation-worker
-  workletUrl: "<assets>/worklet.js", // @drmoyassine/frontbase/liteparse/stt/worklet
+  worker: new Worker("<assets>/dictation-worker.js", { type: "module" }), // @frontbase-framework/liteparse/stt/dictation-worker
+  workletUrl: "<assets>/worklet.js", // @frontbase-framework/liteparse/stt/worklet
   language: "ar", // or "en"
   onInterim: (i) => preview(i.text), // ~first at 900 ms, then ≥1.2 s apart
   onFinal: (f) => insert(f.text), // after a ~480 ms pause; "" = gate dropped it
