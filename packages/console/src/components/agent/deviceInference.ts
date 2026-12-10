@@ -35,13 +35,15 @@ export async function generateOnDevice(
         run: async () => (await edgeInfrastructureApi.getEngines()).map(({name,provider,is_active}) => ({name,provider,active:is_active})),
     });
     const url = new URL(modelPath, window.location.origin).href;
-    if (engine === 'wllama') {
+    const textMode = profile?.profile?.loop?.toolCalling === 'text';
+    const hasImage = messages.some(message => message.images?.length);
+    if (engine === 'wllama' && (!textMode || hasImage)) {
         const { generateWllamaWorkspaceTurn } = await import('./wllamaWorkspaceTurn');
         const { system, available } = workspaceTurnConfig(profile, tools);
         return generateWllamaWorkspaceTurn({ session, messages, context, url, signal, status, render, thinking,
-            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available,
+            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available, loop: profile?.profile?.loop,
             projectorUrl: new URL(deviceProjectorPath, url).href });
     }
     await runWorkspaceTurn(messages, profile, tools, signal,
-        (turns, write) => session.generate(engine, turns, context, url, signal, status, write), render, status, thinking);
+        (turns, write, turnSignal) => session.generate(engine, turns, context, url, turnSignal, status, write), render, status, thinking);
 }

@@ -20,6 +20,7 @@
  * identity. A binding without instructions compiles to an empty string and
  * the surface's own default text is used.
  */
+import { WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from "./types.ts";
 import { buildReport, type DefinitionField, type FieldRule } from "./fields.ts";
 import type {
   AgentDefinition,
@@ -173,8 +174,17 @@ export function compileWorkspace(def: AgentDefinition): Compiled<WorkspaceBundle
     notes.push(`The workspace agent's name is capped at ${WORKSPACE_NAME_MAX} characters, frontbase's limit; it was cut.`);
   }
 
+  const loop = { ...spec.loop };
+  if (typeof loop.maxToolSteps === "number" && loop.maxToolSteps > WORKSPACE_MAX_TOOL_CALLS) {
+    loop.maxToolSteps = WORKSPACE_MAX_TOOL_CALLS;
+    overrides["loop.maxToolSteps"] = approximated("Workspace tool calls are capped at " + WORKSPACE_MAX_TOOL_CALLS + ".");
+  }
+  if (typeof loop.turnBudgetMs === "number" && loop.turnBudgetMs > WORKSPACE_MAX_TURN_MS) {
+    loop.turnBudgetMs = WORKSPACE_MAX_TURN_MS;
+    overrides["loop.turnBudgetMs"] = approximated("Workspace turns are capped at " + WORKSPACE_MAX_TURN_MS + " ms.");
+  }
   return {
-    bundle: { name, systemPrompt, tools, skills },
+    bundle: { name, systemPrompt, tools, skills, ...(Object.keys(loop).length && { loop }) },
     report: buildReport("browser.workspace", overrides, notes),
   };
 }

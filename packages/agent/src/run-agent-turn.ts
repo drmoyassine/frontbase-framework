@@ -972,7 +972,8 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
   // a turn budget above this runtime's is cut to it (maxToolStepsFor,
   // turnBudgetMsFor). One budget for the whole turn — the deadline below,
   // the checkpoint before it and whatever a fallback model is left with.
-  const turnBudgetMs = turnBudgetMsFor(profile);
+  const deviceBudget = isBrowserInference ? profile.loop_config?.turnBudgetMs : undefined;
+  const turnBudgetMs = deviceBudget ?? turnBudgetMsFor(profile);
   const maxToolSteps = maxToolStepsFor(profile);
   if (asksForTextToolCalling(profile)) {
     console.warn(
@@ -980,13 +981,11 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     );
   }
   const turnAbortController = new AbortController();
-  // Device inference is bounded by the user's cancellation and the tool-step limit.
-  // Slow CPUs may need longer prefill than the hosted runtime permits.
-  const turnSignal = isBrowserInference ? req.signal
-    : deps.workspaceInference ? AbortSignal.any([turnAbortController.signal, req.signal])
+  // Browser turns inherit caller cancellation and opt into a deadline per profile.
+  const turnSignal = deps.workspaceInference ? AbortSignal.any([turnAbortController.signal, req.signal])
     : turnAbortController.signal;
   if (toolCtx) toolCtx.turnAbortSignal = turnSignal;
-  let turnDeadlineTimer: ReturnType<typeof setTimeout> | null = isBrowserInference ? null : setTimeout(
+  let turnDeadlineTimer: ReturnType<typeof setTimeout> | null = isBrowserInference && !deviceBudget ? null : setTimeout(
     () => turnAbortController.abort(new Error("turn deadline reached")),
     turnBudgetMs,
   );

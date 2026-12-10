@@ -31,6 +31,7 @@ const profile = z.object({
     systemPrompt: z.string().trim().min(1).max(4000),
     tools: z.array(z.string().max(180)).max(80),
     skills: z.array(uuid).max(30),
+    loop: z.unknown().optional(),
 });
 const toolInput = z.object({ name: z.string().max(180), args: argsObject.default({}) });
 const pageEdit = z.object({ id: uuid, title: z.string().max(300).optional(), description: z.string().max(2000).optional() }).strict()

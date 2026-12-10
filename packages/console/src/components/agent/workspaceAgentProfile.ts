@@ -6,7 +6,8 @@ import { modelApi, modelRequest } from './workspaceModels';
 
 export const profileApi = modelApi + '/profile';
 export const openWorkspaceAgentTest = 'frontbase:open-workspace-agent-test';
-export type WorkspaceAgentDraft = { name: string; systemPrompt: string; tools: string[]; skills: string[] };
+export type { FrontbaseWorkspaceDraft as WorkspaceAgentDraft } from '@frontbase/agent/control-plane';
+import type { FrontbaseWorkspaceDraft as WorkspaceAgentDraft } from '@frontbase/agent/control-plane';
 export type WorkspaceAgentProfile = {
     profile: WorkspaceAgentDraft | null;
     revisions?: AgentRevisionState<WorkspaceAgentDraft>;

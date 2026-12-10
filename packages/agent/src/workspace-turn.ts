@@ -3,6 +3,7 @@ import { jsonSchema, tool, type ToolSet, type UIMessage } from 'ai';
 import { getFallbackProfile, type AgentProfile, type BuiltModel, type ModelGateway } from './agent-profile.ts';
 import type { TurnStore } from './backends/turn-store.ts';
 import { runAgentTurn } from './run-agent-turn.ts';
+import { WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from './control-plane/types.ts';
 
 export interface WorkspaceHarnessTool {
     name: string;
@@ -12,7 +13,6 @@ export interface WorkspaceHarnessTool {
 export type WorkspaceHarnessImage = { name: string; dataUrl: string };
 export type WorkspaceHarnessMessage = { role: 'user' | 'assistant'; content: string; images?: WorkspaceHarnessImage[] };
 
-const maxToolCalls = 2;
 const workspaceModelBase = 'https://device.frontbase.invalid/v1';
 const workspaceBranding = {
     fallbackProfileName: 'Frontbase Agent', fallbackPersona: '', fallbackObjectives: '',
@@ -67,15 +67,19 @@ export function runWorkspaceHarnessTurn(options: {
     model: BuiltModel;
     execution: 'browser' | 'server';
     vision?: boolean;
+    loop?: LoopSettings;
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {
+    const maxToolCalls = Math.min(options.loop?.maxToolSteps || WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS);
+    const budget = options.loop?.turnBudgetMs;
     const profile: AgentProfile = {
         ...getFallbackProfile(workspaceBranding),
         name: options.name,
         persona: options.systemPrompt,
         guardrails: '',
-        loop_config: { maxToolSteps: maxToolCalls + 1 },
+        loop_config: { toolCalling: "native", maxToolSteps: maxToolCalls + 1,
+            ...(budget && { turnBudgetMs: Math.min(budget, WORKSPACE_MAX_TURN_MS) }) },
     };
     let calls = 0;
     const tools: ToolSet = Object.fromEntries(options.tools.map((entry, index) => [

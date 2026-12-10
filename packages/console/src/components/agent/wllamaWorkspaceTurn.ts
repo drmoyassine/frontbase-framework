@@ -1,4 +1,5 @@
 import { runBrowserAgentTurn, type BrowserAgentMessage, type DeviceAgentTool } from '@frontbase/agent/browser-turn';
+import type { LoopSettings } from '@frontbase/agent/control-plane';
 import type { DeviceSession } from './deviceRuntimeSessions';
 import { readWllamaCompletion } from './wllamaCompletion';
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
@@ -16,12 +17,13 @@ type TurnOptions = {
     name: string;
     system: string;
     tools: DeviceAgentTool[];
+    loop?: LoopSettings;
 };
 
 export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
     const { session, messages, context, url, signal, status, render, thinking, projectorUrl, name, system, tools } = options;
     const response = await runBrowserAgentTurn({
-        name, systemPrompt: system, messages, tools, signal, vision: !!projectorUrl,
+        name, systemPrompt: system, messages, tools, signal, loop: options.loop, vision: !!projectorUrl,
         onTool: name => status('Using ' + name + '…'),
         async complete(input, init) {
             const request = new Request(input, init);

@@ -12,7 +12,7 @@ const deviceTimes = new WeakMap<ZigTurn, string>();
 
 export async function runAgentTurn(messages: ZigTurn[], tools: AgentTool[], signal: AbortSignal,
     generate: (turns: ZigTurn[], render: (text: string) => void) => Promise<void>,
-    render: (text: string) => void, status: (text: string) => void) {
+    render: (text: string) => void, status: (text: string) => void, maxToolCalls = 2) {
     if (!tools.length) return generate(messages, render);
     signal.throwIfAborted();
     if (tools.includes(clockTool)) {
@@ -47,7 +47,7 @@ export async function runAgentTurn(messages: ZigTurn[], tools: AgentTool[], sign
             if (visible !== output) render(output);
             return;
         }
-        if (calls >= 2) throw new Error('Tool call limit reached.');
+        if (calls >= maxToolCalls) throw new Error('Tool call limit reached.');
         // Some Qwen turns end immediately after the complete JSON object.
         // Parse the entire payload so partial JSON or trailing prose cannot dispatch.
         let call;

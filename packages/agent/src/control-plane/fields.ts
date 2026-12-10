@@ -192,13 +192,9 @@ const BROWSER_WORKSPACE: SurfaceRules = {
   "subAgents": ignored("The browser loop runs no sub-agents."),
   "externalTools": ignored("The browser loop calls no MCP server and makes no HTTP tool call of its own."),
   "bindings": USED,
-  "loop.toolCalling": ignored(
-    "frontbase's browser loop asks the model for tool calls in text and reads no setting; how the browser runtime should take this one is an open question for the frontbase team.",
-  ),
-  "loop.maxToolSteps": ignored(
-    "frontbase's browser loop allows two tool calls per turn by a constant in its code and reads no setting; the default for the browser runtime is an open question for the frontbase team.",
-  ),
-  "loop.turnBudgetMs": ignored("The browser loop has no turn deadline — it stops when the user cancels — and reads no setting."),
+  "loop.toolCalling": approximated("The selected runtime uses its supported tool mode. wllama can use text calls on turns without images, experimental Zig uses text calls, and compatible hosted models use native calls."),
+  "loop.maxToolSteps": USED,
+  "loop.turnBudgetMs": USED,
 };
 
 const BROWSER_VISITOR: SurfaceRules = {

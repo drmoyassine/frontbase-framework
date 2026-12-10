@@ -56,3 +56,46 @@ Deno.test("device turn keeps the local transcript and executes a native tool thr
   assert.equal(modelRequests, 2);
   assert.equal(toolCalls, 1);
 });
+
+Deno.test("workspace profile limit bounds tool execution and leaves a final answer step", async () => {
+  for (const cap of [1, 3]) {
+    let executed = 0;
+    let passes = 0;
+    const result = await runBrowserAgentTurn({
+      name: "Capped agent", systemPrompt: "Use the supplied tool.", signal: new AbortController().signal,
+      messages: [{ role: "user", content: "Check the engine." }], loop: { maxToolSteps: cap },
+      tools: [{ name: "engine_status", description: "Check engine health.", run() { return ++executed; } }],
+      async complete(input, init) {
+        const request = await new Request(input, init).json();
+        passes++;
+        const final = request.tool_choice === "none";
+        const delta = final ? { content: "Healthy." } : { tool_calls: [{
+          index: 0, id: "call_" + passes, type: "function", function: { name: "engine_status", arguments: "{}" },
+        }] };
+        const chunk = { id: "test", model: "Qwen3.5-0.8B", created: 1, choices: [{ index: 0, delta, finish_reason: final ? "stop" : "tool_calls" }] };
+        return new Response("data: " + JSON.stringify(chunk) + "\n\ndata: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
+      },
+    });
+    assert.match(await result.text(), /Healthy/);
+    assert.equal(executed, cap);
+    assert.equal(passes, cap + 1);
+  }
+});
+
+Deno.test("explicit browser turn deadline aborts the provider signal", async () => {
+  let reason: unknown;
+  const result = await runBrowserAgentTurn({
+    name: "Short task", systemPrompt: "Answer briefly.", signal: new AbortController().signal,
+    messages: [{ role: "user", content: "Wait." }], tools: [], loop: { turnBudgetMs: 100 },
+    complete(input, init) {
+      const signal = new Request(input, init).signal;
+      return new Promise((_, reject) => {
+        const abort = () => { reason = signal.reason; reject(reason); };
+        if (signal.aborted) abort();
+        else signal.addEventListener("abort", abort, { once: true });
+      });
+    },
+  });
+  await result.text();
+  assert.match(String(reason), /turn deadline reached/);
+});
