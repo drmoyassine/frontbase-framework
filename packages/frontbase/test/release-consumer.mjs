@@ -11,13 +11,14 @@ import { startPreviewRegistry } from './standalone-registry.mjs';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const distribution = join(packageRoot, 'dist');
-const name = '@drmoyassine/frontbase';
 const outputArgument = process.argv.indexOf('--output');
 const output = outputArgument === -1 ? mkdtempSync(join(tmpdir(), 'frontbase-framework-proof-'))
     : resolve(process.argv[outputArgument + 1]);
 mkdirSync(output, { recursive: true });
 const manifestAt = directory => JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'));
-const { version, publishConfig } = manifestAt(packageRoot);
+const { name, version, publishConfig } = manifestAt(packageRoot);
+const scope = name.split('/')[0];
+const standaloneName = module => scope + '/' + module;
 const writeJson = (file, body) => writeFileSync(file, JSON.stringify(body, null, 2) + '\n');
 const npmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
 const registry = 'https://registry.npmjs.org/';
@@ -147,7 +148,7 @@ async function verifyPackage(proof, consumerName, registry, expectedPackages = [
     const consumer = join(output, consumerName);
     mkdirSync(consumer);
     writeJson(join(consumer, 'package.json'), { name: consumerName, private: true, type: 'module' });
-    if (registry) writeFileSync(join(consumer, '.npmrc'), '@drmoyassine:registry=' + registry + '\n');
+    if (registry) writeFileSync(join(consumer, '.npmrc'), scope + ':registry=' + registry + '\n');
     const taggedName = publishConfig.tag === 'latest' ? packageName : packageName + '@' + publishConfig.tag;
     await npm(logPrefix + 'clean-install', [
         'install', '--save-exact', registry ? taggedName : archive,
@@ -156,8 +157,8 @@ async function verifyPackage(proof, consumerName, registry, expectedPackages = [
     const installed = join(consumer, 'node_modules', packageName);
     assert.equal(manifestAt(installed).version, version);
     assert.ok(!existsSync(join(consumer, 'node_modules', '@frontbase')), 'Install depended on workspace packages');
-    const installedPackages = readdirSync(join(consumer, 'node_modules', '@drmoyassine'))
-        .map(module => '@drmoyassine/' + module).sort();
+    const installedPackages = readdirSync(join(consumer, 'node_modules', scope))
+        .map(standaloneName).sort();
     assert.deepEqual(installedPackages, expectedPackages.toSorted(), 'Unexpected Frontbase dependencies for ' + packageName);
     for (const dependency of installedPackages) {
         assert.equal(manifestAt(join(consumer, 'node_modules', dependency)).version, version);
@@ -186,21 +187,23 @@ async function verifyPackage(proof, consumerName, registry, expectedPackages = [
         '    console.log("Imported " + specifier);',
         '}',
         'assert.equal(registrations, specifiers.some(specifier => specifier.endsWith("/stt/worklet")) ? 2 : 0);',
-        'const appModule = specifiers.find(name => name.endsWith("/frontbase/app") || name.endsWith("/frontbase-app"));',
+        'const appModule = ' + JSON.stringify([name + '/app', standaloneName('app')]) + '.find(candidate => specifiers.includes(candidate));',
         'if (appModule) {',
         '    const app = await import(appModule);',
         '    for (const url of Object.values(app)) assert.ok(existsSync(url));',
         '    assert.ok(existsSync(new URL("frontbase-admin/index.html", app.assetsDirectory)));',
         '    assert.ok(existsSync(new URL("react/hydrate.js", app.assetsDirectory)));',
         '}',
-        'if (specifiers.includes("@drmoyassine/frontbase-console")) {',
-        '    const console = await import("@drmoyassine/frontbase-console");',
+        'const consoleModule = ' + JSON.stringify(standaloneName('console')) + ';',
+        'if (specifiers.includes(consoleModule)) {',
+        '    const console = await import(consoleModule);',
         '    assert.ok(existsSync(new URL("frontbase-admin/index.html", console.assetsDirectory)));',
         '    assert.ok(existsSync(new URL("frontbase-setup/spa.js", console.assetsDirectory)));',
         '    assert.ok(existsSync(new URL("react/hydrate.js", console.assetsDirectory)));',
         '}',
-        'if (specifiers.includes("@drmoyassine/frontbase-agent/docker")) {',
-        '    const docker = await import("@drmoyassine/frontbase-agent/docker");',
+        'const dockerModule = ' + JSON.stringify(standaloneName('agent') + '/docker') + ';',
+        'if (specifiers.includes(dockerModule)) {',
+        '    const docker = await import(dockerModule);',
         '    assert.ok(existsSync(docker.dockerfile));',
         '    assert.ok(existsSync(new URL("start-frontagent.sh", docker.buildContext)));',
         '}',
@@ -255,7 +258,7 @@ const standaloneDir = join(distribution, 'standalone');
 const standaloneModules = readdirSync(standaloneDir);
 const standaloneProofs = new Map();
 for (const module of standaloneModules) {
-    const proof = await packPackage(join(standaloneDir, module), name + '-' + module, module + '-');
+    const proof = await packPackage(join(standaloneDir, module), standaloneName(module), module + '-');
     standaloneProofs.set(proof.published.name, proof);
 }
 assert.equal([...standaloneProofs.values()].reduce((count, proof) => count + Object.keys(proof.published.exports).length, 0), specifiers.length);
@@ -277,7 +280,7 @@ try {
     for (let offset = 0; offset < standaloneModules.length; offset += 3) {
         const batch = standaloneModules.slice(offset, offset + 3);
         const batchResults = await Promise.allSettled(batch.map(async module => {
-            const packageName = name + '-' + module;
+            const packageName = standaloneName(module);
             const dependencies = [...dependencyClosure(packageName)];
             const result = await verifyPackage(standaloneProofs.get(packageName), module + '-consumer', previewRegistry.url, dependencies);
             standalone[module] = {
@@ -302,9 +305,9 @@ async function probeStandaloneCompiler({ published, installed, consumer }) {
     const scaffold = join(consumer, 'project');
     await run('compiler-pure-scaffold', process.execPath, [bin, 'init', scaffold, '--pure'], consumer);
     const generated = manifestAt(scaffold);
-    assert.equal(generated.dependencies[name + '-edge-core'], version);
-    assert.equal(generated.devDependencies[name + '-compiler'], version);
-    assert.match(readFileSync(join(scaffold, 'vite.config.ts'), 'utf8'), /@drmoyassine\/frontbase-compiler\/vite/);
+    assert.equal(generated.dependencies[standaloneName('edge-core')], version);
+    assert.equal(generated.devDependencies[standaloneName('compiler')], version);
+    assert.ok(readFileSync(join(scaffold, 'vite.config.ts'), 'utf8').includes(standaloneName('compiler') + '/vite'));
     copyFileSync(join(consumer, '.npmrc'), join(scaffold, '.npmrc'));
     await npm('compiler-project-install', ['install'], scaffold);
     await npm('compiler-project-build', ['run', 'build'], scaffold);

@@ -18,10 +18,11 @@ const compilerPackage = JSON.parse(readFileSync(
     existsSync(workspaceManifest) ? workspaceManifest : new URL('../../../package.json', import.meta.url),
     'utf8',
 ));
-const unifiedDistribution = compilerPackage.name === '@drmoyassine/frontbase';
-const standaloneDistribution = compilerPackage.name === '@drmoyassine/frontbase-compiler';
-const packagePrefix = unifiedDistribution ? '@drmoyassine/frontbase/'
-    : standaloneDistribution ? '@drmoyassine/frontbase-' : '@frontbase/';
+const [compilerScope, packageName] = compilerPackage.name.split('/');
+const fullPackageName = compilerScope + '/frontbase';
+const unifiedDistribution = packageName === 'frontbase';
+const standaloneDistribution = packageName === 'compiler' && compilerScope !== '@frontbase';
+const packagePrefix = unifiedDistribution ? fullPackageName + '/' : compilerScope + '/';
 function exactVersion(value: unknown): string {
     if (typeof value !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(value)) {
         throw new Error('Installed Frontbase package has an invalid version');
@@ -58,7 +59,7 @@ export function scaffoldProject(targetDir: string, variant: InitVariant): InitRe
     };
 
     if (variant === 'full' && (unifiedDistribution || standaloneDistribution)) {
-        writeFullScaffold(targetDir, compilerPackageVersion, write);
+        writeFullScaffold(targetDir, fullPackageName, compilerPackageVersion, write);
         notes.push('Run docker compose up --build, or npm install followed by npm run dev:cloudflare.');
         return { path: targetDir, variant, files, notes };
     }

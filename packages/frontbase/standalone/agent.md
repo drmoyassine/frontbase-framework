@@ -5,25 +5,25 @@
 > **Standalone Developer Preview.**
 
 ```sh
-npm install @drmoyassine/frontbase-agent
+npm install @frontbase-framework/agent
 ```
 
 ## Choose an entry point
 
 | Import | Use it for |
 | --- | --- |
-| `@drmoyassine/frontbase-agent` | Turn engine, profiles, tools, and approval hooks |
-| `@drmoyassine/frontbase-agent/control-plane` | Agent definition validation and runtime compilation |
-| `@drmoyassine/frontbase-agent/control-plane-api` | HTTP router and store adapters |
-| `@drmoyassine/frontbase-agent/browser-runtime` | CPU-only Qwen inference in the browser with wllama |
-| `@drmoyassine/frontbase-agent/docker` | Docker build recipe for the OpenAI-compatible Qwen server |
+| `@frontbase-framework/agent` | Turn engine, profiles, tools, and approval hooks |
+| `@frontbase-framework/agent/control-plane` | Agent definition validation and runtime compilation |
+| `@frontbase-framework/agent/control-plane-api` | HTTP router and store adapters |
+| `@frontbase-framework/agent/browser-runtime` | CPU-only Qwen inference in the browser with wllama |
+| `@frontbase-framework/agent/docker` | Docker build recipe for the OpenAI-compatible Qwen server |
 
 ## Run an agent in the browser
 
 Serve a compatible Qwen GGUF from your own origin and pass its URL to the browser runtime. Keep the runtime's WASM and worker files together. Use HTTPS or localhost, and enable cross-origin isolation for multiple inference threads.
 
 ```js
-import { createFrontagent } from '@drmoyassine/frontbase-agent/browser-runtime';
+import { createFrontagent } from '@frontbase-framework/agent/browser-runtime';
 
 const agent = createFrontagent({
   engine: 'wllama',

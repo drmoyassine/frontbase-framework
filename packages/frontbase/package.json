@@ -1,5 +1,5 @@
 {
-  "name": "@drmoyassine/frontbase",
+  "name": "@frontbase-framework/frontbase",
   "version": "0.3.0",
   "private": true,
   "description": "An open-source, self-hostable visual app builder and edge framework with local and hosted agents.",

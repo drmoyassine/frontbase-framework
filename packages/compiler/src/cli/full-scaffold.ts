@@ -3,10 +3,10 @@ import { basename, resolve } from 'node:path';
 type WriteScaffoldFile = (path: string, contents: string) => void;
 
 /** Scaffold the existing CMS deployment artifacts from the installed package. */
-export function writeFullScaffold(target: string, version: string, write: WriteScaffoldFile): void {
+export function writeFullScaffold(target: string, packageName: string, version: string, write: WriteScaffoldFile): void {
     const workerName = basename(resolve(target)).toLowerCase()
         .replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/g, '') || 'frontbase-app';
-    const installed = './node_modules/@drmoyassine/frontbase/app';
+    const installed = './node_modules/' + packageName + '/app';
     const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
     write('package.json', json({
         name: workerName,
@@ -19,7 +19,7 @@ export function writeFullScaffold(target: string, version: string, write: WriteS
             'dev:cloudflare': 'wrangler dev --local --ip 127.0.0.1 --var FRONTBASE_OPEN_SETUP:1',
             'deploy:cloudflare': 'wrangler deploy',
         },
-        dependencies: { '@drmoyassine/frontbase': version },
+        dependencies: { [packageName]: version },
         devDependencies: { wrangler: '4.129.1' },
     }));
     write('wrangler.jsonc', json({

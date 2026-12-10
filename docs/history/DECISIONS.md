@@ -1,3 +1,5 @@
+2026-12-11 owner decision on npm namespace. Publish 0.3.0 and the standalone packages via @frontbase-framework. Use the short standalone module name within the organization, for example @frontbase-framework/edge-core, and @frontbase-framework/frontbase for the full package.
+
 2026-12-11 owner decision on the default npm release. Publish the full Frontbase package and the 11 version-aligned standalone packages at 0.3.0 on npm latest. The framework retains its Developer Preview support boundaries.
 
 2026-12-11 expansion of standalone npm distribution. Stage all public framework surfaces as version-aligned packages under @drmoyassine alongside the full archive. Build them from the existing workspace modules and declare genuine sibling dependencies. Console ships compiled admin, setup and hydration assets. App ships the Node and Worker host artifacts and the assets they serve.
