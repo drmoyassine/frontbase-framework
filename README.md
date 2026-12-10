@@ -1,26 +1,26 @@
 # Frontbase
 
-[Current Developer Preview release plan](docs/plans/frontbase-public-release-finalization-20261024.md): latest visual binding, @ mapping, frontend editing and [editable institution/program detail pages with galleries and distinct navigation](docs/plans/detail-gallery-layout-20261025.md) and [reusable template URLs, conditional notices and dynamic localized SEO](docs/plans/reusable-template-urls-seo-20261026.md) are accepted on staging. Remaining work is release-candidate integration and qualification, public-source clean installation, supported-provider/reset evidence, clean-room documentation and versioned distribution. CF-22 is retired; no general-availability claim is made.
+**Build, publish, and self-host web apps.**
 
-[2026-10-22 framework acceptance](docs/plans/frontbase-acceptance-closeout-20261022.md) adds strict local seven-package consumers, interactive list localization and real D1/Turso recovery. The bounded acceptance task is closed after the staging credential/query repair and clean availability observation. Broader public-release gates remain open; this is Developer Preview preparation.
+Frontbase is an open-source visual app builder and edge framework. Design pages in the admin console, connect data, and publish your site from the same app that serves its API and workflows.
 
-Frontbase is an open-source, edge-native platform for building and deploying AI-powered apps with no code — a visual builder whose published sites, admin console, and API all ship as **one deployable worker**.
+[![Apache-2.0 license](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![npm preview](https://img.shields.io/npm/v/%40drmoyassine%2Ffrontbase/next)](https://www.npmjs.com/package/@drmoyassine/frontbase)
 
-**Universal SSR** — one Hono engine shared by edge execution and the visual builder's canvas. Published pages render server-side; the current service worker leaves navigations to the server. The admin console is served as static assets alongside the API. See the [dated build evidence](docs/plans/wordpress-pilot-artifact-check-delivery.md) for current working-tree measurements rather than a fixed release-size claim.
+## Try the Developer Preview
 
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+```sh
+npx --yes --package @drmoyassine/frontbase frontbase init my-app --full
+cd my-app
+docker compose up --build
+```
 
-> **Status**: actively developed (pre-1.0). The admin console, hydration runtime, admin API and host adapters live in this repository. Builds install declared registry dependencies; they do not fetch a separate proprietary console bundle. Host support and managed-cloud functionality remain bounded by their linked acceptance evidence.
+Open [http://127.0.0.1:8787/frontbase-admin](http://127.0.0.1:8787/frontbase-admin) to create your first admin. The starter uses SQLite on Docker. The same generated app runs on Cloudflare Workers with D1.
 
-The accepted first public-edition scope is **Frontbase Framework Developer Preview**. Release preparation is in progress; package publication, clean self-host installation, security and operations gates remain open. Cloudflare is the leading deployment path; other hosts have evidence-specific support boundaries. [Current release evidence and ordered backlog](docs/history/PUBLIC-RELEASE-R0-2026-10-21.md) distinguish the library framework, application artifacts and unfinished template/migration work. Full console scaffolding and general host/provider parity are not release claims. [Bounded Vercel profile acceptance](docs/plans/frontbase-deployment-vercel-live-20261020.md) now includes actual isolated Turso-backed preview and production page publication on the Node runtime; [Fresh-state managed CLI setup/redeploy](docs/plans/frontbase-deployment-vercel-fresh-20261020.md) is also verified. [Native deployment evidence](docs/plans/frontbase-deployment-closeout-20261021.md) includes clean Cloudflare publication, native upgrades and Vercel native import followed by a verified cold-start repair. [Current native-provider acceptance](docs/plans/native-provider-connect-20261031.md) supersedes that default-main warning and records the exact native-popup testing boundary; first-project preview and broader provider coverage remain separate gates.
-
-The owner-approved framework extension `@frontbase/translation` is in development as a standalone edge-native AI translation engine. The current package contains foundations, a protected revision lifecycle, immutable translation-input history and durable local-provider jobs through injected SQLite adapters. The server-side HTTP bridge reuses Frontbase’s existing Supabase/PostgREST client and narrow transactional RPCs; [bounded delivery evidence](docs/plans/frontbase-translation-http-20261017.md) records actual HTTPS concurrency, leases and rollback alongside isolated package/local-host checks. [Storage settings](docs/plans/frontbase-translation-storage-20261017.md) now select an existing content or separate datasource through owned server credentials and read-only HTTP checks. [T1 implementation and staging evidence](docs/plans/frontbase-translation-ai-t1-20261017.md) adds shared HTTP AI invocation and reference-only provider settings without calling a model. [A local accounting foundation](docs/plans/frontbase-translation-accounting-foundation-20261017.md) adds atomic SQLite reference allowance/attempt behavior; [HTTP accounting parity](docs/plans/frontbase-translation-accounting-http-20261017.md) is verified on disposable local PostgreSQL/PostgREST; [bounded internal host request policy](docs/plans/frontbase-translation-host-allowance-20261017.md) is locally verified; [bounded cancellation/reconciliation](docs/plans/frontbase-translation-allowance-reconciliation-20261018.md) is also locally verified; [reviewed page-text batches](docs/plans/frontbase-translation-reviewed-batches-20261018.md) now have bounded local backend/API acceptance with execution disabled by default. [Native Settings batch review/progress](docs/plans/frontbase-translation-review-ui-20261018.md) now has bounded local UI/API acceptance; execution remains disabled by default. [Selected menu/live-field inputs](docs/plans/frontbase-translation-menu-live-inputs-20261018.md) now have bounded local acceptance through that same flow. Initial live selection is an explicit table/key/text column; [Bounded saved-view selection](docs/plans/frontbase-translation-saved-view-inputs-20261018.md) now reuses Data Inspector filter contracts and source freshness checks. [Native review staging delivery](docs/plans/frontbase-translation-review-staging-20261018.md) verifies that bounded UI/API with generation disabled and settings/drafts preserved. Other source schemas/adapters, unsupported predicate transports, unattended delivery, monetary guarantees, broader AI-service acceptance, additional persistence adapters and general visual locale publication remain pending. It is not published to npm. [Package boundary and evidence](docs/plans/frontbase-translation-package-20261016.md) records the new seventh library candidate and its separate release gates.
-
----
-
-[OpenRouter translation integration](docs/plans/frontbase-translation-openrouter-20261018.md) has bounded local and USA staging verification alongside OpenAI through the existing HTTP adapter and owned Connected Accounts. Free-model routing controls do not replace reviewed batch approval or request accounting; [A bounded real-provider pilot](docs/plans/frontbase-translation-first-pilot-20261019.md) saved two Arabic drafts; its original uncertain request remains recorded and its obsolete unsent job has since been cancelled under the owner’s continuation. Broader provider/model acceptance remains open. [Saved Default page locale preview/manual editing](docs/plans/frontbase-translation-visual-preview-20261019.md) has bounded staging evidence. [Complete Arabic Homepage publication](docs/plans/frontbase-homepage-arabic-publication-20261019.md) now has actual 85/85-field staging evidence with native reviewed preview/publication, RTL and working English/Arabic header links. Remaining copy was authored as manual revisions without new provider calls. General page/version/history, live localized querying and migration remain open in [the active plan](docs/plans/frontbase-ai-native-translation-implementation-20261016.md).
-
-[Binding provider selection and credential custody](docs/guides/deployment-binding-providers.md) documents the shared resource dropdowns, R2/Supabase Storage, hosted Cloudflare Queues and conditional Upstash authorization. Upstash registration/consent and new optional-resource live qualification remain explicit gates; existing manual configurations remain supported.
+- [npm package and import guide](packages/frontbase/README.md)
+- [Docker self-hosting guide](docs/guides/self-host-docker.md)
+- [Cloudflare quick start](#quick-start-self-host-on-cloudflare)
+- [Deployment support and limits](docs/guides/deployment-support-matrix.md)
+- [Developer Preview release status](docs/history/PUBLIC-RELEASE-AUDIT.md)
 
 ## Why Frontbase
 
@@ -203,6 +203,8 @@ Three non-negotiable principles:
 3. **RULE 1 (no-leak)** — server code (drivers, secrets, auth) never enters a browser bundle. Enforced by a no-leak gate + mutation proof in every package with a browser-facing build.
 
 ## Packages
+
+The `@frontbase/*` names below are workspace packages. For npm installation and public import paths, see the [npm package guide](packages/frontbase/README.md).
 
 | Package | Role |
 |---|---|
