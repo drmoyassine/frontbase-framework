@@ -689,6 +689,18 @@ importers:
       '@ai-sdk/openai-compatible':
         specifier: 3.0.67
         version: 3.0.67(zod@3.25.76)
+      '@supabase/functions-js':
+        specifier: 2.117.3
+        version: 2.117.3
+      '@supabase/postgrest-js':
+        specifier: 2.117.3
+        version: 2.117.3
+      '@supabase/realtime-js':
+        specifier: 2.117.3
+        version: 2.117.3
+      '@supabase/storage-js':
+        specifier: 2.117.3
+        version: 2.117.3
       '@supabase/supabase-js':
         specifier: 2.117.3
         version: 2.117.3(@opentelemetry/api@1.9.1)
@@ -704,6 +716,9 @@ importers:
       mammoth:
         specifier: ^1.12.0
         version: 1.13.1
+      tslib:
+        specifier: 2.8.1
+        version: 2.8.1
       zod:
         specifier: 3.25.76
         version: 3.25.76
@@ -711,12 +726,39 @@ importers:
       '@frontbase/agent':
         specifier: workspace:*
         version: link:../agent
+      '@frontbase/backend':
+        specifier: workspace:*
+        version: link:../backend
+      '@frontbase/builder':
+        specifier: workspace:*
+        version: link:../builder
+      '@frontbase/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      '@frontbase/edge-core':
+        specifier: workspace:*
+        version: link:../edge-core
+      '@frontbase/edge-infra':
+        specifier: workspace:*
+        version: link:../edge-infra
+      '@frontbase/example-cf-full':
+        specifier: workspace:*
+        version: link:../../examples/cf-full
       '@frontbase/frontagent':
         specifier: workspace:*
         version: link:../frontagent
       '@frontbase/liteparse':
         specifier: workspace:*
         version: link:../liteparse
+      '@frontbase/translation':
+        specifier: workspace:*
+        version: link:../translation
+      '@frontbase/ui-components':
+        specifier: workspace:*
+        version: link:../ui-components
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
 
   packages/hydrate:
     dependencies:
