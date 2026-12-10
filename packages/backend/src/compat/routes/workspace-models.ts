@@ -49,7 +49,7 @@ export async function cloudflareConnection(config:Record<string,unknown>, reques
     return {account,token};
 }
 export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
-    request:CompatFetch, now:()=>string, binding?:WorkspaceAI) {
+    request:CompatFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas) {
     async function inventory(tenant:string) {
         const store=stores(tenant);
         const [accounts, notebooks, runtimes, attachments, engines, deployments, spaces]=await Promise.all(
@@ -262,7 +262,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                     },
                 });
             }
-            const system = body.data.system ?? (await workspaceAgentProfile(c.get('principal'), kv(t), t))?.systemPrompt ?? defaultWorkspaceAgentPrompt;
+            const system = body.data.system ?? (await workspaceAgentProfile(c.get('principal'), kv(t), t, personas))?.systemPrompt ?? defaultWorkspaceAgentPrompt;
             const res=await send({
                 messages:anthropic ? messages.map(({role,content})=>({role,content}))
                     : [{role:'system',content:system},...messages.map(({role,content})=>({role,content}))],

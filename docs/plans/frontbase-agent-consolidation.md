@@ -21,10 +21,31 @@ This is Frontbase’s delivery plan for the agent control-plane handoff. The Stu
 
 1. **Review staged B4.** Review [PR #40](https://github.com/drmoyassine/frontbase-framework/pull/40) and its [contracts run](https://github.com/drmoyassine/frontbase-framework/actions/runs/48485655392). The [VPS preview](https://frontbase-frontbase-agent-020-preview.4ky7uo.easypanel.host) and zero-traffic Study in USA version use source commit `0e88d648`. Promote after review.
 2. **Per-agent loop settings verified.** Two profiles used separate tool limits. The deadline cancelled an in-flight browser provider request. Draft isolation, publication, rollback, a permitted tool call and a denied write were verified. [Workspace harness](../../packages/agent/src/workspace-turn.ts#L15) · [Loop contract](../../packages/agent/src/control-plane/types.ts#L196)
-3. **Qualify a live connected provider.** Study in USA listed Kaggle as stopping and both Lightning deployments as unavailable. Use an existing ready provider with native tool calling and verify incremental text and a scoped read-only workspace tool under the published profile. Docker Hosted and the connected-provider fixtures passed.
-4. **Prove the cross-app handoff on staging.** Use an authorized Studygram staging definition and verify that publishing a persona reaches the next Frontbase Workspace Agent turn and the next visitor embed reload. Test the last-good persona during a temporary outage, cache invalidation on explicit removal, and isolation between tenants. Check that the visitor projection exposes only public fields. The existing Frontbase-only revision tests cover local propagation and fallback. This check closes the remaining cross-app Phase B acceptance.
+3. **Live connected provider verified in isolation.** An isolated Frontbase workspace used the existing Cloudflare account and live GLM-4.7-Flash inference. It streamed three visible updates, executed one authorized pages_list call across two model passes and rejected an ungranted write. The pages and published profile were disposable fixtures.
+4. **Cross-app handoff verified in isolation.** The Frontbase backend used the Studygram Edge Function handler at 018ff70e to publish and read disposable definitions. Workspace Agent and visitor endpoints consumed the next revision. The encrypted cache survived restart and upstream outage. Binding removal and key revocation cleared the applicable cached data. Other tenants and workspace subjects made no upstream request. The live Studygram staging check remains open because no isolated Supabase branch or deployed control-plane function was found.
 
 The Studygram cutover follows the live provider and cross-app acceptance checks.
+
+## Connect a staging persona source
+
+Configure the optional reader on a self-hosted Frontbase deployment. Set `FRONTBASE_AGENT_CONTROL_PLANE` to a JSON object with the exact control-plane agent URL and its bound identities. Set `FRONTBASE_AGENT_CONTROL_PLANE_KEY` separately as a server secret with the read scope.
+
+```json
+{
+  "url": "https://studygram.example/functions/v1/control-plane/control/v1/agents/staging-persona",
+  "localTenant": "_root",
+  "consumer": "frontbase",
+  "remoteTenant": "integration-stage",
+  "slug": "staging-persona",
+  "workspaceSubject": "<Frontbase administrator ID>",
+  "visitor": {
+    "profileId": "<published Frontbase visitor profile UUID>",
+    "bindingKey": "staging-widget"
+  }
+}
+```
+
+Configure either surface or both. The selected local profiles must already be published. The reader applies the remote persona to the workspace and the named public binding instructions to the visitor. Frontbase controls tool grants, skills, runtime, and other local profile settings. Remove both environment variables to disconnect the source.
 
 ## Phase C · Consumer cutover
 

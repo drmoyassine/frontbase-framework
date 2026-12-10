@@ -95,6 +95,7 @@ import { registerKaggleDeployments, registerKaggleHeartbeat } from './routes/kag
 import {localLogBuffer,registerLocalLogs} from './routes/workspace-logs.js';
 import {registerWorkspaceModels, type WorkspaceAI} from './routes/workspace-models.js';
 import {registerFrontAgentVisitors} from './routes/frontagent-visitors.js';
+import { createRemoteAgentPersonas, type AgentControlPlaneConfig } from './remote-agent-personas.js';
 import { registerSpaces } from './routes/huggingface-spaces.js';
 import { registerLightning } from './routes/lightning-deployments.js';
 import { registerKaggleInference } from './routes/kaggle-inference.js';
@@ -174,6 +175,7 @@ export interface CreateCompatAppDeps {
      *  Deno/Vercel/Netlify entries later) and the real binding (D1). Defaults to a
      *  Cloudflare/D1 descriptor. */
     workspaceAI?: WorkspaceAI;
+    agentControlPlane?: AgentControlPlaneConfig;
     hostedFrontAgentModel?: string;
     systemEdge?: SystemEdgeDescriptor;
     /** Platform truth for the Edge Resources tabs (database/cache/queue/vector
@@ -514,7 +516,8 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
         c.header('Cache-Control','no-store');c.header('Vary','Cookie');
         try{const principal=await resolvePrincipal(c.req.raw);return c.json({enabled:!!principal.tenant&&frontendEditorAllowed(principal.user)});}catch{return c.json({enabled:false});}
     });
-    registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin);
+    const personas = deps.cloudMode ? undefined : createRemoteAgentPersonas(deps.agentControlPlane, externalFetch, secretCipher, now);
+    registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas);
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
     // console surface). This prevents the compat guard from shadowing the
@@ -718,9 +721,9 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     // Wave 5 — workspace agent
     registerLocalLogs(app,phase2For,externalFetch,recentRuntimeLogs);
     if (!deps.cloudMode) {
-        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI);
+        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas);
     }
-    registerAgentCompatRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now);
+    registerAgentCompatRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).

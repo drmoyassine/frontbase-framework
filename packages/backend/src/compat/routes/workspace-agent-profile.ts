@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
+import type { RemoteAgentPersonas } from '../remote-agent-personas.js';
 import { activeDefinition, draftCommand, editorState, publishAgentRevision, revisionCommand, revisionSource, saveAgentDraft, workspaceDefinition, workspaceHistory, workspaceProfile } from '../agent-revisions.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 
@@ -60,25 +61,34 @@ function summarizePages(result: string): string {
     return JSON.stringify({ success, data: summaries, total: data.length });
 }
 
+const workspaceProfilePrefix = 'workspace-frontagent-profile-v1:';
+
 function profileKey(principal: Principal) {
     const user = principal.user as { role?: string; id?: string; sub?: string } | null;
     if (!user || !['master_admin', 'owner', 'tenant_admin', 'admin'].includes(user.role ?? '')) return null;
     const subject = user.id ?? user.sub;
-    return subject ? 'workspace-frontagent-profile-v1:' + subject : null;
+    return subject ? workspaceProfilePrefix + subject : null;
 }
 
-export async function workspaceAgentProfile(principal: Principal, store: KeyValueStore, tenant: string) {
+async function effectiveProfile(saved: ReturnType<typeof workspaceProfile> | null, key: string | null,
+    tenant: string, store: KeyValueStore, personas?: RemoteAgentPersonas) {
+    if (!saved || !key || !personas) return saved;
+    const persona = await personas.workspace(tenant, key.slice(workspaceProfilePrefix.length), store);
+    return persona === null ? saved : { ...saved, systemPrompt: persona };
+}
+
+export async function workspaceAgentProfile(principal: Principal, store: KeyValueStore, tenant: string, personas?: RemoteAgentPersonas) {
     const key = profileKey(principal);
     if (!key) return null;
     const definition = activeDefinition((await workspaceHistory(store, key, tenant)).value);
-    return definition ? workspaceProfile(definition) : null;
+    return effectiveProfile(definition ? workspaceProfile(definition) : null, key, tenant, store, personas);
 }
 
 type ConnectedTools = {
     discover(tenant: string, enabled?: string[]): Promise<{ name: string; label: string; description: string; write: boolean }[]>;
     call(tenant: string, name: string, args: Record<string, unknown>): Promise<unknown>;
 };
-export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools) {
+export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas) {
     const path = '/api/edge-workspace-models/profile';
     app.use(path + '/*', async (c, next) => { c.header('Cache-Control', 'no-store'); await next(); });
     async function skills(tenant: string) {
@@ -94,9 +104,11 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const key = profileKey(c.get('principal'));
         const history = key ? (await workspaceHistory(store, key, tenant)).value : null;
         const active = history && activeDefinition(history);
-        const saved = active ? workspaceProfile(active) : null;
-        const discovered = await connected.discover(tenant, c.req.query('catalogue') === '1' ? undefined : saved?.tools ?? []);
-        return c.json({ profile: saved, ...(history && c.req.query('catalogue') === '1' && { revisions: editorState(history, workspaceProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
+        const catalogue = c.req.query('catalogue') === '1';
+        const local = active ? workspaceProfile(active) : null;
+        const saved = catalogue ? local : await effectiveProfile(local, key, tenant, store, personas);
+        const discovered = await connected.discover(tenant, catalogue ? undefined : saved?.tools ?? []);
+        return c.json({ profile: saved, ...(history && catalogue && { revisions: editorState(history, workspaceProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
             ...toolList.map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
             ...discovered,
         ] });
