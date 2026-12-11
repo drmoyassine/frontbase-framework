@@ -26,8 +26,7 @@ const unifiedPins = {
     zod: '3.25.76',
     '@supabase/postgrest-js': '2.117.3',
     '@hono/node-server': '1.19.14',
-    // The backend manifest also declares an older unused adapter dependency.
-    // Every actual libSQL runtime import goes through edge-infra or the host.
+    // Both the edge-infra adapter and the application host use this client.
     '@libsql/client': '0.17.4',
 };
 

@@ -205,9 +205,6 @@ importers:
       '@frontbase/edge-infra':
         specifier: workspace:*
         version: link:../edge-infra
-      '@libsql/client':
-        specifier: ^0.17.4
-        version: 0.17.4
       '@simplewebauthn/server':
         specifier: ^13.3.3
         version: 13.3.3
@@ -226,6 +223,10 @@ importers:
       zod:
         specifier: ^3.25.76
         version: 3.25.76
+    devDependencies:
+      '@libsql/client':
+        specifier: ^0.17.4
+        version: 0.17.4
 
   packages/builder:
     dependencies:
