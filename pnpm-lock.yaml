@@ -414,11 +414,11 @@ importers:
         specifier: 5.90.18
         version: 5.90.18
       '@tanstack/react-query':
-        specifier: 5.90.16
-        version: 5.90.16(react@18.3.1)
+        specifier: 5.90.17
+        version: 5.90.17(react@18.3.1)
       '@tanstack/react-query-persist-client':
         specifier: 5.90.18
-        version: 5.90.18(@tanstack/react-query@5.90.16(react@18.3.1))(react@18.3.1)
+        version: 5.90.18(@tanstack/react-query@5.90.17(react@18.3.1))(react@18.3.1)
       '@testing-library/jest-dom':
         specifier: 6.9.1
         version: 6.9.1
@@ -3707,11 +3707,6 @@ packages:
     resolution: {integrity: sha512-ToVRTVpjzTrd9S/p7JIvGdLs+Xtz9aDMM/7+TQGSV9notY8Jt64irfAAAkZ05syftLKS+3KPgyKAnHcVeKVbWQ==}
     peerDependencies:
       '@tanstack/react-query': ^5.90.16
-      react: ^18 || ^19
-
-  '@tanstack/react-query@5.90.16':
-    resolution: {integrity: sha512-bpMGOmV4OPmif7TNMteU/Ehf/hoC0Kf98PDc0F4BZkFrEapRMEqI/V6YS0lyzwSV6PQpY1y4xxArUIfBW5LVxQ==}
-    peerDependencies:
       react: ^18 || ^19
 
   '@tanstack/react-query@5.90.17':
@@ -9804,15 +9799,15 @@ snapshots:
       '@tanstack/query-core': 5.90.16
       '@tanstack/query-persist-client-core': 5.91.15
 
-  '@tanstack/react-query-persist-client@5.90.18(@tanstack/react-query@5.90.16(react@18.3.1))(react@18.3.1)':
+  '@tanstack/react-query-persist-client@5.90.18(@tanstack/react-query@5.90.17(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@tanstack/query-persist-client-core': 5.91.15
-      '@tanstack/react-query': 5.90.16(react@18.3.1)
+      '@tanstack/react-query': 5.90.17(react@18.3.1)
       react: 18.3.1
 
-  '@tanstack/react-query@5.90.16(react@18.3.1)':
+  '@tanstack/react-query@5.90.17(react@18.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.90.16
+      '@tanstack/query-core': 5.90.17
       react: 18.3.1
 
   '@tanstack/react-query@5.90.17(react@19.2.3)':
