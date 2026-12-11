@@ -11,12 +11,12 @@
   "dependencies": {
     "@frontbase/edge-core": "workspace:*",
     "@tanstack/react-query": "5.90.17",
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
   },
   "devDependencies": {
-    "@types/react": "19.2.8",
-    "@types/react-dom": "19.2.3",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "5.1.2",
     "vite": "7.3.1"
   }
