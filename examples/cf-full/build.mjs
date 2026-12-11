@@ -266,8 +266,7 @@ const shared = {
 // import: the pnpm symlink inside @frontbase/edge-infra's own node_modules
 // (the package that imports it), followed to its real store path — falling
 // back to the example's own tree. NOT a .pnpm store walk: the store can hold
-// several versions of one package (a transitive dep pins
-// @libsql/client@0.14.0 alongside our 0.17.4) and readdir order is not
+// several versions of one package and readdir order is not
 // version order. A missing pin fails the build loudly rather than silently
 // resolving the native entry.
 function linkedPkgDir(name, fromDir) {
