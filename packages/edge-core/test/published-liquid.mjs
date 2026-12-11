@@ -13,6 +13,16 @@ for (const source of [
     assert.equal(linkPublishedLiquid(source,plan),linked);
     for (const context of [{visible:true,name:'Frontbase',items:['one','two']},{visible:false,name:'عربي',items:[]}])
         assert.equal(await liquid.render(linked,context),await liquid.parseAndRender(source,context));
+    for (const engine of ['10.27.0', '10.27.1']) {
+        const legacy = {engine, tokens: []};
+        const parsed = linkPublishedLiquid(source, legacy);
+        assert.ok(parsed);
+        assert.equal(linkPublishedLiquid(source, legacy), parsed);
+        assert.equal(await liquid.render(parsed, {visible:true,name:'Frontbase'}),
+            await liquid.parseAndRender(source, {visible:true,name:'Frontbase'}));
+        assert.notEqual(linkPublishedLiquid(source + '!', legacy), parsed);
+        assert.equal(linkPublishedLiquid('{% not_a_tag %}', legacy), undefined);
+    }
     assert.equal(linkPublishedLiquid(source,{...plan,engine:'unknown'}),undefined);
 }
 assert.equal(compilePublishedLiquid('{% not_a_tag %}'),undefined);
