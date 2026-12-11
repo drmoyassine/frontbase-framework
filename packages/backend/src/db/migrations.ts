@@ -353,7 +353,7 @@ export async function appliedVersions(runner: DbRunner): Promise<number[]> {
 
 /** Apply all pending migrations (up), in order, recording each. Returns applied versions. */
 async function migrateUpUnlocked(runner: DbRunner, now: () => string, migrations: Migration[]): Promise<number[]> {
-    await ensureTable(runner);
+    // appliedVersions already ensures the table. Avoid a second round trip while holding the write lock.
     const done = new Set(await appliedVersions(runner));
     const pending = [...migrations].sort((a,b)=>a.version-b.version).filter(m=>!done.has(m.version));
     // HTTP SQLite transactions retain their write lock across discovery and this
@@ -387,13 +387,17 @@ export async function migrateUp(runner: DbRunner, now: () => string = () => new 
         });
     }
     if (runner.dialect === 'sqlite' && runner.transaction) {
-        // Another cold start can hold the write lock. Retry only a known lock
-        // refusal; each failed transaction has rolled back before trying again.
+        // Retry lock contention and allow one retry for an expired libSQL transaction.
+        // Each attempt reacquires the lock and reads the migration ledger again.
+        let retriedTimeout = false;
         for (let attempt = 0; ; attempt++) {
             try {
                 return await runner.transaction(transaction => migrateUpUnlocked(transaction, now, migrations));
             } catch (error) {
-                if ((error as { code?: string })?.code !== 'SQLITE_BUSY' || attempt >= 7) throw error;
+                const code = (error as { code?: string })?.code;
+                if (attempt >= 7) throw error;
+                if (code === 'TRANSACTION_TIMEOUT' && !retriedTimeout) retriedTimeout = true;
+                else if (code !== 'SQLITE_BUSY') throw error;
                 await new Promise(resolve => setTimeout(resolve, Math.min(25 * 2 ** attempt, 250)));
             }
         }

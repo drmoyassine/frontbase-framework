@@ -11,10 +11,11 @@ Frontbase is an open-source visual app builder and edge framework. Design pages 
 ```sh
 npx --yes --package @frontbase-framework/frontbase frontbase init my-app --full
 cd my-app
-docker compose up --build
+npm install
+npx frontbase deploy --target docker
 ```
 
-Open [http://127.0.0.1:8787/frontbase-admin](http://127.0.0.1:8787/frontbase-admin) to create your first admin. The starter uses SQLite on Docker. The same generated app runs on Cloudflare Workers with D1.
+The 0.4.0 starter includes PostgreSQL, Redis/BullMQ, Garage and FrontAgent. Follow the generated README to retrieve your private first-admin link. Use `--interactive` on your first Docker deploy to choose services. The [same CLI](packages/frontbase/README.md) supports `--target cloudflare` and `--target vercel`.
 
 - [npm package and import guide](packages/frontbase/README.md)
 - [Docker self-hosting guide](docs/guides/self-host-docker.md)

@@ -47,7 +47,7 @@ function launch(executable, args, cwd, env = process.env) {
     return { child, done, log: () => stdout + '\n' + stderr };
 }
 
-async function run(label, executable, args, cwd, env = process.env, deadline = 240_000) {
+async function run(label, executable, args, cwd, env = process.env, deadline = 600_000) {
     const running = launch(executable, args, cwd, env);
     const timer = setTimeout(() => running.child.kill(), deadline);
     const result = await running.done;
@@ -187,7 +187,7 @@ async function verifyPackage(proof, consumerName, registry, expectedPackages = [
         '    console.log("Imported " + specifier);',
         '}',
         'assert.equal(registrations, specifiers.some(specifier => specifier.endsWith("/stt/worklet")) ? 2 : 0);',
-        'const appModule = ' + JSON.stringify([name + '/app', standaloneName('app')]) + '.find(candidate => specifiers.includes(candidate));',
+        'const appModule = ' + JSON.stringify([name + '/app']) + '.find(candidate => specifiers.includes(candidate));',
         'if (appModule) {',
         '    const app = await import(appModule);',
         '    for (const url of Object.values(app)) assert.ok(existsSync(url));',
@@ -256,12 +256,14 @@ await run('agent-acceptance', process.execPath, [resolve(packageRoot, '../agent/
 
 const standaloneDir = join(distribution, 'standalone');
 const standaloneModules = readdirSync(standaloneDir);
+assert.ok(!standaloneModules.includes('app'), 'Host entry points must ship only in the full package');
+assert.ok(specifiers.includes(name + '/app'));
 const standaloneProofs = new Map();
 for (const module of standaloneModules) {
     const proof = await packPackage(join(standaloneDir, module), standaloneName(module), module + '-');
     standaloneProofs.set(proof.published.name, proof);
 }
-assert.equal([...standaloneProofs.values()].reduce((count, proof) => count + Object.keys(proof.published.exports).length, 0), specifiers.length);
+assert.equal([...standaloneProofs.values()].reduce((count, proof) => count + Object.keys(proof.published.exports).length, 0), specifiers.length - 1);
 
 function dependencyClosure(packageName, visited = new Set()) {
     if (visited.has(packageName)) return visited;
@@ -289,7 +291,6 @@ try {
                 integrity: result.packed.integrity, frontbasePackagesInstalled: dependencies.sort(),
             };
             if (module === 'compiler') await probeStandaloneCompiler(result);
-            if (module === 'app') await probeStandaloneApp(result);
         }));
         results.push(...batchResults);
     }
@@ -318,29 +319,31 @@ async function probeStandaloneCompiler({ published, installed, consumer }) {
     assert.deepEqual(manifestAt(fullScaffold).dependencies, { [name]: version });
 }
 
-async function probeStandaloneApp({ installed, consumer }) {
+async function probeFullNode() {
     const port = await freePort();
     const env = {
         ...process.env, PORT: String(port), HOST: '127.0.0.1', APP_DB_URL: 'file:./frontbase.db',
         FRONTBASE_OPEN_SETUP: '1', FRONTBASE_COMPOSE_STACK: '0', ADMIN_EMAIL: '', ADMIN_PASSWORD: '',
         SETUP_TOKEN: '', SESSION_SECRET: '',
     };
-    const running = launch(process.execPath, [join(installed, 'dist/node.mjs')], consumer, env);
+    const running = launch(process.execPath, [join(installed, 'app/dist/node.mjs')], consumer, env);
     try {
-        return await probeHost('Standalone Frontbase app on Node', port);
+        return await probeHost('Frontbase full package on Node', port);
     } finally {
         running.child.kill();
-        writeFileSync(join(output, 'standalone-app-node.log'), running.log());
+        writeFileSync(join(output, 'full-app-node.log'), running.log());
     }
 }
 
+await probeFullNode();
 const bin = join(installed, published.bin.frontbase);
 const reported = await run('cli-version', process.execPath, [bin, '--version'], consumer);
 assert.equal(reported.trim(), version);
-const scaffold = join(output, 'standalone-app');
+const scaffold = join(output, 'full-app');
 await run('cli-full', process.execPath, [bin, 'init', scaffold, '--full', '--json'], consumer);
 const generated = manifestAt(scaffold);
 assert.deepEqual(generated.dependencies, { [name]: version });
+assert.equal(generated.frontbase.full, 1);
 assert.ok(existsSync(join(scaffold, 'Dockerfile')));
 assert.ok(existsSync(join(scaffold, 'wrangler.jsonc')));
 // Exercise the generated project before publication by installing the same tarball in its place.
@@ -348,13 +351,23 @@ copyFileSync(archive, join(scaffold, packed.filename));
 writeJson(join(scaffold, 'package.json'), { ...generated, dependencies: { [name]: './' + packed.filename } });
 await npm('scaffold-install', ['install'], scaffold);
 
+const installedBin = join(scaffold, 'node_modules', name, published.bin.frontbase);
+assert.ok(!existsSync(join(scaffold, 'node_modules', standaloneName('app'))));
+for (const target of ['docker', 'cloudflare', 'vercel']) {
+    await run('cli-dry-' + target, process.execPath, [installedBin, 'deploy', '--target', target, '--dry-run'], scaffold);
+}
+assert.deepEqual(readFileSync(join(scaffold, '.frontbase/vercel/function.mjs')), readFileSync(join(installed, 'app/dist/vercel.mjs')));
+for (const [source, destination] of [['docker-compose.yml', 'compose.yaml'], ['.env.example', '.env.example']]) {
+    assert.equal(readFileSync(join(scaffold, destination), 'utf8'), readFileSync(join(packageRoot, '../..', source), 'utf8').replace(/\r\n/g, '\n'));
+}
 async function verifyDocker() {
     const port = await freePort();
     const project = 'frontbase-npm-proof-' + randomBytes(5).toString('hex');
-    const env = { ...process.env, FRONTBASE_PORT: String(port), FRONTBASE_OPEN_SETUP: '1' };
+    const env = { ...process.env, COMPOSE_PROJECT_NAME: project, FRONTBASE_PORT: String(port), FRONTBASE_OPEN_SETUP: '1',
+        FRONTBASE_BIND_ADDRESS: '127.0.0.1', FRONTBASE_CMS_IMAGE: project + '-cms', FRONTBASE_AGENT_IMAGE: project + '-agent' };
     const args = ['compose', '-p', project];
     try {
-        await run('docker-compose-up', 'docker', [...args, 'up', '-d', '--build'], scaffold, env, 480_000);
+        await run('docker-compose-up', process.execPath, [installedBin, 'deploy', '--target', 'docker'], scaffold, env, 900_000);
         return await probeHost('Docker Compose', port);
     } finally {
         await run('docker-compose-down', 'docker', [...args, 'down', '--volumes'], scaffold, env).catch(error => console.warn(error.message));
@@ -379,8 +392,27 @@ async function verifyCloudflare() {
     }
 }
 
-const hostResults = await Promise.allSettled([verifyDocker(), verifyCloudflare()]);
-const hostNames = ['docker', 'cloudflareLocal'];
+async function verifyVercel() {
+    const port = await freePort();
+    const dbPort = await freePort();
+    const container = 'frontbase-npm-libsql-' + randomBytes(5).toString('hex');
+    const env = { ...publicEnv, PORT: String(port), APP_DB_URL: 'http://127.0.0.1:' + dbPort,
+        APP_DB_AUTH_TOKEN: '', FRONTBASE_OPEN_SETUP: '1', SESSION_SECRET: randomBytes(32).toString('hex'),
+        ADMIN_EMAIL: '', ADMIN_PASSWORD: '', SETUP_TOKEN: '', FRONTBASE_BOOTSTRAP: '' };
+    await run('libsql-up', 'docker', ['run', '-d', '--rm', '--name', container,
+        '-p', '127.0.0.1:' + dbPort + ':8080', 'ghcr.io/libsql/sqld@sha256:b222f502b20d8e6268293a729e3727f6f6f387e65a30dd73f383850f4c1a6606'], scaffold);
+    const running = launch(process.execPath, [join(packageRoot, 'test/vercel-function.mjs')], scaffold, env);
+    try {
+        return await probeHost('Vercel function with HTTP libSQL (local)', port);
+    } finally {
+        running.child.kill();
+        writeFileSync(join(output, 'vercel-function.log'), running.log());
+        await run('libsql-down', 'docker', ['stop', container], scaffold);
+    }
+}
+
+const hostResults = await Promise.allSettled([verifyDocker(), verifyCloudflare(), verifyVercel()]);
+const hostNames = ['docker', 'cloudflareLocal', 'vercelFunctionLocal'];
 const hosts = Object.fromEntries(hostResults.map((result, i) => [hostNames[i], result.status === 'fulfilled' ? result.value : { error: result.reason.message }]));
 const evidence = { package: name, version, archive, integrity: packed.integrity, compressedBytes: packed.size,
     unpackedBytes: packed.unpackedSize, exports: specifiers.length, strictTypes: ['NodeNext', 'Bundler'], standalone, hosts };

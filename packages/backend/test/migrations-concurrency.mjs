@@ -28,5 +28,17 @@ try {
  await assert.rejects(migrateUp(refused),{code:'SQLITE_BUSY'});assert.equal(attempts,8);
  attempts=0;refused.transaction=async()=>{attempts++;throw Object.assign(new Error('invalid'),{code:'SQLITE_CONSTRAINT'});};
  await assert.rejects(migrateUp(refused),{code:'SQLITE_CONSTRAINT'});assert.equal(attempts,1);
- console.log('PASS lock retries are bounded and other errors are never retried');
+ const expired = Object.assign(new Error('transaction expired'), { code: 'TRANSACTION_TIMEOUT' });
+ attempts=0;
+ refused.transaction=async()=>{attempts++;throw expired;};
+ await assert.rejects(migrateUp(refused),{code:'TRANSACTION_TIMEOUT'});
+ assert.equal(attempts,2,'an expired libSQL transaction gets only one retry');
+ attempts=0;
+ const recovered={...runners[0],transaction:async work=>{
+    if (++attempts===1) throw expired;
+    return runners[0].transaction(work);
+ }};
+ assert.deepEqual(await migrateUp(recovered),[],'retry rechecks the ledger without reapplying migrations');
+ assert.equal(attempts,2);
+ console.log('PASS bounded lock and transaction timeout retries, unrelated failures propagate');
 } finally {db.close();}

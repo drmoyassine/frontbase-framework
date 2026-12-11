@@ -3,7 +3,7 @@
  *   --pure       : edge-core + compiler (dev) + example component + page + worker + vite config.
  *                  Output builds (`pnpm build`) and runs a smoke test.
  *   --with-infra : --pure + edge-infra wiring placeholders (Phase 2).
- *   --full       : --with-infra + builder/backend wiring placeholders (Phase 2).
+ *   --full       : packaged CMS with Docker, Cloudflare and Vercel host files.
  *
  * Templates are inlined strings (no FS template dir) so the compiler package is
  * self-contained. The scaffolded worker mirrors examples/cf-worker.
@@ -20,7 +20,7 @@ const compilerPackage = JSON.parse(readFileSync(
 ));
 const [compilerScope, packageName] = compilerPackage.name.split('/');
 const fullPackageName = compilerScope + '/frontbase';
-const unifiedDistribution = packageName === 'frontbase';
+export const unifiedDistribution = packageName === 'frontbase';
 const standaloneDistribution = packageName === 'compiler' && compilerScope !== '@frontbase';
 const packagePrefix = unifiedDistribution ? fullPackageName + '/' : compilerScope + '/';
 function exactVersion(value: unknown): string {
@@ -60,7 +60,7 @@ export function scaffoldProject(targetDir: string, variant: InitVariant): InitRe
 
     if (variant === 'full' && (unifiedDistribution || standaloneDistribution)) {
         writeFullScaffold(targetDir, fullPackageName, compilerPackageVersion, write);
-        notes.push('Run docker compose up --build, or npm install followed by npm run dev:cloudflare.');
+        notes.push('Run npm install, then npx frontbase deploy --target docker, cloudflare or vercel. See README.md for host configuration.');
         return { path: targetDir, variant, files, notes };
     }
 

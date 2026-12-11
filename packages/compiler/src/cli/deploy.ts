@@ -12,6 +12,7 @@
  * boundary — the RULE 5 end-to-end gate (a real composed worker, not just
  * unit tests).
  */
+import { deployFull, isFullProject } from './full-deploy.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -32,12 +33,17 @@ export type HostScriptRunner = (bin: string, args: string[], opts: { cwd: string
 
 export interface DeployOptions {
     dryRun?: boolean;
-    /** 'cloudflare' (default) provisions D1 + wrangler secrets + setup link.
+    /** Full npm apps use their own Compose, Wrangler or Vercel configuration.
+     *  For source projects 'cloudflare' (default) provisions D1 + wrangler secrets + setup link.
      *  'vercel'/'deno' DISPATCH to the framework repo's per-host deploy
      *  scripts (same flag surface; secrets over stdin JSON), refusing
      *  honestly when no script is found above cwd (A-24, addendum
      *  2026-08-30). */
-    target?: 'cloudflare' | 'vercel' | 'deno';
+    target?: 'cloudflare' | 'vercel' | 'docker' | 'deno';
+    prod?: boolean;
+    secretsFile?: string;
+    interactive?: boolean;
+    json?: boolean;
     outDir?: string;
     cwd?: string;
     /**
@@ -191,6 +197,12 @@ const defaultExecHostScript: HostScriptRunner = (bin, args, callOpts) =>
 
 export async function deployCommand(projectPath: string, opts: DeployOptions = {}): Promise<{ ok: boolean; summary: string; details?: Record<string, unknown> }> {
     const cwd = resolve(opts.cwd ?? process.cwd(), projectPath);
+
+    if (isFullProject(cwd)) return deployFull(cwd, opts);
+    if (opts.target === 'docker' || opts.prod || opts.secretsFile) {
+        return { ok: false, summary: 'This deployment option requires a full app. Run frontbase init <name> --full with the npm distribution.' };
+    }
+    if (opts.target && !['cloudflare', 'vercel', 'deno'].includes(opts.target)) return { ok: false, summary: 'Unknown deployment target' };
 
     // CF-19: admin seeding needs BOTH email and password (one alone is a
     // mistake) — on every target (the per-host scripts enforce the same rule).

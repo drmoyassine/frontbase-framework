@@ -1,3 +1,5 @@
+2026-12-11 · The 0.4.0 starter targets Docker, Cloudflare and Vercel. The generated stack passed full and minimal Compose installs, a live Worker with D1 and a hosted Vercel installation with authenticated libSQL. The old standalone App is deprecated. [Verification details](PUBLIC-RELEASE-AUDIT.md).
+
 2026-12-11 · The 0.3.0-next.3 candidate passed clean local qualification for the full Frontbase package and all 11 standalone packages. The Compiler built its generated pure app, the standalone App served a published page, and the combined starter passed Docker and local Cloudflare. [Release evidence](PUBLIC-RELEASE-AUDIT.md).
 
 2026-12-11 · The 0.3.0-next.2 release build produces the full Frontbase package and standalone Agent and LiteParse preview tarballs. All three passed clean local installs and strict type checks. The GitHub and npm landing pages now lead with the self-host quick start. The new tarballs remain local. [Release evidence](PUBLIC-RELEASE-AUDIT.md).
