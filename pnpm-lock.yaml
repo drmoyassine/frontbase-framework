@@ -305,9 +305,6 @@ importers:
       '@eslint/js':
         specifier: 9.32.0
         version: 9.32.0
-      '@hey-api/client-axios':
-        specifier: 0.9.1
-        version: 0.9.1(@hey-api/openapi-ts@0.99.0(typescript@5.8.3))(axios@1.13.2)
       '@hey-api/openapi-ts':
         specifier: 0.99.0
         version: 0.99.0(typescript@5.8.3)
@@ -1864,13 +1861,6 @@ packages:
 
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
-
-  '@hey-api/client-axios@0.9.1':
-    resolution: {integrity: sha512-fvpOdnEz6tu5T2+IMNZW3g9mAZwaXavqpsvtapEZNtYxyYtQ+lQs9wJn/VPhZEvdXAXu8HPTCRpmfa0t1aRATA==}
-    deprecated: Starting with v0.73.0, this package is bundled directly inside @hey-api/openapi-ts.
-    peerDependencies:
-      '@hey-api/openapi-ts': < 2
-      axios: '>= 1.0.0 < 2'
 
   '@hey-api/codegen-core@0.9.1':
     resolution: {integrity: sha512-s97jL1dgTMuiMHv2BZ1X4Tgd99Mf9GOvGdNqNcGwIMmnR+PgYNoraj4Zvp134MKsNCap/m7k0r0vKKnl56pj4w==}
@@ -7986,11 +7976,6 @@ snapshots:
   '@floating-ui/utils@0.2.10': {}
 
   '@hexagon/base64@1.1.28': {}
-
-  '@hey-api/client-axios@0.9.1(@hey-api/openapi-ts@0.99.0(typescript@5.8.3))(axios@1.13.2)':
-    dependencies:
-      '@hey-api/openapi-ts': 0.99.0(typescript@5.8.3)
-      axios: 1.13.2
 
   '@hey-api/codegen-core@0.9.1':
     dependencies:
