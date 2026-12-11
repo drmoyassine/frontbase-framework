@@ -9,9 +9,10 @@ import { resolve } from 'node:path';
 import { runCheck } from './checker.js';
 import { runLint } from './linter.js';
 import { runParityCheck } from './parity.js';
-import { scaffoldProject, compilerPackageVersion, type InitVariant } from './scaffold.js';
+import { scaffoldProject, unifiedDistribution, compilerPackageVersion, type InitVariant } from './scaffold.js';
 import { simulateRender, serve, type ProviderMode } from './simulate.js';
 import { emitSwBundle } from '../emit/swBundle.js';
+import { isFullProject } from './full-deploy.js';
 import { deployCommand } from './deploy.js';
 import { formatHuman, formatAgentJson } from './agent.js';
 import type { CommandResult } from './types.js';
@@ -27,12 +28,12 @@ export function createProgram(): Command {
 
     program.command('init <name>')
         .description('Scaffold a new Frontbase project')
-        .option('--pure', 'engine + compiler only (default)')
+        .option('--pure', 'engine + compiler only')
         .option('--with-infra', 'add edge-infra wiring placeholders')
-        .option('--full', 'scaffold the Docker and Cloudflare app from the unified distribution')
+        .option('--full', 'scaffold the Docker, Cloudflare and Vercel app (default in the full package)')
         .option('--json', 'agent JSON output')
         .action((name: string, opts: { pure?: boolean; withInfra?: boolean; full?: boolean; json?: boolean }, cmd: Command) => {
-            const variant: InitVariant = opts.full ? 'full' : opts.withInfra ? 'with-infra' : 'pure';
+            const variant: InitVariant = opts.full ? 'full' : opts.withInfra ? 'with-infra' : opts.pure || !unifiedDistribution ? 'pure' : 'full';
             const target = cmd.opts().cwd ? `${cmd.opts().cwd}/${name}` : name;
             const res = scaffoldProject(target, variant);
             const result: CommandResult = {
@@ -112,9 +113,11 @@ export function createProgram(): Command {
         });
 
     program.command('deploy [path]')
-        .description('Compose + deploy the single-worker CMS (provisions Cloudflare; --target vercel|deno dispatch to the per-host deploy scripts)')
-        .option('--dry-run', 'compose + routing smoke + size budget; no deploy (per-host targets: build + gates only)')
-        .option('--target <target>', 'cloudflare (default — live provisioning via wrangler) | vercel | deno (dispatch to the framework repo deploy scripts)', 'cloudflare')
+        .description('Deploy a Frontbase project')
+        .option('--dry-run', 'validate or stage locally without deploying')
+        .option('--target <target>', 'cloudflare (default), docker or vercel for a full app. Framework checkouts also support deno.', 'cloudflare')
+        .option('--prod', 'use the production Vercel environment for a full app')
+        .option('--secrets-file <path>', 'upload Worker secrets from a private JSON or dotenv file for a full app')
         .option('--out <dir>', 'output directory', 'dist')
         .option('--admin-email <email>', 'seed the first admin (with --admin-password) via wrangler secrets')
         .option('--admin-password <password>', 'first admin password (fed to wrangler over stdin, never argv)')
@@ -126,14 +129,17 @@ export function createProgram(): Command {
         .option('--app-name <name>', 'app identity — drives the Worker + D1 names. If it already exists on Cloudflare, redeploys in place (reusing its D1). Omit for a brand-new app with a generated name.')
         .option('--d1-database-id <id>', 'bind to an EXISTING D1 database instead of creating one')
         .option('--deno-project-id <id>', 'Deno Deploy project id (with --target deno) — forwarded to the deploy script')
-        .option('--interactive', 'check login (Cloudflare), prompt for admin email/password, then deploy')
+        .option('--interactive', 'choose bundled Docker services, or prompt for admin credentials for a source deployment')
         .option('--json', 'JSON output')
-        .action(async (path: string, opts: { dryRun?: boolean; target: 'cloudflare' | 'vercel' | 'deno'; out: string; adminEmail?: string; adminPassword?: string; adminRole?: string; setupToken?: string; setupLink?: boolean; setupTtlMinutes?: string; sessionSecret?: string; appName?: string; d1DatabaseId?: string; denoProjectId?: string; interactive?: boolean; json?: boolean }) => {
+        .action(async (path: string, opts: { dryRun?: boolean; target: 'cloudflare' | 'vercel' | 'docker' | 'deno'; prod?: boolean; secretsFile?: string; out: string; adminEmail?: string; adminPassword?: string; adminRole?: string; setupToken?: string; setupLink?: boolean; setupTtlMinutes?: string; sessionSecret?: string; appName?: string; d1DatabaseId?: string; denoProjectId?: string; interactive?: boolean; json?: boolean }) => {
             let adminEmail = opts.adminEmail;
             let adminPassword = opts.adminPassword;
             const cwd = resolve(path || '.');
 
-            if (opts.interactive) {
+            if (!['docker', 'cloudflare', 'vercel', 'deno'].includes(opts.target)) {
+                program.error('Unknown deployment target');
+            }
+            if (opts.interactive && !isFullProject(cwd) && opts.target !== 'docker') {
                 const { ensureWranglerLogin, promptCredentials } = await import('./interactive.js');
                 // Wrangler login is the Cloudflare host's gate — the per-host
                 // scripts check their own host CLI auth (vercel whoami /
@@ -147,6 +153,7 @@ export function createProgram(): Command {
             let setupLink: { url: string; expiresAt: string } | undefined;
             const result = await deployCommand(path || '.', {
                 dryRun: opts.dryRun, target: opts.target, outDir: opts.out,
+                prod: opts.prod, secretsFile: opts.secretsFile, interactive: opts.interactive, json: opts.json,
                 adminEmail, adminPassword, adminRole: opts.adminRole,
                 setupToken: opts.setupToken, sessionSecret: opts.sessionSecret,
                 setupLink: opts.setupLink,

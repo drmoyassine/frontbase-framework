@@ -2,7 +2,7 @@
 
 **Build, publish, and self-host web apps.**
 
-Frontbase is an open-source visual app builder and edge framework. Use the admin console to build pages, connect data, and publish your site. One application serves the site, console, and API on Docker or Cloudflare Workers.
+Frontbase is an open-source visual app builder and edge framework. Use the admin console to build pages, connect data, and publish your site. One application serves the site, console, and API on Docker, Cloudflare Workers or Vercel Node Functions.
 
 > **Developer Preview.** Install Frontbase from the standard npm release channel.
 
@@ -11,21 +11,18 @@ Frontbase is an open-source visual app builder and edge framework. Use the admin
 ```sh
 npx --yes --package @frontbase-framework/frontbase frontbase init my-app --full
 cd my-app
-docker compose up --build
-```
-
-Open [http://127.0.0.1:8787/frontbase-admin](http://127.0.0.1:8787/frontbase-admin) and create your first admin account. The generated Compose project binds to localhost and stores data on a named SQLite volume.
-
-### Run on Cloudflare
-
-From the same generated project, run the Worker with local D1.
-
-```sh
 npm install
-npm run dev:cloudflare
 ```
 
-For a live Worker, follow the generated README to create and bind D1, set the setup and session secrets, and deploy. [Cloudflare deployment guide](https://github.com/drmoyassine/frontbase-framework/blob/main/docs/guides/console-and-deploy.md)
+Starting with 0.4.0, `init` creates a full app by default. Use `--pure` for the minimal engine starter. Choose a deployment target from the generated project.
+
+| Target | Command | What to configure |
+| --- | --- | --- |
+| Docker | `npx frontbase deploy --target docker` | The [self-host stack](https://github.com/drmoyassine/frontbase-framework/blob/main/docs/guides/self-host-docker.md) includes PostgreSQL, Redis/BullMQ, Garage and hosted FrontAgent. Use `--interactive` on a fresh project or edit `.env` to opt out. |
+| Cloudflare | `npx frontbase deploy --target cloudflare` | Sign in with Wrangler, bind D1 in `wrangler.jsonc`, and pass a private `--secrets-file .dev.vars` on first deploy. |
+| Vercel | `npx frontbase deploy --target vercel` | Stage with `--dry-run`, link `.frontbase/vercel`, then set a persistent external database and secrets in the Vercel project. The default is a preview. Add `--prod` to deploy to production. |
+
+Each target accepts `--dry-run`. Docker checks the Compose configuration, Wrangler validates the Worker locally, and Vercel stages a self-contained function and static console. The generated README covers setup and credentials. Cloud hosts use their own storage and environment settings. Only Docker starts local infrastructure containers.
 
 ## Build and run your app
 
@@ -63,9 +60,8 @@ Install any of the standalone packages below with `npm install <package>`. npm i
 | `@frontbase-framework/backend`, `@frontbase-framework/compiler` | Admin API and schema and CLI tooling |
 | `@frontbase-framework/translation` | Translation contracts and adapters |
 | `@frontbase-framework/console` | Prebuilt console, first-admin setup, and hydration assets |
-| `@frontbase-framework/app` | Node and Cloudflare host entry points with the console assets |
 
-The full starter remains available as `@frontbase-framework/frontbase`.
+For host entry points, migrate existing `@frontbase-framework/app` imports to `@frontbase-framework/frontbase/app`. The full package includes these assets.
 
 ## Documentation
 

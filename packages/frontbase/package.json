@@ -1,6 +1,6 @@
 {
   "name": "@frontbase-framework/frontbase",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "An open-source, self-hostable visual app builder and edge framework with local and hosted agents.",
   "type": "module",
@@ -16,7 +16,7 @@
   "scripts": {
     "build": "node stage.mjs",
     "test": "node ../agent/src/acceptance/run.mjs dist acceptance-exports.json",
-    "release:pack": "npm pack ./dist ./dist/standalone/agent ./dist/standalone/liteparse ./dist/standalone/builder ./dist/standalone/backend ./dist/standalone/compiler ./dist/standalone/edge-core ./dist/standalone/edge-infra ./dist/standalone/ui-components ./dist/standalone/translation ./dist/standalone/console ./dist/standalone/app",
+    "release:pack": "npm pack ./dist ./dist/standalone/agent ./dist/standalone/liteparse ./dist/standalone/builder ./dist/standalone/backend ./dist/standalone/compiler ./dist/standalone/edge-core ./dist/standalone/edge-infra ./dist/standalone/ui-components ./dist/standalone/translation ./dist/standalone/console",
     "test:release-consumer": "node test/release-consumer.mjs"
   },
   "devDependencies": {

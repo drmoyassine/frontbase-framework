@@ -167,16 +167,33 @@ assetExport('agent/docker', 'agent/docker', {
 const host = resolve(root, 'examples/cf-full');
 // The host ships pre-built browser bundles and the existing full app entrypoints.
 mkdirSync(resolve(output, 'app/dist'), { recursive: true });
-for (const file of ['node.mjs', 'worker.mjs', 'pg-worker.mjs']) {
+for (const file of ['node.mjs', 'worker.mjs', 'pg-worker.mjs', 'vercel.mjs']) {
     cpSync(resolve(host, 'dist', file), resolve(output, 'app/dist', file));
 }
-const appReferences = new Set();
-isolateModuleImports(resolve(output, 'app/dist/node.mjs'), appReferences);
-standaloneImports.set('app', appReferences);
-cpSync(resolve(host, 'console-dist'), resolve(output, 'app/console-dist'), { recursive: true });
+isolateModuleImports(resolve(output, 'app/dist/node.mjs'), new Set());
+
+// Ship the reviewed self-host files with both CLIs. npm omits some dotfiles,
+// so carry them as text in a single manifest and restore their names at init.
+const templates = {};
+for (const path of [
+    'docker-compose.yml', '.env.example',
+    ...['compose-init.mjs', 'garage-state.mjs', 'install-secrets.mjs', 'init-env.mjs',
+        'Garage.Dockerfile', 'garage.toml', 'FrontAgent.Dockerfile', 'start-frontagent.sh',
+        'postgres-init.sql'].map(file => 'scripts/self-host/' + file),
+]) {
+    templates[path === 'docker-compose.yml' ? 'compose.yaml' : path] =
+        readFileSync(resolve(root, path), 'utf8').replace(/\r\n/g, '\n');
+}
+const { env: nativeSetup, ...vercel } = JSON.parse(readFileSync(resolve(host, 'vercel.json'), 'utf8'));
+templates['vercel.json'] = JSON.stringify({ ...vercel, buildCommand: '', installCommand: '' }, null, 2) + '\n';
+writeFileSync(resolve(output, 'compiler/dist/cli/full-project.json'), JSON.stringify(templates));
+cpSync(resolve(host, 'console-dist'), resolve(output, 'app/console-dist'), {
+    recursive: true, filter: path => !path.endsWith('.tgz'),
+});
 assetExport('console', 'console', { assetsDirectory: '../app/console-dist/' });
 assetExport('app', 'app', {
     nodeEntrypoint: './dist/node.mjs',
+    vercelEntrypoint: './dist/vercel.mjs',
     workerEntrypoint: './dist/worker.mjs',
     assetsDirectory: './console-dist/',
 });
@@ -230,7 +247,7 @@ writeFileSync(resolve(output, 'package.json'), JSON.stringify({
 }, null, 2) + '\n');
 console.log(name + '@' + version + ' staged with ' + Object.keys(exports).length + ' exports');
 
-const standalonePackages = [...modules, 'console', 'app'];
+const standalonePackages = [...modules, 'console'];
 const publicScope = name.split('/')[0];
 const publicNameFor = module => publicScope + '/' + module;
 
@@ -250,18 +267,10 @@ const consoleMetadata = {
     type: 'module', description: 'Compiled Frontbase admin console, first-admin setup, and frontend hydration assets.',
     repository: { ...repository, directory: 'packages/console' }, files: ['index.js', 'index.d.ts', 'console-dist'],
 };
-const appMetadata = {
-    ...hostManifest,
-    type: 'module',
-    description: 'Full Frontbase host entry points for Node and Cloudflare Workers with console assets.',
-    repository: { ...repository, directory: 'examples/cf-full' },
-    files: [...consoleMetadata.files, 'dist'],
-    dependencies: Object.fromEntries(Object.entries(hostManifest.dependencies).filter(([dependency]) => !buildOnly.has(dependency))),
-};
 
 for (const module of standalonePackages) {
     const source = module === 'console' ? consoleMetadata
-        : module === 'app' ? appMetadata : readManifest(resolve(root, 'packages', module));
+        : readManifest(resolve(root, 'packages', module));
     const moduleRepository = source.repository ?? { ...repository, directory: 'packages/' + module };
     const destination = resolve(output, 'standalone', module);
     cpSync(resolve(output, module), destination, { recursive: true });
@@ -332,11 +341,11 @@ for (const module of standalonePackages) {
         const entry = resolve(destination, 'index.js');
         writeFileSync(entry, readFileSync(entry, 'utf8').replace('../app/console-dist/', './console-dist/'));
     }
-    if (['liteparse', 'console', 'app'].includes(module)) {
+    if (['liteparse', 'console'].includes(module)) {
         cpSync(resolve(output, 'LICENSE-SHEETJS'), resolve(destination, 'LICENSE-SHEETJS'));
         files.add('LICENSE-SHEETJS');
     }
-    if (module === 'console' || module === 'app') {
+    if (module === 'console') {
         for (const library of ['agent', 'liteparse']) {
             const filename = 'LICENSE-' + library.toUpperCase();
             cpSync(resolve(output, library, 'LICENSE'), resolve(destination, filename));
@@ -350,7 +359,7 @@ for (const module of standalonePackages) {
     for (const dependency of Object.keys(runtimeDependencies)) delete standaloneOptional[dependency];
 
     const publicName = publicNameFor(module);
-    const standaloneLicense = ['agent', 'liteparse', 'console', 'app'].includes(module)
+    const standaloneLicense = ['agent', 'liteparse', 'console'].includes(module)
         ? 'MIT AND Apache-2.0' : source.license;
     writeFileSync(resolve(destination, 'package.json'), JSON.stringify({
         name: publicName, version, description: source.description, type: source.type,
