@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 export default defineConfig(({ mode }) => ({
     plugins: [react(), cssInjectedByJsPlugin()],
     define: {
+        // React also ships a Node error-reporting fallback. The setup SPA runs in a browser.
+        'process.emit': 'undefined',
         'process.env.NODE_ENV': JSON.stringify(mode),
     },
     resolve: {
