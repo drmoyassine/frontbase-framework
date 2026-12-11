@@ -1,0 +1,236 @@
+{
+  "baseline": "e80ee3be",
+  "code": "c9372be8",
+  "branch": "codex/phase3-app-libraries",
+  "versions": {
+    "reactQuery": "5.90.17 (React 18 and 19 peer contexts)",
+    "queryCore": "5.90.16 retained by the two persistence packages; 5.90.17 used by the UI",
+    "liquidjs": "10.30.0",
+    "libsqlClient": "0.17.4"
+  },
+  "environment": {
+    "workspace": "Windows x64, Node 26.7.0, pnpm 10.15.1",
+    "build": "FRONTBASE_SKIP_VERCEL_STAGE=1 for both workspace builds. Default repository Dockerfile, Node 22 slim, for each Docker image.",
+    "method": "Fresh archives and frozen pnpm installs; sum of logical regular files in workspace node_modules excluding junctions and the external store. Asset gzip values sum individual level-9 gzip sizes. Archive bytes are npm pack output. Docker image sizes are local uncompressed bytes.",
+    "workspaceInstallPaths": "Baseline and final directories have the same absolute path length to control for generated Windows command shims. Both frozen installs completed after a transient local pnpm store file lock."
+  },
+  "workspaceInstall": {
+    "before": 1408837672,
+    "after": 1387874527,
+    "bytesSaved": 20963145,
+    "filesBefore": 65162,
+    "filesAfter": 64510
+  },
+  "assets": {
+    "community": {
+      "raw": {
+        "before": 67929663,
+        "after": 67855542,
+        "bytesSaved": 74121
+      },
+      "sumOfGzippedJsAndCss": {
+        "before": 2989272,
+        "after": 2967482,
+        "bytesSaved": 21790
+      },
+      "fileCount": {
+        "before": 72,
+        "after": 71
+      }
+    },
+    "cloud": {
+      "raw": {
+        "before": 50423235,
+        "after": 50429528,
+        "bytesSaved": -6293
+      },
+      "sumOfGzippedJsAndCss": {
+        "before": 1786858,
+        "after": 1785557,
+        "bytesSaved": 1301
+      },
+      "fileCount": {
+        "before": 55,
+        "after": 55
+      }
+    },
+    "builderServiceWorker": {
+      "raw": {
+        "before": 620235,
+        "after": 623311,
+        "bytesSaved": -3076
+      },
+      "gzip9": {
+        "before": 165656,
+        "after": 166361,
+        "bytesSaved": -705
+      }
+    },
+    "publishedHydration": {
+      "raw": {
+        "before": 1372947,
+        "after": 1376212,
+        "bytesSaved": -3265
+      },
+      "gzip9": {
+        "before": 385215,
+        "after": 385775,
+        "bytesSaved": -560
+      }
+    },
+    "bundledCloudflareWorker": {
+      "raw": {
+        "before": 5422340,
+        "after": 5343630,
+        "bytesSaved": 78710
+      },
+      "gzip9": {
+        "before": 1457815,
+        "after": 1434416,
+        "bytesSaved": 23399
+      }
+    }
+  },
+  "archives": {
+    "frontbase-framework-frontbase-0.4.0.tgz": {
+      "before": 30807606,
+      "after": 30740525,
+      "bytesSaved": 67081,
+      "byteIdentical": false,
+      "changedFileCount": 23
+    },
+    "frontbase-framework-agent-0.4.0.tgz": {
+      "before": 4641500,
+      "after": 4641500,
+      "bytesSaved": 0,
+      "byteIdentical": true,
+      "changedFileCount": 0
+    },
+    "frontbase-framework-backend-0.4.0.tgz": {
+      "before": 2213781,
+      "after": 2213762,
+      "bytesSaved": 19,
+      "byteIdentical": false,
+      "changedFileCount": 1
+    },
+    "frontbase-framework-builder-0.4.0.tgz": {
+      "before": 100505,
+      "after": 100505,
+      "bytesSaved": 0,
+      "byteIdentical": true,
+      "changedFileCount": 0
+    },
+    "frontbase-framework-compiler-0.4.0.tgz": {
+      "before": 109215,
+      "after": 109215,
+      "bytesSaved": 0,
+      "byteIdentical": true,
+      "changedFileCount": 0
+    },
+    "frontbase-framework-console-0.4.0.tgz": {
+      "before": 17703017,
+      "after": 17681440,
+      "bytesSaved": 21577,
+      "byteIdentical": false,
+      "changedFileCount": 17
+    },
+    "frontbase-framework-edge-core-0.4.0.tgz": {
+      "before": 501731,
+      "after": 501949,
+      "bytesSaved": -218,
+      "byteIdentical": false,
+      "changedFileCount": 2
+    },
+    "frontbase-framework-edge-infra-0.4.0.tgz": {
+      "before": 159289,
+      "after": 159289,
+      "bytesSaved": 0,
+      "byteIdentical": true,
+      "changedFileCount": 0
+    },
+    "frontbase-framework-liteparse-0.4.0.tgz": {
+      "before": 1969890,
+      "after": 1969890,
+      "bytesSaved": 0,
+      "byteIdentical": true,
+      "changedFileCount": 0
+    },
+    "frontbase-framework-translation-0.4.0.tgz": {
+      "before": 62430,
+      "after": 62430,
+      "bytesSaved": 0,
+      "byteIdentical": true,
+      "changedFileCount": 0
+    },
+    "frontbase-framework-ui-components-0.4.0.tgz": {
+      "before": 4977,
+      "after": 4977,
+      "bytesSaved": 0,
+      "byteIdentical": true,
+      "changedFileCount": 0
+    }
+  },
+  "docker": {
+    "before": 1296936845,
+    "after": 1267302089,
+    "bytesSaved": 29634756
+  },
+  "verification": {
+    "chrome": [
+      "old dashboard cache visible while network response was held, then refreshed and persisted",
+      "published and builder-canvas data table pagination with source filters applied"
+    ],
+    "liquid": {
+      "builderTests": 77,
+      "previewExamples": 8,
+      "propFixtures": "128 dynamic properties, two contexts compared across stored and freshly compiled programs",
+      "wholePageHtmlSha256": [
+        "6b62893c9fd3aa0a36791d01aa054d9476e94af09bbfe346cefe5e056f6d664e",
+        "b430bf5df81db0fae31f2c59dffa644112cc0dee44a73aa88ab1fe598b305473"
+      ],
+      "wholePage": "128 dynamic headings; 31 interleaved samples per variant, five full renders per sample, median warm milliseconds",
+      "fullPageWarmMedianMs": {
+        "baseline": 3.105619999999999,
+        "existingPage": 3.290020000000004,
+        "newPage": 3.1271600000000035
+      },
+      "initialPropBenchmarkMs": {
+        "baseline": 4.934716666666645,
+        "candidateLegacy": 11.436883333333299,
+        "candidateNew": 4.995866666666643
+      },
+      "finalPropBenchmarkMs": {
+        "baseline": 4.940916666666681,
+        "candidateLegacy": 5.255500000000022,
+        "candidateNew": 5.0353000000000065
+      }
+    },
+    "libsql": {
+      "consumer": "clean production-only npm install of the standalone backend, local staged registry, separate loopback sqld server; new Node process and restarted database at each reopen",
+      "backendArchiveSha256": "9f07bc09a2362d5707886d3f380957ed3e396e45f91dde4a3994b63c904e0d16",
+      "steps": [
+        "fresh client 0.17.4 applied migrations 31 total 31 owner and page verified",
+        "reopen client 0.17.4 applied migrations 0 total 31 owner and page verified",
+        "legacy client 0.14.0 applied migrations 30 total 30 owner and page verified",
+        "upgrade client 0.17.4 applied migrations 1 total 31 owner and page verified",
+        "reopen client 0.17.4 applied migrations 0 total 31 owner and page verified"
+      ]
+    },
+    "additional": [
+      "pnpm -r build",
+      "pnpm -r check",
+      "record fields and datasource schema, selection and PostgREST inspector",
+      "translation models and allowance",
+      "published Liquid source and old-token conformance"
+    ],
+    "knownBudget": {
+      "test": "compiler/test/sw-emit.mjs",
+      "limitKiB": 150,
+      "beforeKiB": 173.7,
+      "afterKiB": 174.4,
+      "outcome": "Existing failure on both revisions; deterministic hashing and content-change checks passed on both."
+    },
+    "dockerSmoke": "Docker image, v22.24.0 : 31 fresh migrations, one owner, no pending migrations."
+  },
+  "localRelease": false
+}
