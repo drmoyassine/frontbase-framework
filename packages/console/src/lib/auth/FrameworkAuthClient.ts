@@ -37,6 +37,8 @@ export class FrameworkAuthClient implements AuthClient {
   private initialized = false;
   private stateChangeListeners: Array<(session: AuthSession) => void> = [];
   private sessionCache: AuthSession | null = null;
+  private revision = 0;
+  private verification?: Promise<boolean>;
 
   constructor(config: AuthClientConfig) {
     this.config = {
@@ -113,6 +115,8 @@ export class FrameworkAuthClient implements AuthClient {
   }
 
   async logout(): Promise<void> {
+    this.revision++;
+    this.verification = undefined;
     try {
       await fetch(`${this.config.apiBaseUrl}/api/auth/logout`, {
         method: 'POST',
@@ -123,6 +127,8 @@ export class FrameworkAuthClient implements AuthClient {
       console.error('[FrameworkAuthClient] Logout error:', error);
     }
 
+    this.revision++;
+    this.verification = undefined;
     this.sessionCache = null;
     this.notifyStateChange({ user: null, tenant: null, token: null, isAuthenticated: false });
   }
@@ -157,23 +163,35 @@ export class FrameworkAuthClient implements AuthClient {
   // ---------------------------------------------------------
 
   async verifySession(): Promise<boolean> {
+    if (this.verification) return this.verification;
+    const pending = this.verifyCurrent(this.revision);
+    this.verification = pending;
+    try { return await pending; }
+    finally { if (this.verification === pending) this.verification = undefined; }
+  }
+
+  private async verifyCurrent(revision: number): Promise<boolean> {
     try {
       const response = await fetch(`${this.config.apiBaseUrl}/api/auth/me`, {
         credentials: 'include',
       });
       if (response.ok) {
         const data = await response.json();
+        if (revision !== this.revision) return !!this.sessionCache;
+        if (!data.user?.id) throw new Error('Invalid session');
         this.sessionCache = {
-          user: data.user ?? null,
+          user: data.user,
           tenant: data.tenant || null,
           token: null,
           isAuthenticated: true,
         };
+        this.notifyStateChange(this.sessionCache);
         return true;
       }
     } catch {
       // fall through to the signed-out state below
     }
+    if (revision !== this.revision) return !!this.sessionCache;
     this.sessionCache = null;
     this.notifyStateChange({ user: null, tenant: null, token: null, isAuthenticated: false });
     return false;
@@ -319,6 +337,8 @@ export class FrameworkAuthClient implements AuthClient {
   private adoptSession(data: Record<string, unknown>): AuthResult {
     const user = (data.user ?? null) as AuthUser | null;
     const tenant = (data.tenant || null) as AuthTenant | null;
+    this.revision++;
+    this.verification = undefined;
     this.sessionCache = { user, tenant, token: null, isAuthenticated: !!user };
     this.notifyStateChange(this.sessionCache);
     return { success: true, user: user ?? undefined, tenant: tenant ?? undefined };

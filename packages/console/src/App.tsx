@@ -69,18 +69,28 @@ const queryClient = new QueryClient({
   },
 });
 
+// Account and team data must be revalidated for each cloud session, even
+// when an older build has already persisted a response in this profile.
+const sessionQueries = new Set(['tenant-invites', 'my-plan', 'my-addons', 'my-agent-credits',
+  'admin-plans', 'admin-tenants', 'admin-plan-limit-registry']);
+const sessionOnly = (key?: readonly unknown[]) => isCloud() && sessionQueries.has(String(key?.[0]));
+
 // Create localStorage persister
 const persister = createSyncStoragePersister({
   storage: window.localStorage,
   key: 'frontbase-query-cache',
   // Bump this version to invalidate stale caches after schema changes
-  serialize: (data) => JSON.stringify(data),
+  serialize: data => JSON.stringify({
+    ...data,
+    clientState: {...data.clientState, queries: data.clientState.queries.filter(q => !sessionOnly(q.queryKey))},
+  }),
   deserialize: (cached) => {
     try {
       const parsed = JSON.parse(cached);
       // Scrub corrupted query entries (e.g. error objects persisted as data)
       if (parsed?.clientState?.queries) {
         parsed.clientState.queries = parsed.clientState.queries.filter((q: any) => {
+          if (sessionOnly(q.queryKey)) return false;
           // Remove pages queries where data is not an array
           if (q.queryKey?.[0] === 'pages' && q.state?.data && !Array.isArray(q.state.data)) {
             console.warn('[Cache] Scrubbed corrupted pages query from persisted cache');

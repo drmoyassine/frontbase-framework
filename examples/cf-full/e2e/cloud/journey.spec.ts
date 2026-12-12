@@ -115,6 +115,47 @@ test('two customers: browser signup, sessions, publish/reload, isolation, billin
             expect((await api(b, '/api/tenants/me/plan')).body.plan.id).toBe('free');
             const portal = await api(a, '/api/billing/portal', 'POST', {});
             expect(portal.body.url).toBe(`https://billing.stripe.test/cus_${alice}`);
+            // The active paid plan has room for a teammate. Exercise the real
+            // console before cancellation without sending any invitation email.
+            const missing: string[] = [];
+            a.on('response', r => {
+                const path = new URL(r.url()).pathname;
+                if (r.status() === 404 && /^\/api\/(admin|tenants)\//.test(path)) missing.push(path);
+            });
+            await a.goto(`${origin}/admin/settings?tab=plan`);
+            await a.getByRole('button', {name:'Change plan'}).click();
+            await expect(a.getByText('Choose a plan', {exact:true})).toBeVisible();
+            await a.getByRole('tab', {name:'Team',exact:true}).click();
+            await a.reload();
+            await a.getByLabel('Teammate email').fill(`invited-${run}@example.test`);
+            await a.getByRole('button', {name:'Create invite link'}).click();
+            await expect(a.getByLabel('Invitation link')).toBeVisible();
+            const created = new URL(await a.getByLabel('Invitation link').inputValue());
+            expect(created.origin).toBe(origin);
+            expect(created.pathname).toBe('/admin/accept-invite');
+            expect(created.searchParams.has('token')).toBe(true);
+            await a.getByRole('button', {name:'Revoke'}).click();
+            await expect(a.getByText('No pending invites.')).toBeVisible();
+            await expect(a.getByLabel('Invitation link')).toHaveCount(0);
+            await a.getByLabel('Teammate email').fill(`viewer-${run}@example.test`);
+            await a.getByLabel('Team role').selectOption('viewer');
+            await a.getByRole('button', {name:'Create invite link'}).click();
+            const viewer = await browser.newPage();
+            try {
+                await viewer.goto(await a.getByLabel('Invitation link').inputValue());
+                await viewer.locator('#invite-password').fill(password);
+                await viewer.locator('#invite-confirm').fill(password);
+                await viewer.getByRole('button', {name:'Accept & Join'}).click();
+                await expect(viewer).toHaveURL(`${origin}/admin/dashboard`);
+                await viewer.goto(`${origin}/admin/settings?tab=team`);
+                await expect(viewer.getByText(/Only workspace owners and administrators/)).toBeVisible();
+                await expect(viewer.getByLabel('Teammate email')).toHaveCount(0);
+                expect((await api(viewer, '/api/tenants/me/invites')).status).toBe(403);
+                expect((await api(viewer, '/api/billing/portal','POST',{})).status).toBe(403);
+            } finally { await viewer.close(); }
+            await a.reload();
+            await expect(a.getByText('No pending invites.')).toBeVisible();
+            expect(missing).toEqual([]);
             const invoice = { customer: `cus_${alice}`, subscription: `sub_${alice}` };
             expect((await webhook(a, `evt_failed_${run}`, 'invoice.payment_failed', invoice)).status()).toBe(200);
             expect((await api(a, `/__e2e/tenant?slug=${alice}`)).body.status).toBe('past_due');

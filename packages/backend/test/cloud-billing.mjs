@@ -133,6 +133,23 @@ const testApp = await createApiApp({
     userStoreFor: (tenant) => new UserStore(runner, tenant), cloudMode: true,
     billing: { ...testConfig, fetch: stripeFetch },
 });
+// Newly invited editors/viewers must never create a checkout or a portal session.
+for (const role of ['viewer', 'editor', 'master_admin', undefined]) {
+    const count = calls.length;
+    const restricted = await createApiApp({
+        makeRunner: () => runner, cloudMode: true,
+        resolvePrincipal: async () => ({ user: { id: 'u1', email: 'owner@acme.test', role }, tenant: 'acme' }),
+        sessionSecret: 'billing-test-session-secret-0123456789',
+        userStoreFor: (tenant) => new UserStore(runner, tenant), billing: { ...testConfig, fetch: stripeFetch },
+    });
+    for (const action of ['checkout','portal']) {
+        const response = await restricted.fetch(new Request('https://app.frontbase.test/api/billing/'+action, {
+            method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({plan_slug:'pro'}),
+        }));
+        assert.equal(response.status,403,action+' for '+role);
+    }
+    assert.equal(calls.length,count);
+}
 const testCheckout = await testApp.fetch(new Request('https://app.frontbase.test/api/billing/checkout', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan_slug: 'pro' }),
 }));

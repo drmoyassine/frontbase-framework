@@ -196,7 +196,7 @@ jobs:
         run: pnpm --filter @frontbase/backend test
       - name: Check console filters, routes, local preferences and credentials
         run: |
-          pnpm --filter @frontbase/console exec vitest run src/hooks/useVariables.test.ts src/tests/backend-config.test.ts src/tests/services.test.ts src/modules/dbsync/api/__tests__/client.test.ts
+          pnpm --filter @frontbase/console exec vitest run src/lib/auth/__tests__ src/hooks/useVariables.test.ts src/tests/backend-config.test.ts src/tests/services.test.ts src/modules/dbsync/api/__tests__/client.test.ts
           node packages/backend/test/admin-account.mjs
           node packages/backend/test/api-registration.mjs
       - name: Verify saved-view sorting, live queries and tenant isolation

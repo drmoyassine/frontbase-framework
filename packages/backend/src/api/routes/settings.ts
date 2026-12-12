@@ -79,6 +79,7 @@ export function registerSettingsRoutes(
     planLimitsFor?: (tenant: string) => Promise<PlanLimits | null>,
     /** Current member count for the invite cap. Wired with planLimitsFor. */
     memberCountFor?: (tenant: string) => Promise<number>,
+    cloudMode = false,
 ): void {
     const domainRoutes: [string, string][] = [
         ['general', '/api/settings/general'],
@@ -255,17 +256,20 @@ export function registerSettingsRoutes(
         // A-25 WA5 plan gate: `team_members` — inviting would add a member, so
         // a tenant already at the cap is refused with 402. Inert without
         // effective limits (self-host); the master_admin bypass applies.
+        let cap = -1;
         if (planLimitsFor && memberCountFor) {
             const limits = await planLimitsForCaller(planLimitsFor, c.get('tenant'), principalRole(c));
+            if (typeof limits?.team_members === 'number') cap = limits.team_members;
             if (teamCapExceeded(limits, await memberCountFor(c.get('tenant')))) {
                 return c.json({ detail: 'limit_exceeded', limit: 'team_members' }, 402);
             }
         }
 
-        const invite = await invites.create(c.get('tenant'), {
-            email: parsed.data.email,
-            role: parsed.data.role === 'member' ? 'editor' : parsed.data.role,
-        }, now());
+        const input = {email: parsed.data.email, role: parsed.data.role === 'member' ? 'editor' : parsed.data.role};
+        const invite = cloudMode
+            ? await invites.reserve(c.get('tenant'), input, now(), cap)
+            : await invites.create(c.get('tenant'), input, now());
+        if (!invite) return c.json({success:false,message:'No available seat or invitation already pending'});
         return c.json({
             success: true,
             message: `Invitation sent to ${invite.email}`,

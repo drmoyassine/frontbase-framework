@@ -76,6 +76,7 @@ import type { CloudIdentityProvider } from './supabase-cloud-auth.js';
 import { registerBillingRoutes, registerBillingWebhookRoute, type StripeBillingConfig } from './routes/billing.js';
 import { authRateLimitMiddleware } from './rate-limit-store.js';
 import { registerEdgeEnginesRoutes } from './routes/edge-engines.js';
+import { registerTeamInvites } from './routes/team-invites.js';
 import { registerTenantsRoutes } from './routes/tenants.js';
 import { registerAdminPlansRoutes } from './routes/admin-plans.js';
 import { registerAdminTenantsRoutes } from './routes/admin-tenants.js';
@@ -492,6 +493,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             pagesFor,
             deps.cloudAuth,
             deps.adminMfa,
+            async tenant => (await phase2For(tenant).getEffectiveLimits())?.team_members,
         );
     }
 
@@ -601,7 +603,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     registerSettingsRoutes(app, kvFor, invites, secretCipher, externalFetch, now, userExists,
         // A-25 WA5 cloud plan gates: the team_members invite cap. No limits ⇒ inert.
         deps.userStoreFor ? (t) => phase2For(t).getEffectiveLimits() : undefined,
-        deps.userStoreFor ? (t) => deps.userStoreFor!(t).countUsers() : undefined);
+        deps.userStoreFor ? (t) => deps.userStoreFor!(t).countUsers() : undefined, deps.cloudMode);
     registerThemesRoutes(app, themesFor, now);
     registerProjectRoutes(app, kvFor, now);
     registerMenusRoutes(app, runner, kvFor, now);
@@ -703,6 +705,11 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // Tenant self-surface (the console's plan signal) — framework-only op set.
     // A-25 WA5: the runner unlocks the catalog-plan + usage resolution.
     registerTenantsRoutes(app, phase2For, now, runner);
+    const usersFor = deps.userStoreFor;
+    if (deps.cloudMode && deps.sessionSecret && usersFor) {
+        registerTeamInvites(app, invites, now, tenant => phase2For(tenant).getEffectiveLimits(),
+            async email => (await usersFor('_default').findByEmailAnyTenant(email)).length > 0);
+    }
     // Master-admin plan editor (/api/admin/plans) — the operator-facing
     // unlock for plan-gated features like engine_imports. CLOUD: the router is
     // re-namespaced onto the `_global` catalog (A-25 WA5) so the app-host
