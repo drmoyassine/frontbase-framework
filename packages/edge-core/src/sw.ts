@@ -1,11 +1,5 @@
-/**
- * Service-worker attachment — the Chimera in the visitor's browser (M0.1 primitives).
- *
- * The compiler-emitted sw.js entry (M1.4) calls `attachServiceWorker(self, ...)`.
- * Navigations to manifest routes render locally through the SAME engine; every
- * other request (proxy calls, /sw.js itself, unknown routes) falls through to
- * the network — fallback-by-design (CHIMERA §1.B).
- */
+/** Install updated workers promptly while leaving all navigation to the host.
+ * The optional engine and manifest parameters remain for existing custom entries. */
 import type { Hono } from 'hono';
 import type { SiteManifest } from './manifest.js';
 

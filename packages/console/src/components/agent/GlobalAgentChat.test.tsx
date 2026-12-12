@@ -53,6 +53,28 @@ it('opens the dashboard bubble and displays context usage after a local reply', 
     expect(screen.queryByText('Hello')).toBeNull();
 });
 
+it('keeps a draft through model discovery and clears it on a real provider switch', async () => {
+    const remote = { id: 'account:test', provider: 'openai', name: 'Test', kind: 'LLM Provider' };
+    const selection = { source: remote.id, model: 'qwen' };
+    let finishDiscovery!: (response: Response) => void;
+    const discovery = new Promise<Response>(resolve => { finishDiscovery = resolve; });
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        if (url.endsWith('/models')) return discovery;
+        if (url.endsWith('/profile')) return Response.json(workspaceProfile);
+        return Response.json({ sources: [remote], selection });
+    }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', {name: 'Toggle Agent Chat'}));
+    const input = await screen.findByPlaceholderText('Ask the agent...');
+    fireEvent.change(input, { target: { value: 'Draft in progress' } });
+    expect(input.closest('form')!.querySelector('button[type="submit"]')).toBeDisabled();
+    finishDiscovery(Response.json({models: ['qwen']}));
+    expect(await screen.findByPlaceholderText('Ask qwen...')).toHaveValue('Draft in progress');
+    act(() => { client.setQueriesData({queryKey: ['workspace-model-sources']}, () => ({sources: [], selection: null})); });
+    expect(await screen.findByPlaceholderText(`Ask ${deviceModel}...`)).toHaveValue('');
+});
+
 it.each([
     ['wllama', { id:'notebook:b', provider:'kaggle', name:'Hosted Qwen', kind:'GPU', model:'model', status:'ready' }],
     ['zig', { id:'account:b', provider:'openai', name:'My account', kind:'LLM Provider' }],

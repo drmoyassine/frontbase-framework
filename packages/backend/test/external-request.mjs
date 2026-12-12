@@ -191,6 +191,18 @@ try {
         let calls=0;const response=await guardedExternalFetch(async()=>++calls===1?new Response(null,{status:302,headers:{location:'https://other.example/next'}}):new Response('safe anonymous redirect'),'https://provider.example/start',{headers:{accept:'application/json'}},{followRedirects:true});assert.equal(await response.text(),'safe anonymous redirect');assert.equal(calls,2);
     });
     await test('redirect limits refuse rather than returning an unconfirmed redirect as success',async()=>{let calls=0;await assert.rejects(guardedExternalFetch(async()=>{calls++;return new Response(null,{status:302,headers:{location:'/again'}});},'https://provider.example/start',{}, {followRedirects:true,maxRedirects:1}),/provider_redirect_limit/);assert.equal(calls,2);});
+    await test('only explicit inference requests carry the streaming deadline through both transport paths', async () => {
+        const calls = [];
+        const transport = async (_input, _init, options) => {
+            calls.push(options);
+            return new Response('ok');
+        };
+        for (const input of [post(), 'https://provider.example/chat']) {
+            await guardedExternalFetch(transport, input, {}, { streamingInference: true });
+        }
+        await guardedExternalFetch(transport, 'https://provider.example/models');
+        assert.deepEqual(calls, [{ streamingInference: true }, { streamingInference: true }, undefined]);
+    });
     assert.equal(globalCalls, 0, 'all outbound calls use the per-call injected transport');
 } finally { globalThis.fetch = originalGlobalFetch; }
 console.log(`external Request: ${passed} passed, ${failed} failed; raw global calls ${globalCalls}`);

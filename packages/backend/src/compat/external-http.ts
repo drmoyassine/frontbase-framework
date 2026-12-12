@@ -10,7 +10,8 @@
  * fetch implementation for deterministic conformance tests or platform-specific
  * egress controls.
  */
-export type CompatFetch = (input: RequestInfo | URL, init?: RequestInit, options?: { streamingDownload?: true }) => Promise<Response>;
+type TransportOptions = Pick<GuardedFetchOptions, 'streamingDownload' | 'streamingInference'>;
+export type CompatFetch = (input: RequestInfo | URL, init?: RequestInit, options?: TransportOptions) => Promise<Response>;
 
 export interface GuardedFetchOptions {
     /** Longer deadline for a streamed model response. */
@@ -108,6 +109,10 @@ export async function guardedExternalFetch(
     init: RequestInit = {},
     opts: GuardedFetchOptions = {},
 ): Promise<Response> {
+    // The Node transport enforces a second deadline throughout body consumption.
+    const transportOptions: TransportOptions | undefined = opts.streamingDownload
+        ? { streamingDownload: true }
+        : opts.streamingInference ? { streamingInference: true } : undefined;
     if (input instanceof Request) {
         // Check before transferring/consuming a stream from the original input.
         checkedExternalUrl(input.url);
@@ -123,7 +128,7 @@ export async function guardedExternalFetch(
                 signal: cancellation.signal,
             });
             guardedRequest.signal.throwIfAborted();
-            response = await fetchImpl(guardedRequest,undefined,opts.streamingDownload ? {streamingDownload:true} : undefined);
+            response = await fetchImpl(guardedRequest, undefined, transportOptions);
         } catch (error) {
             cancellation.dispose();
             throw error;
@@ -145,7 +150,7 @@ export async function guardedExternalFetch(
             ...init,
             redirect: 'manual',
             signal: cancellation.signal,
-        },opts.streamingDownload ? {streamingDownload:true} : undefined);}catch(error){cancellation.dispose();throw error;}
+        }, transportOptions);}catch(error){cancellation.dispose();throw error;}
 
         // Not a redirect (or redirects not opted in) — return as-is.
         if (!(response.status >= 300 && response.status < 400))return response;

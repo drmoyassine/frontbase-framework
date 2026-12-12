@@ -383,13 +383,22 @@ export const WorkspaceAgentChat: React.FC<{
     const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, undefined, loadProfile, hosted && !!preview, acceptsAttachments, acceptsImages);
     const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
 
-    const conversationModel = active?.id + '/' + selectedModelId;
-    const previousModel = useRef(conversationModel);
+    const sourceId = active?.id;
+    const discovering = !cloud && catalog.isLoading;
+    const previousModel = useRef({ scope, sourceId, selectedModelId, discovering });
     useEffect(() => {
-        if (previousModel.current === conversationModel) return;
-        previousModel.current = conversationModel;
-        remoteChat.reset(); setEditing(undefined); setLocalInput(''); setQueued(undefined); setPendingFiles([]);
-    }, [conversationModel, remoteChat.reset]);
+        const previous = previousModel.current;
+        previousModel.current = { scope, sourceId, selectedModelId, discovering };
+        const sameSource = previous.scope === scope && previous.sourceId === sourceId;
+        if (sameSource && previous.selectedModelId === selectedModelId) return;
+        // A draft typed while the initial catalogue or model list loads belongs to this chat.
+        const resolving = previous.scope === scope && (previous.discovering || (sameSource && !previous.selectedModelId));
+        if (!resolving || editing) setLocalInput('');
+        remoteChat.reset();
+        setEditing(undefined);
+        setQueued(undefined);
+        setPendingFiles([]);
+    }, [scope, sourceId, selectedModelId, discovering, editing, remoteChat.reset]);
 
     useEffect(()=>{
         if(!queued || !isOpen || active?.id!==queued.source || isLoading)return;
