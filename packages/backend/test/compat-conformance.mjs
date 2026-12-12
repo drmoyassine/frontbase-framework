@@ -6,7 +6,7 @@
  * empirically: 4 of 30 param-less GETs were violating the contract while the
  * old inventory gate was green.
  *
- * This probe drives the REAL compat app and validates REAL responses against the
+ * This probe drives the framework API and validates its responses against the
  * generated Zod, so a handler that drifts from the contract shows up here.
  *
  * Every operation lands in exactly one bucket:
@@ -33,7 +33,7 @@ import { readFileSync, unlinkSync,writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {observedOutcome} from './behavior-outcomes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -41,7 +41,8 @@ const temporaryDatabases = new Set();
 function temporaryDatabaseUrl() {
     const path = join(tmpdir(), `frontbase-probe-${crypto.randomUUID()}.db`);
     temporaryDatabases.add(path);
-    return `file:${path.replaceAll('\\', '/')}`;
+    // A # in a temporary directory is part of its name, not a URL fragment.
+    return pathToFileURL(path).href;
 }
 process.on('exit', () => {
     for (const path of temporaryDatabases) {

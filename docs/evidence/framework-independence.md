@@ -14,6 +14,12 @@ The community contract defines 334 operations. The full contract supplies anothe
 - The [current rendering corpus](../../golden-corpus/README.md) includes two updated demo layouts. The archived [original inputs](../../packages/backend/test/fixtures/release-050/) are byte-identical to their counterparts at `9170c9a5`. The current HTML changed only where the four updated strings occur. The other thirteen snapshots are unchanged.
 - Historical reports retain the original terminology and outcomes. The [current checks](independence-phase2.md) use framework operations, pinned responses and independent negative controls. A successful probe does not establish every business effect.
 
+## Integrated checks
+
+[PR #49](https://github.com/drmoyassine/frontbase-framework/pull/49) contains the combined changes. Local workspace checks, build, sixteen focused Node suites, the console artifact gate and host smoke tests passed. The built and tracked Vercel handlers matched. The only handler change since phase 3 was the demo label.
+
+A Windows temporary directory containing `#` initially prevented forty SQLite test fixtures from opening. Encoding the filesystem path with `pathToFileURL` restored all 334 observations in the same sandbox. The resulting report, including diagnostic evidence, matched phase 3. No runtime database URL handling changed.
+
 ## Reproduce and reverse
 
 Run `pnpm install --frozen-lockfile`, `pnpm -r check` and `pnpm -r build` in a clean checkout. Then run the [release reference commands](independence-baseline.md#replay), `node packages/backend/test/api-registration.mjs` and the [renderer checks](../../golden-corpus/README.md). The [contracts workflow](../../.github/workflows/contracts.yml) runs all mutation groups in isolated workspaces. See the [parallel verification measurements](ci-phase1.md).
