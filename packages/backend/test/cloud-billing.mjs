@@ -1,3 +1,4 @@
+import { observedFetch } from './full-calls.mjs';
 import assert from 'node:assert/strict';
 import { sqliteRunner, createResolvePrincipal } from '@frontbase/edge-infra';
 import { createApiApp } from '../dist/api/app.js';
@@ -30,7 +31,7 @@ const app = await createApiApp({
     billing: { secretKey: 'sk_live_test_shape', webhookSecret, baseDomain: 'frontbase.test', fetch: stripeFetch },
 });
 let ip = 1;
-const request = (path, body) => app.fetch(new Request(`https://app.frontbase.test${path}`, {
+const request = (path, body) => observedFetch(app, new Request(`https://app.frontbase.test${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), 'cf-connecting-ip': `10.1.0.${ip++}` },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -58,7 +59,7 @@ async function signedEvent(event, timestamp = Math.floor(Date.now() / 1000), tar
     const payload = JSON.stringify(event);
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(webhookSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     const signature = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${timestamp}.${payload}`)))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-    return target.fetch(new Request('https://app.frontbase.test/api/billing/webhooks/stripe', {
+    return observedFetch(target, new Request('https://app.frontbase.test/api/billing/webhooks/stripe', {
         method: 'POST', headers: { 'stripe-signature': `t=${timestamp},v1=${signature}` }, body: payload,
     }));
 }

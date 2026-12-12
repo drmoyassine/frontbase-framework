@@ -1225,3 +1225,12 @@ if (process.argv.includes('--dump-ledger')) {
 if (process.argv.includes('--require-functional')) {
     throw Error('Universal legacy parity is retired. Use --diagnostic-integrity and behavior-isolated-orders.mjs; inconclusive diagnostics are not functional claims.');
 }
+
+if (process.argv.includes('--effects')) {
+    const { checkEffects } = await import('./community-effects.mjs');
+    await checkEffects({
+        createOperationContext, requestJsonIn, prepareFixture, temporaryDatabaseUrl, entries,
+        fillPath, synth, behavior, reportPath: reportPath && reportPath + '.effects.json',
+    });
+    if (rawFallbacks) throw Error('Unexpected external request in API tests');
+}

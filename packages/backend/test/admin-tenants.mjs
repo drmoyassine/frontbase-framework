@@ -1,3 +1,4 @@
+import { observedFetch } from './full-calls.mjs';
 /**
  * A-25 Phase 4 WA4 — the platform-admin tenant surface (/api/admin/tenants*).
  * Every handler must require the MASTER admin specifically: the app-level
@@ -54,7 +55,7 @@ const app = await createApiApp({
     userStoreFor: (t) => new UserStore(runner, t),
     now: () => NOW,
 });
-const call = (method, path, body, cookie) => app.fetch(new Request(`https://x.local${path}`, {
+const call = (method, path, body, cookie) => observedFetch(app, new Request(`https://x.local${path}`, {
     method,
     headers: {
         'content-type': 'application/json',
@@ -186,4 +187,4 @@ check('DELETE suspends (soft) → 200 "Tenant \'acme\' suspended", row still exi
 check('DELETE unknown → 404', (await call('DELETE', '/api/admin/tenants/ghost', undefined, masterCookie)).status === 404);
 
 console.log(failures === 0 ? 'admin-tenants: PASS ✅' : `admin-tenants: FAIL ❌ (${failures})`);
-process.exit(failures === 0 ? 0 : 1);
+if (failures) throw Error('Tenant administration assertions failed');
