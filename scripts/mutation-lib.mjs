@@ -16,7 +16,9 @@
  * Source originals are restored in a `finally` so a crash never leaves a package
  * broken. After all mutations, the package is rebuilt once to confirm green.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,6 +58,26 @@ export async function withSourceMutation(label, file, find, replace, fn) {
     }
 }
 
+// A mutation script owns its compiler state. Never share it across scripts,
+// jobs or checkouts. Only the two plain tsc builds are eligible.
+let compilerState;
+function incrementalBuild(pkg) {
+    if (process.env.FRONTBASE_CI_INCREMENTAL !== '1' ||
+        !['@frontbase/backend', '@frontbase/compiler'].includes(pkg)) return;
+    const cwd = join(FW, 'packages', pkg.split('/')[1]);
+    const manifest = join(cwd, 'package.json');
+    const {scripts} = JSON.parse(readFileSync(manifest, 'utf8'));
+    if (scripts.build !== 'tsc -p tsconfig.json' || scripts.prebuild || scripts.postbuild) return;
+    if (!compilerState) {
+        compilerState = mkdtempSync(join(tmpdir(), 'fb-mutation-'));
+        process.on('exit', () => rmSync(compilerState, {recursive:true, force:true}));
+    }
+    const tsc = createRequire(manifest).resolve('typescript/bin/tsc');
+    const info = join(compilerState, pkg.split('/')[1] + '.tsbuildinfo');
+    return spawnSync(process.execPath, [tsc, '-p', 'tsconfig.json', '--incremental',
+        '--tsBuildInfoFile', info], {cwd, encoding:'utf8'});
+}
+
 /** Rebuild a package (tsc). Returns true on success. */
 export function buildPackage(pkg) {
     const pnpmCli = process.env.npm_execpath;
@@ -63,7 +85,7 @@ export function buildPackage(pkg) {
     const args = process.platform === 'win32' && pnpmCli
         ? [pnpmCli, '--filter', pkg, 'build']
         : ['--filter', pkg, 'build'];
-    let r = spawnSync(executable, args, { cwd: FW, encoding: 'utf8' });
+    let r = incrementalBuild(pkg) ?? spawnSync(executable, args, { cwd: FW, encoding: 'utf8' });
     if (r.error && process.platform === 'win32' && !pnpmCli) {
         // pnpm 10 on Windows does not always carry npm_execpath into children,
         // and spawnSync cannot exec the `pnpm` cmd shim directly — retry via
@@ -85,7 +107,9 @@ export function buildPackage(pkg) {
 /** Run a gate script in a package; returns its exit code (0 = green/pass, ≠0 = red/fail). */
 export function runGate(pkgDir, script, args = []) {
     const r = spawnSync('node', [script, ...args], { cwd: pkgDir });
-    return r.status ?? 0;
+    if (r.error) throw r.error;
+    if (r.signal || r.status === null) throw new Error('Gate terminated unexpectedly: '+script);
+    return r.status;
 }
 
 /** Assert a gate went RED (non-zero) under mutation — the RULE 8 proof. */
