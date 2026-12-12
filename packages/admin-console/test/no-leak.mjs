@@ -55,6 +55,7 @@ const CANARY = 'EDGE_SERVER_SECRET_hunter2';
 const result = await esbuild.build({
     entryPoints: [join(srcDir, 'main.tsx')],
     bundle: true, write: false, platform: 'browser', format: 'esm', minify: true, logLevel: 'silent',
+    define: { 'process.emit': 'undefined', 'process.env.NODE_ENV': JSON.stringify('production') },
     tsconfig: join(packageRoot, 'tsconfig.json'),
     loader: { '.tsx': 'tsx', '.ts': 'ts', '.css': 'text' },
     plugins: [{
@@ -86,6 +87,7 @@ if (buildResult.status !== 0) {
 } else {
     console.log('  ✅ admin-console build emits browser-safe SPA bundle');
     const emitted = readFileSync(join(packageRoot, 'dist', 'spa.js'), 'utf8');
+    check('emitted setup artifact contains no Node process access', !emitted.includes('process.'));
     const retiredUiMarkers = [
         'Admin Tools',
         'Tenants Table',

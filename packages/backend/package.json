@@ -114,8 +114,10 @@
     "@frontbase/edge-core": "workspace:*",
     "@frontbase/edge-infra": "workspace:*"
   },
+  "devDependencies": {
+    "@libsql/client": "^0.17.4"
+  },
   "dependencies": {
-    "@libsql/client": "^0.14.0",
     "@simplewebauthn/server": "^13.3.3",
     "drizzle-orm": "0.36.4",
     "hono": "^4.12.28",

@@ -1,0 +1,173 @@
+{
+  "baselineCommit": "f89394e351541b19cf3b6b186ba30684121bfa40",
+  "phase1Commit": "dce61570",
+  "phase2Commit": "5ba17691",
+  "environment": {
+    "platform": "Windows x64",
+    "node": "26.7.0",
+    "pnpm": "10.15.1",
+    "dockerBase": "node:22-slim",
+    "workspaceBuild": "FRONTBASE_SKIP_VERCEL_STAGE=1 on both worktrees; the repository Dockerfile builds used their default staging settings."
+  },
+  "installMeasurement": "Empty workspace installs with pnpm install --frozen-lockfile --prefer-offline. Logical sizes of regular files across root and workspace node_modules. Directory junctions, package symlinks and the external pnpm store are excluded.",
+  "workspace": {
+    "baseline": {
+      "bytes": 1438323599,
+      "files": 71672
+    },
+    "phase1": {
+      "bytes": 1409244637,
+      "files": 65180
+    },
+    "candidate": {
+      "bytes": 1408897040,
+      "files": 65162
+    }
+  },
+  "dockerImageBytes": {
+    "baseline": 1296950292,
+    "candidate": 1296936845,
+    "method": "docker image inspect .Size for clean repository Dockerfile builds from each Git archive on the same local builder; uncompressed image size including layers."
+  },
+  "generatedAndBrowserOutputs": {
+    "client": {
+      "files": 18,
+      "bytes": 1416304,
+      "aggregateGzipJsCssBytes": 0,
+      "sha256FileManifest": "33e2f21208128b5bce05113ef90c31d080e2613e33896aa4e0ef5bba40610ef0"
+    },
+    "community": {
+      "files": 72,
+      "bytes": 67929663,
+      "aggregateGzipJsCssBytes": 2989272,
+      "sha256FileManifest": "c7133b2d83358b452e1931ba7a988ffaeccc1d9ada90d88a471a80f3851a3035"
+    },
+    "cloud": {
+      "files": 55,
+      "bytes": 50423235,
+      "aggregateGzipJsCssBytes": 1786858,
+      "sha256FileManifest": "1515ff775d0f383fa07e7a9b07bbc1e52ef11d8a608f613a016afb788daea866"
+    }
+  },
+  "browserTargets": 31,
+  "archives": {
+    "frontbase-framework-frontbase-0.4.0.tgz": {
+      "baselineBytes": 30807598,
+      "candidateBytes": 30807606,
+      "byteIdentical": false
+    },
+    "frontbase-framework-agent-0.4.0.tgz": {
+      "baselineBytes": 4641500,
+      "candidateBytes": 4641500,
+      "byteIdentical": true
+    },
+    "frontbase-framework-backend-0.4.0.tgz": {
+      "baselineBytes": 2213781,
+      "candidateBytes": 2213781,
+      "byteIdentical": true
+    },
+    "frontbase-framework-builder-0.4.0.tgz": {
+      "baselineBytes": 100505,
+      "candidateBytes": 100505,
+      "byteIdentical": true
+    },
+    "frontbase-framework-compiler-0.4.0.tgz": {
+      "baselineBytes": 109215,
+      "candidateBytes": 109215,
+      "byteIdentical": true
+    },
+    "frontbase-framework-console-0.4.0.tgz": {
+      "baselineBytes": 17703017,
+      "candidateBytes": 17703017,
+      "byteIdentical": true
+    },
+    "frontbase-framework-edge-core-0.4.0.tgz": {
+      "baselineBytes": 501731,
+      "candidateBytes": 501731,
+      "byteIdentical": true
+    },
+    "frontbase-framework-edge-infra-0.4.0.tgz": {
+      "baselineBytes": 159289,
+      "candidateBytes": 159289,
+      "byteIdentical": true
+    },
+    "frontbase-framework-liteparse-0.4.0.tgz": {
+      "baselineBytes": 1969890,
+      "candidateBytes": 1969890,
+      "byteIdentical": true
+    },
+    "frontbase-framework-translation-0.4.0.tgz": {
+      "baselineBytes": 62430,
+      "candidateBytes": 62430,
+      "byteIdentical": true
+    },
+    "frontbase-framework-ui-components-0.4.0.tgz": {
+      "baselineBytes": 4977,
+      "candidateBytes": 4977,
+      "byteIdentical": true
+    }
+  },
+  "umbrellaArchive": {
+    "files": 3999,
+    "changedFiles": [
+      {
+        "file": "package/app/dist/worker.mjs",
+        "baselineBytes": 5422379,
+        "candidateBytes": 5422340
+      }
+    ],
+    "strictModePrologues": {
+      "removed": [
+        1099668,
+        1119776,
+        1189703
+      ],
+      "added": []
+    }
+  },
+  "rollback": "Tested both inverse patches in a disposable Git index. Reverting 5ba17691 then dce61570 restores the baseline manifest and lockfile byte for byte.",
+  "verification": {
+    "workspaceBuildAndCheck": "passed on baseline and candidate",
+    "frozenInstall": "passed",
+    "cleanNpmConsumer": {
+      "packagesInstalled": 264,
+      "frameworkEsm": 94,
+      "standaloneConsoleEsm": 1,
+      "declaredCommonJs": 11
+    },
+    "focusedConsole": {
+      "uniqueTests": 98,
+      "generatedClientTransportTests": 4
+    },
+    "agentAcceptanceAssertions": 33,
+    "contractResponses": {
+      "conforming": 252,
+      "violations": 0
+    },
+    "browserForms": {
+      "locales": [
+        "en",
+        "ar"
+      ],
+      "viewportWidths": [
+        390,
+        1280
+      ],
+      "persistedPhone": "+12025550123"
+    },
+    "workerUpgrade": {
+      "from": [
+        22,
+        25
+      ],
+      "to": 26,
+      "restart": true
+    },
+    "agentLanes": [
+      "browser wllama",
+      "Docker Hosted",
+      "OpenAI-compatible test provider using the local model"
+    ],
+    "rollback": "passed"
+  }
+}

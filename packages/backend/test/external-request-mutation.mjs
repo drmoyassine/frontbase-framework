@@ -9,6 +9,10 @@ const source = repoRoot + 'packages/backend/src/compat/external-http.ts';
 const original = readFileSync(source, 'utf8');
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const faults = [
+    ['Inference body deadline is forwarded',
+        'opts.streamingInference ? { streamingInference: true } : undefined',
+        'undefined',
+        'FAIL only explicit inference requests carry the streaming deadline through both transport paths'],
     ['Request POST body and headers retained',
         'const request = new Request(input, init);',
         'const request = new Request(input.url, { signal: init.signal ?? input.signal });',
@@ -43,7 +47,7 @@ function baseline(label) {
     assert.equal(buildPackage('@frontbase/backend'), true, label + ' rebuild succeeds');
     const result = gate();
     assert.equal(result.status, 0, label + ' GREEN: ' + result.stdout + result.stderr);
-    assert.match(result.stdout, /external Request: 16 passed, 0 failed; raw global calls 0/);
+    assert.match(result.stdout, /external Request: 17 passed, 0 failed; raw global calls 0/);
 }
 baseline('initial');
 try {
@@ -73,4 +77,4 @@ try {
     baseline('final restored');
     assert.equal(hash(readFileSync(source)), hash(original), 'original source SHA256 restored');
 }
-console.log('external Request mutation5/5 passed; source SHA256 restored: ' + hash(original));
+console.log(`external Request mutations ${faults.length}/${faults.length} passed; source SHA256 restored: ${hash(original)}`);

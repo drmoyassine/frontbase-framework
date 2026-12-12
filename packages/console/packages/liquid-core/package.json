@@ -8,7 +8,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "liquidjs": "^10.24.0"
+        "liquidjs": "10.30.0"
     },
     "devDependencies": {
         "typescript": "^5.7.0"

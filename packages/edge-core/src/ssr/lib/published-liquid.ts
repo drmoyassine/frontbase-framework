@@ -26,9 +26,20 @@ let constructors: {
 } | undefined;
 
 export function linkPublishedLiquid(source: string, program: PublishedLiquid): Template[] | undefined {
-    if (program.engine !== version) return;
     const cached = linked.get(program);
     if (cached?.source === source) return cached.templates;
+    if (program.engine !== version) {
+        // Pages published before the 10.30 upgrade retain their original Liquid source.
+        // Reparse that source once with the current engine rather than interpret old tokens.
+        if (program.engine !== '10.27.1' && program.engine !== '10.27.0') return;
+        try {
+            const templates = liquid.parse(source);
+            linked.set(program, {source, templates});
+            return templates;
+        } catch {
+            return;
+        }
+    }
     const samples = () => new Tokenizer('x{{ x }}').readTopLevelTokens(liquid.options);
     if (!constructors) {
         const [html, output] = samples();

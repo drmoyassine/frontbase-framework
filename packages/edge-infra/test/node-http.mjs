@@ -36,7 +36,10 @@ try {
     assert.equal(await (await downloadTransport('https://api.example/ordinary')).text(),'ordinary');
     downloadPool.intercept({path:'/model',method:'GET'}).reply(200,'weights');
     assert.equal(await (await downloadTransport('https://api.example/model',{}, {streamingDownload:true})).text(),'weights');
-    assert.deepEqual(bodyDeadlines,[10_000,900_000]);
+    downloadPool.intercept({path:'/inference',method:'POST'}).reply(200,'tokens');
+    const inference = await downloadTransport('https://api.example/inference',{method:'POST'}, {streamingInference:true});
+    assert.equal(await inference.text(),'tokens');
+    assert.deepEqual(bodyDeadlines,[10_000,900_000,120_000]);
     downloadPool.intercept({path:'/cancel-model',method:'GET'}).reply(200,'late').delay(80);
     const caller=new AbortController();
     const cancelled=downloadTransport('https://api.example/cancel-model',{signal:caller.signal},{streamingDownload:true});

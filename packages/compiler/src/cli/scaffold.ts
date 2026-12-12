@@ -216,12 +216,12 @@ console.log('generated browser manifest:', manifest.version, Object.keys(manifes
 `;
 
 const SW_ENTRY = `/// <reference lib="webworker" />
-import { createEngine, proxyProvider, attachServiceWorker } from '@frontbase/edge-core';
-import { manifest } from './manifest.browser.js';  // GENERATED static data — no execute(), no secrets
+import { attachServiceWorker } from '@frontbase/edge-core/browser/service-worker';
+
 declare const self: ServiceWorkerGlobalScope;
-const engine = createEngine({ manifest, data: proxyProvider('/api/data'), environment: 'service-worker' });
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-attachServiceWorker(self as any, engine, manifest);
+
+// Published pages come from the host. Only install and activate the current worker.
+attachServiceWorker(self);
 `;
 
 const WORKER_ENTRY = `import { createEngine, directProvider } from '@frontbase/edge-core';

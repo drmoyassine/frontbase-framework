@@ -77,14 +77,14 @@
     "@frontbase/translation": "workspace:*",
     "hono": "^4.6.0",
     "libphonenumber-js": "^1.13.12",
-    "liquidjs": "^10.24.0",
+    "liquidjs": "10.30.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@types/react": "18.3.1",
-    "@types/react-dom": "18.3.1",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
     "lucide-react": "0.462.0",
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
   }
 }

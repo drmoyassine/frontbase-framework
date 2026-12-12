@@ -75,10 +75,10 @@ const initResult = scaffoldProject(projDir, 'pure');
 check('init: writes expected files', ['package.json', 'tsconfig.json', 'src/manifest.edge.ts', 'src/manifest.browser.js', 'src/worker.ts', 'src/sw.ts', 'scripts/gen-manifest.mjs'].every(f => initResult.files.includes(f)));
 check('init: all files exist on disk', ['package.json', 'src/components/Hello.tsx'].every(f => existsSync(join(projDir, f))));
 check('init: pure has NO infra placeholder', !initResult.files.includes('src/infra.ts'));
-// SEC-1: sw.ts must import the browser manifest, NOT the edge manifest or queries
+// SEC-1: the lifecycle worker needs no site data.
 const swSrc = readFileSync(join(projDir, 'src', 'sw.ts'), 'utf8');
-check('init: sw.ts imports the browser manifest (not edge, not queries)',
-    swSrc.includes('manifest.browser') && !swSrc.includes('manifest.edge') && !swSrc.includes('./queries'));
+check('init: sw.ts imports the lifecycle entry without server or site data',
+    swSrc.includes('@frontbase/edge-core/browser/service-worker') && !swSrc.includes('manifest.') && !swSrc.includes('./queries'));
 const workerSrc = readFileSync(join(projDir, 'src', 'worker.ts'), 'utf8');
 check('init: worker.ts imports the edge manifest', workerSrc.includes('manifest.edge'));
 const starterPackage = JSON.parse(readFileSync(join(projDir, 'package.json'), 'utf8'));
