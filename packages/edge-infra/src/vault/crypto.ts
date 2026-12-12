@@ -1,7 +1,7 @@
 /**
  * Vault cryptography — AES-256-GCM via Web Crypto (crypto.subtle). NO node:crypto
- * (it breaks worker/browser bundles — a Phase 1 RULE 1 lesson). Ported from the
- * product's config/edgeSecrets.ts shape: HKDF-SHA256 key derivation, ciphertext
+ * (it breaks worker/browser bundles — a Phase 1 RULE 1 lesson). Uses
+ * HKDF-SHA256 key derivation, ciphertext
  * format base64(nonce(12) || ciphertext || tag(16)).
  *
  * RULE 1: this module is server-only. Keys are env-injected at boot and never

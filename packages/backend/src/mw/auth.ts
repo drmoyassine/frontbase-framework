@@ -37,7 +37,7 @@ export function defaultDenyAuth(resolvePrincipal: (req: Request) => Promise<Prin
         try {
             principal = await resolvePrincipal(c.req.raw);
         } catch {
-            // RULE 4: never reveal why auth failed. Match product format for parity.
+            // RULE 4: never reveal why auth failed. Match format for parity.
             return c.json({ detail: 'Authentication required' }, 401);
         }
         if (!principal.user) {

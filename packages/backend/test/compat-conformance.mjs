@@ -1,12 +1,12 @@
 /**
- * CF-22 Gate 1 — response conformance, measured against the vendored contract.
+ * Response conformance against the framework community contract.
  *
  * The drift gate proves route registration and static contract alignment. It
  * cannot prove that a real handler response conforms. Gate 0 proved that
  * empirically: 4 of 30 param-less GETs were violating the contract while the
  * old inventory gate was green.
  *
- * This probe drives the REAL compat app and validates REAL responses against the
+ * This probe drives the framework API and validates its responses against the
  * generated Zod, so a handler that drifts from the contract shows up here.
  *
  * Every operation lands in exactly one bucket:
@@ -15,12 +15,15 @@
  *   UNREACHABLE  handler answered 4xx/5xx — needs fixtures this probe lacks
  *   NO_SCHEMA    contract response has no usable generated validator/schema
  *   EXTERNAL_DISABLED  runtime explicitly says the community edition disables it
+ *   EXPECTED_REFUSAL  exact non-success status and error for a specific fixture
+ *   BLOCKED_FIXTURE  the move job cannot be created in the single-provider setup
  *   STUB          framework spec marks the operation unimplemented (engine-owned)
  *
  * UNREACHABLE is honest ignorance, not a pass: it is reported separately and
  * never counted as success. Driving it to zero is Gate 1/Gate 3 work.
  */
-import { createCompatApp } from '../dist/compat/app.js';
+import { blockedFixture, blocker, checkExpectations, expectsRefusal, matchesRefusal } from './community-refusals.mjs';
+import { createApiApp } from '../dist/compat/app.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
 import { hashPassword, memoryStorageProvider, sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
@@ -30,15 +33,16 @@ import { readFileSync, unlinkSync,writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {observedOutcome} from './behavior-outcomes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const temporaryDatabases = new Set();
 function temporaryDatabaseUrl() {
-    const path = join(tmpdir(), `frontbase-cf22-${crypto.randomUUID()}.db`);
+    const path = join(tmpdir(), `frontbase-probe-${crypto.randomUUID()}.db`);
     temporaryDatabases.add(path);
-    return `file:${path.replaceAll('\\', '/')}`;
+    // A # in a temporary directory is part of its name, not a URL fragment.
+    return pathToFileURL(path).href;
 }
 process.on('exit', () => {
     for (const path of temporaryDatabases) {
@@ -143,13 +147,13 @@ await new UserStore(runner, '_default').createUser({
 // conditionally on them, so a probe without them silently skips the entire auth
 // surface — including login and the security endpoints — while still reporting a
 // clean run. Configure the app the way it is actually deployed.
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async () => ({ user: { id: 'owner', email: 'owner@example.com', role: 'master_admin' }, tenant: '_default' }),
     now: () => '2026-01-01T00:00:00.000Z',
     sessionSecret: 'conformance-probe-secret-not-for-prod',
     userStoreFor: (tenant) => new UserStore(runner, tenant),
-    includeProductRoot: true,
+    includeApiRoot: true,
     passwordResetDelivery: async (email, token) => {
         passwordResetTokens.set(email.toLowerCase(), token);
     },
@@ -346,6 +350,13 @@ async function prepareFixture(ctx,path, method, op) {
     ];
     for (const [prefix, createPath, createBody] of edgeFixtures) {
         if(method==='get'&&path===createPath&&['/api/edge-caches/','/api/edge-queues/','/api/edge-vectors/'].includes(path)){
+            if (path === '/api/edge-caches/') {
+                // Exercise URL uniqueness inside this isolated database. No other
+                // operation can provide the existing cache for a duplicate probe.
+                await createFixture(createPath, {
+                    name: 'existing-cache', provider: 'upstash', cache_url: 'https://probe.example',
+                });
+            }
             const resource=await createFixture(createPath,createBody),id=fixtureId(resource),kind=path.includes('caches')?'cache':path.includes('queues')?'queue':'vector';
             ctx.verify=value=>JSON.stringify(value).includes(id)&&JSON.stringify(value).includes(createBody.name);
             ctx.trace.targetRead=(sql,params)=>/FROM edge_resources\b/i.test(sql)&&params.includes(kind);continue;
@@ -845,68 +856,10 @@ const buckets = {
     UNREACHABLE: [],
     NO_SCHEMA: [],
     EXTERNAL_DISABLED: [],
-    PRODUCT_VERIFIED_REFUSAL: [],
+    EXPECTED_REFUSAL: [],
+    BLOCKED_FIXTURE: [],
     STUB: [],
 };
-
-/**
- * Operations the differential proved answer exactly as the product does.
- *
- * This probe drives synthetic fixtures against the framework alone, so when a handler
- * answers 4xx/5xx it cannot tell "I failed to set this up" from "this IS the answer".
- * Once the handlers started returning the product's real refusals — 404 for a missing
- * parent, 503 for an integration a community deployment does not have — that ambiguity
- * moved 72 operations into UNREACHABLE that are not unreachable at all.
- *
- * The differential can tell them apart, because it has the product in front of it. An
- * operation whose success case came back identical from both systems is answering
- * correctly, so a refusal there is its real behaviour, verified against the very thing
- * parity is claimed with.
- *
- * Fail-closed: with no report, every refusal stays UNREACHABLE. This gate must never
- * get quieter because its evidence went missing.
- */
-/**
- * Operations whose FIXTURE cannot be built in a community deployment.
- *
- * Each needs a prerequisite created by an operation that refuses — verifiably as the
- * product does — because the integration behind it is absent here. An execution needs
- * an edge engine to run a node; a Sheets callback needs a Redis-backed token store; a
- * cross-bucket move job needs two configured storage providers. Neither system can
- * reach these, so no comparison exists to make.
- *
- * Listed one by one, with the blocker named, because "could not set it up" is exactly
- * the excuse this gate exists to refuse in general. Anything not on this list that
- * fails to build a fixture is a real gap and fails the gate.
- */
-const UNMEASURABLE_IN_COMMUNITY = {
-    'storage_get_move_status': 'needs a cross-bucket move job; POST /api/storage/move-cross refuses 400 (no second provider)',
-    'sheets_connect_callback_datasources_sheets_connect_callback__post':
-        'needs an issued capability token; the issue endpoint refuses 503 (no Redis token store)',
-    'sheets_connect_status_datasources_sheets_connect_status__get':
-        'needs an issued capability token; the issue endpoint refuses 503 (no Redis token store)',
-};
-
-const productVerified = new Set();
-let differentialSource = null;
-try {
-    const report = JSON.parse(readFileSync(
-        new URL('../../../docs/reports/CF22_A3_differential_parity_report.json', import.meta.url),
-        'utf8',
-    ));
-    const differentialCorpus = JSON.parse(readFileSync(
-        new URL('./fixtures/cf22-differential-corpus.json', import.meta.url),
-        'utf8',
-    ));
-    const differing = new Set(report.differences.map((d) => `${d.operationId}|${d.kind}`));
-    for (const testCase of differentialCorpus.cases) {
-        if (testCase.kind !== 'success') continue;
-        if (!differing.has(`${testCase.operationId}|success`)) productVerified.add(testCase.operationId);
-    }
-    differentialSource = `${report.compared} cases compared, ${report.differing} differing`;
-} catch {
-    differentialSource = null;
-}
 
 const entries = [];
 const behavior = [];
@@ -916,6 +869,7 @@ for (const [path, item] of Object.entries(spec.paths)) {
         entries.push({ path, method, op });
     }
 }
+checkExpectations(entries.map(({method, path}) => method.toUpperCase() + ' ' + path));
 const order=process.argv.find(arg=>arg.startsWith('--order='))?.slice(8)??'forward';
 if(order==='reverse')entries.reverse();
 else if(order.startsWith('seed:')){let seed=Number(order.slice(5))>>>0;for(let i=entries.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[entries[i],entries[j]]=[entries[j],entries[i]];}}
@@ -963,18 +917,15 @@ for (const { path, method, op } of entries) {
         trace.enabled = false;
     } catch (e) {
         trace.enabled = false;
-        const excuse = UNMEASURABLE_IN_COMMUNITY[op.operationId];
-        // A recorded excuse only counts when the fixture is what failed. If the
-        // operation itself broke, the entry must not launder it into a pass.
-        if (excuse && /^fixture /.test(e.message)) {
-            buckets.PRODUCT_VERIFIED_REFUSAL.push(`${label} — unmeasurable: ${excuse}`);
+        if (blockedFixture(label, e, replay !== null)) {
+            buckets.BLOCKED_FIXTURE.push(label + ' — unmeasurable: ' + blocker);
             // Still record it. Dropping the operation would shrink the ledger's
             // denominator, and an operation that vanishes from the count is the one
             // way a behaviour ledger can lie without any entry being wrong.
             behavior.push({
                 operation: label,
                 status: 'external-disabled',
-                evidence: `not measurable in a community deployment — ${excuse}`,
+                evidence: `not measurable in a community deployment — ${blocker}`,
             });
         } else {
             buckets.UNREACHABLE.push(`${label} — threw: ${e.message}`);
@@ -1071,6 +1022,16 @@ for (const { path, method, op } of entries) {
                         : 'no state, session, or provider effect observed',
     });
 
+    if (expectsRefusal(label)) {
+        if (matchesRefusal(label, res.status, jsonBody) && !res.headers.has('x-frontbase-external-disabled')
+            && frameworkSpec.paths?.[path]?.[method]?.['x-implemented'] !== false) {
+            buckets.EXPECTED_REFUSAL.push(label + ' → ' + res.status);
+        } else {
+            buckets.VIOLATES.push(label + ' → unexpected response for isolated fixture (' + res.status + ')');
+        }
+        continue;
+    }
+
     if (!String(res.status).startsWith('2')) {
         if (frameworkSpec.paths?.[path]?.[method]?.['x-implemented'] === false) {
             buckets.STUB.push(`${label} → ${res.status}`);
@@ -1082,8 +1043,6 @@ for (const { path, method, op } of entries) {
             && jsonBody.detail.includes('not available in the community edition')
         ) {
             buckets.EXTERNAL_DISABLED.push(`${label} → ${res.status}`);
-        } else if (productVerified.has(op.operationId)) {
-            buckets.PRODUCT_VERIFIED_REFUSAL.push(`${label} → ${res.status}`);
         } else {
             buckets.UNREACHABLE.push(`${label} → ${res.status}`);
         }
@@ -1187,9 +1146,9 @@ console.log(`  VIOLATES    ${String(buckets.VIOLATES.length).padStart(3)}   ← 
 console.log(`  UNREACHABLE ${String(buckets.UNREACHABLE.length).padStart(3)}   (needs fixtures — NOT a pass)`);
 console.log(`  NO_SCHEMA   ${String(buckets.NO_SCHEMA.length).padStart(3)}   (missing usable response contract/validator)`);
 console.log(`  EXTERNAL_DISABLED ${String(buckets.EXTERNAL_DISABLED.length).padStart(3)}   (runtime-explicit community limitation)`);
-console.log(`  PRODUCT_VERIFIED_REFUSAL ${String(buckets.PRODUCT_VERIFIED_REFUSAL.length).padStart(3)}   (refuses, and the differential proved the product refuses identically)`);
+console.log('  EXPECTED_REFUSAL', buckets.EXPECTED_REFUSAL.length);
+console.log('  BLOCKED_FIXTURE', buckets.BLOCKED_FIXTURE.length);
 console.log(`  STUB        ${String(buckets.STUB.length).padStart(3)}   (framework spec marks unimplemented)`);
-console.log(`  differential evidence: ${differentialSource ?? 'ABSENT — every refusal counted UNREACHABLE'}`);
 console.log(`\n  measured: ${measured}/${total} (${((measured / total) * 100).toFixed(0)}%)`);
 
 if (process.argv.includes('--behavior')) {

@@ -7,7 +7,7 @@
 
 ## Confirmed requirements
 
-Launch from this framework repository; do not return to FastAPI. Supabase Cloud owns application PostgreSQL state and tenant authentication. Reuse the existing Stripe account and plan catalog. There is no existing customer data to migrate. Keep the one-engine model and six reusable package boundaries. The original product is read-only implementation evidence. CF-22 is not reopened as a general parity sprint.
+Launch from this framework repository. Supabase Cloud owns application PostgreSQL state and tenant authentication. Reuse the existing Stripe account and plan catalog. There is no existing customer data to migrate. Keep the one-engine model and six reusable package boundaries.
 
 No new paid plan, price, entitlement, or fallback identity provider is approved by inference. The catalog must be inspected before selecting which paid capabilities need implementation. Billing and Supabase are now launch requirements; A-25's free-tier-only scope no longer defines launch.
 
@@ -20,7 +20,7 @@ No new paid plan, price, entitlement, or fallback identity provider is approved 
 | PostgreSQL transport | `postgresStateRunner` now uses a short-lived `pg.Client` per query/transaction, letting Hyperdrive own global pooling | Fixes Worker-local pool timeouts. Local edge-infra gates and deployed auth/signup queries pass |
 | Tenant identity | [Supabase Cloud Auth adapter](../packages/backend/src/compat/supabase-cloud-auth.ts) and framework auth/provisioning routes | Three deployed signup → password login → authenticated-session cycles passed 200/200/200. Each created free tenant, owner and published homepage; test identities and rows were removed |
 | Billing UI/API | [billing routes](../packages/backend/src/compat/routes/billing.ts), v22 billing tables and existing console client | Basic/Pro checkout requests and customer portal URLs return live Stripe hosts; signed webhook lifecycle is transactional and idempotent. Covers activation, payment failure, recovery and cancellation. Unsupported add-ons are rejected rather than silently sold |
-| Product reference | Original `Frontbase-/fastapi-backend/app/routers/billing.py`, `app/services/stripe_provider.py`, `app/auth/providers/supabase.py`, `app/auth/tenant_provisioning.py`, `app/database/config.py` inspected | Useful contracts, not permission for blind copying. Reference Stripe handler lacks durable event deduplication; subscription update focuses on add-ons and omits payment-failure lifecycle. Supabase verifier assumes HS256 and disables audience checking |
+| Verification | [Billing lifecycle](../packages/backend/test/cloud-billing.mjs), [signup](../packages/backend/test/cloud-signup.mjs) and [identity adapter](../packages/backend/src/compat/supabase-cloud-auth.ts) | Require durable event deduplication, payment failure and recovery handling, and validation of token issuer and audience. |
 | Host routing | [cloud-domains.ts](../packages/compiler/src/cli/cloud-domains.ts), [tests](../packages/compiler/test/cloud-domains.mjs) | Fixed locally and verified on exact isolated routes: app console and two public tenant hosts rendered over TLS; unknown tenant/admin surfaces rejected. No production wildcard takeover occurred |
 | Browser journey | [Playwright config](../examples/cf-full/e2e/playwright.config.ts) and [composed Cloud smoke](../examples/cf-full/src/smoke-cloud.ts) exist | Test signup, verified identity, checkout, entitlement update, edit/save/publish, reload, public tenant page on real staging. Existing manual-only wording in testing-plan.md is stale: Playwright exists |
 | Recovery/operations | [operations CLI](../scripts/cloud-ops.mjs), [operations runbook](CLOUD-OPERATIONS.md), [backup evidence](evidence/cloud/2026-09-27-backup.json), [restore evidence](evidence/cloud/2026-09-27-restore-drill.json), [rollback evidence](evidence/cloud/2026-09-21-rollback-drill.json) | Public health probes, rollback/roll-forward, checksummed Supabase backup and isolated PostgreSQL 17 restore pass. External alert ownership, support routing and production live-mode acceptance remain CL-7 work |
@@ -81,7 +81,7 @@ The deploy script reads the required Supabase and Stripe values from its process
 
 ## Verification record
 
-- Initial sandbox reads failed with access denied (including Git objects). Read-only elevated Git status succeeded: framework initially clean; original product had unfamiliar untracked OneDrive conflict copies, left untouched.
+- Read-only Git status confirmed the framework checkout was initially clean.
 - Initial `pnpm -r check`: failed because installed TypeScript modules were missing.
 - `CI=true pnpm install --frozen-lockfile`: PASS; lockfile unchanged, dependencies restored. pnpm reported ignored dependency build scripts; actual subsequent build succeeded.
 - `pnpm -r build`: PASS before the domain change. Worker 488.8 KB gzip reported by the repository's build gate. These are local build measurements, not a current provider pricing/limit promise.

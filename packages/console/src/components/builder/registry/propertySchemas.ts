@@ -249,7 +249,7 @@ registerPropertySchema('Badge', {
 // ---------------------------------------------------------------------------
 // These mirror the EXACT fields the now-deleted bespoke *Properties.tsx panels
 // exposed. They only render when the framework registry descriptor is
-// unreachable (standalone product dev / no worker proxy). When the descriptor
+// unreachable (standalone API dev / no worker proxy). When the descriptor
 // IS available, PropertiesPanel prefers it (richer, framework-source-of-truth
 // fields) — see registryDescriptor.ts + PropertiesPanel.tsx.
 

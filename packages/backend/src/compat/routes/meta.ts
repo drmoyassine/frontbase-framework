@@ -9,17 +9,14 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 export function registerMetaRoutes(
     app: Hono<{ Variables: ConsoleAuthVars }>,
     runner: DbRunner,
-    includeProductRoot = false,
+    includeApiRoot = false,
 ): void {
-    // Product root endpoint — registered ONLY when the compat app runs standalone
-    // (includeProductRoot=true), e.g. in parity test harnesses. The cf-full worker
-    // OMITS this (includeProductRoot defaults false) so the eSSR engine owns `/` and
-    // serves published pages. Registering `/` here unconditionally shadowed the engine
-    // and broke published-page serving at `/` (the engine is mounted after compatApp).
-    if (includeProductRoot) {
+    // Combined hosts negotiate JSON and HTML at the outer router. Registering
+    // this handler there would shadow the published homepage.
+    if (includeApiRoot) {
         app.get('/', async (c) => {
             await runner.query('SELECT 1');
-            return c.json({ message: 'Frontbase-DBSync API is running', test_mode: true });
+            return c.json({ message: 'Frontbase API is running', test_mode: true });
         });
     }
     app.get('/health', async (c) => {
@@ -28,7 +25,7 @@ export function registerMetaRoutes(
     });
     app.get('/api/queue/health', async (c) => {
         await runner.query('SELECT 1');
-        // Framework has no task queue workers; return unhealthy status to match product shape (product returns unhealthy when Redis unavailable)
+        // This standalone probe has no attached queue worker.
         return c.json({
             status: 'unhealthy',
             active_workers: null,

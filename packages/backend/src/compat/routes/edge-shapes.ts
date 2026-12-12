@@ -38,8 +38,8 @@ function parseConfig(raw: unknown): Record<string, unknown> {
  * (`db_url` / `cache_url` / `queue_url` / `vector_url`); `extra` carries the
  * per-tag optionals (queues' `has_signing_key', databases' `schema_name', ...).
  *
- * Product parity: field order MUST match product for JSON serialization parity.
- * The product returns fields in a specific order; any difference causes the
+ * Field order MUST match API for JSON serialization parity.
+ * The API returns fields in a specific order; any difference causes the
  * conformance test to fail (body shape differs).
  */
 export function serializeEdgeResource(
@@ -48,7 +48,7 @@ export function serializeEdgeResource(
     extra: Record<string, unknown> = {},
 ): Record<string, unknown> {
     const config = parseConfig(row.config);
-    // Product field order (from actual JSON response): id, name, provider, <url>,
+    // field order (from actual JSON response): id, name, provider, <url>,
     // has_token, is_default, is_system, provider_account_id, account_name,
     // created_at, updated_at, target_count, linked_engines, warning,
     // supports_remote_delete, schema_name
@@ -79,14 +79,14 @@ export function serializeEdgeResource(
 export function serializeEngine(row: Record<string, unknown>, extra: Record<string, unknown> = {}): Record<string, unknown> {
     const config = parseConfig(row.config);
     // engine_config only includes fields not already exposed at top level
-    // Product returns only system_key (and other internal fields), not url/datasource_ids/etc.
+    // The API returns only system_key (and other internal fields), not url/datasource_ids/etc.
     const engineConfig: Record<string, unknown> = {};
     if (config.system_key !== undefined) engineConfig.system_key = config.system_key;
     return {
         id: String(row.id),
         name: String(row.name ?? ''),
         edge_provider_id: config.edge_provider_id ?? null,
-        provider: null,  // Product always returns provider: null for engines
+        provider: null,  // External engines use a null provider field
         adapter_type: String(config.adapter_type ?? row.provider ?? 'full'),
         url: String(config.url ?? ''),
         edge_db_id: config.edge_db_id ?? null,
@@ -127,7 +127,7 @@ export function serializeEngine(row: Record<string, unknown>, extra: Record<stri
  * property of where it's deployed, not a stored row.
  *
  * CF-22: previously this was an inline phantom in `GET /api/edge-engines/` with
- * `provider: null` and the product's docker-edge bindings hardcoded
+ * `provider: null` and the API docker-edge bindings hardcoded
  * (`Local SQLite`/`Local Redis`/`Local BullMQ`), was missing from the
  * `active/by-scope` publish-target listing, and was unresolvable by every
  * publish path. The host (the worker entry) owns the descriptor — it knows the
@@ -171,7 +171,7 @@ export function buildSystemEngine(
     const engine = serializeEngine({
         id: SYSTEM_ENGINE_ID,
         name: desc.name ?? 'Local Edge',
-        provider: desc.provider,  // System edge is self-aware of its provider (cloudflare) — a framework feature the product lacks
+        provider: desc.provider,  // The system engine reports the host provider
         status: 'active',
         is_system: true,
         config: { adapter_type: 'full', url: origin, edge_db_id: 'system-d1' },
@@ -179,7 +179,7 @@ export function buildSystemEngine(
         updated_at: '',
     });
     // serializeEngine leaves the binding names null; fill them from the descriptor
-    // so the card reflects THIS deployment (D1) rather than product defaults.
+    // so the card reflects THIS deployment (D1) rather than The API defaults.
     engine.provider = desc.provider;  // self-aware of its provider (cloudflare) — framework feature
     engine.edge_db_name = desc.db ?? null;
     engine.edge_cache_name = bindings && bindings.cache !== undefined ? bindings.cache : desc.cache ?? null;
@@ -201,7 +201,7 @@ export const SYSTEM_VECTOR_ID = 'local-vector';
 /**
  * One platform-owned resource behind a system card (e.g. the worker's bound D1
  * database). `provider` must be a key in the console's per-type provider
- * registry (product edgeConstants.tsx) so the card renders a real label+icon —
+ * registry (API edgeConstants.tsx) so the card renders a real label+icon —
  * `cloudflare` / `sqlite` for databases. `url` becomes the card subtitle
  * (db_url / cache_url / queue_url / vector_url).
  */
@@ -230,7 +230,7 @@ export interface SystemResourcesDescriptor {
 
 /**
  * The linked-engine chip shown on a system resource card: the system edge
- * engine itself, from its descriptor (real id/name/provider — not the product's
+ * engine itself, from its descriptor (real id/name/provider — not the API
  * placeholder UUID/provider 'unknown' the old fixtures carried).
  */
 export function systemLinkedEngine(desc: SystemEdgeDescriptor): { id: string; name: string; provider: string } {

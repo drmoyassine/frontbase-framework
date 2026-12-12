@@ -71,7 +71,7 @@ async function readRenderBody(res: Response): Promise<ReRenderResponse> {
  *
  * This is a SOFT fetch: the registry is optional, so on ANY failure (network
  * error, non-2xx) it resolves to `null` instead of throwing — callers fall
- * back to product-local schemas / bespoke panels without try/catch.
+ * back to console-local schemas / bespoke panels without try/catch.
  */
 export async function fetchRegistry(
     opts: BuilderApiOptions = {},

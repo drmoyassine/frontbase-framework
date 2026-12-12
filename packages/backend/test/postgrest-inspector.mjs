@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createClient} from '@libsql/client';
 import {libsqlRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 const client=createClient({url:':memory:'}),db=libsqlRunner(client);await migrateUp(db);
 globalThis.fetch=()=>{throw Error('raw_fetch_forbidden')};
@@ -23,7 +23,7 @@ const externalFetch=async(input,init)=>{
     const total=rows.length,offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??50);rows=rows.slice(offset,offset+limit);
     return new Response(request.method==='HEAD'?null:JSON.stringify(rows),{headers:{'content-type':'application/json',...(mode==='no-count'?{}:{'content-range':`${offset}-${offset+rows.length-1}/${total}`})}});
 };
-const app=await createCompatApp({makeRunner:()=>db,sessionSecret:'inspector-secret',externalFetch,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null})});
+const app=await createApiApp({makeRunner:()=>db,sessionSecret:'inspector-secret',externalFetch,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null})});
 const req=(path,method='GET',body)=>app.request('/api/sync/'+path,{method,...(body?{headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})});
 try{
  const account=await app.request('/api/edge-providers/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'Reusable',provider:'postgrest',provider_credentials:{api_url:'https://native.example.test',service_role_key:'PRIVATE_KEY',schema:'translations'}})});

@@ -2,7 +2,7 @@
  * CF-22 P2 Wave 3 — the Authentication tag (18 ops). Login/logout/signup/forgot/
  * reset/invite/accept/check-slug are UNAUTHENTICATED (the host mounts this whole
  * function BEFORE defaultDenyAuth so those routes bypass the guard). The me +
- * security endpoints are authenticated in the product and community worker.
+ * security endpoints are authenticated in the community worker.
  * `me` reads the principal established by defaultDenyAuth; blocklist, bot
  * protection, WAF, metrics, and audit logs use tenant-scoped persisted settings.
  *
@@ -11,10 +11,10 @@
  * MED-5: constant-time dummy-hash verify on unknown emails so login timing can't
  * enumerate users. RULE 4: identical response for unknown-email vs wrong-password.
  *
- * Product AuthResponse shape (community): is_master=true for the master_admin
+ * AuthResponse shape (community): is_master=true for the master_admin
  * role (the env-var admin); tenant_id aliases tenant_slug (no numeric id).
  *
- * Routes registered with EXACT product paths (trailing slashes matter).
+ * Routes registered with EXACT paths (trailing slashes matter).
  */
 import type { Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -38,7 +38,7 @@ import {
     zWafUpdateRequest,
 } from '../zod.gen.js';
 import { hashPassword, verifyPassword, issueSession } from '@frontbase/edge-infra';
-import { fastApiValidationError } from '../request-validation.js';
+import { requestValidationError } from '../request-validation.js';
 import { slugError } from '../../tenancy/host.js';
 import type { PagesStore } from '../pages-store.js';
 import { CloudIdentityError, type CloudIdentityProvider } from '../supabase-cloud-auth.js';
@@ -54,7 +54,7 @@ const MAX_AGE = 7 * 24 * 3600;
 const SESSION_COOKIE = (token: string) => `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${MAX_AGE}`;
 const CLEAR_COOKIE = `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 
-export interface AuthCompatDeps {
+export interface AuthRouteDeps {
     /** Build a UserStore for a tenant. Login uses the '_default' store's runner but
      *  looks up the email across ALL tenants (owner/_default, master_admin/_root, …). */
     userStoreFor: (tenant: string) => UserStore;
@@ -107,7 +107,7 @@ export async function setSession(
  * check-slug). MUST be registered BEFORE defaultDenyAuth so they bypass the guard
  * — a user cannot present a session to log in.
  */
-export function registerAuthCompatUnauthRoutes(
+export function registerPublicAuthRoutes(
     app: App,
     userStoreFor: (t: string) => UserStore,
     tenants: TenantStore,
@@ -126,7 +126,7 @@ export function registerAuthCompatUnauthRoutes(
     cloudAuth?: CloudIdentityProvider,
     mfa?: AdminMfa,
 ): void {
-    // Product contract includes explicit preflight operations for these routes.
+    // The contract includes explicit preflight operations for these routes.
     app.options('/api/auth/login', async (c) => {
         await userStoreFor('_default').findByEmailAnyTenant('');
         return c.body(null, 200);
@@ -139,7 +139,7 @@ export function registerAuthCompatUnauthRoutes(
     app.post('/api/auth/login', async (c) => {
         const input = await c.req.json().catch(() => null);
         const parsed = zLoginRequest.safeParse(input);
-        if (!parsed.success) return c.json(fastApiValidationError('body', input, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('body', input, parsed.error.issues), 422);
         const body = parsed.data;
         // Cross-tenant email lookup (CRIT-1): a master_admin lives in _root, an
         // owner in _default. Verify the password against each candidate.
@@ -220,18 +220,18 @@ export function registerAuthCompatUnauthRoutes(
     // creates the tenant (plan='free', status='active'), the owner account, and
     // the published homepage — the workspace is LIVE at <slug>.<zone> when this
     // returns. No infra, no projects table (plan correction 3): rows only.
-    // Validation order (product parity + plan pin): slug grammar/reserved (400,
+    // Validation order (API compatibility + plan pin): slug grammar/reserved (400,
     // validate_slug messages verbatim) → slug collision (409) → email
     // collision (409). Every failure after the tenant INSERT compensates by
-    // removing the tenant + any created user (the product wraps this in one
+    // removing the tenant + any created user (the API wraps this in one
     // transaction; the compat surface best-efforts the same guarantee).
     app.post('/api/auth/signup', async (c) => {
         const input = await c.req.json().catch(() => null);
         const parsed = zSignupRequest.safeParse(input);
-        if (!parsed.success) return c.json(fastApiValidationError('body', input, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('body', input, parsed.error.issues), 422);
         if (!cloudMode) return c.json({ detail: 'Signup only available in cloud mode' }, 400);
         const email = parsed.data.email.trim().toLowerCase();
-        // Validate the RAW slug FIRST (product parity: 'Newco' bounces with the
+        // Validate the RAW slug FIRST ('Newco' bounces with the
         // lowercase message rather than silently normalizing), THEN canonicalize
         // for storage/lookups (tenants are lowercase).
         const rawSlug = parsed.data.slug.trim();
@@ -273,7 +273,7 @@ export function registerAuthCompatUnauthRoutes(
                 tenantSlug,
                 now: timestamp,
             });
-            // The live homepage (product: the default project's index page).
+            // The live homepage (API: the default project's index page).
             // Idempotent and always published — the serving plane gates on it.
             await pagesFor?.(tenantSlug).ensureHomepage(timestamp);
         } catch (error) {
@@ -297,11 +297,11 @@ export function registerAuthCompatUnauthRoutes(
         });
     });
     // GET /api/auth/check-slug/{slug} — availability probe for the signup form.
-    // Invalid slugs surface the SAME product validate_slug message the signup
+    // Invalid slugs surface the SAME API validate_slug message the signup
     // would reject them with, so the form's live check never lies.
     app.get('/api/auth/check-slug/:slug', async (c) => {
         const parsed = zAuthenticationCheckSlugPath.safeParse({ slug: c.req.param('slug') });
-        if (!parsed.success) return c.json(fastApiValidationError('path', { slug: c.req.param('slug') }, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('path', { slug: c.req.param('slug') }, parsed.error.issues), 422);
         if (!cloudMode) return c.json({ detail: 'Not available in self-host mode' }, 400);
         const rawSlug = parsed.data.slug.trim();
         const slugProblem = slugError(rawSlug);
@@ -314,7 +314,7 @@ export function registerAuthCompatUnauthRoutes(
     app.post('/api/auth/forgot-password', async (c) => {
         const input = await c.req.json().catch(() => null);
         const parsed = zForgotPasswordRequest.safeParse(input);
-        if (!parsed.success) return c.json(fastApiValidationError('body', input, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('body', input, parsed.error.issues), 422);
         if (cloudAuth) {
             try { await cloudAuth.requestPasswordReset(parsed.data.email); } catch { /* preserve opaque response */ }
         } else if (deliverPasswordReset) {
@@ -341,7 +341,7 @@ export function registerAuthCompatUnauthRoutes(
     app.post('/api/auth/reset-password', async (c) => {
         const input = await c.req.json().catch(() => null);
         const parsed = zResetPasswordRequest.safeParse(input);
-        if (!parsed.success) return c.json(fastApiValidationError('body', input, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('body', input, parsed.error.issues), 422);
         if (cloudAuth) {
             const updated = await cloudAuth.updatePassword(parsed.data.token, parsed.data.password);
             return updated
@@ -382,7 +382,7 @@ export function registerAuthCompatUnauthRoutes(
     // GET /api/auth/invite/{token}
     app.get('/api/auth/invite/:token', async (c) => {
         const parsed = zAuthenticationGetInvitePath.safeParse({ token: c.req.param('token') });
-        if (!parsed.success) return c.json(fastApiValidationError('path', { token: c.req.param('token') }, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('path', { token: c.req.param('token') }, parsed.error.issues), 422);
         if (!cloudMode) return c.json({ detail: 'Invites only available in cloud mode' }, 400);
         const invite = await invites.getPending(parsed.data.token, now());
         if (!invite) return c.json({ detail: 'Invite is invalid, accepted, or expired' }, 404);
@@ -397,7 +397,7 @@ export function registerAuthCompatUnauthRoutes(
     app.post('/api/auth/accept-invite', async (c) => {
         const input = await c.req.json().catch(() => null);
         const parsed = zAcceptInviteRequest.safeParse(input);
-        if (!parsed.success) return c.json(fastApiValidationError('body', input, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('body', input, parsed.error.issues), 422);
         if (!cloudMode) return c.json({ detail: 'Invites only available in cloud mode' }, 400);
         const pending = await invites.getPending(parsed.data.token, now());
         if (!pending) return c.json({ detail: 'Invite is invalid, accepted, or expired' }, 404);
@@ -451,11 +451,11 @@ export function registerAuthCompatUnauthRoutes(
 /**
  * AUTHENTICATED auth ops (me + the security console: blocklist / bot-protection /
  * WAF / audit-logs). MUST be registered AFTER defaultDenyAuth — these read/modify
- * security state and are admin-only in the product (RULE 2). Registering them
+ * security state and are admin-only in the API (RULE 2). Registering them
  * before the guard would expose the IP blocklist, WAF toggle, and audit logs to
  * anonymous callers.
  */
-export function registerAuthCompatAuthedRoutes(
+export function registerProtectedAuthRoutes(
     app: App,
     kvFor: (tenant: string) => KeyValueStore,
     secretCipher: SecretCipher,
@@ -475,8 +475,8 @@ export function registerAuthCompatAuthedRoutes(
         widget_size: 'normal',
         auto_ban_lockout_hours: 24,
     };
-    // The product's audit_logs.details is a Text column — always a string
-    // (app/models/auth.py:135; every caller passes an f-string). The Audit Trail renders
+    // The API audit_logs.details is a Text column — always a string
+    // in the API. The Audit Trail renders
     // `{log.details}` raw into the DOM (SecuritySettingsForm.tsx), so an object here
     // crashes the whole Settings → Security screen with React #31 "object with keys
     // {enabled}". Coerce on BOTH write and read: write keeps new entries clean, but the
@@ -513,10 +513,10 @@ export function registerAuthCompatAuthedRoutes(
         if (!u || !tenantSlug) return null;
         return { u, tenantSlug };
     };
-    // Helper: check authentication WITH session cookie validation. The product backend
+    // Helper: check authentication WITH session cookie validation. The backend
     // requires a valid session cookie for authenticated endpoints. The test harness's
     // resolvePrincipal provides a principal, but we must still check for the session
-    // cookie to match product behavior (401 without cookie, 200 with valid cookie).
+    // cookie (401 without cookie, 200 with valid cookie).
     const requireValidAuth = (c: Context<{ Variables: ConsoleAuthVars }>) => {
         const principal = c.get('principal');
         if (!principal) return null;
@@ -526,7 +526,7 @@ export function registerAuthCompatAuthedRoutes(
         if (!u || typeof u !== 'object') return null;
         if (!tenantSlug || typeof tenantSlug !== 'string') return null;
         // Test-only principals (from parity test resolvePrincipal) might have only { id, role }
-        // without email. Reject these to match product behavior.
+        // without email. Reject these.
         if (!u.email || typeof u.email !== 'string') return null;
         if (!u.role || typeof u.role !== 'string') return null;
         // Auth is arbitrated by resolvePrincipal (pluggable: session cookie in production,
@@ -583,7 +583,7 @@ export function registerAuthCompatAuthedRoutes(
         if (!auth) return c.json({ detail: 'Unauthorized' }, 401);
         const input = await c.req.json().catch(() => null);
         const parsed = zIpBlockRequest.safeParse(input);
-        if (!parsed.success) return c.json(fastApiValidationError('body', input, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('body', input, parsed.error.issues), 422);
         const candidate = parsed.data.ip_or_range;
         const [address, prefix] = candidate.split('/', 2);
         const ipv4 = address?.split('.');
@@ -624,8 +624,8 @@ export function registerAuthCompatAuthedRoutes(
         const auth = requireValidAuth(c);
         if (!auth) return c.json({ detail: 'Unauthorized' }, 401);
         const stored = await kvFor(auth.tenantSlug).getJson<Record<string, unknown>>('auth_security_bot', {});
-        // Match product: merge stored values over defaults (so missing fields get defaults)
-        // and mask the secret key in the response (product returns •••••••• for populated keys)
+        // Match API: merge stored values over defaults (so missing fields get defaults)
+        // and mask the secret key in the response (The API returns •••••••• for populated keys)
         const secret = await kvFor(auth.tenantSlug).getJson('auth_security_bot_secret', '');
         const inherited=stored.protect_public_forms===undefined && deploymentTurnstileSiteKey;
         const masked = inherited || stored.useDeploymentKey===true || secretCipher.isEncrypted(secret) ? '••••••••' : '';
@@ -637,7 +637,7 @@ export function registerAuthCompatAuthedRoutes(
         if (!auth) return c.json({ detail: 'Unauthorized' }, 401);
         const input = await c.req.json().catch(() => null);
         const parsed = zBotProtectionUpdateRequest.safeParse(input);
-        if (!parsed.success) return c.json(fastApiValidationError('body', input, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('body', input, parsed.error.issues), 422);
         const settings=kvFor(auth.tenantSlug);
         const previous=await settings.getJson<Record<string,unknown>>('auth_security_bot',{});
         const inherited=previous.protect_public_forms===undefined && deploymentTurnstileSiteKey;
@@ -680,7 +680,7 @@ export function registerAuthCompatAuthedRoutes(
         if (!auth) return c.json({ detail: 'Unauthorized' }, 401);
         const input = await c.req.json().catch(() => null);
         const parsed = zWafUpdateRequest.safeParse(input);
-        if (!parsed.success) return c.json(fastApiValidationError('body', input, parsed.error.issues), 422);
+        if (!parsed.success) return c.json(requestValidationError('body', input, parsed.error.issues), 422);
         await kvFor(auth.tenantSlug).setJson('auth_security_waf', parsed.data, now());
         await audit(auth.tenantSlug, 'waf_updated', parsed.data);
         return c.json({ success: true, enabled: parsed.data.enabled });

@@ -2,14 +2,8 @@
  * Console artifact validation — the staged console-dist/ tree built from the
  * in-repo @frontbase/console package (`pnpm console:build`).
  *
- * History: this module used to validate a CONSOLE_PIN provenance file naming
- * the product-repo commit the console bundles were vendored from, and — after
- * consolidation phase 1 — the vendored product contract hash (the surviving
- * half of the old Gate 0). Consolidation phase 2 (A-23, 2026-08-28) inverted
- * the contract: the specs under packages/backend/contracts/ are
- * framework-owned (`contracts:check` staleness is their guard) and the
- * hydration bundle is built in-repo (packages/hydrate) instead of vendored and
- * byte-patched. What remains here is purely structural: the staged shell must
+ * The framework contracts live in packages/backend/contracts/ and the hydration
+ * bundle is built in packages/hydrate. The staged shell must
  * reference exactly the bundles on disk (both directions), the builder SW
  * must sit at the staged root, nothing stale may linger, and — deploy-grade —
  * the staged hydration bundle must be present. `pnpm console:build` runs the
@@ -146,7 +140,7 @@ export function validateStagedConsole(rootDir, options = {}) {
 
     // ---- 5. No leftovers: retired pin file ----
     if (existsSync(join(consoleDist, 'CONSOLE_PIN'))) {
-        throw new Error('stray CONSOLE_PIN found — the pin retired with the product fetch; delete it (wrangler would upload it).');
+        throw new Error('stray CONSOLE_PIN found — the pin is obsolete; delete it (wrangler would upload it).');
     }
 
     // ---- 6. Cloud stage (A-25): validated whenever present, required for

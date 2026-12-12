@@ -5,10 +5,9 @@
  *
  * Inlined as a constant (no `fs` — must compile under the Cloudflare Worker build)
  * so that creating a Supabase datasource can best-effort apply it automatically,
- * sparing the user a manual SQL Editor step. Mirrors the product's
- * supabase_setup.sql (execute_query + execute_sql added for framework parity).
+ * sparing the user a manual SQL Editor step. Includes execute_query and execute_sql.
  *
- * Sourced from frontbase-framework product repo supabase_setup.sql.
+ * Maintain these statements with the Supabase setup route.
  */
 export const SUPABASE_SETUP_SQL = String.raw`-- Enable the exec_sql function to allow the builder to query schema metadata
 -- Run this in your Supabase SQL Editor

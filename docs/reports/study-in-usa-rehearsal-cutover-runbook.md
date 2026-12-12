@@ -76,7 +76,7 @@ image `sha256:0a6564cd798b7d1612809aeb6eb75806abcd144ada28fb10189ceaa022d2f3e5` 
 cd "C:/Users/drmoy/OneDrive - studygram.me/VsCode/frontbase-framework/.claude/worktrees/study-in-usa-translations"
 pnpm -r check                                              # expect exit 0
 pnpm -r build                                              # expect exit 0; CF worker < 1024 KB min+gzip; prohibited-client-symbol gate PASS
-pnpm --filter @frontbase/backend conformance               # expect 257 CONFORMS / 0 VIOLATES / 77 PRODUCT_VERIFIED_REFUSAL
+pnpm --filter @frontbase/backend conformance --gate               # require a passing contract check
 pnpm --filter @frontbase/backend test:backup-restore       # expect PASS (crown: byte-identical public HTML)
 pnpm --filter @frontbase/backend test:translation-homepage-mutation   # expect PASS — this CLEARS gate #1
 ```

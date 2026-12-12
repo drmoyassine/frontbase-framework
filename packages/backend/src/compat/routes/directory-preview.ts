@@ -10,13 +10,13 @@ import { SiteConfigurationStore } from '../site-configuration-store.js';
 import type { SyncStore } from '../sync-store.js';
 import { datasourceRunner, dialectOf } from '../../db/datasource-runner.js';
 import { mergeAccountConfig, type AccountConfigFor } from '../providers/merge-account.js';
-import type { CompatFetch } from '../external-http.js';
+import type { ApiFetch } from '../external-http.js';
 import {readPublicationList,publicationListBindingSchema,publicationListRequestSchema} from '../publication-list-source.js';
 import {templateRoute} from '../template-route.js';
 import {resolveDirectoryViewScope} from '../live-layout-reader.js';
 
 export function registerDirectoryPreviewRoutes(app: Hono<{ Variables: ConsoleAuthVars }>, control: DbRunner,
-    storeFor: (tenant: string) => SyncStore, externalFetch: CompatFetch, accounts: AccountConfigFor): void {
+    storeFor: (tenant: string) => SyncStore, externalFetch: ApiFetch, accounts: AccountConfigFor): void {
     app.post('/api/project/publication-list-preview/',async c=>{
         c.header('Cache-Control','no-store');
         const user=c.get('principal').user as {role?:string};

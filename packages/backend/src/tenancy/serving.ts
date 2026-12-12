@@ -6,9 +6,7 @@
  * harness both share one implementation. The self-host path keeps today's
  * cross-tenant behavior via `opts.crossTenantFallback`.
  *
- * Product reference: services/edge/src/middleware/tenant.ts (registered-tenant
- * gating) — with our DELIBERATE fix: the product serves unknown subdomains;
- * `tenantHostState` + the worker's middleware 404 them instead.
+ * The worker checks tenantHostState and returns 404 for unknown subdomains.
  */
 import type { DbRunner } from '@frontbase/edge-infra';
 

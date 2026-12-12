@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner, createResolvePrincipal } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { assertStripeKeyMode, billingCatalog } from '../dist/compat/routes/billing.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
@@ -21,7 +21,7 @@ const stripeFetch = async (url, init) => {
     throw new Error('unexpected_stripe_call');
 };
 const webhookSecret = 'whsec_test_secret';
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: () => runner,
     resolvePrincipal: async () => ({ user: { id: 'u1', email: 'owner@acme.test', role: 'owner' }, tenant: 'acme' }),
     sessionSecret: 'billing-test-session-secret-0123456789',
@@ -90,7 +90,7 @@ assert.equal(invalid.status, 400);
 // stubs resolvePrincipal to always return the owner, so this second instance
 // wires the REAL verifier to prove the /api/plans/public exemption and the
 // default-deny of every neighboring billing path.
-const anonApp = await createCompatApp({
+const anonApp = await createApiApp({
     makeRunner: () => runner,
     resolvePrincipal: createResolvePrincipal({ jwtSecret: 'billing-test-session-secret-0123456789', jwtCookie: 'frontbase_session' }),
     sessionSecret: 'billing-test-session-secret-0123456789',
@@ -125,7 +125,7 @@ assert.throws(() => billingCatalog({ ...testConfig, priceIds: { basic: 'price_sa
 assert.throws(() => billingCatalog({ ...testConfig, priceIds: { basic: 'bad', pro: 'price_test_pro' } }), /invalid_stripe_price/);
 const testPrices = await (await anonApp.fetch(new Request('https://app.frontbase.test/api/plans/public'))).json();
 assert.equal(testPrices.detailed[1].gateway_metadata.stripe_price_id, 'price_test_basic');
-const testApp = await createCompatApp({
+const testApp = await createApiApp({
     makeRunner: () => runner,
     resolvePrincipal: async () => ({ user: { id: 'u1', email: 'owner@acme.test', role: 'owner' }, tenant: 'acme' }),
     sessionSecret: 'billing-test-session-secret-0123456789',

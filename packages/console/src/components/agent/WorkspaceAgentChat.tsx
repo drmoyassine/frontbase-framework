@@ -14,7 +14,7 @@ import { createDeviceSessionRetention } from './deviceSessionRetention';
 import { readWorkspaceTurnProfile, useWorkspaceAgentProfile, type WorkspaceAgentProfile, type WorkspaceTurnProfile } from './workspaceAgentProfile';
 
 // =============================================================================
-// SSE Chat Hook — parses plain SSE events from the PydanticAI backend
+// SSE Chat Hook — parses plain SSE events from the agent endpoint
 // =============================================================================
 
 interface ChatMessage {

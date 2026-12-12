@@ -3,12 +3,12 @@ import type { LiquidEngine } from './types.js';
 /**
  * Register the Frontbase custom Liquid filters on an engine instance.
  *
- * Single source of truth for filters — moved out of services/edge/src/ssr/lib/liquid.ts
+ * Keep filters together
  * so SSR, the builder preview, and (later) the client runtime all use the same
  * definitions. Do not duplicate these anywhere else.
  *
  * Accepts a structural `LiquidEngine` so it works with whichever physical
- * liquidjs copy the caller has (root vs services/edge).
+ * liquidjs copy the caller has.
  */
 export function registerFrontbaseFilters(engine: LiquidEngine): void {
     /**

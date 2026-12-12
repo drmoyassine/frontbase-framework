@@ -6,7 +6,7 @@
  * - Mailgun: "api":api_key (constant username "api", region-specific host)
  */
 import type { ProviderTestStrategy, ProviderTestResult } from './types.js';
-import type { CompatFetch } from '../../../external-http.js';
+import type { ApiFetch } from '../../../external-http.js';
 import { guardedExternalFetch } from '../../../external-http.js';
 
 interface BasicConfig {
@@ -23,9 +23,9 @@ interface BasicConfig {
 export class BasicAuthStrategy implements ProviderTestStrategy {
     readonly provider: string;
     readonly #config: BasicConfig;
-    readonly #externalFetch: CompatFetch;
+    readonly #externalFetch: ApiFetch;
 
-    constructor(provider: string, config: BasicConfig, externalFetch: CompatFetch) {
+    constructor(provider: string, config: BasicConfig, externalFetch: ApiFetch) {
         this.provider = provider;
         this.#config = config;
         this.#externalFetch = externalFetch;
@@ -69,7 +69,7 @@ export const basicStrategyRegistry = new Map<string, BasicAuthStrategy>();
 /**
  * Initialize HTTP Basic strategies with provider configurations.
  */
-export function initBasicStrategies(externalFetch: CompatFetch): void {
+export function initBasicStrategies(externalFetch: ApiFetch): void {
     const providers: Array<[string, BasicConfig]> = [
         ['upstash', {
             endpoint: 'https://api.upstash.com/v2/redis/databases',

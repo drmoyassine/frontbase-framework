@@ -6,7 +6,7 @@ import { translationStorageConfigurationSchema, translationStorageSettingsSchema
 import type { SyncStore } from './sync-store.js';
 import { mergeAccountConfig, type AccountConfigFor } from './providers/merge-account.js';
 import { resolveDatasourceConfig } from './credential-resolver.js';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from './external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from './external-http.js';
 
 const KEY = 'translation_storage:v1';
 /** Project identity lives in host state, independently of the selected translation datasource. */
@@ -36,7 +36,7 @@ export class TranslationStorageStore {
 export interface TranslationStorageHost {
     syncFor: (tenant: string) => Pick<SyncStore, 'getDatasource'>;
     accountConfigFor: AccountConfigFor;
-    externalFetch: CompatFetch;
+    externalFetch: ApiFetch;
 }
 /** Resolve only a tenant-owned existing datasource/account. Secrets never enter settings/API results. */
 export async function resolveTranslationStorage(host: TranslationStorageHost, tenant: string, selection: TranslationStorageConfiguration, projectId: string) {

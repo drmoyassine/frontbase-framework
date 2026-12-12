@@ -18,7 +18,7 @@
  * the header is platform-set and trustworthy).
  *
  * RULE 4: over-limit responses are the guard's opaque `{ error: 'rate_limited' }`.
- * Cloud only — `createCompatApp` mounts the middleware when `cloudMode` is set,
+ * Cloud only — `createApiApp` mounts the middleware when `cloudMode` is set,
  * so self-host behavior is untouched (no table writes, no 429s).
  */
 import type { MiddlewareHandler } from 'hono';

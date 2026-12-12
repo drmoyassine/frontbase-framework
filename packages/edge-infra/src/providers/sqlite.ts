@@ -1,6 +1,6 @@
 /**
  * SQLite provider — the CI-verified reference DataProvider (Decision A-17 §1).
- * Uses @libsql/client (the product's own client) with `:memory:` for tests, or a
+ * Uses @libsql/client with `:memory:` for tests, or a
  * file/libsql URL in production. Real SQL, real `WHERE tenant` predicates.
  */
 import { createClient } from '@libsql/client';

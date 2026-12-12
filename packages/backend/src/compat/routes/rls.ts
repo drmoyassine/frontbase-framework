@@ -1,6 +1,6 @@
 /** Supabase RLS compatibility surface.
  *
- * Policy operations execute the same management RPCs as the product. Only the
+ * Policy operations execute the same management RPCs as the API. Only the
  * UI metadata remains local tenant-scoped state. Raw policy expressions are
  * never interpolated by this service; they are JSON parameters to audited
  * Supabase RPC functions.
@@ -9,14 +9,14 @@ import type { Hono } from 'hono';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import type { SyncStore } from '../sync-store.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { z } from 'zod';
 
 /**
- * Convert Zod validation errors to Pydantic-style error format.
- * Pydantic returns { detail: [{ type, loc: ['body', ...path], msg, input }] }
+ * Convert Zod validation errors to structured error format.
+ * Clients expect { detail: [{ type, loc: ['body', ...path], msg, input }] }
  */
-function zodToPydanticError(error: { issues: Array<{ code: string; path: Array<string | number>; message: string; expected?: unknown; received?: unknown; input?: unknown }> }): { detail: Array<{ type: string; loc: string[]; msg: string; input: unknown }> } {
+function formatValidationError(error: { issues: Array<{ code: string; path: Array<string | number>; message: string; expected?: unknown; received?: unknown; input?: unknown }> }): { detail: Array<{ type: string; loc: string[]; msg: string; input: unknown }> } {
     const typeMap: Record<string, string> = {
         invalid_type: 'string_type',
         too_small: 'string_too_short',
@@ -40,7 +40,7 @@ export function registerRlsRoutes(
     app: App,
     kvFor: (tenant: string) => KeyValueStore,
     syncStoreFor: (tenant: string) => SyncStore,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
 ): void {
     const sqlHash = (sql: unknown): string => {
         if (typeof sql !== 'string' || sql.length === 0) return '';
@@ -272,7 +272,7 @@ export function registerRlsRoutes(
         };
         const results = [];
         try {
-            // The product resolves the Supabase context before processing the
+            // The API resolves the Supabase context before processing the
             // batch, including an empty batch.
             await supabaseFor(c.get('tenant'));
             for (const policy of body.policies ?? []) {
@@ -307,7 +307,7 @@ export function registerRlsRoutes(
         // RLS metadata is Builder form state (local KV), not provider state — it must
         // remain accessible without a Supabase connection, so no supabaseFor() guard here.
         const metadata = await kvFor(c.get('tenant')).getJson<Array<Record<string, unknown>>>('rls_metadata', []);
-        // Product excludes sqlHash and generatedCheck from the array response (only in individual item response)
+        // The API excludes sqlHash and generatedCheck from the array response (only in individual item response)
         const data = metadata.map(({ sqlHash, generatedCheck, ...rest }) => rest);
         return c.json({ success: true, data, error: null });
     });
@@ -360,7 +360,7 @@ export function registerRlsRoutes(
     });
 
     app.post('/api/database/rls/metadata/verify/', async (c) => {
-        // Product parity: validate request body with Zod and return 422 Pydantic-style errors
+        // Validate request body with Zod and return 422 structured errors
         const zVerifyRlsRequest = z.object({
             tableName: z.string(),
             policyName: z.string(),
@@ -368,7 +368,7 @@ export function registerRlsRoutes(
         });
         const parsed = zVerifyRlsRequest.safeParse(await c.req.json().catch(() => null));
         if (!parsed.success) {
-            return c.json(zodToPydanticError(parsed.error), 422);
+            return c.json(formatValidationError(parsed.error), 422);
         }
         // RLS metadata is Builder form state (local KV), not provider state — it must
         // remain accessible without a Supabase connection, so no supabaseFor() guard here.

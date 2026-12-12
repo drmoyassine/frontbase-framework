@@ -29,7 +29,7 @@ interface SchemaDrivenPropertiesProps {
  * Render a list of schema-described fields, inserting a small group heading
  * whenever a run of fields shares the same `group` (framework
  * PropDefinition.group). Fields without a group render headerless, preserving
- * the legacy look for product-local schemas that don't set groups.
+ * the legacy look for console-local schemas that don't set groups.
  */
 export const SchemaDrivenProperties: React.FC<SchemaDrivenPropertiesProps> = ({
     fields,

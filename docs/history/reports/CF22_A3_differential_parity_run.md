@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-29
 **Scope:** Work A3 only. Work B/C/E are covered by `CF22_B_C_E_closure_report.md`.
-**Evidence:** `CF22_A3_differential_parity_report.json` (per-case, machine-readable)
+**Archived evidence** — [per-case report](https://github.com/drmoyassine/frontbase-framework/blob/14df66e7/docs/reports/CF22_A3_differential_parity_report.json) and [input cases](https://github.com/drmoyassine/frontbase-framework/blob/14df66e7/packages/backend/test/fixtures/cf22-differential-corpus.json). The commands below describe that historical checkout. Current checks use the framework community contract.
 
 ## Verdict
 

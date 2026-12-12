@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createClient} from '@libsql/client';
 import {libsqlRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
@@ -14,7 +14,7 @@ const data=[{id:'vendor/text',name:'Text model',architecture,description:'PRIVAT
  {id:'image-only',architecture:{input_modalities:['text'],output_modalities:['image']}},{id:'malformed',architecture:{input_modalities:'text',output_modalities:'text'}},{id:'bad\nmodel',architecture},{id:'vendor/text',name:'Text model',architecture}];
 let calls=[],role='owner',tenant='alpha',authenticated=true,mode='ok',payload={data};
 const externalFetch=async(input,init)=>{const request=input instanceof Request?input:new Request(input,init);calls.push(request);if(mode==='throw')throw Error('PRIVATE_KEY');if(mode==='redirect')return new Response(null,{status:302,headers:{location:'https://127.0.0.1'}});if(mode==='denied')return new Response('PRIVATE_KEY',{status:401});if(mode==='declared')return Response.json({data},{headers:{'content-length':String(8*1024*1024+1)}});if(mode==='stream')return Response.json({data,padding:'x'.repeat(8*1024*1024+1)});return Response.json(payload);};
-const host={accountsFor,externalFetch},app=await createCompatApp({makeRunner:()=>db,sessionSecret:'models-secret',now:()=>now,externalFetch,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null})});
+const host={accountsFor,externalFetch},app=await createApiApp({makeRunner:()=>db,sessionSecret:'models-secret',now:()=>now,externalFetch,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null})});
 const request=id=>app.request('/api/project/translation-generation/models/'+id);
 try{
  for(const [id,owner,provider,status,kind] of [['r','alpha','openrouter','active','provider'],['a','alpha','openai','active','provider'],['foreign','beta','openrouter','active','provider'],['off','alpha','openrouter','inactive','provider'],['other','alpha','anthropic','active','provider'],['kind','alpha','openrouter','active','database']])await accountsFor(owner).upsertEdgeResource({id,name:id,kind,provider,status,config:await cipher.encrypt(JSON.stringify({api_key:'PRIVATE_KEY',base_url:'https://127.0.0.1'}))},now);

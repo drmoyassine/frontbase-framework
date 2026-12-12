@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { defaultDeploymentManifest, managedRuntimeManifest, readManagedRuntimeManifest } from '@frontbase/edge-core/deployment';
-const {createCompatApp}=await import(process.env.FRONTBASE_BINDINGS_APP_TEST_MODULE??'../dist/compat/app.js');
+const {createApiApp}=await import(process.env.FRONTBASE_BINDINGS_APP_TEST_MODULE??'../dist/compat/app.js');
 import { migrateUp } from '../dist/db/migrations.js';
 const base=defaultDeploymentManifest('cloudflare');
 for(const [role,suffix] of [['state-db','db'],['cache','cache']])base.bindings[role].config.resourceName='review-fixture-'+suffix;
@@ -9,7 +9,7 @@ const current=managedRuntimeManifest(base,{database:{name:'review-fixture-db',id
 const privateValue='synthetic-not-returned-credential';
 const runner=sqliteRunner(':memory:');await migrateUp(runner);let writes=0;
 const watched={...runner,run:async(...args)=>{writes++;return runner.run(...args);}};
-const build=(extra={})=>createCompatApp({makeRunner:()=>watched,sessionSecret:'review-test-secret',deploymentManifest:JSON.stringify(current),resolvePrincipal:async req=>{
+const build=(extra={})=>createApiApp({makeRunner:()=>watched,sessionSecret:'review-test-secret',deploymentManifest:JSON.stringify(current),resolvePrincipal:async req=>{
  const role=req.headers.get('x-role');return role?{user:{id:'review-user',role},tenant:req.headers.get('x-tenant')??'_root'}:{user:null,tenant:''};
 },...extra});
 const app=await build();writes=0;

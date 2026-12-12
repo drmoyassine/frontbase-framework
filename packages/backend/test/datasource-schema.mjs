@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createClient} from '@libsql/client';
 import {libsqlRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 const client=createClient({url:':memory:'}),db=libsqlRunner(client);await migrateUp(db);
 let tenant='alpha',role='owner',calls=[];
@@ -16,7 +16,7 @@ const externalFetch=async(input,init)=>{
  const id=url.searchParams.get('or')?.includes('id.eq.22')?22:1;
  return new Response(request.method==='HEAD'?null:JSON.stringify([{id,name:schema}]),{headers:{'content-type':'application/json','content-range':'0-0/1'}});
 };
-const app=await createCompatApp({makeRunner:()=>db,sessionSecret:'schema-test',externalFetch,resolvePrincipal:async()=>({tenant,user:{id:'u',role}})});
+const app=await createApiApp({makeRunner:()=>db,sessionSecret:'schema-test',externalFetch,resolvePrincipal:async()=>({tenant,user:{id:'u',role}})});
 const req=(path,method='GET',body)=>app.request('/api/sync/'+path,{method,...body?{headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{}});
 const body={table_name:'items',columns:'*',joins:[],filters:[],page:1,page_size:10};
 const execute=(dataRequest)=>app.request('/api/data/execute',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({dataRequest})});

@@ -4,13 +4,13 @@ import {readFileSync,readdirSync,mkdtempSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {renderPage} from '../../edge-core/dist/ssr/PageRenderer.js';
 const root=new URL('../../../',import.meta.url),control=sqliteRunner(':memory:');await migrateUp(control);
 const dataUrl='file:'+join(mkdtempSync(join(tmpdir(),'frontbase-versions-')),'data.db').replaceAll('\\','/');
 const data=sqliteRunner(dataUrl);for(const table of ['institutions','programs']){await data.exec(`CREATE TABLE ${table}(id INTEGER,title TEXT,country TEXT)`);for(let n=1;n<=5;n++)await data.exec(`INSERT INTO ${table} VALUES(?,?,?)`,[n,`${table==='programs'?'Program':'Institution'} ${n}`,n===5?'Other':'USA']);}
-const app=await createCompatApp({makeRunner:async()=>control,resolvePrincipal:async()=>({tenant:'fixture',user:{id:'fixture',role:'owner'}}),sessionSecret:'synthetic-loopback-proof'});
+const app=await createApiApp({makeRunner:async()=>control,resolvePrincipal:async()=>({tenant:'fixture',user:{id:'fixture',role:'owner'}}),sessionSecret:'synthetic-loopback-proof'});
 const created=await app.request('/api/sync/datasources/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'Version proof',type:'sqlite',config:{url:dataUrl}})});if(created.status!==201)throw Error('fixture failed');const datasourceId=(await created.json()).id;
 const binding=tableName=>({dataSourceId:datasourceId,tableName,pagination:{enabled:true,page:0,pageSize:2},sorting:{enabled:true,column:'title',direction:'asc'},filtering:{searchEnabled:false,filters:{country:'USA'}},columnOverrides:{},columnOrder:['id','title','country'],hiddenFilters:[],dataRequest:{fetchStrategy:'proxy',datasourceId,queryConfig:{tableName,columns:'*',joins:[]},resultPath:'rows'}});
 const card=[{id:'card',type:'Card',props:{},styles:{padding:'24px',border:'1px solid #ccc',borderRadius:'12px'},children:[{id:'title',type:'Heading',props:{text:'{{ record.title }}',level:'3'}},{id:'country',type:'Text',props:{text:'{{ record.country }}'}}]}];

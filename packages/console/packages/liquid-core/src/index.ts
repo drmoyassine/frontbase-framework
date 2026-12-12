@@ -4,7 +4,7 @@
  * One Liquid core, many surfaces. Constructs a configured LiquidJS engine with
  * the Frontbase custom filters, and provides a safe render wrapper with DoS
  * limits + a compiled-template cache. Consumed by:
- *   - the SSR / publish path (services/edge ssr/lib/liquid.ts)
+ *   - the SSR / publish path
  *   - the builder canvas preview (src/hooks/useLiquidPreview.ts)
  *   - record-token resolution in ComponentRenderer
  *

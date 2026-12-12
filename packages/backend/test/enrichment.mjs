@@ -1,6 +1,5 @@
 /**
- * Serve-time binding enrichment + RPC-body validation (the FastAPI
- * public.py → convert_component port and its /api/data/execute grammar gate).
+ * Serve-time binding enrichment + RPC-body validation for /api/data/execute.
  * Pure-function tests: no server, no DB.
  */
 import { enrichLayoutBindings, computeProxyDataRequest, buildColumnsSql, buildJoinsFromBinding, stripLayoutEnrichment } from '../dist/compat/enrichment.js';
@@ -70,7 +69,7 @@ const ds = { id: 'ds-1', kind: 'supabase' };
 const dr = computeProxyDataRequest({ tableName: 'T', dataSourceId: 'ds-1', pagination: { enabled: true, pageSize: 25 }, sorting: { enabled: true, direction: 'desc', column: 'Position' } }, ds);
 check('bakes proxy strategy with datasourceId', dr.fetchStrategy === 'proxy' && dr.datasourceId === 'ds-1' && dr.url === '' && dr.headers && Object.keys(dr.headers).length === 0);
 check('queryConfig carries RPC shape', dr.queryConfig.tableName === 'T' && dr.queryConfig.columns === '"T".*' && dr.queryConfig.sortColumn === 'Position' && dr.queryConfig.sortDirection === 'desc' && dr.queryConfig.pageSize === 25);
-check('no tableName → null (product parity)', computeProxyDataRequest({ dataSourceId: 'ds-1' }, ds) === null);
+check('no tableName → null', computeProxyDataRequest({ dataSourceId: 'ds-1' }, ds) === null);
 check('sorting disabled → null sortColumn', computeProxyDataRequest({ tableName: 'T', sorting: { enabled: false, column: 'x' } }, ds).queryConfig.sortColumn === null);
 check('pageSize capped at 500', computeProxyDataRequest({ tableName: 'T', pagination: { enabled: true, pageSize: 99999 } }, ds).queryConfig.pageSize === 500);
 check('baked columns/joins pass the validator', (() => {
@@ -99,7 +98,7 @@ check('nested child enriched (datasource_id variant)', out.content[1].children[0
 check('existing dataRequest preserved', out.content[1].children[1].binding.dataRequest.url === 'keep-me');
 check('unknown datasource untouched', !out.content[2].binding.dataRequest);
 check('text component untouched', !out.content[3].binding);
-check('columns mapped to columnOrder (product parity)', (() => {
+check('columns mapped to columnOrder', (() => {
     const o = enrichLayoutBindings({ content: [{ type: 'DataTable', binding: { dataSourceId: 'ds-1', tableName: 'T', columns: ['a', 'b'] } }] }, [ds]);
     return JSON.stringify(o.content[0].binding.columnOrder) === JSON.stringify(['a', 'b']);
 })());

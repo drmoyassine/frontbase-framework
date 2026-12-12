@@ -1,10 +1,9 @@
 /**
- * RAG document processor — ported from the product edge
- * (services/edge/src/services/rag/processor.ts + document-processor.ts):
+ * RAG document processing
  * list a bucket's files → filter text-like → download → chunk (1000/200,
  * sentence-boundary breaks) → embed → upsert into the tenant's vector table.
  *
- * Divergences from the product (documented, docs/system-services.md):
+ * Runtime behavior (docs/system-services.md):
  *  - no OCR: images/PDFs are skipped (and counted), not sent through an OCR
  *    service — text-like files only in v1;
  *  - per-tenant vector table (rag_{tenant}) is the primary isolation boundary,
@@ -29,7 +28,7 @@ export function ragTableName(tenant: string): string {
 }
 
 /**
- * Split text into overlapping chunks (product algorithm, verbatim semantics:
+ * Split text into overlapping chunks (API algorithm, verbatim semantics:
  * break at the last sentence period or newline past the chunk's midpoint,
  * advance by chunkSize minus the overlap).
  */
@@ -66,7 +65,7 @@ export function chunkText(text: string, chunkSize = RAG_CHUNK_SIZE, overlap = RA
 const TEXT_EXTENSIONS = /\.(txt|md|markdown|json|jsonc|csv|tsv|ya?ml|toml|ini|env|xml|html?|css|jsx?|tsx?|mjs|cjs|py|rb|go|rs|java|kt|php|sh|sql|log|srt|vtt)$/i;
 
 /**
- * Text-like check (product TextExtractor's direct-decode branch): text/*,
+ * Text-like check (TextExtractor's direct-decode branch): text/*,
  * json/xml/html payloads, or — when the upload carried no usable MIME type —
  * a known text extension. Images/PDFs/binary are NOT text-like here: the
  * framework ships no OCR, so they are skipped and counted instead.
@@ -80,7 +79,7 @@ export function isTextLike(mime: string | null | undefined, path: string): boole
     return false;
 }
 
-/** Stable chunk id (product algorithm): re-indexing the same path REPLACES its
+/** Stable chunk id (API algorithm): re-indexing the same path REPLACES its
  *  chunks (INSERT OR REPLACE) instead of duplicating them. */
 const chunkId = (path: string, index: number): string =>
     `${path.replace(/[^a-zA-Z0-9]/g, '_')}_chunk_${index}`;
@@ -110,7 +109,7 @@ export interface IndexBucketOpts {
 /**
  * Index every text-like file in one bucket into the tenant's RAG table.
  * Per-file failures are counted and logged, never thrown — one unreadable
- * file must not lose the rest of the bucket (product parity).
+ * file must not lose the rest of the bucket.
  */
 export async function indexBucket(opts: IndexBucketOpts): Promise<RagIndexResult> {
     const log = opts.log ?? (() => {});

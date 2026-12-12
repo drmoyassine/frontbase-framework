@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 
@@ -7,7 +7,7 @@ let passed = 0, failed = 0;
 async function fixture() {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async (request) => ({
             user: { id: 'owner-' + (request.headers.get('x-test-tenant') ?? 'tenant-a'), role: 'master_admin' },
@@ -105,7 +105,7 @@ await test('explicit configuration primary edits retain existing accepted semant
     assert.equal((await row(id)).is_primary, 1);
 });
 await test('default authorization refuses anonymous primary access and mutation', async ({ runner }) => {
-    const anonymous = await createCompatApp({ makeRunner: async () => runner, now: () => '2026-10-09T00:00:00.000Z' });
+    const anonymous = await createApiApp({ makeRunner: async () => runner, now: () => '2026-10-09T00:00:00.000Z' });
     for (const [method, path] of [['GET', '/api/auth-forms/primary/'], ['POST', '/api/auth-forms/'], ['PUT', '/api/auth-forms/invented/set-primary/']]) {
         const response = await anonymous.fetch(new Request('http://primary.local' + path, { method }));
         assert.equal(response.status, 401);

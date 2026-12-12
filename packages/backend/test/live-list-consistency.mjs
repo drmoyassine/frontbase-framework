@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildSync} from 'esbuild';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 const entry=fileURLToPath(new URL('../../console/packages/types/src/liveList.ts',import.meta.url));
 let source=readFileSync(entry,'utf8');
@@ -19,7 +19,7 @@ const dataUrl='file:'+join(mkdtempSync(join(tmpdir(),'frontbase-live-list-')),'r
 const data=sqliteRunner(dataUrl);await data.exec('CREATE TABLE catalog(id INTEGER PRIMARY KEY,title TEXT,score INTEGER,country TEXT)');
 for(const row of [[1,'Campus A',0,'USA'],[2,'Campus B',2,'USA'],[3,'Foreign campus',8,'other'],[4,'Campus C',1,'USA']])await data.exec('INSERT INTO catalog VALUES(?,?,?,?)',row);
 let tenant='fixture';
-const app=await createCompatApp({makeRunner:async()=>control,resolvePrincipal:async()=>({tenant,user:{id:'fixture',role:'owner'}}),sessionSecret:'synthetic-live-list-proof'});
+const app=await createApiApp({makeRunner:async()=>control,resolvePrincipal:async()=>({tenant,user:{id:'fixture',role:'owner'}}),sessionSecret:'synthetic-live-list-proof'});
 const create=async(path,body)=>{const response=await app.request(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});assert.equal(response.status,201);return response.json();};
 const ds=await create('/api/sync/datasources/',{name:'Fixture',type:'sqlite',config:{url:dataUrl}});
 const view=await create(`/api/sync/datasources/${ds.id}/views/`,{name:'USA live',target_table:'catalog',filters:[{column:'country',op:'eq',value:'USA'}]});

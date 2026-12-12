@@ -1,23 +1,19 @@
 /**
  * Vercel resource strategy.
  *
- * Ports the product reference (app/services/provider_discovery.py →
- * _discover_vercel, and app/services/engine_lister.py → _list_vercel_engines
- * which calls vercel_deploy_api.list_projects) to the framework's guarded-fetch
- * seam. Field names are copied exactly so the SPA's import-dedupe
- * (rest_url / endpoint / db_url / hostname / cache_url ...) keeps working.
+ * Keep resource URL and hostname fields stable for console import deduplication.
  *
  *   - discover:     vercel_project / edge_config / blob_store
  *   - listEngines:  projects → https://{name}.vercel.app
  *
- * Auth is `Bearer {api_token}` on every call. The product's discoverer does
+ * Auth is `Bearer {api_token}` on every call. The API discoverer does
  * NOT scope by team_id (lists every project the token can see); the engine
  * lister DOES forward an optional `team_id` cred as `?teamId=`. Both behaviors
  * are preserved here.
  *
  * All outbound HTTP goes through guardedExternalFetch (https-only, no
  * redirects, private-IP blocked, 10s guard). Methods never throw — they
- * return a product-faithful {success:false, detail} on any failure.
+ * return a compatible {success:false, detail} on any failure.
  */
 import type {
     ProviderResourceStrategy,
@@ -26,7 +22,7 @@ import type {
     DiscoveredResource,
     EngineInfo,
 } from '../types.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
 
 const VERCEL_API = 'https://api.vercel.com';
@@ -36,7 +32,7 @@ const BLOB_URL = `${VERCEL_API}/v1/blob?limit=50`;
 const PROJECTS_V10_URL = `${VERCEL_API}/v10/projects`;
 
 /** Vercel project/engine timestamps are epoch milliseconds — normalise to ISO
- *  like the product's `_epoch_to_iso`. Passes strings through unchanged. */
+ *  like the `_epoch_to_iso`. Passes strings through unchanged. */
 function epochMsToIso(value: unknown): string {
     if (value === null || value === undefined) return '';
     if (typeof value === 'number' && Number.isFinite(value)) {
@@ -59,7 +55,7 @@ function withParam(baseUrl: string, key: string, value: string): string {
     return `${baseUrl}${sep}${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
 }
 
-export function createVercelResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createVercelResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'vercel',
 
@@ -97,7 +93,7 @@ export function createVercelResourceStrategy(externalFetch: CompatFetch): Provid
 
                 // 2. Edge Configs → edge_config (cache-like). Fetch a connection
                 //    string per config from /tokens (first connectionString) so the
-                //    SPA can wire runtime access; the product stores it under
+                //    SPA can wire runtime access; the API stores it under
                 //    `cache_url` to reuse the cache-storage dedupe lane.
                 try {
                     const ecResp = await guardedExternalFetch(externalFetch, EDGE_CONFIG_URL, { headers });

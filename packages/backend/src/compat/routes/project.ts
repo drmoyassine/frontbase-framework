@@ -14,8 +14,7 @@ import { BOOKING_PALETTE_KEY } from '../booking-site-palette.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
-// Product parity: fastapi-backend app/routers/project.py ALLOWED_ASSET_TYPES.
-// Extension-only validation (the product's mimetypes lists are advisory there).
+// Branding uploads use an extension allowlist.
 const ALLOWED_ASSET_TYPES: Record<string, { extensions: string[]; max_size: number }> = {
     favicon: { extensions: ['.png', '.ico'], max_size: 256 * 1024 },
     logo: { extensions: ['.png', '.svg', '.jpg', '.jpeg'], max_size: 1024 * 1024 },
@@ -76,7 +75,7 @@ export function registerProjectRoutes(app: App, kvFor: (t: string) => KeyValueSt
             created_at: storedRecord.created_at || ts,
             updated_at: storedRecord.updated_at || ts,
         };
-        // Ensure usersConfig is always an object, never null (product returns {})
+        // Ensure usersConfig is always an object, never null (The API returns {})
         if (response.usersConfig === null || response.usersConfig === undefined) {
             response.usersConfig = {};
         }
@@ -98,7 +97,7 @@ export function registerProjectRoutes(app: App, kvFor: (t: string) => KeyValueSt
             created_at: existing.created_at || ts,
             updated_at: ts,
         };
-        // Ensure usersConfig is always an object, never null (product returns {})
+        // Ensure usersConfig is always an object, never null (The API returns {})
         if (final.usersConfig === null || final.usersConfig === undefined) {
             final.usersConfig = {};
         }
@@ -106,7 +105,7 @@ export function registerProjectRoutes(app: App, kvFor: (t: string) => KeyValueSt
         return c.json(final);
     });
     // POST /api/project/assets/upload/ — branding asset bytes, stored in the
-    // settings KV (NOT the configured storage provider — product parity: branding
+    // settings KV (NOT the configured storage provider — API compatibility: branding
     // must keep working when provider credentials are absent or broken). The host
     // serves the returned publicUrl at /static/assets/{filename}.
     app.post('/api/project/assets/upload/', async (c) => {

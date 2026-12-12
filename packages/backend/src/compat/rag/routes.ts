@@ -5,7 +5,7 @@
  *                         {type:'rag-index'} job on the resolved queue; with no
  *                         queue (or a failed publish) the index runs inline.
  *   POST /api/rag/search  {query, table?, limit?} — embed → tenant-scoped
- *                         vector search → trimmed results (product semantics:
+ *                         vector search → trimmed results (API semantics:
  *                         slice limit×2, then cut to limit).
  *
  * The SAME runner backs the queue receive endpoint (system-queue.ts calls it
@@ -122,7 +122,7 @@ export function registerRagRoutes(app: Hono<{ Variables: ConsoleAuthVars }>, dep
 
         try {
             const vec = await deps.embedding(query);
-            // Product semantics: over-fetch (limit×2), then trim to limit. The
+            // Over-fetch (limit×2), then trim to limit. The
             // tenant_id filter is mandatory on every RAG search — the table
             // alone is never trusted as the isolation boundary.
             const hits = await vector.search(table, vec, limit * 2, { tenant_id: tenant });

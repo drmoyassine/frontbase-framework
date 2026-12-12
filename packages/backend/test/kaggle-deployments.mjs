@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 
 const db = sqliteRunner(':memory:');
 await migrateUp(db);
@@ -9,7 +9,7 @@ let script, streaming, submissions = 0, polls = 0, cancels = 0, time = Date.now(
 let remoteStatus = 'RUNNING';
 const upstreamKey = 'TEST'.repeat(12);
 const jobId = crypto.randomUUID();
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => db, now: () => new Date(time).toISOString(),
     sessionSecret: 'kaggle-lifecycle-test-01234567890123456789',
     resolvePrincipal: async r => ({ user: r.headers.has('role') ? { role: r.headers.get('role'), id: 'test' } : null, tenant: r.headers.get('tenant') }),

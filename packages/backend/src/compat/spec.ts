@@ -1,21 +1,8 @@
 /**
- * CF-22 — community contract loading + framework spec assembly.
- *
- * The framework emits its OWN OpenAPI spec for the product-compatible surface.
- * It is built by DECLARING every community operation (so removing a
- * declaration → the behavior-ledger gate reports the count drift against
- * contracts/behavior.ledger.json), marking each `x-implemented` (false = 501
- * stub; true = real handler), and carrying the community schemas verbatim (the
- * contract IS the source — both stubs and implemented routes validate against
- * the same Zod, so their emitted schemas match the declared shapes by
- * construction; the staleness gate verifies the emission is fresh).
- *
- * Framework-owned inputs (packages/backend/contracts/, consolidation A-23):
- *   - openapi.community.json  (334 ops / 349 schemas / 36 tags — the served
- *                             compat surface and every gate's denominator)
- *   - openapi.full.json       (389 ops — client-generation input until phase 4)
- *   - zod.gen.ts              (zod v3 — runtime validation in the routes;
- *                             byte-sync-checked against the console's copy)
+ * Assemble the served API contract from the embedded community specification.
+ * Mark operations using the handlers registered before fallback routes.
+ * The full contract drives console generation. Generated validators stay
+ * synchronized with the console through scripts/check-client-sync.mjs.
  */
 import SPEC from './community-spec.js';
 
@@ -27,15 +14,15 @@ export type OpKey = string; // `${METHOD} ${path}`
 
 export const opKey = (method: string, path: string): OpKey => `${method.toUpperCase()} ${path}`;
 
-/** The vendored product community spec (embedded, Workers-safe — no node:fs). */
-export function productSpec(): any {
+/** The embedded community spec (embedded, Workers-safe — no node:fs). */
+export function communitySpec(): any {
     return SPEC;
 }
 
-/** Every operation in the vendored community spec, in stable (path, method) order. */
-export function productOps(): Op[] {
+/** Every operation in the embedded community spec, in stable (path, method) order. */
+export function communityOps(): Op[] {
     const ops: Op[] = [];
-    for (const [path, item] of Object.entries(productSpec().paths ?? {}) as [string, any][]) {
+    for (const [path, item] of Object.entries(communitySpec().paths ?? {}) as [string, any][]) {
         for (const m of METHODS) {
             if (item[m]) ops.push({ method: m, path });
         }
@@ -44,9 +31,9 @@ export function productOps(): Op[] {
     return ops;
 }
 
-/** The product's tag for an op (first tag), for the conformance table. */
-export function productTag(method: string, path: string): string {
-    const item = productSpec().paths?.[path]?.[method.toLowerCase()];
+/** The API tag for an op (first tag), for the conformance table. */
+export function communityTag(method: string, path: string): string {
+    const item = communitySpec().paths?.[path]?.[method.toLowerCase()];
     return item?.tags?.[0] ?? '?';
 }
 
@@ -61,22 +48,22 @@ export function productTag(method: string, path: string): string {
  * re-emission of framework.openapi.json.
  */
 export function buildFrameworkSpec(implemented: Set<OpKey>): any {
-    const product = productSpec();
+    const community = communitySpec();
     const paths: Record<string, any> = {};
-    for (const op of productOps()) {
+    for (const op of communityOps()) {
         const key = opKey(op.method, op.path);
-        const item = product.paths[op.path][op.method];
+        const item = community.paths[op.path][op.method];
         // Deep-ish copy of the operation, stamp the implementation flag.
         const copy = JSON.parse(JSON.stringify(item));
         copy['x-implemented'] = implemented.has(key);
         (paths[op.path] ??= {})[op.method] = copy;
     }
     return {
-        openapi: product.openapi,
-        info: { ...product.info, title: `${product.info.title} (framework compat surface)` },
+        openapi: community.openapi,
+        info: { ...community.info },
         // Components are shared verbatim — stubs reference them, and implemented
         // routes validate against the same vendored Zod so the schemas agree.
-        components: JSON.parse(JSON.stringify(product.components ?? {})),
+        components: JSON.parse(JSON.stringify(community.components ?? {})),
         paths,
     };
 }
@@ -101,7 +88,7 @@ export function buildFrameworkSpec(implemented: Set<OpKey>): any {
  * surface (spec emission) must build a fully-configured app.
  */
 export function routedOps(app: { routes?: { method: string; path: string }[] }): Set<OpKey> {
-    const contract = new Set(productOps().map((op) => opKey(op.method, op.path)));
+    const contract = new Set(communityOps().map((op) => opKey(op.method, op.path)));
     const found = new Set<OpKey>();
     for (const { method, path } of app.routes ?? []) {
         if (method === 'ALL' || path.includes('*')) continue; // middleware, not an endpoint
@@ -114,7 +101,7 @@ export function routedOps(app: { routes?: { method: string; path: string }[] }):
     return found;
 }
 
-/** Where createCompatApp stashes the pre-stub derived set. */
+// Preserve this registry key so different versions can inspect the same app.
 const IMPLEMENTED_OPS = Symbol.for('frontbase.compat.implementedOps');
 
 export function attachImplementedOps(app: object, ops: Set<OpKey>): void {
@@ -122,28 +109,27 @@ export function attachImplementedOps(app: object, ops: Set<OpKey>): void {
 }
 
 /**
- * The ops a built compat app actually implements — the set `routedOps` produced
+ * The ops an API app actually implements — the set `routedOps` produced
  * before the 501 stubs were layered on. Throws rather than guessing, because a
  * silently-wrong implemented set is exactly the failure this replaced.
  */
 export function implementedOps(app: object): Set<OpKey> {
     const ops = (app as Record<symbol, unknown>)[IMPLEMENTED_OPS];
-    if (!(ops instanceof Set)) throw new Error('implementedOps: app was not built by createCompatApp');
+    if (!(ops instanceof Set)) throw new Error('implementedOps: app was not built by createApiApp');
     return ops as Set<OpKey>;
 }
 
 /**
- * CF-22 Gate 4 — does `path` match some operation in the vendored contract,
+ * CF-22 Gate 4 — does `path` match some operation in the community contract,
  * treating `{param}` as one path segment?
  *
- * Used by the trailing-slash reconciliation below. Built lazily and cached: 286
- * regexes are only ever tested on a request that already 404'd.
+ * Cache matchers for trailing-slash reconciliation on unmatched paths.
  */
 let CONTRACT_LITERALS: Set<string> | null = null;
 let CONTRACT_MATCHERS: RegExp[] | null = null;
 export function matchesContractPath(path: string): boolean {
     if (!CONTRACT_LITERALS) {
-        const paths = Object.keys(productSpec().paths ?? {});
+        const paths = Object.keys(communitySpec().paths ?? {});
         // Two tiers: an exact Set for the ~200 param-less paths (O(1), and this runs
         // on EVERY /api/* request), and regexes only for the templated ones.
         CONTRACT_LITERALS = new Set(paths.filter((p) => !p.includes('{')));
@@ -157,8 +143,8 @@ export function matchesContractPath(path: string): boolean {
 }
 
 /**
- * The product's console calls some endpoints WITHOUT the trailing slash the
- * contract declares (`/api/pages`, `/api/database/connections`). On FastAPI that
+ * The console calls some endpoints WITHOUT the trailing slash the
+ * contract declares (`/api/pages`, `/api/database/connections`). In the API that
  * works: Starlette's router defaults to `redirect_slashes=True` and answers with a
  * 307 to the canonical form. The framework had no equivalent — P0 removed
  * TrailingSlashMiddleware because it 307-looped on the 256 no-slash routes — so
@@ -188,7 +174,7 @@ export function canonicalSlashVariant(path: string): string | null {
 }
 
 /** Convert OpenAPI path `/x/{id}/` → Hono route `/x/:id/`, preserving the exact
- *  trailing slash. The product client calls the EXACT OpenAPI path (with/without
+ *  trailing slash. The client calls the EXACT OpenAPI path (with/without
  *  trailing slash as defined), so the stub must match it verbatim — only the
  *  `{param}` → `:param` syntax changes. */
 export function toHonoPath(openapiPath: string): string {

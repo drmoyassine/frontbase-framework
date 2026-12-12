@@ -91,22 +91,22 @@ export async function registerComponents(): Promise<void> {
     await registerFormComponents();
     await registerDataComponents();
 
-    registerProductAliases();
+    registerLayoutAliases();
 }
 
 /**
- * Product-shaped `layout_data` uses type names that differ from the framework
- * canonical names (the product builder registry ships FeatureSection, Separator,
+ * API `layout_data` uses type names that differ from the framework
+ * canonical names (the builder registry ships FeatureSection, Separator,
  * etc.). Register them as aliases of the canonical definition so the same eSSR
  * renderer handles both names and round-trips cleanly. Each alias clones the
  * canonical ComponentDefinition (same renderer, schema, defaults) under the
- * product's type string.
+ * API type string.
  */
-function registerProductAliases(): void {
+function registerLayoutAliases(): void {
     const aliases: Array<[alias: string, canonical: string]> = [
-        // Landing section: product "FeatureSection" ↔ framework "Features"
+        // Landing section: API "FeatureSection" ↔ framework "Features"
         ['FeatureSection', 'Features'],
-        // Basic line: product "Separator" ↔ framework "Divider" (no Separator eSSR renderer)
+        // Basic line: API "Separator" ↔ framework "Divider" (no Separator eSSR renderer)
         ['Separator', 'Divider'],
     ];
 

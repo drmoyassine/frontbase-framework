@@ -5,7 +5,7 @@ import {safeAdminReturn} from '@/lib/sessionRecovery';
  * LoginPage - Admin Authentication
  *
  * Simple login page for Frontbase admin/designers.
- * Uses session-based auth via FastAPI backend (self-host) or
+ * Uses session-based auth via the API (self-host) or
  * JWT-based auth via SuperTokens/Supabase (cloud).
  */
 

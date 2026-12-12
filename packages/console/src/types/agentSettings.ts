@@ -1,7 +1,7 @@
 /**
  * Tenant / user-side Workspace Agent settings — TypeScript types.
  *
- * Mirrors `app/schemas/agent_settings.py`. Backs the gear-icon settings modal
+ * Backs the gear-icon settings modal
  * in the Workspace Agent widget.
  */
 

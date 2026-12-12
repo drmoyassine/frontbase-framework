@@ -12,7 +12,7 @@ import type { KeyValueStore } from '../store.js';
 import type { SyncStore } from '../sync-store.js';
 import { datasourceRunner, dialectOf } from '../../db/datasource-runner.js';
 import { resolveDatasourceConfig } from '../credential-resolver.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { mergeAccountConfig, type AccountConfigFor } from '../providers/merge-account.js';
 import { validateRpcQueryBody } from '../rpc-body.js';
 import { inspectTable } from './sync.js';
@@ -112,7 +112,7 @@ export function registerDataExecuteRoute(
     _runner: DbRunner,
     syncStoreFor: (t: string) => SyncStore,
     _kvFor: (t: string) => KeyValueStore,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     _now: () => string,
     accountConfigFor?: AccountConfigFor,
     resolvePrincipal?: (req: Request) => Promise<{ user: unknown; tenant?: string }>,
@@ -138,7 +138,7 @@ export function registerDataExecuteRoute(
         try {
             const { principal, tenant } = await principalForRequest(c.req.raw);
             const body = await c.req.json().catch(() => ({}));
-            // Two wire shapes reach this route (product parity): the Grid/KPI
+            // Two wire shapes reach this route: the Grid/KPI
             // hooks wrap as {dataRequest}, the InfoList record load and the
             // Repeater list hook POST the dataRequest object itself at the top
             // level. Accept both — wrapped wins.
@@ -274,7 +274,7 @@ export function registerDataExecuteRoute(
                 // joins, page, page_size, filters, sort_col, sort_dir}).
                 // Execute it against the datasource's own frontbase_* RPC when
                 // the datasource exposes an HTTP API (Supabase): same function
-                // the product's direct strategy calls, but with credentials
+                // the API direct strategy calls, but with credentials
                 // resolved server-side (proxy). Falls through to the
                 // queryConfig SQL paths below when the RPC is unavailable.
                 if (rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody)
@@ -301,7 +301,7 @@ export function registerDataExecuteRoute(
                     }
                     // Key policy: authenticated console/preview callers use the
                     // service-role key; anonymous published-page visitors prefer
-                    // the public anon key (the product's direct-strategy trust
+                    // the public anon key (the API direct-strategy trust
                     // model). Projects that do not grant anon EXECUTE on the RPC
                     // (the Supabase default on newer projects) fall back to the
                     // service key so published pages keep working — see
@@ -339,7 +339,7 @@ export function registerDataExecuteRoute(
                                 const json = await response.json() as Record<string, unknown>;
                                 const rows = Array.isArray(json.rows) ? json.rows : [];
                                 const total = typeof json.total === 'number' ? json.total : rows.length;
-                                // RPC rows are already flat (product sets
+                                // RPC rows are already flat (The API sets
                                 // flattenRelations:false for RPC data).
                                 return await respondRecords(rows,total,sqlRecordReader(runner,dialectOf(ds.kind)));
                             }
@@ -408,7 +408,7 @@ export function registerDataExecuteRoute(
                     const rows = await runner.query(sql, params);
                     data = rows;
                     // Real total for pagination: COUNT(*) when the query was paged;
-                    // the page length is only a fallback (product parity — it uses
+                    // the page length is only a fallback (API compatibility — it uses
                     // the provider's content-range / RPC total the same way).
                     if (qc.table && qc.limit) {
                         try {
@@ -502,11 +502,11 @@ export function registerDataExecuteRoute(
         }
     });
 
-    // ── Edge data API (product parity: /api/data/{table}) ────────────────────
-    // The product's edge service exposes table-level reads/writes to published
+    // ── Edge data API (/api/data/{table}) ────────────────────
+    // The API edge service exposes table-level reads/writes to published
     // pages: the Form edge submit POSTs here (i7), and the Form/InfoList record
     // hooks fall back to GET /api/data/{table}/{recordId} when a binding has no
-    // dataRequest (a7/p7). The client sends NO datasource id — the product's
+    // dataRequest (a7/p7). The client sends NO datasource id — the API
     // edge fronts a single project database. Mirror: the tenant's single
     // datasource (none → 404; more than one → 400 — such tenants must publish
     // with a baked dataRequest, which carries the id).
@@ -575,7 +575,7 @@ export function registerDataExecuteRoute(
             if (keys.length === 0) return c.json({ detail: 'No valid columns in payload' }, 400);
             // The runner's query path wraps SQL in a SELECT (no RETURNING through
             // it), so writes go through exec — rowCount only. The response echoes
-            // the stored payload (product parity: the sync records POST returns
+            // the stored payload (the sync records POST returns
             // the submitted body too). record_id only when the client sent the pk.
             await res.runner.exec(
                 `INSERT INTO ${quoteTable(res.schema.table)} (${keys.map((k) => quoteTable(k)).join(', ')}) `

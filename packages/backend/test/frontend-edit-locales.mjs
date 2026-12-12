@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {allowanceFixture,now} from './translation-allowance-fixture.mjs';
 import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {PagesStore} from '../dist/compat/pages-store.js';
 import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
 import {SitePublicationReviewStore} from '../dist/compat/site-publication-review-store.js';
@@ -17,7 +17,7 @@ try{
  await new PagesStore(f.db,owner).create({name:'Home',slug:'home',layout_data:layout},pageId,now);
  const store=new SitePublicationManifestStore(f.db,owner),hash=await store.prepare({configurationRevision:1,configuration:config,templates:['directory','institution'].map((role,index)=>({pageId:'00000000-0000-4000-8000-00000000000'+index,role,title:role,description:'',layout:{root:{siteConfiguration:{version:1,role}},content:[{id:role,type:role==='directory'?'Repeater':'Container',props:{directoryQuery:{version:1,queryId:role==='directory'?'directory.institution.list':'directory.institution.detail',params:role==='directory'?{}:{path:'/campus/'}}}}]}})),staticPages:[{pageId,title:'Home',description:'Study options',originalPath:'/',layout}]},{cities:[{id:9,title:'Boston'}],institutions:[{id:1,title:'Campus',originalPath:'/campus/',cityId:9,summary:'',cover:null,coverAlt:'',logo:null,body:null}],programs:[],articles:[]},now),review=new SitePublicationReviewStore(f.db,owner);
  await review.approve({hash,checks:{content:true,media:true,layout:true,urls:true,ctas:true},note:'Reviewed synthetic copy test'},'admin',now);await review.activate(hash,null,now);
- const app=await createCompatApp({makeRunner:()=>f.db,resolvePrincipal:async()=>({user:{id:'admin',role:'owner'},tenant:owner}),sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:f.host.externalFetch});
+ const app=await createApiApp({makeRunner:()=>f.db,resolvePrincipal:async()=>({user:{id:'admin',role:'owner'},tenant:owner}),sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:f.host.externalFetch});
  async function call(path,body){const response=await app.request('https://site.test'+path,{...(body?{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://site.test','X-Frontbase-Editor':'1'},body:JSON.stringify(body)}:{})});assert.equal(response.status,200,await response.clone().text());return response.json();}
  const root='/api/project/translation-batches/homepage/';
  let translated=await call(root+'review/?locale=ar');

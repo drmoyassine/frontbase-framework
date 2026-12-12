@@ -5,13 +5,7 @@
  *             Supavisor transaction-mode pooler connection_string → db_url.
  * listEngines: Bearer GET /v1/projects/{project_ref}/functions → edge functions.
  *
- * Ported from the product reference:
- *   - app/services/provider_discovery.py :: _discover_supabase
- *   - app/services/provider_discovery.py :: _fetch_supabase_pooler_uri
- *   - app/services/engine_lister.py      :: _list_supabase_engines
- *   - app/services/engine_lister.py      :: _epoch_to_iso
- *
- * Field names match the product EXACTLY so the SPA's dedupe on db_url keeps
+ * Field names match the EXACTLY so the SPA's dedupe on db_url keeps
  * working (field-name drift silently breaks dedupe).
  */
 import type {
@@ -22,11 +16,11 @@ import type {
     EngineInfo,
 } from '../types.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 
 const SUPABASE_API = 'https://api.supabase.com/v1';
 
-export function createSupabaseResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createSupabaseResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     async function discover(credentials: Record<string, unknown>): Promise<DiscoveryResult> {
         const accessToken = String(credentials.access_token ?? '');
         if (!accessToken) {
@@ -148,12 +142,12 @@ export function createSupabaseResourceStrategy(externalFetch: CompatFetch): Prov
 
 /**
  * Fetch the Supavisor pooler connection_string for a project, preferring the
- * transaction-mode pooler. Ports product::_fetch_supabase_pooler_uri through
+ * transaction-mode pooler. Ports API::_fetch_supabase_pooler_uri through
  * the guarded fetch seam. The password placeholder ([YOUR-PASSWORD]) is left
- * intact — discovery does not receive a db_password, matching the product.
+ * intact — discovery does not receive a db_password.
  */
 async function fetchPoolerUri(
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     accessToken: string,
     projectRef: string,
 ): Promise<string | undefined> {
@@ -171,7 +165,7 @@ async function fetchPoolerUri(
 
 /**
  * Pick the transaction-mode pooler connection_string, falling back to the
- * first entry. Mirrors the precedence in product::_fetch_supabase_pooler_uri.
+ * first entry. Mirrors the precedence in API::_fetch_supabase_pooler_uri.
  */
 function extractPoolerUri(data: unknown): string | undefined {
     if (Array.isArray(data)) {
@@ -204,7 +198,7 @@ function plainObj(v: unknown): Record<string, unknown> | null {
 
 /**
  * Convert a Supabase epoch (seconds / milliseconds / microseconds) or string
- * to an ISO timestamp. Ports product::_epoch_to_iso. JS Date is millisecond
+ * to an ISO timestamp. Ports API::_epoch_to_iso. JS Date is millisecond
  * resolution, so sub-millisecond precision from the Python path is truncated.
  */
 function epochToIso(val: unknown): string {

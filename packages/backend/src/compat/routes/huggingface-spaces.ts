@@ -3,7 +3,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { spaceFiles, spaceModel } from './huggingface-app.js';
 
 const hub = 'https://huggingface.co/api';
@@ -13,7 +13,7 @@ type Row = Record<string,unknown>;
 const owner = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,95}$/);
 const infoSchema = z.object({ id:z.string(), _id:z.string().min(1), host:z.string().nullish(), private:z.boolean(),
     runtime:z.object({stage:z.string(),hardware:z.object({current:z.string().nullish()}).optional()}).optional() });
-function client(request:CompatFetch, config:Row) {
+function client(request:ApiFetch, config:Row) {
     const key = String(config.api_token || '').trim();
     if(!key) throw new HTTPException(400,{message:'Hugging Face access token required.'});
     return async (path:string,init:RequestInit={})=>{
@@ -35,7 +35,7 @@ async function identity(call:Hub){
     if(profile.auth?.accessToken?.role==='read') throw new HTTPException(403,{message:'Choose a token with Space write access.'});
     return owner.parse(profile.name);
 }
-export async function verifySpaceAccount(config:Row,request:CompatFetch){
+export async function verifySpaceAccount(config:Row,request:ApiFetch){
     try {return {success:true,detail:'Connected to Hugging Face as '+await identity(client(request,config))};}
     catch(e){return {success:false,detail:e instanceof HTTPException?e.message:'Hugging Face account unavailable.'};}
 }
@@ -62,7 +62,7 @@ function state(info:z.infer<typeof infoSchema>){
     if(stage?.includes('ERROR')||stage==='NO_APP_FILE')return 'failed';
     return 'starting';
 }
-export async function listSpaces(store:Phase2Store,account:Row,rows:Row[],request:CompatFetch,now:()=>string){
+export async function listSpaces(store:Phase2Store,account:Row,rows:Row[],request:ApiFetch,now:()=>string){
     const call=client(request,await store.decodeEdgeResourceConfig(account.config));
     return Promise.all(rows.filter(row=>row.provider===account.id).map(async row=>{
         let status=String(row.status);
@@ -79,7 +79,7 @@ export async function listSpaces(store:Phase2Store,account:Row,rows:Row[],reques
         return {id:String(row.id),model:spaceModel,status};
     }));
 }
-export function registerSpaces(app:Hono<{Variables:ConsoleAuthVars}>,stores:StoreFor,request:CompatFetch,now:()=>string){
+export function registerSpaces(app:Hono<{Variables:ConsoleAuthVars}>,stores:StoreFor,request:ApiFetch,now:()=>string){
     const api=new Hono<{Variables:ConsoleAuthVars}>();
     api.onError((e,c)=>e instanceof HTTPException?c.json({detail:e.message},e.status):c.json({detail:'Hugging Face Space request failed'},502));
     const path='/:account/deployments';
@@ -134,7 +134,7 @@ export function registerSpaces(app:Hono<{Variables:ConsoleAuthVars}>,stores:Stor
     app.route('/api/edge-huggingface',api);
 }
 
-export async function spaceChat(store:Phase2Store,account:string,id:string,messages:unknown,request:CompatFetch,signal:AbortSignal){
+export async function spaceChat(store:Phase2Store,account:string,id:string,messages:unknown,request:ApiFetch,signal:AbortSignal){
     const row=await ownedSpace(store,account,id);
     if(row.status!=='ready')throw new HTTPException(409);
     const cfg=await store.decodeEdgeResourceConfig(row.config),call=client(request,await ownedAccount(store,account));

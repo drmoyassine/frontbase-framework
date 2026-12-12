@@ -11,20 +11,20 @@ import type { Phase2Store } from '../../db/phase2-store.js';
 import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { sigv4StorageProvider, supabaseStorageProvider, NATIVE_R2_PROVIDER_ID, StorageBucketError } from '@frontbase/edge-infra';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import type { StorageProvider, StorageProviderFactory } from '@frontbase/edge-infra';
 import { s3BucketSelection } from '../s3-bucket-selection.js';
 import { principalRole } from '../plans/gates.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
-// ---- provider resolution (product parity: factory.py get_storage_adapter) ----
+// ---- provider resolution ----
 // Byte-transfer ops resolve a live client per request from the storage_providers
 // record: credentials live on the CONNECTED ACCOUNT (EdgeResource kind
 // 'provider', encrypted at rest), not on the provider record itself (the
 // console's create payload only carries provider_account_id + netlify site_id).
 // Per-op resolution, no cross-request cache — rotated credentials take effect
-// immediately, exactly like the product.
+// immediately.
 //
 // Exported as a factory so OTHER surfaces needing byte access (the RAG
 // pipeline's bucket indexer) resolve through the SAME credential logic instead
@@ -34,17 +34,17 @@ export type ResolvedStorage = { client: StorageProvider } | { status: 400 | 404 
 /** Provider types with a ported REAL adapter. Management ops (bucket CRUD,
  *  file listing, folders) read the provider directly for these; every other
  *  supported type — 'local' above all, whose storage the framework simulates
- *  in the store — keeps the store-simulated surface, exactly as the product's
+ *  in the store — keeps the store-simulated surface, exactly as the API
  *  local/filesystem adapter is served there. */
 const REAL_ADAPTER_TYPES = new Set(['cloudflare', 's3', 'r2', 'b2', 'supabase']);
-export const storageHttpTransport=(fetchImpl:CompatFetch):CompatFetch=>(input,init)=>guardedExternalFetch(fetchImpl,input,init);
+export const storageHttpTransport=(fetchImpl:ApiFetch):ApiFetch=>(input,init)=>guardedExternalFetch(fetchImpl,input,init);
 
 export function createStorageClientResolver(opts: {
     phase2For: (t: string) => Phase2Store;
     kvFor: (t: string) => KeyValueStore;
     storageProvider: StorageProvider | undefined;
     storageProviderFor?: StorageProviderFactory;
-    externalFetch?: CompatFetch;
+    externalFetch?: ApiFetch;
 }) {
     const { phase2For, kvFor, storageProvider, storageProviderFor } = opts;
     const boundProviderId=storageProviderFor?.deploymentBinding?.id??NATIVE_R2_PROVIDER_ID;
@@ -71,8 +71,8 @@ export function createStorageClientResolver(opts: {
             if (!apiToken) return { status: 400, message: 'Cloudflare account missing api_token' };
             if (!accountId) return { status: 400, message: 'Could not resolve Cloudflare account ID for R2' };
             if(!/^[a-f0-9]{32}$/i.test(accountId))return {status:400,message:'Invalid Cloudflare account ID'};
-            // S3 credentials derived from the Bearer token (product parity,
-            // cloudflare_adapter.py): access key = token id, secret = SHA-256(token).
+            // S3 credentials derived from the Bearer token.
+            // Access key = token id, secret = SHA-256(token).
             // Never log the token or its derived secret.
             let tokenId = '';
             try {
@@ -132,7 +132,7 @@ export function createStorageClientResolver(opts: {
         if (type === 'supabase') {
             // The account's stored config is the console's connect-time enrichment:
             // api_url + anon/service-role keys. Storage ops run server-side with the
-            // service-role key (product parity, supabase_adapter.py).
+            // service-role key.
             const apiUrl = String(accountConfig.api_url ?? accountConfig.url ?? '');
             const serviceRoleKey = String(accountConfig.service_role_key ?? accountConfig.serviceKey ?? accountConfig.anon_key ?? '');
             if (!apiUrl || !serviceRoleKey) return { status: 400, message: 'Supabase account missing api_url or keys' };
@@ -140,8 +140,8 @@ export function createStorageClientResolver(opts: {
             return { client: supabaseStorageProvider({ apiUrl, serviceRoleKey,fetchImpl:transport }) };
         }
 
-        // Types the product adapters cover but the framework does not port yet
-        // (vercel/netlify native APIs) resolve to the product's registry-miss response.
+        // Types the API adapters cover but the framework does not port yet
+        // (vercel/netlify native APIs) resolve to the registry-miss response.
         return { status: 400, message: `No storage adapter for provider type '${type}'` };
     };
     /** Resolve from provider_id when present; otherwise fall back to the env-wired
@@ -172,7 +172,7 @@ export function registerStorageRoutes(
     secretCipher: SecretCipher,
     storageProvider: StorageProvider | undefined,
     now: () => string,
-    externalFetch?: CompatFetch,
+    externalFetch?: ApiFetch,
     storageProviderFor?: StorageProviderFactory,
 ): void {
     const boundProviderId=storageProviderFor?.deploymentBinding?.id??NATIVE_R2_PROVIDER_ID;
@@ -218,12 +218,12 @@ export function registerStorageRoutes(
     // Same factory the RAG pipeline resolves byte access through — one copy of
     // the credential logic (see createStorageClientResolver above).
     const { resolveForOp, resolveManaged } = createStorageClientResolver({ phase2For, kvFor, storageProvider, storageProviderFor, externalFetch });
-    /** Product-shaped resolver failure (`{detail}`, matching _resolve_adapter's HTTPException). */
+    /** API resolver failure (`{detail}`, matching _resolve_adapter's HTTPException). */
     const resolutionError = (c: Context<{ Variables: ConsoleAuthVars }>, resolved: { status: 400 | 404 | 500 | 503; message: string }) =>
         c.json({ detail: resolved.message }, resolved.status);
 
-    // ---- recursive size cache (product storage/cache.py, L2 tier) ----
-    // The product caches compute-size results for 10 minutes in Redis and
+    // ---- recursive size cache (L2 tier) ----
+    // The API caches compute-size results for 10 minutes in Redis and
     // invalidates on upload/delete/empty. The KeyValueStore has no TTL and no
     // key scan, so entries carry the epoch of the bucket's last mutation plus
     // a computed_at stamp — a hit requires BOTH to hold.
@@ -248,11 +248,11 @@ export function registerStorageRoutes(
         await kv.setJson(epochKey(providerId, bucket), (await kv.getJson<number>(epochKey(providerId, bucket), 0)) + 1, now());
     };
 
-    // Supported storage provider types. The product imposes no whitelist here (its
+    // Supported storage provider types. The API imposes no whitelist here (its
     // storage router accepts any provider type and dispatches to an adapter), and the
     // framework's storage layer is provider-agnostic (KV-simulated). 's3' and 'local'
     // are first-class (S3-compatible object storage + local dev) — excluding them, as
-    // earlier parity work did, rejected legitimate providers the product accepts.
+    // earlier parity work did, rejected legitimate providers the API accepts.
     const SUPPORTED_STORAGE_PROVIDERS = new Set(['supabase', 'cloudflare', 'vercel', 'netlify', 's3', 'local', 'r2', 'b2']);
 
     // ---- buckets (Phase2Store) ----
@@ -270,7 +270,7 @@ export function registerStorageRoutes(
         if (!provider) {
             return c.json({ detail: 'Storage provider not found' }, 404);
         }
-        // Check provider type BEFORE listing buckets (matches product behavior)
+        // Check provider type BEFORE listing buckets
         const providerType = typeof provider.provider === 'string' ? provider.provider : 'local';
         if (!SUPPORTED_STORAGE_PROVIDERS.has(providerType)) {
             return c.json({ detail: `No storage adapter for provider type '${providerType}'` }, 400);
@@ -278,7 +278,7 @@ export function registerStorageRoutes(
         const managed = await resolveManaged(c.get('tenant'), providerId, c.req.raw);
         if ('status' in managed) return resolutionError(c, managed);
         if (managed.client?.listBuckets) {
-            // Product parity: buckets live on the provider (adapter.list_buckets),
+            // Buckets live on the provider (adapter.list_buckets),
             // labeled with the provider type — not CMS rows.
             try {
                 const label = providerType.charAt(0).toUpperCase() + providerType.slice(1);
@@ -312,7 +312,7 @@ export function registerStorageRoutes(
         if (!provider) {
             return c.json({ detail: 'Storage provider not found' }, 404);
         }
-        // Check provider type BEFORE creating bucket (matches product behavior)
+        // Check provider type BEFORE creating bucket
         const providerType = typeof provider.provider === 'string' ? provider.provider : 'local';
         if (!SUPPORTED_STORAGE_PROVIDERS.has(providerType)) {
             return c.json({ detail: `No storage adapter for provider type '${providerType}'` }, 400);
@@ -325,7 +325,7 @@ export function registerStorageRoutes(
         const managed = await resolveManaged(c.get('tenant'), providerId, c.req.raw);
         if ('status' in managed) return resolutionError(c, managed);
         if (managed.client?.createBucket) {
-            // Product parity (console createBucket payload): the bucket is created
+            // API compatibility (console createBucket payload): the bucket is created
             // on the provider — no CMS row; uploads target it by name.
             try {
                 const bucket = await managed.client.createBucket({
@@ -374,7 +374,7 @@ export function registerStorageRoutes(
             if (!provider) {
                 return c.json({ detail: 'Storage provider not found' }, 404);
             }
-            // Check provider type BEFORE looking for the bucket (matches product behavior)
+            // Check provider type BEFORE looking for the bucket
             const providerType = typeof provider.provider === 'string' ? provider.provider : 'local';
             if (!SUPPORTED_STORAGE_PROVIDERS.has(providerType)) {
                 return c.json({ detail: `No storage adapter for provider type '${providerType}'` }, 400);
@@ -421,7 +421,7 @@ export function registerStorageRoutes(
             if (!provider) {
                 return c.json({ detail: 'Storage provider not found' }, 404);
             }
-            // Check provider type BEFORE looking for the bucket (matches product behavior)
+            // Check provider type BEFORE looking for the bucket
             const providerType = typeof provider.provider === 'string' ? provider.provider : 'local';
             if (!SUPPORTED_STORAGE_PROVIDERS.has(providerType)) {
                 return c.json({ detail: `No storage adapter for provider type '${providerType}'` }, 400);
@@ -446,7 +446,7 @@ export function registerStorageRoutes(
                     if (e instanceof StorageBucketError) return c.json({ detail: e.message }, e.status);
                     return c.json({ detail: `Failed to update bucket: ${(e as Error).message}` }, 500);
                 }
-                // Product shape: message only, no bucket echo.
+                // API shape: message only, no bucket echo.
                 return c.json({ success: true, message: 'Bucket updated' });
             }
             const store = phase2For(c.get('tenant'));
@@ -495,7 +495,7 @@ export function registerStorageRoutes(
             if (!provider) {
                 return c.json({ detail: 'Storage provider not found' }, 404);
             }
-            // Check provider type BEFORE looking for the bucket (matches product behavior)
+            // Check provider type BEFORE looking for the bucket
             const providerType = typeof provider.provider === 'string' ? provider.provider : 'local';
             if (!SUPPORTED_STORAGE_PROVIDERS.has(providerType)) {
                 return c.json({ detail: `No storage adapter for provider type '${providerType}'` }, 400);
@@ -545,7 +545,7 @@ export function registerStorageRoutes(
         if (!provider) {
             return c.json({ detail: 'Storage provider not found' }, 404);
         }
-        // Check provider type BEFORE emptying bucket (matches product behavior)
+        // Check provider type BEFORE emptying bucket
         const providerType = typeof provider.provider === 'string' ? provider.provider : 'local';
         if (!SUPPORTED_STORAGE_PROVIDERS.has(providerType)) {
             return c.json({ detail: `No storage adapter for provider type '${providerType}'` }, 400);
@@ -588,7 +588,7 @@ export function registerStorageRoutes(
         const managed = await resolveManaged(c.get('tenant'), providerId, c.req.raw);
         if ('status' in managed) return resolutionError(c, managed);
         if (managed.client?.listFiles) {
-            // Product /list post-processing: fetch a large batch from the
+            // /list post-processing: fetch a large batch from the
             // provider, substring-search, keep folders on top, sort globally,
             // then paginate.
             type Entry = { name?: string; size?: number; updated_at?: string | null; mimetype?: string | null; isFolder?: boolean };
@@ -606,7 +606,7 @@ export function registerStorageRoutes(
             }
             const sortBy = c.req.query('sort_by') ?? 'name';
             const reverse = c.req.query('sort_order') === 'desc';
-            // Product parity: folders sort with their own keys — "Folder" for
+            // Folders sort with their own keys — "Folder" for
             // type, cached recursive size for size (prefetched, not computed).
             let folderSizes: Record<string, number> = {};
             if (sortBy === 'size') {
@@ -665,7 +665,7 @@ export function registerStorageRoutes(
         if (!b.provider_id) return c.json({ detail: 'provider_id is required' }, 400);
         const store = phase2For(c.get('tenant'));
         // Console shape (FileBrowser api.ts): {paths: [...], bucket, provider_id}.
-        // Product parity: ONE adapter.delete_files(bucket, paths) call — the
+        // ONE adapter.delete_files(bucket, paths) call — the
         // provider is the source of truth; the D1 file rows are a best-effort
         // shadow, never a gate. Folder paths arrive with a trailing slash
         // (the list response's folder ids) — providers treat them as prefixes.
@@ -776,7 +776,7 @@ export function registerStorageRoutes(
         const managed = await resolveManaged(c.get('tenant'), providerId, c.req.raw);
         if ('status' in managed) return resolutionError(c, managed);
         if (managed.client?.listFiles) {
-            // L3: recursive provider walk (base.py compute_folder_size) — batch
+            // L3: recursive provider walk — batch
             // 1000 per level, per-folder errors contribute 0, recurse breadth-first.
             const compute = async (dir: string): Promise<number> => {
                 let total = 0;
@@ -845,7 +845,7 @@ export function registerStorageRoutes(
         const store = phase2For(c.get('tenant'));
         const id = crypto.randomUUID();
         const fileName = b.name ?? 'upload.bin';
-        // Product: target_path = path or uploads/{filename} — the console always
+        // Expected result: target_path = path or uploads/{filename} — the console always
         // sends path (bucket-relative, no leading slash).
         const filePath = b.path ?? `uploads/${fileName}`;
         const bucketId = b.bucket_id ?? '';
@@ -866,7 +866,7 @@ export function registerStorageRoutes(
             mimeType,
         }, now());
         await clearCachedSize(c.get('tenant'), b.provider_id || '', bucketId);
-        // Product response shape ({"success": true, **adapter_result}): the
+        // API response shape ({"success": true, **adapter_result}): the
         // adapter's publicUrl — NOT a signed URL. Providers without an inherent
         // public URL (env-wired memory) fall back to a 24h signed URL.
         let publicUrl: string;
@@ -886,7 +886,7 @@ export function registerStorageRoutes(
         };
         if (!b.provider_id) return c.json({ detail: 'provider_id is required' }, 400);
         // Console shape (FileBrowser api.ts): {sourceKey, destinationKey,
-        // sourceBucket, destBucket, provider_id} — no `bucket` key (the product
+        // sourceBucket, destBucket, provider_id} — no `bucket` key (the API
         // route reads `bucket`, which the console never sends; the vendored
         // console's keys are authoritative here). Legacy callers send from_path/
         // to_path/bucket_id. Renames keep both buckets equal; a same-provider
@@ -902,11 +902,11 @@ export function registerStorageRoutes(
         if ('status' in resolved) return resolutionError(c, resolved);
         try {
             if (sourceBucket === destBucket && resolved.client.move) {
-                // Native server-side move (product adapter.move_file).
+                // Native server-side move (API adapter.move_file).
                 await resolved.client.move(sourceBucket, fromPath, toPath);
             } else {
                 // Cross-bucket (same provider), or a provider without a native
-                // move: download → upload → delete (product move_cross default).
+                // move: download → upload → delete (API move_cross default).
                 const object = await resolved.client.get(sourceBucket, fromPath);
                 await resolved.client.put({ bucket: destBucket, key: toPath, bytes: object.bytes, contentType: object.contentType });
                 await resolved.client.delete(sourceBucket, fromPath);
@@ -950,9 +950,9 @@ export function registerStorageRoutes(
         if (!sourceBucket || !sourceKey || !destBucket || !destKey) {
             return c.json({ detail: 'source_bucket, source_key, dest_bucket, dest_key are required' }, 400);
         }
-        // The product moves ≥50MB files via a background job; an edge isolate
+        // The API moves ≥50MB files via a background job; an edge isolate
         // has no such worker, so every move runs synchronously through the same
-        // download → upload → delete path (product move_cross default; the
+        // download → upload → delete path (API move_cross default; the
         // source is deleted only after the destination write succeeded).
         const source = await resolveForOp(c.get('tenant'), b.source_provider_id, c.req.raw);
         if ('status' in source) return resolutionError(c, source);
@@ -1028,7 +1028,7 @@ export function registerStorageRoutes(
         if ('status' in resolved) return resolutionError(c, resolved);
         const bucket = c.req.query('bucket') ?? '';
         const path = c.req.query('path') ?? '';
-        // Product: the adapter's inherent public URL. Providers without one
+        // Expected result: the adapter's inherent public URL. Providers without one
         // (env-wired memory) fall back to a long signed URL.
         const publicUrl = resolved.client.publicUrl
             ? await resolved.client.publicUrl(bucket, path)

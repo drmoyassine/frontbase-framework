@@ -1,7 +1,6 @@
 /**
- * Auth seam — replaces the product repo's `./auth.js` (tenant-aware provider
- * factory + @supabase/ssr). Auth IMPLEMENTATIONS live in @frontbase/edge-infra;
- * the engine only knows "give me the user for this request", injected via
+ * Tenant-aware authentication lives in @frontbase/edge-infra.
+ * The engine only knows "give me the user for this request", injected via
  * `configureEngine({ resolveUser })`. Default: anonymous.
  */
 import type { UserContext } from './IAuthProvider.js';

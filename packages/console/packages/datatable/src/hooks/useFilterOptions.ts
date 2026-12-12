@@ -131,7 +131,7 @@ export function useFilterOptions({
                             rawOptions = result.data?.rows || result.data || [];
                         }
                     } else {
-                        // Builder mode: fetch distinct values from FastAPI
+                        // Builder mode: fetch distinct values from the Frontbase API
                         const response = await fetch(
                             `/api/sync/datasources/${dataSourceId}/tables/${tableName}/columns/${filter.column}/distinct`
                         );

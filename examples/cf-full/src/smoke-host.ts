@@ -279,7 +279,7 @@ async function driveMatrix(label: string, handle: (req: Request) => Promise<Resp
         return r.status === 200 && body.includes('chimera-rendered-by" content="edge"')
             && body.includes('Welcome to your new site');
     });
-    await check('GET / Accept:application/json → product API status', async () => {
+    await check('GET / Accept:application/json → Frontbase API status', async () => {
         const r = await req('/', { headers: { accept: 'application/json' } });
         const body = await r.json() as { message?: string; test_mode?: boolean };
         return r.status === 200 && typeof body.message === 'string' && body.test_mode === false;

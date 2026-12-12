@@ -51,7 +51,7 @@ export function registerEdgeEnginesRoutes(
      *  When provided it wins over the descriptor's static labels; a throw is
      *  swallowed — display falls back to the descriptor, never 5xx. */
     resolveSystemBindings?: (tenant: string) => Promise<{ cache?: string | null; queue?: string | null } | null>,
-    /** System-engine health (product /api/health semantics, computed locally —
+    /** System-engine health (/api/health semantics, computed locally —
      *  the worker IS the engine): {status, provider, bindings:{stateDb,cache,
      *  queue,…}} in the shape HealthCheckPopover renders. When omitted the
      *  health-check route keeps its legacy behavior. */
@@ -88,16 +88,16 @@ export function registerEdgeEnginesRoutes(
         }
         return buildSystemEngine(systemEdge, new URL(url).origin, bindings ?? undefined);
     };
-    // Tier gate — the `engine_imports` plan feature flag (product LIMIT_REGISTRY
+    // Tier gate — the `engine_imports` plan feature flag (LIMIT_REGISTRY
     // `kind: 'bool'` convention, default False). Deliberately STRICT: unlike the
-    // product's other feature flags this one honors no self-host/master bypass —
+    // API other feature flags this one honors no self-host/master bypass —
     // engine import is a paid differentiator on every deployment shape. Unlock:
     // PUT /plans/:id with limits {"engine_imports": true}.
     const importTierError = async (tenant: string): Promise<{ detail: string } | null> => {
         const limits = await p2(tenant).getEffectiveLimits();
         return limits?.engine_imports === true ? null : { detail: 'Engine import requires an upgraded plan' };
     };
-    // A-25 WA5 — the `edge_engines` COUNT cap (product LIMIT_REGISTRY 'count'
+    // A-25 WA5 — the `edge_engines` COUNT cap (LIMIT_REGISTRY 'count'
     // kind): creating one MORE stored engine must stay within the plan. Free
     // tier allows 0, so every stored-engine create is refused while the system
     // edge (synthesized, never stored) stays available. Unlike the import flag
@@ -114,8 +114,8 @@ export function registerEdgeEnginesRoutes(
         const stored = await p2(c.get('tenant')).listEdgeResources('engine');
         return engineCapExceeded(limits, stored.length) ? { detail: 'limit_exceeded', limit: 'edge_engines' } : null;
     };
-    // Generate a system key matching product's Fernet format (184 characters)
-    // Product uses Fernet tokens: 137 bytes encoded as URL-safe base64 with padding
+    // Generate a system key matching Fernet format (184 characters)
+    // The API uses Fernet tokens: 137 bytes encoded as URL-safe base64 with padding
     // Structure: version(1) + timestamp(8) + IV(16) + ciphertext(80) + HMAC(32) = 137 bytes
     const generateSystemKey = (): string => {
         const timestamp = Date.now() / 1000 | 0;
@@ -133,7 +133,7 @@ export function registerEdgeEnginesRoutes(
         return base64.replace(/\+/g, '-').replace(/\//g, '_');
     };
 
-    // Inject system_key into config (parity with product's inject_system_key)
+    // Inject system_key into config (parity with API inject_system_key)
     const injectSystemKey = (config: Record<string, unknown>): Record<string, unknown> => {
         if (config.system_key === undefined || config.system_key === null) {
             config.system_key = generateSystemKey();
@@ -169,9 +169,9 @@ export function registerEdgeEnginesRoutes(
     });
     // GET /api/edge-engines/
     // The framework's self-aware Cloudflare system edge (local-edge) is a flagship feature
-    // the product lacks — it is the default single-target publish for pages & workflows.
-    // It is deliberately listed FIRST (ahead of stored engines), diverging from the product
-    // which has no system edge. Removing it to "match product" destroyed the feature.
+    // outside the remote provider list — it is the default single-target publish for pages & workflows.
+    // It is deliberately listed FIRST (ahead of stored engines), diverging
+    // which has no system edge. Removing it to "match API" destroyed the feature.
     app.get('/api/edge-engines/', async (c) => {
         const store = p2(c.get('tenant'));
         const system = systemEngineFor(c.get('tenant'), c.req.url);
@@ -183,7 +183,7 @@ export function registerEdgeEnginesRoutes(
     // POST /api/edge-engines/
     app.post('/api/edge-engines/', async (c) => {
         const b = await c.req.json().catch(() => ({})) as Record<string, unknown> & { name?: unknown; provider?: string; config?: unknown };
-        // Validate name is a string (parity with product validation)
+        // Validate name is a string (parity with API validation)
         if (b.name !== undefined && typeof b.name !== 'string') {
             return c.json({
                 detail: [{ type: 'string_type', loc: ['body', 'name'], msg: 'Input should be a valid string', input: b.name }],
@@ -199,7 +199,7 @@ export function registerEdgeEnginesRoutes(
         }
         const capDenied = await engineCapError(c);
         if (capDenied) return c.json(capDenied, 402);
-        // Build config from body, inject system_key, store as JSON (parity with product)
+        // Build config from body, inject system_key, store as JSON
         const rawConfig = configFromBody(b) as Record<string, unknown>;
         injectSystemKey(rawConfig);
         const configJson = JSON.stringify(rawConfig);
@@ -207,7 +207,7 @@ export function registerEdgeEnginesRoutes(
             id,
             kind: 'engine',
             name: b.name ?? 'Engine',
-            // provider: undefined - Product returns provider: null in response (handled by serializeEngine)
+            // provider: undefined - The API returns provider: null in response (handled by serializeEngine)
             config: configJson,
         }, now());
         return c.json(await serializeStoredEngine(store, await store.getEdgeResource(id) ?? {
@@ -220,8 +220,8 @@ export function registerEdgeEnginesRoutes(
 
     // GET /api/edge-engines/bundle-hashes/
     app.get('/api/edge-engines/bundle-hashes/', async (c) => {
-        // Product returns only the base hashes, no engine-specific entries
-        // Key order matches product: lite first, then full
+        // The API returns only the base hashes, no engine-specific entries
+        // Key order follows the API contract: lite first, then full
         return c.json({
             lite: '0593f9aa8f66',
             full: '0593f9aa8f66',
@@ -315,7 +315,7 @@ export function registerEdgeEnginesRoutes(
             id,
             kind: 'engine',
             name: b.name ?? String(existing.name),
-            // provider: undefined - Product returns provider: null in response (handled by serializeEngine)
+            // provider: undefined - The API returns provider: null in response (handled by serializeEngine)
             config: newConfig,
         }, now());
         return c.json(await serializeStoredEngine(store, await store.getEdgeResource(id) ?? existing));

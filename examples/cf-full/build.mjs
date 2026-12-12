@@ -117,9 +117,7 @@ const CONSOLE_INDEX_PATH = join(CONSOLE_ROOT, 'index.html');
 // Runs AFTER console staging: staging wipes console-dist/ (including the
 // served react/ copy). The worker routes /static/react/* to this directory;
 // the CSS hash is free to change (the serving route globs entry-*.css).
-// There is no silent-skip path: a missing/incomplete dist exits loudly (the
-// self-heal above builds @frontbase/hydrate first; pre-consolidation this was
-// a vendored product bundle + byte-level patches — scripts/patch-hydrate.mjs).
+// The build above prepares @frontbase/hydrate. Fail if its output is incomplete.
 const HYDRATE_DIST = join(pkgDir('@frontbase/hydrate'), 'dist');
 const REACT_STAGE = join(here, 'console-dist', 'react');
 mkdirSync(REACT_STAGE, { recursive: true });
@@ -363,14 +361,12 @@ const inlineSwPlugin = {
     },
 };
 
-// 2b. Stage the setup-only SPA without putting it in the Worker bundle. CF-22's
-// product console is the sole dashboard at /frontbase-admin; this artifact owns
-// only first-admin initialization at /setup.
+// 2b. The setup-only SPA handles /setup. The dashboard stays at /frontbase-admin.
 const setupAssetDir = join(here, 'console-dist', 'frontbase-setup');
 mkdirSync(setupAssetDir, { recursive: true });
 copyFileSync(join(pkgDir('@frontbase/admin-console'), 'dist', 'spa.js'), join(setupAssetDir, 'spa.js'));
 
-// 2c. CF-22 P3: Inline the product console index.html for the Node smoke fallback.
+// 2c. Inline the console index.html for the Node smoke fallback.
 //     For the smoke build (platform:node), this reads the file at build time and
 //     embeds it. In production, Workers Static Assets serves console-dist/
 //     directly — this module is only used for the smoke/in-process path.

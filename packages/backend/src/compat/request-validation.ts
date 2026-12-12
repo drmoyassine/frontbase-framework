@@ -7,7 +7,7 @@
  */
 import type { MiddlewareHandler } from 'hono';
 import type { ConsoleAuthVars } from '../mw/auth.js';
-import { productSpec } from './spec.js';
+import { communitySpec } from './spec.js';
 import * as Z from './zod.gen.js';
 
 const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'options']);
@@ -26,7 +26,7 @@ interface RouteContract {
 }
 
 const routes: RouteContract[] = [];
-for (const [path, item] of Object.entries(productSpec().paths ?? {}) as [string, any][]) {
+for (const [path, item] of Object.entries(communitySpec().paths ?? {}) as [string, any][]) {
     for (const [method, operation] of Object.entries(item) as [string, any][]) {
         if (!METHODS.has(method)) continue;
         const names = [...path.matchAll(/\{([^}]+)\}/g)]
@@ -75,7 +75,7 @@ function valueAtPath(input: unknown, path: unknown[]): unknown {
     return value;
 }
 
-function fastApiIssue(
+function requestIssue(
     location: 'path' | 'query' | 'body',
     input: unknown,
     issue: Record<string, any> | undefined,
@@ -89,8 +89,8 @@ function fastApiIssue(
         if (badInput === undefined || badInput === null) {
             type = 'missing';
             msg = 'Field required';
-            // Product parity: for missing fields in request body, return the entire
-            // request body as input, not null. This matches Pydantic's behavior.
+            // For missing fields in request body, return the entire
+            // request body as input, not null.
             if (location === 'body') {
                 return {
                     type,
@@ -114,7 +114,7 @@ function fastApiIssue(
             type = 'float_type';
             msg = 'Input should be a valid number';
         } else if (expected === 'object') {
-            // FastAPI reports object type mismatch as string_type error on first required field
+            // The API reports object type mismatch as string_type error on first required field
             type = 'string_type';
             msg = 'Input should be a valid string';
             // Override location to point to first required field (empty path means root-level error)
@@ -149,15 +149,15 @@ function fastApiIssue(
     };
 }
 
-export function fastApiValidationError(
+export function requestValidationError(
     location: 'path' | 'query' | 'body',
     input: unknown,
     issues?: Array<Record<string, any>>,
 ) {
     const details = (issues?.length ? issues : [undefined]).map((issue) =>
-        fastApiIssue(location, input, issue));
-    // Product parity: return Pydantic/FastAPI validation error format
-    // Product returns { detail: [...] } not a wrapped envelope
+        requestIssue(location, input, issue));
+    // Return API validation error format
+    // The API returns { detail: [...] } not a wrapped envelope
     return { detail: details };
 }
 
@@ -167,7 +167,7 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
         const method = c.req.method.toLowerCase();
 
         // RULE 2: authentication before validation for workflows send-email.
-        // The product uses require_tenant_context which runs before FastAPI parses
+        // Tenant authentication runs before the handler parses
         // the request body, so unauthenticated callers receive 401, not 422.
         // See comment in app.ts about "/api/workflows/* is deliberately NOT blanket-denied".
         if (path === '/api/workflows/send-email' && method === 'post') {
@@ -176,8 +176,8 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
             if (!principal?.user || !tenant) {
                 return c.json({ detail: 'Authentication required' }, 401);
             }
-            // Product parity: reject _root tenant (framework's master_admin) to match
-            // product's require_tenant_context which rejects users with no tenant context.
+            // Reject _root tenant (framework's master_admin) to match
+            // API require_tenant_context which rejects users with no tenant context.
             if (tenant === '_root') {
                 return c.json({ detail: 'Authentication required' }, 401);
             }
@@ -206,9 +206,9 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
             }
             const parsed = pathValidator.safeParse(values);
             if (!parsed.success) {
-                // Product parity: if the first path parameter is datasource_id and it
+                // If the first path parameter is datasource_id and it
                 // validates as a UUID-like string, defer to the handler for 404/405 checks.
-                // The product checks datasource existence BEFORE validating subsequent
+                // The API checks datasource existence BEFORE validating subsequent
                 // path parameters (like index), so we must skip validation here to match.
                 const hasDatasourceId = match.route.names[0] === 'datasource_id';
                 const firstParamValid = hasDatasourceId && typeof values.datasource_id === 'string' &&
@@ -217,14 +217,14 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
                     // Skip path validation - handler will check datasource existence and
                     // validate subsequent parameters (index) appropriately.
                 } else {
-                    return c.json(fastApiValidationError('path', values, parsed.error.issues), 422);
+                    return c.json(requestValidationError('path', values, parsed.error.issues), 422);
                 }
             }
         }
 
         const queryValidator = validator(`${prefix}Query`);
         if (queryValidator) {
-            // Product parity: skip query validation for search-all endpoint. The product
+            // Skip query validation for search-all endpoint. The API
             // treats missing q as empty search and returns 404 for no matches, not 422.
             if (operation.operationId === 'search_all_datasources_datasources_search_all__get') {
                 // Skip query validation - handler will treat missing q as empty search.
@@ -240,8 +240,8 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
                 }
                 const parsed = queryValidator.safeParse(values);
                 if (!parsed.success) {
-                    // Product parity: if the path has datasource_id and it validates as a UUID-like
-                    // string, defer query validation to the handler. The product checks datasource
+                    // If the path has datasource_id and it validates as a UUID-like
+                    // string, defer query validation to the handler. The API checks datasource
                     // existence BEFORE validating query parameters, so we must skip validation here
                     // to match. This allows endpoints like /aggregate/ to return 404 for non-existent
                     // datasources instead of 422 for missing query params.
@@ -258,7 +258,7 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
                     if (firstParamValid) {
                         // Skip query validation - handler will check datasource existence first.
                     } else {
-                        return c.json(fastApiValidationError('query', values, parsed.error.issues), 422);
+                        return c.json(requestValidationError('query', values, parsed.error.issues), 422);
                     }
                 }
             }
@@ -275,21 +275,21 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
                 if (!principal?.user || !tenant) {
                     return c.json({ detail: 'Authentication required' }, 401);
                 }
-                // Product parity: reject _root tenant (framework's master_admin) to match
-                // product's require_tenant_context which rejects users with no tenant context.
+                // Reject _root tenant (framework's master_admin) to match
+                // API require_tenant_context which rejects users with no tenant context.
                 if (tenant === '_root') {
                     return c.json({ detail: 'Authentication required' }, 401);
                 }
             }
-            // Product parity: skip body validation for sheets_connect_callback. The handler
+            // Skip body validation for sheets_connect_callback. The handler
             // manually validates only local_kw (query) and token (body type), but the Zod
             // schema has spreadsheetId, webAppUrl, webAppSecret as required - which doesn't
-            // match the product's behavior. Let the handler do its own validation.
+            // match the API behavior. Let the handler do its own validation.
             if (operation.operationId === 'sheets_connect_callback_datasources_sheets_connect_callback__post') {
                 // Skip Zod validation - handler will validate manually
             } else if (operation.operationId === 'update_relationship_datasources__datasource_id__relationships__index___put') {
-                // Product parity: skip body validation for update_relationship. The handler
-                // needs to check datasource existence BEFORE validating the body. The product
+                // Skip body validation for update_relationship. The handler
+                // needs to check datasource existence BEFORE validating the body. The API
                 // returns 404 for non-existent datasources regardless of body validity.
                 // Let the handler do datasource check first, then validate relationship fields.
             } else {
@@ -307,7 +307,7 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
                 if (isBodyRequired || body !== undefined && body !== null) {
                     const parsed = bodyValidator.safeParse(body);
                     if (!parsed.success) {
-                        return c.json(fastApiValidationError('body', body, parsed.error.issues), 422);
+                        return c.json(requestValidationError('body', body, parsed.error.issues), 422);
                     }
                 }
             }
@@ -322,14 +322,14 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
                     const rightIndex = order.indexOf(String(right.path?.[0] ?? ''));
                     return (leftIndex < 0 ? 100 : leftIndex) - (rightIndex < 0 ? 100 : rightIndex);
                 });
-                return c.json(fastApiValidationError(
+                return c.json(requestValidationError(
                     'body',
                     {},
                     issues,
                 ), 422);
             }
             const form = await c.req.raw.clone().formData().catch(() => null);
-            if (!form) return c.json(fastApiValidationError('body', undefined), 422);
+            if (!form) return c.json(requestValidationError('body', undefined), 422);
             const body: Record<string, unknown> = {};
             for (const key of new Set(form.keys())) {
                 const values = form.getAll(key).map((value) =>
@@ -348,7 +348,7 @@ export function contractRequestValidation(): MiddlewareHandler<{ Variables: Cons
                     const rightKey = String(right.path?.[0] ?? '');
                     return (multipartOrder.get(leftKey) ?? 100) - (multipartOrder.get(rightKey) ?? 100);
                 });
-                return c.json(fastApiValidationError('body', body, issues), 422);
+                return c.json(requestValidationError('body', body, issues), 422);
             }
         }
         return next();

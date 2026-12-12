@@ -4,18 +4,17 @@
  * Pings the Apps Script Web App's `schema` action (POST {secret, action}) to
  * confirm the secret/URL work, then returns the single synthetic sheet resource
  * the AccountResourcePicker auto-selects. Apps Script Web Apps redirect, so this
- * opts into redirect following (every hop SSRF-re-validated). Ported from
- * provider_discovery.py :: _discover_google_sheets.
+ * opts into redirect following (every hop SSRF-re-validated).
  */
 import type {
     ProviderResourceStrategy,
     DiscoveryResult,
     DiscoveredResource,
 } from '../types.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
 
-export function createGoogleSheetsResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createGoogleSheetsResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'google_sheets',
         async discover(credentials) {

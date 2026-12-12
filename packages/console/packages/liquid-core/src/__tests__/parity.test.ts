@@ -3,7 +3,7 @@ import { createLiquidEngine } from '../engine';
 import { renderSafe } from '../limits';
 
 /**
- * Parity guarantee: SSR (services/edge) and the builder preview (useLiquidPreview)
+ * Parity guarantee: SSR and the builder preview (useLiquidPreview)
  * both render through this exact `renderSafe` + shared-engine path. These
  * representative output templates (tags + filters + record context) assert the
  * single shared output both surfaces must agree on.

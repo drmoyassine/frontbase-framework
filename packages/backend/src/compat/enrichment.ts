@@ -1,30 +1,19 @@
 /**
- * Publish-time binding enrichment — the framework port of the product's
- * publish_serializer.convert_component + data_request.compute_data_request.
- *
- * The product enriches bindings at PAGE-SERVE time (FastAPI public.py →
- * convert_component → compute_data_request) so the client hydration runtime
+ * Enrich bindings at page serve time so the client hydration runtime
  * (hydrate.js rH, mode "edge") has a dataRequest to execute. Without it the
  * DataTable silently renders "No data available" (rH: no url && no queryConfig
  * → empty).
  *
- * DELIBERATE DIVERGENCE (2026-08-21): the builder canvas enriches too — the
- * product's canvas shows "No data available" (its enrichment is serve-path
- * only), which reads as broken to builders. The console page reads run
+ * The builder also needs live data. Console page reads run
  * enrichLayoutBindings; the save paths run stripLayoutEnrichment so the baked
  * dataRequest (and the normalization copies below) never persist into the
  * stored layout, where a stale queryConfig could shadow later binding edits.
  *
- * Strategy mapping (one deliberate divergence from the product):
- *   - Product, Supabase + http ds_url → fetchStrategy 'direct' (browser POSTs
- *     {ds_url}/rest/v1/rpc/frontbase_get_rows with the public anonKey).
- *   - Product, Supabase + pooler DSN → returns None (no dataRequest at all —
- *     the page shows no data, the known gap for Management-API connections).
- *   - Framework → ALWAYS 'proxy': the client POSTs /api/data/execute with
+ * Always proxy Supabase requests, including pooler connections. The client POSTs /api/data/execute with
  *     {datasourceId, queryConfig, body}; the worker resolves credentials
  *     server-side and calls the datasource's own frontbase_get_rows /
  *     frontbase_search_rows RPC (installed by the sync flow). Credentials never
- *     reach the client (same property the product's proxy strategy documents).
+ *     reach the client.
  *
  * The baked queryConfig carries the RPC-shaped fields rH rebuilds each fetch
  * from (table_name, columns SQL list, joins, searchColumns, sort fallbacks) so
@@ -68,7 +57,7 @@ export function quoteIdent(name: string): string {
 
 /**
  * Build the SQL select-list string baked into queryConfig.columns — same shape
- * the product's _compute_supabase_request produces (the RPC splices `columns`
+ * the _compute_supabase_request produces (the RPC splices `columns`
  * RAW into `SELECT {columns} FROM %I …`, so case-preservation matters):
  *   'tbl.col'  → "tbl"."col" AS "tbl.col"
  *   'col'      → "T"."col"
@@ -132,7 +121,7 @@ export function buildJoinsFromBinding(tableName: string, foreignKeys: unknown): 
 }
 
 /**
- * Aggregate SELECT for a chart binding (the product's publish-time bake — its
+ * Aggregate SELECT for a chart binding (the API publish-time bake — its
  * edge hook fse detects `queryConfig.isChartAggregate` and POSTs `body.query`
  * to /api/data/execute, rewriting the __HF__ marker (a C-style comment in the
  * SQL text) into hidden-filter conditions client-side: sse() replaces the
@@ -180,7 +169,7 @@ export function computeProxyDataRequest(binding: Binding, datasource: Enrichable
     const chartQuery = chartConfig ? buildChartAggregateQuery(tableName, chartConfig) : null;
     if (chartConfig?.category && !chartQuery) return null; // unsupported aggregation — no dataRequest
 
-    // columnOrder is authoritative; fall back to `columns` (product maps both).
+    // columnOrder is authoritative; fall back to `columns` (API maps both).
     const columnOrder = Array.isArray(binding.columnOrder) && binding.columnOrder.length
         ? binding.columnOrder
         : binding.columns;
@@ -230,7 +219,7 @@ export function computeProxyDataRequest(binding: Binding, datasource: Enrichable
         fetchStrategy: 'proxy',
         datasourceId: datasource.id,
         headers: {},
-        // RPC-shaped skeleton (product parity). Grid/KPI/DataTable REBUILD the
+        // RPC-shaped skeleton. Grid/KPI/DataTable REBUILD the
         // body client-side from queryConfig; Form/InfoList record loads spread
         // `{...body, query}` (table_name present, query wins server-side) or
         // `{...body, filters}` (page-size-1 RPC row) — both need these fields.
@@ -267,8 +256,8 @@ function strOrNull(v: unknown): string | null {
 /**
  * Walk a layout tree and attach `binding.dataRequest` to every component bound
  * to a known datasource (the port of convert_component's enrichment step —
- * generic across DataTable/Form/InfoList, like the product's). Also normalizes
- * props.binding → binding and maps columns → columnOrder the way the product
+ * generic across DataTable/Form/InfoList, like the API). Also normalizes
+ * props.binding → binding and maps columns → columnOrder the way the API
  * does before enrichment. Mutates the parsed layout in place (it is re-parsed
  * per request); returns the same object for convenience.
  *
@@ -309,7 +298,7 @@ export function enrichLayoutBindings(
             const ds = dsId ? byId.get(dsId) : undefined;
             if (ds) {
                 if (!strOrNull(b.datasourceId)) b.datasourceId = ds.id;
-                // product parity: columns → columnOrder (React DataTable reads
+                // API compatibility: columns → columnOrder (React DataTable reads
                 // columnOrder). Strings only — Form/InfoList `columns` are
                 // schema OBJECTS (snapshot bake below), never a name list.
                 if (Array.isArray(b.columns) && b.columns.length

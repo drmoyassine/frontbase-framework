@@ -1,8 +1,7 @@
 /**
  * AI / MCP / email / queue NodeExecutors — the node types edge-core left as
  * `executor_not_registered` (the control-flow ones ship in edge-core; these need
- * external SDKs and live in this server-only package). Ported from the product's
- * routes/openai.ts (Vercel AI SDK), routes/mcp.ts (@modelcontextprotocol/sdk).
+ * external SDKs and live in this server-only package).
  *
  * They are registered into an ExecutorRegistry the host passes to executeWorkflow.
  * RULE 1: this module is server-only — the AI SDK, MCP SDK, and any API keys

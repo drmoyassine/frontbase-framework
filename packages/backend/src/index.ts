@@ -31,7 +31,7 @@ import { setupRoutes } from './routes/setup.js';
 import { phase2Routes } from './routes/phase2.js';
 import { recoverStuckExecutions } from './routes/phase2.js';
 import { workflowHttpOptions } from './workflow-http.js';
-import type { CompatFetch } from './compat/external-http.js';
+import type { ApiFetch } from './compat/external-http.js';
 import { usersRoutes } from './routes/users.js';
 import { dataStudioRoutes } from './routes/data-studio.js';
 import { plansRoutes } from './routes/plans.js';
@@ -41,7 +41,7 @@ import { requireRole, canActOnTenant } from './auth/roles.js';
 
 export interface CreateConsoleDeps {
     /** Host HTTP transport; the shared workflow guard wraps every dispatch/recovery path. */
-    externalFetch?: CompatFetch;
+    externalFetch?: ApiFetch;
     /** Build the DbRunner for the console DB (env-aware; e.g. from env.DB on CF).
      *  Called lazily per tenant. */
     makeRunner: () => Promise<DbRunner> | DbRunner;
@@ -89,7 +89,7 @@ export interface CreateConsoleDeps {
     dispatcher?: (work: () => Promise<void>) => void;
     /** Durable-queue dispatcher (system services, Phase 3). Offered each
      *  execution AFTER its row is persisted; true → the execute route answers
-     *  'running' and the queue's redelivery completes it via the compat app's
+     *  'running' and the queue's redelivery completes it via the API app's
      *  POST /api/system/queue/receive. false/throw → the local path. Build from
      *  a system-service resolver: `(job) => resolver.queueFor(job.tenant)
      *  .then((q) => q?.publishExecution(job) ?? false)`. */
@@ -188,7 +188,7 @@ export async function createConsole(deps: CreateConsoleDeps): Promise<Hono<{ Var
                 try { await c.req.raw.arrayBuffer(); } catch { /* already consumed */ }
             }
             return c.json({
-                detail: 'Legacy /api/console API retired; use the product-compatible /api surface.',
+                detail: 'Legacy /api/console API retired; use the Frontbase /api routes.',
             }, 410);
         });
         return app;
@@ -261,14 +261,18 @@ export { publishPage } from './publish/pipeline.js';
 export { migrateUp, migrateDown, appliedVersions, schemaFingerprint, MIGRATIONS } from './db/migrations.js';
 export type { Migration } from './db/migrations.js';
 export { assertStripeKeyMode } from './compat/routes/billing.js';
-// CF-22 P1: product-compatible /api surface + drift-gate machinery.
-export { createCompatApp } from './compat/app.js';
+// The package entry point keeps 0.5 imports usable during the naming transition.
+// These are aliases of the same implementation and never register a second router.
+export { createApiApp as createCompatApp, communityOps as productOps, communitySpec as productSpec } from './compat/app.js';
+export type { CreateApiAppDeps as CreateCompatAppDeps } from './compat/app.js';
+export { SIGNUP_RESERVED_SLUGS as PRODUCT_RESERVED_SLUGS } from './tenancy/host.js';
+export { createApiApp } from './compat/app.js';
 export { createSupabaseCloudAuth, CloudIdentityError } from './compat/supabase-cloud-auth.js';
 export type { CloudIdentityProvider, SupabaseCloudAuthOptions, SupabaseCloudIdentity } from './compat/supabase-cloud-auth.js';
 export { PagesStore } from './compat/pages-store.js';
-export type { CreateCompatAppDeps } from './compat/app.js';
-export { buildFrameworkSpec, productOps, productSpec, opKey, routedOps, implementedOps } from './compat/app.js';
-// Serve-time binding enrichment (FastAPI public.py → convert_component port).
+export type { CreateApiAppDeps } from './compat/app.js';
+export { buildFrameworkSpec, communityOps, communitySpec, communityTag, opKey, routedOps, implementedOps } from './compat/app.js';
+// Serve-time binding enrichment.
 export { SyncStore } from './compat/sync-store.js';
 export type { DatasourceRecord } from './compat/sync-store.js';
 export { enrichLayoutBindings, computeProxyDataRequest, stripLayoutEnrichment, buildChartAggregateQuery } from './compat/enrichment.js';
@@ -291,7 +295,7 @@ export type { EnvServices, ServiceEnvConfig, ResolvedServiceNames, SystemService
 export * from './db/schema.js';
 // A-25 Phase 4 cloud: pure tenancy modules (host resolution + tenant-scoped serving).
 export {
-    SLUG_RE, SLUG_MIN, SLUG_MAX, PRODUCT_RESERVED_SLUGS, FRAMEWORK_RESERVED_SLUGS, RESERVED_SLUGS,
+    SLUG_RE, SLUG_MIN, SLUG_MAX, SIGNUP_RESERVED_SLUGS, FRAMEWORK_RESERVED_SLUGS, RESERVED_SLUGS,
     extractTenantSlug, normalizeHost, slugValid, slugError, resolveTenantFromHost,
 } from './tenancy/host.js';
 export type { HostKind, HostResolution } from './tenancy/host.js';

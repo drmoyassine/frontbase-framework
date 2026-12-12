@@ -73,9 +73,7 @@ export function useVariables(pageId?: string) {
 /**
  * Static default variables (fallback when API unavailable).
  *
- * Exported so the filter surface can be parity-tested — the curated filter set
- * here MUST mirror `TEMPLATE_FILTERS` in
- * fastapi-backend/app/routers/variables.py (the real served list).
+ * Keep these filters aligned with packages/backend/src/compat/template-registry.ts.
  */
 export function getDefaultVariables(): VariablesResponse {
     return {

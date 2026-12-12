@@ -1,14 +1,7 @@
-/**
- * A-25 Phase 4 — tenancy core (WA1): host→tenant resolution, product-parity slug
- * validation, migrations v20/v21, TenantStore plan/status.
- *
- * The product reference is `fastapi-backend/app/auth/tenant_provisioning.py`
- * (validate_slug messages are asserted VERBATIM) and
- * `services/edge/src/middleware/tenant.ts` (host prefix parsing).
- */
+/** Tenant routing, exact slug errors, reserved names, migrations and plan status. */
 import { sqliteRunner } from '@frontbase/edge-infra';
 import {
-    SLUG_RE, RESERVED_SLUGS, PRODUCT_RESERVED_SLUGS, FRAMEWORK_RESERVED_SLUGS,
+    SLUG_RE, RESERVED_SLUGS, SIGNUP_RESERVED_SLUGS, FRAMEWORK_RESERVED_SLUGS,
     extractTenantSlug, normalizeHost, slugValid, slugError, resolveTenantFromHost,
 } from '../dist/tenancy/host.js';
 import { TenantStore } from '../dist/db/tenants.js';
@@ -45,8 +38,8 @@ check('resolveTenantFromHost reads the Request', resolveTenantFromHost(
     { headers: { get: (n) => (n === 'host' ? 'acme.frontbase.dev' : null) } }, BASE,
 ).slug === 'acme');
 
-// ── 2. Slug validation — product parity (tenant_provisioning.py:176-187) ────
-console.log('— slug validation (product-parity messages) —');
+// ── 2. Slug validation — reserved names and syntax ────
+console.log('— slug validation (exact messages) —');
 check('slugError: <3 chars', slugError('ab') === 'Slug must be at least 3 characters');
 check('slugError: >50 chars', slugError('a'.repeat(51)) === 'Slug must be at most 50 characters');
 check('slugError: bad charset', slugError('-acme') === 'Slug must be lowercase alphanumeric with hyphens, cannot start/end with hyphen'
@@ -55,8 +48,8 @@ check('slugError: bad charset', slugError('-acme') === 'Slug must be lowercase a
 check('slugError: reserved', slugError('app') === "'app' is a reserved name" && slugError('api') === "'api' is a reserved name");
 check('slugError: null when valid', slugError('acme') === null && slugError('a-b-c') === null && slugError('9lives') === null);
 check('slugValid mirrors slugError', slugValid('acme') === true && slugValid('ab') === false && slugValid('www') === false);
-check('SLUG_RE matches product regex', SLUG_RE.source === '^[a-z0-9][a-z0-9-]*[a-z0-9]$');
-check('reserved set = product 31 + framework 4', PRODUCT_RESERVED_SLUGS.size === 31 && FRAMEWORK_RESERVED_SLUGS.size === 4
+check('SLUG_RE matches the public slug grammar', SLUG_RE.source === '^[a-z0-9][a-z0-9-]*[a-z0-9]$');
+check('reserved set = 31 shared names + 4 framework names', SIGNUP_RESERVED_SLUGS.size === 31 && FRAMEWORK_RESERVED_SLUGS.size === 4
     && RESERVED_SLUGS.size === 35);
 check('engine scopes never registrable', ['_default', '_root', '_global'].every((s) => !slugValid(s)));
 

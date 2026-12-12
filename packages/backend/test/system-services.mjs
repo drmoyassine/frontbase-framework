@@ -13,7 +13,7 @@ import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import {
     createSystemServiceResolver,
     parseEnvServices,
@@ -249,7 +249,7 @@ test('Vectorize test-connection: describes the fixed-dimension index without wri
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     const calls = [];
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'u1', role: 'master_admin' }, tenant: 'tenant-a' }),
         sessionSecret: 'vector-probe-secret',
@@ -287,7 +287,7 @@ test('vector test-connection: probe failure surfaces the adapter error; legacy G
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     const calls = [];
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'u1', role: 'master_admin' }, tenant: 'tenant-a' }),
         sessionSecret: 'vector-probe-secret',
@@ -329,7 +329,7 @@ test('cache test-connection: upstash runs the real adapter probe (POST pipeline,
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     const calls = [];
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'u1', role: 'master_admin' }, tenant: 'tenant-a' }),
         sessionSecret: 'cache-probe-secret',
@@ -352,7 +352,7 @@ test('cache test-connection: upstash runs the real adapter probe (POST pipeline,
     assert.ok(calls.every((c) => c.init.headers.Authorization === 'Bearer tok_c'));
 
     // Legacy path: a non-upstash provider keeps the single GET probe byte-identically.
-    const legacyApp = await createCompatApp({
+    const legacyApp = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'u1', role: 'master_admin' }, tenant: 'tenant-a' }),
         sessionSecret: 'cache-probe-secret',
@@ -375,7 +375,7 @@ test('cache test-connection: upstash runs the real adapter probe (POST pipeline,
 test('cache test-connection: unhealthy upstash reports the adapter failure', async () => {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'u1', role: 'master_admin' }, tenant: 'tenant-a' }),
         sessionSecret: 'cache-probe-secret',
@@ -394,7 +394,7 @@ test('queue test-connection: qstash probes GET /v2/topics with the Bearer token'
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     const calls = [];
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'u1', role: 'master_admin' }, tenant: 'tenant-a' }),
         sessionSecret: 'queue-probe-secret',
@@ -416,7 +416,7 @@ test('queue test-connection: qstash probes GET /v2/topics with the Bearer token'
     assert.equal(calls[0].init.headers.Authorization, 'Bearer tok_q');
 
     // Non-ok answers keep the legacy message shape.
-    const badApp = await createCompatApp({
+    const badApp = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'u1', role: 'master_admin' }, tenant: 'tenant-a' }),
         sessionSecret: 'queue-probe-secret',

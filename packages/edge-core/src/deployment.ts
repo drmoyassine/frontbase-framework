@@ -35,7 +35,7 @@ export interface DeploymentAdapter {
     id: string;
     role: ConfigurableRole;
     targets: readonly DeploymentTarget[];
-    /** Existing runtime route, not product availability or a future implementation claim. */
+    /** Existing runtime route, not API availability or a future implementation claim. */
     selectable: boolean;
     modes: readonly BindingSelection['mode'][];
     configKeys: readonly string[];

@@ -9,7 +9,7 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { serializeEdgeResource as serialize, batchResult, testResult, SYSTEM_CACHE_ID, SYSTEM_QUEUE_ID, SYSTEM_VECTOR_ID, systemLinkedEngine, type SystemEdgeDescriptor, type SystemResourceDescriptor, type SystemResourcesDescriptor } from './edge-shapes.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { vectorAdapterFromConfig } from '../system-services.js';
 import { upstashCache } from '@frontbase/edge-infra';
 
@@ -19,7 +19,7 @@ function reg(
     app: App,
     p2: (t: string) => Phase2Store,
     secretCipher: SecretCipher,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     now: () => string,
     systemResources: SystemResourcesDescriptor,
     systemEdge: SystemEdgeDescriptor,
@@ -34,7 +34,7 @@ function reg(
 ): void {
     const param = idP.replace(':', '');
 
-    /** Pydantic-style validation error response matching product's 422 shape */
+    /** structured validation error response matching API 422 shape */
     function validationError(field: string, expectedType: string, actualInput: unknown): Record<string, unknown> {
         return {
             detail: [{
@@ -112,10 +112,10 @@ function reg(
         const config = await store.getEdgeResourceConfig(String(row.id)) ?? {};
         const url = String(config.url ?? '');
         const isSystem = Boolean(row.is_system);
-        // Normalize timestamp to a single valid UTC suffix. The product's
+        // Normalize timestamp to a single valid UTC suffix. The API
         // emitters append "Z" to an already-offset isoformat ("…+00:00Z"),
         // which no JS Date can parse — the console rendered "Invalid Date".
-        // Deliberate divergence (user-approved 2026-08-25, product fixed in
+        // Deliberate divergence (user-approved 2026-08-25, API fixed in
         // step): every timestamp leaves as a parseable single-suffix form.
         const formatTimestamp = (ts: unknown): string => {
             const str = String(ts ?? '');
@@ -129,14 +129,14 @@ function reg(
         // row can arrive via an imported database). For user resources, the one
         // system engine links the row the runtime actually resolves — the
         // adopted is_default row IS what cacheFor/queueFor/vectorFor use, so
-        // its card shows "1 engine: Local Edge" (product linkage semantics).
+        // its card shows "1 engine: Local Edge" (API linkage semantics).
         const engineData = isSystem
             ? { engine_count: 1, linked_engines: [systemLinkedEngine(systemEdge)] }
             : linkedEngineId && String(row.id) === linkedEngineId
                 ? { engine_count: 1, linked_engines: [systemLinkedEngine(systemEdge)] }
                 : { engine_count: 0, linked_engines: [] };
 
-        // Extract fields from base for explicit reconstruction to match product field order
+        // Extract fields from base for explicit reconstruction to match API field order
         const baseFields = {
             id: String(row.id),
             name: String(row.name ?? ''),
@@ -153,7 +153,7 @@ function reg(
             supports_remote_delete: false,
         };
 
-        // Product field order for all: id, name, provider, urlField, has_token, [has_signing_key], is_default, is_system,
+        // field order for all: id, name, provider, urlField, has_token, [has_signing_key], is_default, is_system,
         // provider_account_id, account_name, [provider_config], created_at, updated_at, engine_count, linked_engines,
         // [warning], supports_remote_delete
         if (kind === 'cache') {
@@ -285,7 +285,7 @@ function reg(
         // only D1 and the Node/Docker self-host runs a lone SQLite file — so
         // these tabs render their honest empty states. (The old hardcoded
         // "Local Redis"/"Local BullMQ"/"Local Vector (libSQL)" rows were copied
-        // from the product's self-host, where Redis genuinely runs; here they
+        // from a self-hosted installation, where Redis genuinely runs; here they
         // lied about every deployment.)
         const desc: SystemResourceDescriptor | null = kind === 'cache'
             ? systemResources.cache ?? null
@@ -358,13 +358,13 @@ function reg(
         const b = await c.req.json().catch(() => ({})) as Record<string, unknown> & { name?: string; provider?: string; config?: unknown };
         const store = p2(c.get('tenant'));
 
-        // Validate input - return 422 on type mismatch like product does
+        // Validate input - return 422 on type mismatch like The API does
         const validation = validateCreate(b);
         if (!validation.valid) {
             return c.json(validation.response, 422);
         }
 
-        // Prevent duplicate URLs - return 409 like product does
+        // Prevent duplicate URLs - return 409 like The API does
         const configFromBodyValue = configFromBody(b);
         const newUrl = configFromBodyValue.url as string | undefined;
         const siblings = await store.listEdgeResources(kind);
@@ -386,7 +386,7 @@ function reg(
 
         const config = b.config ?? configFromBodyValue;
         const configRecord = asConfigRecord(config);
-        // Product parity: the first resource of a kind is automatically the
+        // The first resource of a kind is automatically the
         // default; creating any resource with is_default unsets the previous one.
         if (siblings.length === 0 && configRecord) configRecord.is_default = true;
 
@@ -429,7 +429,7 @@ function reg(
                 failed.push({ id, error: (e as Error).message });
             }
         }
-        // Product parity: if the batch removed the default, promote the next row.
+        // If the batch removed the default, promote the next row.
         if (anyDefaultDeleted) await store.promoteNextDefaultEdgeResource(kind, now());
         if (done.length > 0) onMutation?.(c.get('tenant'));
         return c.json(batchResult(done, failed));
@@ -458,7 +458,7 @@ function reg(
             provider: b.provider ?? (existing.provider as string | undefined),
             config: incoming !== null ? await encryptedConfig(incoming) : existing.config as string | undefined,
         }, now());
-        // Product parity: switching is_default on update unsets the previous
+        // Switching is_default on update unsets the previous
         // default (the store helper clears every row except this one).
         if (asConfigRecord(incoming)?.is_default) {
             await store.setDefaultEdgeResource(kind, id, now());
@@ -475,7 +475,7 @@ function reg(
         if (!existing || existing.kind !== kind) {
             return c.json({ detail: notFoundDetail(id) }, 404);
         }
-        // Product parity: deleting the default promotes the next resource of the kind.
+        // Deleting the default promotes the next resource of the kind.
         const wasDefault = await resourceWasDefault(store, id);
         await store.deleteEdgeResource(id);
         if (wasDefault) await store.promoteNextDefaultEdgeResource(kind, now());
@@ -500,7 +500,7 @@ function reg(
     });
 }
 
-export function registerEdgeGenericRoutes(app: App, p2: (t: string) => Phase2Store, secretCipher: SecretCipher, externalFetch: CompatFetch, now: () => string, systemResources: SystemResourcesDescriptor, systemEdge: SystemEdgeDescriptor, onMutation?: (tenant: string) => void, resolveDefaultId?: (tenant: string, kind: string) => Promise<string | null>): void {
+export function registerEdgeGenericRoutes(app: App, p2: (t: string) => Phase2Store, secretCipher: SecretCipher, externalFetch: ApiFetch, now: () => string, systemResources: SystemResourcesDescriptor, systemEdge: SystemEdgeDescriptor, onMutation?: (tenant: string) => void, resolveDefaultId?: (tenant: string, kind: string) => Promise<string | null>): void {
     reg(app, p2, secretCipher, externalFetch, now, systemResources, systemEdge, onMutation, resolveDefaultId ? (t) => resolveDefaultId(t, 'cache') : undefined, '/api/edge-caches', 'cache', ':cache_id', '/test', 'cache_url');
     reg(app, p2, secretCipher, externalFetch, now, systemResources, systemEdge, onMutation, resolveDefaultId ? (t) => resolveDefaultId(t, 'queue') : undefined, '/api/edge-queues', 'queue', ':queue_id', '/test/', 'queue_url', { has_signing_key: false });
     reg(app, p2, secretCipher, externalFetch, now, systemResources, systemEdge, onMutation, resolveDefaultId ? (t) => resolveDefaultId(t, 'vector') : undefined, '/api/edge-vectors', 'vector', ':vector_id', '/test', 'vector_url');

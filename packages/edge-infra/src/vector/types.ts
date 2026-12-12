@@ -1,7 +1,5 @@
 /**
- * Vector adapter contract — ported from the product edge
- * (services/edge/src/services/rag/vector-adapter.ts), plus the ping the
- * framework's test-connection probe wants. One adapter per provider family;
+ * The vector adapter contract includes a connection probe. One adapter per provider family;
  * credentials arrive already resolved (registry row config or env JSON).
  */
 export interface VectorMetadata {
@@ -40,8 +38,7 @@ export interface VectorAdapter {
 }
 
 /** Table names are interpolated into DDL/DML (identifiers cannot be bound
- *  as SQL parameters), so every adapter validates through this first. The
- *  product interpolates raw — a framework security-gate divergence. */
+ *  as SQL parameters), so every adapter validates through this first. */
 export function vectorTableName(name: string): string {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
         throw new Error(`invalid vector table name: ${name}`);

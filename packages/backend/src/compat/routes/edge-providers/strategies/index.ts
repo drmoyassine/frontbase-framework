@@ -9,7 +9,7 @@
  *         discovery payloads for supabase/neon/turso.
  */
 import type { ProviderTestStrategy, ProviderTestResult } from './types.js';
-import type { CompatFetch } from '../../../external-http.js';
+import type { ApiFetch } from '../../../external-http.js';
 import { initBearerStrategies, bearerStrategyRegistry } from './bearer.js';
 import { initBasicStrategies, basicStrategyRegistry } from './basic.js';
 import { initCustomStrategies, customStrategyRegistry } from './custom.js';
@@ -27,7 +27,7 @@ const STRATEGY_REGISTRY = new Map<string, ProviderTestStrategy>();
  *
  * Must be called during route registration with the externalFetch implementation.
  */
-export function initStrategies(externalFetch: CompatFetch): void {
+export function initStrategies(externalFetch: ApiFetch): void {
     initBearerStrategies(externalFetch);
     initBasicStrategies(externalFetch);
     initCustomStrategies(externalFetch);

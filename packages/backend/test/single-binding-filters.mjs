@@ -3,7 +3,7 @@ import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {buildWhere} from '../dist/compat/routes/sync.js';
 import {buildSync} from 'esbuild';
@@ -19,7 +19,7 @@ for(const row of [[1,'Program One','program',22,null],[2,'Institution One','inst
 await data.exec('ALTER TABLE catalog ADD COLUMN active INTEGER DEFAULT 0');await data.exec('UPDATE catalog SET active = 1 WHERE id = 2');
 await data.exec('ALTER TABLE catalog ADD COLUMN metadata TEXT');await data.exec('UPDATE catalog SET metadata = ? WHERE id = 1',[JSON.stringify({region:'USA'})]);
 let tenant='alpha';
-const app=await createCompatApp({makeRunner:async()=>control,resolvePrincipal:async()=>({tenant,user:{id:'owner',role:'owner'}}),sessionSecret:'single-filter-disposable-test'});
+const app=await createApiApp({makeRunner:async()=>control,resolvePrincipal:async()=>({tenant,user:{id:'owner',role:'owner'}}),sessionSecret:'single-filter-disposable-test'});
 const request=async(path,body)=>{const response=await app.request(path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});return{status:response.status,body:await response.json()};};
 const created=await request('/api/sync/datasources/',{name:'Fixture',type:'sqlite',config:{url}});assert.equal(created.status,201);const id=created.body.id;
 const rules=[{id:'scope',column:'country',operator:'eq',value:'22'},{id:'type',column:'kind',operator:'eq',value:'program',when:{variable:'{{ url.type }}',operator:'eq',value:'program'}}];

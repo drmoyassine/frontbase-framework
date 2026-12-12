@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
@@ -42,7 +42,7 @@ const transport = async (input, init) => {
     return response;
 };
 try {
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: () => runner, cloudMode: true,
         sessionSecret: 'sandbox-transport-test-only-not-for-deploy',
         resolvePrincipal: async () => ({ user: { id: 'sandbox-user', email: 'sandbox@example.test', role: 'owner' }, tenant }),

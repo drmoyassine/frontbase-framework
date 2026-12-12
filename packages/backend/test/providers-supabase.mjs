@@ -8,7 +8,7 @@
  */
 import { strict as assert } from 'node:assert';
 import { resolveSupabase, enrichSupabase } from '../dist/compat/providers/supabase.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 
@@ -134,7 +134,7 @@ const controlRunner = sqliteRunner(':memory:');
 await migrateUp(controlRunner);
 
 async function makeApp(externalFetch = async () => Response.json({})) {
-    return createCompatApp({
+    return createApiApp({
         makeRunner: async () => controlRunner,
         resolvePrincipal: async () => ({ user: { id: 'owner-a', role: 'owner' }, tenant: 'tenant-a' }),
         sessionSecret: 'supabase-auto-apply-test-secret',

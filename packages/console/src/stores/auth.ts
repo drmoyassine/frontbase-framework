@@ -1,10 +1,10 @@
 /**
  * Auth Store - Dual-mode Authentication
  *
- * Self-host mode: Session-based auth via FastAPI cookies (existing behavior)
+ * Self-host mode: Session-based auth via API cookies (existing behavior)
  * Cloud mode:     JWT-based auth with signup support
  *
- * Connects to FastAPI backend. Mode detection via edition.ts.
+ * Connects to the API. Mode detection via edition.ts.
  */
 
 import { create } from 'zustand';

@@ -1,5 +1,5 @@
 /**
- * A-25 Phase 4 — password-reset delivery via Resend (product parity: the cloud
+ * A-25 Phase 4 — password-reset delivery via Resend (the cloud
  * deployment's transactional email provider).
  *
  * The compat surface already treats delivery as a swappable capability

@@ -11,7 +11,7 @@ import type { DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { registerWorkspaceAgentProfile } from './workspace-agent-profile.js';
 import type { RemoteAgentPersonas } from '../remote-agent-personas.js';
 
@@ -100,12 +100,12 @@ const builtinSkillViews = () => BUILTIN_SKILLS.map((skill) => ({
     updatedAt: '2026-01-01T00:00:00.000Z',
 }));
 
-export function registerAgentCompatRoutes(
+export function registerAgentRoutes(
     app: App,
     runner: DbRunner,
     kvFor: (t: string) => KeyValueStore,
     secretCipher: SecretCipher,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     workspaceNow?: () => string,
     personas?: RemoteAgentPersonas,
 ): void {

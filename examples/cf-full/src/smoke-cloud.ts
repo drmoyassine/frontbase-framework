@@ -155,7 +155,7 @@ await check('acme member CAN see their own tenant pages (sanity)', async () => {
     const r = await req(`acme.${ZONE}`, '/about', { headers: { cookie: acmeCookie } });
     return r.status === 200 && (await text(r)).includes('All about Acme');
 });
-await check('unknown slug → workspace-not-found 404 (never served, product fix)', async () => {
+await check('unknown slug → workspace-not-found 404 (never served)', async () => {
     const r = await req(`nosuch.${ZONE}`, '/');
     const body = await text(r);
     return r.status === 404 && body.includes('Workspace not found');
@@ -209,9 +209,9 @@ await check('SAME session is ANONYMOUS on another tenant\'s host (scoped → 401
     return r.status === 401;
 });
 await check('scoped session gets the GATED document for globex\'s private page (no auth bypass)', async () => {
-    // Product parity: a private page to an unauthenticated visitor renders the
+    // A private page to an unauthenticated visitor renders the
     // blurred-preview gated document (content stays in the body BY DESIGN —
-    // the overlay is the product's gate; data fetches are skipped). The
+    // the overlay is the API gate; data fetches are skipped). The
     // assertion is the GATE: the blur/overlay wrapper is present, i.e. the
     // scoped session was treated as anonymous rather than let through.
     const body = await text(await req(`globex.${ZONE}`, '/letter', { headers: { cookie: acmeCookie } }));

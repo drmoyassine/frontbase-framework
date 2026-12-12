@@ -11,7 +11,7 @@
  * makes safe.
  */
 import { Hono } from 'hono';
-import { createCompatApp, routedOps, implementedOps, opKey, productOps } from '../dist/compat/app.js';
+import { createApiApp, routedOps, implementedOps, opKey, communityOps } from '../dist/compat/app.js';
 import { canonicalSlashVariant } from '../dist/compat/spec.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
@@ -25,7 +25,7 @@ const check = (label, fn) => {
 
 const runner = sqliteRunner(':memory:');
 await migrateUp(runner);
-const build = (extra = {}) => createCompatApp({
+const build = (extra = {}) => createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async () => ({ user: { id: 'o', email: 'o@x.com', role: 'master_admin' }, tenant: '_default' }),
     now: () => '2026-01-01T00:00:00.000Z',
@@ -34,7 +34,7 @@ const build = (extra = {}) => createCompatApp({
 
 const full = await build({ sessionSecret: 's'.repeat(32), userStoreFor: (t) => new UserStore(runner, t) });
 const derived = implementedOps(full);
-const contract = new Set(productOps().map((o) => opKey(o.method, o.path)));
+const contract = new Set(communityOps().map((o) => opKey(o.method, o.path)));
 
 console.log('routed-ops — x-implemented is derived from real handlers:');
 
@@ -101,7 +101,7 @@ check('the captured set excludes 501 stubs layered on afterwards', () => {
 // Checked across the whole contract rather than the two known cases, so re-vendoring
 // cannot introduce a third silently.
 check('no literal path is shadowed by a templated sibling', () => {
-    const unique = [...new Set([...productOps()].map((op) => op.path))];
+    const unique = [...new Set([...communityOps()].map((op) => op.path))];
     const templates = unique.filter((p) => p.includes('{')).map((p) => new RegExp(
         `^${p.replace(/\{[^}]+\}/g, ' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
             .split(' ').join('[^/]+')}$`,

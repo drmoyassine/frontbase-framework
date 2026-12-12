@@ -17,7 +17,7 @@ import type { Phase2Store } from '../../db/phase2-store.js';
 import { isSystemEngine } from './edge-shapes.js';
 import {authoringGraph,snapshotWorkflow,workflowVersions,workflowVersion,runAuthoringWorkflow,authoringExecution,WorkflowCapabilityError} from '../workflow-authoring.js';
 import {requireRole} from '../../auth/roles.js';
-import type {CompatFetch} from '../external-http.js';
+import type {ApiFetch} from '../external-http.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
@@ -54,7 +54,7 @@ function asDraft(row: Record<string, unknown>, contentHash: string | null = null
     };
     // content_hash: use explicit param if provided (PATCH computes fresh), otherwise fall back to row value, default null
     const hash = contentHash ?? (row.content_hash ?? null);
-    // Product field order: name, description, trigger_type, trigger_config, nodes, edges, settings, id, is_published, is_active, published_version, deployed_engines, content_hash, created_at, updated_at, created_by
+    // field order: name, description, trigger_type, trigger_config, nodes, edges, settings, id, is_published, is_active, published_version, deployed_engines, content_hash, created_at, updated_at, created_by
     const base: Record<string, unknown> = {
         name: String(row.name ?? ''),
         description: null,
@@ -76,7 +76,7 @@ function asDraft(row: Record<string, unknown>, contentHash: string | null = null
     return base;
 }
 
-export function registerActionsRoutes(app: App, phase2For: (t: string) => Phase2Store, now: () => string,externalFetch:CompatFetch=async()=>{throw Error('workflow_transport_unavailable');}): void {
+export function registerActionsRoutes(app: App, phase2For: (t: string) => Phase2Store, now: () => string,externalFetch:ApiFetch=async()=>{throw Error('workflow_transport_unavailable');}): void {
     app.use('/api/actions/*',requireRole('owner','admin','tenant_admin','master_admin','master_admin_root'));
     const unsupported=()=>({detail:'This workflow capability is unsupported in this preview',code:'workflow_capability_unsupported'});
     const execute=async(store:Phase2Store,tenant:string,row:Record<string,unknown>,body:unknown,nodeId?:string)=>{
@@ -96,7 +96,7 @@ export function registerActionsRoutes(app: App, phase2For: (t: string) => Phase2
         const b = await c.req.json().catch(() => ({})) as { name?: string; nodes?: unknown; edges?: unknown; is_active?: boolean };
         const name = b.name ?? 'Workflow';
         const store = phase2For(c.get('tenant'));
-        // Check for duplicate workflow name (product returns 400 for duplicates)
+        // Check for duplicate workflow name (The API returns 400 for duplicates)
         const existing = await store.listWorkflows();
         if (existing.some((row) => String(row.name ?? '') === name)) {
             return c.json({ detail: `A workflow with the name '${name}' already exists` }, 400);
@@ -230,7 +230,7 @@ export function registerActionsRoutes(app: App, phase2For: (t: string) => Phase2
         const engineId = c.req.param('engine_id');
         const store = phase2For(c.get('tenant'));
 
-        // Validate draft_id UUID format (product parity: 400 for invalid format)
+        // Validate draft_id UUID format (400 for invalid format)
         if (!isValidUUID(draftId)) {
             return c.json({ detail: 'Invalid draft ID format' }, 400);
         }
@@ -240,7 +240,7 @@ export function registerActionsRoutes(app: App, phase2For: (t: string) => Phase2
         if(!isSystemEngine(engineId)){
         const engine = await store.getEdgeResource(engineId);
         if (!engine || engine.kind !== 'engine') {
-            // Product parity: return 404 for deployment target not found (matches product resource not found behavior)
+            // Return 404 for deployment target not found (matches API resource not found behavior)
             return c.json({ detail: 'Deployment target not found' }, 404);
         }
         return c.json(unsupported(),501);

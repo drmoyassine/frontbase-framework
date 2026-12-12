@@ -8,22 +8,22 @@ import type { Hono } from 'hono';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import {requireRole} from '../../auth/roles.js';
-import {guardedExternalFetch,type CompatFetch} from '../external-http.js';
+import {guardedExternalFetch,type ApiFetch} from '../external-http.js';
 import {sendResendMessage} from '../email/resend.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
-export function registerWorkflowsRoutes(app: App, phase2For: (t: string) => Phase2Store,externalFetch:CompatFetch=fetch): void {
+export function registerWorkflowsRoutes(app: App, phase2For: (t: string) => Phase2Store,externalFetch:ApiFetch=fetch): void {
     // POST /api/workflows/send-email
     //
     // Explicitly select an owned Resend Connected Account and its verified sender.
     // Missing capability is refused; provider acceptance is not a delivery receipt.
     //
-    // RULE 2: auth check BEFORE body validation (matches product's require_tenant_context
-    // dependency, which runs before FastAPI parses the request body). Unauthenticated
+    // RULE 2: auth check BEFORE body validation (matches API require_tenant_context
+    // dependency, which runs before the API parses the request body). Unauthenticated
     // callers receive 401, not schema-oracle 422s.
     app.post('/api/workflows/send-email',requireRole('owner','admin','tenant_admin','master_admin','master_admin_root'), async (c) => {
-        // Auth check first (matches require_tenant_context at workflows.py:54).
+        // Auth check first.
         // The principal/tenant are set by defaultDenyAuth middleware in app.ts.
         // RULE 2: Fail-closed - reject if principal or tenant is missing/invalid.
         const principal = c.get('principal');
@@ -52,7 +52,7 @@ export function registerWorkflowsRoutes(app: App, phase2For: (t: string) => Phas
         };
 
         // Body validation: return 422 for malformed input (only after auth check)
-        // Product parity: FastAPI validation runs AFTER require_tenant_context,
+        // Request validation runs AFTER require_tenant_context,
         // so authenticated users get 422 for invalid input.
         if (!body.to || !Array.isArray(body.to) || body.to.length === 0) {
             return c.json({ detail: 'to is required' }, 422);

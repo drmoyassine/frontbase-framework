@@ -1,13 +1,13 @@
 /**
  * Tier gating of engine import — the `engine_imports` plan feature flag
- * (product LIMIT_REGISTRY `kind: 'bool'` convention, default False).
+ * (feature registry `kind: 'bool'` convention, default False).
  *
  * Discovery-style metadata registration remains plan-gated. Unsupported
  * encrypted transfer is refused for every plan; upgrading cannot enable
  * the unsafe legacy base64 bundle implementation. Registration is not deployment.
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
@@ -19,7 +19,7 @@ async function appWith(principal) {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     return {
-        app: await createCompatApp({
+        app: await createApiApp({
             makeRunner: async () => runner,
             resolvePrincipal: async () => principal,
             sessionSecret: SECRET,
@@ -90,7 +90,7 @@ const check = (l, c) => { if (c) console.log(`  ✅ ${l}`); else { failures++; c
     const exported = await req(app, 'POST', `/api/edge-engines/${engineId}/export`, { passphrase: 'correct-horse' });
     const { bundle } = await exported.json();
 
-    // The operator unlock — the product-shaped master-admin surface.
+    // The operator unlock — the master-admin surface.
     const dup = await req(app, 'POST', '/api/admin/plans', { slug: 'pro' });
     check('admin create requires slug + name (400)', dup.status === 400);
     const badLimits = await req(app, 'POST', '/api/admin/plans', { slug: 'pro', name: 'Pro', limits: { not_a_limit: true } });

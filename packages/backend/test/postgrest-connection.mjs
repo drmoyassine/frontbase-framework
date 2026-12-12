@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createClient } from '@libsql/client';
 import { libsqlRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { testPostgrestConnection } from '../dist/compat/postgrest-connection-test.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
@@ -24,7 +24,7 @@ const externalFetch=async(input,init)=>{
     if(mode==='invalid')return Response.json({paths:[]});
     return request.method==='POST'?Response.json([{result:[{n:1}]}]):Response.json(metadata);
 };
-const app=await createCompatApp({makeRunner:()=>db,sessionSecret:'postgrest-fixture',externalFetch,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null})});
+const app=await createApiApp({makeRunner:()=>db,sessionSecret:'postgrest-fixture',externalFetch,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null})});
 const req=(path,method='GET',body)=>app.request('/api/sync/datasources/'+path,{method,...(body?{headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})});
 const native={api_url:'https://native.example.test',service_role_key:'PRIVATE_KEY',endpoint_format:'postgrest',schema:'translations'};
 try {

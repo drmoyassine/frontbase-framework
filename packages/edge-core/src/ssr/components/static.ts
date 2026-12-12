@@ -281,7 +281,7 @@ function renderBadge(id: string, props: Record<string, unknown>): string {
 
     const style = `background:${bgColor};color:${txtColor};${sizeStyles[size] || sizeStyles.sm};border-radius:${borderRadius};display:inline-flex;align-items:center;gap:${gap};font-weight:${fontWeight};width:fit-content;${outlineStyles}`;
 
-    // Build content with icon (apply icon color + size). The product builder sizes
+    // Build content with icon (apply icon color + size). The builder sizes
     // badge icons with Tailwind `w-3 h-3` (0.75rem); match it so the resolved
     // lucide SVG (width/height 100%) renders compact, not stretched to the badge.
     const iconStyle = `display:inline-flex;width:0.75rem;height:0.75rem;color:${icnColor}`;

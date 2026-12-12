@@ -3,7 +3,7 @@
  *
  * Two vendors, one module:
  *  - **Sentry** (`@sentry/react`): error + performance for the SPA.
- *  - **PostHog** (`posthog-js`): product analytics for the SPA (the activation
+ *  - **PostHog** (`posthog-js`): API analytics for the SPA (the activation
  *    funnel). Explicit events only — autocapture is OFF to keep volume low and
  *    avoid capturing input PII.
  *

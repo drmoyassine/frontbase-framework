@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDefinition } from '@frontbase/agent/control-plane';
 import { createMemoryStore, handleControlPlaneRequest } from '@frontbase/agent/control-plane-api';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
 const db = sqliteRunner(':memory:');
@@ -88,7 +88,7 @@ const deps = {
     },
 };
 
-let app = await createCompatApp(deps);
+let app = await createApiApp(deps);
 function call(path, { method = 'GET', user = owner, tenant = '_root', body } = {}) {
     return app.fetch(new Request(home + path, {
         method,
@@ -110,10 +110,10 @@ const config = { url: upstream, supabaseAnonKey: anonToken, localTenant: '_root'
     workspaceSubject: owner, visitor: { profileId: id, bindingKey: 'staging-widget' } };
 const connection = { source: JSON.stringify(config), key: readKey };
 const elevatedToken = 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url') + '.fixture';
-await assert.rejects(createCompatApp({ ...deps, agentControlPlane: {
+await assert.rejects(createApiApp({ ...deps, agentControlPlane: {
     ...connection, source: JSON.stringify({ ...config, supabaseAnonKey: elevatedToken }),
 } }), /agent_control_plane_configuration_invalid/);
-app = await createCompatApp({ ...deps, agentControlPlane: connection });
+app = await createApiApp({ ...deps, agentControlPlane: connection });
 
 let revision = null;
 async function publish(privateText, instructions, enabled = true) {
@@ -183,7 +183,7 @@ assert.equal(cached.length, 1);
 assert.doesNotMatch(String(cached[0].value), /Private persona second|Public instructions second|isolated-fixture-read-access/);
 
 available = false;
-app = await createCompatApp({ ...deps, agentControlPlane: connection });
+app = await createApiApp({ ...deps, agentControlPlane: connection });
 await turn('Private persona second');
 assert.equal((await visitor()).instructions, 'Public instructions second');
 
@@ -217,7 +217,7 @@ override = () => {
 assert.equal((await profile()).systemPrompt, localProfile.systemPrompt);
 available = false;
 assert.equal((await profile()).systemPrompt, localProfile.systemPrompt);
-app = await createCompatApp(deps);
+app = await createApiApp(deps);
 assert.equal((await profile()).systemPrompt, localProfile.systemPrompt);
 
 console.log('Cross-app persona acceptance passed for workspace turns, visitor reload, cache isolation, outage, removal and revocation.'

@@ -1,6 +1,6 @@
 import { compileVisitor, parseAgentDefinition, visitorBindings, WORKSPACE_PROMPT_MAX } from '@frontbase/agent/control-plane';
 import { z } from 'zod';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from './external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from './external-http.js';
 import type { KeyValueStore } from './store.js';
 import { publicAuthKey } from './providers/supabase.js';
 
@@ -50,7 +50,7 @@ async function readDefinition(response: Response): Promise<unknown> {
 
 /** Import only the persona and one explicitly published public binding into the selected local profiles. */
 export function createRemoteAgentPersonas(
-    settings: AgentControlPlaneConfig | undefined, fetch: CompatFetch, cipher: Cipher, now: () => string,
+    settings: AgentControlPlaneConfig | undefined, fetch: ApiFetch, cipher: Cipher, now: () => string,
 ): RemoteAgentPersonas | undefined {
     if (!settings?.source && !settings?.key) return;
     if (!settings.source || !/^[\x21-\x7e]{16,200}$/.test(settings.key ?? '')) throw Error('agent_control_plane_configuration_invalid');

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {recoverStuckExecutions} from '../dist/routes/phase2.js';
 const db=sqliteRunner(':memory:');await migrateUp(db);let tenant='alpha',role='owner',authenticated=true,serial=0,network=0;
 let rawCalls=0;globalThis.fetch=async()=>{rawCalls++;throw Error('RAW_FETCH_FORBIDDEN');};
 const now=()=>new Date(Date.UTC(2026,9,22,20,0,serial++)).toISOString(),cipher=await createSecretCipher('synthetic-workflow-only'),store=t=>new Phase2Store(db,t,cipher);
-let providerStatus=200;const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null}),sessionSecret:'synthetic-workflow-only',now,externalFetch:async(input,init)=>{network++;const request=new Request(input,init);assert.equal(request.redirect,'manual');if(new URL(request.url).hostname==='workflow.example')return Response.json({method:request.method,body:await request.text(),authorization:request.headers.get('authorization'),search:new URL(request.url).search,custom:request.headers.get('x-fixture')});assert.equal(request.url,'https://api.resend.com/emails');assert.equal(request.headers.get('authorization'),'Bearer synthetic-resend-token');assert.equal((await request.json()).from,'sender@example.test');return Response.json(providerStatus===200?{id:'test-message-id'}:{error:'synthetic-resend-token'}, {status:providerStatus});}});
+let providerStatus=200;const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null}),sessionSecret:'synthetic-workflow-only',now,externalFetch:async(input,init)=>{network++;const request=new Request(input,init);assert.equal(request.redirect,'manual');if(new URL(request.url).hostname==='workflow.example')return Response.json({method:request.method,body:await request.text(),authorization:request.headers.get('authorization'),search:new URL(request.url).search,custom:request.headers.get('x-fixture')});assert.equal(request.url,'https://api.resend.com/emails');assert.equal(request.headers.get('authorization'),'Bearer synthetic-resend-token');assert.equal((await request.json()).from,'sender@example.test');return Response.json(providerStatus===200?{id:'test-message-id'}:{error:'synthetic-resend-token'}, {status:providerStatus});}});
 const request=(path,method='GET',body)=>app.request(path,{method,headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});
 const json=async(path,method='GET',body,status=200)=>{const result=await request(path,method,body);assert.equal(result.status,status,await result.clone().text());return result.json();};
 const pos={x:0,y:0};

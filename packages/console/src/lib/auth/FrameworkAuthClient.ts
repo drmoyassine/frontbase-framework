@@ -1,7 +1,7 @@
 /**
  * FrameworkAuthClient - Cloud-mode session auth over the framework's /api/auth
  *
- * The cloud console's default AuthClient (A-25 Phase 4). The product's cloud
+ * The cloud console's default AuthClient (A-25 Phase 4). The API cloud
  * build reached for SuperTokens here; the framework's cloud worker instead
  * issues the SAME `frontbase_session` HttpOnly-cookie session self-host uses
  * (login/signup/me/logout/forgot/reset are plain fetches — verifySession's
@@ -14,7 +14,7 @@
  * - Password reset rides /api/auth/forgot-password + /api/auth/reset-password
  *   (the e-mailed link lands on /admin/reset-password, whose page fetches the
  *   framework endpoint directly with the email+token it was given)
- * - Every product error `detail` passes through verbatim (slug rules, 409s,
+ * - Every API error `detail` passes through verbatim (slug rules, 409s,
  *   rate limits) so the signup/login forms never lie about what happened
  */
 
@@ -101,7 +101,7 @@ export class FrameworkAuthClient implements AuthClient {
 
       const data = await response.json().catch(() => ({} as Record<string, unknown>));
       if (!response.ok) {
-        // Product validation messages (slug grammar/reserved/taken, email
+        // API validation messages (slug grammar/reserved/taken, email
         // taken, rate_limited) pass through verbatim — the form renders them.
         return { success: false, error: data.detail as string || 'Signup failed' };
       }

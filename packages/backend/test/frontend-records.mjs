@@ -7,7 +7,7 @@ import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
 import {commitFrontendRecordEdits,prepareFrontendRecordEdit,recordEditValue} from '../dist/compat/frontend-records.js';
 import {copyFields,copyDisplayLayout} from '../dist/compat/frontend-copy.js';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {PagesStore} from '../dist/compat/pages-store.js';
 import {SyncStore} from '../dist/compat/sync-store.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
@@ -43,7 +43,7 @@ try{
  assert.ok(!fields.some(field=>field.text==='9'),'non-displayed relationship keys are not translation/editing units');
  const cipher=await createSecretCipher('source-record-tests-only'),sync=new SyncStore(db,'alpha',cipher);await sync.createDatasource({name:'Source',kind:'sqlite',config:{url}},'source','2026-10-24T00:00:00Z');
  const pages=new PagesStore(db,'alpha'),page=await pages.create({name:'Record page',slug:'records',layout_data:layout},crypto.randomUUID(),'2026-10-24T00:00:00Z');await pages.publish(page.id,'local','2026-10-24T00:00:00Z');
- const app=await createCompatApp({makeRunner:()=>db,sessionSecret:'source-record-tests-only',resolvePrincipal:async()=>({tenant:'alpha',user:{id:'admin',role:'owner'}}),secretCipher:cipher});
+ const app=await createApiApp({makeRunner:()=>db,sessionSecret:'source-record-tests-only',resolvePrincipal:async()=>({tenant:'alpha',user:{id:'admin',role:'owner'}}),secretCipher:cipher});
  const state=await(await app.request('/api/frontend-edit/inventory/?path=%2Frecords%2F')).json(),feeField=state.fields.find(field=>field.fieldKey==='tuition');assert.ok(feeField);assert.equal(feeField.destination,'record');
  const saved=await app.request('http://localhost/api/frontend-edit/save/',{method:'POST',headers:{Origin:'http://localhost','Content-Type':'application/json','X-Frontbase-Editor':'1'},body:JSON.stringify({path:'/records/',token:state.token,operationId:crypto.randomUUID(),entries:[{id:feeField.id,text:'30000'}]})});assert.equal(saved.status,200,await saved.clone().text());assert.equal((await db.query('SELECT tuition FROM programs WHERE id=1'))[0].tuition,30000,'public editor reaches source database');
  assert.equal((await db.query("SELECT COUNT(*) AS count FROM settings WHERE tenant_slug='alpha' AND key='frontend_copy:active:v1'"))[0].count,0,'record save creates no display override');

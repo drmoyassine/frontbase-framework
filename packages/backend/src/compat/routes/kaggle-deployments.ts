@@ -7,7 +7,7 @@ import { timingSafeEqual } from '@frontbase/edge-infra';
 import { z } from 'zod';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { kaggleNotebook } from './kaggle-notebook.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
 import type { Context } from 'hono';
@@ -53,7 +53,7 @@ export function registerKaggleHeartbeat(app: App, stores: Stores, now: () => str
     });
 }
 
-export function registerKaggleDeployments(app: App, stores: Stores, request: CompatFetch, now: () => string, client?: ProviderOAuthClient) {
+export function registerKaggleDeployments(app: App, stores: Stores, request: ApiFetch, now: () => string, client?: ProviderOAuthClient) {
     const api = new Hono<{ Variables: ConsoleAuthVars }>();
     api.onError((error, c) => error instanceof HTTPException
         ? c.json({ detail: error.message }, error.status)
@@ -123,7 +123,7 @@ export function registerKaggleDeployments(app: App, stores: Stores, request: Com
     });
     api.post('/:account/deployments', async c => {
         const input = deploy.safeParse(await c.req.json().catch(() => null));
-        if (!input.success) return c.json({ detail: 'Choose a versioned GGUF file and a 15–180 minute session' }, 400);
+        if (!input.success) return c.json({ detail: 'Choose a versioned GGUF file and a 15ï¿½180 minute session' }, 400);
         const { id, ref, file, minutes } = input.data;
         const tenant = c.get('tenant'), account = c.req.param('account'), store = stores(tenant);
         const token = await tokenFor(store, account), owner = await username(token);

@@ -1,10 +1,7 @@
 /**
  * Turso resource strategy.
  *
- * Ports the product reference (_discover_turso + _create_turso_db in
- * provider_discovery.py) to the framework's guarded-fetch seam, plus a
- * by-account Path A for stored credentials. Surfaces one resource kind —
- * `turso_db` — and provisions new databases.
+ * Discover and provision turso_db resources. Prefer stored credentials when available.
  *
  * discover has two paths:
  *   - Path A (by-account, stored creds): when `credentials.databases` is a
@@ -18,12 +15,12 @@
  *     normalizing `db_url` to `libsql://{hostname}`.
  *
  * createResource provisions a new `turso_db` under the first org's
- * `default` group (product-faithful: turso create uses a `group` kwarg
+ * `default` group (compatible: turso create uses a `group` kwarg
  * defaulting to 'default'; the framework createResource signature has no
  * group param, so 'default' is hardcoded).
  *
  * Field names (hostname, db_url, org, group, regions, token, last_tested,
- * test_ok) match the product EXACTLY because the SPA dedupes imported
+ * test_ok) match the EXACTLY because the SPA dedupes imported
  * resources on db_url / hostname.
  *
  * All outbound HTTP goes through guardedExternalFetch (https-only, no
@@ -31,7 +28,7 @@
  * already decrypted + snake_case from the route handler.
  *
  * No listEngines — Turso has no equivalent of Cloudflare Workers scripts,
- * and engine_lister.py has no turso entry.
+ * so no engine listing is registered.
  */
 import type {
     ProviderResourceStrategy,
@@ -39,7 +36,7 @@ import type {
     CreateResourceResult,
     DiscoveredResource,
 } from '../types.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
 
 const ORGS_URL = 'https://api.turso.tech/v1/organizations';
@@ -61,7 +58,7 @@ function extractDatabasesArray(raw: unknown): unknown[] | null {
     return Array.isArray(arr) && arr.length > 0 ? arr : null;
 }
 
-export function createTursoResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createTursoResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'turso',
 
@@ -105,7 +102,7 @@ export function createTursoResourceStrategy(externalFetch: CompatFetch): Provide
                 const orgList = Array.isArray(orgs) ? orgs : [];
                 const resources: DiscoveredResource[] = [];
 
-                // Iterate every org (product-faithful): 1 + N calls where N is
+                // Iterate every org (compatible): 1 + N calls where N is
                 // typically 1; bounded since accounts rarely have many orgs.
                 for (const orgEntry of orgList) {
                     const org = (orgEntry ?? {}) as Record<string, unknown>;
@@ -181,7 +178,7 @@ export function createTursoResourceStrategy(externalFetch: CompatFetch): Provide
             };
 
             try {
-                // Resolve the first org slug (product uses orgs[0]).
+                // Resolve the first org slug (The API uses orgs[0]).
                 const orgResp = await guardedExternalFetch(externalFetch, ORGS_URL, { headers });
                 if (!orgResp.ok) {
                     return { success: false, detail: `Turso API error: ${orgResp.status}` };

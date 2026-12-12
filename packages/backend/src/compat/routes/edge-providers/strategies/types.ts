@@ -47,7 +47,7 @@ export interface ProviderTestStrategy {
  * A discovered provider resource — normalized shape the SPA renders.
  * `id` + `name` + `type` are universal; the rest are provider-specific
  * optional fields the SPA reads to wire up storage forms and dedupe
- * already-imported resources. Field names must match the product exactly
+ * already-imported resources. Field names must match the API exactly
  * (the SPA dedupes on rest_url / endpoint / db_url / hostname / etc.).
  */
 export interface DiscoveredResource {
@@ -115,7 +115,7 @@ export interface ListEnginesResult {
 /**
  * Resource strategy — optional per-provider capability for listing/provisioning
  * account resources. Providers that don't support an op simply omit the method;
- * the dispatcher returns a product-faithful {success:false, detail} for them.
+ * the dispatcher returns a compatible {success:false, detail} for them.
  *
  * `credentials` are already DECRYPTED by the route handler (via
  * store.getEdgeResourceConfig) — strategies never touch ciphertext.

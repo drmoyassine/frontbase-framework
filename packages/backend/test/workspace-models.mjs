@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 
 const db = sqliteRunner(':memory:');
 await migrateUp(db);
@@ -72,7 +72,7 @@ const deps = {
         ]}}});
     },
 };
-const app = await createCompatApp(deps);
+const app = await createApiApp(deps);
 const api='/api/edge-workspace-models';
 function call(path, method='GET', body, tenant='_root') {
     return app.fetch(new Request('https://demo.example.workers.dev'+path,{method,
@@ -82,7 +82,7 @@ const projectorPath=api+'/weights/qwen35-08b-mmproj-f16-v1.gguf';
 const projectorBytes=204987232;
 const projectorHub='https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/mmproj-F16.gguf';
 const assetCalls=[];
-const pinnedAssets=await createCompatApp({ ...deps, externalFetch:async (input, init)=> {
+const pinnedAssets=await createApiApp({ ...deps, externalFetch:async (input, init)=> {
     const req=new Request(input,init);
     assetCalls.push([req.method,req.url,req.headers.get('range')]);
     assert.equal(req.headers.get('authorization'),null);
@@ -154,7 +154,7 @@ assert.doesNotMatch(JSON.stringify(history),/private payload|unrelated|cloud-tok
 console.log('Workspace provider and CPU streaming, saved selection, isolation, inline request and Cloudflare logs passed.');
 
 // Two application instances share the same state, as two deployment isolates would.
-const author = await createCompatApp(deps);
+const author = await createApiApp(deps);
 const edit = (path, method, body) => author.fetch(new Request('https://demo.example.workers.dev' + path, {
     method, headers: { tenant: '_root', 'content-type': 'application/json' }, body: JSON.stringify(body),
 }));

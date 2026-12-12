@@ -17,7 +17,7 @@
  */
 import { createResolvePrincipal, hashPassword, issueSession, sqliteRunner } from '@frontbase/edge-infra';
 import { createD1RateLimitCache } from '../dist/compat/rate-limit-store.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
@@ -53,7 +53,7 @@ check('incr qualifies the target count column (no ambiguous SET count = count)',
         && !sqls.some((sql) => /SET\s+count\s*=\s*count\s*\+/i.test(sql));
 });
 
-const buildApp = async (cloudMode) => await createCompatApp({
+const buildApp = async (cloudMode) => await createApiApp({
     makeRunner: async () => runner,
     sessionSecret: SECRET,
     resolvePrincipal: createResolvePrincipal({ jwtSecret: SECRET, jwtCookie: 'frontbase_session' }),
@@ -90,7 +90,7 @@ check('5th attempt also counts, 6th (a VALID signup shape) → 429 opaque rate_l
     }, '1.1.1.1');
     const body = await sixth.json();
     // The guard's {error:'rate_limited'} is rewrapped by the compat error
-    // envelope into the product's FastAPI shape — either way it stays opaque.
+    // envelope into the documented detail shape — either way it stays opaque.
     return fifth.status === 422 && sixth.status === 429
         && (body.error === 'rate_limited' || body.detail === 'rate_limited');
 })());

@@ -2,15 +2,14 @@
  * WordPress Plugin resource strategy.
  *
  * Checks /wp-json/frontbase/v1/info (no auth) then /wp-json/frontbase/v1/discover
- * (Basic auth). Opts into redirect following (WP sites redirect). Ported from
- * provider_discovery.py :: _discover_wordpress_plugin.
+ * (Basic auth). Opts into redirect following (WP sites redirect).
  */
 import type {
     ProviderResourceStrategy,
     DiscoveryResult,
     DiscoveredResource,
 } from '../types.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
 
 const BROWSER_HEADERS: Record<string, string> = {
@@ -21,7 +20,7 @@ const BROWSER_HEADERS: Record<string, string> = {
     Connection: 'keep-alive',
 };
 
-export function createWordpressPluginResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createWordpressPluginResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'wordpress_plugin',
         async discover(credentials) {

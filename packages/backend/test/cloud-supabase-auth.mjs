@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createResolvePrincipal, hashPassword, sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
@@ -32,7 +32,7 @@ await new UserStore(runner, 'existing').createUser({
     role: 'owner', tenantSlug: 'existing', now: new Date().toISOString(),
 });
 
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: () => runner,
     resolvePrincipal: createResolvePrincipal({ jwtSecret: secret, jwtCookie: 'frontbase_session' }),
     sessionSecret: secret,

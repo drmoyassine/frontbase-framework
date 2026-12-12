@@ -1,7 +1,7 @@
 /**
  * Private-page gating — exercises the eSSR catch-all gate added in engine.ts.
  *
- * Mirrors the product's routes/pages.ts decision tree field-for-field:
+ * Covers private page access rules:
  *   private (isPublic === false) + unauthenticated visitor
  *     → generateGatedPageDocument (blurred #root + #fb-auth-overlay), no cache
  *   private + authenticated visitor → normal chimera document
@@ -99,7 +99,7 @@ await check('private + unauth → 200 with auth overlay + blurred root', async (
         && !html.includes('chimera-rendered-by');
 });
 
-// 2. Gated doc is never cached (matches product no-cache headers)
+// 2. Gated doc is never cached (verifies no-cache headers)
 await check('private + unauth → no-cache response headers', async () => {
     anon();
     const r = await req(engine, '/private');

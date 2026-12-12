@@ -1,7 +1,7 @@
 import type { Hono } from 'hono';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
-import {guardedExternalFetch, type CompatFetch} from '../external-http.js';
+import {guardedExternalFetch, type ApiFetch} from '../external-http.js';
 import {cloudflareConnection} from './workspace-models.js';
 
 type App=Hono<{Variables:ConsoleAuthVars}>;
@@ -23,7 +23,7 @@ export function localLogBuffer(app:App) {
     });
     return (tenant:string)=>recent.filter(r=>r.tenant===tenant).map(r=>r.entry);
 }
-export function registerLocalLogs(app:App,stores:(tenant:string)=>Phase2Store,fetcher:CompatFetch,recent:(t:string)=>Entry[]){
+export function registerLocalLogs(app:App,stores:(tenant:string)=>Phase2Store,fetcher:ApiFetch,recent:(t:string)=>Entry[]){
     app.get('/api/edge-engines/local-edge/runtime-logs',async c=>{
         const tenant=c.get('tenant'),local=recent(tenant),host=new URL(c.req.url).hostname;
         const role=c.get('principal')?.user?.role;

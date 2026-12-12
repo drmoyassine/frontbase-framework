@@ -33,7 +33,7 @@ function sqlLit(value: any): string {
 
 /**
  * Build a ` AND <cond> AND <cond>` fragment from already-resolved hidden filters
- * ({ column, op, value }). Mirrors the Postgres dialect of chart_aggregation.py
+ * ({ column, op, value }). Uses the Postgres dialect of the chart query API
  * so published-chart filtering matches the builder/datatable paths.
  */
 function buildHiddenWhereSql(filters: any[]): string {

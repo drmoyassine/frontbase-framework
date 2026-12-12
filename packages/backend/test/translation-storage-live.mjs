@@ -1,7 +1,7 @@
 /** Explicit, read-only external acceptance. Local state uses isolated in-memory SQLite. */
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { SyncStore } from '../dist/compat/sync-store.js';
@@ -19,7 +19,7 @@ const externalFetch = async(input,init) => {
     const body = await request.clone().json();assert.ok(['capabilities','read'].includes(body.p_operation),'live probe must never mutate');requests++;
     return fetch(request);
 };
-const app = await createCompatApp({makeRunner:()=>runner,sessionSecret:secret,externalFetch,resolvePrincipal:async()=>({user:{id:'local-proof',role:'owner'},tenant})});
+const app = await createApiApp({makeRunner:()=>runner,sessionSecret:secret,externalFetch,resolvePrincipal:async()=>({user:{id:'local-proof',role:'owner'},tenant})});
 const configuration={version:1,datasourceId:'http-test',endpoint:'postgrest',namespace:'translations'};
 const response=await app.request('/api/project/translation-storage/',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({expectedRevision:0,configuration})});
 assert.equal(response.status,200,'actual HTTPS validation permits isolated local settings save');

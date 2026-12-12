@@ -13,10 +13,8 @@
  *   (c) enricher returns the input UNCHANGED when the injected fetch throws
  *       (best-effort contract: enrichment never breaks connect).
  *
- * Product reference: sheets_connect.py:191-306 (callback stores webAppSecret
- * encrypted + webAppUrl/spreadsheetId/spreadsheetName in metadata) and
- * google_sheets_adapter.__init__ (reads webAppUrl/spreadsheetId/webAppSecret,
- * falls back to webAppSecretEncrypted inline).
+ * Store the callback secret encrypted and the web app URL and spreadsheet fields in metadata.
+ * Preserve the inline encrypted secret fallback.
  */
 import { strict as assert } from 'node:assert';
 import { resolveGoogleSheets, enrichGoogleSheets } from '../dist/compat/providers/google_sheets.js';

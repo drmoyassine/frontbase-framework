@@ -4,11 +4,7 @@
  * discover: resolves the caller's org (unless org_id is already stored on
  * the Connected Account), lists projects (limit=50, scoped to that org
  * when known), and best-effort fetches each project's pooled
- * connection_uri. Ported 1:1 from the product reference
- * (app/services/provider_discovery.py :: _discover_neon).
- *
- * No createResource, no listEngines — Neon does not expose either op in
- * the product contract.
+ * connection_uri. Neon supports discovery here.
  */
 import type {
     ProviderResourceStrategy,
@@ -16,11 +12,11 @@ import type {
     DiscoveredResource,
 } from '../types.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 
 const NEON_API = 'https://console.neon.tech/api/v2';
 
-export function createNeonResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createNeonResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'neon',
 
@@ -36,7 +32,7 @@ export function createNeonResourceStrategy(externalFetch: CompatFetch): Provider
             // 1. Resolve org_id if the Connected Account didn't store one.
             //    Best-effort: any failure (network, redirect, non-200, empty
             //    org list) just falls through to an unscoped project fetch,
-            //    matching the product's httpx flow.
+            //    matching the API httpx flow.
             let orgId = String(credentials.org_id ?? '');
             if (!orgId) {
                 try {
@@ -61,7 +57,7 @@ export function createNeonResourceStrategy(externalFetch: CompatFetch): Provider
 
             // 2. Fetch projects (limit=50, scoped to org when known).
             //    Neon's API key may be org-scoped; including org_id matches
-            //    the product query and disambiguates personal vs org projects.
+            //    the API query and disambiguates personal vs org projects.
             const projectsUrl = new URL(`${NEON_API}/projects`);
             projectsUrl.searchParams.set('limit', '50');
             if (orgId) {
@@ -131,7 +127,7 @@ export function createNeonResourceStrategy(externalFetch: CompatFetch): Provider
                     id: projectId,
                     name: String(p.name ?? ''),
                     type: 'neon_project',
-                    // Product maps Neon's `region_id` API field → resource `region`.
+                    // The API maps Neon's `region_id` API field → resource `region`.
                     region: String(p.region_id ?? ''),
                     pg_version: String(p.pg_version ?? ''),
                     connection_uri: connectionUri,

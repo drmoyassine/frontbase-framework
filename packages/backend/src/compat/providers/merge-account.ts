@@ -2,7 +2,7 @@
  * Shared datasource-config hydration (used by the sync AND database compat
  * routes). Datasource rows persist only `provider_account_id` + the fields the
  * SPA sent â€” the secrets themselves stay on the connected account row and are
- * merged back at read time (product parity: no secret duplication, survives
+ * merged back at read time (no secret duplication, survives
  * key rotation).
  *
  * Routes that build a runner from a stored datasource config MUST hydrate via
@@ -12,7 +12,7 @@
  */
 import { enrichProviderConfig } from '../connect-enrichment.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
-import type { CompatFetch } from '../external-http.js';
+import type { ApiFetch } from '../external-http.js';
 
 export type AccountConfigFor = ((
     tenant: string,
@@ -49,7 +49,7 @@ export function datasourceAccountConfigFor(stores:(tenant:string)=>Phase2Store,n
  */
 export async function mergeAccountConfig(
     accountConfigFor: AccountConfigFor | undefined,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     tenant: string,
     kind: string,
     config: Record<string, unknown>,

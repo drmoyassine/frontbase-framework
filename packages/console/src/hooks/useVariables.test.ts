@@ -1,20 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { getDefaultVariables, FilterCategory } from './useVariables';
 
-/**
- * Filter-surface parity guard.
- *
- * The filter list shown in the picker comes from the BACKEND
- * (`TEMPLATE_FILTERS` in fastapi-backend/app/routers/variables.py); this
- * `getDefaultVariables()` is the offline fallback and MUST mirror it. These
- * tests lock the curated surface so accidental drift (a removed/renamed filter,
- * a missing category, a duplicate) becomes a red test rather than a silent UI
- * gap.
- *
- * The canonical name set is intentionally checked in here: editing the fallback
- * forces a matching edit to this list (and, per the comment in useVariables.ts,
- * to the backend).
- */
+import { REGISTRY } from '../../../backend/src/compat/template-registry';
+
+// Check the independently curated list alongside the actual API registry.
 const CANONICAL_FILTER_NAMES = [
     // Text
     'upcase', 'downcase', 'capitalize', 'strip', 'strip_html', 'newline_to_br',
@@ -37,6 +26,10 @@ const VALID_CATEGORIES: FilterCategory[] = ['Text', 'Numbers', 'Lists', 'Dates',
 describe('filter surface parity guard', () => {
     const filters = getDefaultVariables().filters;
     const names = filters.map(f => f.name);
+
+    it('offers the same filters offline as the framework registry', () => {
+        expect([...names].sort()).toEqual(REGISTRY.filters.map(filter => filter.name).sort());
+    });
 
     it('has no duplicate filter names', () => {
         const dupes = names.filter((n, i) => names.indexOf(n) !== i);

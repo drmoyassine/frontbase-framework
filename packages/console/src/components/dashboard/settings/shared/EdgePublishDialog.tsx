@@ -60,7 +60,7 @@ export const EdgePublishDialog: React.FC<EdgePublishDialogProps> = ({
         const data = await response.json();
         
         // In CLOUD mode, tenants can't publish to the system/control-plane edge
-        // (it's the product's own runtime). In SELF-HOST the system edge IS the
+        // (the host runs the control plane here). In SELF-HOST the system edge IS the
         // worker this deployment runs on — the only publish target — so it must be
         // eligible even though is_system is true.
         const eligible = (data as EdgeTarget[]).filter(

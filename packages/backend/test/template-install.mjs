@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {PagesStore} from '../dist/compat/pages-store.js';
 const {TemplateInstallStore}=await import(process.env.FRONTBASE_INSTALL_MODULE??'../dist/compat/template-install-store.js');
 import {emptyDirectoryConfiguration,directoryLayoutQueries} from '@frontbase/edge-core/directory/configuration';
@@ -16,7 +16,7 @@ import {pagesWorkspace} from '../dist/compat/pages-workspace.js';
 import {upgradeBookingCourseCards,upgradeBookingDetail} from '@frontbase/edge-core/directory/starter';
 const db=sqliteRunner(':memory:');await migrateUp(db);const now='2026-11-01T12:00:00Z';
 let tenant='alpha',role='owner',authenticated=true;
-const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'template-installer-test'});
+const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'template-installer-test'});
 const input={templateId:'booking-for-x',configuration:emptyDirectoryConfiguration()};
 const call=(mode,body,headers={'content-type':'application/json'})=>app.request('/api/project/templates/'+mode+'/',{method:mode==='status'||mode==='catalog'?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body)});
 const seed=new PagesStore(db,'alpha');await seed.ensureHomepage(now);const initial=JSON.stringify(await db.query('SELECT * FROM compat_pages'));

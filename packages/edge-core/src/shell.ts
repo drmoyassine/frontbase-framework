@@ -1,7 +1,7 @@
 /**
  * Chimera document shell — the published-page / builder-canvas HTML document.
  *
- * Product parity: loads the vendored client hydration runtime at
+ * Loads the vendored client hydration runtime at
  * /static/react/hydrate.js (served by the host — vendored the same way as the
  * console SPA). Without it, SSR markers ([data-react-component] + skeletons)
  * are emitted but nothing mounts, so DataTables stay skeletons. Page CSS comes

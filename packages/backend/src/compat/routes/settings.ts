@@ -9,7 +9,7 @@ import type { Hono } from 'hono';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import type { CommunityInviteStore, KeyValueStore } from '../store.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { planLimitsForCaller, principalRole, teamCapExceeded, type PlanLimits } from '../plans/gates.js';
 import {
     zAdminInviteRequest,
@@ -71,7 +71,7 @@ export function registerSettingsRoutes(
     kvFor: (t: string) => KeyValueStore,
     invites: CommunityInviteStore,
     secretCipher: SecretCipher,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     now: () => string,
     userExists?: (email: string, tenant: string) => Promise<boolean>,
     /** A-25 WA5 cloud wiring: the tenant's effective plan limits (the
@@ -90,9 +90,9 @@ export function registerSettingsRoutes(
     for (const [domain, path] of domainRoutes) {
         app.get(path, async (c) => {
             if (domain === 'redis') {
-                // Product GET always returns defaults, ignoring stored values
-                // Return in exact key order product expects (for JSON string comparison parity)
-                // Product returns null for redis_token when none set, not empty string
+                // GET always returns defaults, ignoring stored values
+                // Return in exact key order The API expects (for JSON string comparison parity)
+                // The API returns null for redis_token when none set, not empty string
                 const redisDefaults = DEFAULTS.redis as {
                     redis_url?: string;
                     redis_type?: string;
@@ -113,7 +113,7 @@ export function registerSettingsRoutes(
             if (domain === 'privacy') {
                 const storedPrivacy = stored as Record<string, unknown>;
                 // Merge with defaults
-                // Return in exact key order product expects
+                // Return in exact key order The API expects
                 const merged = { ...DEFAULTS.privacy as object, ...storedPrivacy } as Record<string, unknown>;
                 return c.json({
                     enableVisitorTracking: merged.enableVisitorTracking ?? false,
@@ -150,7 +150,7 @@ export function registerSettingsRoutes(
                     redis_token_ciphertext: tokenCiphertext ?? null,
                 };
                 await kvFor(c.get('tenant')).setJson(domain, persisted, now());
-                // Product PUT response: for unspecified fields, returns null (not defaults)
+                // PUT response: for unspecified fields, returns null (not defaults)
                 // Only include fields from input, null for missing optional fields
                 return c.json({
                     redis_url: input.redis_url ?? null,
@@ -163,7 +163,7 @@ export function registerSettingsRoutes(
             }
             if (domain === 'privacy') {
                 await kvFor(c.get('tenant')).setJson(domain, body, now());
-                // Merge defaults with input, return in exact key order product expects
+                // Merge defaults with input, return in exact key order The API expects
                 const merged = { ...DEFAULTS.privacy as object, ...body } as Record<string, unknown>;
                 return c.json({
                     enableVisitorTracking: merged.enableVisitorTracking ?? false,
@@ -177,7 +177,7 @@ export function registerSettingsRoutes(
                 });
             }
             await kvFor(c.get('tenant')).setJson(domain, body, now());
-            // Return merged defaults with input to match product behavior
+            // Return merged defaults with input
             return c.json({ ...DEFAULTS[domain] as object, ...body });
         });
     }
@@ -239,7 +239,7 @@ export function registerSettingsRoutes(
         const parsed = zAdminInviteRequest.safeParse(body);
         if (!parsed.success) {
             // Validation errors are now handled by the middleware, which returns
-            // the correct Pydantic-style format with the entire request body as
+            // the correct structured format with the entire request body as
             // input for missing fields. This fallback is for direct calls.
             return c.json({ detail: 'validation_failed' }, 422);
         }

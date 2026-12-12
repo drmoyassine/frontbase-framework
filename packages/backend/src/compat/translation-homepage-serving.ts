@@ -121,7 +121,7 @@ export async function resolveHomepageLanguageRequest(db:DbRunner,tenant:string,r
     // strict-fence semantics throw so the serving boundary 503s this page alone while sibling
     // locales, the admin listing and unrelated pages stay alive.
     if(rawExact?.corrupt||rawHome?.corrupt)throw Error('locale_unavailable');
-    // Product fallback (pinned): a locale published for ANY page still claims its /{locale}/
+    // API fallback (pinned): a locale published for ANY page still claims its /{locale}/
     // homepage URL, serving the source homepage as the shared shell (source language, no false
     // hreflang). One bounded suffix lookup replaces the old whole-registry walk.
     let homepageFallback=false;

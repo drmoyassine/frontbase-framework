@@ -1,12 +1,12 @@
 /**
- * Edge-resource is_default enforcement (product parity): first-of-kind
+ * Edge-resource is_default enforcement: first-of-kind
  * auto-default, switch-on-create/update unsets the previous default,
  * delete-of-default promotes the next — on all four kinds, tenant-scoped.
  * is_default lives inside the encrypted config blob, so these tests exercise
  * the decrypt → modify → re-encrypt path end to end through the HTTP routes.
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 
@@ -31,7 +31,7 @@ async function harness() {
     let clock = 0;
     const now = () => new Date(Date.UTC(2026, 0, 1) + clock).toISOString();
     const tick = () => { clock += 60_000; };
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({
             user: { id: `${tenant}-owner`, role: 'master_admin' },

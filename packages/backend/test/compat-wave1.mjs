@@ -1,11 +1,11 @@
 /**
  * CF-22 P2 Wave 1 — conformance for the console-core tags (Meta, settings, Themes,
  * project, security-events). Every response is validated against the VENDORED
- * contract Zod (the product's own schema), proving the framework handlers emit
- * product-shaped bodies. variables is covered by compat-variables.mjs (P1).
+ * generated Zod schemas, proving the framework handlers emit
+ * documented bodies. variables is covered by compat-variables.mjs (P1).
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import {
@@ -21,13 +21,13 @@ const test = (name, fn) => tests.push([name, fn]);
 async function makeApp({ externalFetch } = {}) {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
-    return createCompatApp({
+    return createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'owner', role: 'owner' }, tenant: '_default' }),
         sessionSecret: 'frontbase-test-session-secret',
         externalFetch,
         now: () => '2026-07-15T00:00:00Z',
-        includeProductRoot: true,
+        includeApiRoot: true,
     });
 }
 const req = (app, method, path, body, form) =>
@@ -40,7 +40,7 @@ const req = (app, method, path, body, form) =>
 // ---- Meta (unauthenticated health) ----
 test('Meta: GET /health / queue-health conform (and need no auth)', async () => {
     const runner = sqliteRunner(':memory:'); await migrateUp(runner);
-    const anon = await createCompatApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: null, tenant: undefined }), includeProductRoot: true });
+    const anon = await createApiApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: null, tenant: undefined }), includeApiRoot: true });
     zRootStatus.parse(await (await req(anon, 'GET', '/')).json());
     zHealthStatus.parse(await (await req(anon, 'GET', '/health')).json());
     zQueueHealth.parse(await (await req(anon, 'GET', '/api/queue/health')).json());
@@ -83,7 +83,7 @@ test('settings: action endpoints return conformant acks', async () => {
     });
     assert.equal(redisPut.status, 200);
     assert.equal((await redisPut.json()).redis_token, null);
-    // The product tests the credentials in the REQUEST, not the stored ones:
+    // The endpoint tests the credentials in the REQUEST, not the stored ones:
     // `async def test_redis_connection(settings_update: RedisSettings, ...)` reads
     // `settings_update.redis_token` (app/routers/settings.py:92-110). The console
     // calls this to validate a form before saving it, so a stored-token test would
@@ -99,7 +99,7 @@ test('settings: action endpoints return conformant acks', async () => {
     assert.equal(redis.status, 200);
     zRedisTestResult.parse(await redis.json());
     assert.equal(authorization, 'Bearer upstash-secret');
-    // And the product's exact refusal when the request carries no credentials —
+    // And the exact error when the request carries no credentials —
     // NOT a fall back to whatever happens to be stored.
     authorization = '';
     const bare = await req(app, 'POST', '/api/settings/redis/test/', {});

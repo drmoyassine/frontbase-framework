@@ -1,5 +1,5 @@
 /**
- * A-25 Phase 4 — the GLOBAL plan catalog (product parity: the platform's plan
+ * A-25 Phase 4 — the GLOBAL plan catalog (the platform's plan
  * catalog + `tenant.plan` soft FK). Catalog rows live in the EXISTING `plans`
  * table with `tenant_slug = '_global'` — the composite PK (id, tenant_slug)
  * already makes them unique, so there is NO DDL. The `_global` namespace is
@@ -13,7 +13,7 @@ import type { DbRunner } from '@frontbase/edge-infra';
 
 export const PLAN_CATALOG_TENANT = '_global';
 
-/** The product's free plan, verbatim semantics: counts + boolean feature flags. */
+/** The API free plan, verbatim semantics: counts + boolean feature flags. */
 export const FREE_PLAN_ID = 'free';
 
 export const FREE_PLAN_LIMITS: Record<string, number | boolean> = {

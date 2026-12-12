@@ -96,8 +96,8 @@ if (buildResult.status !== 0) {
         '#/login',
     ];
     check('setup artifact contains no retired dashboard UI', retiredUiMarkers.every((marker) => !emitted.includes(marker)));
-    check('setup artifact hands off to the product dashboard', emitted.includes('/frontbase-admin/dashboard'));
-    check('setup artifact authenticates through the product API', emitted.includes('/api/auth/login'));
+    check('setup artifact hands off to the admin dashboard', emitted.includes('/frontbase-admin/dashboard'));
+    check('setup artifact authenticates through the login API', emitted.includes('/api/auth/login'));
 }
 
 console.log(failures === 0 ? '\nno-leak: PASS ✅' : `\nno-leak: FAIL ❌ (${failures})`);

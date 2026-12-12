@@ -9,7 +9,7 @@ import { migrateUp, MIGRATIONS, schemaFingerprint } from '../dist/db/migrations.
 import { PagesStore } from '../dist/compat/pages-store.js';
 import { pagesWorkspace } from '../dist/compat/pages-workspace.js';
 import { PageChangeStore, PageChangeConflict } from '../dist/compat/page-change-store.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { resolvePublishedPageForTenant } from '../dist/tenancy/serving.js';
 
 const time = '2026-10-08T12:00:00Z';
@@ -173,7 +173,7 @@ await test('durable intent and lost-response recovery persist across three indep
 });
 await test('HTTP routes: roles, owner, bounded strict JSON, draft-only and no-leak', async () => {
     const { db, page, request, pages } = await fixture(); let role = 'owner', tenant = 'alpha', authenticated = true;
-    const app = await createCompatApp({ makeRunner: async () => db, resolvePrincipal: async () => ({ user: authenticated ? { id: 'admin', role } : null, tenant }), sessionSecret: 'synthetic-change-secret', now: () => time });
+    const app = await createApiApp({ makeRunner: async () => db, resolvePrincipal: async () => ({ user: authenticated ? { id: 'admin', role } : null, tenant }), sessionSecret: 'synthetic-change-secret', now: () => time });
     const statePath = `/api/pages/${page.id}/change-state/`, changePath = `/api/pages/${page.id}/changes/`;
     const receiptPath = changePath + request.operationId + '/';
     const change = body => app.request(changePath, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

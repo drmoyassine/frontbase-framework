@@ -22,10 +22,10 @@ import { fileURLToPath } from 'node:url';
 
 const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const consoleCopy = resolve(scriptRoot, 'packages/console/src/client/zod.gen.ts');
-const compatCopy = resolve(scriptRoot, 'packages/backend/src/compat/zod.gen.ts');
+const embeddedCopy = resolve(scriptRoot, 'packages/backend/src/compat/zod.gen.ts');
 
 const a = readFileSync(consoleCopy);
-const b = readFileSync(compatCopy);
+const b = readFileSync(embeddedCopy);
 if (!a.equals(b)) {
     console.error(
         '✗ zod.gen.ts drift: packages/backend/src/compat/zod.gen.ts (worker-embedded) differs\n' +
@@ -34,4 +34,4 @@ if (!a.equals(b)) {
     );
     process.exit(1);
 }
-console.log('✓ zod.gen.ts byte-identical across console client and worker-embedded compat copy');
+console.log('✓ zod.gen.ts byte-identical across console client and worker-embedded copy');

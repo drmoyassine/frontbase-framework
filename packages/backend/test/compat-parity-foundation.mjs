@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 
 const runner = sqliteRunner(':memory:');
 await migrateUp(runner);
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async () => ({
         user: { id: 'owner-a', role: 'owner' },
@@ -38,8 +38,8 @@ async function expectJson(method, path, status, expected, body) {
 
 const absent = '00000000-0000-4000-8000-000000000000';
 
-// The shared middleware converts route-specific failure objects to FastAPI's
-// HTTPException envelope without leaking opaque exception details.
+// The shared middleware converts route-specific failure objects to the HTTP
+// error envelope without leaking opaque exception details.
 await expectJson(
     'POST',
     `/api/actions/drafts/${absent}/publish`,

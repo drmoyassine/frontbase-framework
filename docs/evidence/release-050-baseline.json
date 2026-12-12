@@ -1,0 +1,3353 @@
+{
+  "source": "14df66e7b8eca5ab1de0d5421e1d2082aaac138e",
+  "specs": {
+    "community": {
+      "schemas": "968b0d55549efeb60680da215eff340221125bffd5a2e642113896c90e0445c1",
+      "routes": {
+        "GET /": [
+          "meta_root",
+          "aca741d8f13abf1b5859c9ff70150dcec21ebdb88e90a923d727be3357b7c271"
+        ],
+        "GET /api/actions/drafts": [
+          "actions_list_drafts",
+          "e0608c75e87d9a6fe9b7ba4ded627586bdcee5114cf2569397f96c0ca8832e19"
+        ],
+        "POST /api/actions/drafts": [
+          "actions_create_draft",
+          "6d9a3f5fc954bb7979785ae25ea2ab97318fd0195d3662cd990d34b1d738a9b6"
+        ],
+        "POST /api/actions/drafts/bulk-delete": [
+          "actions_bulk_delete_drafts",
+          "22fa4ac07fb84081c9a4e414613e8516681f6885f7347d1536ae606e31c3fd43"
+        ],
+        "DELETE /api/actions/drafts/{draft_id}": [
+          "actions_delete_draft",
+          "9f5053091aba3ce8f03be09cdf9fc2d81d6c755b4de6edd6755e36cc48a46133"
+        ],
+        "GET /api/actions/drafts/{draft_id}": [
+          "actions_get_draft",
+          "7fdd4dbdff3d7acc869a41db8b5f1b3793ca8c3d4ea8b376e8e0f0cf7a73d3ff"
+        ],
+        "PATCH /api/actions/drafts/{draft_id}": [
+          "actions_update_draft",
+          "e8301d67c1e56b482cc95032c46ce6e74d82a3ddf45c72c33d452b46d400b127"
+        ],
+        "PATCH /api/actions/drafts/{draft_id}/active": [
+          "actions_toggle_draft_active",
+          "adc166bcb922a7c6f7bdabd307d5ab1adfb827c816c28579fcd4a0d00de780db"
+        ],
+        "POST /api/actions/drafts/{draft_id}/publish": [
+          "actions_publish_draft",
+          "225522020f648832c4ec55b3d8b2b2ed26635db455c57942345a3ca6e5e4d146"
+        ],
+        "POST /api/actions/drafts/{draft_id}/publish-batch/": [
+          "actions_publish_draft_batch",
+          "8a235a3abad06d689ede0d35f299b007ffb9c5a6d9ecf07afaf8d38dd676593b"
+        ],
+        "POST /api/actions/drafts/{draft_id}/publish/{engine_id}/": [
+          "actions_publish_draft_to_engine",
+          "116929b4dccfb86817ef2eb340cd6d30d8f898c284248e8cc16e7a94f13e7884"
+        ],
+        "POST /api/actions/drafts/{draft_id}/publish/{engine_id}/toggle": [
+          "actions_toggle_target_active",
+          "209b8b201b7544605c93302f6985dffb317edf39fb6bdb05e090ae3198082b9a"
+        ],
+        "POST /api/actions/drafts/{draft_id}/rollback/": [
+          "actions_rollback_automation_to_version",
+          "71f32b88d0e1a8ef99a54c33505b658303df3bcdf33f6f7aa384d09dc573d4f6"
+        ],
+        "POST /api/actions/drafts/{draft_id}/test": [
+          "actions_test_draft",
+          "4a56dc8c79f82db633f8e1b6512dd65af9cb3b4813a32d44774092cd32506b8e"
+        ],
+        "POST /api/actions/drafts/{draft_id}/test-node/{node_id}": [
+          "actions_test_node",
+          "47d4f561b1feba3288f1ab05a1db4096324073bf6de511519675aaf9c62870d4"
+        ],
+        "GET /api/actions/drafts/{draft_id}/versions/": [
+          "actions_list_automation_versions",
+          "0a39c5e0e34edd8cc7c70e736b269bf4b6ed30f26c85e8c684030951d0a29a38"
+        ],
+        "POST /api/actions/drafts/{draft_id}/versions/": [
+          "actions_create_manual_automation_version",
+          "a3e7f88d8fc1b88c355039bfcd570bc3f8cf06cddea8fe192fcc3967d07e4774"
+        ],
+        "GET /api/actions/drafts/{draft_id}/versions/{version_id}/": [
+          "actions_get_automation_version_detail",
+          "c343075dfd58344fd88bc07fc3aea7691611387582c0b3f9a59fa4ca9333e6a8"
+        ],
+        "GET /api/actions/execution-stats": [
+          "actions_get_execution_stats",
+          "f4cd65371758127a7f45cfd9fce0263e8c1dc59a4bb8c4001fb3cceeac8f1623"
+        ],
+        "GET /api/actions/execution/{execution_id}": [
+          "actions_get_execution_result",
+          "7fce9b06b5fe5d1dc648df5768c66e6a53cd6e1eaa2ecd6d37ff62ab07229f34"
+        ],
+        "GET /api/actions/executions": [
+          "actions_list_all_executions",
+          "e036a16fe8a3f2b93764e1182f7209191e0130863d98dca3701ab413f5e0dec3"
+        ],
+        "GET /api/actions/executions/detail/{execution_id}": [
+          "actions_get_execution_detail",
+          "09a489b297da9db31801fbc579efab853cacdd1e3f758f70cfbd9432421d70ea"
+        ],
+        "GET /api/actions/executions/export": [
+          "actions_export_executions_csv",
+          "822add8314844d42c230b93433b69f2acf773072a6e15ea0b8eb019e655ce27a"
+        ],
+        "GET /api/actions/executions/{draft_id}": [
+          "actions_get_draft_executions",
+          "b6ba4bc5451a42411876bbff5727c9aec6696eeb9cd1da9314d38015dd98bc80"
+        ],
+        "GET /api/actions/executions/{draft_id}/production/{engine_id}": [
+          "actions_get_production_executions",
+          "7c748e5f66851fe0a172dca16cedf6e4250e4769b9c042b16fbf3e6811ab10a4"
+        ],
+        "GET /api/agent-catalogue": [
+          "agent_integrations_get_agent_catalogue",
+          "9163787331b30164522b0b2cb8c704e18518de215cf7076b3c059091a351c14e"
+        ],
+        "GET /api/agent-profiles/{profile_id}/skills": [
+          "agent_integrations_list_profile_skills",
+          "fa3653bbb532f65d6837ab42e354d5b3f2b081362ddec1a9ab479dbe54ae6252"
+        ],
+        "POST /api/agent-profiles/{profile_id}/skills": [
+          "agent_integrations_install_skill",
+          "95f8c2794f4ecd2aa8616c1697079ece58ab734e5706f87a79cef0864dcdabe7"
+        ],
+        "DELETE /api/agent-profiles/{profile_id}/skills/{install_id}": [
+          "agent_integrations_uninstall_skill",
+          "cc538b2f0f82da0d6c7bf10880d1340b80149b901612a395419baed34036f37e"
+        ],
+        "GET /api/agent-skills": [
+          "agent_integrations_list_skills",
+          "14813d2606a3d7fa8f6a7c86958de39e9f04c2bfa69a2e5d072bc12a2e5fbe21"
+        ],
+        "POST /api/agent-skills": [
+          "agent_integrations_create_skill",
+          "24e90bb72106f7bdd10a0dc0762e57c4ed9124da1df452e6d2432720c436c8cf"
+        ],
+        "DELETE /api/agent-skills/{skill_id}": [
+          "agent_integrations_delete_skill",
+          "7c685341d594b41924af2cdbd111afe8845368f0d83223a2126b6b72ed08d709"
+        ],
+        "PUT /api/agent-skills/{skill_id}": [
+          "agent_integrations_update_skill",
+          "2c22dd93bb49fdc472d31a8e1780591c95aa2869313ef2fe3b88ad8d13023429"
+        ],
+        "POST /api/agent/chat": [
+          "agent_agent_chat",
+          "da63142ae120e24aeff8b906cdfea48393d6a9f0586866bc0e4bac66f2338f18"
+        ],
+        "POST /api/agent/chat/{profile_slug}": [
+          "agent_agent_chat_with_profile",
+          "b0be8f8f3730f2da1ad5ca7f1299bba240c8d43f9d3d02c718b9c0704cd03868"
+        ],
+        "GET /api/agent/credits": [
+          "agent_agent_credits",
+          "eb066dda791462498406ba831b94e3a7551ff34adbe29ffab210d046071905ce"
+        ],
+        "GET /api/agent/mcp/{profile_slug}": [
+          "agent_mcp_mcp_root",
+          "5711f9601a098ae69fcc0b097dcfc55d88643de3e81d10288a72fdfda63d6d25"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/prompts/get": [
+          "agent_mcp_get_prompt",
+          "05b25d6ba4f9667339a30f538489a76bc5c320fcefa1cfc87e63b80f1bd91402"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/prompts/list": [
+          "agent_mcp_list_prompts",
+          "56bd4d3e5258f4b93cba27a920011c3dc9896638431bbd60bf7ea12c38c16d02"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/resources/list": [
+          "agent_mcp_list_resources",
+          "ad61d2daf3b834f047198a6fc04d7cc3552ffaca599fb94b345d8eca06123bf0"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/tools/call": [
+          "agent_mcp_call_tool",
+          "21fc25e2d355993b103b45dedd42ed1bce4a2d79403813c09ff7ce2e2cbf9073"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/tools/list": [
+          "agent_mcp_list_tools",
+          "fc685b748aeb52b32f8f28fea978f7d9f4d7fdb402ecd9173754410d972fe957"
+        ],
+        "DELETE /api/agent/settings": [
+          "agent_settings_reset_agent_settings",
+          "6258d683b7a8070e9e906797532749f2e774bd166193b89c99ab480568821272"
+        ],
+        "GET /api/agent/settings": [
+          "agent_settings_get_agent_settings",
+          "08cc2fa62c98b151bfe0749122e1056a856c936300b789778e0882ad99de574f"
+        ],
+        "PUT /api/agent/settings": [
+          "agent_settings_update_agent_settings",
+          "da348edbaebdc257f4a07e2a388a2650e951a3851c70428677480a5ccc71a479"
+        ],
+        "GET /api/auth-forms/": [
+          "auth_forms_list_auth_forms",
+          "9a94cf0999ecd26175a403a340ccbb97a578a752df7a04ae7a1cd3dcf8bc3efc"
+        ],
+        "POST /api/auth-forms/": [
+          "auth_forms_create_auth_form",
+          "365ecc067e7b0d67b79f708e32e7caf4d2f2d30a753a1d0a5ae6e68e178907a2"
+        ],
+        "GET /api/auth-forms/primary/": [
+          "auth_forms_get_primary_auth_form",
+          "2d1654e582e279ab46d4035a1d83b4a5981a5748c2a361154edd3b03797b2d88"
+        ],
+        "DELETE /api/auth-forms/{form_id}/": [
+          "auth_forms_delete_auth_form",
+          "1c920ed165a4c827872c0b58413466611f9a0769ab8c322304eeef79c3e8c387"
+        ],
+        "GET /api/auth-forms/{form_id}/": [
+          "auth_forms_get_auth_form",
+          "445956aa889f517eee3a150d595f88763ee16fb61b20651c9b92c43dadb18fe3"
+        ],
+        "PUT /api/auth-forms/{form_id}/": [
+          "auth_forms_update_auth_form",
+          "e19119e509cd0e4606483f69065b407f56a9f573b7e424f2e81a45dc9e23fba1"
+        ],
+        "PUT /api/auth-forms/{form_id}/set-primary/": [
+          "auth_forms_set_primary_auth_form",
+          "2b5e807931d60c611ff01164e575f381cae5db5979a376a594b3c9674c2cded6"
+        ],
+        "POST /api/auth/accept-invite": [
+          "authentication_accept_invite",
+          "bba03ce3f931c60f95e240358af2bf81d491222793551b154adf773e3de93041"
+        ],
+        "GET /api/auth/check-slug/{slug}": [
+          "authentication_check_slug",
+          "0ec442d4c86fbc7ab414c515716f068e516cd43a451058f151d68815ebed6593"
+        ],
+        "POST /api/auth/forgot-password": [
+          "authentication_forgot_password",
+          "b9f674b072895bbcaed80746acf8e1f6b9e48712f33d4eb3d7edc0e34ad3689b"
+        ],
+        "GET /api/auth/invite/{token}": [
+          "authentication_get_invite",
+          "28be6adb95ccee6bea160d6d292b4748502b6913860993257770efc17faed3ed"
+        ],
+        "OPTIONS /api/auth/login": [
+          "authentication_login_options",
+          "e2ed648e92d42a1658271eca93e1ca2a4fc86f34ae16e8e07889b3f7bb33aa33"
+        ],
+        "POST /api/auth/login": [
+          "authentication_login",
+          "9cc12a9d29165d50e54ed5b58fcf568fc5d806864dfb629a83109ef95006dac9"
+        ],
+        "POST /api/auth/logout": [
+          "authentication_logout",
+          "d2e47e3256e9ab0d9d4f34599e9accb14ae15d411a930464ebab7d1319744ced"
+        ],
+        "GET /api/auth/me": [
+          "authentication_get_me",
+          "652babaaf982ca56c4f74a1e6f284df90270d5ef7cdc8dff3fba13d6e78d69e0"
+        ],
+        "POST /api/auth/reset-password": [
+          "authentication_reset_password",
+          "b7855a569605d10b0aa79aa05cea27d30e929ad668223bd7b45999b5248b8bef"
+        ],
+        "GET /api/auth/security/audit-logs": [
+          "authentication_get_audit_logs",
+          "b2a8cf99acf09271807f51f3da36d93a69092e5f7147f4372e6757b3f7802258"
+        ],
+        "GET /api/auth/security/blocklist": [
+          "authentication_get_blocklist",
+          "d07f8f788a3b8a3277f3452d290206030c68faa916fd5f16064368599237afcc"
+        ],
+        "POST /api/auth/security/blocklist": [
+          "authentication_add_ip_ban",
+          "91e2c90f06cf2a5ec8b34f32eec2962ac6b2a574cff100cc3be633757844c0e7"
+        ],
+        "DELETE /api/auth/security/blocklist/{ban_id}": [
+          "authentication_delete_ip_ban",
+          "6719c2f8d8dc98dec0fca8ab9bfe23e275dfab8799f0e47d9b03a5378debe785"
+        ],
+        "GET /api/auth/security/bot-protection": [
+          "authentication_get_bot_protection_settings",
+          "3144087a4117f9e0ef9ff87b1ef09beb3cd014dd5000f317454b1a9b9e586028"
+        ],
+        "POST /api/auth/security/bot-protection": [
+          "authentication_update_bot_protection_settings",
+          "d99a7fd6f025d9c4f1b61294ec566bc930dfbb9992b07d238fdc427ca0bc7386"
+        ],
+        "GET /api/auth/security/bot-protection/metrics": [
+          "authentication_get_bot_protection_metrics",
+          "d5ea296b5b066d4f23d1574737cb9cb590a09e0e95d414d64253c8d3ed77b2a1"
+        ],
+        "GET /api/auth/security/waf": [
+          "authentication_get_waf_settings",
+          "ffff3bd70fce248de45534841f97be020b90f418d5daee8193401d55fa62c5b4"
+        ],
+        "POST /api/auth/security/waf": [
+          "authentication_update_waf_settings",
+          "cbe3221a70714b2adb79c0c1dde050d53ede1952c4e1dc0c7df27d1f8a0e8381"
+        ],
+        "OPTIONS /api/auth/signup": [
+          "authentication_signup_options",
+          "779e08abb1e359ca837d536c3f12effcbda16599ea13d0b312190f61b7447cd8"
+        ],
+        "POST /api/auth/signup": [
+          "authentication_signup",
+          "55827686c8d0cd6a4dfb0a45f3df008d9492c4c03ba117c98c05cdba61f0f50e"
+        ],
+        "POST /api/cloudflare/connect": [
+          "cloudflare_deploy_connect_cloudflare",
+          "ca67a7ba5087b61f3947b3a1dc8dad2a9d9f5ccc3590a071c236f3fa24d83cf6"
+        ],
+        "POST /api/cloudflare/deploy": [
+          "cloudflare_deploy_deploy_to_cloudflare",
+          "b54cf9ce3b4a9b44fdd25e5980cdb9bd1420797b8d4855aa83defc25317b54b5"
+        ],
+        "POST /api/cloudflare/inspect/content": [
+          "cloudflare_inspector_inspect_worker_content",
+          "b70a218fb5865b6270b4ead4509ec9dcd1132b4b141ab756564e6012ffd9eec5"
+        ],
+        "POST /api/cloudflare/inspect/secrets": [
+          "cloudflare_inspector_inspect_worker_secrets",
+          "77f02beed37da2e029f9a603c07624661d40d86caf6f9f57f204dc412cef412e"
+        ],
+        "POST /api/cloudflare/inspect/settings": [
+          "cloudflare_inspector_inspect_worker_settings",
+          "4cd369b1619a92070e94e53d4ed2e53435ab8f396e98b8218bef0e99c03efe74"
+        ],
+        "POST /api/cloudflare/status": [
+          "cloudflare_deploy_cloudflare_status",
+          "4a09923f8d564f6102ba8b87988880ff1eaf4cebcc1ba7239159ac3a56d515c9"
+        ],
+        "POST /api/cloudflare/teardown": [
+          "cloudflare_deploy_teardown_cloudflare",
+          "d94850f6117f396a0c8361107fa8e8b0ebb9687e7fc7016e18650baeaedd567a"
+        ],
+        "POST /api/database/advanced-query/": [
+          "database_advanced_query",
+          "9f3e37f8204bc9e8776535bf4d15c14d3ddbf1c1af9ba18efc492a6a2bf8df0f"
+        ],
+        "POST /api/database/connect-supabase/": [
+          "database_connect_supabase",
+          "7ae5be33ba9f22521f03dd9cea14831357af08704836b5b274d7dafcdbd08b16"
+        ],
+        "GET /api/database/connections/": [
+          "database_get_connections",
+          "da194a87a46c0e1a87189d1cb89cbbdd8f3cb7af5a49ae89ba9db75ce45c9e40"
+        ],
+        "DELETE /api/database/disconnect-supabase/": [
+          "database_disconnect_supabase",
+          "a70ef68cdd68280c4591731338e6520538bb4d9c44881bc52fb1878f64c97bc8"
+        ],
+        "POST /api/database/distinct-values/": [
+          "database_get_distinct_values",
+          "e952a57c74dc5e64a3a0f8b9274dc9e388d7a389c00e747f1fc3464c1990f72b"
+        ],
+        "POST /api/database/rls/batch/": [
+          "rls_create_batch_policies",
+          "858c2f1207a7e62fdf85988969382d870156a93126b60e40c83123c28cdc51bd"
+        ],
+        "POST /api/database/rls/bulk-delete/": [
+          "rls_bulk_delete_policies",
+          "71894ef7331193a196b1c10c2493d33a1cb02e0559be040ca4a78b8e36a743e7"
+        ],
+        "GET /api/database/rls/metadata/": [
+          "rls_get_all_rls_metadata",
+          "a42b7c23a589c93a2c63555beeaff38c1aefc7dcf0e75eda2ae79e97d1db3b00"
+        ],
+        "POST /api/database/rls/metadata/": [
+          "rls_save_rls_metadata",
+          "18b17eed1346d5e7e14b4e5c663b29e3a0d55b8f7c2de43dd21c190cf5fe4f56"
+        ],
+        "POST /api/database/rls/metadata/verify/": [
+          "rls_verify_rls_metadata",
+          "2b73a6d0f2e3d6b77b4eb0964935694c99ca046ddd2a4a5285290a4c196f9316"
+        ],
+        "DELETE /api/database/rls/metadata/{table_name}/{policy_name}": [
+          "rls_delete_rls_metadata",
+          "b768809b21d0b0de35f29b9ef424d13146cc17309995433ba1698a1140e43159"
+        ],
+        "GET /api/database/rls/metadata/{table_name}/{policy_name}": [
+          "rls_get_rls_metadata",
+          "455d2af30fb8a04a57cef1db300970c9c08b30113a1b90cb448da36a46d54852"
+        ],
+        "GET /api/database/rls/policies/": [
+          "rls_list_policies",
+          "4a842c0e08a83cccc42a370c739d3464f4f22b39bbe51780c3452862270be532"
+        ],
+        "POST /api/database/rls/policies/": [
+          "rls_create_policy",
+          "c5113846063d5ec3ec207ad4d56962eee27450870de199daa924ae0f691807c3"
+        ],
+        "GET /api/database/rls/policies/{table_name}": [
+          "rls_get_table_policies",
+          "aee386d1c410d85c213d248ed83a59e523b72e2d2ee14cf22f6d25aea4dc3e0f"
+        ],
+        "DELETE /api/database/rls/policies/{table_name}/{policy_name}": [
+          "rls_delete_policy",
+          "d8f2d43763c9f5cbc23bfa711bd98a318abffef72386a4148bcd024c5911c60f"
+        ],
+        "PUT /api/database/rls/policies/{table_name}/{policy_name}": [
+          "rls_update_policy",
+          "9ef3845fa3b806b3d2d9d16a2fd4e56d629d17dbb258a5074f871e4839323586"
+        ],
+        "GET /api/database/rls/tables/": [
+          "rls_get_tables_rls_status",
+          "57bf1251fedc2a16f0439f6162bd9923298993c16d3f3f9430d647d2969825b4"
+        ],
+        "POST /api/database/rls/tables/{table_name}/toggle/": [
+          "rls_toggle_table_rls",
+          "16bef5b376c3c0bf38d8d0835bc37f7837d3bea44ae29df7c06bf390a8f9a403"
+        ],
+        "GET /api/database/supabase-tables/": [
+          "database_get_supabase_tables",
+          "157813bdd02f740a2dcf804fe14c0ddf92cd11abc035b4a6978e04bc32ce2454"
+        ],
+        "GET /api/database/table-data/{table_name}/": [
+          "database_get_table_data",
+          "6f4463a0594c44e7515a617d602e3a64b3f0242e9f2f62232071a0a15160ec43"
+        ],
+        "GET /api/database/table-schema/{table_name}/": [
+          "database_get_table_schema",
+          "6c2efee45727bd63b6e4149292a787d613fdfc34d854985411607676af7e08fa"
+        ],
+        "GET /api/database/tables/": [
+          "database_get_tables",
+          "81d691a58e39f2d6ecc047a84356c5dd996c83b3f39021ad035caf922afec9dd"
+        ],
+        "POST /api/database/test-supabase/": [
+          "database_test_supabase",
+          "389651c2f3e5a3d3dff076b5ff763631f9ee23ae0d04073a593129561ab4ecd4"
+        ],
+        "POST /api/deno/connect": [
+          "deno_deploy_connect_deno",
+          "5207d30c8a3943d9f5cf89f3d7e069decfa250b76c5a8506257cec825dc4a896"
+        ],
+        "GET /api/edge-api-keys": [
+          "edge_api_keys_list_api_keys",
+          "69653b1b6f1e2ba16e8ae4e751de9b81834bbb29cbc5013a86ecb8a48cc11506"
+        ],
+        "POST /api/edge-api-keys": [
+          "edge_api_keys_create_api_key",
+          "701009d4a3555afcd3e3df003160e86d1f404a1deaf443e4ead79299e5f3676c"
+        ],
+        "DELETE /api/edge-api-keys/{key_id}": [
+          "edge_api_keys_delete_api_key",
+          "59a916c4cea77425fa9f0246c4639b5ea5e35ef11541560246c4a59b385f3d63"
+        ],
+        "PUT /api/edge-api-keys/{key_id}": [
+          "edge_api_keys_update_api_key",
+          "16710fdf7abf9798739e7f2627b63cdc7e209eb751852230364b7579f6258a64"
+        ],
+        "GET /api/edge-api-keys/{key_id}/reveal": [
+          "edge_api_keys_reveal_api_key",
+          "6be219f93e85147f74ca3153287c6259b58d8d49df58af108a65051b2478e8a9"
+        ],
+        "GET /api/edge-caches/": [
+          "edge_caches_list_edge_caches",
+          "b965bf1218c53c94a1ed77a0a9ff704d582a81ac720b563757d01aa52a0f3c48"
+        ],
+        "POST /api/edge-caches/": [
+          "edge_caches_create_edge_cache",
+          "aca9438be2dddc411283a81e9579822fac3bae17b7a390919cca88e8ace67104"
+        ],
+        "POST /api/edge-caches/batch/delete": [
+          "edge_caches_batch_delete_caches",
+          "30f4f13822b16a982924eb8fe168567dd7046b5ed615ca7745fbd91c87c6b1ca"
+        ],
+        "POST /api/edge-caches/test-connection": [
+          "edge_caches_test_connection_inline",
+          "8bf5c1fe854a4847fe4c90f6affaa3a2d8d78b34cfdd287a214e0d7dbce3859f"
+        ],
+        "DELETE /api/edge-caches/{cache_id}": [
+          "edge_caches_delete_edge_cache",
+          "6f7deade09c927c2b448f5e1eccfd38d7dadfab3c1780d77012619468bc6bc39"
+        ],
+        "PUT /api/edge-caches/{cache_id}": [
+          "edge_caches_update_edge_cache",
+          "5428001ee4eae67815e10ba54b72e33586a0051e9e971ad0a127a319efbc68f2"
+        ],
+        "POST /api/edge-caches/{cache_id}/test": [
+          "edge_caches_test_edge_cache",
+          "64f092e55d20fd7fbc21ef10bac64f806820536c5ac6eb61f6ebcd99150f8a2d"
+        ],
+        "GET /api/edge-databases/": [
+          "edge_databases_list_edge_databases",
+          "551c27fad43161c856a98505e5d5e96b5ca53574df2c30f630d3df9177468e30"
+        ],
+        "POST /api/edge-databases/": [
+          "edge_databases_create_edge_database",
+          "f9f699e9ae8f2d62fab60245be48eb3c6412d0a7c318d3e3167234b6c5a59b3b"
+        ],
+        "POST /api/edge-databases/batch/delete": [
+          "edge_databases_batch_delete_databases",
+          "8c4aae2c5ee58bfbac0cd5dec925a68c47cbbb4397ef27d850eb0292c5a3d202"
+        ],
+        "POST /api/edge-databases/create-schema": [
+          "edge_databases_create_schema",
+          "b2cfd9875df5557006d95ba25e3fe0128057ec48817a807e106fe1a4b8d94b93"
+        ],
+        "POST /api/edge-databases/discover-schemas": [
+          "edge_databases_discover_schemas",
+          "42d708829420ab29a72bd7d0a25a0faf382fb0688bacf121e3b5349421135b2d"
+        ],
+        "POST /api/edge-databases/reset-role-password": [
+          "edge_databases_reset_role_password",
+          "7acd566fd0ae823f0b30ab79175d56b74a81b8aece9b746b5871e26a12f14fb0"
+        ],
+        "POST /api/edge-databases/test-connection": [
+          "edge_databases_test_connection_inline",
+          "c0621d3e40947349181cc6e3b729f1d5f2fe151fb4189b33eeae3847b59e80cf"
+        ],
+        "DELETE /api/edge-databases/{db_id}": [
+          "edge_databases_delete_edge_database",
+          "962ea946a078a08533b5ec487f6d03836d7af2f4511d1c6cbb44baf1c7d783bd"
+        ],
+        "PUT /api/edge-databases/{db_id}": [
+          "edge_databases_update_edge_database",
+          "2dc952f8a21d852f1af50e16395c06487015417e4826145d3eeab3e76a7c2ef0"
+        ],
+        "POST /api/edge-databases/{db_id}/test": [
+          "edge_databases_test_edge_database",
+          "9da9483e017b026f6bc7317e9552dc23eb40ae2c8277d220aa7b2dd02c2872ec"
+        ],
+        "GET /api/edge-engines/": [
+          "edge_engines_list_engines",
+          "4694ca9277061d7eaf92001092b5702277d10b380a174dfe65cfcc3af847576e"
+        ],
+        "POST /api/edge-engines/": [
+          "edge_engines_create_engine",
+          "9f1acd9346d814398b104c249f6221b42e5d34422dad4eaa75fd287d5acb6f06"
+        ],
+        "GET /api/edge-engines/active/by-scope/{scope}": [
+          "edge_engines_list_active_engines_by_scope",
+          "9bc30d046b552a206ad0714e743ec43fad48e5b43b52f567decd4edc545074af"
+        ],
+        "POST /api/edge-engines/batch/delete": [
+          "edge_engines_batch_delete_engines",
+          "e28488708ca42b99572c14c74c86a9c6ed4d3798d40989b42d18630047897e1d"
+        ],
+        "POST /api/edge-engines/batch/redeploy": [
+          "edge_engines_batch_redeploy_engines",
+          "110e43437ed3417743da6bfbd2e107535146cae94e418a3637c3b83dca3c101c"
+        ],
+        "POST /api/edge-engines/batch/rotate-secrets-key": [
+          "edge_engines_batch_rotate_secrets_key",
+          "cb35047abbd81b52fe891ee4b841cc1267b3ede3174b53cd7bcc557c37c896a7"
+        ],
+        "POST /api/edge-engines/batch/sync-check": [
+          "edge_engines_batch_sync_check",
+          "7ec607f158b88b1a1c42c9073496c79ac701a834ad117d7f663aea6975b1a22f"
+        ],
+        "POST /api/edge-engines/batch/toggle": [
+          "edge_engines_batch_toggle_engines",
+          "daf76fb109a86d1640d71186f573f4d3fb26de086e3204c315301f9ab5f352d2"
+        ],
+        "GET /api/edge-engines/bundle-hashes/": [
+          "edge_engines_get_bundle_hashes",
+          "6cc93092837c9e6c85d74af74f7f39a41bd7189fd1fd347f615f994dacd8ed98"
+        ],
+        "POST /api/edge-engines/deploy": [
+          "edge_engines_deploy_engine",
+          "e1aef921428dcc7a973a01132dfa5e4287d4d473840909fdf2bff4ec718a473e"
+        ],
+        "POST /api/edge-engines/import": [
+          "edge_engines_import_engine",
+          "6f9a634a4a5b8951f29e6f3581651f2018a8f1265339373101cf50d8e72057fa"
+        ],
+        "DELETE /api/edge-engines/{engine_id}": [
+          "edge_engines_delete_engine",
+          "2e56c1aa5e6e22c5856bd243ea2fafa6039c537c98d83cb08c63d006719a172e"
+        ],
+        "GET /api/edge-engines/{engine_id}": [
+          "edge_engines_get_engine",
+          "1fbe3951498e989fbe65b1e228d3c0ee32f9a3a5dd7353eb3f2178d4042b83ba"
+        ],
+        "PUT /api/edge-engines/{engine_id}": [
+          "edge_engines_update_engine",
+          "69aa1966e9b6769467f38248d4722f4625fbd1e974c6ea03bd5f597dd5ee72ba"
+        ],
+        "GET /api/edge-engines/{engine_id}/agent-profiles": [
+          "edge_agent_profiles_list_profiles",
+          "72efcb322acf50a38528f70659a05de85a4020a60216a1ecfcabdb87c88619f7"
+        ],
+        "POST /api/edge-engines/{engine_id}/agent-profiles": [
+          "edge_agent_profiles_create_profile",
+          "3644fb9f6927b28c2dc9585a29a8786ac4268c87ff114c31472bf7ce197e8f81"
+        ],
+        "DELETE /api/edge-engines/{engine_id}/agent-profiles/{profile_id}": [
+          "edge_agent_profiles_delete_profile",
+          "b40dc6112a06bc86c57fb4f10997683bb28b639825a6bb469ee66f27cade1018"
+        ],
+        "PUT /api/edge-engines/{engine_id}/agent-profiles/{profile_id}": [
+          "edge_agent_profiles_update_profile",
+          "0c20455605b500a09f8149ba874fd3006175b8ede107d9d11c5d05aaaaacbf97"
+        ],
+        "GET /api/edge-engines/{engine_id}/audit/tenant-secrets": [
+          "edge_engines_tenant_secrets_audit_logs",
+          "edc110e94d4ca067d2feff0d86c90264007aeac836eb8ea3c1301bcdafe1134e"
+        ],
+        "POST /api/edge-engines/{engine_id}/cancel-move": [
+          "edge_engines_cancel_move",
+          "f490714973a64d345a08adeccb8c04a486ff2b15d9e02eecf008864f9e1add88"
+        ],
+        "POST /api/edge-engines/{engine_id}/export": [
+          "edge_engines_export_engine",
+          "fa0d6e98da5b50e9a76d14ff5958e30019ec06018f2b06954314051a22c4d815"
+        ],
+        "POST /api/edge-engines/{engine_id}/finalize-move": [
+          "edge_engines_finalize_move",
+          "7c1724ce4354a99797bb81b9baec878112af1ba5a079d4fee7ecdee06e2f0a13"
+        ],
+        "GET /api/edge-engines/{engine_id}/health-check": [
+          "engine_inspector_health_check",
+          "3a7a6129a971b8e3b56ac4aa59199a0366d3ab36b945ea3f8f04f401f203fa95"
+        ],
+        "GET /api/edge-engines/{engine_id}/inspect/domains": [
+          "engine_inspector_inspect_engine_domains",
+          "c3f9b7f34fd2124af36411c3e92b886e83f1975bef6d3d9d5d7ec215de58e23d"
+        ],
+        "POST /api/edge-engines/{engine_id}/inspect/domains": [
+          "engine_inspector_add_engine_domain",
+          "2431987d3b62765c92b413eb0ba6cb86d3e28ae85862d7da4919f2f53435fa63"
+        ],
+        "DELETE /api/edge-engines/{engine_id}/inspect/domains/{domain_id}": [
+          "engine_inspector_delete_engine_domain",
+          "e194416f3a921491b228da2c563d514d55734f92f25299093241a54a20806f1c"
+        ],
+        "POST /api/edge-engines/{engine_id}/inspect/domains/{domain_id}/verify": [
+          "engine_inspector_verify_engine_domain",
+          "bfbb9bea3b9e55dd8108d1c9cba619b98491556079e10dfd9bbea6e7ab764b82"
+        ],
+        "GET /api/edge-engines/{engine_id}/inspect/secrets": [
+          "engine_inspector_inspect_engine_secrets",
+          "b30f94cedc6fcacca47461f02a74519116a680919e8429cc64900ad56927f16a"
+        ],
+        "GET /api/edge-engines/{engine_id}/inspect/settings": [
+          "engine_inspector_inspect_engine_settings",
+          "2e9361825fb252955b8d3685acf22eb95400534df2b44c62765b4edee83fe3f5"
+        ],
+        "GET /api/edge-engines/{engine_id}/inspect/source": [
+          "engine_inspector_inspect_engine_source",
+          "605148700e5adc111cd4e663b6392cecc7f61068d4e2ecadf633bba7e2a9a0b1"
+        ],
+        "GET /api/edge-engines/{engine_id}/logs": [
+          "edge_engines_get_engine_logs",
+          "c18d995083af29672fb9a93095f76ca52d1a272330ea554b76007bcc1ef11aba"
+        ],
+        "PATCH /api/edge-engines/{engine_id}/logs/config": [
+          "edge_engines_update_log_config",
+          "53b87bc3bc9d52a54a935d107596b0fc825e339640eb85e5bb1adf79cd636d94"
+        ],
+        "GET /api/edge-engines/{engine_id}/logs/retention": [
+          "edge_engines_get_log_retention",
+          "dc1809bd3d8920d8d708626e42080895a9af6a123aa85d382155a8ce1d30a1ee"
+        ],
+        "POST /api/edge-engines/{engine_id}/logs/sync": [
+          "edge_engines_sync_engine_logs",
+          "4c4e35c844addfc363497677a00390d8879fe1b91b982107c78a832ab02261f6"
+        ],
+        "POST /api/edge-engines/{engine_id}/move-to-project": [
+          "edge_engines_move_engine_to_project_endpoint",
+          "f3010d7f0f92af77dc75e885f5aa84751aadf706baf68029aae00ea590cb6323"
+        ],
+        "POST /api/edge-engines/{engine_id}/reconfigure": [
+          "edge_engines_reconfigure_engine",
+          "031682eaaaea73dddfaa3bfc0871db1b955b57c7dfb0de17588d6e5d5733db75"
+        ],
+        "POST /api/edge-engines/{engine_id}/redeploy": [
+          "edge_engines_redeploy_engine",
+          "a9fb3f132b2ae77b6b2b1e1027fcc209beac3d54517fcd5c11ecb85801097c50"
+        ],
+        "POST /api/edge-engines/{engine_id}/rollback-rotation": [
+          "edge_engines_rollback_rotation",
+          "d8004e541dc93eaf2b8ce1754a921fff8248ae6476d06549b3d56cc49749dfe4"
+        ],
+        "POST /api/edge-engines/{engine_id}/rotate-secrets-key": [
+          "edge_engines_rotate_secrets_key",
+          "6bed73f98c6f648872dfff1690c207dc138df5775745822f1a17dd04aa1cc5a9"
+        ],
+        "GET /api/edge-engines/{engine_id}/rotation-history": [
+          "edge_engines_rotation_history",
+          "cb60a2365612445f57b276e8f8db2467e86f2b6d7bcb8f8e26d621fb4b9bade6"
+        ],
+        "GET /api/edge-engines/{engine_id}/rotation-status": [
+          "edge_engines_rotation_status",
+          "60ac8e18d83e4e142997cd8e5332b9bf639ba0d47ce094732033d4402628a9aa"
+        ],
+        "GET /api/edge-engines/{engine_id}/source": [
+          "edge_engines_get_engine_source",
+          "b611b7ff86cab450093acdb57d39420017cbb88d219d68e135fdb4e753fe9789"
+        ],
+        "PUT /api/edge-engines/{engine_id}/source": [
+          "edge_engines_update_engine_source",
+          "9c116ed45c19eda2c34b7c34e35085bbc5fd4942556df88783b47dbd801dae20"
+        ],
+        "POST /api/edge-engines/{engine_id}/sync-manifest": [
+          "edge_engines_sync_manifest",
+          "a2e373e67aecbe5c4ba52b98e870976fb0604303336c1d62e3adeb732e2f2b41"
+        ],
+        "POST /api/edge-engines/{engine_id}/test": [
+          "edge_engines_test_engine_connection",
+          "57c09b55c0a4d1219fe26a14a26c33ce786b5f7f57725a7cab66c1fd400a0cd7"
+        ],
+        "GET /api/edge-gpu/": [
+          "edge_gpu_list_gpu_models",
+          "a32f4e91566a9b867dcd462e9ae92e118a5dc7025f3bccb2aa91813ed7f5a36a"
+        ],
+        "POST /api/edge-gpu/": [
+          "edge_gpu_create_gpu_model",
+          "da1ea71858d643e08b31e48ac1e6670a2a7f03e2d493d42b093d9392cb74c382"
+        ],
+        "GET /api/edge-gpu/catalog": [
+          "edge_gpu_get_catalog",
+          "02bde14e012709491d6225ce557c03d00322009ba17724965efdca3ae5cf256f"
+        ],
+        "GET /api/edge-gpu/schemas": [
+          "edge_gpu_get_schemas",
+          "79afcc18e97841f40640463b6970f74288c18078397f141f1d90df700eaee204"
+        ],
+        "DELETE /api/edge-gpu/{model_id}": [
+          "edge_gpu_delete_gpu_model",
+          "bc018a4ea921328f2df87a225d855fe05d43ec8990354510c3c99f3d162fac2d"
+        ],
+        "PUT /api/edge-gpu/{model_id}": [
+          "edge_gpu_update_gpu_model",
+          "fe0b04585bbf0aba7a5d4b01cdcecd833da4b6cbdca525cf337852878b3e759d"
+        ],
+        "POST /api/edge-gpu/{model_id}/test": [
+          "edge_gpu_test_gpu_model",
+          "f9d889da39cbd8d646ce3d4d617979c4b3ab888805687b0d40c84468a1d3e59f"
+        ],
+        "GET /api/edge-providers/": [
+          "edge_providers_list_providers",
+          "3c10679740ed0c0afff6ffe655ca4a2d806cf1b0cc22aa8a0bd783eb3911f820"
+        ],
+        "POST /api/edge-providers/": [
+          "edge_providers_create_provider",
+          "ff692b62d5f652ff17c7f866237688bc656b22196e97a6dbce0ee6377bd36464"
+        ],
+        "GET /api/edge-providers/accounts/{account_id}/tables": [
+          "edge_providers_list_account_tables",
+          "d19da855c17ba0743d87f07ce4c38e78f8ccee4c934e8529b8a0e13e3063dd50"
+        ],
+        "POST /api/edge-providers/create-resource-by-account/{account_id}": [
+          "edge_providers_create_resource_by_account",
+          "5eca5ba441561c858540f2585a27baa73a07dc001d4763394628a7edf5d44c6f"
+        ],
+        "POST /api/edge-providers/discover": [
+          "edge_providers_discover_resources_endpoint",
+          "ef1fd24500cdaad74011991c2b2e69a62d6bf1c3a37ad181510d847cd197fdfa"
+        ],
+        "POST /api/edge-providers/discover-by-account/{account_id}": [
+          "edge_providers_discover_by_account",
+          "8f63471ceea3adc2e02e9ad4482d820163816a837b5f453906f588bb4a633344"
+        ],
+        "POST /api/edge-providers/retest/{provider_id}": [
+          "edge_providers_retest_provider",
+          "b3b5106b51b225d3157a60cfaf022b27410e594d376cbf2635a6dba35aea9ded"
+        ],
+        "POST /api/edge-providers/test-connection": [
+          "edge_providers_test_connection",
+          "fbcc7d1e899c99ef3e9cd336c719ded4cc442f4237fb35ce8e6241841cd1c5e6"
+        ],
+        "GET /api/edge-providers/workspace-agent-token": [
+          "edge_providers_get_workspace_agent_token",
+          "a97f5169f6c4f8647ba53df3e4007fb282242f52634a3062bda31e2c37f7e500"
+        ],
+        "POST /api/edge-providers/workspace-agent-token": [
+          "edge_providers_set_workspace_agent_token",
+          "be0d57d6de283ec6e8e865d7b4ae0f56221b5ea8126b982e50a9f64f3f012706"
+        ],
+        "POST /api/edge-providers/{account_id}/list-engines": [
+          "edge_providers_list_engines_for_provider",
+          "05537d7f58d0d4cbd9b68a394e4d38d53dd4c794d27252b7243e7f349f48932b"
+        ],
+        "POST /api/edge-providers/{account_id}/turso-databases": [
+          "edge_providers_add_turso_database",
+          "abfc6f7a008438a2ee18fc64ae0d7e73764cd05b53ce9a3946ce608cf585fa44"
+        ],
+        "DELETE /api/edge-providers/{account_id}/turso-databases/{db_id}": [
+          "edge_providers_remove_turso_database",
+          "54f057832cccfac1d715a6a863e72c48efe96cb392fc8ab179a752818902a93f"
+        ],
+        "POST /api/edge-providers/{account_id}/turso-databases/{db_id}/test": [
+          "edge_providers_test_turso_database",
+          "73313457b0a78bd30bb26148c1bf4ad3525fe1d2421192a1b2a95a3af9c5bc2f"
+        ],
+        "DELETE /api/edge-providers/{provider_id}": [
+          "edge_providers_delete_provider",
+          "aab9237e28062ed0c9b3d015793e7c4a7a8668596f1d10f559cff5b7532044df"
+        ],
+        "GET /api/edge-providers/{provider_id}": [
+          "edge_providers_get_provider",
+          "5360ba8380f409140d5e8865a125d525c6776b20498bed5e0cc0c6f9923f588c"
+        ],
+        "PUT /api/edge-providers/{provider_id}": [
+          "edge_providers_update_provider",
+          "ac22fd74f1da460a93b0f764523f8995e5396cbd54b6fc2e3774704c2205186b"
+        ],
+        "GET /api/edge-providers/{provider_id}/credentials": [
+          "edge_providers_get_credentials",
+          "6772d884887ed3162fd0b7a0121d866bb48b6c5c5f0220efc23f4de3ea422954"
+        ],
+        "GET /api/edge-queues/": [
+          "edge_queues_list_edge_queues",
+          "1e1079eb6fd4c6a8b833184ada0718ec10725c130f1463529ba271aff32e62e9"
+        ],
+        "POST /api/edge-queues/": [
+          "edge_queues_create_edge_queue",
+          "4c141b26da9febcbbdc2aadd70d946dd7f1ad9baff957b20c0dcb1ae742f9833"
+        ],
+        "POST /api/edge-queues/batch/delete": [
+          "edge_queues_batch_delete_queues",
+          "e38e982e05d84bf5d1f3955e21a21c70a3c06a572240f9e1c500962c6c67e629"
+        ],
+        "POST /api/edge-queues/test-connection": [
+          "edge_queues_test_connection_inline",
+          "e9756f9dbe3783652e5ebc92e204822b968546465d51f91851aa261288474e7d"
+        ],
+        "DELETE /api/edge-queues/{queue_id}": [
+          "edge_queues_delete_edge_queue",
+          "d90fe427ccaf62c4c6719fec2a5f2053d0bbcb20c6ebc09a4bb3a0cdb4809d07"
+        ],
+        "PUT /api/edge-queues/{queue_id}": [
+          "edge_queues_update_edge_queue",
+          "a1d7b30d5107533e57767479cd35614f3e05b3fc4f4c84aec49d4974c169f398"
+        ],
+        "POST /api/edge-queues/{queue_id}/test/": [
+          "edge_queues_test_edge_queue",
+          "3f8d00925271e06fb1abd2485d79c0312ea93d894c2278282a1699158d5e4217"
+        ],
+        "GET /api/edge-vectors/": [
+          "edge_vectors_list_edge_vectors",
+          "3254dc6a88defd1e38c1565b964653889cea1cc9432b82e72fa298e4632d1bd6"
+        ],
+        "POST /api/edge-vectors/": [
+          "edge_vectors_create_edge_vector",
+          "7c50e16e32f254f5c212f714d1343322f9cad91cc10d8fe6c5d87839d01527d2"
+        ],
+        "POST /api/edge-vectors/batch/delete": [
+          "edge_vectors_batch_delete_vectors",
+          "daf370a4a2fbea76fdd4df42fe675c1e8610fd78ee2bf638c4fe73398d6aeaa9"
+        ],
+        "POST /api/edge-vectors/test-connection": [
+          "edge_vectors_test_connection_inline",
+          "dec92a0e7dadc4a2242406cfb3d7f311880e9b4671cec440842251ae8d995e7b"
+        ],
+        "DELETE /api/edge-vectors/{vector_id}": [
+          "edge_vectors_delete_edge_vector",
+          "b8aee366207488cf510a8d4305162dc976d069143e758ad9058b299491adeb52"
+        ],
+        "PUT /api/edge-vectors/{vector_id}": [
+          "edge_vectors_update_edge_vector",
+          "94ba2c889cae5cf05c7ce34d0947035e11a76fd44a8b4c8bf7719924549e0cc5"
+        ],
+        "POST /api/edge-vectors/{vector_id}/test": [
+          "edge_vectors_test_edge_vector_connection",
+          "f464115bb9a513ae34079743f6ec18219860eb49c90f7009db48834ce87c5fb9"
+        ],
+        "GET /api/mcp-servers": [
+          "agent_integrations_list_mcp_servers",
+          "18c89d6246ce316d05fd8cf77216b696791eadc175ca71bf2d94742b33057c6e"
+        ],
+        "POST /api/mcp-servers": [
+          "agent_integrations_create_mcp_server",
+          "c5f9ca5db13fd3b80c3d52b70676eb297f00740447a9192183bc040fb7f05267"
+        ],
+        "DELETE /api/mcp-servers/{server_id}": [
+          "agent_integrations_delete_mcp_server",
+          "215c7a31882a8d13c5bef7a99e843ba80199019517e9ddf6a089acb5496e63a7"
+        ],
+        "GET /api/mcp-servers/{server_id}": [
+          "agent_integrations_get_mcp_server",
+          "adbb215d4b0583a7d4dc51dbee243df3b5766183dfafb3ec96fac3b9056ddf43"
+        ],
+        "PUT /api/mcp-servers/{server_id}": [
+          "agent_integrations_update_mcp_server",
+          "ba25dcecca4c4718930899ea98e832efab594397ee0a23417a1910ec764ecac3"
+        ],
+        "POST /api/mcp-servers/{server_id}/test": [
+          "agent_integrations_test_mcp_server",
+          "f6dac2b6fa4e56e2ba5666ba4c0a1aaf76367457f1c489e0dbeb57f1582e9565"
+        ],
+        "GET /api/mcp-servers/{server_id}/tools": [
+          "agent_integrations_list_mcp_server_tools",
+          "5f1e08e561d56ac72f7241d3e98938f30f220e2483211c4d354ec90480a8889e"
+        ],
+        "GET /api/pages/": [
+          "pages_get_pages",
+          "6cfa9894acc08aecba8361998cbcb79eb39531435f9849a00ad6babc750f21f2"
+        ],
+        "POST /api/pages/": [
+          "pages_create_page_endpoint",
+          "6e9fb728c85bc07734673d0dec796b0f6c01bef3e1e287facfff6f9244d63dcc"
+        ],
+        "GET /api/pages/homepage/": [
+          "pages_get_homepage",
+          "42bb2b8d9025beb04f94f830157a2d16189d83b4a19689479efa2c3f29a04f20"
+        ],
+        "GET /api/pages/public/{slug}/": [
+          "pages_get_public_page",
+          "ccbf0349c984bc5cfdd6d79241217993878206b66d697131cd46b4a31ae9e456"
+        ],
+        "DELETE /api/pages/{page_id}/": [
+          "pages_delete_page",
+          "9d87d804736df8110f238690d3c8c320150518b455507a22107efff1565bec10"
+        ],
+        "GET /api/pages/{page_id}/": [
+          "pages_get_page",
+          "3950e344195088fd4d4fb1d52de865fb2f7946f808f50a7e86e19bc226e70cf1"
+        ],
+        "PUT /api/pages/{page_id}/": [
+          "pages_update_page_endpoint",
+          "08ae6e76bf9b36f500e21befded5aa6c7996cd20754424d3ef1f37be632c4741"
+        ],
+        "PUT /api/pages/{page_id}/layout/": [
+          "pages_update_page_layout",
+          "c030398c45115f84c064ce40a3bc165dfa5c24d96e099942cdfa8c21079ce2d2"
+        ],
+        "DELETE /api/pages/{page_id}/permanent/": [
+          "pages_permanent_delete_page",
+          "cebd122944d82bed976163ba21347a1721f274e87f96ef42dd2898ba84d50e2f"
+        ],
+        "POST /api/pages/{page_id}/publish-batch/": [
+          "pages_publish_to_targets_batch",
+          "a0cc1aee5e3eccd539f1f614315684190659b1ae6339bbb22dc6cb478d6ae7c4"
+        ],
+        "POST /api/pages/{page_id}/publish/{engine_id}/": [
+          "pages_publish_to_target",
+          "4360f8d3c44d1c7b2bfed41a7130f2493f7e62fcf4e14eac77fafe770953d093"
+        ],
+        "POST /api/pages/{page_id}/restore/": [
+          "pages_restore_page",
+          "5c5a5885a476bfacc1570e7eda0ede6d0f71a319d5a0fd678c882cc1698c50a8"
+        ],
+        "POST /api/pages/{page_id}/rollback/": [
+          "pages_rollback_to_version",
+          "f2130eb48184b711112abc0b9e98cddfe08ba11ca8cd9c45b9c9eb2579d7745e"
+        ],
+        "POST /api/pages/{page_id}/unpublish/{engine_id}/": [
+          "pages_unpublish_page_from_target",
+          "dac084797bdf0e3c13c69ba95ddc60cb3f65b9e3f63a5c505e9d035688c36ebe"
+        ],
+        "GET /api/pages/{page_id}/versions/": [
+          "pages_list_versions",
+          "10175a8d68e67316bdf9d67438329c40f80c66c9104c94a10c295c59d9662207"
+        ],
+        "POST /api/pages/{page_id}/versions/": [
+          "pages_create_manual_version",
+          "b364046682933f4fc0fab27efec50170ae868218ca3e60f4610261c068069c6d"
+        ],
+        "GET /api/pages/{page_id}/versions/{version_id}/": [
+          "pages_get_version_detail",
+          "1f228e29e537e546ec28c224db8a358da5fb4b8dc96b561eec2e0722f641945b"
+        ],
+        "GET /api/project/": [
+          "project_get_project_endpoint",
+          "6b2c1e0674c867ee0e5a41b78d8ae06bb02508529cdb71399420729b1978b7b9"
+        ],
+        "PUT /api/project/": [
+          "project_update_project_endpoint",
+          "820b746a5ee4d9bddf1743e8d13f65aca22df95f57da3e2b162c43b49bcf611f"
+        ],
+        "POST /api/project/assets/upload/": [
+          "project_upload_branding_asset",
+          "f3172b432f8844e500f70956a460e3f1e7ef3f8bc7961a7fc066e03c21439eb0"
+        ],
+        "GET /api/queue/health": [
+          "meta_queue_health",
+          "f5393426ea270b31a1bd2d3a284b023b7556a1ea96c23c4398e274c95d236480"
+        ],
+        "GET /api/security-events/": [
+          "security_events_list_security_events",
+          "fb17f420505224b560d904c053b7a268157c048083294ba0ed7c28fe97c64679"
+        ],
+        "GET /api/security-events/summary": [
+          "security_events_security_events_summary",
+          "60c6749bb4670dd919f344c572c78a575124fdb6ea476fda93901e39a122204e"
+        ],
+        "GET /api/settings/general": [
+          "settings_get_general_settings",
+          "bddd925d219713aea49daf8b7d5c50ac763a31e556ae85744b084c8765b78b9c"
+        ],
+        "PUT /api/settings/general": [
+          "settings_update_general_settings",
+          "3d8e48c02de3805e5f338e3c5e32056d7588938130b66cc53e086051b530b3a0"
+        ],
+        "POST /api/settings/invites": [
+          "settings_send_admin_invite",
+          "30813effcdd8432e7faf63e33b0cc84cc8beaab746a19ba73bb0ede024d4e3a6"
+        ],
+        "GET /api/settings/privacy/": [
+          "settings_get_privacy_settings",
+          "65145666d34e09de10323ad1fa8d5988716e9cc1a56257a2f9d5f5ddd5e4f2ca"
+        ],
+        "PUT /api/settings/privacy/": [
+          "settings_update_privacy_settings",
+          "443236c3874ad5843fa92298627dbc4f54d661dae60c499baeca8e5c12af54e5"
+        ],
+        "GET /api/settings/redis/": [
+          "settings_get_redis_settings",
+          "e6a08c9009ebf07d136ef717a1c64583838878e85c71898bec6c7d112bd43384"
+        ],
+        "PUT /api/settings/redis/": [
+          "settings_update_redis_settings",
+          "24efc5d8ac220e4cc3da8418327c1c3e1f01165b116b5632a15a84e540e71f53"
+        ],
+        "POST /api/settings/redis/test/": [
+          "settings_test_redis_connection",
+          "8d8b0704845d4e393ed02fe7930025b6e221bb90f3d2d208c51d7a06b0331c2c"
+        ],
+        "GET /api/settings/security/": [
+          "settings_get_security_settings",
+          "11bed3014a58e3eda40ac938a342dc6318db93ac3b0c11f5acea94a52bb9ddeb"
+        ],
+        "PUT /api/settings/security/": [
+          "settings_update_security_settings",
+          "773e4a03ec495f7a7746a82c605c183898993953755d5b0c6899d9b744e99875"
+        ],
+        "POST /api/settings/telemetry": [
+          "settings_collect_telemetry",
+          "f3f5bba0847c0c0822c185f7714e786156086923c4617e86d9340465d9f263f0"
+        ],
+        "POST /api/settings/validate-license": [
+          "settings_validate_license",
+          "146d5920524ffdfb1f565de81ed90c44c12d436c4d1fb5dc517ddbacbac10dcf"
+        ],
+        "GET /api/storage/buckets": [
+          "storage_list_buckets",
+          "34b0130f656cd1847a398c7f52f20371cba73dddb19310f95052a9a250263a04"
+        ],
+        "POST /api/storage/buckets": [
+          "storage_create_bucket",
+          "e5707f02a01ffd429443dcc9c1d067a939aeeb023666123d993d147e63c5a166"
+        ],
+        "DELETE /api/storage/buckets/{bucket_id}": [
+          "storage_delete_bucket",
+          "11b175f65a14959264d8b1fa69d024f182a7dd61d6e785d6c6a5a73531c0f75d"
+        ],
+        "GET /api/storage/buckets/{bucket_id}": [
+          "storage_get_bucket",
+          "42725ece2767744f51816c3f1bd30f7352c1ae80f849410a55838114d73311df"
+        ],
+        "PUT /api/storage/buckets/{bucket_id}": [
+          "storage_update_bucket",
+          "53753737e37d491dc89e78922b853954cb7faca19f52fc090f0ee79ec31063f0"
+        ],
+        "POST /api/storage/buckets/{bucket_id}/empty": [
+          "storage_empty_bucket",
+          "affc32778120c121a1075f8b213464f6fa935803ac9d0d27534fe6eb1ac5c8af"
+        ],
+        "GET /api/storage/compute-size": [
+          "storage_compute_size",
+          "5914373d2d9f56e17ec8256d466e85bb0f42a24413c0005a3b2185c43cb24470"
+        ],
+        "POST /api/storage/create-folder": [
+          "storage_create_folder",
+          "3a93e201d042390a2c69a5776607600415db4a3d66c8402ab8e7d1abbead6a5a"
+        ],
+        "DELETE /api/storage/delete": [
+          "storage_delete_files",
+          "11311535a6031ff4cee2ba61a3194f98a5d8f4007b1ea60bbb59e0b5ab3ed4ee"
+        ],
+        "GET /api/storage/list": [
+          "storage_list_files",
+          "8764936791cc929742ccb7690e8f8a983db37755d80e21f682b090c666563201"
+        ],
+        "POST /api/storage/move": [
+          "storage_move_file",
+          "794045f90c3cbad1ab71e21c891d29796cdba168d8b4c2f46a0dc006d300f96d"
+        ],
+        "POST /api/storage/move-cross": [
+          "storage_move_file_cross",
+          "3b27e60319052e005cbd0c2824288d78474198fba938bd429bd275d757b102be"
+        ],
+        "GET /api/storage/move-status/{job_id}": [
+          "storage_get_move_status",
+          "fb0f8f4d560c913066450c9234b1698c3e960770f8bcaf1a7aae216bfec733e3"
+        ],
+        "GET /api/storage/netlify-sites": [
+          "storage_list_netlify_sites",
+          "4ee4b5ed0d393c893a52c041180759a5fd028a569df542df4e22ae66276d22b5"
+        ],
+        "POST /api/storage/netlify-sites": [
+          "storage_create_netlify_site",
+          "890aacb783bcbd9f51f6560ebb6bf51b382524c799a3c27c03526468d2587533"
+        ],
+        "GET /api/storage/providers/": [
+          "storage_list_storage_providers",
+          "d15a2b75231f468560faf38fe802b0fe815adeec9d9cf1100f4826a8e39711d1"
+        ],
+        "POST /api/storage/providers/": [
+          "storage_create_storage_provider",
+          "c01e46bf4798f3043941a13284662f4c814a1e283d12d95e0274702536dead1b"
+        ],
+        "DELETE /api/storage/providers/{provider_id}": [
+          "storage_delete_storage_provider",
+          "c9402fec7e0289801fa3e308b2548129423dc1757194f0e25e40cfc37789e07a"
+        ],
+        "GET /api/storage/public-url": [
+          "storage_get_public_url",
+          "62242c191578ee1ecde1adeeca92f24f3e6c334861aadb2db10d697427129de4"
+        ],
+        "GET /api/storage/signed-url": [
+          "storage_get_signed_url",
+          "062fbf386c0fef6586d544c738f471dc5a2e6ff08fb5411d57e342f851c3db44"
+        ],
+        "POST /api/storage/upload": [
+          "storage_upload_file",
+          "27b756627a8568954467907a45370e47482b6b50fc1c75dd47ab34f96c5f270d"
+        ],
+        "GET /api/storage/vercel-projects": [
+          "storage_list_vercel_projects",
+          "8de71b5d5bd27d204c4ae6bffac4618cba0ce3282e5ae8410a4f93d736cddd70"
+        ],
+        "POST /api/storage/vercel-projects": [
+          "storage_create_vercel_project",
+          "84997019bd05c18047a3f08def0183b43411226cdc18cd8e5deff9d5d379edb6"
+        ],
+        "GET /api/sync/datasources/": [
+          "list_datasources_datasources__get",
+          "2d83b95a28506066fc57ff3aa850a97f736695a0f31f00e41ff6304df28294ba"
+        ],
+        "POST /api/sync/datasources/": [
+          "create_datasource_datasources__post",
+          "c611c1ab48afc6b302c4a6dce4afcba4eed76758a9a16a23fdae9874dce55004"
+        ],
+        "GET /api/sync/datasources/search-all/": [
+          "search_all_datasources_datasources_search_all__get",
+          "efb0632a610d253bc4fa6bb8c80bdbeedf3f5b0e808054d924d5e0fa25cde3ad"
+        ],
+        "POST /api/sync/datasources/sheets/connect/callback/": [
+          "sheets_connect_callback_datasources_sheets_connect_callback__post",
+          "3692170e6132ac3330041f8e58e71b4ad3a8d152aeaa54528595fba5b6b98da8"
+        ],
+        "POST /api/sync/datasources/sheets/connect/issue/": [
+          "sheets_connect_issue_datasources_sheets_connect_issue__post",
+          "4496f80caa84dc069a67a2ebfbde1cd8ac8dc7731f6363b1b87d9990b1b5711b"
+        ],
+        "GET /api/sync/datasources/sheets/connect/status/": [
+          "sheets_connect_status_datasources_sheets_connect_status__get",
+          "9a84511c6ee335204c91406d40fcd03e682adddd84fb0a8b2382ec3f27b311b0"
+        ],
+        "POST /api/sync/datasources/test-raw/": [
+          "test_new_datasource_datasources_test_raw__post",
+          "66096c1e1a0c53c34db6488806115b6ccbf7d6df0ac065f9fbf63e18eee0d863"
+        ],
+        "DELETE /api/sync/datasources/{datasource_id}/": [
+          "delete_datasource_datasources__datasource_id___delete",
+          "a952432c477aa852470c19b731cf2b35c09f7630bdd26ff1b2e0751b1a5c20c0"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/": [
+          "get_datasource_datasources__datasource_id___get",
+          "e207af366f2719aea4f46a614d9394a8052dcc50099dc7afa507aa91353b933a"
+        ],
+        "PUT /api/sync/datasources/{datasource_id}/": [
+          "update_datasource_datasources__datasource_id___put",
+          "1fe1e98c4573ee48542dce105d53ac7162ddeb012821579530631edca4a890ed"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/apply-migration": [
+          "apply_datasource_migration_datasources__datasource_id__apply_migration_post",
+          "7e3d0ea45549c1a04e5d62f8d2b491aaaf899dcba50dfaba42ea10f27a75d4b3"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/check-migration": [
+          "check_datasource_migration_datasources__datasource_id__check_migration_get",
+          "58ef5efe41f88f51a1116014460658be9d1c2702a61a2a345662c10648f54dd5"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/relationships/": [
+          "get_datasource_relationships_datasources__datasource_id__relationships__get",
+          "f17ce983fbc9b683a1f5869fd69a1f1d5a30f9cc217e14b976aa6cd0c2abac61"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/relationships/": [
+          "create_user_relationship_datasources__datasource_id__relationships__post",
+          "7bc964af1aa0558036d6387fb8cace3922c855097a53a4bdb6079c8555f7af1d"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/relationships/user-defined/": [
+          "list_user_relationships_datasources__datasource_id__relationships_user_defined__get",
+          "cb4ebd0859716a3d82282a74ea6b7448bbc363658d9af183e81a7a851def67f8"
+        ],
+        "DELETE /api/sync/datasources/{datasource_id}/relationships/{index}/": [
+          "remove_relationship_datasources__datasource_id__relationships__index___delete",
+          "4265e4b7dda20e104768d6527c5c745b1fce3f81eaa4422711cf6cde23ae1fed"
+        ],
+        "PUT /api/sync/datasources/{datasource_id}/relationships/{index}/": [
+          "update_relationship_datasources__datasource_id__relationships__index___put",
+          "678955f6695d845fe3de3466bcb447b506a579efc5d14e5cf28f9b5e48bc90c1"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/search": [
+          "search_datasource_tables_datasources__datasource_id__search_get",
+          "cb10e07670907bd1d8d0ca1c2a331cdcd6a9ef63d95a2bb3dadbe4335c501d0d"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/": [
+          "get_datasource_tables_datasources__datasource_id__tables__get",
+          "41db823e9921331c90e9944d18633778724dd09b6162a8a833dfe1ef27ba3526"
+        ],
+        "DELETE /api/sync/datasources/{datasource_id}/tables/{table_name}/session/": [
+          "clear_table_session_datasources__datasource_id__tables__table_name__session__delete",
+          "68043e3cbd1509f9d192de8009b59627f57e3c03c4d6c7d04417583944e7acbd"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table_name}/session/": [
+          "get_table_session_datasources__datasource_id__tables__table_name__session__get",
+          "309afa372631eb5f8b30d9ab6a7ddd503fef05f477450596ccc03e2bda1816dc"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/tables/{table_name}/session/": [
+          "save_table_session_datasources__datasource_id__tables__table_name__session__post",
+          "05ca60bbc9bbf7278b32b4023e75a44147f554c50df0cd92172a6d561ee2363f"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table}/aggregate/": [
+          "get_datasource_table_aggregate_datasources__datasource_id__tables__table__aggregate__get",
+          "f5bd997484b489d39c567eff480fd8470e3954b9e0cec2f6b2665103ce94dc88"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table}/data/": [
+          "get_datasource_table_data_datasources__datasource_id__tables__table__data__get",
+          "9a322e942a9d27a38ac926ab25379262f19bafc88b819d4340061868045d7725"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table}/distinct/{column}/": [
+          "get_distinct_values_datasources__datasource_id__tables__table__distinct__column___get",
+          "4dcf30131ae42d26e459d9dd9a691e7c04c05826173a539f77ed9068130e7e6d"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/tables/{table}/records/": [
+          "create_record_datasources__datasource_id__tables__table__records__post",
+          "1357fc838c75ef32af09bf2feb3ed2bfe263ffbdae72e6606b6486fa39784bcf"
+        ],
+        "PATCH /api/sync/datasources/{datasource_id}/tables/{table}/records/{record_id}": [
+          "update_record_datasources__datasource_id__tables__table__records__record_id__patch",
+          "11fe3395d1bfb8539ee018ef93ae9d021da283310971b2675aa8d616ffd7b3e8"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table}/schema/": [
+          "get_table_schema_datasources__datasource_id__tables__table__schema__get",
+          "0f56b8c57d889f49cf72dcce8bd881289e6067fd2814b15a93bd68528b470890"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/test-update/": [
+          "test_datasource_update_datasources__datasource_id__test_update__post",
+          "008831e2170aba9835b2485a5650e90760ebfba8ae544c38744bca348d0ddc0f"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/test/": [
+          "test_datasource_datasources__datasource_id__test__post",
+          "c9be87cb79d3bf90ff080adad8332aec01783e8ac15402a5630842114d1d10a1"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/views/": [
+          "list_datasource_views_datasources__datasource_id__views__get",
+          "05813763fa2a779fa6e8347617291597252a00466678ea2916cf271cfb78bf28"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/views/": [
+          "create_datasource_view_datasources__datasource_id__views__post",
+          "65da82d9dabcb291b09fae56779ef68b61a638bec446fad57558613a53ca2b17"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/wordpress/discover/": [
+          "get_wordpress_discovery_datasources__datasource_id__wordpress_discover__get",
+          "a2af3527009735f317a706f7b8c7d8336a98f261d09f8d9f982bae21c93094ec"
+        ],
+        "GET /api/sync/health/": [
+          "health_health__get",
+          "2f1f5a009c703a2893acb0df0a4d2ecb0ddd057aecb5dd4d8cb2f50331e705a6"
+        ],
+        "GET /api/sync/settings/redis/": [
+          "get_redis_settings_settings_redis__get",
+          "a1b77733667ad082e9eb77219b78e76b2e8fa59b792cb2ca8ca6e79065b89ac2"
+        ],
+        "PUT /api/sync/settings/redis/": [
+          "update_redis_settings_settings_redis__put",
+          "6e5fe786e3c5a1995ac90026d83d5a5f98be7721ce35fa57a5cf96dc74ca3907"
+        ],
+        "POST /api/sync/settings/redis/test/": [
+          "test_redis_settings_redis_test__post",
+          "8dc0065824d4db5661390c523f085417bd8f7314cb195e6722ecf19ec247a2e8"
+        ],
+        "DELETE /api/sync/views/{view_id}/": [
+          "delete_datasource_view_views__view_id___delete",
+          "fd35e2b2dd899e23a2f53e8cafbd713c11036cd74f8832811276ce43c274c1f0"
+        ],
+        "GET /api/sync/views/{view_id}/": [
+          "get_datasource_view_views__view_id___get",
+          "9acf2ebb7581577c7a372a29697e49f124404de9ede87bfb876e2971b97292c1"
+        ],
+        "PATCH /api/sync/views/{view_id}/": [
+          "update_datasource_view_views__view_id___patch",
+          "f02d31d08dd300508d308e5e527ce08f5096b9a5617e2cbd134819c5da000721"
+        ],
+        "GET /api/sync/views/{view_id}/count": [
+          "get_view_count_views__view_id__count_get",
+          "9c43ccb4fd1e7a1fbd3176521a2b6989671f349dde18b90b1db433af89080bab"
+        ],
+        "PATCH /api/sync/views/{view_id}/records": [
+          "patch_view_record_views__view_id__records_patch",
+          "72e6a2fcd30e886dc1e95cf985935d4441979f95c226a486c059de08895a0162"
+        ],
+        "POST /api/sync/views/{view_id}/records": [
+          "create_view_record_views__view_id__records_post",
+          "48e1beb9b0eeb139f4c662a62a7642be6e86eb762f43e004f5ad30cbad5b8e88"
+        ],
+        "GET /api/sync/views/{view_id}/records/": [
+          "get_view_records_views__view_id__records__get",
+          "9fc40987282dd04c34ea1577fc2df192d726cc2c707806b5e2b871d84ddedc30"
+        ],
+        "POST /api/sync/views/{view_id}/trigger/": [
+          "trigger_view_webhook_views__view_id__trigger__post",
+          "abd3121acdebbc0701635f7ef19caf1768cdb1453c8b35efba76dc64733dccee"
+        ],
+        "POST /api/sync/wordpress/import/": [
+          "start_import_wordpress_import__post",
+          "3c3f0feb070aed6e92c40c45310ea7969c106f9928ed2f46d29b61597a958fdc"
+        ],
+        "GET /api/sync/wordpress/import/{import_id}/": [
+          "get_import_result_wordpress_import__import_id___get",
+          "85994ea66f839b47ccbcf7cd844908eddd8884aa9ea403257caae83e9a1fc988"
+        ],
+        "GET /api/sync/wordpress/import/{import_id}/progress/": [
+          "import_progress_stream_wordpress_import__import_id__progress__get",
+          "4fe02193985093e8ece7479e4d1ee0496cc6bd73accdcb3488f5628adb2f6bfa"
+        ],
+        "GET /api/themes/": [
+          "themes_get_themes",
+          "101db52787e7841ce6b75e3e4507e2734b94387cf0c88f76e1ec283409f4c47a"
+        ],
+        "POST /api/themes/": [
+          "themes_create_theme",
+          "5f26a5d8e8a3af4cbbff51859eed41fd4557815357b66a77afac34f58fde4005"
+        ],
+        "DELETE /api/themes/{theme_id}": [
+          "themes_delete_theme",
+          "17558d4d6b7dd1676ca8a00d2e4b1729d2c3d923c0939b38b114d38ad2d54eaf"
+        ],
+        "GET /api/variables/": [
+          "variables_get_variables",
+          "963f9720b88de560909b38e533a5f1a6474da1d9c33fd3f96262a8610f1b051f"
+        ],
+        "POST /api/variables/": [
+          "variables_create_variable_endpoint",
+          "c5bc2336f278a54490532d3734455b11ca02661937fe95ab8c485e0501a916d3"
+        ],
+        "GET /api/variables/registry/": [
+          "variables_get_template_registry",
+          "8da0927b6e6b3f1c3f38b7067c53b26a4f2d2b709009e2f737be9ca92e9dff6b"
+        ],
+        "GET /api/variables/{variable_id}": [
+          "variables_get_variable",
+          "58de1f6bb5bfff90af7f7f1b6c51a2f86f8eef626a710cb5619fd37fe1e72365"
+        ],
+        "DELETE /api/variables/{variable_id}/": [
+          "variables_delete_variable",
+          "7bd6c146e9dca8d18525e4a1ddef6f570a0fb050c365d027ea770846e1d10bea"
+        ],
+        "PUT /api/variables/{variable_id}/": [
+          "variables_update_variable_endpoint",
+          "5076106f2629eb33d07a7f433702336386b3170cb4c2f5fba4f0223a3024a879"
+        ],
+        "POST /api/workflows/send-email": [
+          "workflows_send_workflow_email",
+          "36eb1ce11bd416604d975d8fd83ea478780b1e2f8f01bce0e67fc83c11106b18"
+        ],
+        "GET /health": [
+          "meta_health_check",
+          "db72c1efa15c4797d47bfcc04a550a50c35a836e7f5ef0042e4942fd36bacd24"
+        ]
+      }
+    },
+    "full": {
+      "schemas": "aeff1584c7ef2f24b372a978f579e0351465d7b854f27c93eb1f199fa96deb6e",
+      "routes": {
+        "GET /": [
+          "meta_root",
+          "f4cdc54ab183bebdffaa5cd651aa503fb8e581f092cc63c93a1b7167320888d4"
+        ],
+        "GET /api/actions/drafts": [
+          "actions_list_drafts",
+          "5e064e3fed2a3a7d8fecf0e7b7cddb60c1303abd3db5e3900b59c4b8bd5ca726"
+        ],
+        "POST /api/actions/drafts": [
+          "actions_create_draft",
+          "8c4766aac2eb58aa2adda224112b31828c6cd158d9df12b77f992ecc4a154911"
+        ],
+        "POST /api/actions/drafts/bulk-delete": [
+          "actions_bulk_delete_drafts",
+          "e2d04b0dc4a0ff1e82dceccef086b9801d07542e23fe6cd904c4c71f2d869436"
+        ],
+        "DELETE /api/actions/drafts/{draft_id}": [
+          "actions_delete_draft",
+          "2cc33fbd3d2fe135d4baa14aab7379ea704d1e6eb8265baf881b21937872586c"
+        ],
+        "GET /api/actions/drafts/{draft_id}": [
+          "actions_get_draft",
+          "bd8ccfc1f08f4f6fc36294f20bbdad1555d0129df25deb11444458f1c3a70af7"
+        ],
+        "PATCH /api/actions/drafts/{draft_id}": [
+          "actions_update_draft",
+          "bc859ca1db8e022e7cab5af72f335826250e5512a293599df6336e3d4759493e"
+        ],
+        "PATCH /api/actions/drafts/{draft_id}/active": [
+          "actions_toggle_draft_active",
+          "75733ad18462f16b1150adcf05c89b1ceb62e39845d9384462e9dc74f622b68b"
+        ],
+        "POST /api/actions/drafts/{draft_id}/publish": [
+          "actions_publish_draft",
+          "b3fa87e18d8bb7b0f39221f71696526d117dfc69bb7cce63c6a0b9e580681e80"
+        ],
+        "POST /api/actions/drafts/{draft_id}/publish-batch/": [
+          "actions_publish_draft_batch",
+          "c0af620992e6f91045eb83643abd95af4e5731e7dcf295ab7d9c6e348e583c45"
+        ],
+        "POST /api/actions/drafts/{draft_id}/publish/{engine_id}/": [
+          "actions_publish_draft_to_engine",
+          "fe4e79a64fef8b179941c6d6d99e391e594d288a6de8f9db121b6c9b4631a040"
+        ],
+        "POST /api/actions/drafts/{draft_id}/publish/{engine_id}/toggle": [
+          "actions_toggle_target_active",
+          "7bbd4235da5e65f1de0397fa8513ba4fb1d3f342149858c9360b7c7f628ab45a"
+        ],
+        "POST /api/actions/drafts/{draft_id}/rollback/": [
+          "actions_rollback_automation_to_version",
+          "ceffbd3a2c9c3672e9ebb17bb5c85d11623ded4ab56591cf94e635319e8f6310"
+        ],
+        "POST /api/actions/drafts/{draft_id}/test": [
+          "actions_test_draft",
+          "a505cd443311e91071c64cea721362b32ccad79e12737b8fcff0d414f47bf0ce"
+        ],
+        "POST /api/actions/drafts/{draft_id}/test-node/{node_id}": [
+          "actions_test_node",
+          "679885b4cc21575500260f4e6336ce1dbf86466cd66de3b0011aa3369cb57252"
+        ],
+        "GET /api/actions/drafts/{draft_id}/versions/": [
+          "actions_list_automation_versions",
+          "9ffd06708654b81e5def5559d90a891520de80b7c094eafe499d1dbf9705f60b"
+        ],
+        "POST /api/actions/drafts/{draft_id}/versions/": [
+          "actions_create_manual_automation_version",
+          "19a5887f4cedf3edf3c43b2952a936f727c083a871c45639e51b0d702c09ba5f"
+        ],
+        "GET /api/actions/drafts/{draft_id}/versions/{version_id}/": [
+          "actions_get_automation_version_detail",
+          "f3abf39078a98c2f79d1a531e10e2ed31e7c0fc4fb614de1af2d878c5f1a20f4"
+        ],
+        "GET /api/actions/execution-stats": [
+          "actions_get_execution_stats",
+          "bda147194af5c3f6dd6f7082d36cfbeac1c98da408f3bf4d805e4b6f21eb2ad6"
+        ],
+        "GET /api/actions/execution/{execution_id}": [
+          "actions_get_execution_result",
+          "4b1a9eecd1e8a91b141312a5db39477138dfc9cba2da2666ba174f78c5e53d78"
+        ],
+        "GET /api/actions/executions": [
+          "actions_list_all_executions",
+          "aa6070dcfaf183177d8d8dfeec74665110a5666056fd4de766620707b6cf1178"
+        ],
+        "GET /api/actions/executions/detail/{execution_id}": [
+          "actions_get_execution_detail",
+          "92e12aef9d80469778682c8c47f99e3f0eeade4bdd60ad7b5d50ca18e1877d8a"
+        ],
+        "GET /api/actions/executions/export": [
+          "actions_export_executions_csv",
+          "590ba82d33a9f499261452663c234923e2afec270bca4c936f19624b0cf8a644"
+        ],
+        "GET /api/actions/executions/{draft_id}": [
+          "actions_get_draft_executions",
+          "56e62233a8d053f263af790e4576851e75cbf15d504975678e6b15249b15fe3b"
+        ],
+        "GET /api/actions/executions/{draft_id}/production/{engine_id}": [
+          "actions_get_production_executions",
+          "4398ef88a843a068b4682ed88368925da27313eb8f02e0a58ebd56710165312d"
+        ],
+        "GET /api/admin/addons": [
+          "admin_plans_list_addons",
+          "920ffd70f5e88006c73af6f84d0645a42e652063f887da6f5eedad559d1518ff"
+        ],
+        "PUT /api/admin/addons/{addon_id}": [
+          "admin_plans_update_addon",
+          "7372644e0ba6f4ac4c7a231adc8458fba968fb40bd5302c215a7389c9bf0b2e3"
+        ],
+        "GET /api/admin/agents/analytics": [
+          "admin_agents_get_analytics",
+          "923298764250e3ca2f3bc8904097c055c703057ab3d4da155abc242f27324120"
+        ],
+        "GET /api/admin/agents/config": [
+          "admin_agents_get_agent_config",
+          "313e733ff943dccd8d00a0f908074f3683409420e79360a85334d48f7cd1fa76"
+        ],
+        "PUT /api/admin/agents/config": [
+          "admin_agents_update_agent_config",
+          "871346ea53f08b11112641b4fca3a363c161f7e2f74cc58daaf715bf2c75d132"
+        ],
+        "GET /api/admin/agents/profiles": [
+          "admin_agents_get_profile_configs",
+          "d307c2f89366c565eb3e33b487e5078e3122321b1ed6562001b899733a3fbd2a"
+        ],
+        "PUT /api/admin/agents/profiles/{use_type}": [
+          "admin_agents_update_profile_config",
+          "33b3cc24a0dfa5182d892a7a0a70bd00047851589a7b1b6760f48eefbf8793d3"
+        ],
+        "GET /api/admin/agents/providers": [
+          "admin_agents_list_agent_providers",
+          "91e8400ef883be6e795252be28081db56f85d52cda87112019abb4352c4f239d"
+        ],
+        "POST /api/admin/agents/providers/{provider_id}/set-default": [
+          "admin_agents_set_default_agent_provider",
+          "1bdd963d8761e13ad6cc3a62c45392fd4ddde03b34d9b89f6354abf98be5f342"
+        ],
+        "GET /api/admin/agents/quota/balances": [
+          "admin_agents_list_balances",
+          "c445272ddb17570164d9a323e6938ad1ff5ed8d05bcb41cd28f0b01cfcf8b7e1"
+        ],
+        "POST /api/admin/agents/quota/reset-daily": [
+          "admin_agents_reset_all_daily",
+          "fb657ffa8b4ed710fd93a3eb4735d32f3bed772b3575c146b37a29e50e299e87"
+        ],
+        "POST /api/admin/agents/quota/{tenant_id}/grant": [
+          "admin_agents_grant_credits",
+          "4cd5fb4fc168120d43ac54ac09c97b855a3ad92727584391755869e2e44dea91"
+        ],
+        "POST /api/admin/agents/quota/{tenant_id}/reset-daily": [
+          "admin_agents_reset_tenant_daily",
+          "1af77ae7cd362d7854be8a2ef52634e8a132dbde792e8726cdbe68e1b35a7e82"
+        ],
+        "POST /api/admin/billing/sync-addons": [
+          "admin_plans_sync_billing_addons",
+          "a5b42c9cf278f8ea774dc9073e589e4ef205ff2f2d87bd09838adf7d14c167c5"
+        ],
+        "POST /api/admin/managed/provision": [
+          "admin_plans_provision_managed_resource",
+          "8144053358a5de7ee2d0c422602d9bdf71a540dfd74d50e300eb0d016d3d5105"
+        ],
+        "GET /api/admin/plans": [
+          "admin_plans_list_plans",
+          "d926bb245810d37b1556c4a8d0f8e5369d5788a23a88f6c30110c3e38f4dc471"
+        ],
+        "POST /api/admin/plans": [
+          "admin_plans_create_plan",
+          "c7ed63ef833a05ebd946c9ed476b10abf84621032cbdc7b7975abe3bb26516de"
+        ],
+        "GET /api/admin/plans/limit-registry": [
+          "admin_plans_get_limit_registry",
+          "b4a76320d5e2fa445bc0b2d3b1e42cd6636d904d20e6af37a27643211ddd9066"
+        ],
+        "DELETE /api/admin/plans/{plan_id}": [
+          "admin_plans_delete_plan",
+          "520ae8d0b822aea5b994fbcb04f79a3bb25fbe9cef3cd11965b7d34c096ac1b0"
+        ],
+        "PUT /api/admin/plans/{plan_id}": [
+          "admin_plans_update_plan",
+          "20672705bfa23b917464037c236bf839e11171c66245174d93e2277d99d416b6"
+        ],
+        "GET /api/admin/tenant-addons": [
+          "admin_plans_list_tenant_addons",
+          "20046bf5e0bce62c5c5256301a92776f1f3b753f0121d50bb4d541e696998783"
+        ],
+        "POST /api/admin/tenant-addons": [
+          "admin_plans_grant_tenant_addon",
+          "95291b384dfaeb4880cb42b374d0a520b7918178e373fc031f82fd1edb126a56"
+        ],
+        "DELETE /api/admin/tenant-addons/{addon_id}": [
+          "admin_plans_revoke_tenant_addon",
+          "20f614b3f34b0c06c687fa8cd962da310c620ac81933fd4090d2f24997189317"
+        ],
+        "GET /api/admin/tenants/": [
+          "tenant_admin_list_tenants",
+          "ec5ca8baa68b1a44e27116ebfab7ce1cfb0df4772d9ece8c26c53880ca11ce58"
+        ],
+        "POST /api/admin/tenants/": [
+          "tenant_admin_create_tenant",
+          "0778876acf9fcbb2caf936c3e16eee3c6b23febb2d1c954ed17f2cb5868eb9e1"
+        ],
+        "DELETE /api/admin/tenants/{tenant_id}": [
+          "tenant_admin_delete_tenant",
+          "8bde56fcecea21a56e75e7d0cfc14e69a86785ba2ce12d3c013a2ee1f2b73b30"
+        ],
+        "GET /api/admin/tenants/{tenant_id}": [
+          "tenant_admin_get_tenant",
+          "ee8d98223e3cfb43616527542befb213c20cdc4beb3413eb810d51976ea9aafa"
+        ],
+        "PUT /api/admin/tenants/{tenant_id}": [
+          "tenant_admin_update_tenant",
+          "dad7266f9453ac85a96c90aa4423f7f0ccfd7f9566649c8f5d76692dfca3f227"
+        ],
+        "POST /api/admin/tenants/{tenant_id}/users": [
+          "tenant_admin_create_tenant_user",
+          "2f91ab1703bf1d81836c402e5b746acca951d71a7935cb213dc6ae3c06fffa98"
+        ],
+        "GET /api/agent-catalogue": [
+          "agent_integrations_get_agent_catalogue",
+          "4519b756aa5785a4f2456af9118a2816f276dd1bfc23a7dde980721b842b4e78"
+        ],
+        "GET /api/agent-profiles/{profile_id}/skills": [
+          "agent_integrations_list_profile_skills",
+          "7224585c62cb39e765868d890e2b02609dfe9eca09cfe97aaa293a95d1c7cdc1"
+        ],
+        "POST /api/agent-profiles/{profile_id}/skills": [
+          "agent_integrations_install_skill",
+          "8508641628c785cf81aa8931402df73e22f610df76aca914f7e2e739b3418a83"
+        ],
+        "DELETE /api/agent-profiles/{profile_id}/skills/{install_id}": [
+          "agent_integrations_uninstall_skill",
+          "1f036c62ffae1737d54045f4e02544f57e610258a255a3bbc63bc8a9a81e5a2e"
+        ],
+        "GET /api/agent-skills": [
+          "agent_integrations_list_skills",
+          "f5ac1949794b9533c72b63adc3c4e86d5d4015b115493c9e7c04e92b6d128d91"
+        ],
+        "POST /api/agent-skills": [
+          "agent_integrations_create_skill",
+          "be2006be640b194339183210623d3baf29aa995f2816ffbc4d9e3dc1ccbb9205"
+        ],
+        "DELETE /api/agent-skills/{skill_id}": [
+          "agent_integrations_delete_skill",
+          "9e74ac7a4b96093ccbd78bb8e264a5c9cf3ba3941ed5113cb8d62f21727f6233"
+        ],
+        "PUT /api/agent-skills/{skill_id}": [
+          "agent_integrations_update_skill",
+          "d01b913fc3f9d7085514a0a21015c80ed4848f82ddc2ed13326c7e7fe8979ddc"
+        ],
+        "POST /api/agent/chat": [
+          "agent_agent_chat",
+          "76e25b2cfb51a0753f9d38ef5e5b78d076b667a510bb6f01fa9aae5e2b812511"
+        ],
+        "POST /api/agent/chat/{profile_slug}": [
+          "agent_agent_chat_with_profile",
+          "5309e536545337e126eeaed28afa59fb0de35b4c3f5cabdc8e6cf071c2c14711"
+        ],
+        "GET /api/agent/credits": [
+          "agent_agent_credits",
+          "bbf7e508dcffc9853e24bd5007713128efa82ede577d3fa772a8596dfc533263"
+        ],
+        "GET /api/agent/mcp/{profile_slug}": [
+          "agent_mcp_mcp_root",
+          "309bebfd91ad28b353c95712f0fe7db3051eaa3d997783252d1bb25bb3a9404b"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/prompts/get": [
+          "agent_mcp_get_prompt",
+          "c59291d2d5f19065ee25a58052b505ed0b9d8b65f6e360e59fa5936a0f2fc2a7"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/prompts/list": [
+          "agent_mcp_list_prompts",
+          "8a338d21ba1a3b885cbee0d30c4a69513178d39d55dcd5900433093e43348e4d"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/resources/list": [
+          "agent_mcp_list_resources",
+          "53cd1d898d3e7d8c514d1d7a0730406478a05c095524d237ba6c4d5f91727ee8"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/tools/call": [
+          "agent_mcp_call_tool",
+          "91399ad22a5df5f6db248c3401e69f0aaa3e45efc1b86e19668182a82f66d654"
+        ],
+        "POST /api/agent/mcp/{profile_slug}/tools/list": [
+          "agent_mcp_list_tools",
+          "3cbe4f288f37fa03b68c4426aecc2b381cf84b48d6f63b44bc6de7fcaa214d17"
+        ],
+        "DELETE /api/agent/settings": [
+          "agent_settings_reset_agent_settings",
+          "111e4c43954abfc35467dcb859636327cd29296993a3cbefa9883107e3d645ba"
+        ],
+        "GET /api/agent/settings": [
+          "agent_settings_get_agent_settings",
+          "2013d254e5647bb14cd51b5c7843dda0980be1ed17f15b23f49b68f0b6c61274"
+        ],
+        "PUT /api/agent/settings": [
+          "agent_settings_update_agent_settings",
+          "ddaa041aabe057dccd6c3d0209717bf09c8c6e6fb2e37914d33bb679a2eaf424"
+        ],
+        "GET /api/auth-forms/": [
+          "auth_forms_list_auth_forms",
+          "fb5a9d3d9d1c34476d74a79a9e995e5ccd0d596a394e816f86ff879f245fd5d2"
+        ],
+        "POST /api/auth-forms/": [
+          "auth_forms_create_auth_form",
+          "e1374dae9838473bead5b605e38fc06828a4fa0fa4189150301da101c628f732"
+        ],
+        "GET /api/auth-forms/primary/": [
+          "auth_forms_get_primary_auth_form",
+          "a071a5cb5c948399f8cfd09ce5a7e0636cd24f1c229266905c56a749cfb1b440"
+        ],
+        "DELETE /api/auth-forms/{form_id}/": [
+          "auth_forms_delete_auth_form",
+          "8f798d7d973d8dd3d46bf8ef83e04963dc99b2939fe46c22a94bd9883794e6d5"
+        ],
+        "GET /api/auth-forms/{form_id}/": [
+          "auth_forms_get_auth_form",
+          "322b4dbdc1a260f6d1bbef9ce922dbaceb55f5a678dc076ad1181835041a5b59"
+        ],
+        "PUT /api/auth-forms/{form_id}/": [
+          "auth_forms_update_auth_form",
+          "416b30591f20e37420d477dcf3f3a85de3a98c658d5ba53d2c7e5fc68fd9eeaa"
+        ],
+        "PUT /api/auth-forms/{form_id}/set-primary/": [
+          "auth_forms_set_primary_auth_form",
+          "873b14f1421e2d7f4bc0d005ff08167df2532ada78ed1315107078eca5651629"
+        ],
+        "POST /api/auth/accept-invite": [
+          "authentication_accept_invite",
+          "e92e03353d283e1a074b0253ca9a0dde543b135c1204f3dccad616d29fbace7a"
+        ],
+        "GET /api/auth/check-slug/{slug}": [
+          "authentication_check_slug",
+          "d83bcce0258d40f98bd5bda72d0365e2eff38b253896ed49207c4a49f1e2f609"
+        ],
+        "POST /api/auth/forgot-password": [
+          "authentication_forgot_password",
+          "c68770124b458e7c27289c0cf79efb06cae48c852b67b335c801e2263ef071c8"
+        ],
+        "GET /api/auth/invite/{token}": [
+          "authentication_get_invite",
+          "2a458d23403a8167460bfd4dd235a203c5c98ba7dcb1c78ac3e87c3056613e15"
+        ],
+        "OPTIONS /api/auth/login": [
+          "authentication_login_options",
+          "20380538e030bde65ac7e922c34003b38d0523a4e86e0e25b54ff3a64664a85a"
+        ],
+        "POST /api/auth/login": [
+          "authentication_login",
+          "f0c0bd740edc164bd227d71768245db375135a1e97e3b734a5e2c0c1d999b506"
+        ],
+        "POST /api/auth/logout": [
+          "authentication_logout",
+          "785923a70935b4cd8364496f0aaee530081a430b4a5b79ff53472afc055be656"
+        ],
+        "GET /api/auth/me": [
+          "authentication_get_me",
+          "1d47e0a7478ef865b160505ec0145c6c45cd0956f410479b3e2b24b76be3b904"
+        ],
+        "POST /api/auth/reset-password": [
+          "authentication_reset_password",
+          "03839f854620fae375869887fe068d523f2eb02a9cca37e74892f1f2a443bf00"
+        ],
+        "GET /api/auth/security/audit-logs": [
+          "authentication_get_audit_logs",
+          "0d083cf7bf1fda564793f494dfa875c17f9cb92788faa9ebc997a1dfb040e8d9"
+        ],
+        "GET /api/auth/security/blocklist": [
+          "authentication_get_blocklist",
+          "1dc4fbb5793bee86b993c8c498df346ecca4af37ea62ff978135e5fc5b442d29"
+        ],
+        "POST /api/auth/security/blocklist": [
+          "authentication_add_ip_ban",
+          "519806b99cc47bb77fb2bd1726f4b2fc06edbea772f4f0a474e9612d6dc03d0c"
+        ],
+        "DELETE /api/auth/security/blocklist/{ban_id}": [
+          "authentication_delete_ip_ban",
+          "d4af0f12b5b660c90817f8233425f65c3c9fa4a0d68cbd0990179b1011934c21"
+        ],
+        "GET /api/auth/security/bot-protection": [
+          "authentication_get_bot_protection_settings",
+          "62a14794137affa533e18e1ae5cc7e10dcd754b07d1db24ba34e2192e85c36a9"
+        ],
+        "POST /api/auth/security/bot-protection": [
+          "authentication_update_bot_protection_settings",
+          "18f082a1da6d58b44aafb059b6c29989be0201eb951d3e0ffdd5988c51c34d86"
+        ],
+        "GET /api/auth/security/bot-protection/metrics": [
+          "authentication_get_bot_protection_metrics",
+          "c3a2f128d2cce8996ea9b260b19158fcbccfe04c49283dfab6602e59cdc9069a"
+        ],
+        "GET /api/auth/security/waf": [
+          "authentication_get_waf_settings",
+          "0b2b794b8758d720c1697cf2d7325331bbc3b12335d94d2f816487d210f8dc9b"
+        ],
+        "POST /api/auth/security/waf": [
+          "authentication_update_waf_settings",
+          "7e7628b438871e399521450b576bd0dbdd553c98821c7a420166f764e5e64113"
+        ],
+        "OPTIONS /api/auth/signup": [
+          "authentication_signup_options",
+          "31a876fb3b230993fc4bad3b013dc9d86e881b9a160d0b929db49d1324fb4553"
+        ],
+        "POST /api/auth/signup": [
+          "authentication_signup",
+          "cd9fcf93d71bf8d52722bf0800fe6843faec2dcffcb836867ee69f11bd8ae077"
+        ],
+        "POST /api/billing/checkout": [
+          "billing_create_checkout",
+          "4540cab38f28f2bf77ccae8c1718d57f93d937204284fa7916f7259ba8348a2f"
+        ],
+        "POST /api/billing/portal": [
+          "billing_create_portal",
+          "cfdbaa069548b99ed702c525ac5aea685863397d52f46db0a1d577b6da3487f9"
+        ],
+        "POST /api/billing/webhooks/{provider}": [
+          "billing_handle_webhook",
+          "4c9a18016d9ec10c5ecf830f47099236a18fd42adba9cb032bbe951eeefc7982"
+        ],
+        "POST /api/cloudflare/connect": [
+          "cloudflare_deploy_connect_cloudflare",
+          "6fd0f013d93bce20136237c8e5436d7dbe3e773b8c1092d88596ad8848f8e597"
+        ],
+        "POST /api/cloudflare/deploy": [
+          "cloudflare_deploy_deploy_to_cloudflare",
+          "0a6b46890f2aa274c5bd6ad05f5842880adfc7916db779e4b76611b0c7cc3a50"
+        ],
+        "POST /api/cloudflare/inspect/content": [
+          "cloudflare_inspector_inspect_worker_content",
+          "b9c1dee1e8ed67c324dc0ef5065cbb2fbb83dab386c8f4c5d7fdb04331a6ab8c"
+        ],
+        "POST /api/cloudflare/inspect/secrets": [
+          "cloudflare_inspector_inspect_worker_secrets",
+          "36bb9a06997df46370143d19dbab95b12ecba8b6082db26cdbe05e0cac8aa3b3"
+        ],
+        "POST /api/cloudflare/inspect/settings": [
+          "cloudflare_inspector_inspect_worker_settings",
+          "d59292086729a0697d2c6d88affbe72df3398c1d67e4ffea76931334cbce8d5b"
+        ],
+        "POST /api/cloudflare/status": [
+          "cloudflare_deploy_cloudflare_status",
+          "b808016f8e99ce6d05856a6dbad061e1be8c539d25b9e692b753a366857a255d"
+        ],
+        "POST /api/cloudflare/teardown": [
+          "cloudflare_deploy_teardown_cloudflare",
+          "9d78fca1a582ce9933036d80f7f6c978a0847bf81edec2a086c76b8f4f2afbde"
+        ],
+        "POST /api/database/advanced-query/": [
+          "database_advanced_query",
+          "172fdb30ea40626ad7483f24ab2199539c3cb099342373e802326708424ef5a9"
+        ],
+        "POST /api/database/connect-supabase/": [
+          "database_connect_supabase",
+          "be626507cc6213bcd7a46192c61a2d8356f46a8d435df948c80fb6ad2014ecea"
+        ],
+        "GET /api/database/connections/": [
+          "database_get_connections",
+          "48d0b696548fb64b9fa304661338364e236b24b23e9076bc2a2025b703c36046"
+        ],
+        "DELETE /api/database/disconnect-supabase/": [
+          "database_disconnect_supabase",
+          "a4cb0d21923980b3b006680e84af8f3842fef9567b5b676d05b252aee947ad2d"
+        ],
+        "POST /api/database/distinct-values/": [
+          "database_get_distinct_values",
+          "bc4a88f98e59086cc98c8ace057d141b557be92a26a65548715fea6724d23f25"
+        ],
+        "POST /api/database/rls/batch/": [
+          "rls_create_batch_policies",
+          "33e4fb1fc5431d742f11b2901eacaa6daa727a72732e004009f7a73cdd00b852"
+        ],
+        "POST /api/database/rls/bulk-delete/": [
+          "rls_bulk_delete_policies",
+          "1747738430681c219389501988053a245cb5d2460a24913efb8f2b4b2aee1b9c"
+        ],
+        "GET /api/database/rls/metadata/": [
+          "rls_get_all_rls_metadata",
+          "85dbaf3d1885a2cb8b46a4618dd8e36ce1047a485308a810122889ee75880f35"
+        ],
+        "POST /api/database/rls/metadata/": [
+          "rls_save_rls_metadata",
+          "89c2a22798977655da4e455d282b821ca33d77eea232ed97c2a527a37e2f51af"
+        ],
+        "POST /api/database/rls/metadata/verify/": [
+          "rls_verify_rls_metadata",
+          "84011c3dd3a26b7f377f159611ff7bf80552112d38c87638a16c270d6abfec92"
+        ],
+        "DELETE /api/database/rls/metadata/{table_name}/{policy_name}": [
+          "rls_delete_rls_metadata",
+          "8c936901672972f4c2679222cbb218e0968aa1594d7c48ca8bb986ff489ab0a4"
+        ],
+        "GET /api/database/rls/metadata/{table_name}/{policy_name}": [
+          "rls_get_rls_metadata",
+          "c17360562fc990da648d32b232071b52b1901854a523121922117f83838ada78"
+        ],
+        "GET /api/database/rls/policies/": [
+          "rls_list_policies",
+          "bfb1b5b695333a5b432934d4a3a63f9a12332838fe745103e131ae0123c0e1c0"
+        ],
+        "POST /api/database/rls/policies/": [
+          "rls_create_policy",
+          "c2d227d3f4ac642204a4a78181150dda8120316b234cbd886819f17e2b826273"
+        ],
+        "GET /api/database/rls/policies/{table_name}": [
+          "rls_get_table_policies",
+          "ab7c34f32c321584a8c09fb11986fcae04b9af44068404d91c047d54add8bdfc"
+        ],
+        "DELETE /api/database/rls/policies/{table_name}/{policy_name}": [
+          "rls_delete_policy",
+          "bdbd872dec2d67e3181285167de9f81c5843f58910501c622a843dd92db6af83"
+        ],
+        "PUT /api/database/rls/policies/{table_name}/{policy_name}": [
+          "rls_update_policy",
+          "84a39bb64b2f4f3c050f2c533dde7bbbfdbf0dcd7ef4aefc2adc8ed765a079ee"
+        ],
+        "GET /api/database/rls/tables/": [
+          "rls_get_tables_rls_status",
+          "ab550894f28c8b0f023df023bcf462c35a8b3208bb895791dc7cb8c8ffb42fa8"
+        ],
+        "POST /api/database/rls/tables/{table_name}/toggle/": [
+          "rls_toggle_table_rls",
+          "a3f01dfa898a35590895f20d4d4ca200f0f5c1e989914bdd746d4c054978ff87"
+        ],
+        "GET /api/database/supabase-tables/": [
+          "database_get_supabase_tables",
+          "cef1bca413e00a1ebf580d6bd413a17324a5aa2005611e5d8c8d88b4a8891cbf"
+        ],
+        "GET /api/database/table-data/{table_name}/": [
+          "database_get_table_data",
+          "4f11030c58ca14a424c4745edda03c03475eceb84f412ea7f74357c48ab74f92"
+        ],
+        "GET /api/database/table-schema/{table_name}/": [
+          "database_get_table_schema",
+          "77f4945e4032980c870b413e756f19447c8a6a9082aa9a13c23d05f7daea4475"
+        ],
+        "GET /api/database/tables/": [
+          "database_get_tables",
+          "b6a17c972ab95e7e60082b2c607e551fe63e13d228a1094d6298f72619dc8716"
+        ],
+        "POST /api/database/test-supabase/": [
+          "database_test_supabase",
+          "a0b5d01f7cd8b6ed63ac38342f5a2a32ede4dec7614028e481ab762602463837"
+        ],
+        "POST /api/deno/connect": [
+          "deno_deploy_connect_deno",
+          "df2f90114756db0e0494369d54eea45c56cdc0768b4173f3bfaac0b3c6dd27a5"
+        ],
+        "GET /api/edge-api-keys": [
+          "edge_api_keys_list_api_keys",
+          "e6a80e2ae459fa1b534c9c1812f9fc0a34a79ec7e7411c5454988acd8a063a5e"
+        ],
+        "POST /api/edge-api-keys": [
+          "edge_api_keys_create_api_key",
+          "bfab708fa43891719ae2050297997180f457701ad95a8f474880081052d9a8e2"
+        ],
+        "DELETE /api/edge-api-keys/{key_id}": [
+          "edge_api_keys_delete_api_key",
+          "116002a0103928f8314e58ad68e3cf875d30bc8f6d0b892b4c1d12370342e5d2"
+        ],
+        "PUT /api/edge-api-keys/{key_id}": [
+          "edge_api_keys_update_api_key",
+          "30166a728c8346c10e80435d52a03e0cebf270dea842ea2e9c4da608a2571c0b"
+        ],
+        "GET /api/edge-api-keys/{key_id}/reveal": [
+          "edge_api_keys_reveal_api_key",
+          "6b3044c257298b59623f09005f6029ce7bd0b7fa9acdf0412d4a2fad587b71cb"
+        ],
+        "GET /api/edge-caches/": [
+          "edge_caches_list_edge_caches",
+          "187f4e91e980c66e4c7f4cf71e36e35dde61cfda368542129228be8bb38a3181"
+        ],
+        "POST /api/edge-caches/": [
+          "edge_caches_create_edge_cache",
+          "01de144252d045b29ca3504725df28ffef2bbdfb750ed5caaa0d3067adb48a97"
+        ],
+        "POST /api/edge-caches/batch/delete": [
+          "edge_caches_batch_delete_caches",
+          "b9d9c3adbac44efd71f96b2b7e017f69389643ba3021f84ce6e273dee8affe93"
+        ],
+        "POST /api/edge-caches/test-connection": [
+          "edge_caches_test_connection_inline",
+          "0f3482e4a0f260c825366fea67a1303c30ab235b17ed9c567fc41a61b3c53a3b"
+        ],
+        "DELETE /api/edge-caches/{cache_id}": [
+          "edge_caches_delete_edge_cache",
+          "715f0262c5fe376dec8b225d0c1c2060f5aace338a27a1b7fce3ba0bba069654"
+        ],
+        "PUT /api/edge-caches/{cache_id}": [
+          "edge_caches_update_edge_cache",
+          "bc94179939b2fecb3415ef8dca32454121ce811058a1c48e0771392d96ca23d9"
+        ],
+        "POST /api/edge-caches/{cache_id}/test": [
+          "edge_caches_test_edge_cache",
+          "b21dcf89b01c7c5e3baf3eb45da8dd29c044eb625186a27f46ec48d6ef242af5"
+        ],
+        "GET /api/edge-databases/": [
+          "edge_databases_list_edge_databases",
+          "27294699fb70cd8b6b0c35cd7316dda4970f91e4744f643901630cfcd91d93b6"
+        ],
+        "POST /api/edge-databases/": [
+          "edge_databases_create_edge_database",
+          "4afd0d1b593db05fc5e3fbbd25fbbebba4da41ff643a88102297e45321c971e7"
+        ],
+        "POST /api/edge-databases/batch/delete": [
+          "edge_databases_batch_delete_databases",
+          "802a6194bf01c6ac8580c4525e9a785c8d71eaa31c967b9bfcc8fbdadc34705b"
+        ],
+        "POST /api/edge-databases/create-schema": [
+          "edge_databases_create_schema",
+          "7e7a034efe60f6305ead20138379ac0a7f35442062f35b2cf66428c9a007c717"
+        ],
+        "POST /api/edge-databases/discover-schemas": [
+          "edge_databases_discover_schemas",
+          "8f7a5a0a7e8dadaf8c795914de217665d7f4322fc7cc355e077d48d167d11410"
+        ],
+        "POST /api/edge-databases/reset-role-password": [
+          "edge_databases_reset_role_password",
+          "40736f868cfa1a7a860b8043796d772252a691c130f27c06b97c7012e06aaa58"
+        ],
+        "POST /api/edge-databases/test-connection": [
+          "edge_databases_test_connection_inline",
+          "6594d993630b5bcfafebf865c54931e585d5abf0e4a030b3892e6ad4db6e0d5e"
+        ],
+        "DELETE /api/edge-databases/{db_id}": [
+          "edge_databases_delete_edge_database",
+          "d24b33a0aa1d7b8108b5dff1ceda0402521e7836c407d0edd550c6c07a9aba73"
+        ],
+        "PUT /api/edge-databases/{db_id}": [
+          "edge_databases_update_edge_database",
+          "57298959735d83c6e6998a23d5ec004c6d97ccd5d36284b489e333ab67946f18"
+        ],
+        "POST /api/edge-databases/{db_id}/test": [
+          "edge_databases_test_edge_database",
+          "cf6f67e38d569c40e0bcb3bff9e7b39605fe64d7ab5be5b2483e7e8eeb89bca9"
+        ],
+        "GET /api/edge-engines/": [
+          "edge_engines_list_engines",
+          "cb114f707159214ad883adc0581a56f4fa9efd97021328d735e1f6b68d2d0c47"
+        ],
+        "POST /api/edge-engines/": [
+          "edge_engines_create_engine",
+          "d247f18d3e30f0828257766b1fe6f0d864b7c31d62c0f6f51a43eca1787e83af"
+        ],
+        "GET /api/edge-engines/active/by-scope/{scope}": [
+          "edge_engines_list_active_engines_by_scope",
+          "5d227d965a8046e8dd8d6818f245d755c9f252e6c27e28ba23624fb138077080"
+        ],
+        "POST /api/edge-engines/batch/delete": [
+          "edge_engines_batch_delete_engines",
+          "4ff5f50366fb7f6107c65220c34e3fa7341350f41588576ebad8bc51e07304e4"
+        ],
+        "POST /api/edge-engines/batch/redeploy": [
+          "edge_engines_batch_redeploy_engines",
+          "44ba2f881e7fbbaab97ab82926dc74cc06a7af14e57c160d5b5a5fe9b68fa540"
+        ],
+        "POST /api/edge-engines/batch/rotate-secrets-key": [
+          "edge_engines_batch_rotate_secrets_key",
+          "9290c0781e21d7112ea9084f769659038f0d00b696b01e0cd0c6018fabdb536f"
+        ],
+        "POST /api/edge-engines/batch/sync-check": [
+          "edge_engines_batch_sync_check",
+          "affed2799535d93a6313e16ff4e698088b504f4572a22d0f0db55dec351469ec"
+        ],
+        "POST /api/edge-engines/batch/toggle": [
+          "edge_engines_batch_toggle_engines",
+          "c54bcb2696924fc34ae6a044c9a8949567f0eb53df2f3940607695098b3a2181"
+        ],
+        "GET /api/edge-engines/bundle-hashes/": [
+          "edge_engines_get_bundle_hashes",
+          "7061596cd6b8422aa932d36ceeafd3582dbcacafd66d94aaf306eb80fdc64730"
+        ],
+        "POST /api/edge-engines/deploy": [
+          "edge_engines_deploy_engine",
+          "df61b2decded17017071c6f04c1e708cd4c013332f40e83c0cdb8a23847e7097"
+        ],
+        "POST /api/edge-engines/import": [
+          "edge_engines_import_engine",
+          "41fa3c06554a76c779e5ec9867ac7b88889ccd3a6d5e75e515da42a88e118e6d"
+        ],
+        "DELETE /api/edge-engines/{engine_id}": [
+          "edge_engines_delete_engine",
+          "8122578dbb76137c0efcd539fe0a2b71e5adea156cd3033d5e5f2abfcb5c67b9"
+        ],
+        "GET /api/edge-engines/{engine_id}": [
+          "edge_engines_get_engine",
+          "769b937c420dbe36767e25b88f1c14a12c15623e43307d9dd3d9b43b83a991af"
+        ],
+        "PUT /api/edge-engines/{engine_id}": [
+          "edge_engines_update_engine",
+          "bea6132e8a0b4d0d1f69f2e1781226251d7f26c10f87f54963f7f6f5cd784240"
+        ],
+        "GET /api/edge-engines/{engine_id}/agent-profiles": [
+          "edge_agent_profiles_list_profiles",
+          "4b887d762476b860d9d40ff4a85fd0b4a6c164d149af7c9ff19bc0d482fb33d1"
+        ],
+        "POST /api/edge-engines/{engine_id}/agent-profiles": [
+          "edge_agent_profiles_create_profile",
+          "48295d88ae3996ccb4860b40f937723ea45df40fbc857b434354a687c844f510"
+        ],
+        "DELETE /api/edge-engines/{engine_id}/agent-profiles/{profile_id}": [
+          "edge_agent_profiles_delete_profile",
+          "4eb3df701296274162899a59db1398f01294cc38418e2b8587e55fa3d85a7780"
+        ],
+        "PUT /api/edge-engines/{engine_id}/agent-profiles/{profile_id}": [
+          "edge_agent_profiles_update_profile",
+          "75d619e15360cff0f7dcd7757dd8be19c38b3e4afee8af5af5ffaab95df2b87e"
+        ],
+        "GET /api/edge-engines/{engine_id}/audit/tenant-secrets": [
+          "edge_engines_tenant_secrets_audit_logs",
+          "6eb1f6f59f97d2f191aebc847e03ba6a8e38711d1dabf92ae30b2272ef1e405f"
+        ],
+        "POST /api/edge-engines/{engine_id}/cancel-move": [
+          "edge_engines_cancel_move",
+          "fc77d43350cb1e4981014fddae3bf81573c1bb041a004f9da6ecfb4acda40518"
+        ],
+        "POST /api/edge-engines/{engine_id}/export": [
+          "edge_engines_export_engine",
+          "1d60c631af5d60c94e9858d2a5df33f32762f339726e1dc287c73f1f1f508d3f"
+        ],
+        "POST /api/edge-engines/{engine_id}/finalize-move": [
+          "edge_engines_finalize_move",
+          "b54a7015bf6c33dfaee1a6c4d48e50f9e731357faa8486053549c440392f2d18"
+        ],
+        "GET /api/edge-engines/{engine_id}/health-check": [
+          "engine_inspector_health_check",
+          "1aa5692b0bf6241acb534c3fb01cb06e248ab3e600caea701a067b611e9df503"
+        ],
+        "GET /api/edge-engines/{engine_id}/inspect/domains": [
+          "engine_inspector_inspect_engine_domains",
+          "ef59d138c90fce1e0c4c154a2a320f53299bdf21b51f7372015a9c727c880749"
+        ],
+        "POST /api/edge-engines/{engine_id}/inspect/domains": [
+          "engine_inspector_add_engine_domain",
+          "9eda0c91a993f6443e2549dea9481d56b807dee01069378f19d0ddab675aaf60"
+        ],
+        "DELETE /api/edge-engines/{engine_id}/inspect/domains/{domain_id}": [
+          "engine_inspector_delete_engine_domain",
+          "25d9fb72088fdd05ed0ff9554397e6e2ef9512156174e4b88a6b0f5024284c8e"
+        ],
+        "POST /api/edge-engines/{engine_id}/inspect/domains/{domain_id}/verify": [
+          "engine_inspector_verify_engine_domain",
+          "ab2dd5c891291a44f73c251c6388bc56178596d3403e0b63244f68f1bb3d02d0"
+        ],
+        "GET /api/edge-engines/{engine_id}/inspect/secrets": [
+          "engine_inspector_inspect_engine_secrets",
+          "8962d486127fd0cb311e2e2867ea0c2f942d5ebe5fe042a310cbfca98060b052"
+        ],
+        "GET /api/edge-engines/{engine_id}/inspect/settings": [
+          "engine_inspector_inspect_engine_settings",
+          "ba66cf4e4cc3f3279d093a0c83998b4e2959f5f57b44b0565d41b453d165b56a"
+        ],
+        "GET /api/edge-engines/{engine_id}/inspect/source": [
+          "engine_inspector_inspect_engine_source",
+          "a75bf0c28aca1a40f5e71b885fdd3b4f6f31611a966585df30340284f3e7b32f"
+        ],
+        "GET /api/edge-engines/{engine_id}/logs": [
+          "edge_engines_get_engine_logs",
+          "b411c99cdad4dbdc4f13a36286fcf61a143fe23e3e726eb82c987277763c79d9"
+        ],
+        "PATCH /api/edge-engines/{engine_id}/logs/config": [
+          "edge_engines_update_log_config",
+          "8be79fb62b07aa8c8e2adb780f9eb9ae6cf0ec37ddbee4d1acacf392a64985e7"
+        ],
+        "GET /api/edge-engines/{engine_id}/logs/retention": [
+          "edge_engines_get_log_retention",
+          "d3ab32c900fa6150b939d813e20a200b6353fa8eefc37763b173216c5a0ae2c6"
+        ],
+        "POST /api/edge-engines/{engine_id}/logs/sync": [
+          "edge_engines_sync_engine_logs",
+          "1178814018928255b929c72ae55e35da6e40077a22231846971c012846b6b681"
+        ],
+        "POST /api/edge-engines/{engine_id}/move-to-project": [
+          "edge_engines_move_engine_to_project_endpoint",
+          "b57e938802872e810f7172a1933c3408578e11fedeb774278d42d9470c2006b1"
+        ],
+        "POST /api/edge-engines/{engine_id}/reconfigure": [
+          "edge_engines_reconfigure_engine",
+          "88aff614b4714ef5f8d5d9379bdee6713cfaf01a63075b3463a492fb7bae59e4"
+        ],
+        "POST /api/edge-engines/{engine_id}/redeploy": [
+          "edge_engines_redeploy_engine",
+          "8aeeb33d48b6f362d03695790202a052f2577754fc50c2951af1b4a71d68669d"
+        ],
+        "POST /api/edge-engines/{engine_id}/rollback-rotation": [
+          "edge_engines_rollback_rotation",
+          "cba39ccef856a1a1334b6e09a01ac01a99df0201792965188e6041b47a9e6efb"
+        ],
+        "POST /api/edge-engines/{engine_id}/rotate-secrets-key": [
+          "edge_engines_rotate_secrets_key",
+          "603a62cc670607ffc9cf9e0c10710fdeccfb0d1d31a1c033e6264190e7fb4a8b"
+        ],
+        "GET /api/edge-engines/{engine_id}/rotation-history": [
+          "edge_engines_rotation_history",
+          "843361796b5160b267e7908effdc8cc2592267bda0f0ab74dd94dbe4ec2264f5"
+        ],
+        "GET /api/edge-engines/{engine_id}/rotation-status": [
+          "edge_engines_rotation_status",
+          "467c5fe91c6ddb502584c4e3bf3f46cf165d35beaab55aef5974967fbbcaa835"
+        ],
+        "GET /api/edge-engines/{engine_id}/source": [
+          "edge_engines_get_engine_source",
+          "9af089d97375f47b1016338a1bcdfd4e71066d445bddfc6aca19c73ff12cdba9"
+        ],
+        "PUT /api/edge-engines/{engine_id}/source": [
+          "edge_engines_update_engine_source",
+          "972eb1ffb699326da1794857121e71f4375064f2048f01bf8c6eb7a521c3df78"
+        ],
+        "POST /api/edge-engines/{engine_id}/sync-manifest": [
+          "edge_engines_sync_manifest",
+          "b6b61ade2aee52a46a447ca802c2ccb307f31d8057bb1db2214f1964f9cd5ad4"
+        ],
+        "POST /api/edge-engines/{engine_id}/test": [
+          "edge_engines_test_engine_connection",
+          "3c2b9323b68c398557e526b5c6307c167a5e030dba79bc60e2fcc8c67e8d6a5a"
+        ],
+        "GET /api/edge-gpu/": [
+          "edge_gpu_list_gpu_models",
+          "03eb2e314948790e8aa4b8f933e02ea4bf9173a6aabbed8173fef6572e137c9c"
+        ],
+        "POST /api/edge-gpu/": [
+          "edge_gpu_create_gpu_model",
+          "c9f187bd69641dbdfc982bcb99f4696beaebe7c22b96acb817e3be633e18bf09"
+        ],
+        "GET /api/edge-gpu/catalog": [
+          "edge_gpu_get_catalog",
+          "1c6d0b20ab9138f98318dfd71e7209a08ad108b224e9e30555f8d639e076b724"
+        ],
+        "GET /api/edge-gpu/schemas": [
+          "edge_gpu_get_schemas",
+          "c5ce1f0af92954cdb3b0722333d242ce78eef0976a5b4694fd34db6c5ce0e3db"
+        ],
+        "DELETE /api/edge-gpu/{model_id}": [
+          "edge_gpu_delete_gpu_model",
+          "7113c63c8ef3c4f3aa99a5999c778b1ad434dd12871a6d33a86d4edcdb5dc243"
+        ],
+        "PUT /api/edge-gpu/{model_id}": [
+          "edge_gpu_update_gpu_model",
+          "7b8559d6980546b847f084da1adc348f4895ffd01b3864ed83007fbb782bb0d8"
+        ],
+        "POST /api/edge-gpu/{model_id}/test": [
+          "edge_gpu_test_gpu_model",
+          "1464b14af4ed5a5298f6bee024e9163aa399315871151f3692f6802bb8f55caf"
+        ],
+        "GET /api/edge-providers/": [
+          "edge_providers_list_providers",
+          "366aadd38b4190ae3f1d9717bc4e630223a8575818ddb32c912c58a9fe7bae5c"
+        ],
+        "POST /api/edge-providers/": [
+          "edge_providers_create_provider",
+          "3c7f5c6009e9dab160d11c4ac95cdb1b4b29c2eeea32da19e6ad2440a6f70e2b"
+        ],
+        "GET /api/edge-providers/accounts/{account_id}/tables": [
+          "edge_providers_list_account_tables",
+          "f662562fe7a07865c63145cf3bcd5033343a1cebfa4ccd82c641c7697dc43686"
+        ],
+        "POST /api/edge-providers/create-resource-by-account/{account_id}": [
+          "edge_providers_create_resource_by_account",
+          "fbba2c2edd2f705b87ca639058377ae50b1127c590d7a18dc53542b74850b143"
+        ],
+        "POST /api/edge-providers/discover": [
+          "edge_providers_discover_resources_endpoint",
+          "8a31412919ddfd4a53e5ddc1b8a527a4c717c61b8cf6632d8d217770841628b5"
+        ],
+        "POST /api/edge-providers/discover-by-account/{account_id}": [
+          "edge_providers_discover_by_account",
+          "b5fcc651675cf6c4e1128ed81188ed5afa372a510db4effd67d3ae6a5abaae2a"
+        ],
+        "POST /api/edge-providers/retest/{provider_id}": [
+          "edge_providers_retest_provider",
+          "6f91b7a277c5b5dac77b77fb5e11f5f4da8e80a316a57f0b72ec640c45066c2e"
+        ],
+        "POST /api/edge-providers/test-connection": [
+          "edge_providers_test_connection",
+          "61640d1689a5215ca3202aeb4509f0074d5bb2251c8cfbd2e4e3bf4c8ad1d932"
+        ],
+        "GET /api/edge-providers/workspace-agent-token": [
+          "edge_providers_get_workspace_agent_token",
+          "9082728df9c9d4735a27b9285ae7e15de92b10782adca7b488dd76f970959fd1"
+        ],
+        "POST /api/edge-providers/workspace-agent-token": [
+          "edge_providers_set_workspace_agent_token",
+          "c50c33a2fefb0be41e9cc714f0bbf12494fbeecd93791b74ad94d4a40cdebb85"
+        ],
+        "POST /api/edge-providers/{account_id}/list-engines": [
+          "edge_providers_list_engines_for_provider",
+          "8e3417dfebca9b83e41ed90dbe6409f194ee07e1890dc9db42e72fb59eba6324"
+        ],
+        "POST /api/edge-providers/{account_id}/turso-databases": [
+          "edge_providers_add_turso_database",
+          "14da391edea9cdc1c863714561e3a7bc3447309f1fe967e7a2404dc74f913bf8"
+        ],
+        "DELETE /api/edge-providers/{account_id}/turso-databases/{db_id}": [
+          "edge_providers_remove_turso_database",
+          "0fd7ba911e154fc811216f57e909b377f8ce6c89de2023dbaf20f601d6c477f5"
+        ],
+        "POST /api/edge-providers/{account_id}/turso-databases/{db_id}/test": [
+          "edge_providers_test_turso_database",
+          "77194df48fbabe88cd383feb094c11822343eabbdf5c2b38291f2523a415c0b9"
+        ],
+        "DELETE /api/edge-providers/{provider_id}": [
+          "edge_providers_delete_provider",
+          "ceed5eff2d356b0493a7180011673fcba8775e456b5647cea065e943fb32fb88"
+        ],
+        "GET /api/edge-providers/{provider_id}": [
+          "edge_providers_get_provider",
+          "938e39c4dc491618c7938da011866af440864eef318504e32a8d2b55a8d4f39d"
+        ],
+        "PUT /api/edge-providers/{provider_id}": [
+          "edge_providers_update_provider",
+          "76740b7821700f8aa9545cf4a695d3532708cbe0dd3c575b1f4538b14461a494"
+        ],
+        "GET /api/edge-providers/{provider_id}/credentials": [
+          "edge_providers_get_credentials",
+          "52d8566e5ae482ad50bcedd1d492a25a71333828c6679b220396449010960007"
+        ],
+        "GET /api/edge-queues/": [
+          "edge_queues_list_edge_queues",
+          "badc04edc77afa582e497bfc40e735a040eb769cb192d60e6f9e11d221aae811"
+        ],
+        "POST /api/edge-queues/": [
+          "edge_queues_create_edge_queue",
+          "e2dad4311e520c693332077ae66c91b533be146b0fd8071af4f1b916ca7cdb58"
+        ],
+        "POST /api/edge-queues/batch/delete": [
+          "edge_queues_batch_delete_queues",
+          "9e03e519c6bc808248965c03f9b7f71a13ff3a7d67eb741a39b1e768ff749724"
+        ],
+        "POST /api/edge-queues/test-connection": [
+          "edge_queues_test_connection_inline",
+          "751c469821a31994578871de5618de52aeba1d03bab8df56591e204618cbc2b7"
+        ],
+        "DELETE /api/edge-queues/{queue_id}": [
+          "edge_queues_delete_edge_queue",
+          "a054516a27e5daa273fe01604767c4f76a61532c36bbef8360117b9a27d05b7e"
+        ],
+        "PUT /api/edge-queues/{queue_id}": [
+          "edge_queues_update_edge_queue",
+          "eb7d3d0863f3014e4a2f12f894b857c2905dd57cca94a5a3203de8c517b66d5e"
+        ],
+        "POST /api/edge-queues/{queue_id}/test/": [
+          "edge_queues_test_edge_queue",
+          "c9f0f974fcea73a58c7efadb2fa4183d5979c3f8f39cfc3f50e799197a26d4c0"
+        ],
+        "GET /api/edge-vectors/": [
+          "edge_vectors_list_edge_vectors",
+          "b286ca40c08cfc6a8771a51f92134b46f9b50b37d6add4b4e161d7d30b8a5677"
+        ],
+        "POST /api/edge-vectors/": [
+          "edge_vectors_create_edge_vector",
+          "ed330af9e5386b3b981282a3ddcbc2324a865e96d04506480450760fa42b584d"
+        ],
+        "POST /api/edge-vectors/batch/delete": [
+          "edge_vectors_batch_delete_vectors",
+          "8aa806223ef89fda7e117f4f80a0c5c1e7d0233185cbf14706ae33697c852d39"
+        ],
+        "POST /api/edge-vectors/test-connection": [
+          "edge_vectors_test_connection_inline",
+          "ad2da20e64a17e0de06f351899126318fee0a13e382011f0de5bc73636273b16"
+        ],
+        "DELETE /api/edge-vectors/{vector_id}": [
+          "edge_vectors_delete_edge_vector",
+          "4bb22adacdfb7cf4080d50fd009269a133b432dcbf9ffa90b046d9abb5db9f74"
+        ],
+        "PUT /api/edge-vectors/{vector_id}": [
+          "edge_vectors_update_edge_vector",
+          "3672d98c7ae571a56e2411ac7680fa3d6d03c12c86151ebf767ad5672f44f19a"
+        ],
+        "POST /api/edge-vectors/{vector_id}/test": [
+          "edge_vectors_test_edge_vector_connection",
+          "aa996deafb067fb6577bdf947914b6c21f2ca9d8bcacbe3805e954cb0e17fc38"
+        ],
+        "GET /api/mcp-servers": [
+          "agent_integrations_list_mcp_servers",
+          "e36ba1bac5240042725a692e0e295719ac2a0d989fa92e48047da7837721083e"
+        ],
+        "POST /api/mcp-servers": [
+          "agent_integrations_create_mcp_server",
+          "4a67822d5ca98a6b961800dc58ab0db842a4a752a8a8e36a5b183e0aa848418d"
+        ],
+        "DELETE /api/mcp-servers/{server_id}": [
+          "agent_integrations_delete_mcp_server",
+          "e1fac458271df4cbf7b5b24462d88bb78d2ef4ca31700c756ca01e92d2c53f0b"
+        ],
+        "GET /api/mcp-servers/{server_id}": [
+          "agent_integrations_get_mcp_server",
+          "9f3db1611aaec2c5ce519dbe8e4d28db9e2f480145a33a385883b60b48ebfc10"
+        ],
+        "PUT /api/mcp-servers/{server_id}": [
+          "agent_integrations_update_mcp_server",
+          "622e5c633430c44085fe1165ad02c03af77858579859d01b8f8741d1f15f1baf"
+        ],
+        "POST /api/mcp-servers/{server_id}/test": [
+          "agent_integrations_test_mcp_server",
+          "370656f5864017221cb5424fc196574b7a1ee2dea6fd173093b236d1b218223a"
+        ],
+        "GET /api/mcp-servers/{server_id}/tools": [
+          "agent_integrations_list_mcp_server_tools",
+          "fe41b26d03028f2b0e2c61d25e55d998fb5a89133f600537a3899e20871d397a"
+        ],
+        "GET /api/pages/": [
+          "pages_get_pages",
+          "de9c98f7ee3c381c1c41adce76c4adbed55e995e65d8ca75023ad93d73d4e293"
+        ],
+        "POST /api/pages/": [
+          "pages_create_page_endpoint",
+          "d12655c68c4bfa4786884f333e876e2d582bed39aa56f626569ab83c3b977db2"
+        ],
+        "GET /api/pages/homepage/": [
+          "pages_get_homepage",
+          "829262c10cd506325596bcd26acd9b6969351a6f84f15b78a172f6503f20294f"
+        ],
+        "GET /api/pages/public/{slug}/": [
+          "pages_get_public_page",
+          "d3f0ee2b0601af4dc6e6be38bc94153ac3c3e75abaed483a0da0d06cc3bd4315"
+        ],
+        "DELETE /api/pages/{page_id}/": [
+          "pages_delete_page",
+          "390361284e91fc1313cda613bd42610cff19ceb006221f5be891dfae73e1b9a0"
+        ],
+        "GET /api/pages/{page_id}/": [
+          "pages_get_page",
+          "c874afa4973fbb32548fbb5b88f65fb0d882bb01402ef66f8eb31f9624f5e0e7"
+        ],
+        "PUT /api/pages/{page_id}/": [
+          "pages_update_page_endpoint",
+          "e20fcf0ffe70b6fbe30aba361e972584d8f82fb311684920f2ad86b44c795fe9"
+        ],
+        "PUT /api/pages/{page_id}/layout/": [
+          "pages_update_page_layout",
+          "cf3b225a7a6c47b0502d091f77d82affc966334097931853669b2ba25de05c74"
+        ],
+        "DELETE /api/pages/{page_id}/permanent/": [
+          "pages_permanent_delete_page",
+          "02e870f3f7fedc79acb58a1bc77c007de4782688ea85ed5c5f0d19e30f65b7c8"
+        ],
+        "POST /api/pages/{page_id}/publish-batch/": [
+          "pages_publish_to_targets_batch",
+          "3d00ae2d263c8d8baa7b4f0fc22358ea04b21f4ae338b27a1c25c33fd27f29be"
+        ],
+        "POST /api/pages/{page_id}/publish/{engine_id}/": [
+          "pages_publish_to_target",
+          "d0528ff7c81f9779289debeca9be6e22fe2a975574c076d84c9cd93c433b88c8"
+        ],
+        "POST /api/pages/{page_id}/restore/": [
+          "pages_restore_page",
+          "117ff4de92459043175b5fc13529426d86f9bfea51d3ba45b05d4d3475fe5255"
+        ],
+        "POST /api/pages/{page_id}/rollback/": [
+          "pages_rollback_to_version",
+          "121efb57c8385031e09468aefa4a0f7524009ed9c164338cd7ab061d6d9f7314"
+        ],
+        "POST /api/pages/{page_id}/unpublish/{engine_id}/": [
+          "pages_unpublish_page_from_target",
+          "62cff5f9600b995ffacc6c752018959a0d3cccb5881d4b0318d6db2ed8f62aa5"
+        ],
+        "GET /api/pages/{page_id}/versions/": [
+          "pages_list_versions",
+          "e56a4bc7f9290f5982d77166ef1dc256b9a1516a39035b468791ab27ce47844c"
+        ],
+        "POST /api/pages/{page_id}/versions/": [
+          "pages_create_manual_version",
+          "36f64e6958ed220474ae2a070f1bb07bbaa1a590576c0b16cd95e524604a17ef"
+        ],
+        "GET /api/pages/{page_id}/versions/{version_id}/": [
+          "pages_get_version_detail",
+          "e60923bbcfd3387ff0752930b1588ffb370e80a511863eba211a9c5d846b4d26"
+        ],
+        "GET /api/plans/public": [
+          "plans_list_public_plans",
+          "636502a3ac6b35b7a33b8d4aa17ee4ba14dde3d9e3d1dbb395498a7584319c6a"
+        ],
+        "GET /api/project/": [
+          "project_get_project_endpoint",
+          "8899a8c8a8fa6ee9a913bba5c40163e486da0a611bc4aa991394f91743c7e4b2"
+        ],
+        "PUT /api/project/": [
+          "project_update_project_endpoint",
+          "31444229bfc658d6bb33bbf36a6dd5ef417c1ff85d564b67a3afca65ffdce27c"
+        ],
+        "POST /api/project/assets/upload/": [
+          "project_upload_branding_asset",
+          "85b024fd694ec322e0b75db47c77165f5eb01e5f06a1e9751d0ec8f91a12c92c"
+        ],
+        "GET /api/projects": [
+          "projects_list_projects",
+          "bc08ae8f526da8dae9fb9f2c82ed46735b2d81d9d6f060ca501c53d03504d32a"
+        ],
+        "POST /api/projects": [
+          "projects_create_project",
+          "a79a14c7a1addb6d4bb68f3ed1a43341c00580704fd2b95ddd2092a9875ffbb9"
+        ],
+        "DELETE /api/projects/{project_id}": [
+          "projects_delete_project",
+          "5775c2ff95dc668f9ae939c98ee34c619184860236856371ff0ddb9cd1d08865"
+        ],
+        "PATCH /api/projects/{project_id}": [
+          "projects_update_project_meta",
+          "aa1b7555f74c6c1adcf97cde558f95cae2569192a0c6d81b8c22ca0c9fbf2b0a"
+        ],
+        "POST /api/projects/{project_id}/connected-accounts": [
+          "projects_grant_connected_account",
+          "91392c81182625e8fe3cc5d65a92b1a260b1ee2ba249230c8a2802b7a6998e30"
+        ],
+        "DELETE /api/projects/{project_id}/connected-accounts/{account_id}": [
+          "projects_revoke_connected_account",
+          "6eb8be3b40677f62d3db44d861a6f2ea086d356bed491973f07e671fdc584e0a"
+        ],
+        "GET /api/projects/{project_id}/datasources": [
+          "projects_list_project_datasources",
+          "1296584069b5dcb954f85d54e9ac4f20103f6b6f2559cdc2a5bcbc7ca981579e"
+        ],
+        "POST /api/projects/{project_id}/datasources": [
+          "projects_grant_datasource",
+          "e5d157c2e6611aff31fe7bdc37bb03574ffcd5dec807337bd908a6a3c2a44909"
+        ],
+        "DELETE /api/projects/{project_id}/datasources/{datasource_id}": [
+          "projects_revoke_datasource",
+          "1b9ff98bd7d4efb10ecde285d61122965b872019962614573f24f17cdeab4e9f"
+        ],
+        "GET /api/projects/{project_id}/members": [
+          "projects_list_project_members",
+          "03efde6a0ea3c0358c8f27a9177c439ee6866fe18da760101a4c7c8547f39a4d"
+        ],
+        "POST /api/projects/{project_id}/members": [
+          "projects_add_project_member",
+          "e5b1a96be79a9d33c49cd6a9bf962a1687ef4829735285acf82b1f90a4826053"
+        ],
+        "DELETE /api/projects/{project_id}/members/{user_id}": [
+          "projects_remove_project_member",
+          "cc206c949284699d04dc9368721028caa8971cd866f4505ffd787e20f8a4d6d9"
+        ],
+        "GET /api/queue/health": [
+          "meta_queue_health",
+          "6b59cf1ec482b3eb61202a976d6e688ba5ba13514b343794de0096e74b7139a6"
+        ],
+        "GET /api/security-events/": [
+          "security_events_list_security_events",
+          "df171c81fd9f163375fcb11e43b9123856b3c06ffee58a1af696d15b990853a9"
+        ],
+        "GET /api/security-events/summary": [
+          "security_events_security_events_summary",
+          "cdf6f5fa012db911361eba42796fbdbaffe12a34286ce3683fc4025503afcc95"
+        ],
+        "GET /api/settings/general": [
+          "settings_get_general_settings",
+          "82b00e84dd55ac69bfa35a8f5ec2d7e42f3a3b810b33f5605635a750531e4341"
+        ],
+        "PUT /api/settings/general": [
+          "settings_update_general_settings",
+          "9ff420dfdb89fa04e903361a35058cd919f1ed570db75895e040756606bdba2e"
+        ],
+        "POST /api/settings/invites": [
+          "settings_send_admin_invite",
+          "3718a4a6297ace41d647005b0111e3e995bb793f80206d35cff9718b3f33e896"
+        ],
+        "GET /api/settings/privacy/": [
+          "settings_get_privacy_settings",
+          "6ca06ac6f41db4cc370e504a82104fa89d441099a4f0533119dc6c9e8020b6d6"
+        ],
+        "PUT /api/settings/privacy/": [
+          "settings_update_privacy_settings",
+          "befb242affea464dba31cf88f7df6917c98660212f8e19530e8b18d90bad1014"
+        ],
+        "GET /api/settings/redis/": [
+          "settings_get_redis_settings",
+          "3fd79c1fe7a9a8c99fd19ce6b59f271698423bbbd97944301bcf399adc971cee"
+        ],
+        "PUT /api/settings/redis/": [
+          "settings_update_redis_settings",
+          "59d8382585e46f7459094057eb5f5f5af59103144610d7125552cc29947dc704"
+        ],
+        "POST /api/settings/redis/test/": [
+          "settings_test_redis_connection",
+          "92f382aa27d26409fc32ac8fdc708767261fbc52707e9ae0f05e14130c31da8e"
+        ],
+        "GET /api/settings/security/": [
+          "settings_get_security_settings",
+          "a13bcfde265493b618098fc0029148ac772b1d1fc8cbd2be8b07adeb61198133"
+        ],
+        "PUT /api/settings/security/": [
+          "settings_update_security_settings",
+          "e1c372daa8525d3442a395c8a34a5e93436e93f74216411d2ed3baab4211102f"
+        ],
+        "POST /api/settings/telemetry": [
+          "settings_collect_telemetry",
+          "c572b6bd67d1840a773bc322cfbef0637cf4f719e93ab8aff1de0d84b52242a9"
+        ],
+        "POST /api/settings/validate-license": [
+          "settings_validate_license",
+          "39d64295f9aba265e6622dc9028bf46eaa5da7cc56d45ba012a79d8583290065"
+        ],
+        "GET /api/storage/buckets": [
+          "storage_list_buckets",
+          "8522082bea69b58c012eb3303e908da9ccda5f199fe79102f7ffbd0e6226c4ba"
+        ],
+        "POST /api/storage/buckets": [
+          "storage_create_bucket",
+          "45ee0cbe1c5ceb081a3e0d8e41707c45c11d4a76a5bcb65036bcf19541380c17"
+        ],
+        "DELETE /api/storage/buckets/{bucket_id}": [
+          "storage_delete_bucket",
+          "fa925b76613110ccfffb0ac5b751d8c72cf39b2be0dd0b6ff4ae440eb8a66a2f"
+        ],
+        "GET /api/storage/buckets/{bucket_id}": [
+          "storage_get_bucket",
+          "ca2ed850a14334ab4897a0888dc8bfa84c18cf12fd656dbc32ecd28998ef7501"
+        ],
+        "PUT /api/storage/buckets/{bucket_id}": [
+          "storage_update_bucket",
+          "ca1240decb2bb3b2bd533e25d7d725b6c2d26e3b9fbe6ed0c7cb721dd2b22ecd"
+        ],
+        "POST /api/storage/buckets/{bucket_id}/empty": [
+          "storage_empty_bucket",
+          "7ed3eef8a4f8ac45a12b4ae018efc20af76379a751ffb7d6c0f624067553db85"
+        ],
+        "GET /api/storage/compute-size": [
+          "storage_compute_size",
+          "02eca30baf7599a478187114c090f9d6af30e33bbfd26b09f17596267cc0b233"
+        ],
+        "POST /api/storage/create-folder": [
+          "storage_create_folder",
+          "80548e7d4cfe0deb8c3ed9d3c714dceb5fec0c235b1209a5751badeff4f15787"
+        ],
+        "DELETE /api/storage/delete": [
+          "storage_delete_files",
+          "31a292758cbb20017d7bcf8b1346295778e43aeaf23f64faf3bed85cf5b72789"
+        ],
+        "GET /api/storage/list": [
+          "storage_list_files",
+          "d30fa5b0364ab0a19eea6f25d7a2122a1ce0cc7aa24049a10bc369585e4f8586"
+        ],
+        "POST /api/storage/move": [
+          "storage_move_file",
+          "653a9de5afcae49fdebdc66282616067228d701c17c7595d4ccfab92abccbd3f"
+        ],
+        "POST /api/storage/move-cross": [
+          "storage_move_file_cross",
+          "e4767e4638eb2d863e4c3c868a4402529aa982e189803e1f9afa4f50bde11c7b"
+        ],
+        "GET /api/storage/move-status/{job_id}": [
+          "storage_get_move_status",
+          "b43d7feda4a0b8a4da7d5cff1ffa07a2c3c6b123453083d876b4d345545661c9"
+        ],
+        "GET /api/storage/netlify-sites": [
+          "storage_list_netlify_sites",
+          "94e15c042e7fca9c686d1c818d04c392f552447417a639fab7f120fe7ac6e987"
+        ],
+        "POST /api/storage/netlify-sites": [
+          "storage_create_netlify_site",
+          "1a107a4f0127fc5306aa9b18dcb53c6177900d27c4a74fbfd76b11df0ca0480a"
+        ],
+        "GET /api/storage/providers/": [
+          "storage_list_storage_providers",
+          "1d2796021f7d4c83730d899e51d465b559917ea3f671235de3558a7a6ffdc79e"
+        ],
+        "POST /api/storage/providers/": [
+          "storage_create_storage_provider",
+          "9611f19583414857805f0bb30c85be6c62a8d83b1d496b9e54bd4a99debc2411"
+        ],
+        "DELETE /api/storage/providers/{provider_id}": [
+          "storage_delete_storage_provider",
+          "0e1f250d9bd1968d44d0d92716ebcebf3b43857e5971ed08a52074e7ff0c6ad4"
+        ],
+        "GET /api/storage/public-url": [
+          "storage_get_public_url",
+          "9f05044a24f2bf4fba2238711645d2d4492d07febfd2615d4c2df62a3a148ad8"
+        ],
+        "GET /api/storage/signed-url": [
+          "storage_get_signed_url",
+          "6d4545c1a80c1997374b04112da5b16752ed8178fcb0155be928d489abff6ef7"
+        ],
+        "POST /api/storage/upload": [
+          "storage_upload_file",
+          "e69a3ec953bd8b6990b49d7ccab0327733af16089066711f7e6c7613a89f586e"
+        ],
+        "GET /api/storage/vercel-projects": [
+          "storage_list_vercel_projects",
+          "f92e20af8f188be428c32edd47a23c8074940a66b4c50e81f0303fc093417f16"
+        ],
+        "POST /api/storage/vercel-projects": [
+          "storage_create_vercel_project",
+          "77713b7a7efe3d07174cd06de42e93848211dba3475095c9dc21b44feeae8866"
+        ],
+        "GET /api/sync/datasources/": [
+          "list_datasources_datasources__get",
+          "41e110bf18720c9b8936419031a48324e174143b9c14145879049022e4fc89be"
+        ],
+        "POST /api/sync/datasources/": [
+          "create_datasource_datasources__post",
+          "23445c70c8a142d57b2b8148444cb4459861bdc483c1c25e1a514bf5239ec5c7"
+        ],
+        "GET /api/sync/datasources/search-all/": [
+          "search_all_datasources_datasources_search_all__get",
+          "e4d8f84af2a3ee7df92c20ec9fbb12a435f0583ec5e30b5090b600d29ed44ceb"
+        ],
+        "POST /api/sync/datasources/sheets/connect/callback/": [
+          "sheets_connect_callback_datasources_sheets_connect_callback__post",
+          "456d0bdcf7fcb4d0314ff4f1a7c77f1eb01197d62dd030e76ff84d441435206e"
+        ],
+        "POST /api/sync/datasources/sheets/connect/issue/": [
+          "sheets_connect_issue_datasources_sheets_connect_issue__post",
+          "de44a3c7c5cccc3de397b4a805756afd6767ef379ee7ec3f2409b83cc2ca7664"
+        ],
+        "GET /api/sync/datasources/sheets/connect/status/": [
+          "sheets_connect_status_datasources_sheets_connect_status__get",
+          "b87eceb0d7abc263a8ca4fb27ba05ee83f132da4400369bdf305376a6ce8c9ca"
+        ],
+        "POST /api/sync/datasources/test-raw/": [
+          "test_new_datasource_datasources_test_raw__post",
+          "c6e66ab8c92e1225f37a60a6526eb0c2894fc2f51e689852daa68b0c00c07abc"
+        ],
+        "DELETE /api/sync/datasources/{datasource_id}/": [
+          "delete_datasource_datasources__datasource_id___delete",
+          "b5a9001bb93a6f0caddd8b381e8d5c780ca692ac1805cccce0690f848e986277"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/": [
+          "get_datasource_datasources__datasource_id___get",
+          "6b9784e11208b0f74735f47a50759d6dd238f68c608e0190b4c367417d73fc09"
+        ],
+        "PUT /api/sync/datasources/{datasource_id}/": [
+          "update_datasource_datasources__datasource_id___put",
+          "39af3c16d25310471ff22567f662b00f55f8e0dcc1619ef21790df766b900e4a"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/apply-migration": [
+          "apply_datasource_migration_datasources__datasource_id__apply_migration_post",
+          "df1858d01c6eec29aff7f8be77d9102bd15bb336c074016b16d7fbe5a456ece1"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/check-migration": [
+          "check_datasource_migration_datasources__datasource_id__check_migration_get",
+          "697e87deac005311444b2fede7724ec65b38dd96d66e1c87835b3124131fe66d"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/relationships/": [
+          "get_datasource_relationships_datasources__datasource_id__relationships__get",
+          "47684e8a6f729fd4bdc68ccb516982949e6de4a380a77e76ed2baa8c6c83722b"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/relationships/": [
+          "create_user_relationship_datasources__datasource_id__relationships__post",
+          "bff362c6515df8488e3649a6d0cb0fc7468cc5c97c761b68837ab03b53bea34c"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/relationships/user-defined/": [
+          "list_user_relationships_datasources__datasource_id__relationships_user_defined__get",
+          "a572ea0ff9fc103cf8a067d2a21c46f3bdf9857fb5c492691a8330c7aebbe6fc"
+        ],
+        "DELETE /api/sync/datasources/{datasource_id}/relationships/{index}/": [
+          "remove_relationship_datasources__datasource_id__relationships__index___delete",
+          "41f0f1a55cb95d729fb700012f033d642be64b71448c8a27c046c0311940b6d3"
+        ],
+        "PUT /api/sync/datasources/{datasource_id}/relationships/{index}/": [
+          "update_relationship_datasources__datasource_id__relationships__index___put",
+          "765402c6b2bed4770ce31fb770d1ab75022e936f6024bf7f5278d83145ae10a6"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/search": [
+          "search_datasource_tables_datasources__datasource_id__search_get",
+          "57d52d0cfd6e98cf37976e63b5293dac60e519b3d383479c85e4d0527913d0de"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/": [
+          "get_datasource_tables_datasources__datasource_id__tables__get",
+          "c378de3e5fac7837e20a0edea736d6e26d23141da11c03ab7501aabd2ba7af73"
+        ],
+        "DELETE /api/sync/datasources/{datasource_id}/tables/{table_name}/session/": [
+          "clear_table_session_datasources__datasource_id__tables__table_name__session__delete",
+          "dcb90c24515f5fd951d0f8881533d7a01a7ce482a29fd306d2ddb8a7117e3f5c"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table_name}/session/": [
+          "get_table_session_datasources__datasource_id__tables__table_name__session__get",
+          "e650813eacd008147830a3146825310686ecb3efdef9958d5cecb4a2d8fa8e01"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/tables/{table_name}/session/": [
+          "save_table_session_datasources__datasource_id__tables__table_name__session__post",
+          "7972fdf9a16c22b5e6151401e28e72f12ab2a1591b91ee430a90762610b36c4c"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table}/aggregate/": [
+          "get_datasource_table_aggregate_datasources__datasource_id__tables__table__aggregate__get",
+          "28c8ee59e17ad7cfdd21f5504d810501e235f7dfe68996248e2742bb37a18f1c"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table}/data/": [
+          "get_datasource_table_data_datasources__datasource_id__tables__table__data__get",
+          "0ff3903c7527bf27bdbcf4bbfc057846ea9b72237f4d91a6ece5ace2d83b75e7"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table}/distinct/{column}/": [
+          "get_distinct_values_datasources__datasource_id__tables__table__distinct__column___get",
+          "eb67b274ad24cefda69f449996a7d1518fba7262c94331895689da913ba7af3d"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/tables/{table}/records/": [
+          "create_record_datasources__datasource_id__tables__table__records__post",
+          "69daad09d04e21c02e249fa8464451c368508d3176ac538e66f68112b96554aa"
+        ],
+        "PATCH /api/sync/datasources/{datasource_id}/tables/{table}/records/{record_id}": [
+          "update_record_datasources__datasource_id__tables__table__records__record_id__patch",
+          "ebf5c9d6112ca0db3ec7f696bd6e6c5bb93bf56eb471bccd249436fa406f4f69"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/tables/{table}/schema/": [
+          "get_table_schema_datasources__datasource_id__tables__table__schema__get",
+          "c009013799562850a04bbf7003ab138be4931a0d578cc4b9a2e6b204dd4b9247"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/test-update/": [
+          "test_datasource_update_datasources__datasource_id__test_update__post",
+          "cf03b744fcb6c2a99de794600c0037bdfd0f4e40e6397562a8ad693701032f5c"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/test/": [
+          "test_datasource_datasources__datasource_id__test__post",
+          "86796a5ec2c7a13acaac8d13aa519a37e362f72f858c8c08f74601bb6ebe3284"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/views/": [
+          "list_datasource_views_datasources__datasource_id__views__get",
+          "edb3d06f5522e3147cff17d72ada31a5357294c5dd3f9084758d1916fa621057"
+        ],
+        "POST /api/sync/datasources/{datasource_id}/views/": [
+          "create_datasource_view_datasources__datasource_id__views__post",
+          "719c0dd00e1a7e389e3243420ee7a294cef3dbd4ef9e2044337e0206632c1884"
+        ],
+        "GET /api/sync/datasources/{datasource_id}/wordpress/discover/": [
+          "get_wordpress_discovery_datasources__datasource_id__wordpress_discover__get",
+          "2ab30451b1b5f8a976725e5c1f01f1ac434f8e1f3d6e5cc2581d68ae6b68369f"
+        ],
+        "GET /api/sync/health/": [
+          "health_health__get",
+          "eb635438b5b588f30ce7b4815da74739087078b9410da355d290e564291a37cd"
+        ],
+        "GET /api/sync/settings/redis/": [
+          "get_redis_settings_settings_redis__get",
+          "67879482301bf9b6bb266a6e6c8c280451855e684d3efe785f11646903dd68e4"
+        ],
+        "PUT /api/sync/settings/redis/": [
+          "update_redis_settings_settings_redis__put",
+          "7bcb0bffc9d08e27d77840c33697fff641e7ebaa2c768bd3a8b24a3cf9ec8c98"
+        ],
+        "POST /api/sync/settings/redis/test/": [
+          "test_redis_settings_redis_test__post",
+          "7ff32de642bf79675cff717861d8e34d25ecc06b8546aa30296664777c4c2a53"
+        ],
+        "DELETE /api/sync/views/{view_id}/": [
+          "delete_datasource_view_views__view_id___delete",
+          "ebbf3d2d64a4fc544403f40e1d4cce94baa7e41393bd1e1c372f3e2192b03a7c"
+        ],
+        "GET /api/sync/views/{view_id}/": [
+          "get_datasource_view_views__view_id___get",
+          "33e6db0c4da28495e2871c669e264dd52ac3b260a66c3493c79910e91c0e5b70"
+        ],
+        "PATCH /api/sync/views/{view_id}/": [
+          "update_datasource_view_views__view_id___patch",
+          "bb676594adf206d7c68f8aada6f727901c80f2da90e10009ec9bb3479ff45c4d"
+        ],
+        "GET /api/sync/views/{view_id}/count": [
+          "get_view_count_views__view_id__count_get",
+          "2a99aa2901bff6d66f6a8c5f3b8b159908732bdab276d1421834b0962239acdb"
+        ],
+        "PATCH /api/sync/views/{view_id}/records": [
+          "patch_view_record_views__view_id__records_patch",
+          "88edc35a9a462a37593dd7645a977778ed3574f48ce736c0f621df84306f17d6"
+        ],
+        "POST /api/sync/views/{view_id}/records": [
+          "create_view_record_views__view_id__records_post",
+          "447d36bffa343a852ad1a857b1f858e0f6de5da68fc99c7e768ecbc27d200383"
+        ],
+        "GET /api/sync/views/{view_id}/records/": [
+          "get_view_records_views__view_id__records__get",
+          "b4d03bb696f346bf4835acacc128f8931af5a7e0947f0c5af8c6277b42dc72cf"
+        ],
+        "POST /api/sync/views/{view_id}/trigger/": [
+          "trigger_view_webhook_views__view_id__trigger__post",
+          "84a389d333997b683a184a59508501d395ae5a1dd3f3af888ff54582cdd80248"
+        ],
+        "POST /api/sync/wordpress/import/": [
+          "start_import_wordpress_import__post",
+          "cd1c887f4ce533fe217ee9ab819af9e3c7ddb8f8aa6bc523f7c8c8a80012b693"
+        ],
+        "GET /api/sync/wordpress/import/{import_id}/": [
+          "get_import_result_wordpress_import__import_id___get",
+          "070ed1ab62c19dbc2a80d0a0ca26775973d41e81ac66ea2cf940bf236d365266"
+        ],
+        "GET /api/sync/wordpress/import/{import_id}/progress/": [
+          "import_progress_stream_wordpress_import__import_id__progress__get",
+          "0840c86dd2605140e2e32a59edd7fdb02b42eb09bc805b7248b65fb960954888"
+        ],
+        "GET /api/tenants/check-slug/{slug}": [
+          "tenants_check_slug",
+          "44da70e48563dca169e2f980252a27e3fc18569d8ba69921da3a266150dc70d4"
+        ],
+        "GET /api/tenants/me": [
+          "tenants_get_my_tenant",
+          "97dc5fc65cdd07a9caec995b434af7881b0cc8555198c521763704407996927c"
+        ],
+        "PUT /api/tenants/me": [
+          "tenants_update_my_tenant",
+          "4b8a6cfee43ec8adb069939ae7de868e0cc084e435667ec6134824faa643a674"
+        ],
+        "GET /api/tenants/me/addons": [
+          "tenants_get_my_addons",
+          "04d23fe86baa0326afddb8647fd6fe08fa94c93d3eeb2c3c8ef2cb71eacc23c4"
+        ],
+        "GET /api/tenants/me/invites": [
+          "tenants_list_invites",
+          "9498fb57a13ca36c7a40fc0c215bc7ca3c2e246c904617dae0b3b06c4722cef6"
+        ],
+        "POST /api/tenants/me/invites": [
+          "tenants_create_invite",
+          "9e3f9ffbc208a6c7206a0e044b1cbfdf61d4c7fe5e9accf2abba5911d027cab0"
+        ],
+        "DELETE /api/tenants/me/invites/{invite_id}": [
+          "tenants_revoke_invite",
+          "3bdafe22a6cacefdd75dbff5b3edfca5e2a7a2397d9b01644cb11d90d72012e8"
+        ],
+        "GET /api/tenants/me/plan": [
+          "tenants_get_my_plan",
+          "0a164cd1df21971344f8d206caf172dd2f0f510a703cbb2a6a5d0ad8da8f0cd6"
+        ],
+        "GET /api/themes/": [
+          "themes_get_themes",
+          "902dc4d864c1e61512ea7a202275694bb5bdc3060dc23cf709afb2f23bf36adc"
+        ],
+        "POST /api/themes/": [
+          "themes_create_theme",
+          "8c816b6c8eb33787d193c939f0d1b50925c2ef5eb7c0f4300fc2efc101e19156"
+        ],
+        "DELETE /api/themes/{theme_id}": [
+          "themes_delete_theme",
+          "35ea582c65dd4e150303a437d9c56103bac592a3d0a105ed6204978e42e9a6f3"
+        ],
+        "GET /api/variables/": [
+          "variables_get_variables",
+          "13da866d2df2059c641bd4bcc36005246ec157c9e4aff914eae1a19e497de45f"
+        ],
+        "POST /api/variables/": [
+          "variables_create_variable_endpoint",
+          "3bb7a138cdc4ad542bbf073ecc9a4c77e68dd11e6ecd9adebbd540e833eee5e0"
+        ],
+        "GET /api/variables/registry/": [
+          "variables_get_template_registry",
+          "36266f5b2ab970632ed53601b97550b21b74864dd5f813313698a09effdb1639"
+        ],
+        "GET /api/variables/{variable_id}": [
+          "variables_get_variable",
+          "35f3e736f313cf088b63994a00a902aa291c9faa9b829e2c30ad1e0b3aceae0a"
+        ],
+        "DELETE /api/variables/{variable_id}/": [
+          "variables_delete_variable",
+          "db6752ea88c6e918948f6d1a4f9340b70b6169c43e10e7220b44cf44d2a970d2"
+        ],
+        "PUT /api/variables/{variable_id}/": [
+          "variables_update_variable_endpoint",
+          "0a6675a542b97f4a64ee0ba9ced11c448bb4a89065926feafa0ef8f909ef39fa"
+        ],
+        "POST /api/vector/search": [
+          "vector_vector_search",
+          "cc34b8901c7716e886a7eda6373fd380ed9cfc68d890bbdcd8ffd4fc76e3cb94"
+        ],
+        "POST /api/vector/upsert": [
+          "vector_vector_upsert",
+          "beb94d7bcbdd22d8bf8a9f68c58d124efe164bc4cb3710b0ed46b01e8c163064"
+        ],
+        "POST /api/workflows/send-email": [
+          "workflows_send_workflow_email",
+          "f4c7a3519a8625e022885647e214e68448e22c0a80bab9128c95caac6e7fa51b"
+        ],
+        "GET /health": [
+          "meta_health_check",
+          "6df435ccb3330c61d3ec12bb6334f6fd154fc5f171f129f465efb1d710519645"
+        ]
+      }
+    }
+  },
+  "responses": {
+    "GET /": 200,
+    "GET /api/actions/drafts": 200,
+    "POST /api/actions/drafts": 201,
+    "POST /api/actions/drafts/bulk-delete": 200,
+    "DELETE /api/actions/drafts/{draft_id}": 204,
+    "GET /api/actions/drafts/{draft_id}": 200,
+    "PATCH /api/actions/drafts/{draft_id}": 200,
+    "PATCH /api/actions/drafts/{draft_id}/active": 200,
+    "POST /api/actions/drafts/{draft_id}/publish": 200,
+    "POST /api/actions/drafts/{draft_id}/publish-batch/": 404,
+    "POST /api/actions/drafts/{draft_id}/publish/{engine_id}/": 404,
+    "POST /api/actions/drafts/{draft_id}/publish/{engine_id}/toggle": 404,
+    "POST /api/actions/drafts/{draft_id}/rollback/": 200,
+    "POST /api/actions/drafts/{draft_id}/test": 200,
+    "POST /api/actions/drafts/{draft_id}/test-node/{node_id}": 200,
+    "GET /api/actions/drafts/{draft_id}/versions/": 200,
+    "POST /api/actions/drafts/{draft_id}/versions/": 200,
+    "GET /api/actions/drafts/{draft_id}/versions/{version_id}/": 200,
+    "GET /api/actions/execution-stats": 200,
+    "GET /api/actions/execution/{execution_id}": 200,
+    "GET /api/actions/executions": 200,
+    "GET /api/actions/executions/detail/{execution_id}": 200,
+    "GET /api/actions/executions/export": 200,
+    "GET /api/actions/executions/{draft_id}": 200,
+    "GET /api/actions/executions/{draft_id}/production/{engine_id}": 404,
+    "GET /api/agent-catalogue": 200,
+    "GET /api/agent-profiles/{profile_id}/skills": 200,
+    "POST /api/agent-profiles/{profile_id}/skills": 201,
+    "DELETE /api/agent-profiles/{profile_id}/skills/{install_id}": 204,
+    "GET /api/agent-skills": 200,
+    "POST /api/agent-skills": 201,
+    "DELETE /api/agent-skills/{skill_id}": 204,
+    "PUT /api/agent-skills/{skill_id}": 200,
+    "POST /api/agent/chat": 400,
+    "POST /api/agent/chat/{profile_slug}": 400,
+    "GET /api/agent/credits": 200,
+    "GET /api/agent/mcp/{profile_slug}": 404,
+    "POST /api/agent/mcp/{profile_slug}/prompts/get": 404,
+    "POST /api/agent/mcp/{profile_slug}/prompts/list": 404,
+    "POST /api/agent/mcp/{profile_slug}/resources/list": 404,
+    "POST /api/agent/mcp/{profile_slug}/tools/call": 404,
+    "POST /api/agent/mcp/{profile_slug}/tools/list": 404,
+    "DELETE /api/agent/settings": 200,
+    "GET /api/agent/settings": 200,
+    "PUT /api/agent/settings": 200,
+    "GET /api/auth-forms/": 200,
+    "POST /api/auth-forms/": 201,
+    "GET /api/auth-forms/primary/": 200,
+    "DELETE /api/auth-forms/{form_id}/": 200,
+    "GET /api/auth-forms/{form_id}/": 200,
+    "PUT /api/auth-forms/{form_id}/": 200,
+    "PUT /api/auth-forms/{form_id}/set-primary/": 200,
+    "POST /api/auth/accept-invite": 422,
+    "GET /api/auth/check-slug/{slug}": 400,
+    "POST /api/auth/forgot-password": 200,
+    "GET /api/auth/invite/{token}": 400,
+    "OPTIONS /api/auth/login": 200,
+    "POST /api/auth/login": 200,
+    "POST /api/auth/logout": 200,
+    "GET /api/auth/me": 200,
+    "POST /api/auth/reset-password": 200,
+    "GET /api/auth/security/audit-logs": 200,
+    "GET /api/auth/security/blocklist": 200,
+    "POST /api/auth/security/blocklist": 400,
+    "DELETE /api/auth/security/blocklist/{ban_id}": 200,
+    "GET /api/auth/security/bot-protection": 200,
+    "POST /api/auth/security/bot-protection": 200,
+    "GET /api/auth/security/bot-protection/metrics": 200,
+    "GET /api/auth/security/waf": 200,
+    "POST /api/auth/security/waf": 200,
+    "OPTIONS /api/auth/signup": 200,
+    "POST /api/auth/signup": 400,
+    "POST /api/cloudflare/connect": 404,
+    "POST /api/cloudflare/deploy": 404,
+    "POST /api/cloudflare/inspect/content": 404,
+    "POST /api/cloudflare/inspect/secrets": 404,
+    "POST /api/cloudflare/inspect/settings": 404,
+    "POST /api/cloudflare/status": 404,
+    "POST /api/cloudflare/teardown": 404,
+    "POST /api/database/advanced-query/": 200,
+    "POST /api/database/connect-supabase/": 200,
+    "GET /api/database/connections/": 200,
+    "DELETE /api/database/disconnect-supabase/": 200,
+    "POST /api/database/distinct-values/": 200,
+    "POST /api/database/rls/batch/": 200,
+    "POST /api/database/rls/bulk-delete/": 200,
+    "GET /api/database/rls/metadata/": 200,
+    "POST /api/database/rls/metadata/": 200,
+    "POST /api/database/rls/metadata/verify/": 200,
+    "DELETE /api/database/rls/metadata/{table_name}/{policy_name}": 200,
+    "GET /api/database/rls/metadata/{table_name}/{policy_name}": 200,
+    "GET /api/database/rls/policies/": 200,
+    "POST /api/database/rls/policies/": 201,
+    "GET /api/database/rls/policies/{table_name}": 200,
+    "DELETE /api/database/rls/policies/{table_name}/{policy_name}": 200,
+    "PUT /api/database/rls/policies/{table_name}/{policy_name}": 200,
+    "GET /api/database/rls/tables/": 200,
+    "POST /api/database/rls/tables/{table_name}/toggle/": 200,
+    "GET /api/database/supabase-tables/": 200,
+    "GET /api/database/table-data/{table_name}/": 200,
+    "GET /api/database/table-schema/{table_name}/": 200,
+    "GET /api/database/tables/": 200,
+    "POST /api/database/test-supabase/": 200,
+    "POST /api/deno/connect": 404,
+    "GET /api/edge-api-keys": 200,
+    "POST /api/edge-api-keys": 201,
+    "DELETE /api/edge-api-keys/{key_id}": 204,
+    "PUT /api/edge-api-keys/{key_id}": 200,
+    "GET /api/edge-api-keys/{key_id}/reveal": 200,
+    "GET /api/edge-caches/": 200,
+    "POST /api/edge-caches/": 201,
+    "POST /api/edge-caches/batch/delete": 200,
+    "POST /api/edge-caches/test-connection": 200,
+    "DELETE /api/edge-caches/{cache_id}": 200,
+    "PUT /api/edge-caches/{cache_id}": 200,
+    "POST /api/edge-caches/{cache_id}/test": 200,
+    "GET /api/edge-databases/": 200,
+    "POST /api/edge-databases/": 201,
+    "POST /api/edge-databases/batch/delete": 200,
+    "POST /api/edge-databases/create-schema": 200,
+    "POST /api/edge-databases/discover-schemas": 200,
+    "POST /api/edge-databases/reset-role-password": 400,
+    "POST /api/edge-databases/test-connection": 200,
+    "DELETE /api/edge-databases/{db_id}": 200,
+    "PUT /api/edge-databases/{db_id}": 200,
+    "POST /api/edge-databases/{db_id}/test": 200,
+    "GET /api/edge-engines/": 200,
+    "POST /api/edge-engines/": 201,
+    "GET /api/edge-engines/active/by-scope/{scope}": 200,
+    "POST /api/edge-engines/batch/delete": 200,
+    "POST /api/edge-engines/batch/redeploy": 501,
+    "POST /api/edge-engines/batch/rotate-secrets-key": 501,
+    "POST /api/edge-engines/batch/sync-check": 501,
+    "POST /api/edge-engines/batch/toggle": 501,
+    "GET /api/edge-engines/bundle-hashes/": 200,
+    "POST /api/edge-engines/deploy": 501,
+    "POST /api/edge-engines/import": 501,
+    "DELETE /api/edge-engines/{engine_id}": 204,
+    "GET /api/edge-engines/{engine_id}": 200,
+    "PUT /api/edge-engines/{engine_id}": 200,
+    "GET /api/edge-engines/{engine_id}/agent-profiles": 200,
+    "POST /api/edge-engines/{engine_id}/agent-profiles": 201,
+    "DELETE /api/edge-engines/{engine_id}/agent-profiles/{profile_id}": 404,
+    "PUT /api/edge-engines/{engine_id}/agent-profiles/{profile_id}": 404,
+    "GET /api/edge-engines/{engine_id}/audit/tenant-secrets": 501,
+    "POST /api/edge-engines/{engine_id}/cancel-move": 501,
+    "POST /api/edge-engines/{engine_id}/export": 501,
+    "POST /api/edge-engines/{engine_id}/finalize-move": 501,
+    "GET /api/edge-engines/{engine_id}/health-check": 501,
+    "GET /api/edge-engines/{engine_id}/inspect/domains": 501,
+    "POST /api/edge-engines/{engine_id}/inspect/domains": 501,
+    "DELETE /api/edge-engines/{engine_id}/inspect/domains/{domain_id}": 501,
+    "POST /api/edge-engines/{engine_id}/inspect/domains/{domain_id}/verify": 501,
+    "GET /api/edge-engines/{engine_id}/inspect/secrets": 501,
+    "GET /api/edge-engines/{engine_id}/inspect/settings": 501,
+    "GET /api/edge-engines/{engine_id}/inspect/source": 501,
+    "GET /api/edge-engines/{engine_id}/logs": 501,
+    "PATCH /api/edge-engines/{engine_id}/logs/config": 501,
+    "GET /api/edge-engines/{engine_id}/logs/retention": 501,
+    "POST /api/edge-engines/{engine_id}/logs/sync": 501,
+    "POST /api/edge-engines/{engine_id}/move-to-project": 501,
+    "POST /api/edge-engines/{engine_id}/reconfigure": 501,
+    "POST /api/edge-engines/{engine_id}/redeploy": 501,
+    "POST /api/edge-engines/{engine_id}/rollback-rotation": 501,
+    "POST /api/edge-engines/{engine_id}/rotate-secrets-key": 501,
+    "GET /api/edge-engines/{engine_id}/rotation-history": 501,
+    "GET /api/edge-engines/{engine_id}/rotation-status": 501,
+    "GET /api/edge-engines/{engine_id}/source": 404,
+    "PUT /api/edge-engines/{engine_id}/source": 400,
+    "POST /api/edge-engines/{engine_id}/sync-manifest": 501,
+    "POST /api/edge-engines/{engine_id}/test": 501,
+    "GET /api/edge-gpu/": 200,
+    "POST /api/edge-gpu/": 404,
+    "GET /api/edge-gpu/catalog": 200,
+    "GET /api/edge-gpu/schemas": 200,
+    "DELETE /api/edge-gpu/{model_id}": 200,
+    "PUT /api/edge-gpu/{model_id}": 200,
+    "POST /api/edge-gpu/{model_id}/test": 200,
+    "GET /api/edge-providers/": 200,
+    "POST /api/edge-providers/": 201,
+    "GET /api/edge-providers/accounts/{account_id}/tables": 200,
+    "POST /api/edge-providers/create-resource-by-account/{account_id}": 200,
+    "POST /api/edge-providers/discover": 200,
+    "POST /api/edge-providers/discover-by-account/{account_id}": 200,
+    "POST /api/edge-providers/retest/{provider_id}": 200,
+    "POST /api/edge-providers/test-connection": 200,
+    "GET /api/edge-providers/workspace-agent-token": 200,
+    "POST /api/edge-providers/workspace-agent-token": 200,
+    "POST /api/edge-providers/{account_id}/list-engines": 200,
+    "POST /api/edge-providers/{account_id}/turso-databases": 200,
+    "DELETE /api/edge-providers/{account_id}/turso-databases/{db_id}": 404,
+    "POST /api/edge-providers/{account_id}/turso-databases/{db_id}/test": 404,
+    "DELETE /api/edge-providers/{provider_id}": 204,
+    "GET /api/edge-providers/{provider_id}": 200,
+    "PUT /api/edge-providers/{provider_id}": 200,
+    "GET /api/edge-providers/{provider_id}/credentials": 200,
+    "GET /api/edge-queues/": 200,
+    "POST /api/edge-queues/": 201,
+    "POST /api/edge-queues/batch/delete": 200,
+    "POST /api/edge-queues/test-connection": 200,
+    "DELETE /api/edge-queues/{queue_id}": 200,
+    "PUT /api/edge-queues/{queue_id}": 200,
+    "POST /api/edge-queues/{queue_id}/test/": 200,
+    "GET /api/edge-vectors/": 200,
+    "POST /api/edge-vectors/": 201,
+    "POST /api/edge-vectors/batch/delete": 200,
+    "POST /api/edge-vectors/test-connection": 200,
+    "DELETE /api/edge-vectors/{vector_id}": 200,
+    "PUT /api/edge-vectors/{vector_id}": 200,
+    "POST /api/edge-vectors/{vector_id}/test": 200,
+    "GET /api/mcp-servers": 200,
+    "POST /api/mcp-servers": 201,
+    "DELETE /api/mcp-servers/{server_id}": 204,
+    "GET /api/mcp-servers/{server_id}": 200,
+    "PUT /api/mcp-servers/{server_id}": 200,
+    "POST /api/mcp-servers/{server_id}/test": 200,
+    "GET /api/mcp-servers/{server_id}/tools": 200,
+    "GET /api/pages/": 200,
+    "POST /api/pages/": 201,
+    "GET /api/pages/homepage/": 200,
+    "GET /api/pages/public/{slug}/": 200,
+    "DELETE /api/pages/{page_id}/": 200,
+    "GET /api/pages/{page_id}/": 200,
+    "PUT /api/pages/{page_id}/": 200,
+    "PUT /api/pages/{page_id}/layout/": 400,
+    "DELETE /api/pages/{page_id}/permanent/": 200,
+    "POST /api/pages/{page_id}/publish-batch/": 200,
+    "POST /api/pages/{page_id}/publish/{engine_id}/": 404,
+    "POST /api/pages/{page_id}/restore/": 200,
+    "POST /api/pages/{page_id}/rollback/": 200,
+    "POST /api/pages/{page_id}/unpublish/{engine_id}/": 200,
+    "GET /api/pages/{page_id}/versions/": 200,
+    "POST /api/pages/{page_id}/versions/": 200,
+    "GET /api/pages/{page_id}/versions/{version_id}/": 200,
+    "GET /api/project/": 200,
+    "PUT /api/project/": 200,
+    "POST /api/project/assets/upload/": 400,
+    "GET /api/queue/health": 200,
+    "GET /api/security-events/": 200,
+    "GET /api/security-events/summary": 200,
+    "GET /api/settings/general": 200,
+    "PUT /api/settings/general": 200,
+    "POST /api/settings/invites": 200,
+    "GET /api/settings/privacy/": 200,
+    "PUT /api/settings/privacy/": 200,
+    "GET /api/settings/redis/": 200,
+    "PUT /api/settings/redis/": 200,
+    "POST /api/settings/redis/test/": 200,
+    "GET /api/settings/security/": 200,
+    "PUT /api/settings/security/": 200,
+    "POST /api/settings/telemetry": 200,
+    "POST /api/settings/validate-license": 200,
+    "GET /api/storage/buckets": 404,
+    "POST /api/storage/buckets": 404,
+    "DELETE /api/storage/buckets/{bucket_id}": 200,
+    "GET /api/storage/buckets/{bucket_id}": 200,
+    "PUT /api/storage/buckets/{bucket_id}": 200,
+    "POST /api/storage/buckets/{bucket_id}/empty": 200,
+    "GET /api/storage/compute-size": 200,
+    "POST /api/storage/create-folder": 400,
+    "DELETE /api/storage/delete": 400,
+    "GET /api/storage/list": 200,
+    "POST /api/storage/move": 400,
+    "POST /api/storage/move-cross": 400,
+    "GET /api/storage/move-status/{job_id}": null,
+    "GET /api/storage/netlify-sites": 200,
+    "POST /api/storage/netlify-sites": 400,
+    "GET /api/storage/providers/": 200,
+    "POST /api/storage/providers/": 404,
+    "DELETE /api/storage/providers/{provider_id}": 404,
+    "GET /api/storage/public-url": 400,
+    "GET /api/storage/signed-url": 400,
+    "POST /api/storage/upload": 404,
+    "GET /api/storage/vercel-projects": 200,
+    "POST /api/storage/vercel-projects": 400,
+    "GET /api/sync/datasources/": 200,
+    "POST /api/sync/datasources/": 201,
+    "GET /api/sync/datasources/search-all/": 200,
+    "POST /api/sync/datasources/sheets/connect/callback/": 200,
+    "POST /api/sync/datasources/sheets/connect/issue/": 200,
+    "GET /api/sync/datasources/sheets/connect/status/": 200,
+    "POST /api/sync/datasources/test-raw/": 200,
+    "DELETE /api/sync/datasources/{datasource_id}/": 204,
+    "GET /api/sync/datasources/{datasource_id}/": 200,
+    "PUT /api/sync/datasources/{datasource_id}/": 200,
+    "POST /api/sync/datasources/{datasource_id}/apply-migration": 200,
+    "GET /api/sync/datasources/{datasource_id}/check-migration": 200,
+    "GET /api/sync/datasources/{datasource_id}/relationships/": 200,
+    "POST /api/sync/datasources/{datasource_id}/relationships/": 201,
+    "GET /api/sync/datasources/{datasource_id}/relationships/user-defined/": 200,
+    "DELETE /api/sync/datasources/{datasource_id}/relationships/{index}/": 200,
+    "PUT /api/sync/datasources/{datasource_id}/relationships/{index}/": 200,
+    "GET /api/sync/datasources/{datasource_id}/search": 200,
+    "GET /api/sync/datasources/{datasource_id}/tables/": 200,
+    "DELETE /api/sync/datasources/{datasource_id}/tables/{table_name}/session/": 200,
+    "GET /api/sync/datasources/{datasource_id}/tables/{table_name}/session/": 200,
+    "POST /api/sync/datasources/{datasource_id}/tables/{table_name}/session/": 200,
+    "GET /api/sync/datasources/{datasource_id}/tables/{table}/aggregate/": 200,
+    "GET /api/sync/datasources/{datasource_id}/tables/{table}/data/": 200,
+    "GET /api/sync/datasources/{datasource_id}/tables/{table}/distinct/{column}/": 200,
+    "POST /api/sync/datasources/{datasource_id}/tables/{table}/records/": 200,
+    "PATCH /api/sync/datasources/{datasource_id}/tables/{table}/records/{record_id}": 200,
+    "GET /api/sync/datasources/{datasource_id}/tables/{table}/schema/": 200,
+    "POST /api/sync/datasources/{datasource_id}/test-update/": 200,
+    "POST /api/sync/datasources/{datasource_id}/test/": 200,
+    "GET /api/sync/datasources/{datasource_id}/views/": 200,
+    "POST /api/sync/datasources/{datasource_id}/views/": 201,
+    "GET /api/sync/datasources/{datasource_id}/wordpress/discover/": 200,
+    "GET /api/sync/health/": 200,
+    "GET /api/sync/settings/redis/": 200,
+    "PUT /api/sync/settings/redis/": 200,
+    "POST /api/sync/settings/redis/test/": 200,
+    "DELETE /api/sync/views/{view_id}/": 204,
+    "GET /api/sync/views/{view_id}/": 200,
+    "PATCH /api/sync/views/{view_id}/": 200,
+    "GET /api/sync/views/{view_id}/count": 200,
+    "PATCH /api/sync/views/{view_id}/records": 200,
+    "POST /api/sync/views/{view_id}/records": 201,
+    "GET /api/sync/views/{view_id}/records/": 200,
+    "POST /api/sync/views/{view_id}/trigger/": 200,
+    "POST /api/sync/wordpress/import/": 200,
+    "GET /api/sync/wordpress/import/{import_id}/": 200,
+    "GET /api/sync/wordpress/import/{import_id}/progress/": 200,
+    "GET /api/themes/": 200,
+    "POST /api/themes/": 200,
+    "DELETE /api/themes/{theme_id}": 204,
+    "GET /api/variables/": 200,
+    "POST /api/variables/": 200,
+    "GET /api/variables/registry/": 200,
+    "GET /api/variables/{variable_id}": 200,
+    "DELETE /api/variables/{variable_id}/": 200,
+    "PUT /api/variables/{variable_id}/": 200,
+    "POST /api/workflows/send-email": 422,
+    "GET /health": 200
+  },
+  "categories": {
+    "VIOLATES": [],
+    "UNREACHABLE": [],
+    "NO_SCHEMA": [],
+    "EXTERNAL_DISABLED": [
+      "POST /api/edge-engines/batch/redeploy → 501",
+      "POST /api/edge-engines/batch/rotate-secrets-key → 501",
+      "POST /api/edge-engines/batch/sync-check → 501",
+      "POST /api/edge-engines/batch/toggle → 501",
+      "POST /api/edge-engines/deploy → 501",
+      "POST /api/edge-engines/import → 501",
+      "GET /api/edge-engines/{engine_id}/audit/tenant-secrets → 501",
+      "POST /api/edge-engines/{engine_id}/cancel-move → 501",
+      "POST /api/edge-engines/{engine_id}/export → 501",
+      "POST /api/edge-engines/{engine_id}/finalize-move → 501",
+      "GET /api/edge-engines/{engine_id}/health-check → 501",
+      "GET /api/edge-engines/{engine_id}/inspect/domains → 501",
+      "POST /api/edge-engines/{engine_id}/inspect/domains → 501",
+      "DELETE /api/edge-engines/{engine_id}/inspect/domains/{domain_id} → 501",
+      "POST /api/edge-engines/{engine_id}/inspect/domains/{domain_id}/verify → 501",
+      "GET /api/edge-engines/{engine_id}/inspect/secrets → 501",
+      "GET /api/edge-engines/{engine_id}/inspect/settings → 501",
+      "GET /api/edge-engines/{engine_id}/inspect/source → 501",
+      "GET /api/edge-engines/{engine_id}/logs → 501",
+      "PATCH /api/edge-engines/{engine_id}/logs/config → 501",
+      "GET /api/edge-engines/{engine_id}/logs/retention → 501",
+      "POST /api/edge-engines/{engine_id}/logs/sync → 501",
+      "POST /api/edge-engines/{engine_id}/move-to-project → 501",
+      "POST /api/edge-engines/{engine_id}/reconfigure → 501",
+      "POST /api/edge-engines/{engine_id}/redeploy → 501",
+      "POST /api/edge-engines/{engine_id}/rollback-rotation → 501",
+      "POST /api/edge-engines/{engine_id}/rotate-secrets-key → 501",
+      "GET /api/edge-engines/{engine_id}/rotation-history → 501",
+      "GET /api/edge-engines/{engine_id}/rotation-status → 501",
+      "POST /api/edge-engines/{engine_id}/sync-manifest → 501",
+      "POST /api/edge-engines/{engine_id}/test → 501"
+    ],
+    "PRODUCT_VERIFIED_REFUSAL": [
+      "POST /api/actions/drafts/{draft_id}/publish-batch/ → 404",
+      "POST /api/actions/drafts/{draft_id}/publish/{engine_id}/ → 404",
+      "POST /api/actions/drafts/{draft_id}/publish/{engine_id}/toggle → 404",
+      "GET /api/actions/executions/{draft_id}/production/{engine_id} → 404",
+      "POST /api/agent/chat → 400",
+      "POST /api/agent/chat/{profile_slug} → 400",
+      "GET /api/agent/mcp/{profile_slug} → 404",
+      "POST /api/agent/mcp/{profile_slug}/prompts/get → 404",
+      "POST /api/agent/mcp/{profile_slug}/prompts/list → 404",
+      "POST /api/agent/mcp/{profile_slug}/resources/list → 404",
+      "POST /api/agent/mcp/{profile_slug}/tools/call → 404",
+      "POST /api/agent/mcp/{profile_slug}/tools/list → 404",
+      "POST /api/auth/accept-invite → 422",
+      "GET /api/auth/check-slug/{slug} → 400",
+      "GET /api/auth/invite/{token} → 400",
+      "POST /api/auth/security/blocklist → 400",
+      "POST /api/auth/signup → 400",
+      "POST /api/cloudflare/connect → 404",
+      "POST /api/cloudflare/deploy → 404",
+      "POST /api/cloudflare/inspect/content → 404",
+      "POST /api/cloudflare/inspect/secrets → 404",
+      "POST /api/cloudflare/inspect/settings → 404",
+      "POST /api/cloudflare/status → 404",
+      "POST /api/cloudflare/teardown → 404",
+      "POST /api/deno/connect → 404",
+      "POST /api/edge-databases/reset-role-password → 400",
+      "DELETE /api/edge-engines/{engine_id}/agent-profiles/{profile_id} → 404",
+      "PUT /api/edge-engines/{engine_id}/agent-profiles/{profile_id} → 404",
+      "GET /api/edge-engines/{engine_id}/source → 404",
+      "PUT /api/edge-engines/{engine_id}/source → 400",
+      "POST /api/edge-gpu/ → 404",
+      "DELETE /api/edge-providers/{account_id}/turso-databases/{db_id} → 404",
+      "POST /api/edge-providers/{account_id}/turso-databases/{db_id}/test → 404",
+      "PUT /api/pages/{page_id}/layout/ → 400",
+      "POST /api/pages/{page_id}/publish/{engine_id}/ → 404",
+      "POST /api/project/assets/upload/ → 400",
+      "GET /api/storage/buckets → 404",
+      "POST /api/storage/buckets → 404",
+      "POST /api/storage/create-folder → 400",
+      "DELETE /api/storage/delete → 400",
+      "POST /api/storage/move → 400",
+      "POST /api/storage/move-cross → 400",
+      "GET /api/storage/move-status/{job_id} — unmeasurable: needs a cross-bucket move job; POST /api/storage/move-cross refuses 400 (no second provider)",
+      "POST /api/storage/netlify-sites → 400",
+      "POST /api/storage/providers/ → 404",
+      "DELETE /api/storage/providers/{provider_id} → 404",
+      "GET /api/storage/public-url → 400",
+      "GET /api/storage/signed-url → 400",
+      "POST /api/storage/upload → 404",
+      "POST /api/storage/vercel-projects → 400",
+      "POST /api/workflows/send-email → 422"
+    ],
+    "STUB": []
+  },
+  "schema": "164d7678d8cc686d6f746690c25aadf45bbb0877d41bb9217a34cfec2d9962cf",
+  "pages": {
+    "agriculture": "84f2806061a7463e776a17c6acc0e69da15967d97012f19136d53b3dd3a34246",
+    "aviation": "b96711a4a9d6396c77d69c8dde34b418136e211727082aef252def71d50f16eb",
+    "buildings": "17bf55e5d907e25f93a281c9269961a217306ddd4a021e45a28a0fd7b8c94f9f",
+    "defense": "f0b7cdd20858d3310f9aae7fe247b4abc56edc4f5a97a81a7c0f5cc433341cb3",
+    "enterprise": "bb8228c0e751ebfabb3f7db35fdd1b78a7622f43e5898ed698577e4f7aab811e",
+    "environment": "a69aa3ef7b8432c538c3893c8732ea062a70b8c8965e9439fb206ad2e2d71cc7",
+    "government": "df65a12f5f48cd0d20aa8ce421ee0b10543834e427b6dc293c299651d428f01e",
+    "homee": "cf909a4cceaf35bceff1c2b5863179585530cb7a334310f60309166c5718d656",
+    "logistics": "9f64f094c54b96c8983bfdceeb82f90fe34d79347c5417db4311d8060fa770ab",
+    "manufacturing": "4df9f5012e54e5e143bc622e29690f661b2efb31161ce73ae5376dd7dde5b421",
+    "oil-gas": "ad893ba57820c25cb506af561465c5ec86f3427e04e563f23f27e83035d6df57",
+    "telecom": "6591d75b2ce33a831d925ec83fcaede37c8294f58d7c8110ebf69a6f5b926432",
+    "spike-home": "30b78b8d2ca92160f81785ad6735211c45fa9d2e39e2ac8ed1fa424b41aface1",
+    "spike-products": "086bf975fd51a8cbc377c43ed2c08a05df1c98d87a4d599d466d9f1efa163fbc",
+    "authform-repeater": "ff0e56fe35d349617ce98fc95963d0fa90cd7be2e0f5bb629ec75b30b524b822"
+  }
+}

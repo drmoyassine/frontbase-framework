@@ -1,12 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build the in-repo console and stage the artifact — the replacement for the
- * retired product-repo fetch (`pnpm run fetch:console`), consolidation
- * phase 1. The console source lives at packages/console; its vite build
- * (pinned to `--mode community`, i.e. self-host base `/frontbase-admin/`)
- * produces dist/, and this script stages it to
- * examples/cf-full/console-dist/frontbase-admin/ byte-for-byte the way
- * fetch-console.mjs used to.
+ * Build packages/console in community mode with the /frontbase-admin/ base.
+ * Stage dist/ under examples/cf-full/console-dist/frontbase-admin/.
  *
  * A-25 Phase 4 adds `--cloud`: after the community stage, a SECOND vite build
  * (`--mode cloud`, base `/admin/`) is produced and staged to
@@ -33,8 +28,8 @@
  * previous console-dist/admin/ (restaged below).
  *
  * Nothing here is committed: everything under console-dist/ is gitignored
- * except .assetsignore (tracked). No CONSOLE_PIN — the pin retired with the
- * product fetch; validation is structural, via scripts/console-pin.mjs.
+ * except .assetsignore (tracked).
+ * Validate staged output with scripts/console-pin.mjs.
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

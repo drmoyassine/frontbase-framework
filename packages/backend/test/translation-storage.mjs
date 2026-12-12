@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { SyncStore } from '../dist/compat/sync-store.js';
@@ -31,7 +31,7 @@ for (const [id, owner, kind, config] of [
     ['foreign-account','alpha','supabase',{ provider_account_id: 'connected-b' }],
 ]) await syncFor(owner).createDatasource({name:id,kind,config},id,now);
 const site = emptyDirectoryConfiguration(); site.datasourceId = 'a'; await new SiteConfigurationStore(runner,'alpha').save(site,0,now);
-const app = await createCompatApp({ makeRunner: () => runner, sessionSecret: secret, now: () => now, externalFetch,
+const app = await createApiApp({ makeRunner: () => runner, sessionSecret: secret, now: () => now, externalFetch,
     resolvePrincipal: async () => ({ user: authenticated ? { id:'editor',role } : null, tenant }),
 });
 const endpoint = '/api/project/translation-storage/';

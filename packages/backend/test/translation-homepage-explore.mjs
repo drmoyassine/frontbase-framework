@@ -3,7 +3,7 @@ import { JSDOM } from 'jsdom';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
 import { emptyDirectoryConfiguration, migrateExploreRepeater } from '@frontbase/edge-core/directory/configuration';
 import { translationUnitId } from '@frontbase/edge-core/localization';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { PagesStore } from '../dist/compat/pages-store.js';
 import { SitePublicationManifestStore } from '../dist/compat/site-publication-manifest.js';
 import { SitePublicationStore } from '../dist/compat/site-publication-store.js';
@@ -44,7 +44,7 @@ const pages = new PagesStore(f.db, tenant);
 await pages.create({ name: 'Home', slug: 'home', is_homepage: true, layout_data: layoutA }, pageIdA, now);
 const store = new SitePublicationManifestStore(f.db, tenant), reviews = new SitePublicationReviewStore(f.db, tenant);
 let auth = true, role = 'owner', owner = tenant;
-const app = await createCompatApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now, externalFetch: f.host.externalFetch, resolvePrincipal: async () => ({ user: auth ? { id: 'editor', role } : null, tenant: owner }) });
+const app = await createApiApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now, externalFetch: f.host.externalFetch, resolvePrincipal: async () => ({ user: auth ? { id: 'editor', role } : null, tenant: owner }) });
 const root = '/api/project/translation-batches/homepage/';
 async function call(path, body, status = 200) { const r = await app.request('https://site.test' + root + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }); assert.equal(r.status, status, await r.clone().text()); const value = await r.json(); assert.doesNotMatch(JSON.stringify(value), /PRIVATE_|serviceKey|data\.example/); return value; }
 const html = async (path,runner=f.db) => { const r = await renderReviewedSitePublication(runner, tenant, new Request('https://site.test' + path)); return { status: r?.status, headers: r?.headers, text: await r?.text() }; };

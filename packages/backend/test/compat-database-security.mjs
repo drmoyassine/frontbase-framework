@@ -6,7 +6,7 @@
  * and encrypted credential rows through table-data or advanced-query.
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 
@@ -26,7 +26,7 @@ await runner.exec(
     ],
 );
 
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async () => ({
         user: { id: 'tenant-a-owner', role: 'owner' },
@@ -46,7 +46,7 @@ async function request(method, path, body) {
 const tableRead = await request('GET', '/api/database/table-data/users/');
 assert.equal(tableRead.status, 200);
 const tableBody = await tableRead.json();
-// Product parity: empty 200 when no datasource is configured. The security
+// Expected empty 200 when no datasource is configured. The security
 // property is the leak checks below — the control DB must never surface.
 assert.equal(tableBody.success, true);
 assert.equal(tableBody.total, 0);

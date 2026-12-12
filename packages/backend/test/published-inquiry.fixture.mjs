@@ -3,7 +3,7 @@ import { sqliteRunner } from '@frontbase/edge-infra';
 import { createInquiryForm } from '@frontbase/edge-core';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { SyncStore } from '../dist/compat/sync-store.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
 import { LiveLayoutPublicationStore } from '../dist/compat/live-layout-publication.js';
@@ -58,7 +58,7 @@ export async function verifyPublishedInquiry({plan,options}) {
     await db.exec('CREATE TABLE fixture_contacts(email TEXT PRIMARY KEY, last_name TEXT)');
     for(const table of ['communications','tasks','mail_outbox'])
         await db.exec('CREATE TABLE fixture_'+table+'(inquiry_id TEXT PRIMARY KEY, contact_email TEXT, description TEXT)');
-    const app=await createCompatApp({makeRunner:()=>db,sessionSecret:'only-for-this-test',now,
+    const app=await createApiApp({makeRunner:()=>db,sessionSecret:'only-for-this-test',now,
         requestTenant:async()=>tenant,resolvePrincipal:async()=>({tenant,user:authenticated?{role:'owner',id:'test'}:null}),
         externalFetch:async(input,init)=>{
         assert.equal(String(input),'https://crm.example.test/inquiries');

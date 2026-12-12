@@ -9,7 +9,7 @@ const {providerOAuthVault}=await import(process.env.FRONTBASE_OAUTH_VAULT_TEST_M
 const {refreshOAuthAuthorization,revokeOAuthAuthorization}=await import(process.env.FRONTBASE_OAUTH_REFRESH_TEST_MODULE??'../dist/provider-oauth-refresh.js');
 import {importProviderOAuth} from '../dist/provider-oauth-import.js';
 const {resolveProviderOAuthCredentials}=await import(process.env.FRONTBASE_OAUTH_BINDINGS_TEST_MODULE||'../dist/provider-oauth-bindings.js');
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 const origin='https://setup.example',db=sqliteRunner(':memory:');await migrateUp(db);
 let time=1800000000000,calls=0,failProvider=false;
 const cipher=await createSecretCipher('synthetic-connection-encryption-key'),actor={tenant:'a',subject:'owner'};
@@ -163,7 +163,7 @@ revokeStatus=204;let revokeProbe=0;
 assert.equal(await revokeOAuthAuthorization(clients.supabase,revokeGrant,{fetch:async()=>{revokeProbe++;return new Response(null,{status:204});}}),false);assert.equal(revokeProbe,0);
 assert.equal(await revokeOAuthAuthorization(clients.vercel,{...revokeGrant,provider:'vercel'},{fetch:transport}),false);
 // Exercise the actual installed-app mount: its resolver/roles remain authoritative.
-let role='owner';const installed=await createCompatApp({makeRunner:()=>db,sessionSecret:'synthetic-connection-encryption-key',resolvePrincipal:async()=>({tenant:'a',user:role?{id:'owner',role}:null}),providerOAuth:{origin,clients},externalFetch:transport});
+let role='owner';const installed=await createApiApp({makeRunner:()=>db,sessionSecret:'synthetic-connection-encryption-key',resolvePrincipal:async()=>({tenant:'a',user:role?{id:'owner',role}:null}),providerOAuth:{origin,clients},externalFetch:transport});
 assert.equal((await installed.fetch(new Request(origin+'/api/provider-oauth/status'))).status,200);
 role='viewer';assert.equal((await installed.fetch(new Request(origin+'/api/provider-oauth/status'))).status,403);
 role='';assert.equal((await installed.fetch(new Request(origin+'/api/provider-oauth/status'))).status,403);

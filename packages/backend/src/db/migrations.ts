@@ -2,7 +2,7 @@
  * Versioned, reversible migration runner (M3.0.5, CF-11; M-DB.0: runs via a
  * `DbRunner`, so it works on SQLite / D1 / Turso / Postgres identically — B5).
  * Tracked in a `_migrations` table. The Drizzle schema (schema.ts) stays the
- * single source of truth (A-13, no Python/Alembic).
+ * single source of truth (A-13).
  *
  * Contract (proven by test/migrations.mjs): apply → rollback → re-apply leaves
  * the schema identical; a fresh DB and an upgraded DB converge. Each migration is
@@ -103,7 +103,7 @@ export const MIGRATIONS: Migration[] = [
         ],
     },
     {
-        // CF-22 P1 / D4: template (formula) variables for the product-compat
+        // CF-22 P1 / D4: template (formula) variables for the
         // /api/variables surface. Distinct from the key-value `variables` table
         // (settings/secret store) — these are the builder's @-mention formula
         // variables: {name, type (variable|calculated), formula, value, description}.
@@ -115,8 +115,8 @@ export const MIGRATIONS: Migration[] = [
         down: [`DROP TABLE IF EXISTS template_variables`],
     },
     {
-        // CF-22 P2 Wave 1: component themes + security events for the product-
-        // compat /api/themes and /api/security-events surfaces.
+        // CF-22 P2 Wave 1: component themes + security events for
+        // /api/themes and /api/security-events surfaces.
         version: 8,
         name: 'themes_and_security_events',
         up: [
@@ -126,7 +126,7 @@ export const MIGRATIONS: Migration[] = [
         down: [`DROP TABLE IF EXISTS themes`, `DROP TABLE IF EXISTS security_events`],
     },
     {
-        // CF-22 P2 Wave 1b: product-shaped pages for the compat /api/pages/*
+        // CF-22 P2 Wave 1b: API-shaped pages for the compat /api/pages/*
         // surface. Distinct from the framework's slug-keyed published_pages
         // (used by the eSSR engine) — these are id-keyed, with soft-delete
         // (deleted_at) + immutable version snapshots + content hashing.
@@ -172,7 +172,7 @@ export const MIGRATIONS: Migration[] = [
     },
     {
         // CF-22 Gate 1a: `workflows` was created with only `updated_at`, but the
-        // product contract's WorkflowDraftResponse requires `created_at` — so the
+        // contract's WorkflowDraftResponse requires `created_at` — so the
         // Builder's draft list was being served a field that does not exist. Add
         // the column and backfill from updated_at so existing rows stay conformant.
         //

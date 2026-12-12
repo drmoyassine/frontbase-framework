@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 const root = '/api/project/translation-batches/';
 // Per-record locale review: server re-reads every record through the owned connection, eligibility
 // failures are skipped while transport failures fail the preview, and manual drafts protect units.
@@ -28,7 +28,7 @@ async function setup() {
         return original(request);
     };
     let tenant = 'alpha', role = 'owner', authenticated = true;
-    const app = await createCompatApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now,
+    const app = await createApiApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now,
         externalFetch: f.host.externalFetch, translationExecutionEnabled: true,
         resolvePrincipal: async () => ({ user: authenticated ? { id: 'editor', role } : null, tenant }) });
     const request = (path, body) => app.request(root + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

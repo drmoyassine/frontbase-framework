@@ -1,14 +1,9 @@
 /**
- * CF-22 Gate 4 — the product console, in a real browser, against the real Worker.
+ * Exercise the console against the Worker in a real browser.
  *
- * Everything before this gate tested the API surface. This tests the thing the
- * original complaint was about: does the console the user actually sees work.
- *
- * The distinction is not academic. Every in-process gate was green (286/286
- * conformant) while the console was hitting 404s on `/api/pages` and
- * `/api/database/connections` — because the gates exercised the paths the
- * CONTRACT declares, and the console calls paths without the trailing slash,
- * which FastAPI 307s and the framework did not. Only a browser found that.
+ * Keep browser coverage for trailing slash redirects. In-process probes use
+ * the registered paths. The console also requests /api/pages and
+ * /api/database/connections without the registered trailing slash.
  *
  * What each area asserts:
  *   - the route renders its own heading (not a blank shell or an error boundary)

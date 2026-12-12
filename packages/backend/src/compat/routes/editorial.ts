@@ -7,12 +7,12 @@ import { SiteConfigurationStore } from '../site-configuration-store.js';
 import type { SyncStore } from '../sync-store.js';
 import { datasourceRunner } from '../../db/datasource-runner.js';
 import { mergeAccountConfig, type AccountConfigFor } from '../providers/merge-account.js';
-import type { CompatFetch } from '../external-http.js';
+import type { ApiFetch } from '../external-http.js';
 import { editorialAdapter } from '../editorial-adapter.js';
 import { EditorialApprovalStore } from '../editorial-approval-store.js';
 
 export function registerEditorialRoutes(app: Hono<{ Variables: ConsoleAuthVars }>, control: DbRunner,
-    storeFor: (tenant: string) => SyncStore, externalFetch: CompatFetch, accounts: AccountConfigFor, now: () => string): void {
+    storeFor: (tenant: string) => SyncStore, externalFetch: ApiFetch, accounts: AccountConfigFor, now: () => string): void {
     const publishRequest=editorialReadRequestSchema.extend({expectedDocumentRevision:z.number().int().positive()}).strict();
     for (const mode of ['read','save','approve','publish'] as const) app.post(`/api/project/site-configuration/editorial/${mode}/`, async c => {
         c.header('Cache-Control','no-store');

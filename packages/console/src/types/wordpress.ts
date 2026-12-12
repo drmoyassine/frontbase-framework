@@ -45,7 +45,7 @@ export interface WordPressSiteInfo {
  * WordPress post type information.
  */
 export interface WordPressPostType {
-  /** Post type name (e.g., 'post', 'page', 'product') */
+  /** Post type name (e.g., 'post', 'page', 'API') */
   name: string;
   /** Display label */
   label: string;

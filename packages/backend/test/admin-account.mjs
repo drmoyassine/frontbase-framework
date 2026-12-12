@@ -1,6 +1,6 @@
 
 import assert from 'node:assert/strict';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
 import { createResolvePrincipal, hashPassword, sqliteRunner } from '@frontbase/edge-infra';
@@ -20,7 +20,7 @@ try {
     await migrateUp(db);
     const user = await users('alpha').createUser({email:oldEmail,passwordHash:await hashPassword(first),role:'owner',now:now()});
     const other = await users('beta').createUser({email:'other@example.test',passwordHash:await hashPassword(first),role:'tenant_admin',now:now()});
-    const app = await createCompatApp({makeRunner:()=>db,userStoreFor:users,sessionSecret,adminPasskeyOrigin:origin,
+    const app = await createApiApp({makeRunner:()=>db,userStoreFor:users,sessionSecret,adminPasskeyOrigin:origin,
         resolvePrincipal:createResolvePrincipal({jwtSecret:sessionSecret,jwtCookie:'frontbase_session'}),
         passwordResetDelivery:async (email,token)=>{resetMail={email,token};},
         accountMail:{

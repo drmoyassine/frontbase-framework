@@ -5,7 +5,7 @@
  * to its memory fallback (with a logged warn) — never a crash. The dynamic
  * import keeps ioredis an optionalDependency that need not be installed.
  *
- * Connection settings port the product's IoRedisAdapter hardening: a short
+ * Use a short
  * connect timeout and no per-request retry queues, so a dead Redis degrades
  * fast instead of piling up pending commands.
  */

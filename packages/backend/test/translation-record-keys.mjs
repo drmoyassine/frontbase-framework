@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { extractRecordInput } from '../dist/compat/translation-inputs.js';
 import { translationUnitId } from '@frontbase/edge-core/localization';
 const root = '/api/project/translation-batches/';
@@ -25,7 +25,7 @@ async function setup() {
         } return original(request);
     };
     let tenant = 'alpha', role = 'owner', authenticated = true;
-    const app = await createCompatApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now, externalFetch: f.host.externalFetch, translationExecutionEnabled: true,
+    const app = await createApiApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now, externalFetch: f.host.externalFetch, translationExecutionEnabled: true,
         resolvePrincipal: async () => ({ user: authenticated ? { id: 'editor', role } : null, tenant }) });
     const request = (path, method = 'GET', body) => app.request(root + path, { method, headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     return { ...f, reads, request, rows };

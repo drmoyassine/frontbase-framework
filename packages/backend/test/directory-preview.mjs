@@ -6,7 +6,7 @@ import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/conf
 import { createDirectoryQueries, directoryOriginalPath } from '@frontbase/compiler/queries/directory';
 import { toBrowserQueries } from '@frontbase/compiler';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 
@@ -52,7 +52,7 @@ let tenant='alpha', role='owner', authenticated=true; const now='2026-10-06T12:0
 const cipher=await createSecretCipher('preview-test-secret');
 await db.exec('INSERT INTO datasources (id,tenant_slug,name,kind,config,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',['owned','alpha','Fixture','sqlite',await cipher.encrypt(JSON.stringify({url})),now,now]);
 const store=new SiteConfigurationStore(db,'alpha'); await store.save(config,0,now);
-const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'preview-test-secret',now:()=>now});
+const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'preview-test-secret',now:()=>now});
 const call=(body={expectedRevision:1,role:'institution',mode:'list',params:{}})=>app.request('/api/project/site-configuration/preview/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const success=await call();assert.equal(success.status,200);assert.equal(success.headers.get('cache-control'),'no-store');const result=await success.json();assert.equal(result.rows[0].id,512);assert.equal(result.publicationAvailable,false);assert.ok(!JSON.stringify(result).includes('PRIVATE_PROVIDER_CANARY'));
 assert.equal((await call({expectedRevision:0,role:'institution',mode:'list'})).status,422);

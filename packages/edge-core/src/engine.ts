@@ -2,7 +2,7 @@ import {publicationPageContext} from './template-policy.js';
 /**
  * The Chimera Engine — ONE Hono app, identical in every host (CHIMERA §1–2).
  *
- * Unified priority router (consolidates the product's lite/full engines):
+ * Route priority
  *   1. GET  /sw.js              — the browser engine bundle (edge only, if provided)
  *   2. POST /api/data/:queryId  — Edge Data Proxy (edge only; registered queries,
  *                                 Zod-validated params — Decision A-16)
@@ -47,8 +47,8 @@ export interface EngineOptions {
      *  A-25: the raw Request is threaded (optional) so cloud hosts can resolve
      *  the page per HOST TENANT — the engine never parses tenancy itself. */
     resolvePublishedPage?: (path: string, request?: Request) => Promise<PageEntry | null>;
-    /** Enrich a page layout at serve time (product parity: FastAPI public.py →
-     *  convert_component adds binding.dataRequest before the edge renders).
+    /** Enrich a page layout at serve time
+     *  Add binding.dataRequest before the edge renders).
      *  Host-injected so the engine stays DB-blind; runs on the NORMAL render
      *  path only — the gated preview renders the raw layout so an
      *  unauthenticated visitor never triggers a datasource fetch.
@@ -109,11 +109,11 @@ function buildContext(page: PageEntry, path: string, records: Record<string, unk
 
 /**
  * Adapt a resolved PageEntry to the HtmlPageData shape expected by the gated-page
- * document generator (which reuses the product's generateHtmlDocument shell).
+ * document generator (which reuses the generateHtmlDocument shell).
  *
  * `isHomepage` is derived from the request path so the post-login redirect baked
  * into gatedPage.ts resolves to '/' for the homepage and '/<slug>' otherwise —
- * matching the product's `(page.isHomepage ? '/' : '/' + page.slug)`.
+ * matching the `(page.isHomepage ? '/' : '/' + page.slug)`.
  */
 function toHtmlPageData(page: PageEntry, path: string): HtmlPageData & { isHomepage: boolean } {
     return {
@@ -146,7 +146,7 @@ export async function renderResolvedPageDocument(
         environment,
         registerServiceWorker: environment === 'edge' && !!opts.swBundle,
         // Same resolver the gated branch and navbarFavicon use — the host
-        // decides (product: project settings faviconUrl || default icon).
+        // decides (API: project settings faviconUrl || default icon).
         faviconUrl: (opts.document?.faviconUrl ?? await engineConfig().resolveFaviconUrl(request)) || undefined,
         frontendEditing: opts.document?.frontendEditing,
         uiEventWorkflows: opts.document?.uiEventWorkflows,
@@ -242,8 +242,7 @@ export function createEngine(opts: EngineOptions): Hono {
         if (!page) page = manifest.pages[path];
         if (!page) return c.notFound();
 
-        // Private-page gating (edge only). Mirrors the product's routes/pages.ts
-        // gate field-for-field: a page whose `isPublic === false`, served to an
+        // Private-page gating (edge only). A page whose `isPublic === false`, served to an
         // unauthenticated visitor, is rendered behind generateGatedPageDocument —
         // the full page HTML, blurred, with an inline auth overlay (the visitor
         // sees the content preview + a login/signup form; on success the page is
@@ -251,7 +250,7 @@ export function createEngine(opts: EngineOptions): Hono {
         // to the normal render. The host wires `engineConfig().resolvePrincipal`
         // (the visitor session/cookie); cf-full reuses the SAME fb_session JWT
         // resolver as the compat /api surface and the builder auth gate, so the
-        // decision is identical to the product's `refreshSession` check.
+        // decision is identical to the `refreshSession` check.
         //
         // Tenant isolation is preserved: the gated body is rendered with EMPTY
         // records (no query data is fetched or leaked to the unauthenticated

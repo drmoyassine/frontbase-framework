@@ -85,7 +85,7 @@ const FIXED_NOW = Date.parse('2026-07-16T10:00:00.000Z');
     check('details.sessionSecretGenerated = true', res.details?.sessionSecretGenerated === true);
     check('ADMIN_EMAIL set on stdin', put('ADMIN_EMAIL')?.stdin === EMAIL);
     check('ADMIN_PASSWORD set on stdin', put('ADMIN_PASSWORD')?.stdin === PASSWORD);
-    check("ADMIN_ROLE defaults to 'master_admin' on stdin for product self-host", put('ADMIN_ROLE')?.stdin === 'master_admin');
+    check("ADMIN_ROLE defaults to 'master_admin' on stdin for self-host", put('ADMIN_ROLE')?.stdin === 'master_admin');
     check('SETUP_TOKEN set on stdin', put('SETUP_TOKEN')?.stdin === SETUP);
 
     // THE security guarantee: no secret VALUE ever appears in an argv element.

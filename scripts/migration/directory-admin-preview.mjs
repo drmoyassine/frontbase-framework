@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { sqliteRunner } from '../../packages/edge-infra/dist/index.js';
-import { createCompatApp } from '../../packages/backend/dist/compat/app.js';
+import { createApiApp } from '../../packages/backend/dist/compat/app.js';
 import { PagesStore } from '../../packages/backend/dist/compat/pages-store.js';
 import { migrateUp } from '../../packages/backend/dist/db/migrations.js';
 import { createEngine, directProvider } from '../../packages/edge-core/dist/index.js';
@@ -28,7 +28,7 @@ if (!(await store.list()).length) {
     config.contacts = { email: 'counselor@studygram.me', whatsapp: 'https://wa.me/96550775711' };
     await store.create({ name: 'USA directory draft', slug: 'usa-directory-draft', layout_data: { root: { directoryConfiguration: config }, content: [] } }, crypto.randomUUID(), now());
 }
-const app = await createCompatApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: { id: 'local-review', role: 'owner' }, tenant: '_default' }), sessionSecret: 'local-directory-review-not-for-production', now });
+const app = await createApiApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: { id: 'local-review', role: 'owner' }, tenant: '_default' }), sessionSecret: 'local-directory-review-not-for-production', now });
 const bundle = await build({ entryPoints: ['scripts/migration/directory-admin-client.tsx'], bundle: true, write: false, platform: 'browser', format: 'esm',
     tsconfig: 'packages/console/tsconfig.app.json', nodePaths: [resolve('packages/console/node_modules')], define: { 'import.meta.env': JSON.stringify({ MODE: 'community', DEV: false, PROD: true }) } });
 const assets = await readdir('packages/console/dist/assets');

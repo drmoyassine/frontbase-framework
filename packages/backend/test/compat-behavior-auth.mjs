@@ -15,7 +15,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { KeyValueStore } from '../dist/compat/store.js';
 import {
     createResolvePrincipal,
@@ -60,13 +60,13 @@ async function makeHarness() {
     });
     const resolvePrincipal = createResolvePrincipal({ jwtSecret: SECRET, jwtCookie: 'frontbase_session' });
     const passwordResetTokens = new Map();
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal,
         sessionSecret: SECRET,
         userStoreFor: (tenant) => new UserStore(runner, tenant),
         now: () => NOW,
-        includeProductRoot: true,
+        includeApiRoot: true,
         passwordResetDelivery: async (email, token) => {
             passwordResetTokens.set(email.toLowerCase(), token);
         },
@@ -94,7 +94,7 @@ async function makeHarness() {
         const response = await request('POST', '/api/settings/invites', { email, role: 'admin' }, cookie);
         assert.equal(response.status, 200);
         const body = await response.clone().json();
-        // The product answers `{success, message}` and nothing more
+        // The endpoint returns `{success, message}` and nothing more
         // (app/routers/settings.py:530) — the token is emailed, never echoed. Read it
         // from the store so the scenarios below still drive a real invite rather than
         // one the API conveniently handed back.
@@ -375,7 +375,7 @@ scenario('GET', '/api/auth/security/audit-logs', async () => {
     // The harness shares one app across scenarios, so earlier security mutations
     // (blocklist, bot-protection) have already written entries — `before` is not
     // empty. The audit write is observed if the log grew AND the newest entry is the
-    // waf_updated we just posted. `details` is a string (the product's Text column),
+    // waf_updated we just posted. `details` is a string (the stored text column),
     // never the raw payload object that used to crash the Audit Trail (React #31).
     const grew = Array.isArray(after) && Array.isArray(before) && after.length > before.length;
     const observations = grew && after[0]?.action === 'waf_updated'
@@ -411,7 +411,7 @@ for (const { status } of Object.values(operations)) counts[status] = (counts[sta
 const actual = { scope: 'authentication/security + closed root/invite producer', counts, operations };
 
 // Regression (CF-22 Audit Trail React #31): an older framework build persisted audit
-// `details` as a JSON object — the raw request payload. The product's AuditLog.details is
+// `details` as a JSON object — the raw request payload. The audit record details field is
 // a Text column and SecuritySettingsForm renders `{log.details}` raw into the DOM, so a
 // stale object entry crashes the whole Settings → Security screen. Seed exactly that stale
 // shape straight into the store — bypassing the route's write coercion — and prove the

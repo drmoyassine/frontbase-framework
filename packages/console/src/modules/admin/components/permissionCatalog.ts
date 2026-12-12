@@ -1,6 +1,6 @@
 /**
  * Permission resource catalogue for the Workspace Agent — UI mirror of the
- * backend `PERMISSION_RESOURCES` in app/services/agent_permissions.py.
+ * backend `PERMISSION_RESOURCES`.
  *
  * Grouped for rendering. Each resource lists the actions the master admin can
  * toggle. Deny-by-default: a tool runs only if its required (resource, action)

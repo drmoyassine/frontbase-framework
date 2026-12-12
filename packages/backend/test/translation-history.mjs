@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { PagesStore } from '../dist/compat/pages-store.js';
 
 const f = await allowanceFixture(), tenant = 'alpha';
@@ -10,7 +10,7 @@ const layout = text => ({ root: {}, content: [{ id: 'h1', type: 'Heading', props
 await pages.create({ name: 'About', slug: 'about', is_homepage: false, layout_data: layout('Explore institutions') }, pageId, now);
 await pages.create({ name: 'Evolving', slug: 'evolving', is_homepage: false, layout_data: layout('Welcome students') }, evolvingId, now);
 let auth = true, role = 'owner', owner = tenant;
-const app = await createCompatApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now,
+const app = await createApiApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now,
     externalFetch: f.host.externalFetch, resolvePrincipal: async () => ({ user: auth ? { id: 'editor', role } : null, tenant: owner }) });
 const root = '/api/project/translation-batches/';
 const selection = pageId => ({ pageId, blockId: 'h1', field: 'text' });

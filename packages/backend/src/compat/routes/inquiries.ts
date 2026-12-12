@@ -9,7 +9,7 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import { requireRole } from '../../auth/roles.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
-import type { CompatFetch } from '../external-http.js';
+import type { ApiFetch } from '../external-http.js';
 import { allowFormRequest, verifyFormTurnstile, type FormBotProtection } from '../form-protection.js';
 import { openInquiryTicket, type InquiryContext, type PublishedInquiryIssuer } from '../inquiries.js';
 import { sameAppOrigin } from './app-users.js';
@@ -38,7 +38,7 @@ interface FormProtection {
     scanFor?: AttachmentScannerFor;
     verify?: typeof verifyFormTurnstile;
 }
-export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, externalFetch: CompatFetch, actions?:InquiryActions, reconcile=false) {
+export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, externalFetch: ApiFetch, actions?:InquiryActions, reconcile=false) {
     const selected = event.workflow!;
     const [workflow, version] = await Promise.all([store.getWorkflow(selected.id), workflowVersion(store, selected.id, selected.versionId)]);
     if (!workflow?.is_active || !workflow.is_published || !version) return 'needs_review';
@@ -134,7 +134,7 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
     } finally { clearTimeout(timer); controller.abort(); }
 }
 export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, now:()=>string,
-    ownerFor:(request:Request)=>Promise<string|undefined>, phase2For:(owner:string)=>Phase2Store, externalFetch:CompatFetch,
+    ownerFor:(request:Request)=>Promise<string|undefined>, phase2For:(owner:string)=>Phase2Store, externalFetch:ApiFetch,
     renderPublished:(owner:string,request:Request,inspect:PublishedInquiryIssuer)=>Promise<Response|null>, protection:FormProtection,
     actions?:InquiryActions, attachmentStorage?:AttachmentStorage) {
     const allowed=(request:Request,owner:string,operation:'submit'|'availability')=>

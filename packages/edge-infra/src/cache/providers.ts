@@ -96,8 +96,7 @@ export interface ResilientCacheOpts {
     onError?: (error: unknown) => void;
 }
 
-/** Error-cooldown wrapper (simplified port of the product's resilience
- *  downgrader): on an adapter error, log once and serve from the fallback for
+/** Error cooldown. On an adapter error, log once and serve from the fallback for
  *  the cooldown window, then re-resolve and retry the real adapter. A dead
  *  backing service degrades to in-process caching instead of failing requests. */
 export function resilientCache(opts: ResilientCacheOpts): CacheProvider {

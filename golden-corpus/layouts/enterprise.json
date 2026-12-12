@@ -670,7 +670,7 @@
                   "id": "ent-ev-ai",
                   "icon": "Brain",
                   "title": "AI & ML Ready",
-                  "description": "Python-native backend with FastAPI. Drop in your ML models, anomaly detection algorithms, and AI agents alongside your IoT workflows."
+                  "description": "Connect data sources, workflows, and AI agents to a TypeScript backend."
                 }
               ]
             },

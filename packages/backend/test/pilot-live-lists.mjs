@@ -9,7 +9,7 @@ import {emptyDirectoryConfiguration,liveViewBindings} from '@frontbase/edge-core
 import {publicationTemplateSchema} from '@frontbase/edge-core/directory/publication';
 import {applyBlockVersion} from '@frontbase/edge-core/block-versions';
 import {migrateUp} from '../dist/db/migrations.js';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
 import {SitePublicationReviewStore} from '../dist/compat/site-publication-review-store.js';
 import {renderReviewedSitePublication} from '../dist/compat/site-publication-serving.js';
@@ -34,7 +34,7 @@ await data.exec("ALTER TABLE institutions ADD COLUMN type TEXT DEFAULT 'Public'"
 await data.exec('UPDATE institutions SET city_id=1');
 await data.exec('CREATE VIEW fb_live_deadbeef_12345678_institutions AS SELECT id,title,originalPath,country_id,city_id AS cityId FROM institutions');
 let tenant='fixture',authenticated=true,role='owner';
-const app=await createCompatApp({makeRunner:async()=>control,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null}),sessionSecret:'synthetic-pilot-live-proof'});
+const app=await createApiApp({makeRunner:async()=>control,resolvePrincipal:async()=>({tenant,user:authenticated?{id:'owner',role}:null}),sessionSecret:'synthetic-pilot-live-proof'});
 const post=async(path,body)=>{const response=await app.request(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});assert.equal(response.status,201,await response.clone().text());return response.json();};
 const ds=await post('/api/sync/datasources/',{name:'Synthetic live',type:'sqlite',config:{url}});
 const view=await post(`/api/sync/datasources/${ds.id}/views/`,{name:'Admitted institutions',target_table:'fb_live_deadbeef_12345678_institutions',filters:[{field:'country_id',operator:'eq',value:22},{field:'id',operator:'in',value:[1,2]}]});

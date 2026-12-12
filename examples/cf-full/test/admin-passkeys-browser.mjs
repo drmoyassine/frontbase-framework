@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from '@playwright/test';
 import {createResolvePrincipal,hashPassword,sqliteRunner} from '@frontbase/edge-infra';
-import {createCompatApp,UserStore,migrateUp} from '@frontbase/backend';
+import {createApiApp,UserStore,migrateUp} from '@frontbase/backend';
 const origin='https://account.example.test';
 const sessionSecret='test-passkeys-session-secret-000000000';
 const db=sqliteRunner(':memory:');
@@ -12,7 +12,7 @@ try {
  await migrateUp(db);
  const password='fixture-admin-password-001!';
  const user=await users('fixture').createUser({email:'owner@example.test',passwordHash:await hashPassword(password),role:'owner',now:new Date().toISOString()});
- const app=await createCompatApp({makeRunner:()=>db,userStoreFor:users,sessionSecret,adminPasskeyOrigin:origin,resolvePrincipal:createResolvePrincipal({jwtSecret:sessionSecret,jwtCookie:'frontbase_session'})});
+ const app=await createApiApp({makeRunner:()=>db,userStoreFor:users,sessionSecret,adminPasskeyOrigin:origin,resolvePrincipal:createResolvePrincipal({jwtSecret:sessionSecret,jwtCookie:'frontbase_session'})});
  browser=await chromium.launch(process.env.BOOKING_TEST_BROWSER ? {channel:process.env.BOOKING_TEST_BROWSER} : {});
  const page=await browser.newPage();
  const cdp=await page.context().newCDPSession(page);

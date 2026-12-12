@@ -7,7 +7,7 @@
  *  - Discovery parsers (e.g. Supabase projects, Neon orgs/projects, Turso db_name)
  */
 import type { ProviderTestStrategy, ProviderTestResult } from './types.js';
-import type { CompatFetch } from '../../../external-http.js';
+import type { ApiFetch } from '../../../external-http.js';
 import { guardedExternalFetch } from '../../../external-http.js';
 
 interface BearerConfig {
@@ -28,9 +28,9 @@ export class BearerTokenStrategy implements ProviderTestStrategy {
     readonly #extraHeaders: Record<string, string>;
     readonly #authScheme: 'bearer' | 'x-api-key';
     readonly #parseDiscovery?: (json: unknown) => Partial<ProviderTestResult>;
-    readonly #externalFetch: CompatFetch;
+    readonly #externalFetch: ApiFetch;
 
-    constructor(provider: string, config: BearerConfig, externalFetch: CompatFetch) {
+    constructor(provider: string, config: BearerConfig, externalFetch: ApiFetch) {
         this.provider = provider;
         this.#endpoint = config.endpoint;
         this.#tokenKeys = config.tokenKeys;
@@ -165,7 +165,7 @@ export const bearerStrategyRegistry = new Map<string, BearerTokenStrategy>();
 /**
  * Initialize Bearer token strategies with provider configurations.
  */
-export function initBearerStrategies(externalFetch: CompatFetch): void {
+export function initBearerStrategies(externalFetch: ApiFetch): void {
     const providers: Array<[string, BearerConfig]> = [
         // --- Wave 0: original 6 Bearer providers ---
         ['cloudflare', {

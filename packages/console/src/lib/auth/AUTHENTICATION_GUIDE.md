@@ -33,7 +33,7 @@ The authentication module provides a unified interface for handling authenticati
               └────────────────┬────────────────┘
                                ▼
                     ┌──────────────────┐
-                    │  FastAPI Backend │
+                    │  Frontbase API   │
                     │  /api/auth/*     │
                     └──────────────────┘
 ```

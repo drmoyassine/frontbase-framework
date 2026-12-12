@@ -1,7 +1,7 @@
 /**
- * Workflow types — ported from services/edge/src/schemas/workflow.ts.
+ * Workflow schema types.
  *
- * The product schema is coupled to @hono/zod-openapi (`.openapi()` calls for
+ * The schema is coupled to @hono/zod-openapi (`.openapi()` calls for
  * API doc generation). edge-core depends on plain zod only, so the `.openapi()`
  * decorations are stripped; the shapes are otherwise identical. The route-layer
  * request/response/webhook schemas are NOT ported (they belong to the console
@@ -82,7 +82,7 @@ export type NodeExecutionRecord = z.infer<typeof NodeExecutionSchema>;
 
 /**
  * Stored/deployable workflow — nodes and edges as JSON strings (the shape the
- * runtime parses). Mirrors the product's storage `WorkflowData`.
+ * runtime parses). Mirrors the stored `WorkflowData`.
  */
 export interface WorkflowData {
     id: string;

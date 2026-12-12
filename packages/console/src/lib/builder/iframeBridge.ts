@@ -3,7 +3,7 @@
  * builder shell and the eSSR iframe canvas.
  *
  * Responsibilities:
- *  - buildReRenderRequest: shape the product Page into the `{ layout, pageData }`
+ *  - buildReRenderRequest: shape the Page into the `{ layout, pageData }`
  *    body consumed by BOTH POST /builder/api/reRender (worker fallback) and
  *    POST /__fb_builder_render__ (builder Service Worker primary). The actual
  *    credentialed fetches live in the shared `./builderApi` client.
@@ -32,7 +32,7 @@ import type {
 export { resolveBuilderUrl as resolveBuilderApiUrl } from './builderApi';
 export type { BuilderApiOptions as FetchReRenderOptions } from './builderApi';
 
-/** Shape the product Page into the `{ layout, pageData }` body consumed by
+/** Shape the Page into the `{ layout, pageData }` body consumed by
  *  BOTH POST /builder/api/reRender (worker fallback) and
  *  POST /__fb_builder_render__ (builder SW primary). */
 export function buildReRenderRequest(page: Page): ReRenderRequest {

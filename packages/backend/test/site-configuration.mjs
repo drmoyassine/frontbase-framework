@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
@@ -9,7 +9,7 @@ const runner = sqliteRunner(':memory:'); await migrateUp(runner);
 let tenant = 'alpha', role = 'owner', authenticated = true;
 const now = '2026-10-06T12:00:00Z';
 for (const [id, owner] of [['alpha-source', 'alpha'], ['beta-source', 'beta']]) await runner.exec('INSERT INTO datasources (id,tenant_slug,name,kind,config,created_at,updated_at) VALUES (?,?,?,?,?,?,?)', [id, owner, 'Source', 'supabase', '{}', now, now]);
-const app = await createCompatApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: authenticated ? { id: 'editor', role } : null, tenant }), sessionSecret: 'site-configuration-test-session', now: () => now });
+const app = await createApiApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: authenticated ? { id: 'editor', role } : null, tenant }), sessionSecret: 'site-configuration-test-session', now: () => now });
 const request = (method, body) => app.request('/api/project/site-configuration/', { method, headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 const config = emptyDirectoryConfiguration(); config.site.name = 'USA'; config.datasourceId = 'alpha-source';
 const save = (expectedRevision, configuration = config, extras = {}) => request('PUT', { schemaVersion: 1, expectedRevision, configuration, ...extras });

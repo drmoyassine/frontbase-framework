@@ -1,5 +1,5 @@
 /**
- * Workflow provider seams — the four couplings the product runtime hard-wires
+ * Workflow provider seams — the four services used by the runtime
  * (storage, cache/checkpoint, websocket, node executors), lifted to interfaces
  * with in-memory / null defaults so workflows execute standalone (M1.1 criterion).
  *

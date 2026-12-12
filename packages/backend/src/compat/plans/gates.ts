@@ -6,7 +6,7 @@
  * Contract (plan §WA5): gates fire ONLY when the tenant has effective limits
  * (`getEffectiveLimits` non-null — the `_limits` setting, a per-tenant plan
  * row, or the `_global` catalog row for `tenants.plan`); null ⇒ unlimited ⇒
- * every gate off. `master_admin` bypasses every gate (product parity); -1 on a
+ * every gate off. `master_admin` bypasses every gate; -1 on a
  * numeric key means unlimited for that key; boolean feature flags gate with
  * 403 "not available on your current plan", numeric caps with 402
  * `limit_exceeded`.
@@ -22,7 +22,7 @@ export function principalRole(c: { get(name: 'principal'): unknown }): string | 
     return user && typeof user === 'object' ? user.role : undefined;
 }
 
-/** Effective limits for THIS caller: the master admin is never gated (product
+/** Effective limits for THIS caller: the master admin is never gated (API
  *  master bypass); everyone else gets the tenant's limits (null ⇒ unlimited). */
 export async function planLimitsForCaller(
     limitsFor: (tenant: string) => Promise<PlanLimits | null>,

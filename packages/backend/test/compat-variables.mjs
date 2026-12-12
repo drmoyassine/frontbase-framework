@@ -1,17 +1,17 @@
 /**
  * CF-22 P1 / D4 — proof-tag conformance for the `variables` compat surface.
  *
- * Exercises all 6 ops of /api/variables against createCompatApp using the
- * PRODUCT client's exact call shapes, and validates every response against the
+ * Exercises all 6 ops of /api/variables against createApiApp using the
+ * console client's exact call shapes, and validates every response against the
  * VENDORED contract Zod (`zVariableResponse` etc.). Proves the whole chain —
- * vendored Zod → handler → store → product-shaped response — end to end, the
+ * vendored Zod → handler → store → documented response — end to end, the
  * template P2 scales to the other 30 tags.
  *
  * Also pins the contract-drift invariants for the tag: stubs return 501 (not
  * 401 — auth is satisfied), and an unauthenticated request is denied (RULE 2).
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { zVariableResponse } from '../dist/compat/zod.gen.js';
@@ -23,7 +23,7 @@ async function makeApp({ authed = true } = {}) {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     let clock = 0;
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => (authed ? { user: { id: 'owner' }, tenant: '_default' } : { user: null, tenant: undefined }),
         now: () => `2026-07-15T00:00:${String(clock++).padStart(2, '0')}Z`,
@@ -58,7 +58,7 @@ test('POST rejects a body that violates the vendored Zod (422)', async () => {
     assert.equal(r2.status, 422);
 });
 
-test('GET /api/variables/ lists what was created (bare array, product shape)', async () => {
+test('GET /api/variables/ lists what was created (bare array)', async () => {
     const app = await makeApp();
     await req(app, 'POST', '/api/variables/', { name: 'A', type: 'variable' });
     await req(app, 'POST', '/api/variables/', { name: 'B', type: 'calculated', formula: '1+1' });

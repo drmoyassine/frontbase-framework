@@ -1,3 +1,5 @@
+2026-12-12 owner decision on framework independence. Build and verify Frontbase entirely from its own source and contracts. Preserve public aliases, stored names and historical regression inputs for compatibility. Changes to public imports require a separate versioned migration. [Scope and verification](../evidence/framework-independence.md).
+
 2026-12-11 owner decision on full-app distribution. Retire the standalone `@frontbase-framework/app` and keep `@frontbase-framework/frontbase/app` for host entry points. Generate Docker, Cloudflare Workers and Vercel Node Functions from the same npm CLI. Reuse the tracked Compose stack and credential scripts so Docker defaults and opt-outs stay aligned.
 
 2026-12-11 owner decision on npm namespace. Publish 0.3.0 and the standalone packages via @frontbase-framework. Use the short standalone module name within the organization, for example @frontbase-framework/edge-core, and @frontbase-framework/frontbase for the full package.

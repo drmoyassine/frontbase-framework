@@ -16,7 +16,7 @@
  * intercepted locally.
  *
  * === WHY NOT THE SPEC'S LITERAL scope "/builder/" ===
- * The product SPA's builder route is BrowserRouter("/builder/:pageId") mounted
+ * The SPA's builder route is BrowserRouter("/builder/:pageId") mounted
  * UNDER base. In production the literal "/builder/" prefix is owned by the
  * FRAMEWORK WORKER (its /builder/api/* + /builder/edit/* server routes), NOT
  * by this SPA. Registering at root "/builder/" would (a) exceed the SW's

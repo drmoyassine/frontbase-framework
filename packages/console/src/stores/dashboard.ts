@@ -84,13 +84,13 @@ export const useDashboardStore = create<DashboardState>()(
 
             // Transform response to expected format
             // Supports both Express: { success, data: { supabase: { connected, url } } }
-            // and FastAPI: { success, message, connections: [ { type, status, url } ] }
+            // and API: { success, message, connections: [ { type, status, url } ] }
             let transformedConnections = {
               supabase: { connected: false, url: '' }
             };
 
             if (apiResponse.success) {
-              // Handle FastAPI/Unified format
+              // Handle unified format
               if (apiResponse.connections) {
                 const supabaseConn = apiResponse.connections.find((conn: any) => conn.type === 'supabase');
                 if (supabaseConn) {

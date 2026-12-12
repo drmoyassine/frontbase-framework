@@ -11,7 +11,7 @@ import type { Phase2Store } from '../../db/phase2-store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { serializeEdgeResource, batchResult, testResult, SYSTEM_DATABASE_ID, systemLinkedEngine, type SystemEdgeDescriptor, type SystemResourcesDescriptor } from './edge-shapes.js';
 import { datasourceRunner } from '../../db/datasource-runner.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
@@ -30,7 +30,7 @@ export function registerEdgeDatabasesRoutes(
     app: App,
     phase2For: (t: string) => Phase2Store,
     secretCipher: SecretCipher,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     now: () => string,
     systemResources: SystemResourcesDescriptor,
     systemEdge: SystemEdgeDescriptor,
@@ -99,9 +99,9 @@ export function registerEdgeDatabasesRoutes(
         return await response.json().catch(() => ({})) as Record<string, unknown>;
     };
 
-    // --- Supabase Management API path (product parity) -----------------------
-    // The product's Supabase schema lifecycle runs over the Management API
-    // (edge_databases.py: provider==='supabase' && provider_account_id →
+    // --- Supabase Management API path -----------------------
+    // The Supabase schema lifecycle runs over the Management API
+    // (provider==='supabase' && provider_account_id →
     // api.supabase.com/v1/projects/{ref}/database/query), NOT over the DSN:
     // Supavisor endpoints speak the raw Postgres wire protocol, which no
     // fetch-only Worker runtime can reach. The DSN is only mined for the
@@ -110,7 +110,7 @@ export function registerEdgeDatabasesRoutes(
 
     /**
      * Resolve (access_token, project_ref) for Management API calls from the
-     * request body + the connected account's stored config. Ports the product's
+     * request body + the connected account's stored config. Ports the API
      * get_supabase_api_context. The store is tenant-scoped, so an account id
      * from another tenant yields an empty config (no access_token) → null
      * (isolation by construction).
@@ -189,7 +189,7 @@ export function registerEdgeDatabasesRoutes(
                 return row;
             })()
             : null;
-        // Product parity: append local database at the end, not at the beginning
+        // Append local database at the end, not at the beginning
         const userDatabases = await Promise.all(
             (await store.listEdgeResources('database')).map((row) => serializeStored(store, row))
         );
@@ -208,7 +208,7 @@ export function registerEdgeDatabasesRoutes(
         const siblings = await store.listEdgeResources('database');
         const config = b.config ?? configFromBody(b);
         const configRecord = asConfigRecord(config);
-        // Product parity: the first resource of a kind is automatically the
+        // The first resource of a kind is automatically the
         // default; creating any resource with is_default unsets the previous one.
         if (siblings.length === 0 && configRecord) configRecord.is_default = true;
         await store.upsertEdgeResource({
@@ -248,7 +248,7 @@ export function registerEdgeDatabasesRoutes(
             provider: b.provider ?? (existing.provider as string | undefined),
             config: incoming !== null ? await encryptedConfig(incoming) : existing.config as string | undefined,
         }, now());
-        // Product parity: switching is_default on update unsets the previous
+        // Switching is_default on update unsets the previous
         // default (the store helper clears every row except this one).
         if (asConfigRecord(incoming)?.is_default) {
             await store.setDefaultEdgeResource('database', c.req.param('db_id'), now());
@@ -265,7 +265,7 @@ export function registerEdgeDatabasesRoutes(
         if (!database || database.kind !== 'database') {
             return c.json({ detail: `Edge database '${databaseId}' not found` }, 404);
         }
-        // Product parity: deleting the default promotes the next resource of the kind.
+        // Deleting the default promotes the next resource of the kind.
         const wasDefault = await resourceWasDefault(store, databaseId);
         await store.deleteEdgeResource(databaseId);
         if (wasDefault) await store.promoteNextDefaultEdgeResource('database', now());
@@ -294,7 +294,7 @@ export function registerEdgeDatabasesRoutes(
                 failed.push({ id, error: (e as Error).message });
             }
         }
-        // Product parity: if the batch removed the default, promote the next row.
+        // If the batch removed the default, promote the next row.
         if (anyDefaultDeleted) await store.promoteNextDefaultEdgeResource('database', now());
         if (done.length > 0) onMutation?.(c.get('tenant'));
         return c.json(batchResult(done, failed));
@@ -385,7 +385,7 @@ export function registerEdgeDatabasesRoutes(
             }, 400);
         }
         try {
-            // Supabase: product parity — Management API, has_role computed per schema.
+            // Supabase: API compatibility — Management API, has_role computed per schema.
             const supa = String(b.provider ?? '') === 'supabase'
                 ? await supabaseApiContext(phase2For(c.get('tenant')), b)
                 : null;
@@ -435,7 +435,7 @@ export function registerEdgeDatabasesRoutes(
             }, 400);
         }
         try {
-            // Supabase: product parity — schema + scoped role + grants via the
+            // Supabase: API compatibility — schema + scoped role + grants via the
             // Management API; returns the generated role credentials.
             const supa = String(b.provider ?? '') === 'supabase'
                 ? await supabaseApiContext(phase2For(c.get('tenant')), b)
@@ -478,8 +478,8 @@ export function registerEdgeDatabasesRoutes(
         }
         const url = String(b.db_url ?? '');
         try {
-            // Supabase: product parity — role reset via the Management API using
-            // the connected account (the product requires no db_token here).
+            // Supabase: API compatibility — role reset via the Management API using
+            // the connected account (the API requires no db_token here).
             const supa = await supabaseApiContext(phase2For(c.get('tenant')), b);
             if (supa) {
                 const roleName = `${schemaName}_role`;

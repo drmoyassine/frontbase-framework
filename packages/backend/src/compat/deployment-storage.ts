@@ -1,7 +1,7 @@
 import {scopedDeploymentStorage,sigv4StorageProvider,supabaseStorageProvider,type StorageProviderFactory} from '@frontbase/edge-infra';
-import {checkedExternalUrl,guardedExternalFetch,type CompatFetch} from './external-http.js';
+import {checkedExternalUrl,guardedExternalFetch,type ApiFetch} from './external-http.js';
 /** Parse private host configuration without logging values or falling back after an explicit disable. */
-export function deploymentStorageFromEnv(raw:string|undefined,externalFetch:CompatFetch=globalThis.fetch):StorageProviderFactory|undefined {
+export function deploymentStorageFromEnv(raw:string|undefined,externalFetch:ApiFetch=globalThis.fetch):StorageProviderFactory|undefined {
  if(raw===undefined)return undefined;
  try {
   if(raw.length>32768)throw Error();const c=JSON.parse(raw) as Record<string,unknown>;
@@ -27,7 +27,7 @@ export function deploymentStorageFromEnv(raw:string|undefined,externalFetch:Comp
 }
 
 /** Explicit managed JSON, including none, takes precedence over legacy deployment credentials. */
-export function deploymentStorageOptions(env:Record<string,string|undefined>,externalFetch:CompatFetch=globalThis.fetch) {
+export function deploymentStorageOptions(env:Record<string,string|undefined>,externalFetch:ApiFetch=globalThis.fetch) {
  if(env.FRONTBASE_STORAGE!==undefined)return {storageProviderFor:deploymentStorageFromEnv(env.FRONTBASE_STORAGE,externalFetch)};
  if(env.STORAGE_ACCESS_KEY_ID&&env.STORAGE_SECRET_ACCESS_KEY)return {storageProvider:sigv4StorageProvider({accessKeyId:env.STORAGE_ACCESS_KEY_ID,secretAccessKey:env.STORAGE_SECRET_ACCESS_KEY,endpoint:env.STORAGE_ENDPOINT,region:env.STORAGE_REGION,fetch:(input,init)=>guardedExternalFetch(externalFetch,input,init)})};
  return {};

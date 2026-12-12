@@ -3,7 +3,7 @@
  *
  * The build is a single self-contained IIFE at dist/spa.js with CSS injected at
  * runtime. cf-full stages it as /frontbase-setup/spa.js in Workers Static Assets.
- * The sole dashboard is the separately pinned product artifact at
+ * The sole dashboard is the console workspace build at
  * /frontbase-admin.
  */
 import { defineConfig } from 'vite';

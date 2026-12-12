@@ -1,6 +1,6 @@
 /**
  * CF-22 P1 / D4 — tenant-scoped store for template (formula) variables backing
- * the product-compat /api/variables surface. Same DbRunner seam as Phase2Store
+ * the /api/variables surface. Same DbRunner seam as Phase2Store
  * (SQLite/D1/Turso/Postgres). RULE 2: every read/write filtered by tenant.
  *
  * Table: `template_variables` (migration v7). Distinct from the key-value
@@ -44,7 +44,7 @@ export class TemplateVariableStore {
             'INSERT INTO template_variables (id, tenant_slug, name, type, formula, value, description, created_at) VALUES (?,?,?,?,?,?,?,?)',
             [id, this.tenant, input.name, input.type, input.formula ?? null, input.value ?? null, input.description ?? null, now],
         );
-        // Return in product order: id, name, type, value, formula, description, created_at
+        // Return in API order: id, name, type, value, formula, description, created_at
         return { id, name: input.name, type: input.type, value: input.value ?? null, formula: input.formula ?? null, description: input.description ?? null, created_at: now };
     }
 
@@ -62,7 +62,7 @@ export class TemplateVariableStore {
             'UPDATE template_variables SET name = ?, type = ?, description = ?, formula = ?, value = ? WHERE tenant_slug = ? AND id = ?',
             [merged.name, merged.type, merged.description, merged.formula, merged.value, this.tenant, id],
         );
-        // Return in product order: id, name, type, value, formula, description, created_at
+        // Return in API order: id, name, type, value, formula, description, created_at
         return { id: existing.id, name: merged.name, type: merged.type, value: merged.value, formula: merged.formula, description: merged.description, created_at: existing.created_at };
     }
 
@@ -74,7 +74,7 @@ export class TemplateVariableStore {
 
 /**
  * CF-22 P2 Wave 1 — generic tenant-scoped key/value JSON store on the existing
- * `settings` table (migration v4). Backs the product-compat /api/settings/* and
+ * `settings` table (migration v4). Backs the /api/settings/* and
  * /api/project surfaces (each domain stored as one JSON blob under a key).
  */
 export class KeyValueStore {

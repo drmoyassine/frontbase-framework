@@ -73,7 +73,7 @@ export interface DeployOptions {
      *  pushed as the ADMIN_EMAIL/ADMIN_PASSWORD wrangler secrets (stdin, never argv). */
     adminEmail?: string;
     adminPassword?: string;
-    /** Role for the seeded admin (ADMIN_ROLE secret). Default 'master_admin' for the product self-host console. */
+    /** Role for the seeded admin (ADMIN_ROLE secret). Default 'master_admin' for the self-hosted console. */
     adminRole?: string;
     /** Enable the first-run /setup wizard (SETUP_TOKEN secret). Optional. */
     setupToken?: string;

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp, createSecretCipher, migrateUp } from '@frontbase/backend';
+import { createApiApp, createSecretCipher, migrateUp } from '@frontbase/backend';
 import { createDirectoryQueries } from '@frontbase/compiler/queries/directory';
 import { buildArtifact } from '../src/template-source.mjs';
 import { validateTemplateArtifact } from '../src/artifact.mjs';
@@ -32,7 +32,7 @@ async function destination(fixture) {
     for (const seed of fixture.content.seed) await content.exec(seed);
     const secret = `edu-test-${fixture.destinationId}`;
     const principal = { tenant: fixture.tenant };
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => control,
         resolvePrincipal: async () => ({ user: { id: 'owner', role: 'owner' }, tenant: principal.tenant }),
         sessionSecret: secret,

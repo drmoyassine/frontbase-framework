@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration, directoryConfigurationSchema, directoryConfigurationReadiness } from '@frontbase/edge-core/directory/configuration';
 import { migrateUp } from '../dist/db/migrations.js';
@@ -10,7 +10,7 @@ let tenant = 'alpha';
 const now = '2026-10-05T12:00:00Z';
 for (const [id, owner] of [['alpha-source', 'alpha'], ['beta-source', 'beta']]) await runner.exec(
     'INSERT INTO datasources (id,tenant_slug,name,kind,config,created_at,updated_at) VALUES (?,?,?,?,?,?,?)', [id, owner, 'Fixture source', 'supabase', '{}', now, now]);
-const app = await createCompatApp({ makeRunner: async () => runner,
+const app = await createApiApp({ makeRunner: async () => runner,
     resolvePrincipal: async () => ({ user: { id: 'owner', role: 'owner' }, tenant }), sessionSecret: 'directory-local-test-session', now: () => now });
 const request = (method, path, body) => app.request(path, { method, headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 function fixture(destination, scope) {

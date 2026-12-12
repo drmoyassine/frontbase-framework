@@ -1,11 +1,7 @@
 /**
  * Deno Deploy resource strategy.
  *
- * Ports the product reference (app/services/provider_discovery.py →
- * _discover_deno, and app/services/engine_lister.py → _list_deno_engines)
- * to the framework's guarded-fetch seam. Field names are copied exactly so
- * the SPA's import-dedupe (rest_url / endpoint / db_url / hostname ...) keeps
- * working.
+ * Keep resource URL and hostname fields stable for console import deduplication.
  *
  *   - discover:     deno_project { name:slug, has_kv:true } — every Deno
  *                   Deploy app has KV, so `has_kv` is always true.
@@ -13,10 +9,10 @@
  *                   max 5 pages); engine url suffix is `.{org_slug}.deno.net`
  *                   when an `org_slug` cred is present, else `.deno.dev`.
  *
- * Auth is `Bearer {token}` where token is read from `access_token` (product
+ * Auth is `Bearer {token}` where token is read from `access_token` (API
  * field) with a defensive fallback to `personal_token`. All outbound HTTP
  * goes through guardedExternalFetch (https-only, no redirects, private-IP
- * blocked, 10s guard). Methods never throw — they return a product-faithful
+ * blocked, 10s guard). Methods never throw — they return a compatible
  * {success:false, detail} on any failure.
  */
 import type {
@@ -26,7 +22,7 @@ import type {
     DiscoveredResource,
     EngineInfo,
 } from '../types.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
 
 const DENO_APPS_URL = 'https://api.deno.com/v2/apps';
@@ -35,7 +31,7 @@ const ENGINES_PAGE_LIMIT = 30;
 const MAX_ENGINE_PAGES = 5;
 
 function resolveToken(credentials: Record<string, unknown>): string {
-    // Product reads `access_token` only; `personal_token` is a defensive
+    // The API reads `access_token` only; `personal_token` is a defensive
     // fallback for accounts provisioned with a personal access token.
     return String(credentials.access_token ?? credentials.personal_token ?? '');
 }
@@ -52,7 +48,7 @@ function withParam(baseUrl: string, key: string, value: string): string {
 
 /**
  * Parse the `cursor=` value out of a Link header containing `rel="next"`.
- * Mirrors the product's `re.search(r'cursor=([^&>]+)', link)` + `rel="next"`
+ * Mirrors the `re.search(r'cursor=([^&>]+)', link)` + `rel="next"`
  * guard. Returns null when there is no next page (no rel="next", or no
  * decodable cursor), which the caller treats as "stop paginating".
  */
@@ -62,7 +58,7 @@ function extractNextCursor(linkHeader: string): string | null {
     return match && match[1] ? match[1] : null;
 }
 
-export function createDenoResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createDenoResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'deno',
 
@@ -80,7 +76,7 @@ export function createDenoResourceStrategy(externalFetch: CompatFetch): Provider
             try {
                 const resp = await guardedExternalFetch(externalFetch, url, { headers });
                 if (!resp.ok) {
-                    // Product: {"success": False, "detail": f"Deno API error: {resp.status_code}"}
+                    // Expected result: {"success": False, "detail": f"Deno API error: {resp.status_code}"}
                     return { success: false, detail: `Deno API error: ${resp.status}` };
                 }
                 const body = await resp.json();
@@ -120,7 +116,7 @@ export function createDenoResourceStrategy(externalFetch: CompatFetch): Provider
             }
             const headers = authHeaders(token);
 
-            // URL suffix mirrors the product: org-scoped subdomain when an
+            // URL suffix mirrors the API: org-scoped subdomain when an
             // org_slug is stored, else the shared *.deno.dev host.
             const orgSlug = String(credentials.org_slug ?? '');
             const urlSuffix = orgSlug ? `.${orgSlug}.deno.net` : '.deno.dev';
@@ -137,7 +133,7 @@ export function createDenoResourceStrategy(externalFetch: CompatFetch): Provider
                     if (!resp.ok) {
                         // First-page failure → surface the API error (no engines
                         // collected yet). Mid-pagination failure → stop and
-                        // return what we have, matching the product's `break`.
+                        // return what we have, matching the `break`.
                         if (page === 0) {
                             return {
                                 success: false,

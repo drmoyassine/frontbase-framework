@@ -1,12 +1,6 @@
 /**
  * WordPress provider module — credential enrichment + datasource resolution.
  *
- * Ports the product's connect-time validation (provider_discovery.py:428-560 —
- * validates by hitting {base_url}/wp-json/wp/v2/users/me with Basic Auth, and
- * the plugin variant that first checks /wp-json/frontbase/v1/info) and the
- * adapter credential resolution (wordpress_api_adapter.__init__ lines 36-58 +
- * wordpress_plugin_adapter.__init__) into the framework worker.
- *
  * Three datasource kinds collapse onto this module via the registry
  * (index.ts): wordpress_rest, wordpress_graphql, wordpress_plugin (+ bare
  * wordpress). All three authenticate with Basic Auth (username:app_password)
@@ -16,7 +10,7 @@
  *   in sync.ts (wordpressConfig()), NOT datasourceRunner. That helper reads
  *   `api_url ?? base_url ?? url` and `app_password ?? api_key ?? password`, so
  *   resolveWordPress normalizes onto those canonical keys + ensures api_url
- *   carries a scheme (httpx/the worker fetch reject scheme-less URLs — product
+ *   carries a scheme (httpx/the worker fetch reject scheme-less URLs — API
  *   bugs BACKEND-C / BACKEND-E).
  *
  * CONTRACT:
@@ -31,14 +25,14 @@
  *
  * Uses guardedExternalFetch (HTTPS-only, SSRF-guarded) for all HTTP.
  */
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import type { DatasourceResolver, ProviderEnricher } from './types.js';
 
 /**
  * Resolve a stored WordPress config into the canonical shape the framework's
  * sync.ts wordpressConfig() helper reads. PURE.
  *
- * Field aliases mirror the product adapters: `api_url` is preferred (GraphQL +
+ * Field aliases mirror the API adapters: `api_url` is preferred (GraphQL +
  * plugin accounts), `base_url` is the legacy REST alias, `url` is the generic
  * datasource key. App passwords arrive under `app_password` (Connected
  * Accounts), `api_key` (legacy plugin rows), or `password` (legacy REST rows).
@@ -58,7 +52,7 @@ export const resolveWordPress: DatasourceResolver = (config) => {
         app_password: appPassword,
         username,
     };
-    // Mirror base_url for parity with the product's discovery echo (it returns
+    // Mirror base_url for parity with the API discovery echo (it returns
     // both api_url + base_url so legacy REST consumers keep resolving the host).
     if (apiUrl) resolved.base_url = apiUrl;
     if (apiMode) resolved.api_mode = String(apiMode);
@@ -69,7 +63,7 @@ export const resolveWordPress: DatasourceResolver = (config) => {
  * Connect-time enrichment. Validates the credentials by pinging the standard
  * WordPress "who am I" endpoint and merges the site name. Best-effort: any
  * fetch/parse failure is swallowed and the original config is returned, so
- * connect still succeeds with the bare credentials (matching the product's
+ * connect still succeeds with the bare credentials (matching the API
  * _discover_wordpress behavior).
  *
  * WordPress sites frequently 301 to a canonical host (http→https, non-www→www,
@@ -123,7 +117,7 @@ export const enrichWordPress: ProviderEnricher = async (config, externalFetch) =
 };
 
 /**
- * Prepend https:// to a bare host. WordPress (httpx in the product, fetch in
+ * Prepend https:// to a bare host. WordPress (httpx, fetch in
  * the worker) rejects URLs without an http(s):// scheme; bare hosts pasted from
  * the browser address bar are common. Mirrors adapter __init__ normalization.
  */
@@ -138,7 +132,7 @@ function ensureScheme(raw: string): string {
  * Build a WordPress Basic Auth header from a username + application password.
  *
  * Application passwords issued by WordPress look like `xxxx xxxx xxxx xxxx`
- * (no colon), so the standard form is `username:app_password`. The product
+ * (no colon), so the standard form is `username:app_password`. The API
  * adapter (_get_auth_header) additionally tolerates a pasted `user:secret`
  * pair by using the value as-is when it already contains a colon — we mirror
  * that so both storage shapes authenticate.

@@ -10,7 +10,7 @@ import { unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { memoryStorageProvider, sqliteRunner } from '@frontbase/edge-infra';
@@ -40,7 +40,7 @@ async function harness(options = {}) {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     let tenant = 'tenant-a';
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({
             user: { id: `${tenant}-owner`, role: 'master_admin' },
@@ -142,7 +142,7 @@ test('E3 database: configured datasource data shapes the response and stays tena
     assert.deepEqual(distinct.data, ['home']);
 
     // The isolation claim is that tenant-b sees NONE of tenant-a's tables — not that
-    // it gets an error envelope. The product answers an unconfigured tenant with
+    // it gets an error envelope. The API answers an unconfigured tenant with
     // `{"success":true,"data":{"tables":[]},"message":null,"error":null}` (probed
     // 2026-07-29), so asserting success:false would fail the moment we matched it.
     setTenant('tenant-b');
@@ -328,7 +328,7 @@ test('E3 storage: upload/move/cross-move/delete change provider bytes and metada
         assert.equal(providerResponse.status, 201);
         const provider = await providerResponse.json();
         assert.ok(provider.id);
-        // Product parity: the provider response exposes `config` (redacted to {}), not a
+        // The provider response exposes `config` (redacted to {}), not a
         // `has_config` flag. The secret must never appear in the serialized response.
         assert.ok(provider.config !== undefined);
         assert.equal(JSON.stringify(provider).includes('must-never-leak'), false);
@@ -376,7 +376,7 @@ test('E3 storage: upload/move/cross-move/delete change provider bytes and metada
         assert.equal(objectText(sourceBucket, 'docs/original.txt'), undefined);
         assert.equal(objectText(sourceBucket, 'docs/moved.txt'), 'provider-backed-content');
 
-        // Console shape: flat product response — no data wrapper, no job.
+        // Console shape: flat response — no data wrapper, no job.
         const cross = await (await request(app, 'POST', '/api/storage/move-cross', {
             source_provider_id: provider.id,
             source_bucket: sourceBucket,
@@ -433,7 +433,7 @@ test('system edge: self-aware Cloudflare engine is the default publish target fo
     const { app } = await harness();
 
     // The main list surfaces the system edge FIRST, self-aware of its provider and
-    // the real D1 binding (not the old product-docker defaults Local SQLite/Redis/BullMQ).
+    // the real D1 binding.
     const list = await (await request(app, 'GET', '/api/edge-engines/')).json();
     const system = list[0];
     assert.equal(system.id, 'local-edge');
@@ -481,7 +481,7 @@ test('system resources: tabs reflect host-declared truth (CF default = D1 only, 
     const { app } = await harness();
 
     // Default descriptor = the Cloudflare worker's reality: the database tab
-    // carries a system card for the bound D1, appended LAST (product parity).
+    // carries a system card for the bound D1, appended LAST.
     const databases = await (await request(app, 'GET', '/api/edge-databases/')).json();
     assert.equal(databases.length, 1);
     const systemDb = databases[databases.length - 1];
@@ -535,7 +535,7 @@ test('page layout persists across save + reload (PUT /api/pages/{id}/ carries la
         name: 'Layout persist', slug: 'layout-persist', title: 'L',
     })).json();
     const pageId = created.data.id;
-    // The product Save PUTs the FULL page (incl. layoutData) to /api/pages/{id}/.
+    // The console PUTs the FULL page (incl. layoutData) to /api/pages/{id}/.
     // update() used to merge only metadata and silently drop layout_data, so a
     // refresh re-fetched an empty canvas.
     const layoutData = { content: [{ type: 'heading', props: { text: 'Hello' } }], root: {} };
@@ -567,7 +567,7 @@ test('workflow flips to published after publish (is_published tracks publish, no
 
 test('imported page keeps its layout (POST /api/pages/ with layoutData is stored)', async () => {
     const { app } = await harness();
-    // The product's page import sends layoutData (camelCase); the create handler
+    // The console page import sends layoutData (camelCase); the create handler
     // used to read body.layout_data (snake_case) and silently drop it, so imported
     // pages came in empty.
     const layoutData = { content: [{ type: 'Heading', props: { content: 'Imported', level: 'h1' } }], root: {} };

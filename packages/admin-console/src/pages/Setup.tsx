@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getSetupStatus, loginProductAdmin, postSetup, type SetupStatus } from '@/lib/api';
+import { getSetupStatus, loginAdmin, postSetup, type SetupStatus } from '@/lib/api';
 import { authorizeInitialSetupClaim } from '@/lib/setup-claim';
 
-const PRODUCT_DASHBOARD = '/frontbase-admin/dashboard';
-const PRODUCT_LOGIN = '/frontbase-admin/login';
+const ADMIN_DASHBOARD = '/frontbase-admin/dashboard';
+const ADMIN_LOGIN = '/frontbase-admin/login';
 
 export function Setup({ status }: { status: SetupStatus }) {
     const [email, setEmail] = useState('');
@@ -56,15 +56,15 @@ export function Setup({ status }: { status: SetupStatus }) {
             if (current.setupAuthorized === false) throw new Error('Your browser setup session has expired. Open the original private administrator setup link in another tab, then return here and click Create admin account. Your entries are preserved.');
             await postSetup(email, password);
             try {
-                await loginProductAdmin(email, password);
+                await loginAdmin(email, password);
                 if (prepareAgent) {
                     try { sessionStorage.setItem('frontbase:prepare-qwen-after-setup','yes'); } catch { /* Manual download remains available. */ }
                 }
-                window.location.replace(prepareAgent ? '/frontbase-admin/settings?tab=frontagent' : PRODUCT_DASHBOARD);
+                window.location.replace(prepareAgent ? '/frontbase-admin/settings?tab=frontagent' : ADMIN_DASHBOARD);
             } catch {
                 // Setup is now locked. Leave this artifact even if the automatic
-                // login unexpectedly fails and let the product console retry.
-                window.location.replace(PRODUCT_LOGIN);
+                // login unexpectedly fails and let the console retry.
+                window.location.replace(ADMIN_LOGIN);
             }
         } catch (err) {
             const message = err instanceof Error ? err.message : 'Setup failed';

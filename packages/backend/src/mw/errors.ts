@@ -15,12 +15,12 @@ const ERROR_DETAIL: Record<string, string> = {
 };
 
 /**
- * FastAPI's HTTPException contract is `{ detail: ... }`. A number of compatibility
+ * API contract is `{ detail: ... }`. A number of compatibility
  * handlers used `{ success: false, message }` or `{ error }` even when their status
- * matched the product. Normalise only failed JSON responses, and never manufacture
+ * matched the API. Normalise only failed JSON responses, and never manufacture
  * detail from an exception: opaqueErrors remains the sole exception boundary.
  */
-export const fastApiErrorEnvelope: MiddlewareHandler = async (c, next) => {
+export const apiErrorEnvelope: MiddlewareHandler = async (c, next) => {
     await next();
     const response = c.res;
     if (response.status < 400) return;
@@ -34,8 +34,8 @@ export const fastApiErrorEnvelope: MiddlewareHandler = async (c, next) => {
     } catch {
         return;
     }
-    // Product parity: don't transform Pydantic/FastAPI validation error responses.
-    // FastAPI validation errors have shape: { detail: [...] } with an array of issues.
+    // Don't transform API validation error responses.
+    // Request validation errors have shape: { detail: [...] } with an array of issues.
     // These should pass through unchanged, not be re-wrapped.
     if (body.detail !== undefined && typeof body.detail !== 'string') {
         return;

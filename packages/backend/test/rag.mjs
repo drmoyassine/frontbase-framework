@@ -1,5 +1,5 @@
 /**
- * RAG pipeline (Phase 5): chunking + text-like gating (product algorithm),
+ * RAG pipeline (Phase 5): chunking + text-like gating,
  * embedding config + OpenAI-compatible wire (key never surfaces), and the
  * end-to-end route flow — upload text files → POST /api/rag/index (inline AND
  * queued through the receive endpoint) → POST /api/rag/search. Isolation is
@@ -17,7 +17,7 @@ import { sqliteRunner, memoryStorageProvider } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { chunkText, isTextLike, ragTableName } from '../dist/compat/rag/processor.js';
 import { parseEmbeddingConfig, openaiEmbedding } from '../dist/compat/rag/embedding.js';
 import { parseEnvServices } from '../dist/compat/system-services.js';
@@ -56,7 +56,7 @@ async function harness(opts = {}) {
         if (url.includes('qstash.upstash.io')) return new Response('{"messageId":"m1"}', { status: 200 });
         return new Response('{}', { status: 200 });
     };
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'u1', role: 'member' }, tenant: currentTenant }),
         sessionSecret: 'rag-test-secret',
@@ -105,7 +105,7 @@ async function harness(opts = {}) {
     };
 }
 
-// ---- unit: chunking (product algorithm, verbatim semantics) -------------------
+// ---- unit: chunking (exact split semantics) -------------------
 
 test('chunkText: short text is one chunk; sentence boundary and overlap are honored', () => {
     assert.deepEqual(chunkText('short text'), ['short text']);

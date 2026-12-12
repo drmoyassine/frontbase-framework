@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration, editorialSaveRequestSchema, editorialBodySchema, parseEditorialBody } from '@frontbase/edge-core/directory/configuration';
 import { editorialAdapter } from '../dist/compat/editorial-adapter.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
@@ -59,7 +59,7 @@ const store=new SiteConfigurationStore(db,'alpha');assert.equal((await store.sav
 let tenant='alpha',role='owner',authenticated=true,writeCount=1,fail=false,rpc=[];
 const originalFetch=globalThis.fetch;globalThis.fetch=async(url,options)=>{if(fail)throw new Error('PRIVATE_PROVIDER_ERROR');const input=JSON.parse(options.body);rpc.push({url,input});return new Response(JSON.stringify(String(url).endsWith('/execute_sql')?{rowCount:writeCount}:[{result:[row]}]),{headers:{'content-type':'application/json'}});};
 try {
-    const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'editorial-fixture-secret',now:()=>now});
+    const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'editorial-fixture-secret',now:()=>now});
     const call=(mode,input=request)=>app.request(`/api/project/site-configuration/editorial/${mode}/`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
     const read=await call('read',{id,expectedConfigurationRevision:1});assert.equal(read.status,200);assert.equal(read.headers.get('cache-control'),'no-store');assert.ok(!JSON.stringify(await read.json()).includes('PRIVATE_EVIDENCE'));
     const saved=await call('save');assert.equal(saved.status,200);assert.deepEqual(await saved.json(),{savedRevision:2,publicationAvailable:false});
