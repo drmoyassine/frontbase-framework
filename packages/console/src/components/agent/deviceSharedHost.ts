@@ -33,7 +33,7 @@ export function createDeviceHost(engine: DeviceRuntime, send: (message: ToBroker
             else if (message.type === 'stop' && active?.run === message.run) active.controller.abort();
             else if (message.type === 'release') {
                 releases = releases.then(async () => {
-                    try { await session.releaseConversation?.(message.conversation, message.job.completion); }
+                    try { await session.releaseConversation?.(message.conversation); }
                     catch {
                         // If native state cannot be dropped, replace that host's runtime before its next request.
                         const stale = session;

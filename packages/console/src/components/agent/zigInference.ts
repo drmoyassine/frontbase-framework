@@ -1,4 +1,4 @@
-import { ModelManager } from '@wllama/wllama';
+import { ModelManager } from '../../../wllama/index.mjs';
 import wasmUrl from '../../../zig/qwen35.wasm?url';
 import sharedWasm from '../../../zig/qwen35-smp.wasm?url';
 import kernelWasm from '../../../zig/qwen35-worker.wasm?url';

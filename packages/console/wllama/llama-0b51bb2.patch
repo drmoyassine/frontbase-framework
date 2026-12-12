@@ -1,0 +1,83 @@
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -198,6 +198,8 @@
+         int id_slot;
+         std::string filename;
+         std::string filepath;
++        // Internal only. Zero requests an unmodified save.
++        int32_t shared_prefix_tokens = 0;
+     };
+     slot_action slot_action;
+
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -2763,8 +2763,37 @@
+         }
+     }
+
++    // Return the newest eligible anchor among all but the last two records.
++    // Returning size() requests the original writer with all records.
++    template <typename Checkpoints>
++    static size_t save_checkpoint_anchor(const Checkpoints & points, int32_t shared_prefix, int64_t prompt_tokens) {
++        const size_t total = points.size();
++        if (total < 4 || total > 5 || shared_prefix <= 0 || shared_prefix > prompt_tokens) {
++            return total;
++        }
++
++        size_t anchor = total;
++        size_t index = 0;
++        int64_t last = 0;
++        for (const auto & point : points) {
++            // Only the validated, ordered single-position recurrent layout.
++            if (point->n_tokens <= last || point->n_tokens > prompt_tokens ||
++                    point->pos_min != point->n_tokens - 1 || point->pos_max != point->pos_min ||
++                    point->data_tgt.empty() || !point->data_dft.empty() || !point->data_spec.empty()) {
++                return total;
++            }
++            if (index < total - 2 && point->n_tokens <= shared_prefix) {
++                anchor = index;
++            }
++            last = point->n_tokens;
++            ++index;
++        }
++        return anchor;
++    }
++
+     // returns false if the appendix could not be written completely
+-    bool save_slot_checkpoints(const std::string & filepath, const server_slot & slot, size_t & n_written) const {
++    bool save_slot_checkpoints(const std::string & filepath, const server_slot & slot, size_t & n_written,
++                               int32_t shared_prefix = 0) const {
+         n_written = 0;
+         if (slot.prompt.checkpoints.empty()) {
+             return true;
+@@ -2776,11 +2805,20 @@
+         }
+         const uint32_t magic   = SLOT_CKPT_MAGIC;
+         const uint32_t version = SLOT_CKPT_VERSION;
+-        const uint32_t count   = (uint32_t) slot.prompt.checkpoints.size();
++        const size_t total = slot.prompt.checkpoints.size();
++        const size_t anchor = slot.n_ctx == 4096 && params_base.n_parallel == 1 && ctx_dft == nullptr
++            ? save_checkpoint_anchor(slot.prompt.checkpoints, shared_prefix, slot.prompt.n_tokens())
++            : total;
++        const uint32_t count = anchor < total ? 3 : (uint32_t) total;
+         ckpt_write(ofs, &magic,   sizeof(magic),   n_written);
+         ckpt_write(ofs, &version, sizeof(version), n_written);
+         ckpt_write(ofs, &count,   sizeof(count),   n_written);
++        size_t index = 0;
+         for (const auto & ckpt : slot.prompt.checkpoints) {
++            const size_t i = index++;
++            if (anchor < total && i < total - 2 && i != anchor) {
++                continue; // Skip before writing any bytes. Leave the live list untouched.
++            }
+             const auto & cur = *ckpt;
+             ckpt_write(ofs, &cur.n_tokens, sizeof(cur.n_tokens), n_written);
+             ckpt_write(ofs, &cur.pos_min,  sizeof(cur.pos_min),  n_written);
+@@ -3203,7 +3241,7 @@
+                     }
+
+                     size_t nwrite_ckpt = 0;
+-                    if (!save_slot_checkpoints(filepath, *slot, nwrite_ckpt)) {
++                    if (!save_slot_checkpoints(filepath, *slot, nwrite_ckpt, task.slot_action.shared_prefix_tokens)) {
+                         send_error(task, "Unable to save slot: incomplete context checkpoints", ERROR_TYPE_SERVER);
+                         break;
+                     }

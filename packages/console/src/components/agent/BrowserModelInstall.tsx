@@ -12,7 +12,7 @@ export function BrowserModelInstall() {
         const operation = new AbortController();
         controller.current = operation;
         async function check() {
-            const {ModelManager} = await import('@wllama/wllama');
+            const {ModelManager} = await import('../../../wllama/index.mjs');
             operation.signal.throwIfAborted();
             const manager = new ModelManager({allowOffline:true});
             const url = new URL(deviceModelPath,location.origin).href;
