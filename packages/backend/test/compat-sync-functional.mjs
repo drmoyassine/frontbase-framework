@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 

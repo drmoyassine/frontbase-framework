@@ -12,8 +12,8 @@ globalThis.fetch = async (input) => {
 };
 
 try {
-    const { checkedExternalUrl, guardedExternalFetch } = await import('../dist/compat/external-http.js');
-    const { vectorAdapterFromConfig } = await import('../dist/compat/system-services.js');
+    const { checkedExternalUrl, guardedExternalFetch } = await import('../dist/api/external-http.js');
+    const { vectorAdapterFromConfig } = await import('../dist/api/system-services.js');
     const { datasourceRunner } = await import('../dist/db/datasource-runner.js');
     let injectedCalls = 0;
     const injectedFetch = async () => {

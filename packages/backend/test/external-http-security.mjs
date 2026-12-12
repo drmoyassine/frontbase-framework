@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { checkedExternalUrl, guardedExternalFetch } from '../dist/compat/external-http.js';
+import { checkedExternalUrl, guardedExternalFetch } from '../dist/api/external-http.js';
 
 for (const unsafe of [
     'http://provider.example',

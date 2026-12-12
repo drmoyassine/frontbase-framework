@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {allowanceFixture as setup,now} from './translation-allowance-fixture.mjs';
-import {closeTranslationAllowance} from '../dist/compat/translation-allowance.js';
+import {closeTranslationAllowance} from '../dist/api/translation-allowance.js';
 import {deferred} from '../../translation/test/job-fixtures.mjs';
 const KEY='translation_allowance:v1';
 const unavailable=p=>assert.rejects(p,e=>e.message==='translation_allowance_reconciliation_unavailable');

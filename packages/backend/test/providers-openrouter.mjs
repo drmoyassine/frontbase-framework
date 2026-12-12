@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {initStrategies,testProvider,listSupportedProviders} from '../dist/compat/routes/edge-providers/strategies/index.js';
+import {initStrategies,testProvider,listSupportedProviders} from '../dist/api/routes/edge-providers/strategies/index.js';
 
 globalThis.fetch=()=>{throw Error('raw_fetch_forbidden')};
 let calls=[],status=200;

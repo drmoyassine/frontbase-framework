@@ -11,7 +11,7 @@
  *       `api_token` is present, and when a `databases` registry already exists.
  */
 import { strict as assert } from 'node:assert';
-import { resolveTurso, enrichTurso } from '../dist/compat/providers/turso.js';
+import { resolveTurso, enrichTurso } from '../dist/api/providers/turso.js';
 
 let testsPassed = 0;
 async function test(name, fn) {

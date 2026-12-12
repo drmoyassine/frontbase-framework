@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 

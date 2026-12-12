@@ -309,7 +309,7 @@ const bootstrapAssetPlugin = {
     setup(build) {
         build.onResolve({ filter: /packages\/edge-core\/dist\/deployment\.js$/ },
             () => ({ path: '@frontbase/edge-core/deployment', external: true }));
-        build.onResolve({ filter: /packages\/backend\/dist\/(?:index|compat\/deployment-storage|hosted-bootstrap)\.js$/ },
+        build.onResolve({ filter: /packages\/backend\/dist\/(?:index|api\/deployment-storage|hosted-bootstrap)\.js$/ },
             () => ({ path: '@frontbase/backend', external: true }));
         build.onResolve({ filter: /packages\/edge-infra\/dist\/index\.js$/ },
             () => ({ path: '@frontbase/edge-infra', external: true }));
@@ -469,7 +469,7 @@ const pgWorkerExternal = {
 };
 // The editor script includes its layout editor. Compile the complete browser closure once
 // so the Worker ships the same script with shared local names minified together.
-const {FRONTEND_EDITOR_SCRIPT} = await import(pathToFileURL(join(pkgDir('@frontbase/backend'),'dist/compat/frontend-editor.js')).href);
+const {FRONTEND_EDITOR_SCRIPT} = await import(pathToFileURL(join(pkgDir('@frontbase/backend'),'dist/api/frontend-editor.js')).href);
 const editorScript = await esbuild.transform(FRONTEND_EDITOR_SCRIPT,{minify:true,charset:'utf8',target:'es2022'});
 // String.raw tagged templates can appear effectful to the bundler. The layout
 // script is a constant already included in the compiled editor above.

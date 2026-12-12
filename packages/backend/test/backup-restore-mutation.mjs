@@ -5,11 +5,11 @@ import { createHash } from 'node:crypto';
 import { repoRoot } from '../../../scripts/mutation-lib.mjs';
 import ts from 'typescript';
 const faults=[
-    ['HTTP export transaction callback','packages/backend/src/compat/backup-restore.ts','if (db.transaction) return db.transaction((tx) => captureStateBackup(tx, now, envSecretPresent, true));','if (false) return db.transaction((tx) => captureStateBackup(tx, now, envSecretPresent, true));'],
-    ['HTTP restore transaction callback','packages/backend/src/compat/backup-restore.ts','if (db.transaction) {','if (false) {'],
-    ['isolated fresh-target refusal','packages/backend/src/compat/backup-restore.ts','if (existing > 0) throw Error(\'restore_target_not_empty\');','if (existing > 99) throw Error(\'restore_target_not_empty\');'],
-    ['foreign-schema version fence','packages/backend/src/compat/backup-restore.ts','backup.migrations.some((version) => !headSet.has(version))','false'],
-    ['secret ciphertext accounting','packages/backend/src/compat/backup-restore.ts','drift.length === 0 && encTotal === expected.secretProvenance.encTotal','true'],
+    ['HTTP export transaction callback','packages/backend/src/api/backup-restore.ts','if (db.transaction) return db.transaction((tx) => captureStateBackup(tx, now, envSecretPresent, true));','if (false) return db.transaction((tx) => captureStateBackup(tx, now, envSecretPresent, true));'],
+    ['HTTP restore transaction callback','packages/backend/src/api/backup-restore.ts','if (db.transaction) {','if (false) {'],
+    ['isolated fresh-target refusal','packages/backend/src/api/backup-restore.ts','if (existing > 0) throw Error(\'restore_target_not_empty\');','if (existing > 99) throw Error(\'restore_target_not_empty\');'],
+    ['foreign-schema version fence','packages/backend/src/api/backup-restore.ts','backup.migrations.some((version) => !headSet.has(version))','false'],
+    ['secret ciphertext accounting','packages/backend/src/api/backup-restore.ts','drift.length === 0 && encTotal === expected.secretProvenance.encTotal','true'],
 ];
 const originals=new Map(faults.map(([,file])=>[file,readFileSync(repoRoot+file,'utf8')]));
 const artifact=file=>repoRoot+file.replace('/src/','/dist/').replace(/\.ts$/,'.js');

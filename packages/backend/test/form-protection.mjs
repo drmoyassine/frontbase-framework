@@ -4,10 +4,10 @@ import { Hono } from 'hono';
 import { migrateUp } from '../dist/db/migrations.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
-import { allowFormRequest, createAttachmentScanner, verifyFormTurnstile } from '../dist/compat/form-protection.js';
-import { inquiryTickets } from '../dist/compat/inquiries.js';
-import { deliverInquiry, registerInquiryRoute } from '../dist/compat/routes/inquiries.js';
-import { authoringGraph, formSubmittedTrigger, runAuthoringWorkflow, snapshotWorkflow } from '../dist/compat/workflow-authoring.js';
+import { allowFormRequest, createAttachmentScanner, verifyFormTurnstile } from '../dist/api/form-protection.js';
+import { inquiryTickets } from '../dist/api/inquiries.js';
+import { deliverInquiry, registerInquiryRoute } from '../dist/api/routes/inquiries.js';
+import { authoringGraph, formSubmittedTrigger, runAuthoringWorkflow, snapshotWorkflow } from '../dist/api/workflow-authoring.js';
 
 const db = sqliteRunner(':memory:');
 const now = () => '2026-12-02T00:00:00.000Z';

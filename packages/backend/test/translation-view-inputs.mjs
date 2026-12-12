@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {allowanceFixture,now} from './translation-allowance-fixture.mjs';
-import {createApiApp} from '../dist/compat/app.js';
-import {savedViewHttpPredicate} from '../dist/compat/saved-view-http.js';
-import {extractViewRecordInput} from '../dist/compat/translation-inputs.js';
+import {createApiApp} from '../dist/api/app.js';
+import {savedViewHttpPredicate} from '../dist/api/saved-view-http.js';
+import {extractViewRecordInput} from '../dist/api/translation-inputs.js';
 const root='/api/project/translation-batches/';
 const filters=[{field:'country',operator:'eq',value:'USA'},{logic:'or',conditions:[{field:'active',operator:'eq',value:true},{field:'rank',operator:'gte',value:10}]}];
 const predicate='(and(country.eq."USA",or(active.eq.true,rank.gte.10)))';

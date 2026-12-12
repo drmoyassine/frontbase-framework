@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { initStrategies, testProvider } from '../dist/compat/routes/edge-providers/strategies/index.js';
+import { initStrategies, testProvider } from '../dist/api/routes/edge-providers/strategies/index.js';
 
 const token = 'test-only-kaggle-token';
 let count = 0;

@@ -1,6 +1,6 @@
 import { withSourceMutation, buildPackage, runGate, expectRed, summarize, repoRoot } from '../../../scripts/mutation-lib.mjs';
 import {readFileSync} from 'node:fs';
-const dir = repoRoot + 'packages/backend/', file = 'packages/backend/src/compat/site-publication-manifest.ts';
+const dir = repoRoot + 'packages/backend/', file = 'packages/backend/src/api/site-publication-manifest.ts';
 if (!buildPackage('@frontbase/backend') || runGate(dir, 'test/site-publication-manifest.mjs') !== 0) process.exit(2);
 for (const [label, find, replacement] of [
     ['redirect target admission', "if(!paths.includes(redirect.to))fail('redirect_target_unavailable');", 'if(false)fail(\'redirect_target_unavailable\');'],

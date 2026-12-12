@@ -6,8 +6,8 @@ import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/conf
 import { createDirectoryQueries, directoryOriginalPath } from '@frontbase/compiler/queries/directory';
 import { toBrowserQueries } from '@frontbase/compiler';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createApiApp } from '../dist/compat/app.js';
-import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
+import { createApiApp } from '../dist/api/app.js';
+import { SiteConfigurationStore } from '../dist/api/site-configuration-store.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 
 const url = 'file:' + join(tmpdir(), `frontbase-directory-${crypto.randomUUID()}.db`).replaceAll('\\', '/');

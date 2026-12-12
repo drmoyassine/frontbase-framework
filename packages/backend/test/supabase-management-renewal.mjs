@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';

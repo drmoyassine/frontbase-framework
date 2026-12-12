@@ -6,14 +6,14 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
-import {createApiApp} from '../dist/compat/app.js';
-import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
-import {SitePublicationReviewStore} from '../dist/compat/site-publication-review-store.js';
-import {renderReviewedSitePublication} from '../dist/compat/site-publication-serving.js';
-import {publishedLiveQuery} from '../dist/compat/published-live-query.js';
-import {protectPublishedLiveSource} from '../dist/compat/published-live-access.js';
+import {createApiApp} from '../dist/api/app.js';
+import {SitePublicationManifestStore} from '../dist/api/site-publication-manifest.js';
+import {SitePublicationReviewStore} from '../dist/api/site-publication-review-store.js';
+import {renderReviewedSitePublication} from '../dist/api/site-publication-serving.js';
+import {publishedLiveQuery} from '../dist/api/published-live-query.js';
+import {protectPublishedLiveSource} from '../dist/api/published-live-access.js';
 import {migrateUp} from '../dist/db/migrations.js';
-import {readLocalizedLiveList} from '../dist/compat/publication-list-source.js';
+import {readLocalizedLiveList} from '../dist/api/publication-list-source.js';
 
 // Old catalog entries for numeric columns must preserve the current value and
 // its type, even when a translated query sorts on that column.

@@ -83,7 +83,7 @@ const db=sqliteRunner(':memory:');await migrateUp(db);
 const cipher=await createSecretCipher('synthetic-connection-encryption-key');
 await new Phase2Store(db,'a',cipher).upsertEdgeResource({id:'oauth-store-a',kind:'provider',provider:'supabase',name:'Test Supabase project (supabase)',config:await cipher.encrypt(JSON.stringify({access_token:'stored-console-token',account_id:'testprojectref',oauth:{version:1,provider:'supabase',scopes:[],accounts:[{id:'testprojectref',name:'Test Supabase project'}],expires_at:null,refresh_token:null}}))},new Date(time).toISOString());
 let role='owner';const consoleTransport=async(url,init)=>{assert.equal(init.redirect,'manual');if(String(url)==='https://api.supabase.com/v1/projects')return Response.json([{ref:'testprojectref',name:'Test Supabase project'}]);return Response.json([{schema_name:'frontbase_edge_console',has_role:false}]);};
-const {createApiApp}=await import('../dist/compat/app.js');
+const {createApiApp}=await import('../dist/api/app.js');
 const installed=await createApiApp({makeRunner:()=>db,sessionSecret:'synthetic-connection-encryption-key',resolvePrincipal:async()=>({tenant:'a',user:role?{id:'owner',role}:null}),providerOAuth:{origin,clients:{}},externalFetch:consoleTransport});
 const consoleRequest=()=>installed.fetch(new Request(origin+'/api/provider-resources/supabase/projects',{method:'POST',headers:{origin,'content-type':'application/json'},body:'{}'}));
 let response=await consoleRequest();let value=await response.text();leaks.push(value);

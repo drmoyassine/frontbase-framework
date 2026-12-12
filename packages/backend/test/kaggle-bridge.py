@@ -36,7 +36,7 @@ class BridgeTest(unittest.TestCase):
         threading.Thread(target=llama.serve_forever, daemon=True).start()
         self.addCleanup(llama.shutdown)
         source = subprocess.check_output(["node", "--input-type=module", "-e",
-            "import {kaggleBridge} from './packages/backend/dist/compat/routes/kaggle-bridge.js'; process.stdout.write(kaggleBridge)"], cwd=ROOT, text=True)
+            "import {kaggleBridge} from './packages/backend/dist/api/routes/kaggle-bridge.js'; process.stdout.write(kaggleBridge)"], cwd=ROOT, text=True)
         env = dict(threading=threading, time=time, re=re, key="fixture", requests=requests)
         exec(source.replace("127.0.0.1:8080", "127.0.0.1:" + str(llama.server_port)), env)
         bridge = http.server.ThreadingHTTPServer(("127.0.0.1", 0), env["Bridge"])

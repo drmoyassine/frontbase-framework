@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { buildPackage, repoRoot } from '../../../scripts/mutation-lib.mjs';
 
 // Primary runs this with the exclusive backend source/build lock.
-const path = repoRoot + 'packages/backend/src/compat/routes/auth-forms.ts';
+const path = repoRoot + 'packages/backend/src/api/routes/auth-forms.ts';
 const original = readFileSync(path, 'utf8');
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const faults = [

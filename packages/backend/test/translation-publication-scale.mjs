@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import {allowanceFixture,now} from './translation-allowance-fixture.mjs';
 import {emptyDirectoryConfiguration,defaultTemplateSettings} from '@frontbase/edge-core/directory/configuration';
-import {createApiApp} from '../dist/compat/app.js';
-import {PagesStore} from '../dist/compat/pages-store.js';
-import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
-import {SitePublicationReviewStore} from '../dist/compat/site-publication-review-store.js';
-import {publicationHash} from '../dist/compat/site-publication-store.js';
-import {renderReviewedSitePublication} from '../dist/compat/site-publication-serving.js';
-import {sitemapLocaleEntries} from '../dist/compat/translation-homepage-serving.js';
-import {readHomepagePointer} from '../dist/compat/translation-homepage.js';
-import {TranslationGenerationStore} from '../dist/compat/translation-generation.js';
+import {createApiApp} from '../dist/api/app.js';
+import {PagesStore} from '../dist/api/pages-store.js';
+import {SitePublicationManifestStore} from '../dist/api/site-publication-manifest.js';
+import {SitePublicationReviewStore} from '../dist/api/site-publication-review-store.js';
+import {publicationHash} from '../dist/api/site-publication-store.js';
+import {renderReviewedSitePublication} from '../dist/api/site-publication-serving.js';
+import {sitemapLocaleEntries} from '../dist/api/translation-homepage-serving.js';
+import {readHomepagePointer} from '../dist/api/translation-homepage.js';
+import {TranslationGenerationStore} from '../dist/api/translation-generation.js';
 // Scalable publication registry (owner directive 2026-10-22): there is NO aggregate quota — the
 // former global 16-pointer cap counted page–language publications rather than languages, raced on
 // count-then-insert, and let one corrupt release 503 every unrelated page. This suite pins the

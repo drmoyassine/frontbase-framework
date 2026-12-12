@@ -4,7 +4,7 @@ import {readFileSync,readdirSync,mkdtempSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {renderPage} from '../../edge-core/dist/ssr/PageRenderer.js';
 const root=new URL('../../../',import.meta.url);

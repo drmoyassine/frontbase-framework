@@ -121,7 +121,13 @@ for (const name of modules) {
     const manifest = readManifest(source);
     const directory = resolve(output, name);
     for (const path of manifest.files ?? ['dist', 'README.md', 'LICENSE']) {
-        cpSync(resolve(source, path), resolve(directory, path), { recursive: true });
+        // tsc leaves old output directories behind when upgrading a checkout.
+        // Skip the retired router tree in both the framework and its standalone copy.
+        const retired = name === 'backend' ? resolve(source, 'dist', 'compat') : undefined;
+        cpSync(resolve(source, path), resolve(directory, path), {
+            recursive: true,
+            filter: retired ? file => file !== retired : undefined,
+        });
     }
     for (const [subpath, target] of Object.entries(manifest.exports)) {
         const suffix = subpath === '.' ? name : name + subpath.slice(1);

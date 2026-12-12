@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 const {kvCache}=await import(process.env.FRONTBASE_KV_ADAPTER_TEST_MODULE??new URL('../../edge-infra/dist/cache/providers.js',import.meta.url).href);
-const {createSystemServiceResolver}=await import(process.env.FRONTBASE_NATIVE_KV_TEST_MODULE??new URL('../dist/compat/system-services.js',import.meta.url).href);
+const {createSystemServiceResolver}=await import(process.env.FRONTBASE_NATIVE_KV_TEST_MODULE??new URL('../dist/api/system-services.js',import.meta.url).href);
 let clock=1000,failed=false;const data=new Map(),writes=[];
 const binding={async get(key){if(failed)throw Error('fixture-down');return data.get(key)??null;},async put(key,value,opts){if(failed)throw Error('fixture-down');writes.push({key,value,opts});data.set(key,value);},async delete(key){data.delete(key);}};
 const native=kvCache(binding,()=>clock);

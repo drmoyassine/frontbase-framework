@@ -3,7 +3,7 @@ import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 const db=sqliteRunner(':memory:');await migrateUp(db);const secret='synthetic-remote-refusal-only',cipher=await createSecretCipher(secret),store=new Phase2Store(db,'alpha',cipher),id=crypto.randomUUID(),provider=crypto.randomUUID();let tenant='alpha',role='owner',authenticated=true,network=0;
 await store.upsertEdgeResource({id:provider,kind:'provider',provider:'cloudflare',name:'Fixture provider',config:JSON.stringify({token:'PRIVATE_FIXTURE'})},'2026-10-23');
 await store.upsertEdgeResource({id,kind:'engine',name:'Owned remote metadata',config:JSON.stringify({url:'https://remote.example',provider_id:provider,system_key:'PRIVATE_FIXTURE'})},'2026-10-23');

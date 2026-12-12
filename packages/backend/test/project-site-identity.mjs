@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 const runner = sqliteRunner(':memory:'); await migrateUp(runner);
 let tenant = 'alpha', authenticated = true;

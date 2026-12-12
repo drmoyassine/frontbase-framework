@@ -1,5 +1,5 @@
 /**
- * CF-22 P2 Wave 1b — API-shaped pages store for the compat /api/pages/*
+ * Page storage for /api/pages/*
  * surface (migration v9). Id-keyed (unlike the framework's slug-keyed
  * published_pages used by eSSR), with soft-delete + immutable version snapshots.
  *

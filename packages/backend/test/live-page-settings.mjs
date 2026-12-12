@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {livePageSettings} from '../dist/compat/live-page-settings.js';
+import {livePageSettings} from '../dist/api/live-page-settings.js';
 const db=sqliteRunner(':memory:');
 await db.exec('CREATE TABLE settings(tenant_slug TEXT,key TEXT,value TEXT)');
 await db.exec('INSERT INTO settings VALUES(?,?,?)',['one','translation_storage:v1','first']);

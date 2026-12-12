@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
-import {PagesStore} from '../dist/compat/pages-store.js';
-import {createApiApp} from '../dist/compat/app.js';
-import {FrontendCopyStore,projectFrontendCopy,copyFields,copyDisplayLayout} from '../dist/compat/frontend-copy.js';
-import {withFrontendEditor,FRONTEND_EDITOR_SCRIPT} from '../dist/compat/frontend-editor.js';
+import {PagesStore} from '../dist/api/pages-store.js';
+import {createApiApp} from '../dist/api/app.js';
+import {FrontendCopyStore,projectFrontendCopy,copyFields,copyDisplayLayout} from '../dist/api/frontend-copy.js';
+import {withFrontendEditor,FRONTEND_EDITOR_SCRIPT} from '../dist/api/frontend-editor.js';
 import {JSDOM,VirtualConsole} from 'jsdom';
-import {sameEditorOrigin} from '../dist/compat/routes/frontend-edit.js';
+import {sameEditorOrigin} from '../dist/api/routes/frontend-edit.js';
 const now='2026-10-22T20:00:00Z';let count=0;
 async function test(name,run){await run();console.log('ok - '+name);count++;}
 async function fixture(){const db=sqliteRunner(':memory:');await migrateUp(db);const pages=new PagesStore(db,'alpha');const layout={root:{},content:[{id:'hero',type:'Heading',props:{text:'Study in USA'}},{id:'intro',type:'Text',props:{content:'Find your next step'}}]};const page=await pages.create({name:'Home',slug:'home',layout_data:layout},crypto.randomUUID(),now);await pages.update(page.id,{isHomepage:true},now);await pages.publish(page.id,'local',now);let role='owner',tenant='alpha',authed=true;const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authed?{id:'admin',role}:null,tenant}),sessionSecret:'synthetic-editor-only',now:()=>now});return{db,pages,layout,page,app,setRole:v=>role=v,setOwner:v=>tenant=v,setAuthed:v=>authed=v};}

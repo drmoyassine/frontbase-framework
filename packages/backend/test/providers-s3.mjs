@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { S3Strategy } from '../dist/compat/routes/edge-providers/strategies/s3.js';
-import { createStorageClientResolver } from '../dist/compat/routes/storage.js';
-import { registerEdgeProvidersRoutes } from '../dist/compat/routes/edge-providers.js';
+import { S3Strategy } from '../dist/api/routes/edge-providers/strategies/s3.js';
+import { createStorageClientResolver } from '../dist/api/routes/storage.js';
+import { registerEdgeProvidersRoutes } from '../dist/api/routes/edge-providers.js';
 import { Hono } from 'hono';
 
 const credentials = { endpoint: 'https://s3.example.com', region: 'garage', access_key_id: 'test-id', secret_access_key: 'test-secret', test_bucket: 'images' };

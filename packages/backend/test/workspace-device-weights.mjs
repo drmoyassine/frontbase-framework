@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
-import { registerWorkspaceModels } from '../dist/compat/routes/workspace-models.js';
+import { registerWorkspaceModels } from '../dist/api/routes/workspace-models.js';
 
 const path='/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf';
 const cdn='https://us.aws.cdn.hf.co/weights.gguf';

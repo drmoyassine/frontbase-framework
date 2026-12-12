@@ -9,7 +9,7 @@
  * unchanged when fetch fails, the URL is unsafe, or credentials are incomplete.
  */
 import { strict as assert } from 'node:assert';
-import { resolveWordPress, enrichWordPress } from '../dist/compat/providers/wordpress.js';
+import { resolveWordPress, enrichWordPress } from '../dist/api/providers/wordpress.js';
 
 let testsPassed = 0;
 async function test(name, fn) {

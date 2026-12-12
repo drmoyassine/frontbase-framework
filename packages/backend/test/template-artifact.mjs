@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { buildArtifact } from '../../../examples/education-template-proof/src/template-source.mjs';
-import { validateEducationArtifact } from '../dist/compat/template-artifact.js';
-import { createApiApp } from '../dist/compat/app.js';
+import { validateEducationArtifact } from '../dist/api/template-artifact.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
 const baseline=buildArtifact(1,{institution:'/institution/',program:'/program/',article:'/article/'});

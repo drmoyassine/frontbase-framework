@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import { collect, query, principal } from './catalog-route-inventory.mjs';
-const url=new URL('../src/compat/catalog-route-inventory.ts',import.meta.url),original=await readFile(url,'utf8');let serial=0;
+const url=new URL('../src/api/catalog-route-inventory.ts',import.meta.url),original=await readFile(url,'utf8');let serial=0;
 async function load(source) {
     let js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
     for(const specifier of ['@frontbase/edge-core/directory/configuration','@frontbase/compiler/queries/directory'])js=js.replace(specifier,import.meta.resolve(specifier));

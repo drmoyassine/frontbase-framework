@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {buildPackage,repoRoot} from '../../../scripts/mutation-lib.mjs';
-const path=repoRoot+'packages/backend/src/compat/frontend-records.ts',original=readFileSync(path,'utf8');
+const path=repoRoot+'packages/backend/src/api/frontend-records.ts',original=readFileSync(path,'utf8');
 const faults=[
  ['source tenant',"host.syncFor(owner)","host.syncFor('alpha')"],
  ['source fingerprint','if(shown!==(field.sourceValue??field.text))', 'if(false)'],

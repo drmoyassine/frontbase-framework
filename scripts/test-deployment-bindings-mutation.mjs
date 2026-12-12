@@ -5,8 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 const backend=fileURLToPath(new URL('../packages/backend/',import.meta.url));
 const temp=mkdtempSync(join(backend,'.bindings-fault-'));
-const route=new URL('../packages/backend/dist/compat/routes/deployment-bindings.js',import.meta.url);
-const app=new URL('../packages/backend/dist/compat/app.js',import.meta.url);
+const route=new URL('../packages/backend/dist/api/routes/deployment-bindings.js',import.meta.url);
+const app=new URL('../packages/backend/dist/api/app.js',import.meta.url);
 const original=readFileSync(route,'utf8');
 const faults=[
  ['baseline',s=>s],

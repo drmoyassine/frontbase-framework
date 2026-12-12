@@ -3,8 +3,8 @@ import {sqliteRunner} from '@frontbase/edge-infra';
 import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
 import {createMenuDefinition} from '@frontbase/edge-core/menus';
 import {migrateUp} from '../dist/db/migrations.js';
-import {MenusSnapshotStore} from '../dist/compat/menus-snapshot.js';
-import {resolvePublicationVersionPage} from '../dist/compat/site-publication-runtime.js';
+import {MenusSnapshotStore} from '../dist/api/menus-snapshot.js';
+import {resolvePublicationVersionPage} from '../dist/api/site-publication-runtime.js';
 const db=sqliteRunner(':memory:');await migrateUp(db);const owner='menus-publication',now='2026-10-13T16:00:00Z';
 const config=emptyDirectoryConfiguration();config.site={name:'Site',destination:'USA',origin:'https://site.test',locale:'en'};config.datasourceId='PRIVATE_DATASOURCE';
 for(const role of ['institution','program','city']){const mapping=config.collections[role];mapping.table='private_'+role;mapping.scope={field:'country',value:22};Object.assign(mapping.fields,{id:'id',title:'title'});if(role!=='city')mapping.fields.originalPath='wp_url';}

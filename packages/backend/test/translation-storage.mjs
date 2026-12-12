@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
-import { SyncStore } from '../dist/compat/sync-store.js';
-import { TranslationStorageStore, configuredTranslationStorage, configuredTranslationAccountingStorage, resolveTranslationStorage } from '../dist/compat/translation-storage.js';
-import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
+import { SyncStore } from '../dist/api/sync-store.js';
+import { TranslationStorageStore, configuredTranslationStorage, configuredTranslationAccountingStorage, resolveTranslationStorage } from '../dist/api/translation-storage.js';
+import { SiteConfigurationStore } from '../dist/api/site-configuration-store.js';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 
 globalThis.fetch = async () => { throw Error('unexpected_raw_transport'); };

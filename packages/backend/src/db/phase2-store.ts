@@ -7,7 +7,7 @@
  */
 import type { DbRunner } from '@frontbase/edge-infra';
 import { noopCipher, type SecretCipher } from './secret-cipher.js';
-import { catalogPlanLimits, tenantPlanId } from '../compat/plans/catalog.js';
+import { catalogPlanLimits, tenantPlanId } from '../api/plans/catalog.js';
 
 // ---- Types ----
 export interface WorkflowInput {

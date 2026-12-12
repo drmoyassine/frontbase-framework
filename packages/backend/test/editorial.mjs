@@ -3,11 +3,11 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration, editorialSaveRequestSchema, editorialBodySchema, parseEditorialBody } from '@frontbase/edge-core/directory/configuration';
-import { editorialAdapter } from '../dist/compat/editorial-adapter.js';
-import { createApiApp } from '../dist/compat/app.js';
+import { editorialAdapter } from '../dist/api/editorial-adapter.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
-import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
+import { SiteConfigurationStore } from '../dist/api/site-configuration-store.js';
 
 const id='00000000-0000-4000-8000-000000000001', body=[{kind:'paragraph',runs:[{text:'Literal <script> {{ body }}'}]}];
 // The public read shortcut must agree with the authoring schema on JSON and JSONB.

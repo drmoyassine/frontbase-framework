@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {buildPackage,repoRoot} from '../../../scripts/mutation-lib.mjs';
-const routes='packages/backend/src/compat/routes/actions.ts',runtime='packages/backend/src/routes/phase2.ts',store='packages/backend/src/db/phase2-store.ts',mail='packages/backend/src/compat/routes/workflows.ts',authoring='packages/backend/src/compat/workflow-authoring.ts';
+const routes='packages/backend/src/api/routes/actions.ts',runtime='packages/backend/src/routes/phase2.ts',store='packages/backend/src/db/phase2-store.ts',mail='packages/backend/src/api/routes/workflows.ts',authoring='packages/backend/src/api/workflow-authoring.ts';
 const originals=new Map([routes,runtime,store,mail,authoring].map(path=>[path,readFileSync(repoRoot+path,'utf8')]));
 const faults=[
  ['authoring privilege',routes,"app.use('/api/actions/*',requireRole('owner','admin','tenant_admin','master_admin','master_admin_root'));",''],

@@ -17,10 +17,10 @@ import { sqliteRunner, memoryStorageProvider } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
-import { createApiApp } from '../dist/compat/app.js';
-import { chunkText, isTextLike, ragTableName } from '../dist/compat/rag/processor.js';
-import { parseEmbeddingConfig, openaiEmbedding } from '../dist/compat/rag/embedding.js';
-import { parseEnvServices } from '../dist/compat/system-services.js';
+import { createApiApp } from '../dist/api/app.js';
+import { chunkText, isTextLike, ragTableName } from '../dist/api/rag/processor.js';
+import { parseEmbeddingConfig, openaiEmbedding } from '../dist/api/rag/embedding.js';
+import { parseEnvServices } from '../dist/api/system-services.js';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);

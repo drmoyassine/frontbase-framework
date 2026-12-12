@@ -4,14 +4,14 @@ import {tmpdir} from 'node:os';import {join} from 'node:path';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {emptyDirectoryConfiguration,createEducationLanding,defaultTemplateSettings} from '@frontbase/edge-core/directory/configuration';
 import {migrateUp} from '../dist/db/migrations.js';
-import {SiteConfigurationStore} from '../dist/compat/site-configuration-store.js';
-import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
-import {SitePublicationReviewStore} from '../dist/compat/site-publication-review-store.js';
-import {EditorialApprovalStore} from '../dist/compat/editorial-approval-store.js';
-import {PagesStore} from '../dist/compat/pages-store.js';import {PageChangeStore} from '../dist/compat/page-change-store.js';
-import {prepareLandingFromCapture} from '../dist/compat/landing-publication-prepare.js';
-import {prepareChunkPublication} from '../dist/compat/site-publication-chunk-prepare.js';
-import {resolveChunkPublicationPage} from '../dist/compat/site-publication-chunk-runtime.js';
+import {SiteConfigurationStore} from '../dist/api/site-configuration-store.js';
+import {SitePublicationManifestStore} from '../dist/api/site-publication-manifest.js';
+import {SitePublicationReviewStore} from '../dist/api/site-publication-review-store.js';
+import {EditorialApprovalStore} from '../dist/api/editorial-approval-store.js';
+import {PagesStore} from '../dist/api/pages-store.js';import {PageChangeStore} from '../dist/api/page-change-store.js';
+import {prepareLandingFromCapture} from '../dist/api/landing-publication-prepare.js';
+import {prepareChunkPublication} from '../dist/api/site-publication-chunk-prepare.js';
+import {resolveChunkPublicationPage} from '../dist/api/site-publication-chunk-runtime.js';
 import {renderPage} from '@frontbase/edge-core';
 import {stableStringify} from '@frontbase/compiler/manifest';
 
@@ -56,7 +56,7 @@ await pages.update(pageId,{isHomepage:false},now);const nonHome=await new PageCh
 await pages.update(pageId,{isHomepage:true},now);const restored=await new PageChangeStore(db,owner).state(pageId);
 const unreviewed=await store.prepare({configurationRevision:1,configuration:config,templates,approvals:refs},records,now);await assert.rejects(()=>prepareLandingFromCapture(db,owner,draft,{...input,baseHash:unreviewed,homepageStateHash:restored.hash},now));
 // A template-only derivative must never re-query mutable canonical records.
-const {prepareTemplateFromCapture}=await import('../dist/compat/template-publication-prepare.js');
+const {prepareTemplateFromCapture}=await import('../dist/api/template-publication-prepare.js');
 const templateId=templates[0].pageId,priorTemplate=await pages.get(templateId);
 const changedLayout=JSON.parse(priorTemplate.layout_data);changedLayout.content.unshift({id:'new-card-label',type:'Heading',props:{text:'Editable institution cards'}});
 await pages.update(templateId,{layoutData:changedLayout},now);

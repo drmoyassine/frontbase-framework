@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';const {BearerTokenStrategy}=await import(process.env.FRONTBASE_OAUTH_STRATEGY_TEST_MODULE??'../dist/compat/routes/edge-providers/strategies/bearer.js');
+import assert from 'node:assert/strict';const {BearerTokenStrategy}=await import(process.env.FRONTBASE_OAUTH_STRATEGY_TEST_MODULE??'../dist/api/routes/edge-providers/strategies/bearer.js');
 for(const provider of ['cloudflare','vercel']){
  const account=provider==='cloudflare'?'a'.repeat(32):'team_fixture';let calls=0,response;
  const strategy=new BearerTokenStrategy(provider,{endpoint:'https://api.example/legacy-token-check',tokenKeys:['api_token']},async(url,init)=>{calls++;assert.equal(String(url),provider==='cloudflare'?'https://api.cloudflare.com/client/v4/accounts/'+account:'https://api.vercel.com/v2/teams/'+account);assert.equal(init.headers.Authorization,'Bearer fixture-sensitive');assert.equal(init.redirect,'manual');return response;});

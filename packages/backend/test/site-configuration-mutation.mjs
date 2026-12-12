@@ -6,7 +6,7 @@ for (const [label, find, replacement] of [
     ['shared draft stale update refusal', "AND value = ? AND '+unlocked, [raw,now,this.tenant,KEY,prior.raw,this.tenant]", "AND '+unlocked, [raw,now,this.tenant,KEY,this.tenant]"],
     ['shared draft owner-scoped read', "SELECT value FROM settings WHERE tenant_slug = ? AND key = ?', [this.tenant, KEY]", "SELECT value FROM settings WHERE key = ?', [KEY]"],
 ]) {
-    await withSourceMutation(label, 'packages/backend/src/compat/site-configuration-store.ts', find, replacement, async () => {
+    await withSourceMutation(label, 'packages/backend/src/api/site-configuration-store.ts', find, replacement, async () => {
         if (!buildPackage(pkg)) throw new Error('Mutant did not compile');
         expectRed(label, runGate(dir, 'test/site-configuration.mjs'));
     });

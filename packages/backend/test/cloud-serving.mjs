@@ -15,14 +15,14 @@ import { sqliteRunner } from '@frontbase/edge-infra';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
-import { SyncStore } from '../dist/compat/sync-store.js';
+import { PagesStore } from '../dist/api/pages-store.js';
+import { SyncStore } from '../dist/api/sync-store.js';
 import { UserStore } from '../dist/db/users.js';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import {
     resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost,
 } from '../dist/tenancy/serving.js';
-import { seedPlanCatalog, tenantPlanId } from '../dist/compat/plans/catalog.js';
+import { seedPlanCatalog, tenantPlanId } from '../dist/api/plans/catalog.js';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 let failures = 0;

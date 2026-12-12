@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-const glossary = new URL('../dist/compat/translation-glossary.js', import.meta.url),
-    batches = new URL('../dist/compat/translation-batches.js', import.meta.url),
-    routes = new URL('../dist/compat/routes/translation-glossary.js', import.meta.url), suite = 'translation-glossary.mjs';
+const glossary = new URL('../dist/api/translation-glossary.js', import.meta.url),
+    batches = new URL('../dist/api/translation-batches.js', import.meta.url),
+    routes = new URL('../dist/api/routes/translation-glossary.js', import.meta.url), suite = 'translation-glossary.mjs';
 const faults = [
     ['glossary occurrence filter', glossary,
         'term.locale === locale && sourceText.includes(term.source)', 'term.locale === locale && true'],

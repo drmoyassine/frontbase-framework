@@ -12,8 +12,8 @@ import { createCmsEngine } from './worker.js';
 
 // Test-only internal stores load from their compiled package so transitive deps resolve there.
 // Bundling relative backend source would root external imports in cf-full's strict pnpm tree.
-const {SitePublicationStore}=await import(new URL('../../../packages/backend/dist/compat/site-publication-store.js',import.meta.url).href);
-const {SitePublicationReviewStore}=await import(new URL('../../../packages/backend/dist/compat/site-publication-review-store.js',import.meta.url).href);
+const {SitePublicationStore}=await import(new URL('../../../packages/backend/dist/api/site-publication-store.js',import.meta.url).href);
+const {SitePublicationReviewStore}=await import(new URL('../../../packages/backend/dist/api/site-publication-review-store.js',import.meta.url).href);
 
 const runner=sqliteRunner('file:'+join(tmpdir(),`frontbase-host-publication-${randomUUID()}.db`).replaceAll('\\','/'));
 const now='2026-10-07T12:00:00Z';
@@ -66,9 +66,9 @@ assert.equal((await cloud.request('https://unknown.frontbase.test/institution/',
 console.log('publication host: inactive compatibility, terminal failures, captured metadata, HEAD, infrastructure routes, network-only SW lifecycle, update/rollback and Cloud owner isolation passed');
 
 // Full-format dispatch uses the same self-hosted engine and infrastructure boundaries.
-const {SitePublicationManifestStore}=await import(new URL('../../../packages/backend/dist/compat/site-publication-manifest.js',import.meta.url).href);
-const {SiteConfigurationStore}=await import(new URL('../../../packages/backend/dist/compat/site-configuration-store.js',import.meta.url).href);
-const {EditorialApprovalStore}=await import(new URL('../../../packages/backend/dist/compat/editorial-approval-store.js',import.meta.url).href);
+const {SitePublicationManifestStore}=await import(new URL('../../../packages/backend/dist/api/site-publication-manifest.js',import.meta.url).href);
+const {SiteConfigurationStore}=await import(new URL('../../../packages/backend/dist/api/site-configuration-store.js',import.meta.url).href);
+const {EditorialApprovalStore}=await import(new URL('../../../packages/backend/dist/api/editorial-approval-store.js',import.meta.url).href);
 await review.approve({hash,checks,note:'Restore synthetic legacy review'},'fixture-reviewer',now);
 const capturedConfig=await new SiteConfigurationStore(runner,'_root').save(config,0,now);
 const pageDocument={id:'00000000-0000-4000-8000-000000000098',revision:1,contentRole:'page',originalPath:'/about/',title:'About the site',excerpt:'Public page',body:[{kind:'paragraph',runs:[{text:'Reviewed generic page'}]}],language:'en',byline:null,publishedAt:null,coverUrl:null,coverAlt:'',reviewState:'requested',reviewNote:'Synthetic page review'};

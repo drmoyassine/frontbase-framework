@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
 import {migrateUp} from '../dist/db/migrations.js';
-import {EditorialApprovalStore} from '../dist/compat/editorial-approval-store.js';
+import {EditorialApprovalStore} from '../dist/api/editorial-approval-store.js';
 const db=sqliteRunner(':memory:');await migrateUp(db);const configuration=emptyDirectoryConfiguration(),draft={schemaVersion:1,revision:1,configuration},refs=[];
 for(let i=0;i<130;i++){
     const id=crypto.randomUUID(),snapshot={id,revision:1,originalPath:`/blog/item-${i}/`,title:`Item ${i}`,excerpt:'',body:[{kind:'paragraph',runs:[{text:'Approved body'}]}],language:'en',byline:null,publishedAt:null,coverUrl:null,coverAlt:''};

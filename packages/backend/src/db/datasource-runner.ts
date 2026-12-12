@@ -10,8 +10,8 @@ import {
     sqliteRunner, d1RunnerFromRest, supabaseRunner, postgresRunner,
     type DbRunner,
 } from '@frontbase/edge-infra';
-import { resolveDatasourceConfig } from '../compat/credential-resolver.js';
-import { guardedExternalFetch, type ApiFetch } from '../compat/external-http.js';
+import { resolveDatasourceConfig } from '../api/credential-resolver.js';
+import { guardedExternalFetch, type ApiFetch } from '../api/external-http.js';
 
 export type DatasourceKind = 'sqlite' | 'cloudflare' | 'd1' | 'turso' | 'supabase' | 'postgres' | 'neon';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createApiApp } from '../dist/compat/app.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
+import { createApiApp } from '../dist/api/app.js';
+import { PagesStore } from '../dist/api/pages-store.js';
 import { createInquiryForm } from '@frontbase/edge-core';
 const root = '/api/project/translation-batches/page-preview/';
 const f = await allowanceFixture(), pages = new PagesStore(f.db, 'alpha');

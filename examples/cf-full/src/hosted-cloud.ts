@@ -4,7 +4,7 @@ import {hostedSetupAccess} from '@frontbase/backend';
 import {verifySetupRenewalOwner,verifyVercelSetupOwnerIdentity} from './setup-renewal-owner.js';
 import {createSetupOwnerIdentityClient} from '@frontbase/backend';
 import {resolveProviderBindingCredentials,createSecretCipher,createProviderOAuth,createProviderOAuthResources,createProviderRelayClient,providerOAuthRelay,providerOAuthClients,providerOAuthVault,type OAuthVault} from '@frontbase/backend';
-import {guardedExternalFetch} from '../../../packages/backend/src/compat/external-http';
+import {guardedExternalFetch} from '../../../packages/backend/src/api/external-http';
 import {reconcileBootstrap} from '@frontbase/edge-core/deployment-bootstrap';
 import {d1RunnerFromRest,d1RunnerFromBinding,sqliteRunner,supabaseRunner,timingSafeEqual} from '@frontbase/edge-infra';
 import {admitBootstrapState,sqlBootstrapJournal} from '@frontbase/edge-infra/bootstrap-journal';

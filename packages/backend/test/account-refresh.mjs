@@ -3,7 +3,7 @@ import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
-import {mergeAccountConfig,datasourceAccountConfigFor} from '../dist/compat/providers/merge-account.js';
+import {mergeAccountConfig,datasourceAccountConfigFor} from '../dist/api/providers/merge-account.js';
 const db=sqliteRunner(':memory:');await migrateUp(db);
 const cipher=await createSecretCipher('account-refresh-test-secret');
 const stores=t=>new Phase2Store(db,t,cipher), read=datasourceAccountConfigFor(stores,()=> '2026-10-22T00:00:00Z');

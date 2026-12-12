@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-const {deploymentStorageFromEnv}=await import(process.env.FRONTBASE_SUPABASE_STORAGE_MODULE??'../dist/compat/deployment-storage.js');
+const {deploymentStorageFromEnv}=await import(process.env.FRONTBASE_SUPABASE_STORAGE_MODULE??'../dist/api/deployment-storage.js');
 const objects=new Map(),calls=[],origin='https://fixtureproj.supabase.co',bucket='files-private';
 const transport=async(input,init={})=>{const url=new URL(String(input));assert.equal(url.origin,origin);const credential=new Headers(init.headers).get('apikey');assert.ok(['server-storage-private','sb_secret_server_private'].includes(credential));assert.equal(new Headers(init.headers).get('authorization'),credential.startsWith('sb_secret_')?null:'Bearer '+credential);const method=init.method??'GET',path=decodeURIComponent(url.pathname);calls.push({path,method,body:init.body});
  if(path.includes('/object/list/')){const {prefix}=JSON.parse(init.body),entries=[...objects.keys()].filter(k=>k.startsWith(prefix+'/')).map(k=>({name:k.slice(prefix.length+1),id:'provider-uuid-not-object-path',metadata:{size:objects.get(k).length,mimetype:'text/plain'}}));return Response.json(entries);}

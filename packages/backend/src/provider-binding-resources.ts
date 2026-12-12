@@ -1,4 +1,4 @@
-import {selectSupabaseServerKey} from './compat/providers/supabase.js';
+import {selectSupabaseServerKey} from './api/providers/supabase.js';
 /** Fixed-origin provider calls shared by discovery and Apply. No upstream body or secret leaves this module. */
 import {json,type OAuthAuthorization} from './provider-oauth.js';
 export async function providerJson(fetcher:typeof fetch,url:string,token:string,init:RequestInit={}){

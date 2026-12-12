@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 const {assertVercelOptionalChanges}=await import(process.env.FRONTBASE_BINDING_CHANGE_MODULE??'./deployment-setup/vercel-bindings.mjs');
 const {profileEnvironment}=await import(process.env.FRONTBASE_PROFILE_ENV_MODULE??'./deployment-setup/profile-environment.mjs');
-const {parseEnvServices,createSystemServiceResolver}=await import(process.env.FRONTBASE_SERVICE_ENV_MODULE??'../packages/backend/dist/compat/system-services.js');
+const {parseEnvServices,createSystemServiceResolver}=await import(process.env.FRONTBASE_SERVICE_ENV_MODULE??'../packages/backend/dist/api/system-services.js');
 const {defaultDeploymentManifest}=await import('../packages/edge-core/dist/deployment.js');
 const manifest=defaultDeploymentManifest('vercel');manifest.bindings['state-db']={adapterId:'turso-marketplace',mode:'reuse',resourceRef:'store_fixture',config:{},secretRefs:{}};
 const prepared={manifest,credentials:{}},disabled=profileEnvironment(prepared);

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { buildPackage, repoRoot } from '../../../scripts/mutation-lib.mjs';
 
 // Execute only with the primary's exclusive backend source/build lock.
-const source = repoRoot + 'packages/backend/src/compat/external-http.ts';
+const source = repoRoot + 'packages/backend/src/api/external-http.ts';
 const original = readFileSync(source, 'utf8');
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const faults = [

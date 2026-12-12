@@ -1,5 +1,5 @@
 /**
- * Shared datasource-config hydration (used by the sync AND database compat
+ * Shared datasource-config hydration (used by the sync and database API
  * routes). Datasource rows persist only `provider_account_id` + the fields the
  * SPA sent â€” the secrets themselves stay on the connected account row and are
  * merged back at read time (no secret duplication, survives

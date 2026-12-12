@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {supabaseStateSchemaName} from '../../packages/edge-core/dist/deployment.js';
 // Supabase state-db provisioning for the deployment wizard's create/reuse modes (phase 4).
-// Reuses the Edge Databases lifecycle SQL verbatim (compat/routes/edge-databases.ts):
+// Reuses the Edge Databases lifecycle SQL verbatim (api/routes/edge-databases.ts):
 // an isolated frontbase_edge_* schema plus a scoped LOGIN role, DDL over the Management
 // API (api.supabase.com/v1/projects/{ref}/database/query) because Supavisor endpoints
 // speak the raw wire protocol no fetch runtime can reach. The credential here is the

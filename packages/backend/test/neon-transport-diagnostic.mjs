@@ -41,7 +41,7 @@ try {
   // Do not inherit an operator's configured transport in this offline process.
   config.fetchFunction = undefined;
   const { postgresRunner } = await import('../../edge-infra/dist/providers/postgres.js');
-  const { checkedExternalUrl } = await import('../dist/compat/external-http.js');
+  const { checkedExternalUrl } = await import('../dist/api/external-http.js');
   async function group(name, run) {
     await run();
     results.push(name);

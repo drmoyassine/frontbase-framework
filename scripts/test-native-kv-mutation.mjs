@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';import {join} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';import {spawnSync} from 'node:child_process';
-const resolver=new URL('../packages/backend/dist/compat/system-services.js',import.meta.url),adapter=new URL('../packages/edge-infra/dist/cache/providers.js',import.meta.url);
+const resolver=new URL('../packages/backend/dist/api/system-services.js',import.meta.url),adapter=new URL('../packages/edge-infra/dist/cache/providers.js',import.meta.url);
 const temp=mkdtempSync(join(tmpdir(),'frontbase-native-kv-fault-'));
 const faults=[
  ['resolver baseline',resolver,s=>s],['adapter baseline',adapter,s=>s],

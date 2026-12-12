@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Hono } from 'hono';
 import ts from 'typescript';
-const sourceUrl=new URL('../src/compat/routes/page-route-audit.ts',import.meta.url);
+const sourceUrl=new URL('../src/api/routes/page-route-audit.ts',import.meta.url);
 const original=await readFile(sourceUrl,'utf8');let serial=0;
 async function load(source) {
     let js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
-    js=js.replace('../route-namespace-audit.js',new URL('../dist/compat/route-namespace-audit.js',import.meta.url).href);
-    js=js.replace('../capture-route-inventory.js',new URL('../dist/compat/capture-route-inventory.js',import.meta.url).href);
+    js=js.replace('../route-namespace-audit.js',new URL('../dist/api/route-namespace-audit.js',import.meta.url).href);
+    js=js.replace('../capture-route-inventory.js',new URL('../dist/api/capture-route-inventory.js',import.meta.url).href);
     return import('data:text/javascript;base64,'+Buffer.from(js+`\n// ${serial++}`).toString('base64'));
 }
 async function evidence(api) {

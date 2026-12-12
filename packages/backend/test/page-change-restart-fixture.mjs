@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
-import { PageChangeStore } from '../dist/compat/page-change-store.js';
+import { PagesStore } from '../dist/api/pages-store.js';
+import { PageChangeStore } from '../dist/api/page-change-store.js';
 
 const [mode, dbPath, raw] = process.argv.slice(2);
 const target = resolve(dbPath);

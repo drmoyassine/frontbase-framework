@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { stableStringify } from '@frontbase/compiler';
 import { migrateUp } from '../dist/db/migrations.js';
-import { packPublicationChunks, parsePublicationChunk, SitePublicationChunkStore, PUBLICATION_CHUNK_BYTES } from '../dist/compat/site-publication-chunks.js';
+import { packPublicationChunks, parsePublicationChunk, SitePublicationChunkStore, PUBLICATION_CHUNK_BYTES } from '../dist/api/site-publication-chunks.js';
 
 const db = sqliteRunner('file:' + join(tmpdir(), `frontbase-chunks-${crypto.randomUUID()}.db`).replaceAll('\\', '/'));
 await migrateUp(db);

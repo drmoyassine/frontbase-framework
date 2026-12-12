@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
-import { registerTemplatePreflightRoutes } from '../dist/compat/routes/template-preflight.js';
-import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
-import { createApiApp } from '../dist/compat/app.js';
+import { registerTemplatePreflightRoutes } from '../dist/api/routes/template-preflight.js';
+import { SiteConfigurationStore } from '../dist/api/site-configuration-store.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
 const db = sqliteRunner(':memory:'); await migrateUp(db);

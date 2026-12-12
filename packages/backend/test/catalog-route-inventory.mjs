@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { createDirectoryQueries } from '@frontbase/compiler/queries/directory';
-import * as api from '../dist/compat/catalog-route-inventory.js';
+import * as api from '../dist/api/catalog-route-inventory.js';
 
 export const db = sqliteRunner('file:' + join(tmpdir(), `frontbase-catalog-inventory-${crypto.randomUUID()}.db`).replaceAll('\\', '/'));
 await db.exec('CREATE TABLE cities (id INTEGER, country INTEGER)');

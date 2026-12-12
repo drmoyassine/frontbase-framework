@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {repoRoot} from '../../../scripts/mutation-lib.mjs';
 import ts from 'typescript';
-const inputs='packages/backend/src/compat/translation-inputs.ts',http='packages/backend/src/compat/saved-view-http.ts',batch='packages/backend/src/compat/translation-batches.ts';
+const inputs='packages/backend/src/api/translation-inputs.ts',http='packages/backend/src/api/saved-view-http.ts',batch='packages/backend/src/api/translation-batches.ts';
 const faults=[
  ['owned view metadata',inputs,"WHERE tenant_slug = ? AND datasource_id = ? AND (source_schema IS NULL OR source_schema = 'public') AND id > ?","WHERE ? IS NOT NULL AND datasource_id = ? AND (source_schema IS NULL OR source_schema = 'public') AND id > ?"],
  ['owned view definition',inputs,'store = host.syncFor(tenant)',"store = host.syncFor('alpha')"],

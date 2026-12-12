@@ -71,7 +71,7 @@ import { registerActionsRoutes } from './routes/actions.js';
 import { registerPasskeyRoutes } from './routes/passkeys.js';
 import type { AdminMfa } from './routes/admin-mfa.js';
 import { registerAccountRoutes, type AccountMail } from './routes/account.js';
-import { registerPublicAuthRoutes, registerProtectedAuthRoutes, setSession } from './routes/auth-compat.js';
+import { registerPublicAuthRoutes, registerProtectedAuthRoutes, setSession } from './routes/auth.js';
 import type { CloudIdentityProvider } from './supabase-cloud-auth.js';
 import { registerBillingRoutes, registerBillingWebhookRoute, type StripeBillingConfig } from './routes/billing.js';
 import { authRateLimitMiddleware } from './rate-limit-store.js';
@@ -93,7 +93,7 @@ import { registerKaggleInference } from './routes/kaggle-inference.js';
 import { registerEdgeMiscRoutes } from './routes/edge-misc.js';
 import { registerSystemQueueRoutes } from './routes/system-queue.js';
 import { registerEmailInboundRoutes } from './routes/email-inbound.js';
-import { registerAgentRoutes } from './routes/agent-compat.js';
+import { registerAgentRoutes } from './routes/agent.js';
 import { registerSyncRoutes } from './routes/sync.js';
 import { registerDataExecuteRoute } from './routes/data-execute.js';
 import { SyncStore } from './sync-store.js';
@@ -119,7 +119,7 @@ export interface CreateApiAppDeps {
     resolvePrincipal: (req: Request) => Promise<{ user: unknown; tenant: string }>;
     /** Clock (deterministic in tests). Default: () => new Date().toISOString(). */
     now?: () => string;
-    /** Optional: session secret for the auth compat surface (login/logout). When
+    /** Optional: session secret for the auth API (login/logout). When
      *  absent, auth routes stay as 501 stubs. */
     sessionSecret?: string;
     formSecurity?: {
@@ -159,7 +159,7 @@ export interface CreateApiAppDeps {
     /** Guarded provider HTTP seam. Production defaults to global fetch; tests can
      * inject a deterministic provider double without replacing route logic. */
     externalFetch?: ApiFetch;
-    /** Object storage executor for compat upload/move/delete/signed-url routes. */
+    /** Object storage executor for API upload/move/delete/signed-url routes. */
     storageProvider?: StorageProvider;
     storageProviderFor?: StorageProviderFactory;
     /** Descriptor for the system edge — the worker this deployment runs on. The
@@ -511,13 +511,13 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas);
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
-    // console surface). This prevents the compat guard from shadowing the
+    // console surface). This prevents the API guard from shadowing the
     // engine's public routes (/, /sw.js, /frontbase-admin/*) and its own
     // /api/console/* sub-router.
     app.use('*', async (c, next) => {
         const path = new URL(c.req.url).pathname;
         if (!path.startsWith('/api/') || isConsolePath(path)) {
-            return next(); // Not a compat path — let the next mounted app handle it
+            return next(); // Outside the API — let the next mounted app handle it
         }
         // The Sheets add-on has no browser session. A short-lived, hashed,
         // single-use capability authorizes this one callback.

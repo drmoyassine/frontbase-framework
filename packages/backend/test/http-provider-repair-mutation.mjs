@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {buildPackage,repoRoot} from '../../../scripts/mutation-lib.mjs';
-const storage='packages/backend/src/compat/routes/storage.ts',factory='packages/backend/src/db/datasource-runner.ts',postgres='packages/edge-infra/src/providers/postgres.ts',engines='packages/backend/src/compat/routes/edge-engines.ts';
+const storage='packages/backend/src/api/routes/storage.ts',factory='packages/backend/src/db/datasource-runner.ts',postgres='packages/edge-infra/src/providers/postgres.ts',engines='packages/backend/src/api/routes/edge-engines.ts';
 const originals=new Map([storage,factory,postgres,engines].map(path=>[path,readFileSync(repoRoot+path,'utf8')]));
 const faults=[
  ['Request metadata',storage,'guardedExternalFetch(fetchImpl,input,init)','guardedExternalFetch(fetchImpl,input instanceof Request?input.url:input,init)','storage-http-transport.mjs'],

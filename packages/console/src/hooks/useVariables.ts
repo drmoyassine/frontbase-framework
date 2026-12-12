@@ -73,7 +73,7 @@ export function useVariables(pageId?: string) {
 /**
  * Static default variables (fallback when API unavailable).
  *
- * Keep these filters aligned with packages/backend/src/compat/template-registry.ts.
+ * Keep these filters aligned with packages/backend/src/api/template-registry.ts.
  */
 export function getDefaultVariables(): VariablesResponse {
     return {

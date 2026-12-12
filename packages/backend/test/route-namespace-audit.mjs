@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { auditRouteNamespace, inspectNamespacePath } from '../dist/compat/route-namespace-audit.js';
+import { auditRouteNamespace, inspectNamespacePath } from '../dist/api/route-namespace-audit.js';
 
 let count = 0;
 const test = async (name, run) => { await run(); count++; console.log(`ok - ${name}`); };

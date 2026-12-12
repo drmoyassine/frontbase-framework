@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createApiApp } from '../dist/compat/app.js';
-import { extractRecordInput } from '../dist/compat/translation-inputs.js';
+import { createApiApp } from '../dist/api/app.js';
+import { extractRecordInput } from '../dist/api/translation-inputs.js';
 import { translationUnitId } from '@frontbase/edge-core/localization';
 const root = '/api/project/translation-batches/';
 const composite = [{ column: 'tenant_id', value: 'acme' }, { column: 'slug', value: 'main' }];

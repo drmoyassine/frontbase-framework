@@ -1,5 +1,5 @@
 /**
- * Contract-derived request validation for protected compat operations.
+ * Contract-derived request validation for protected API operations.
  *
  * Generated operation-level Zod remains the validator source. Route matching,
  * path/query extraction, and primitive coercion are derived from the vendored

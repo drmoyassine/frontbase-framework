@@ -10,7 +10,7 @@ import { unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { memoryStorageProvider, sqliteRunner } from '@frontbase/edge-infra';

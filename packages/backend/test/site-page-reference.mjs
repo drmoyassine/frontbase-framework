@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration, sitePageRoles } from '@frontbase/edge-core/directory/configuration';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
+import { PagesStore } from '../dist/api/pages-store.js';
 const runner = sqliteRunner(':memory:'); await migrateUp(runner); let tenant = 'alpha'; let authenticated = true;
 const app = await createApiApp({ makeRunner: async () => runner, resolvePrincipal: async () => authenticated ? { user: { id: 'owner', role: 'owner' }, tenant } : { user: null, tenant }, sessionSecret: 'local-page-reference-test' });
 const req = (method, path, body) => app.request(path, { method, headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });

@@ -1,6 +1,6 @@
 /** Host-scoped workflow HTTP policy shared by direct, queued and recovery runs. */
 import { defaultExecutorRegistry, type ExecuteOptions } from '@frontbase/edge-core/workflow';
-import { guardedExternalFetch, type ApiFetch } from './compat/external-http.js';
+import { guardedExternalFetch, type ApiFetch } from './api/external-http.js';
 
 export function workflowHttpOptions(fetchImpl: ApiFetch): ExecuteOptions {
     return { executors: defaultExecutorRegistry({ fetchImpl: async (input, init) => {

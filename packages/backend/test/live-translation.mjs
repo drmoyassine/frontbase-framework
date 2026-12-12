@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {SqliteTranslationPersistence} from '../../translation/dist/adapters/sqlite.js';
 import {TranslationLifecycle,compileDisplaySurfacePlan,homepageDisplayFields,homepageDisplayLayout,translationUnitId} from '@frontbase/edge-core/localization';
-import {displayTranslationUnit,localizeLiveLayout} from '../dist/compat/live-translation.js';
-import {compileTranslationIds} from '../dist/compat/live-translation-identities.js';
+import {displayTranslationUnit,localizeLiveLayout} from '../dist/api/live-translation.js';
+import {compileTranslationIds} from '../dist/api/live-translation-identities.js';
 
 const database=new DatabaseSync(':memory:'),reader=new SqliteTranslationPersistence(database);reader.initialize();
 const engine=new TranslationLifecycle(reader),scope={tenantId:'owner',projectId:'live-site'},pageId='page';

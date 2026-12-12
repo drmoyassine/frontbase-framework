@@ -5,7 +5,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 const root=process.cwd(),require=createRequire(resolve(root,'packages/backend/package.json'));
 const {JSDOM}=require('jsdom');
-const sources={before:execFileSync('git',['show','1c3bf9e^:packages/backend/src/compat/frontend-editor.ts'],{encoding:'utf8'}),deployed:execFileSync('git',['show','2e0e9db:packages/backend/src/compat/frontend-editor.ts'],{encoding:'utf8'}),repaired:readFileSync('packages/backend/src/compat/frontend-editor.ts','utf8')};
+const sources={before:execFileSync('git',['show','1c3bf9e^:packages/backend/src/api/frontend-editor.ts'],{encoding:'utf8'}),deployed:execFileSync('git',['show','2e0e9db:packages/backend/src/api/frontend-editor.ts'],{encoding:'utf8'}),repaired:readFileSync('packages/backend/src/api/frontend-editor.ts','utf8')};
 const results=[];
 for(const [version,source] of Object.entries(sources))for(const mode of ['anonymous','owner','selection-fails']){
  const script=source.match(/String\.raw`([\s\S]*?)`;/)[1],dom=new JSDOM('<html lang="en"><body><section data-component-id="list"><div data-fb-record-key="1" data-fb-record-scope=\'["source","programs"]\'><p data-fb-record-fields=\'["name"]\'>One</p></div></section></body></html>',{url:'https://site.example/',runScripts:'outside-only'}),calls=[];

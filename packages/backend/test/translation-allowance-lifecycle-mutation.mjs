@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { repoRoot } from '../../../scripts/mutation-lib.mjs';
 import ts from 'typescript';
-const file='packages/backend/src/compat/translation-allowance.ts';
+const file='packages/backend/src/api/translation-allowance.ts';
 const faults=[
  ['durable freeze',file,'await lifecycle(runner, tenant, record.policyHash) === null','true'],
  ['job cancellation fence',file,'await session.persistence.cancelJob(session.scope, intent.jobId);','void 0;'],

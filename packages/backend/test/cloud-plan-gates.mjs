@@ -1,5 +1,5 @@
 /**
- * A-25 Phase 4 WA5 — the free-tier plan gates (compat/plans/gates.ts + the
+ * A-25 Phase 4 WA5 — the free-tier plan gates (api/plans/gates.ts + the
  * route insertion points). The catalog free plan (pages 10, deploys_monthly
  * 50, team_members 1, edge_engines 0, private_pages false, api_access false)
  * is read through Phase2Store.getEffectiveLimits step 3 (`tenants.plan` →
@@ -17,13 +17,13 @@
  * private_pages/api_access checks.
  */
 import { createResolvePrincipal, hashPassword, issueSession, sqliteRunner } from '@frontbase/edge-infra';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
+import { PagesStore } from '../dist/api/pages-store.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
-import { seedPlanCatalog } from '../dist/compat/plans/catalog.js';
+import { seedPlanCatalog } from '../dist/api/plans/catalog.js';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const SECRET = 'cloud-plan-gates-test-secret-0123456789';

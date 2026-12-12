@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {sqliteRunner,postgresStateRunner} from '@frontbase/edge-infra';
 import {createRequire} from 'node:module';
 import {migrateUp} from '../dist/db/migrations.js';
-const {PagesStore}=await import(process.env.FRONTBASE_HOMEPAGE_SEED_MODULE??'../dist/compat/pages-store.js');
+const {PagesStore}=await import(process.env.FRONTBASE_HOMEPAGE_SEED_MODULE??'../dist/api/pages-store.js');
 if(!process.env.FRONTBASE_TEST_POSTGRES_URL){
 const db=sqliteRunner(':memory:');await migrateUp(db);const now='2026-11-01T00:00:00Z';
 let arrivals=0,release;const barrier=new Promise(resolve=>{release=resolve});

@@ -6,10 +6,10 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { SyncStore } from '../dist/compat/sync-store.js';
-import { KeyValueStore } from '../dist/compat/store.js';
+import { SyncStore } from '../dist/api/sync-store.js';
+import { KeyValueStore } from '../dist/api/store.js';
 import { createSecretCipher } from '../dist/index.js';
-import { registerSyncRoutes } from '../dist/compat/routes/sync.js';
+import { registerSyncRoutes } from '../dist/api/routes/sync.js';
 import { Hono } from 'hono';
 
 const runner = sqliteRunner(':memory:');

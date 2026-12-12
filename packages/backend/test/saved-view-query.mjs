@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {savedWhere} from '../dist/compat/saved-view-query.js';
-import {executeSingleTableRpc} from '../dist/compat/single-table-rpc.js';
-import {inspectTable} from '../dist/compat/routes/sync.js';
+import {savedWhere} from '../dist/api/saved-view-query.js';
+import {executeSingleTableRpc} from '../dist/api/single-table-rpc.js';
+import {inspectTable} from '../dist/api/routes/sync.js';
 const columns=['id','path','revision','country'].map(name=>({name,type:name==='path'?'text':'integer',nullable:true,primary_key:name==='id',default_value:null}));
 const branches=Array.from({length:1000},(_,id)=>({logic:'and',conditions:[{field:'id',operator:'eq',value:id},{field:'path',operator:'eq',value:'/item/'+id},{field:'revision',operator:'eq',value:id%3}]}));
 const rules=[{field:'country',operator:'eq',value:22},{logic:'or',conditions:branches},{field:'revision',operator:'gte',value:0}];

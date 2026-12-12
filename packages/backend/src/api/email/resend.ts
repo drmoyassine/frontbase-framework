@@ -2,8 +2,8 @@
  * A-25 Phase 4 — password-reset delivery via Resend (the cloud
  * deployment's transactional email provider).
  *
- * The compat surface already treats delivery as a swappable capability
- * (auth-compat.ts `deliverPasswordReset`): failures are swallowed and the
+ * The API treats delivery as a swappable capability
+ * (auth.ts `deliverPasswordReset`): failures are swallowed and the
  * forgot-password response stays non-enumerating. This module only shapes the
  * email — the reset LINK points at the cloud console's reset page
  * (`/admin/reset-password?token=…&email=…`, the BASE_PATH the console SPA is

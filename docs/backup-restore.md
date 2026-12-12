@@ -5,7 +5,7 @@ Task 11 deliverable. This document is the operator contract for backing up and r
 `scripts/cloud-ops.mjs` (Cloud Supabase Postgres), which remains the only tool for that path.
 
 Tool: `pnpm --filter @frontbase/backend ops:selfhost -- <command> …`
-Library: `packages/backend/src/compat/backup-restore.ts`
+Library: `packages/backend/src/api/backup-restore.ts`
 Verification: `pnpm --filter @frontbase/backend test:backup-restore` and
 `test:backup-restore-mutation` (3/3 RED-proven).
 

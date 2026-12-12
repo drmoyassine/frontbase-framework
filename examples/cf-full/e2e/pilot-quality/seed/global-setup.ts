@@ -25,11 +25,11 @@ import { fileURLToPath } from 'node:url';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { SyncStore, createSecretCipher, PagesStore } from '@frontbase/backend';
-import { SiteConfigurationStore } from '../../../../../packages/backend/dist/compat/site-configuration-store.js';
-import { EditorialApprovalStore } from '../../../../../packages/backend/dist/compat/editorial-approval-store.js';
-import { SitePublicationStore } from '../../../../../packages/backend/dist/compat/site-publication-store.js';
-import { SitePublicationReviewStore } from '../../../../../packages/backend/dist/compat/site-publication-review-store.js';
-import { prepareSitePublication } from '../../../../../packages/backend/dist/compat/site-publication-prepare.js';
+import { SiteConfigurationStore } from '../../../../../packages/backend/dist/api/site-configuration-store.js';
+import { EditorialApprovalStore } from '../../../../../packages/backend/dist/api/editorial-approval-store.js';
+import { SitePublicationStore } from '../../../../../packages/backend/dist/api/site-publication-store.js';
+import { SitePublicationReviewStore } from '../../../../../packages/backend/dist/api/site-publication-review-store.js';
+import { prepareSitePublication } from '../../../../../packages/backend/dist/api/site-publication-prepare.js';
 import { addDirectoryTemplate } from '../../../../../packages/console/src/components/builder/directory/addDirectoryTemplate';
 import { addSharedPageHeader, linkSharedConfiguration } from '../../../../../packages/console/src/components/builder/directory/linkSharedConfiguration';
 import {

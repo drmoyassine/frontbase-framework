@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createApiApp } from '../dist/compat/app.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
+import { createApiApp } from '../dist/api/app.js';
+import { PagesStore } from '../dist/api/pages-store.js';
 
 const f = await allowanceFixture(), tenant = 'alpha';
 const pageId = '00000000-0000-4000-8000-00000000000031', evolvingId = '00000000-0000-4000-8000-00000000000032';

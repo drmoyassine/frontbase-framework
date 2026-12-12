@@ -5,9 +5,9 @@ import { applyLayoutDraftOperation, renderResolvedPageDocument } from '@frontbas
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { homepageDisplayFields, applyHomepageDisplayFields } from '@frontbase/edge-core/localization';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { bookingPages } from '../../../packages/backend/dist/compat/booking-template.js';
-import { resolveLiveLayoutPage } from '../../../packages/backend/dist/compat/live-layout-runtime.js';
-import { liveLayoutPublicationSchema } from '../../../packages/backend/dist/compat/live-layout-publication.js';
+import { bookingPages } from '../../../packages/backend/dist/api/booking-template.js';
+import { resolveLiveLayoutPage } from '../../../packages/backend/dist/api/live-layout-runtime.js';
+import { liveLayoutPublicationSchema } from '../../../packages/backend/dist/api/live-layout-publication.js';
 import { createLiveDirectoryQueries } from '../../../packages/compiler/dist/queries/directory.js';
 
 const origin = 'https://details.example.test';

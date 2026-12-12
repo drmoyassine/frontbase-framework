@@ -243,11 +243,11 @@ is hand-rolled REST; the SDK's Receiver does signature verification).
 
 ## Where the code lives
 
-- Resolver + env parsing: `packages/backend/src/compat/system-services.ts`
+- Resolver + env parsing: `packages/backend/src/api/system-services.ts`
 - HTTP adapters + wrappers: `packages/edge-infra/src/{cache,queue,vector}/`
-- Guarded fetch: `packages/backend/src/compat/external-http.ts`
-- Queue receive route: `packages/backend/src/compat/routes/system-queue.ts`
-- RAG: `packages/backend/src/compat/rag/` (`embedding` · `processor` · `routes`)
-- Display: `packages/backend/src/compat/routes/edge-{shapes,engines}.ts`
+- Guarded fetch: `packages/backend/src/api/external-http.ts`
+- Queue receive route: `packages/backend/src/api/routes/system-queue.ts`
+- RAG: `packages/backend/src/api/rag/` (`embedding` · `processor` · `routes`)
+- Display: `packages/backend/src/api/routes/edge-{shapes,engines}.ts`
 - Tests: `test/{system-services,system-queue,rag,system-display,edge-defaults}.mjs`,
   `@frontbase/edge-infra` `test/{cache-remote,qstash,vector}.mjs`, cf-full smoke.

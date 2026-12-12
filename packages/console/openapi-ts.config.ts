@@ -10,7 +10,7 @@ import { defineConfig } from '@hey-api/openapi-ts';
  * @frontbase/console client:generate` after any contract change, and commit
  * the output: the committed src/client/ must reproduce byte-for-byte from
  * this config (the zod-sync gate pairs src/client/zod.gen.ts with the
- * worker-embedded copy in packages/backend/src/compat/zod.gen.ts).
+ * worker-embedded copy in packages/backend/src/api/zod.gen.ts).
  *
  * Output is fully generated — NEVER edit src/client/ by hand.
  */

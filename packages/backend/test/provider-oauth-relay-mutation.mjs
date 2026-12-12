@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';import {readFileSync,writeFileSync,unlinkSync} from 'node:fs';import {fileURLToPath,pathToFileURL} from 'node:url';import {spawnSync} from 'node:child_process';import {randomUUID} from 'node:crypto';
 const cases=[
  ['provider-oauth-relay.js','FRONTBASE_RELAY_TEST_MODULE','provider-oauth-relay.mjs','displayed receiver before consent',"c.req.header('x-frontbase-relay-proof') !== value.proof",'false'],
- ['compat/routes/edge-providers/strategies/bearer.js','FRONTBASE_OAUTH_STRATEGY_TEST_MODULE','provider-oauth-strategy.mjs','OAuth account match',"result?.id === account",'true'],
- ['compat/routes/edge-providers/strategies/bearer.js','FRONTBASE_OAUTH_STRATEGY_TEST_MODULE','provider-oauth-strategy.mjs','OAuth expiry',"oauth.expires_at <= Date.now()",'false'],
- ['compat/routes/edge-providers/strategies/bearer.js','FRONTBASE_OAUTH_STRATEGY_TEST_MODULE','provider-oauth-strategy.mjs','OAuth bounded verification',"size > 1048576",'false'],
+ ['api/routes/edge-providers/strategies/bearer.js','FRONTBASE_OAUTH_STRATEGY_TEST_MODULE','provider-oauth-strategy.mjs','OAuth account match',"result?.id === account",'true'],
+ ['api/routes/edge-providers/strategies/bearer.js','FRONTBASE_OAUTH_STRATEGY_TEST_MODULE','provider-oauth-strategy.mjs','OAuth expiry',"oauth.expires_at <= Date.now()",'false'],
+ ['api/routes/edge-providers/strategies/bearer.js','FRONTBASE_OAUTH_STRATEGY_TEST_MODULE','provider-oauth-strategy.mjs','OAuth bounded verification',"size > 1048576",'false'],
  ['provider-oauth-relay.js','FRONTBASE_RELAY_TEST_MODULE','provider-oauth-relay.mjs','recipient PKCE','record.proof !== await hash(input.verifier)','false'],
  ['provider-oauth-relay.js','FRONTBASE_RELAY_TEST_MODULE','provider-oauth-relay.mjs','physical single-use',"await deps.vault.take('ticket:' + input.ticket, raw)",'true'],
  ['provider-oauth-relay.js','FRONTBASE_RELAY_TEST_MODULE','provider-oauth-relay.mjs','redemption ownership','await deps.verify(record.target, record.authorization);',''],

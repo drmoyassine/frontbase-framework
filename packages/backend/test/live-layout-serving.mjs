@@ -8,15 +8,15 @@ import {createVersionedExploreDraft,emptyDirectoryConfiguration} from '@frontbas
 import {homepageDisplayFields,messageSourceFingerprint,translationUnitId} from '@frontbase/edge-core/localization';
 import {createLiveDirectoryQueries,createDirectoryQueries} from '@frontbase/compiler/queries/directory';
 import {createEngine,directProvider,applyLayoutDraftOperation,layoutDraftTiles,validateDetailBindings,renderResolvedPageDocument,publishedListBinding} from '@frontbase/edge-core';
-import {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from '../dist/compat/live-layout-publication.js';
-import {resolveLiveLayoutPage} from '../dist/compat/live-layout-runtime.js';
-import {renderLiveLayoutPublication,resolveLiveLayoutSurface} from '../dist/compat/live-layout-serving.js';
+import {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from '../dist/api/live-layout-publication.js';
+import {resolveLiveLayoutPage} from '../dist/api/live-layout-runtime.js';
+import {renderLiveLayoutPublication,resolveLiveLayoutSurface} from '../dist/api/live-layout-serving.js';
 import {Hono} from 'hono';
-import {registerFrontendEditRoutes} from '../dist/compat/routes/frontend-edit.js';
-import {FrontendCopyStore} from '../dist/compat/frontend-copy.js';
-import {publicationHash} from '../dist/compat/publication-hash.js';
-import {requestLiveLayoutHost} from '../dist/compat/live-layout-reader.js';
-import {displayTranslationUnit} from '../dist/compat/live-translation-identities.js';
+import {registerFrontendEditRoutes} from '../dist/api/routes/frontend-edit.js';
+import {FrontendCopyStore} from '../dist/api/frontend-copy.js';
+import {publicationHash} from '../dist/api/publication-hash.js';
+import {requestLiveLayoutHost} from '../dist/api/live-layout-reader.js';
+import {displayTranslationUnit} from '../dist/api/live-translation-identities.js';
 
 let credentialVersion=1,connectionReads=0;
 const credentialHost={syncFor:owner=>({getDatasource:async id=>{
@@ -600,7 +600,7 @@ assert.equal(immutable.displayPlans[templates[0].pageId].version,1,'publication 
 const alteredPlan=structuredClone(immutable);
 alteredPlan.displayPlans[templates[0].pageId].programs[0].columns.push('private_secret');
 assert.equal(liveLayoutPublicationSchema.safeParse(alteredPlan).success,false,'arbitrary display plan cannot expose an unbound column');
-const {liveDisplayPlan}=await import('../dist/compat/live-layout-publication.js');
+const {liveDisplayPlan}=await import('../dist/api/live-layout-publication.js');
 assert.equal(liveDisplayPlan(plan,templates[0].pageId),liveDisplayPlan(plan,templates[0].pageId),'legacy plan compiled once without changing publication');
 
 
@@ -626,7 +626,7 @@ const reader={queries,liveQuery:async()=>{throw Error('unexpected live view');},
  return found.length?{role:found[0].role,row:found[0].rows[0]}:null;
 }};
 // A detached choice batch must not include the two default layout chrome strings.
-const {localizeLiveLayout:localizeChoices}=await import('../dist/compat/live-translation.js');
+const {localizeLiveLayout:localizeChoices}=await import('../dist/api/live-translation.js');
 const choiceField={blockId:'eligible-programs',path:['option','0'],fieldKey:'title',text:'Program one',label:'Title',
  record:{connectionId:'frontbase:publication',collection:'programs',key:[{column:'id',value:1}]}};
 let detached;

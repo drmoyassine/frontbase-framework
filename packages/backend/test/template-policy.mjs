@@ -1,20 +1,20 @@
-import {templateRoute,validateTemplateRoutes} from '../dist/compat/template-route.js';
-import {publicationRecordContext} from '../dist/compat/publication-record-context.js';
+import {templateRoute,validateTemplateRoutes} from '../dist/api/template-route.js';
+import {publicationRecordContext} from '../dist/api/publication-record-context.js';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { migrateUp } from '../dist/db/migrations.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
-import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
-import { SitePublicationManifestStore } from '../dist/compat/site-publication-manifest.js';
-import { SitePublicationStore } from '../dist/compat/site-publication-store.js';
-import { pagesWorkspace } from '../dist/compat/pages-workspace.js';
-import { registerPagesWorkspaceRoutes } from '../dist/compat/routes/pages-workspace.js';
-import {templateUrlSettings,saveTemplateUrlSettings} from '../dist/compat/template-policy.js';
+import { PagesStore } from '../dist/api/pages-store.js';
+import { SiteConfigurationStore } from '../dist/api/site-configuration-store.js';
+import { SitePublicationManifestStore } from '../dist/api/site-publication-manifest.js';
+import { SitePublicationStore } from '../dist/api/site-publication-store.js';
+import { pagesWorkspace } from '../dist/api/pages-workspace.js';
+import { registerPagesWorkspaceRoutes } from '../dist/api/routes/pages-workspace.js';
+import {templateUrlSettings,saveTemplateUrlSettings} from '../dist/api/template-policy.js';
 import {emptyTemplatePolicy} from '@frontbase/edge-core/template-policy';
-import {templateListingIds} from '../dist/compat/template-listing.js';
-import {resolveChunkPublicationPage} from '../dist/compat/site-publication-chunk-runtime.js';
+import {templateListingIds} from '../dist/api/template-listing.js';
+import {resolveChunkPublicationPage} from '../dist/api/site-publication-chunk-runtime.js';
 
 const db = sqliteRunner(':memory:'); await migrateUp(db);
 const now = '2026-10-12T18:00:00Z', owner = 'workspace-owner', pages = new PagesStore(db, owner);
@@ -78,7 +78,7 @@ assert.equal((await new SitePublicationStore(db,owner).activeVersion()).pointer.
 console.log('SEO preview: actual renderer, Arabic metadata, unknown-record/admin refusal and no publication side effects PASS');
 
 // Actual query execution must preserve selections beyond the old 100-ID leaf limit.
-const {executeSingleTableRpc}=await import('../dist/compat/single-table-rpc.js');
+const {executeSingleTableRpc}=await import('../dist/api/single-table-rpc.js');
 await db.exec('CREATE TABLE membership_fixture (id INTEGER PRIMARY KEY, title TEXT)');
 for(let id=1;id<=220;id++)await db.exec('INSERT INTO membership_fixture VALUES (?,?)',[id,'Record '+id]);
 const selection=Array.from({length:185},(_,i)=>i+1);
@@ -89,7 +89,7 @@ await assert.rejects(()=>executeSingleTableRpc(db,'sqlite',{...input,filters:[{c
 await assert.rejects(()=>executeSingleTableRpc(db,'sqlite',{...input,filters:[{column:'not_a_column',op:'in',value:selection}]}));
 console.log('template membership: 185 IDs, intersected view scope, pagination/counts, bounded invalid selection PASS');
 
-const {templatePolicyPresentation,localizedPolicyRecord}=await import('../dist/compat/template-policy-runtime.js');
+const {templatePolicyPresentation,localizedPolicyRecord}=await import('../dist/api/template-policy-runtime.js');
 const articleLayout={root:{templatePolicy:{...emptyTemplatePolicy(),defaults:{values:{title:'{{ record.title }} · Site'}}}},content:[{id:'article-heading',type:'Heading',props:{text:'عنوان المقال',translationRecord:{connectionId:'frontbase:publication',collection:'articles',key:[{column:'id',value:'article-1'}]},translationSources:{text:'title'}}}]};
 const articleRecord={id:'article-1',title:'Raw article',summary:'Raw summary'},articleRoute={collection:'articles',recordId:'article-1'};
 const firstSeo=templatePolicyPresentation(articleLayout,articleRecord,'articles:article-1','en',articleRoute);assert.equal(firstSeo.values.title,'Raw article · Site');

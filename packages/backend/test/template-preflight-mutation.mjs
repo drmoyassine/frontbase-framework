@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { buildPackage, repoRoot } from '../../../scripts/mutation-lib.mjs';
-const path=repoRoot+'packages/backend/src/compat/routes/template-preflight.ts';
+const path=repoRoot+'packages/backend/src/api/routes/template-preflight.ts';
 const original=readFileSync(path,'utf8');
 const faults=[
  ['role',"if (!roles.includes((c.get('principal').user as { role?: string })?.role ?? ''))",'if (false)'],

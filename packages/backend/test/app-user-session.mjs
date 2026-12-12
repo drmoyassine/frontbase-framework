@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher,noopCipher} from '../dist/db/secret-cipher.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
-import {KeyValueStore} from '../dist/compat/store.js';
-import {AppUserSessions} from '../dist/compat/app-user-sessions.js';
-import {configuredMenuAudienceResolver} from '../dist/compat/menu-audience-host.js';
-import {publicAuthKey,sameAppOrigin} from '../dist/compat/routes/app-users.js';
+import {KeyValueStore} from '../dist/api/store.js';
+import {AppUserSessions} from '../dist/api/app-user-sessions.js';
+import {configuredMenuAudienceResolver} from '../dist/api/menu-audience-host.js';
+import {publicAuthKey,sameAppOrigin} from '../dist/api/routes/app-users.js';
 const db=sqliteRunner(':memory:');await migrateUp(db);const secret='app-user-fixture-secret-32-bytes-only',cipher=await createSecretCipher(secret),now='2026-10-13T17:00:00Z',ms=Date.parse(now),form=crypto.randomUUID(),authId='12345678-1234-4234-8234-123456789abc';
 const cfg={enabled:true,authDataSourceId:'provider',contactsTable:'contacts',columnMapping:{authUserIdColumn:'auth_id',contactTypeColumn:'type',permissionLevelColumn:'level'},contactTypes:{student:'Student',private:'PRIVATE_TYPE_LABEL'},permissionLevels:{reader:'Reader'}};
 await new KeyValueStore(db,'a').setJson('project',{usersConfig:cfg},now);await new KeyValueStore(db,'b').setJson('project',{usersConfig:cfg},now);

@@ -6,7 +6,7 @@
  * in its own Edge Resources tab — documented divergence).
  */
 import { strict as assert } from 'node:assert';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 

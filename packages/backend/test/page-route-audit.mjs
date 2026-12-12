@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { Hono } from 'hono';
-import { registerPageRouteAudit } from '../dist/compat/routes/page-route-audit.js';
+import { registerPageRouteAudit } from '../dist/api/routes/page-route-audit.js';
 const db = sqliteRunner(':memory:'); await migrateUp(db);
 const now = '2026-10-10T00:00:00Z';
 for (const [owner,id,slug] of [['alpha','a','College'],['alpha','b','college'],['beta','foreign','PRIVATE_FOREIGN']])

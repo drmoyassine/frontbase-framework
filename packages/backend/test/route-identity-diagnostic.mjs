@@ -5,12 +5,12 @@ import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { publicationPathSchema, sitePublicationArtifactSchema } from '@frontbase/edge-core/directory/publication';
 import { migrateUp } from '../dist/db/migrations.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
+import { PagesStore } from '../dist/api/pages-store.js';
 import { ConsoleStore } from '../dist/db/store.js';
-import { resolveSitePublicationPage } from '../dist/compat/site-publication-runtime.js';
-import { registerTemplatePreflightRoutes } from '../dist/compat/routes/template-preflight.js';
+import { resolveSitePublicationPage } from '../dist/api/site-publication-runtime.js';
+import { registerTemplatePreflightRoutes } from '../dist/api/routes/template-preflight.js';
 import { resolvePublishedPageForTenant } from '../dist/tenancy/serving.js';
-import { inspectNamespacePath } from '../dist/compat/route-namespace-audit.js';
+import { inspectNamespacePath } from '../dist/api/route-namespace-audit.js';
 
 const config = emptyDirectoryConfiguration();
 config.site = { name: 'Synthetic', destination: 'USA', origin: 'https://example.invalid', locale: 'en' };

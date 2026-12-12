@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 const root = '/api/project/translation-batches/';
 // Per-record locale review: server re-reads every record through the owned connection, eligibility
 // failures are skipped while transport failures fail the preview, and manual drafts protect units.

@@ -4,10 +4,10 @@ import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
-import {snapshotWorkflow} from '../dist/compat/workflow-authoring.js';
-import {registerInquiryRoute,registerInquiryInbox,deliverInquiry} from '../dist/compat/routes/inquiries.js';
-import {commitFormRecord} from '../dist/compat/form-record-write.js';
-import {inquiryTickets} from '../dist/compat/inquiries.js';
+import {snapshotWorkflow} from '../dist/api/workflow-authoring.js';
+import {registerInquiryRoute,registerInquiryInbox,deliverInquiry} from '../dist/api/routes/inquiries.js';
+import {commitFormRecord} from '../dist/api/form-record-write.js';
+import {inquiryTickets} from '../dist/api/inquiries.js';
 
 const db=sqliteRunner(':memory:'), remote=sqliteRunner(':memory:'), now=()=>new Date().toISOString();
 await migrateUp(db);

@@ -117,9 +117,9 @@ const orderDeltas = forward.behavior.filter((entry) => JSON.stringify(entry) !==
     .map((entry) => ({ operation: entry.operation, forward: entry, reverse: reverseMap.get(entry.operation) }));
 const isolatedDeltas = runs.slice(2).map((run) => ({ name: run.name, isolated: run.behavior[0], forward: forwardMap.get(run.behavior[0]?.operation), response: run.responses[0] }));
 const identities = Object.fromEntries([
-    sourcePath, ledgerPath, join(here, '../dist/compat/app.js'),
-    join(here, '../dist/compat/routes/storage.js'), join(here, '../dist/compat/routes/edge-generic.js'),
-    join(here, '../dist/compat/routes/auth-forms.js'),
+    sourcePath, ledgerPath, join(here, '../dist/api/app.js'),
+    join(here, '../dist/api/routes/storage.js'), join(here, '../dist/api/routes/edge-generic.js'),
+    join(here, '../dist/api/routes/auth-forms.js'),
 ].map((path) => [path, hash(readFileSync(path))]));
 const countOnlyDrifts = forward.drift.filter((entry) => entry.status === ledger[entry.operation]?.status
     && entry.evidence.replace(/\d+ SQL observations?/g, '<count> SQL observations')

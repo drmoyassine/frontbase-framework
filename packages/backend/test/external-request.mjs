@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { guardedExternalFetch } from '../dist/compat/external-http.js';
+import { guardedExternalFetch } from '../dist/api/external-http.js';
 
 const originalGlobalFetch = globalThis.fetch;
 let globalCalls = 0, passed = 0, failed = 0;

@@ -1,3 +1,5 @@
+**2026-12-12 · Phase 6 in progress on codex/phase6-api-layout.** Move internal backend modules to api, preserve public aliases and stored data, verify schema parity and document the architecture boundary.
+
 **2026-12-12 · [CI Phase 5](../evidence/ci-phase5.md) benchmarked on `codex/ci-phase5`.** All 42 logical mutation scripts passed in the first run, including both halves of the 30-case publication suite. Elapsed time was 9m 45s with 46m 58s of runner time. [PR #50](https://github.com/drmoyassine/frontbase-framework/pull/50) tracks the follow-up output restoration and separate API job. No merge or rollout included.
 
 **2026-12-12 · [Framework independence consolidation](../evidence/framework-independence.md).** The integrated candidate includes the baseline, parallel verification, framework-owned checks, API naming and isolated historical inputs. Four updated demo strings account for the full HTML difference from phase 3. The merge gate is the contracts workflow on the combined changes. No publication or deployment is included.

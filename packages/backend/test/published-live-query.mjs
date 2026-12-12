@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {publishedLiveQuery} from '../dist/compat/published-live-query.js';
+import {publishedLiveQuery} from '../dist/api/published-live-query.js';
 const binding={componentId:'list',dataSourceId:'ds',tableName:'items',viewId:'view',pagination:{enabled:true,pageSize:5,page:0},sorting:{enabled:true},filtering:{searchEnabled:false,filters:{}},columnOverrides:{}};
 const query={page:0,pageSize:5,filters:[],direction:'asc'};
 let calls=0,release;

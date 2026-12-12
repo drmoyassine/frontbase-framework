@@ -1,11 +1,11 @@
 /** Explicit, read-only external acceptance. Local state uses isolated in-memory SQLite. */
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { migrateUp } from '../dist/db/migrations.js';
-import { SyncStore } from '../dist/compat/sync-store.js';
-import { configuredTranslationStorage } from '../dist/compat/translation-storage.js';
+import { SyncStore } from '../dist/api/sync-store.js';
+import { configuredTranslationStorage } from '../dist/api/translation-storage.js';
 if (process.env.FRONTBASE_TRANSLATION_LIVE_READONLY !== '1') throw Error('Explicit live read-only acceptance flag required');
 const url = process.env.FRONTBASE_TRANSLATION_HTTP_URL, key = process.env.FRONTBASE_TRANSLATION_HTTP_KEY;
 if (!url || !key) throw Error('Explicit server-side HTTP connection required');

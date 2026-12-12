@@ -8,10 +8,10 @@ import {accountingTransports} from '../../translation/test/accounting-transports
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
-import {SyncStore} from '../dist/compat/sync-store.js';
-import {TranslationGenerationStore,translationMessages} from '../dist/compat/translation-generation.js';
-import {TranslationStorageStore} from '../dist/compat/translation-storage.js';
-import {prepareTranslationAllowance,configuredTranslationAllowanceRunner,translationAllowanceReviewSchema} from '../dist/compat/translation-allowance.js';
+import {SyncStore} from '../dist/api/sync-store.js';
+import {TranslationGenerationStore,translationMessages} from '../dist/api/translation-generation.js';
+import {TranslationStorageStore} from '../dist/api/translation-storage.js';
+import {prepareTranslationAllowance,configuredTranslationAllowanceRunner,translationAllowanceReviewSchema} from '../dist/api/translation-allowance.js';
 
 globalThis.fetch=()=>{throw Error('raw_network_forbidden')};
 export const now='2026-10-17T00:00:00Z';

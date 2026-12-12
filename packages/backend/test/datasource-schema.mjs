@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createClient} from '@libsql/client';
 import {libsqlRunner} from '@frontbase/edge-infra';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 const client=createClient({url:':memory:'}),db=libsqlRunner(client);await migrateUp(db);
 let tenant='alpha',role='owner',calls=[];

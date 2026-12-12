@@ -72,4 +72,4 @@ app-DB option.
 ## Related
 
 - State-db precedence and the fail-loud rule: [`examples/cf-full/test/state-db.mjs`](../examples/cf-full/test/state-db.mjs)
-- Provider credential coverage: `packages/backend/src/compat/providers/`
+- Provider credential coverage: `packages/backend/src/api/providers/`

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { defaultDeploymentManifest, managedRuntimeManifest, readManagedRuntimeManifest } from '@frontbase/edge-core/deployment';
-const {createApiApp}=await import(process.env.FRONTBASE_BINDINGS_APP_TEST_MODULE??'../dist/compat/app.js');
+const {createApiApp}=await import(process.env.FRONTBASE_BINDINGS_APP_TEST_MODULE??'../dist/api/app.js');
 import { migrateUp } from '../dist/db/migrations.js';
 const base=defaultDeploymentManifest('cloudflare');
 for(const [role,suffix] of [['state-db','db'],['cache','cache']])base.bindings[role].config.resourceName='review-fixture-'+suffix;

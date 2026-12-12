@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-const batches = new URL('../dist/compat/translation-batches.js', import.meta.url), suite = 'translation-memory.mjs';
+const batches = new URL('../dist/api/translation-batches.js', import.meta.url), suite = 'translation-memory.mjs';
 const attach = '...(memory ? { suggestion: { unitId: memory.unitId, revisionId: memory.revision.revisionId, provenance: memory.revision.provenance, text: memory.revision.text } } : {})';
 const faults = [
     ['plan-surface lookup', batches,

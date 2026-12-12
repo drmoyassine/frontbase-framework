@@ -17,7 +17,7 @@ for(const [label,file,find,replacement] of [
  ['chunk sitemap integrity','site-publication-serving.ts',"if(active.artifact.schemaVersion===2){await new SitePublicationManifestStore(db,owner).verify(active.artifact);await verifyManifestEditorial(db,owner,active.artifact);}",''],
 ]){
  if(process.argv.includes('--case')&&label!==process.argv[process.argv.indexOf('--case')+1])continue;
- const source='packages/backend/src/compat/'+file;
+ const source='packages/backend/src/api/'+file;
  const target=readFileSync(repoRoot+source,'utf8').includes('\r\n')?find.replaceAll('\n','\r\n'):find;
  await withSourceMutation(label,source,target,replacement,async()=>{
   if(!buildPackage('@frontbase/backend'))throw new Error('Mutation must compile');

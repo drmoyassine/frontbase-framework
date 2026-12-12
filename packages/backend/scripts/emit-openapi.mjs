@@ -18,7 +18,7 @@
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { buildFrameworkSpec, createApiApp, implementedOps } from '../dist/compat/app.js';
+import { buildFrameworkSpec, createApiApp, implementedOps } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
