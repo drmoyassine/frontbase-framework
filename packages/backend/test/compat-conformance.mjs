@@ -349,6 +349,13 @@ async function prepareFixture(ctx,path, method, op) {
     ];
     for (const [prefix, createPath, createBody] of edgeFixtures) {
         if(method==='get'&&path===createPath&&['/api/edge-caches/','/api/edge-queues/','/api/edge-vectors/'].includes(path)){
+            if (path === '/api/edge-caches/') {
+                // Exercise URL uniqueness inside this isolated database. No other
+                // operation can provide the existing cache for a duplicate probe.
+                await createFixture(createPath, {
+                    name: 'existing-cache', provider: 'upstash', cache_url: 'https://probe.example',
+                });
+            }
             const resource=await createFixture(createPath,createBody),id=fixtureId(resource),kind=path.includes('caches')?'cache':path.includes('queues')?'queue':'vector';
             ctx.verify=value=>JSON.stringify(value).includes(id)&&JSON.stringify(value).includes(createBody.name);
             ctx.trace.targetRead=(sql,params)=>/FROM edge_resources\b/i.test(sql)&&params.includes(kind);continue;

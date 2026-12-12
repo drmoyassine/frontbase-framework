@@ -11,8 +11,14 @@ const faults=[
  ['valid local connection',"body = { type: 'sqlite', url: temporaryDatabaseUrl() };","body = { type: 'invalid-fixture-kind' };"],
  ['searchable nonempty query',"query.set('q', 'R2 searchable fixture')","query.set('q', '')"],
 ];
+const expected = {
+ 'unique service URL': 'GET /api/edge-caches/ — threw: fixture /api/edge-caches/ returned 409',
+ 'owned provider binding': 'GET /api/storage/buckets/{bucket_id} → 404',
+ 'valid local connection': 'POST /api/sync/datasources/test-raw/ → 422',
+ 'searchable nonempty query': 'GET /api/sync/datasources/search-all/ → 404',
+};
 function gate() {
- const r=spawnSync(process.execPath,[fileURLToPath(new URL('./compat-conformance.mjs',import.meta.url)) ,'--gate'],{encoding:'utf8',timeout:90000,windowsHide:true});
+ const r=spawnSync(process.execPath,[fileURLToPath(new URL('./compat-conformance.mjs',import.meta.url)) ,'--gate','--verbose'],{encoding:'utf8',timeout:90000,windowsHide:true});
  assert.equal(r.error,undefined);assert.equal(r.signal,null);assert.notEqual(r.status,null);
  return r;
 }
@@ -25,6 +31,7 @@ try {
    writeFileSync(source,original.replace(before,after));const result=gate();
    assert.equal(result.status,1,name+' must fail the strict gate');
    assert.match(result.stdout,/UNREACHABLE\s+[1-9]/,name+' exposes the intended unreachable operation');
+   assert.ok(result.stdout.includes(expected[name]), name+' must fail for the expected reason');
   } finally {writeFileSync(source,original);}
   assert.equal(gate().status,0,name+' independently restored GREEN');console.log('RED / restored GREEN: '+name);
  }

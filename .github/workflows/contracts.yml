@@ -152,6 +152,8 @@ jobs:
         run: |
           node packages/backend/test/compat-conformance.mjs --gate --behavior --diagnostic-integrity --report="$RUNNER_TEMP/probe.json"
           node packages/backend/test/release-050.mjs "$RUNNER_TEMP/probe.json"
+      - name: Verify that broken request fixtures fail for the expected reason
+        run: node packages/backend/test/conformance-fixture-mutation.mjs
 
   mutations:
     needs: plan
