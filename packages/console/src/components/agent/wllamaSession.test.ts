@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WllamaSession } from './wllamaSession';
+import { deviceModelPath } from './deviceSharedBroker';
 
 const backend = vi.hoisted(() => ({
     load: vi.fn(), complete: vi.fn(), exit: vi.fn(), threads: vi.fn(), info: vi.fn(), save: vi.fn(), restore: vi.fn(),
 }));
-vi.mock('@wllama/wllama', () => ({
+vi.mock('../../../wllama/index.mjs', () => ({
     Wllama: class {
         loadModelFromUrl = backend.load; createChatCompletion = backend.complete; exit = backend.exit;
         getNumThreads = backend.threads; getLoadedContextInfo = backend.info;
@@ -14,6 +15,12 @@ vi.mock('@wllama/wllama', () => ({
 const messages = [{ role: 'user' as const, content: 'what day is today?' }];
 const options = () => ({ url: '/model.gguf', context: 4096, messages, signal: new AbortController().signal });
 const timings = { prompt_n: 17, prompt_ms: 600, predicted_n: 3, predicted_ms: 200, cache_n: 0 };
+const workspace = () => ({ ...options(), url: location.origin + deviceModelPath });
+function reportHits(...counts: (number | undefined)[]) {
+    for (const cache_n of counts) backend.complete.mockImplementationOnce(async ({ onData }) => {
+        onData({ choices: [{ delta: { content: 'Q' } }], timings: cache_n === undefined ? undefined : { ...timings, cache_n } });
+    });
+}
 
 describe('wllama chat session', () => {
     beforeEach(() => {
@@ -41,7 +48,7 @@ describe('wllama chat session', () => {
         expect(next.warm).toBe(true);
         expect(backend.complete.mock.calls[1][0].cache_prompt).toBe(false);
         expect(backend.load).toHaveBeenCalledOnce();
-        expect(backend.load.mock.calls[0][1]).toMatchObject({ n_gpu_layers: 0, n_threads: 6, n_batch: 32, n_ubatch: 32 });
+        expect(backend.load.mock.calls[0][1]).toMatchObject({ n_gpu_layers: 0, n_threads: 6, n_batch: 32, n_ubatch: 32, frontbase_cache: false });
         await session.close();
         await expect(session.run(options())).rejects.toMatchObject({ name: 'AbortError' });
         expect(backend.exit).toHaveBeenCalledOnce();
@@ -57,6 +64,65 @@ describe('wllama chat session', () => {
         expect(backend.restore).toHaveBeenCalledTimes(2);
         expect(backend.restore).toHaveBeenCalledWith(new Uint8Array([15, 6]), 0);
         await session.close();
+    });
+
+    it('saves the earliest confirmed prefix per chat, including after switching between slots and editing', async () => {
+        const session = new WllamaSession();
+        backend.restore.mockResolvedValue(2048);
+        reportHits(0, 193, 275, 0, 410, 360, 126, 0);
+        for (const conversationId of ['A', 'A', 'A', 'B', 'B', 'A', 'B', 'C']) {
+            await session.run({ ...workspace(), conversationId });
+        }
+        expect(backend.load.mock.calls[0][1].frontbase_cache).toBe(true);
+        expect(backend.save.mock.calls).toEqual([[0, 193], [0, 410], [0, 193], [0, 126]]);
+        expect(backend.restore).toHaveBeenCalledTimes(2);
+        await session.close();
+    });
+
+    it.each([0, undefined, NaN, 0.5, -1, 4095])('drops an earlier hint on a miss or invalid hit (%s)', async hit => {
+        const session = new WllamaSession();
+        reportHits(0, 184, hit, 0);
+        for (const conversationId of ['A', 'A', 'A', 'B']) await session.run({ ...workspace(), conversationId });
+        expect(backend.save.mock.calls).toEqual([[0]]);
+        await session.close();
+    });
+
+    it('does not trust a reported hit after cold prefill or cache opt-out', async () => {
+        const session = new WllamaSession();
+        reportHits(152, 160, 190, 95, 0);
+        for (const [i, conversationId] of ['A', 'A', 'A', 'B', 'C'].entries()) {
+            await session.run({ ...workspace(), conversationId, cachePrompt: i !== 2 });
+        }
+        expect(backend.save.mock.calls).toEqual([[0], [0]]);
+        await session.close();
+    });
+
+    it('falls back to cold prefill without restoring a hint on failed or incomplete slot restores', async () => {
+        for (const failure of ['rejected', 'short']) {
+            const session = new WllamaSession();
+            if (failure === 'rejected') backend.restore.mockRejectedValueOnce(new Error('Invalid slot'));
+            else backend.restore.mockResolvedValueOnce(30);
+            reportHits(0, 193, 0, 250, 0);
+            for (const conversationId of ['A', 'A', 'B', 'A', 'C']) await session.run({ ...workspace(), conversationId });
+            expect(backend.complete.mock.calls.slice(-2)[0][0].cache_prompt).toBe(false);
+            expect(backend.save.mock.calls.slice(-3)).toEqual([[0, 193], [0], [0]]);
+            await session.close();
+        }
+    });
+
+    it('keeps full snapshots for custom weights, other contexts and vision sessions', async () => {
+        const image = { role: 'user' as const, content: [{ type: 'image' as const, data: new ArrayBuffer(1) }] };
+        for (const config of [
+            options(), { ...workspace(), context: 8192 }, { ...workspace(), context: 32768 },
+            { ...workspace(), messages: [image], completion: { messages: [image], projectorUrl: '/projector.gguf' } },
+        ]) {
+            const session = new WllamaSession();
+            reportHits(0, 185, 0);
+            for (const conversationId of ['A', 'A', 'B']) await session.run({ ...config, conversationId });
+            expect(backend.load.mock.calls.at(-1)?.[1].frontbase_cache).toBe(false);
+            expect(backend.save).toHaveBeenLastCalledWith(0);
+            await session.close();
+        }
     });
 
     it('reloads after configuration changes or failed inference and retains the model on cancellation', async () => {
@@ -89,6 +155,33 @@ describe('wllama chat session', () => {
         expect(backend.complete.mock.calls.map(([request]) => request.cache_prompt))
             .toEqual([false, false, true, true, false, false]);
         expect(backend.load).toHaveBeenCalledOnce();
+        await session.close();
+    });
+
+    it('discards an expired or aborted prefix without losing the other slot’s bound', async () => {
+        const session = new WllamaSession();
+        backend.restore.mockResolvedValue(1000);
+        const ask = (conversationId: string) => session.run({ ...workspace(), conversationId });
+        reportHits(0, 145, 0, 301);
+        await ask('A');
+        await ask('A');
+        await ask('B');
+        await ask('B');
+        await session.releaseConversation('A');
+        reportHits(0, 152);
+        await ask('A');
+        await ask('A');
+        expect(backend.restore).not.toHaveBeenCalled();
+        const controller = new AbortController();
+        backend.complete.mockImplementationOnce(async () => controller.abort());
+        await expect(session.run({ ...workspace(), conversationId: 'A', signal: controller.signal }))
+            .rejects.toMatchObject({ name: 'AbortError' });
+        reportHits(389, 0);
+        await ask('B');
+        await ask('A');
+        expect(backend.restore).toHaveBeenCalledOnce();
+        expect(backend.save.mock.calls).toEqual([[0, 145], [0, 301], [0, 301]]);
+        expect(backend.complete.mock.calls.slice(-2).map(([request]) => request.cache_prompt)).toEqual([true, false]);
         await session.close();
     });
 

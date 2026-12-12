@@ -12,7 +12,7 @@ import relaxedShared from '../../../zig/qwen35-smp-rdot.wasm?url';
 import relaxedKernel from '../../../zig/qwen35-worker-rdot.wasm?url';
 
 const { getModelOrDownload } = vi.hoisted(() => ({ getModelOrDownload: vi.fn() }));
-vi.mock('@wllama/wllama', () => ({
+vi.mock('../../../wllama/index.mjs', () => ({
     ModelManager: class { getModelOrDownload = getModelOrDownload; },
 }));
 
@@ -87,7 +87,7 @@ describe('Zig Workspace Agent inference', () => {
                 await vi.waitFor(() => expect(workers[0]?.postMessage.mock.lastCall?.[0].fast256).toBe(engine === 'zig-fast-256'));
                 const worker = workers[0];
                 worker.onmessage!({ data: { kind: 'delta', text: 'OK' } });
-                worker.onmessage!({ data: { kind: 'done', promptTokens: 8, generatedTokens: 1, decodeSteps: 0, prefillMs: 1, decodeMs: 0, threads: 1, warm: engine !== 'zig' } });
+                worker.onmessage!({ data: { kind: 'done', promptTokens: 8, generatedTokens: 1, decodeSteps: 0, prefillMs: 1, decodeMs: 0, threads: 1, cachedPromptTokens: 0, warm: engine !== 'zig' } });
                 await done;
             }
             expect(workers).toHaveLength(1);

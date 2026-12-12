@@ -1,0 +1,132 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -159,14 +159,8 @@
+ add_executable(wllama ${WLLAMA_SRC})
+
+ # must match LIBLLAMA_VERSION in scripts/build_worker.sh
+-execute_process(COMMAND git rev-list --count HEAD
+-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp
+-    OUTPUT_VARIABLE LIBLLAMA_BUILD_NUMBER OUTPUT_STRIP_TRAILING_WHITESPACE
+-    COMMAND_ERROR_IS_FATAL ANY)
+-execute_process(COMMAND git rev-parse --short=7 HEAD
+-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp
+-    OUTPUT_VARIABLE LIBLLAMA_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE
+-    COMMAND_ERROR_IS_FATAL ANY)
++set(LIBLLAMA_BUILD_NUMBER 12637)
++set(LIBLLAMA_COMMIT 0b51bb2)
+ set_source_files_properties(cpp/wllama.cpp PROPERTIES
+     COMPILE_DEFINITIONS "LIBLLAMA_VERSION=\"b${LIBLLAMA_BUILD_NUMBER}-${LIBLLAMA_COMMIT}\"")
+ target_link_libraries(wllama PRIVATE ggml llama mtmd ${CMAKE_THREAD_LIBS_INIT})
+--- a/src/wllama.ts
++++ b/src/wllama.ts
+@@ -784,7 +784,8 @@
+       // load the model
+       this.logger().debug('Loading model...');
+       loadResult = await proxy.wllamaAction('load', {
+-        _name: 'load_req',
++        _name: 'load_fb1',
++        frontbase_cache: params.frontbase_cache,
+         log_level: logLevel,
+         // if async read is not supported, use mmap; refer to README-dev.md for more details
+         use_mmap: !canUseAsyncFileRead(workerResources.compat),
+@@ -1337,15 +1338,21 @@
+    * The state can only be restored with the same model and the same wllama version.
+    *
+    * @param idSlot ID of the slot, between 0 and `n_parallel - 1`
++   * @param sharedPrefixTokens Verified common token length for the next branch.
++   *   Zero preserves every checkpoint. Pass zero if the boundary is unknown.
+    * @returns the state, you can store it (for example in OPFS)
+    */
+-  async saveSlotState(idSlot: number = 0): Promise<Uint8Array> {
+-    this.checkModelLoaded();
++  async saveSlotState(idSlot: number = 0, sharedPrefixTokens: number = 0): Promise<Uint8Array> {
++    this.checkModelLoaded();
++    if (!Number.isSafeInteger(sharedPrefixTokens) || sharedPrefixTokens < 0 || sharedPrefixTokens > 4096) {
++      throw new RangeError('Expected a prefix length from 0 to 4096');
++    }
+     const result = await this.proxy.wllamaAction<GlueMsgSlotSaveRes>(
+       'slot_save',
+       {
+-        _name: 'slsv_req',
++        _name: 'sls2_req',
+         id_slot: idSlot,
++        shared_prefix_tokens: sharedPrefixTokens,
+       }
+     );
+     if (!result.success) {
+--- a/src/types/types.ts
++++ b/src/types/types.ts
+@@ -53,6 +53,7 @@
+   cache_type_v?: 'f32' | 'f16' | 'q8_0' | 'q5_1' | 'q5_0' | 'q4_1' | 'q4_0';
+   flash_attn?: boolean; // true is auto, false is disabled
+   swa_full?: boolean;
++  frontbase_cache?: boolean;
+   chat_template?: string;
+   jinja?: boolean;
+   reasoning?: boolean;
+--- a/cpp/glue.hpp
++++ b/cpp/glue.hpp
+@@ -496,7 +496,8 @@
+
+ struct glue_msg_load_req
+ {
+-  GLUE_HANDLER("load_req")
++  GLUE_HANDLER("load_fb1")
++  GLUE_FIELD_NULLABLE(bool, frontbase_cache)
+   GLUE_FIELD(arr_str, model_paths)
+   GLUE_FIELD_NULLABLE(str, mmproj_path)
+   GLUE_FIELD(bool, n_ctx_auto)
+@@ -755,8 +756,9 @@
+
+ struct glue_msg_slot_save_req
+ {
+-  GLUE_HANDLER("slsv_req")
++  GLUE_HANDLER("sls2_req")
+   GLUE_FIELD(int, id_slot)
++  GLUE_FIELD(int, shared_prefix_tokens)
+ };
+
+ struct glue_msg_slot_save_res
+--- a/cpp/wllama-context.h
++++ b/cpp/wllama-context.h
+@@ -1112,6 +1112,16 @@
+
+     // lazy read needs mmap; also its 4GiB threshold is a size_t, which is 0 on wasm32
+     params.lazy_mode = LLAMA_LAZY_MODE_OFF;
++    // Dedicated 4K single-slot CPU profile. Keep in-slot reuse and let the
++    // caller own inactive slots instead of caching each changed prompt twice.
++    if (req.frontbase_cache.not_null() && req.frontbase_cache.value && params.n_ctx == 4096 &&
++        params.n_parallel == 1 && params.n_gpu_layers == 0 && params.mmproj.path.empty())
++    {
++      params.cache_ram_mib = 0;
++      params.cache_idle_slots = false;
++      params.n_ctx_checkpoints = 5;
++      params.checkpoint_min_step = 80;
++    }
+     // we call the fit ourselves, only with rpc workers: see fit_rpc_workers()
+     params.fit_params = false;
+
+@@ -1746,12 +1756,13 @@
+   // llama-server saves and restores a slot with a file, the file here is in MEMFS and lives only during the action
+   const char *slot_state_path = "/tmp/wllama_slot_state.bin";
+
+-  server_task_result_ptr run_slot_action(server_task_type type, int id_slot)
++  server_task_result_ptr run_slot_action(server_task_type type, int id_slot, int shared_prefix = 0)
+   {
+     server_response_reader rd = ctx_server.get_response_reader();
+     server_task task(type);
+     task.id = rd.get_new_id();
+     task.slot_action.id_slot = id_slot;
++    task.slot_action.shared_prefix_tokens = shared_prefix;
+     task.slot_action.filename = slot_state_path;
+     task.slot_action.filepath = slot_state_path;
+     rd.post_task(std::move(task));
+@@ -1764,7 +1775,7 @@
+     PARSE_REQ(glue_msg_slot_save_req);
+     glue_msg_slot_save_res res;
+
+-    auto result = run_slot_action(SERVER_TASK_TYPE_SLOT_SAVE, req.id_slot.value);
++    auto result = run_slot_action(SERVER_TASK_TYPE_SLOT_SAVE, req.id_slot.value, req.shared_prefix_tokens.value);
+     auto *saved = result ? dynamic_cast<server_task_result_slot_save_load *>(result.get()) : nullptr;
+     if (saved)
+     {
