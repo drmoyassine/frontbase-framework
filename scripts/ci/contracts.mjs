@@ -108,9 +108,20 @@ export function passed({plan, docs, checks, mutations}) {
     return checks === required && mutations === required;
 }
 
+// On Linux the workspace install can set the executable bit on a linked CLI.
+// Check tracked contents against HEAD and preserve the exact post-build modes.
+function checkoutState() {
+    const paths = ['HEAD', '--', 'packages', 'scripts'];
+    assert.equal(git('-c', 'core.filemode=false', 'diff', '--name-only', ...paths), '',
+        'Tracked package or script contents diverged from HEAD');
+    return git('diff', '--summary', ...paths);
+}
+
 function run(group) {
     verify();
     assert.ok(Object.hasOwn(groups, group));
+    const before = checkoutState();
+    if (before) console.log('Post-build file modes:', before);
     for (const item of groups[group]) {
         const [pkg, script] = item.split('/');
         const start = Date.now();
@@ -124,7 +135,7 @@ function run(group) {
         if (result.error) throw result.error;
         assert.equal(result.status, 0, item+' failed');
     }
-    git('diff','--exit-code','HEAD','--','packages','scripts');
+    assert.equal(checkoutState(), before, 'Mutation changed file modes');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

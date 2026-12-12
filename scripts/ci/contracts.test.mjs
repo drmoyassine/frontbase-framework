@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { changed, docsOnly, groups, inventory, passed, verify } from './contracts.mjs';
@@ -42,7 +42,7 @@ test('only intentional skips can pass the aggregate check', () => {
     }
 });
 
-test('real Git diffs handle a docs edit, a rename, deletion, invalid receipts and a missing parent', t => {
+test('real Git diffs handle a docs edit, a rename, deletion, invalid receipts and a missing parent', async t => {
     const cwd = mkdtempSync(join(tmpdir(), 'contracts-'));
     t.after(() => rmSync(cwd, {recursive:true, force:true}));
     const git = (...args) => execFileSync('git', args, {cwd,encoding:'utf8'}).trim();
@@ -87,4 +87,22 @@ test('real Git diffs handle a docs edit, a rename, deletion, invalid receipts an
     writeFileSync(join(cwd,'docs/evidence/npm-050-preview.json'), '{');
     commit();
     assert.equal(route(deleted), 'error');
+
+    await t.test('accept installed CLI permissions and reject unrestored mutations', () => {
+        const cli = join(cwd, 'packages/backend/cli.mjs');
+        writeFileSync(cli, 'export default 0;\n', {mode:0o644});
+        writeFileSync(join(cwd, 'packages/backend/test/site-publication-mutation.mjs'), [
+            "import { chmodSync, writeFileSync } from 'node:fs';",
+            "if (process.env.LEAK === 'mode') chmodSync('cli.mjs', 0o644);",
+            "if (process.env.LEAK === 'edit') writeFileSync('cli.mjs', 'modified');",
+        ].join('\n'));
+        commit();
+        const run = leak => spawnSync(process.execPath, [resolve('scripts/ci/contracts.mjs'), 'run', 'publication'], {
+            cwd, encoding:'utf8', env:{ ...process.env, LEAK:leak, GITHUB_STEP_SUMMARY:'' },
+        });
+        if (process.platform !== 'win32') chmodSync(cli, 0o755);
+        assert.equal(run('').status, 0);
+        if (process.platform !== 'win32') assert.match(run('mode').stderr, /Mutation changed file modes/);
+        assert.match(run('edit').stderr, /contents diverged from HEAD/);
+    });
 });
