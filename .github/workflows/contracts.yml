@@ -53,8 +53,16 @@ jobs:
           node-version: "22"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Check direct dependencies and test package guardrails
+        run: |
+          node --test scripts/quality/guards.test.mjs
+          node scripts/quality/dependencies.mjs
       - name: Build
         run: pnpm -r build
+      - name: Check all npm archive sizes
+        run: |
+          set -o pipefail
+          node scripts/quality/package-sizes.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - id: pack
         name: Archive runtime outputs for isolated consumers
         run: |
