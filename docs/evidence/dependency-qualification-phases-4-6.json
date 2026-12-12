@@ -1,0 +1,302 @@
+{
+  "candidate": "966de9d18edc305d176c0a0693748c8c842278b4",
+  "branches": {
+    "phase4": "18c3a13c",
+    "phase5": "1de88124",
+    "phase6": "966de9d18edc305d176c0a0693748c8c842278b4"
+  },
+  "baseline": {
+    "phase12": "e80ee3be",
+    "phase3": "1c952364",
+    "beforePhase1": "ff84ac07c07096a6006297ebac837ec5dc7ab4e7"
+  },
+  "measurement": "Regular-file bytes in the pnpm workspace dependency trees. Symlinks and the global store are excluded. The release archive is npm pack of the staged umbrella. Community transfer sums gzip-9 for every emitted JS and CSS asset, including lazy chunks.",
+  "sizes": {
+    "before": {
+      "installBytes": 1438323599,
+      "installFiles": 71672,
+      "umbrellaArchiveBytes": 30807598,
+      "agentArchiveBytes": 4641500
+    },
+    "phase12": {
+      "installBytes": 1408897040,
+      "installFiles": 65162,
+      "umbrellaArchiveBytes": 30807606,
+      "agentArchiveBytes": 4641500
+    },
+    "phase3": {
+      "installBytes": 1387856830,
+      "installFiles": 64510,
+      "umbrellaArchiveBytes": 30740525,
+      "agentArchiveBytes": 4641500,
+      "allCommunityJsGzipBytes": 2940187,
+      "allCommunityCssGzipBytes": 27262,
+      "hydrationGzipBytes": 385775
+    },
+    "phase4": {
+      "installBytes": 1387536686,
+      "installFiles": 64289,
+      "umbrellaArchiveBytes": 30784085,
+      "agentArchiveBytes": 4649811,
+      "allCommunityJsGzipBytes": 2958415,
+      "allCommunityCssGzipBytes": 27262,
+      "hydrationGzipBytes": 385775
+    },
+    "phase5": {
+      "installBytes": 1361059668,
+      "installFiles": 65336,
+      "umbrellaArchiveBytes": 30739544,
+      "agentArchiveBytes": 4649542,
+      "allCommunityJsGzipBytes": 2914301,
+      "allCommunityCssGzipBytes": 27244,
+      "hydrationGzipBytes": 385775
+    },
+    "phase6": {
+      "installBytes": 1344360928,
+      "installFiles": 63265,
+      "umbrellaArchiveBytes": 30800316,
+      "agentArchiveBytes": 4649542,
+      "allCommunityJsGzipBytes": 2932445,
+      "allCommunityCssGzipBytes": 27244,
+      "hydrationGzipBytes": 385775
+    }
+  },
+  "browser": {
+    "calendar": "PASS Chrome keyboard and pointer date selection, persisted theme and drawer open/Escape.",
+    "builderServiceWorker": [
+      "PASS 0 3e7ec61efb31ce484ff95dbb05340635ab0c27f4f03250f03067b1dbce884ca6 620235 live canvas edit rendered after registration/update",
+      "PASS 1 4bdd379c3f256c4421c4132c766d42422929ad2b491894689e99eaebd60f64be 623311 live canvas edit rendered after registration/update",
+      "PASS 2 e9f7ce053b6497c320b118f0e6a547ba433dafb2f9ccffff9192ed65d04e4088 623436 live canvas edit rendered after registration/update"
+    ],
+    "cacheMigration": "PASS actual dashboard restored 5.90.16 localStorage under 5.90.17 with the network response held, then displayed and persisted the fresh response.",
+    "dataTable": [
+      "PASS published hydration rendered scoped live data and paged forwards and back.",
+      "PASS builder canvas rendered scoped live data and paged forwards and back."
+    ],
+    "authenticatedFormSubmissions": [
+      "PASS browser application and consultation en 390",
+      "PASS browser application and consultation en 1280",
+      "PASS browser application and consultation ar 390",
+      "PASS browser application and consultation ar 1280"
+    ],
+    "focusedReact": [
+      "Test Files  7 passed (7)",
+      "Tests  82 passed (82)"
+    ],
+    "localModelRuns": [
+      "PASS p4 browser",
+      "PASS p4 hosted",
+      "PASS p6 browser"
+    ],
+    "draftRace": [
+      {
+        "rev": "e80ee3be",
+        "pendingDraft": "Unsaved local draft",
+        "afterDiscovery": ""
+      },
+      {
+        "rev": "966de9d1",
+        "pendingDraft": "Unsaved local draft",
+        "afterDiscovery": ""
+      }
+    ]
+  },
+  "staging": {
+    "docker": {
+      "origin": "http://127.0.0.1:52439",
+      "applicationChecks": [
+        "application health",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "console JavaScript and published hydration SHA-256 match exact build",
+        "page edit, publish and rendered HTML",
+        "signed-in dashboard mounted in Chrome",
+        "builder edit persisted through Page Settings",
+        "published hydrated form accepts visitor input",
+        "published page rendered in Chrome without an uncaught exception"
+      ],
+      "agentChecks": [
+        "application health",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "published agent profile read back",
+        "Workspace Agent published identity streamed in Chrome (4 visible updates, 4 text deltas)",
+        "Workspace Agent pages_list result streamed in Chrome (5 visible updates, 5 text deltas)"
+      ],
+      "restart": "PASS saved builder edit and published page survived a fresh sign-in",
+      "browserChecks": [
+        "Chrome restored the persisted pages list while the real API refetch was held, then received fresh pages",
+        "the live builder registered its scoped service worker and rendered an edited heading"
+      ],
+      "agentTestOrigin": "http://127.0.0.1:57147",
+      "persistenceOrigin": "http://127.0.0.1:57147",
+      "persistence": "saved builder edit and published page survived a fresh sign-in",
+      "publishedAnonymousStatus": 200,
+      "adminAnonymousStatus": 401,
+      "image": {
+        "id": "sha256:bb8e59d8db4d64090162e7c1fdfddef4802ab6fcb63eade11ff324da3e20a872",
+        "bytes": 1261663917,
+        "revision": "966de9d18edc305d176c0a0693748c8c842278b4"
+      }
+    },
+    "cf": {
+      "origin": "https://fb-qual-966de9d1.frontbase.workers.dev",
+      "applicationChecks": [
+        "application health",
+        "first admin created",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "console JavaScript and published hydration SHA-256 match exact build",
+        "page edit, publish and rendered HTML",
+        "signed-in dashboard mounted in Chrome",
+        "builder edit persisted through Page Settings",
+        "published hydrated form accepts visitor input",
+        "published page rendered in Chrome without an uncaught exception"
+      ],
+      "agentChecks": [
+        "application health",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "published agent profile read back",
+        "Workspace Agent published identity streamed in Chrome (4 visible updates, 4 text deltas)",
+        "Workspace Agent pages_list result streamed in Chrome (14 visible updates, 14 text deltas)"
+      ],
+      "redeploy": "PASS saved builder edit and published page survived a fresh sign-in",
+      "browserChecks": [
+        "Chrome restored the persisted pages list while the real API refetch was held, then received fresh pages",
+        "the live builder registered its scoped service worker and rendered an edited heading"
+      ],
+      "agentTestOrigin": "https://fb-qual-966de9d1.frontbase.workers.dev",
+      "persistenceOrigin": "https://fb-qual-966de9d1.frontbase.workers.dev",
+      "persistence": "saved builder edit and published page survived a fresh sign-in",
+      "publishedAnonymousStatus": 200,
+      "adminAnonymousStatus": 401,
+      "workerVersion": "b320d6bf-3826-4fe4-92ed-2a9fb6a3ae43"
+    },
+    "vercel": {
+      "origin": "https://fb-qual-966de9d1-jklr1cmyq-mohamads-projects-f742d79e.vercel.app",
+      "applicationChecks": [
+        "application health",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "console JavaScript and published hydration SHA-256 match exact build",
+        "page edit, publish and rendered HTML",
+        "signed-in dashboard mounted in Chrome",
+        "builder edit persisted through Page Settings",
+        "published hydrated form accepts visitor input",
+        "published page rendered in Chrome without an uncaught exception"
+      ],
+      "agentChecks": [
+        "application health",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "published agent profile read back",
+        "Workspace Agent published identity streamed in Chrome (4 visible updates, 4 text deltas)",
+        "Workspace Agent pages_list result streamed in Chrome (22 visible updates, 22 text deltas)"
+      ],
+      "browserChecks": [
+        "Chrome restored the persisted pages list while the real API refetch was held, then received fresh pages",
+        "the live builder registered its scoped service worker and rendered an edited heading"
+      ],
+      "agentTestOrigin": "https://fb-qual-966de9d1-jklr1cmyq-mohamads-projects-f742d79e.vercel.app",
+      "persistenceOrigin": "https://fb-qual-966de9d1-h3hnxzxlz-mohamads-projects-f742d79e.vercel.app",
+      "persistence": "saved builder edit and published page survived a fresh sign-in",
+      "publishedAnonymousStatus": 200,
+      "adminAnonymousStatus": 401,
+      "previewDeployment": "dpl_DUfiKQWdphxKYvmMpSueKdX82VYw",
+      "providerTest": "Real CPU Qwen3.5-0.8B, OpenAI-compatible provider, reasoning off, temperature 0 and seed 42. The default reasoning profile intermittently hit the Node egress deadline.",
+      "redeploy": "PASS saved builder edit and published page survived a fresh sign-in"
+    },
+    "artifacts": {
+      "dashboardSHA256": "0df61ef35dd3c1f2e2e29c96399f11f072f4ed55995e27462948cdd5215def3f",
+      "hydrationSHA256": "d6b99a44110a075aa236eb360195b0d6906a06b2a915b85919742a1ae58972d6",
+      "fixtureCredentialsExpireUTC": "2026-12-12T16:50:12.369Z"
+    }
+  },
+  "knownLimits": [
+    "Compiler service-worker gate still reports 174.4 KiB gzip against a 150 KiB limit, matching the recorded Phase 3 finding. The real Chrome update/render check passed.",
+    "The shared SDK supports approval and denial. Workspace Agent has no interactive approval-response card in the previous or the combined version. Restricted workspace tools are checked using the real allowlist.",
+    "The Windows SQLite fixture reproduced the prior cleanup EBUSY after all assertions passed. An isolated rerun completed successfully.",
+    "The existing 10-second Node HTTP deadline includes streaming inference bodies. A real provider streamed bytes and timed out on both the Phase 2 baseline and the combined revision. The Vercel default-profile tool result could therefore reach the harness without final answer text. Application and transport source for this path match the pre-Phase 1 tree.",
+    "Typing immediately while account-model discovery changes the selected runtime can clear the draft. A Chrome race fixture reproduced this on e80ee3be and the combined revision."
+  ],
+  "generatedApiClient": {
+    "identical": true,
+    "files": 18
+  },
+  "packages": {
+    "standaloneAndUmbrellaAcceptance": [
+      "ACCEPTANCE: 33 checks passed, 0 failed",
+      "ACCEPTANCE: 33 checks passed, 0 failed"
+    ],
+    "externalTypes": [
+      "PASS 110 public exports NodeNext",
+      "PASS 110 public exports Bundler"
+    ]
+  },
+  "approvalEngine": "ok | 65 passed | 0 failed (25s)",
+  "rollbackProof": [
+    {
+      "phase": 6,
+      "before": "1de88124",
+      "after": "966de9d1",
+      "restoredTree": "07f3188adbd51666970c4e3d0793d08689b31858"
+    },
+    {
+      "phase": 5,
+      "before": "18c3a13c",
+      "after": "1de88124",
+      "restoredTree": "48a4cb55ee38ee34890facb2062607d88855c5e7"
+    },
+    {
+      "phase": 4,
+      "before": "1c952364",
+      "after": "18c3a13c",
+      "restoredTree": "7981e1cc61057da3344122d067ea4c8e1c331987"
+    }
+  ],
+  "packageTargets": {
+    "publicArchives": 11,
+    "resolvedBrowsers": 31
+  },
+  "savings": {
+    "installBytesBeforeAllMinusFinal": 93962671,
+    "installBytesPhase3MinusFinal": 43495902,
+    "umbrellaBeforeAllMinusFinal": 7282,
+    "umbrellaFinalMinusPhase3": 59791,
+    "allDashboardJsCssGzipPhase3MinusFinal": 7760
+  },
+  "regressionsFixed": [
+    {
+      "phase": 6,
+      "commit": "966de9d18edc305d176c0a0693748c8c842278b4",
+      "description": "React 19 included a Node-only process.emit branch in the browser setup bundle. Both the setup build and the canary compile eliminate this branch. The no-leak test additionally checks the emitted SPA.",
+      "verification": [
+        "pnpm -r check",
+        "pnpm -r build",
+        "admin-console setup and no-leak suite",
+        "admin-console mutation detected its leaky control",
+        "actual platform setup, closed setup gate and authenticated dashboard"
+      ]
+    }
+  ],
+  "transportBaseline": [
+    {
+      "name": "before",
+      "sourceSHA256": "be3365f1b18fc95160fd0d1d169ec7dfbc32032239ae8b53f63dd45c12fec84b",
+      "status": 200,
+      "bytes": 35484,
+      "outcome": "TimeoutError The operation was aborted due to timeout",
+      "elapsedMs": 10052
+    },
+    {
+      "name": "after",
+      "sourceSHA256": "be3365f1b18fc95160fd0d1d169ec7dfbc32032239ae8b53f63dd45c12fec84b",
+      "status": 200,
+      "bytes": 32782,
+      "outcome": "TimeoutError The operation was aborted due to timeout",
+      "elapsedMs": 10012
+    }
+  ],
+  "scope": "Isolated local Docker staging, a dedicated Cloudflare Worker with D1, and protected Vercel Preview with external libSQL. Hosted agents used a shared real CPU fixture. Device inference, bilingual native form submissions, library migrations, distribution installs and approval tests ran separately in isolated local fixtures."
+}
