@@ -1,6 +1,6 @@
 {
   "name": "@frontbase-framework/frontbase",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "An open-source, self-hostable visual app builder and edge framework with local and hosted agents.",
   "type": "module",
@@ -62,6 +62,6 @@
   ],
   "publishConfig": {
     "access": "public",
-    "tag": "latest"
+    "tag": "next"
   }
 }

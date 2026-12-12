@@ -1,0 +1,128 @@
+{
+  "source": "b41b492bca14e2d084a341185691da896e614440",
+  "version": "0.5.0",
+  "tag": "next",
+  "verification": "Clean public npm installs with SHA-512 assertions, runtime imports and strict NodeNext and Bundler type checks. Docker Compose used the generated full application. Hosted previews reused isolated staging data.",
+  "packages": [
+    {
+      "name": "@frontbase-framework/translation",
+      "integrity": "sha512-vVHyvPZQTPHOhmPEBmEolh/XO/GpmVkzoJcEm4+FbTZgfb1HDHMO57PizXaYLtmdjWqd0fzj1WCnQKDka6+ShQ==",
+      "exports": 12
+    },
+    {
+      "name": "@frontbase-framework/agent",
+      "integrity": "sha512-g7JJpwJzyPdg2oJoizwOiQ56EdSweWJD9nejWtLmqz4p/EuaIZSNlV0k3Sl4WBCjKSahlVSGpBNg4nqs/jrddA==",
+      "exports": 20
+    },
+    {
+      "name": "@frontbase-framework/edge-core",
+      "integrity": "sha512-SOczIJdgCUHI3HOZqGri7nRiEpTjW8csB9o/T6JGrfdoFAfuxRwkn8yBCzrcz69Xy0aGzk/C1gGpOlOZRNVpHQ==",
+      "exports": 29
+    },
+    {
+      "name": "@frontbase-framework/edge-infra",
+      "integrity": "sha512-huoIxv2rp72hFJffYQFGrli/t2PPIQ2LIjaSEW+dlWsDqWoYsZeuk5P/CElj8jp+xWiRfhB+JFfT+7vy6yivIw==",
+      "exports": 6
+    },
+    {
+      "name": "@frontbase-framework/builder",
+      "integrity": "sha512-EEZgEF9Wa9OoKAjpfjmCkdt5J5aKYK3gIKkV3/k/NLjtcIkMumviw8wdlXXygjZkpyXRjVfYyGMpSZLY5kZ6PQ==",
+      "exports": 6
+    },
+    {
+      "name": "@frontbase-framework/compiler",
+      "integrity": "sha512-lYfXpAKGP/vDs5AqC9KRS13PqgldcEUQiBZAdbI+XNVAItQy1DBazUrAmTopj/cDWRlOTCMFZi5tgn2mt7msSg==",
+      "exports": 6
+    },
+    {
+      "name": "@frontbase-framework/backend",
+      "integrity": "sha512-/EmsPDN/SX5E9qCboujSdd42CZ2GM8mv0DVi2iA0t8tW2m5FNi83C0wOPqoXJxzWZUzswaEXzWto4NwLgS2ypA==",
+      "exports": 1
+    },
+    {
+      "name": "@frontbase-framework/console",
+      "integrity": "sha512-9o9Q1a8rFEnQJcOdt9W2bNbNKLXdTeJ6qPVLwN4Jxi+HkCC01oCEwYE2oxcxQyx0PfztPjeuxTOrmPOvMrG8QA==",
+      "exports": 1
+    },
+    {
+      "name": "@frontbase-framework/liteparse",
+      "integrity": "sha512-OTfwjhznpCFjdMHEqg7E3T4WWGnHJONPNCFtuBrdl2X23IkkBjQBGBWJeUmAe6NRDu85e3sNX98KK2ZIWj4VLQ==",
+      "exports": 11
+    },
+    {
+      "name": "@frontbase-framework/ui-components",
+      "integrity": "sha512-QmZ6Tuo6mhCj8EaeER44RaDO3uLNwxkjff2bTKiB7+cMT7VMLwatfskjcAS/gwQiwDQv51U1+3yIDYsZlu9aQQ==",
+      "exports": 1
+    },
+    {
+      "name": "@frontbase-framework/frontbase",
+      "integrity": "sha512-scklFtL7ALU2BE1PQrC/t4PDkCIgwQYhiX275z4/KxAfHfFDFJJ8QOhuKdpVPVinBLkrDLZBYEfkxTW1pXaj7A==",
+      "exports": 94
+    }
+  ],
+  "local": {
+    "docker": {
+      "setupClosed": true,
+      "consoleAsset": "/frontbase-admin/assets/index-DgUGMFOv-143249955035581.js",
+      "publishedPage": "/npm-proof"
+    },
+    "cloudflareLocal": {
+      "setupClosed": true,
+      "consoleAsset": "/frontbase-admin/assets/index-DgUGMFOv-143249955035581.js",
+      "publishedPage": "/npm-proof"
+    },
+    "vercelFunctionLocal": {
+      "setupClosed": true,
+      "consoleAsset": "/frontbase-admin/assets/index-DgUGMFOv-143249955035581.js",
+      "publishedPage": "/npm-proof"
+    }
+  },
+  "hosted": {
+    "cf": {
+      "checks": [
+        "application health",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "console JavaScript and published hydration SHA-256 match exact build",
+        "page edit, publish and rendered HTML",
+        "signed-in dashboard mounted in Chrome",
+        "builder edit persisted through Page Settings",
+        "published hydrated form accepts visitor input",
+        "published page rendered in Chrome without an uncaught exception",
+        "Visitor worker lifecycle and navigation fall-through, 146 gzip bytes",
+        "Chrome activated the visitor worker and loaded the current published heading on reload",
+        "Chrome restored the persisted pages list while the real API refetch was held, then received fresh pages",
+        "the live builder registered its scoped service worker and rendered an edited heading",
+        "published agent profile read back",
+        "Draft survived delayed model discovery in Chrome",
+        "Workspace Agent published identity streamed in Chrome (2 visible updates, 4 text deltas)",
+        "Workspace Agent pages_list result streamed in Chrome (10 visible updates, 22 text deltas)"
+      ],
+      "visitor": 200,
+      "anonymousAdmin": 401
+    },
+    "vercel": {
+      "checks": [
+        "application health",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "console JavaScript and published hydration SHA-256 match exact build",
+        "page edit, publish and rendered HTML",
+        "signed-in dashboard mounted in Chrome",
+        "builder edit persisted through Page Settings",
+        "published hydrated form accepts visitor input",
+        "published page rendered in Chrome without an uncaught exception",
+        "Visitor worker lifecycle and navigation fall-through, 146 gzip bytes",
+        "Chrome activated the visitor worker and loaded the current published heading on reload",
+        "Chrome restored the persisted pages list while the real API refetch was held, then received fresh pages",
+        "the live builder registered its scoped service worker and rendered an edited heading",
+        "published agent profile read back",
+        "Draft survived delayed model discovery in Chrome",
+        "Workspace Agent published identity streamed in Chrome (2 visible updates, 4 text deltas)",
+        "Workspace Agent pages_list result streamed in Chrome (4 visible updates, 22 text deltas)"
+      ],
+      "visitor": 200,
+      "anonymousAdmin": 401
+    }
+  }
+}
