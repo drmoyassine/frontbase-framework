@@ -1,4 +1,4 @@
-**2026-12-12 · Framework independence consolidation in progress on `codex/framework-independence`.** Review compatibility identifiers, fixture provenance and guidance. Preserve public contracts, frozen expectations and rollback paths. Verify the integrated branch before merge.
+**2026-12-12 · [Framework independence consolidation](../evidence/framework-independence.md).** The integrated candidate includes the baseline, parallel verification, framework-owned checks, API naming and isolated historical inputs. Four updated demo strings account for the full HTML difference from phase 3. The merge gate is the contracts workflow on the combined changes. No publication or deployment is included.
 
 **2026-12-12 · [Independence phase 3](../evidence/independence-phase3.md) verified on `codex/independence-runtime-names`.** Framework API registration, tenant names and console settings retain public aliases and persisted values. All 334 probe records matched Phase 2. [GitHub checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/48998113789) passed in 15m 49s with all 42 mutation scripts accounted for. No merge or deployment.
 

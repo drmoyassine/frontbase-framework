@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-12T15:23:41.796Z",
+  "generated": "2026-12-12T16:55:27.929Z",
   "generator": "scripts/regen-golden.mjs",
   "renderer": "packages/edge-core/dist/index.js#renderPage",
-  "sourceCommit": "f4ed43b17d50e421b8f5111d3e880cb728a873bd",
+  "sourceCommit": "ee02ec89e73a1dd78b125862abc481662fcfb42f",
   "snapshotSurface": "renderPage body HTML only (no document shell)",
   "context": {
     "note": "The parity suite must rebuild this context exactly.",
@@ -58,8 +58,8 @@
     {
       "name": "enterprise",
       "source": "golden-corpus/layouts/enterprise.json",
-      "bytes": 86346,
-      "sha256": "bb8228c0e751ebfabb3f7db35fdd1b78a7622f43e5898ed698577e4f7aab811e",
+      "bytes": 86222,
+      "sha256": "abae385f4227727777af7639efba856601607eff5b7b7283f3de1006e6166696",
       "records": "none"
     },
     {
@@ -79,8 +79,8 @@
     {
       "name": "homee",
       "source": "golden-corpus/layouts/homee.json",
-      "bytes": 65336,
-      "sha256": "cf909a4cceaf35bceff1c2b5863179585530cb7a334310f60309166c5718d656",
+      "bytes": 65278,
+      "sha256": "99764c565cbcdefdc6a6ed661444ab1acc47884136f40cce69db75ba2b05a961",
       "records": "none"
     },
     {
@@ -141,6 +141,10 @@
     },
     {
       "at": "2026-12-12T15:23:41.796Z",
+      "via": "scripts/regen-golden.mjs"
+    },
+    {
+      "at": "2026-12-12T16:55:27.929Z",
       "via": "scripts/regen-golden.mjs"
     }
   ]

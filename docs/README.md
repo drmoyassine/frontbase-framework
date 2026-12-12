@@ -49,6 +49,7 @@ builder canvas), the whole CMS deployed as a single worker.
 |---|---|
 | [system-services.md](./system-services.md) | Cache · queue · vector · embedding runtime — env reference, RAG, security posture |
 | [cloud-free-tier.md](./cloud-free-tier.md) | The managed-cloud mode: opt-in, host model, plans & limits |
+| [Framework independence](./evidence/framework-independence.md) | Backend aliases, regression inputs and verification |
 | [testing-plan.md](./testing-plan.md) | Automated / credential-gated / manual test tiers |
 | [known-limitation-postgres-mysql.md](./known-limitation-postgres-mysql.md) | The documented Postgres/MySQL app-database limitation |
 | [../golden-corpus/README.md](../golden-corpus/README.md) | The byte-identical rendering regression corpus |
