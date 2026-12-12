@@ -150,8 +150,8 @@ jobs:
           pnpm --filter @frontbase/example-cf-full e2e
       - name: Cloud customer journey (local providers)
         run: pnpm --filter @frontbase/example-cf-full e2e:cloud
-      - name: Billing mode and sandbox catalog gate
-        run: node packages/backend/test/cloud-billing.mjs
+      - name: Full-only routes, tenant administration and billing sandbox
+        run: node packages/backend/test/full-edition.mjs
       - name: Upload acceptance failures
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -208,8 +208,15 @@ jobs:
           node packages/compiler/test/migrate.mjs
       - name: Check 0.5.0 API, schema and renderer observations
         run: |
-          node packages/backend/test/compat-conformance.mjs --gate --behavior --diagnostic-integrity --report="$RUNNER_TEMP/probe.json"
+          node packages/backend/test/compat-conformance.mjs --gate --behavior --diagnostic-integrity --effects --report="$RUNNER_TEMP/probe.json"
           node packages/backend/test/release-050.mjs "$RUNNER_TEMP/probe.json"
+      - name: Save per-operation community evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: community-effects
+          path: ${{ runner.temp }}/probe.json.effects.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify that broken request fixtures fail for the expected reason
         run: node packages/backend/test/conformance-fixture-mutation.mjs
 
