@@ -21,6 +21,8 @@ The runner records a method and contract path only after every assertion in its 
 
 ## Full-only results
 
+See the [operation inventory and console findings](full-api-inventory.md) for the disposition of each unregistered operation.
+
 The [full-edition runner](../../packages/backend/test/full-edition.mjs) computes the method and path difference between both contracts. It exercises the same tenant and billing assertions used by the mutation suites, including signed sandbox billing events. Plan tests read back limits, reject invalid updates, and verify deactivation followed by permanent deletion.
 
 | Operations | Observed on the test backend with cloud mode enabled |
