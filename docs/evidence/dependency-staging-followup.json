@@ -1,0 +1,101 @@
+{
+  "revision": "88458feb814aae03973d016fc9ea817c8807a618",
+  "assetHash": "c16cda7dae8f2626fbd84d6cccdb50bba65269a67030f3b11027059e42525769",
+  "hydrateHash": "d6b99a44110a075aa236eb360195b0d6906a06b2a915b85919742a1ae58972d6",
+  "build": "Docker build of 9851b285 plus exact Git changes through 88458feb (tracked Vercel output, host smoke test and backend mutation test). All staging hosts used runtime artifacts from this Linux build.",
+  "model": "Qwen3.5-0.8B CPU via authenticated OpenAI-compatible provider. Reasoning off, temperature 0, seed 42. Gateway held each model stream for 11.5 seconds after its first chunk. Durations include this delay.",
+  "limits": [
+    "Cloudflare used the existing isolated 966de9d1 staging D1 database because of account quota. Docker and Vercel used fresh setup.",
+    "A separate reasoning-on stress run on Docker at about 1 token/s hit the expected 120-second inference limit. The passing runs below exercise streams exceeding the previous 10-second transport cutoff."
+  ],
+  "hosts": {
+    "docker": {
+      "checks": [
+        "application health",
+        "first admin created",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "console JavaScript and published hydration SHA-256 match exact build",
+        "page edit, publish and rendered HTML",
+        "signed-in dashboard mounted in Chrome",
+        "builder edit persisted through Page Settings",
+        "published hydrated form accepts visitor input",
+        "published page rendered in Chrome without an uncaught exception",
+        "Visitor worker lifecycle and navigation fall-through, 146 gzip bytes",
+        "Chrome activated the visitor worker and loaded the current published heading on reload",
+        "Chrome restored the persisted pages list while the real API refetch was held, then received fresh pages",
+        "the live builder registered its scoped service worker and rendered an edited heading",
+        "published agent profile read back",
+        "Draft survived delayed model discovery in Chrome",
+        "Workspace Agent published identity streamed in Chrome (2 visible updates, 4 text deltas)",
+        "Workspace Agent pages_list result streamed in Chrome (4 visible updates, 22 text deltas)"
+      ],
+      "identityMs": 25568,
+      "pagesListMs": 40106
+    },
+    "cf": {
+      "checks": [
+        "application health",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "console JavaScript and published hydration SHA-256 match exact build",
+        "page edit, publish and rendered HTML",
+        "signed-in dashboard mounted in Chrome",
+        "builder edit persisted through Page Settings",
+        "published hydrated form accepts visitor input",
+        "published page rendered in Chrome without an uncaught exception",
+        "Visitor worker lifecycle and navigation fall-through, 146 gzip bytes",
+        "Chrome activated the visitor worker and loaded the current published heading on reload",
+        "Chrome restored the persisted pages list while the real API refetch was held, then received fresh pages",
+        "the live builder registered its scoped service worker and rendered an edited heading",
+        "published agent profile read back",
+        "Draft survived delayed model discovery in Chrome",
+        "Workspace Agent published identity streamed in Chrome (3 visible updates, 4 text deltas)",
+        "Workspace Agent pages_list result streamed in Chrome (2 visible updates, 22 text deltas)"
+      ],
+      "identityMs": 12964,
+      "pagesListMs": 35168
+    },
+    "vercel": {
+      "checks": [
+        "application health",
+        "first admin created",
+        "setup closed",
+        "signed-in session and authenticated API read",
+        "console JavaScript and published hydration SHA-256 match exact build",
+        "page edit, publish and rendered HTML",
+        "signed-in dashboard mounted in Chrome",
+        "builder edit persisted through Page Settings",
+        "published hydrated form accepts visitor input",
+        "published page rendered in Chrome without an uncaught exception",
+        "Visitor worker lifecycle and navigation fall-through, 146 gzip bytes",
+        "Chrome activated the visitor worker and loaded the current published heading on reload",
+        "Chrome restored the persisted pages list while the real API refetch was held, then received fresh pages",
+        "the live builder registered its scoped service worker and rendered an edited heading",
+        "published agent profile read back",
+        "Draft survived delayed model discovery in Chrome",
+        "Workspace Agent published identity streamed in Chrome (2 visible updates, 4 text deltas)",
+        "Workspace Agent pages_list result streamed in Chrome (3 visible updates, 22 text deltas)"
+      ],
+      "identityMs": 18820,
+      "pagesListMs": 33036
+    }
+  },
+  "visibility": [
+    {
+      "host": "docker",
+      "publishedPage": 200,
+      "anonymousAdministrativeRead": 401
+    },
+    {
+      "host": "cf",
+      "publishedPage": 200,
+      "anonymousAdministrativeRead": 401
+    },
+    {
+      "host": "vercel",
+      "publishedPage": 200,
+      "anonymousAdministrativeRead": 401
+    }
+  ]
+}
