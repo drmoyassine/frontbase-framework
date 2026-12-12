@@ -25,8 +25,8 @@ export async function verifiedMerge({repository, event, ref, commit, before, tre
 
     const {jobs, total_count} = await get('/actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs?per_page=100');
     if (jobs.length !== total_count || jobs.some(j => j.conclusion !== 'success')) return;
-    if (!shards?.length || jobs.length !== 4 + shards.length) return;
-    const names = ['plan','build','checks','contracts', ...shards.map(shard => 'mutations ('+shard+')')];
+    if (!shards?.length || jobs.length !== 5 + shards.length) return;
+    const names = ['plan','build','checks','api','contracts', ...shards.map(shard => 'mutations ('+shard+')')];
     if (!names.every(name => jobs.some(j => j.name === name))) return;
     const expected = ['Full verification', pr.number, before, head, tree].join(' ');
     if (jobs.find(j => j.name === 'contracts')?.steps?.some(s => s.name === expected && s.conclusion === 'success')) {

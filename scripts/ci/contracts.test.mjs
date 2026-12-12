@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fingerprint, verifyRestored } from './mutation-output.mjs';
 import { publicationCases } from '../../packages/backend/test/site-publication-cases.mjs';
 import { changed, docsOnly, groups, inventory, passed, verify } from './contracts.mjs';
 
@@ -45,13 +46,30 @@ test('uncertain diffs, mixed changes and active fixtures require full checks', (
 test('only intentional skips can pass the aggregate check', () => {
     const results = ['success','failure','skipped','cancelled'];
     for (const plan of results) for (const mode of ['docs','verified','full','invalid','']) {
-        for (const build of results) for (const checks of results) for (const mutations of results) {
+        for (const build of results) for (const checks of results) for (const api of results) for (const mutations of results) {
             const valid = plan === 'success' && (
-                (['docs','verified'].includes(mode) && build === 'skipped' && checks === 'skipped' && mutations === 'skipped') ||
-                (mode === 'full' && build === 'success' && checks === 'success' && mutations === 'success'));
-            assert.equal(passed({plan,mode,build,checks,mutations}),valid);
+                (['docs','verified'].includes(mode) && build === 'skipped' && checks === 'skipped' && api === 'skipped' && mutations === 'skipped') ||
+                (mode === 'full' && build === 'success' && checks === 'success' && api === 'success' && mutations === 'success'));
+            assert.equal(passed({plan,mode,build,checks,api,mutations}),valid);
         }
     }
+});
+
+test('never mask changed runtime bytes and require exact restored declarations', t => {
+    const dir = mkdtempSync(join(tmpdir(),'contracts-dist-'));
+    t.after(() => rmSync(dir, {recursive:true,force:true}));
+    const js = join(dir,'build.js'), types = join(dir,'build.d.ts');
+    writeFileSync(js,'clean');
+    writeFileSync(types,'original');
+    const baseline = fingerprint(dir);
+    writeFileSync(js,'changed');
+    assert.throws(()=>verifyRestored(dir, baseline, ()=>writeFileSync(js,'clean')), /runtime output/);
+    assert.equal(readFileSync(js,'utf8'),'changed');
+    writeFileSync(js,'clean');
+    writeFileSync(types,'reordered');
+    assert.throws(()=>verifyRestored(dir, baseline, ()=>{}), /different build/);
+    verifyRestored(dir, baseline, ()=>writeFileSync(types,'original'));
+    verifyRestored(dir, baseline, ()=>assert.fail('unnecessary rebuild'));
 });
 
 test('real Git diffs handle a docs edit, a rename, deletion, invalid receipts and a missing parent', async t => {

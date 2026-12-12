@@ -153,6 +153,17 @@ jobs:
             examples/cf-full/e2e/report
             examples/cf-full/e2e/test-results
           if-no-files-found: ignore
+
+  api:
+    needs: [plan, build]
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/restore-contracts
+        with:
+          artifact: ${{ needs.build.outputs.artifact }}
+          checksum: ${{ needs.build.outputs.checksum }}
       - name: Spec staleness gate
         run: pnpm --filter @frontbase/backend run contracts:check
       # The console client is generated from packages/backend/contracts/
@@ -216,7 +227,7 @@ jobs:
   # Keep a stable required check, even when documentation qualifies for the short path.
   contracts:
     if: always()
-    needs: [plan, build, checks, mutations]
+    needs: [plan, build, checks, api, mutations]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -229,6 +240,7 @@ jobs:
           MODE: ${{ needs.plan.outputs.mode }}
           BUILD: ${{ needs.build.result }}
           CHECKS: ${{ needs.checks.result }}
+          API: ${{ needs.api.result }}
           MUTATIONS: ${{ needs.mutations.result }}
         run: node scripts/ci/contracts.mjs finish
       # The server records this exact step name only after the full gate passed.

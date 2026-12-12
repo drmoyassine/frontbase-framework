@@ -1,3 +1,5 @@
+import { fingerprint, verifyRestored } from './mutation-output.mjs';
+import { buildPackage } from '../mutation-lib.mjs';
 import { lookupMerge } from './verified-merge.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -117,10 +119,10 @@ async function classify() {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, message+'\n');
 }
 
-export function passed({plan, mode, build, checks, mutations}) {
+export function passed({plan, mode, build, checks, api, mutations}) {
     if (plan !== 'success' || !['docs','verified','full'].includes(mode)) return false;
     const required = mode === 'full' ? 'success' : 'skipped';
-    return build === required && checks === required && mutations === required;
+    return build === required && checks === required && api === required && mutations === required;
 }
 
 // On Linux the workspace install can set the executable bit on a linked CLI.
@@ -136,6 +138,11 @@ function run(group) {
     verify();
     assert.ok(Object.hasOwn(groups, group));
     const before = checkoutState();
+    const outputs = process.env.FRONTBASE_CI_INCREMENTAL === '1'
+        ? ['backend','compiler'].map(pkg => {
+            const path = 'packages/'+pkg+'/dist';
+            return {pkg, path, baseline:fingerprint(path)};
+        }) : [];
     if (before) console.log('Post-build file modes:', before);
     for (const item of groups[group]) {
         const [name, part] = item.split('#');
@@ -152,6 +159,14 @@ function run(group) {
         assert.equal(result.status, 0, item+' failed');
     }
     assert.equal(checkoutState(), before, 'Mutation changed file modes');
+    for (const {pkg,path,baseline} of outputs) {
+        verifyRestored(path, baseline, () => {
+            console.log('Checking canonical declarations for '+pkg);
+            assert.ok(buildPackage('@frontbase/'+pkg, {incremental:false}), 'Canonical build failed');
+        });
+        console.log('Restored byte-identical build:', pkg);
+    }
+    assert.equal(checkoutState(), before, 'Final build changed file modes');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
@@ -159,8 +174,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     if (action === 'plan') await classify();
     else if (action === 'run') run(group);
     else if (action === 'finish') {
-        const {PLAN:plan,MODE:mode,BUILD:build,CHECKS:checks,MUTATIONS:mutations}=process.env;
-        console.log({plan,mode,build,checks,mutations});
-        assert.ok(passed({plan,mode,build,checks,mutations}), 'Missing or unsuccessful required jobs');
+        const {PLAN:plan,MODE:mode,BUILD:build,CHECKS:checks,API:api,MUTATIONS:mutations}=process.env;
+        console.log({plan,mode,build,checks,api,mutations});
+        assert.ok(passed({plan,mode,build,checks,api,mutations}), 'Missing or unsuccessful required jobs');
     } else throw Error('Expected plan, run <group>, or finish');
 }

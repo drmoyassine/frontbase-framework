@@ -13,7 +13,7 @@ function fixture() {
         head_repository:repo, repository:repo, head_sha:head, conclusion:'success',
         status:'completed',updated_at:new Date(now).toISOString()};
     const receipt = {name:['Full verification',49,before,head,tree].join(' '),conclusion:'success'};
-    const jobs = ['plan','build','checks','mutations (publication)','contracts']
+    const jobs = ['plan','build','checks','api','mutations (publication)','contracts']
         .map(name=>({name,conclusion:'success',steps:name==='contracts'?[receipt]:[]}));
     const responses = new Map([
         ['/commits/'+commit+'/pulls',[pr]],
@@ -37,7 +37,7 @@ test('accept the tested tree only for a matching two-parent merge', async () => 
         f=>f.run.path='other.yml', f=>f.run.head_repository={full_name:'other'},
         f=>f.run.conclusion='failure', f=>f.run.updated_at='invalid',
         f=>f.input.now+=86400001, f=>f.jobs[1].conclusion='skipped', f=>f.jobs.pop(),
-        f=>f.jobs[3].name='unknown', f=>f.receipt.conclusion='skipped', f=>f.receipt.name='wrong',
+        f=>f.jobs[4].name='unknown', f=>f.receipt.conclusion='skipped', f=>f.receipt.name='wrong',
     ]) {
         const f=fixture();
         alter(f);

@@ -79,13 +79,13 @@ function incrementalBuild(pkg) {
 }
 
 /** Rebuild a package (tsc). Returns true on success. */
-export function buildPackage(pkg) {
+export function buildPackage(pkg, {incremental = true} = {}) {
     const pnpmCli = process.env.npm_execpath;
     const executable = process.platform === 'win32' && pnpmCli ? process.execPath : 'pnpm';
     const args = process.platform === 'win32' && pnpmCli
         ? [pnpmCli, '--filter', pkg, 'build']
         : ['--filter', pkg, 'build'];
-    let r = incrementalBuild(pkg) ?? spawnSync(executable, args, { cwd: FW, encoding: 'utf8' });
+    let r = (incremental ? incrementalBuild(pkg) : undefined) ?? spawnSync(executable, args, { cwd: FW, encoding: 'utf8' });
     if (r.error && process.platform === 'win32' && !pnpmCli) {
         // pnpm 10 on Windows does not always carry npm_execpath into children,
         // and spawnSync cannot exec the `pnpm` cmd shim directly — retry via
