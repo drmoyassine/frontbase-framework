@@ -1,21 +1,8 @@
 /**
- * CF-22 — community contract loading + framework spec assembly.
- *
- * The framework emits its OWN OpenAPI spec for the compatible surface.
- * It is built by DECLARING every community operation (so removing a
- * declaration → the behavior-ledger gate reports the count drift against
- * contracts/behavior.ledger.json), marking each `x-implemented` (false = 501
- * stub; true = real handler), and carrying the community schemas verbatim (the
- * contract IS the source — both stubs and implemented routes validate against
- * the same Zod, so their emitted schemas match the declared shapes by
- * construction; the staleness gate verifies the emission is fresh).
- *
- * Framework-owned inputs (packages/backend/contracts/, consolidation A-23):
- *   - openapi.community.json  (334 ops / 349 schemas / 36 tags — the served
- *                             compat surface and every gate's denominator)
- *   - openapi.full.json       (389 ops — client-generation input until phase 4)
- *   - zod.gen.ts              (zod v3 — runtime validation in the routes;
- *                             byte-sync-checked against the console's copy)
+ * Assemble the served API contract from the embedded community specification.
+ * Mark operations using the handlers registered before fallback routes.
+ * The full contract drives console generation. Generated validators stay
+ * synchronized with the console through scripts/check-client-sync.mjs.
  */
 import SPEC from './community-spec.js';
 
@@ -27,12 +14,12 @@ export type OpKey = string; // `${METHOD} ${path}`
 
 export const opKey = (method: string, path: string): OpKey => `${method.toUpperCase()} ${path}`;
 
-/** The vendored community spec (embedded, Workers-safe — no node:fs). */
+/** The embedded community spec (embedded, Workers-safe — no node:fs). */
 export function communitySpec(): any {
     return SPEC;
 }
 
-/** Every operation in the vendored community spec, in stable (path, method) order. */
+/** Every operation in the embedded community spec, in stable (path, method) order. */
 export function communityOps(): Op[] {
     const ops: Op[] = [];
     for (const [path, item] of Object.entries(communitySpec().paths ?? {}) as [string, any][]) {
@@ -114,7 +101,7 @@ export function routedOps(app: { routes?: { method: string; path: string }[] }):
     return found;
 }
 
-/** Where createApiApp stashes the pre-stub derived set. */
+// Preserve this registry key so different versions can inspect the same app.
 const IMPLEMENTED_OPS = Symbol.for('frontbase.compat.implementedOps');
 
 export function attachImplementedOps(app: object, ops: Set<OpKey>): void {
@@ -122,7 +109,7 @@ export function attachImplementedOps(app: object, ops: Set<OpKey>): void {
 }
 
 /**
- * The ops a built compat app actually implements — the set `routedOps` produced
+ * The ops an API app actually implements — the set `routedOps` produced
  * before the 501 stubs were layered on. Throws rather than guessing, because a
  * silently-wrong implemented set is exactly the failure this replaced.
  */
@@ -133,11 +120,10 @@ export function implementedOps(app: object): Set<OpKey> {
 }
 
 /**
- * CF-22 Gate 4 — does `path` match some operation in the vendored contract,
+ * CF-22 Gate 4 — does `path` match some operation in the community contract,
  * treating `{param}` as one path segment?
  *
- * Used by the trailing-slash reconciliation below. Built lazily and cached: 286
- * regexes are only ever tested on a request that already 404'd.
+ * Cache matchers for trailing-slash reconciliation on unmatched paths.
  */
 let CONTRACT_LITERALS: Set<string> | null = null;
 let CONTRACT_MATCHERS: RegExp[] | null = null;

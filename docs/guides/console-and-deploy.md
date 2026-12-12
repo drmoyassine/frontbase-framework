@@ -1,11 +1,16 @@
 # Admin Console & Single-Worker Deploy
 
-## Production API (`@frontbase/backend`)
+## Production API (`@frontbase-framework/backend`)
 
 The admin console is served at `/frontbase-admin` and calls the
-`/api/*` surface from `createCompatApp()`. Protected routes
+`/api/*` surface from `createApiApp()`. Protected routes
 are **default-DENY** and tenant-scoped. Drizzle remains the single persistence
 source of truth and errors remain opaque.
+
+The same exports are available at `@frontbase-framework/frontbase/backend`.
+Leave `includeApiRoot` unset on a combined host. The host serves published
+pages at `/` and returns status JSON when a client requests it. A standalone API
+can set `includeApiRoot: true`. See the [0.5 migration table](../evidence/independence-phase3.md#consumer-migration).
 
 Production still mounts a small router at `/api/console`, created with
 `retireLegacyApi: true`. It retains `GET /health` for liveness and `/setup`
@@ -13,7 +18,7 @@ plus `/setup/*` for first-admin bootstrap. Every other path and method returns
 `410 Gone`.
 
 ```ts
-import { createConsole } from '@frontbase/backend';
+import { createConsole } from '@frontbase-framework/backend';
 const console = await createConsole({
     makeRunner,
     sessionSecret,

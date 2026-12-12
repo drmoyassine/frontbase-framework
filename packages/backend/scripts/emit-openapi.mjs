@@ -1,13 +1,10 @@
 #!/usr/bin/env node
 /**
- * CF-22 P1 / D3 — emit the framework's product-compat OpenAPI spec.
+ * Emit the Frontbase API contract.
  *
- * Reads the vendored product community spec and BUILDS THE COMPAT APP, deriving
- * `x-implemented` from the routes that app actually registers (Gate 1) rather than
- * from a hand-maintained list. Writes `contracts/framework.openapi.json` — every
- * vendored op declared, each stamped `x-implemented` (true = real handler,
- * false = 501 stub). Deterministic: sorted top-level keys + stable op order, so
- * two runs are byte-identical.
+ * Register the API on an in-memory runner, then mark each community
+ * operation with x-implemented based on the routes registered before
+ * the fallback handlers. Stable ordering keeps the output reproducible.
  *
  * The app is built fully configured (session secret + user store) because ~20
  * `/api/auth/*` ops register conditionally on those; omitting them would emit a

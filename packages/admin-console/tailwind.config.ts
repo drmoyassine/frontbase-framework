@@ -1,10 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Ported from the product's design system so the console matches the image-4
- * look. HSL CSS variables (defined in src/index.css) drive the palette; the
- * sidebar tokens reproduce the dark sidebar. (Accordion/animate plugin dropped —
- * unused in the MVP surface.)
+ * Setup shares its palette with the dashboard through HSL variables in src/index.css.
  */
 export default {
     darkMode: ['class'],

@@ -474,7 +474,7 @@
                   "id": "feature-1769908995173",
                   "icon": "Brain",
                   "title": "AI Ready",
-                  "description": "Python native backend. FastAPI + Pydantic. Ready for your AI agents and data science projects."
+                  "description": "Build pages, connect data sources, and give your agents tools to work with them."
                 }
               ]
             },
@@ -514,7 +514,7 @@
                   "id": "ts3",
                   "icon": "",
                   "title": "Backend",
-                  "description": "FastAPI, SQLAlchemy, Alembic, Pydantic, Python 3.11+"
+                  "description": "TypeScript, Hono, Drizzle ORM and Zod"
                 }
               ],
               "anchor": "architecture"
@@ -778,7 +778,7 @@
                         "id": "1769979469435-e81a2o6ud",
                         "type": "Text",
                         "props": {
-                          "text": "• Native Python AI"
+                          "text": "• Workspace agents"
                         },
                         "styles": {
                           "color": "var(--primary-foreground)",

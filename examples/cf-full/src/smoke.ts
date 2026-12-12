@@ -339,21 +339,21 @@ await check('GET /api/queue/health (compat Meta) → 200', async () =>
 await check('GET /api/auth/me WITHOUT session → 401 (default-deny)', async () =>
     (await req('/api/auth/me')).status === 401);
 
-let compatCookie = '';
+let apiCookie = '';
 await check('POST /api/auth/login (compat) with seeded admin → 200 + frontbase_session cookie', async () => {
     const r = await req('/api/auth/login', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ email: ADMIN.email, password: ADMIN.password }),
     });
     const setCookie = r.headers.get('set-cookie') ?? '';
-    compatCookie = setCookie.split(';')[0] ?? '';
+    apiCookie = setCookie.split(';')[0] ?? '';
     const body = await r.json() as { user?: { email?: string; is_master?: boolean } };
-    return r.status === 200 && compatCookie.startsWith('frontbase_session=')
+    return r.status === 200 && apiCookie.startsWith('frontbase_session=')
         && body.user?.email === ADMIN.email && body.user?.is_master === true;
 });
 
 await check('GET /api/auth/me (compat) WITH session → 200 returns the owner', async () => {
-    const r = await req('/api/auth/me', { headers: { cookie: compatCookie } });
+    const r = await req('/api/auth/me', { headers: { cookie: apiCookie } });
     const body = await r.json() as { user?: { email?: string } };
     return r.status === 200 && body.user?.email === ADMIN.email;
 });
@@ -373,25 +373,25 @@ await check('POST /api/auth/login (compat) wrong password → 401 with the expec
 // ---- compat API: pages CRUD round-trip ----
 await check('POST /api/pages/ → create page → GET list → 200', async () => {
     const create = await req('/api/pages/', {
-        method: 'POST', headers: { 'content-type': 'application/json', cookie: compatCookie },
+        method: 'POST', headers: { 'content-type': 'application/json', cookie: apiCookie },
         body: JSON.stringify({ name: 'Smoke Page', slug: 'smoke', title: 'Smoke' }),
     });
     if (create.status !== 201) return false;
-    const list = await req('/api/pages/', { headers: { cookie: compatCookie } });
+    const list = await req('/api/pages/', { headers: { cookie: apiCookie } });
     const body = await list.json() as { data?: unknown[] };
     return list.status === 200 && (body.data?.length ?? 0) >= 1;
 });
 await check('publishing a page serves it at /<slug> (dynamic eSSR)', async () => {
     const create = await req('/api/pages/', {
-        method: 'POST', headers: { 'content-type': 'application/json', cookie: compatCookie },
+        method: 'POST', headers: { 'content-type': 'application/json', cookie: apiCookie },
         body: JSON.stringify({ name: 'Served', slug: 'served', title: 'Served' }),
     });
     const pageId = (await create.json() as { data: { id: string } }).data.id;
     await req(`/api/pages/${pageId}/`, {
-        method: 'PUT', headers: { 'content-type': 'application/json', cookie: compatCookie },
+        method: 'PUT', headers: { 'content-type': 'application/json', cookie: apiCookie },
         body: JSON.stringify({ name: 'Served', slug: 'served', layoutData: { content: [{ type: 'Heading', props: { content: 'Served live', level: 'h1' } }], root: {} } }),
     });
-    const pub = await req(`/api/pages/${pageId}/publish/local-edge/`, { method: 'POST', headers: { cookie: compatCookie } });
+    const pub = await req(`/api/pages/${pageId}/publish/local-edge/`, { method: 'POST', headers: { cookie: apiCookie } });
     if (pub.status !== 200) return false;
     const r = await req('/served');
     const body = await r.text();
@@ -402,11 +402,11 @@ await check('publishing a page serves it at /<slug> (dynamic eSSR)', async () =>
 // the prefix to '/builder/builder/...' → 404) because no test hit the route.
 await check('GET /builder/edit/:id renders the WYSIWYG canvas (authenticated)', async () => {
     const create = await req('/api/pages/', {
-        method: 'POST', headers: { 'content-type': 'application/json', cookie: compatCookie },
+        method: 'POST', headers: { 'content-type': 'application/json', cookie: apiCookie },
         body: JSON.stringify({ name: 'Builder', slug: 'builder-smoke', title: 'Builder' }),
     });
     const pageId = (await create.json() as { data: { id: string } }).data.id;
-    const res = await req(`/builder/edit/${pageId}`, { headers: { cookie: compatCookie } });
+    const res = await req(`/builder/edit/${pageId}`, { headers: { cookie: apiCookie } });
     const html = await res.text();
     // Full wiring: canvas iframe + injected component tree + the editing-client
     // script tag. If any are missing the panels never build.
@@ -421,7 +421,7 @@ await check('GET /builder/edit/:id WITHOUT session → 302 redirect to login', a
 // If this 404s, the canvas template's <script> silently fails and the panels
 // never build — the builder shows only a bare iframe. Regression guard.
 await check('GET /builder/client.js serves the editing client (authenticated)', async () => {
-    const res = await req('/builder/client.js', { headers: { cookie: compatCookie } });
+    const res = await req('/builder/client.js', { headers: { cookie: apiCookie } });
     const ct = res.headers.get('content-type') ?? '';
     return res.status === 200 && ct.includes('javascript') && (await res.text()).length > 1000;
 });
@@ -430,26 +430,26 @@ await check('GET /builder/client.js serves the editing client (authenticated)', 
 await check('GET /api/auth/security/blocklist WITHOUT session → 401', async () =>
     (await req('/api/auth/security/blocklist')).status === 401);
 await check('GET /api/auth/security/blocklist WITH session → 200', async () =>
-    (await req('/api/auth/security/blocklist', { headers: { cookie: compatCookie } })).status === 200);
+    (await req('/api/auth/security/blocklist', { headers: { cookie: apiCookie } })).status === 200);
 // Audit-trail consistency: a security mutation (WAF) MUST land in the audit log
 // that GET /audit-logs reads — same tenant key, same KV bucket. This is the
 // framework-side guarantee behind CF-22 #129's audit-logs op; it guards against
 // the write/read tenant-key divergence that regressed that op to shape-only.
 await check('POST /api/auth/security/waf → audit-logs shows the waf_updated entry', async () => {
-    const before = await req('/api/auth/security/audit-logs', { headers: { cookie: compatCookie } });
+    const before = await req('/api/auth/security/audit-logs', { headers: { cookie: apiCookie } });
     const beforeCount = (await before.json() as unknown[]).length;
     const waf = await req('/api/auth/security/waf', {
-        method: 'POST', headers: { 'content-type': 'application/json', cookie: compatCookie },
+        method: 'POST', headers: { 'content-type': 'application/json', cookie: apiCookie },
         body: JSON.stringify({ enabled: true }),
     });
     if (waf.status !== 200) return false;
-    const after = await req('/api/auth/security/audit-logs', { headers: { cookie: compatCookie } });
+    const after = await req('/api/auth/security/audit-logs', { headers: { cookie: apiCookie } });
     const entries = await after.json() as Array<{ action?: string }>;
     return Array.isArray(entries) && entries.length === beforeCount + 1
         && entries.some((e) => e.action === 'waf_updated');
 });
 await check('GET /api/edge-engines/active/by-scope/full lists the system edge as default target', async () => {
-    const r = await req('/api/edge-engines/active/by-scope/full', { headers: { cookie: compatCookie } });
+    const r = await req('/api/edge-engines/active/by-scope/full', { headers: { cookie: apiCookie } });
     const body = await r.json() as Array<{ id?: string; edge_db_id?: string }>;
     return r.status === 200 && Array.isArray(body) && body.length > 0
         && body[0]?.id === 'local-edge' && !!body[0]?.edge_db_id;
@@ -462,7 +462,7 @@ await check('GET /api/edge-engines/active/by-scope/full lists the system edge as
 // Guards against the old unconditional "Local SQLite/Redis/BullMQ/libSQL"
 // fixtures, which described a self-hosted installation, not this deployment.
 await check('GET /api/edge-databases/ shows the Cloudflare D1 system card linked to local-edge', async () => {
-    const r = await req('/api/edge-databases/', { headers: { cookie: compatCookie } });
+    const r = await req('/api/edge-databases/', { headers: { cookie: apiCookie } });
     const rows = await r.json() as Array<{ id?: string; provider?: string; is_system?: boolean; db_url?: string; linked_engines?: Array<{ id?: string }> }>;
     const system = Array.isArray(rows) ? rows.find((row) => row.is_system) : undefined;
     return r.status === 200 && system?.id === 'local-database' && system.provider === 'cloudflare'
@@ -471,7 +471,7 @@ await check('GET /api/edge-databases/ shows the Cloudflare D1 system card linked
 });
 await check('caches/queues/vectors synthesize no system rows (nothing platform-wired on CF)', async () => {
     for (const path of ['/api/edge-caches/', '/api/edge-queues/', '/api/edge-vectors/']) {
-        const r = await req(path, { headers: { cookie: compatCookie } });
+        const r = await req(path, { headers: { cookie: apiCookie } });
         const rows = await r.json() as Array<{ is_system?: boolean }>;
         if (r.status !== 200 || !Array.isArray(rows) || rows.some((row) => row.is_system)) return false;
     }
@@ -645,13 +645,13 @@ await check('caches/queues/vectors synthesize no system rows (nothing platform-w
 // unsupported transfer stays refused even when the operator assigns a plan
 // carrying the import flag through the native plans API.
 await check('GET /api/tenants/me/plan reports the community plan (MyPlanResponse shape)', async () => {
-    const r = await req('/api/tenants/me/plan', { headers: { cookie: compatCookie } });
+    const r = await req('/api/tenants/me/plan', { headers: { cookie: apiCookie } });
     const body = await r.json() as { plan?: { slug?: string }; limits?: Record<string, unknown>; pending_request?: unknown };
     return r.status === 200 && body.plan?.slug === 'community'
         && body.limits !== undefined && body.pending_request === null;
 });
 await check('engine transfer refuses safely before and after a plan upgrade', async () => {
-    const authed = { 'content-type': 'application/json', cookie: compatCookie } as const;
+    const authed = { 'content-type': 'application/json', cookie: apiCookie } as const;
     const created = await req('/api/edge-engines/', {
         method: 'POST', headers: authed,
         body: JSON.stringify({ name: 'Smoke Portable', url: 'https://engine.example' }),
@@ -798,7 +798,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
     };
     try {
         // Connect an S3 account (the console's ConnectProviderDialog payload)…
-        const authed = { 'content-type': 'application/json', cookie: compatCookie } as const;
+        const authed = { 'content-type': 'application/json', cookie: apiCookie } as const;
         const account = await req('/api/edge-providers/', {
             method: 'POST', headers: authed,
             body: JSON.stringify({
@@ -825,7 +825,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         });
         await check('storage: s3 bucket list parses the ListBuckets XML', async () => {
             if (!providerId) return false;
-            const r = await req(`/api/storage/buckets?provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const r = await req(`/api/storage/buckets?provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const body = await r.json() as { success?: boolean; buckets?: Array<{ id?: string; provider?: string }> };
             return r.status === 200 && body.success === true
                 && body.buckets?.some((b) => b.id === 'smoke-bucket' && b.provider === 'S3') === true;
@@ -838,7 +838,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             form.append('bucket', 'smoke-bucket');
             // Console shape (useStorageMutations): bucket-relative, no leading slash.
             form.append('path', 'smoke/hello.txt');
-            const r = await req('/api/storage/upload', { method: 'POST', headers: { cookie: compatCookie }, body: form });
+            const r = await req('/api/storage/upload', { method: 'POST', headers: { cookie: apiCookie }, body: form });
             const body = await r.json() as { success?: boolean; path?: string; publicUrl?: string };
             return r.status === 200 && body.success === true && body.path === 'smoke/hello.txt'
                 && body.publicUrl === `${s3Endpoint}/smoke-bucket/smoke/hello.txt`;
@@ -851,7 +851,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         });
         await check('storage: signed-url presigns through the resolved client and the URL round-trips', async () => {
             if (!providerId) return false;
-            const r = await req(`/api/storage/signed-url?provider_id=${providerId}&bucket=smoke-bucket&path=${encodeURIComponent('/smoke/hello.txt')}`, { headers: { cookie: compatCookie } });
+            const r = await req(`/api/storage/signed-url?provider_id=${providerId}&bucket=smoke-bucket&path=${encodeURIComponent('/smoke/hello.txt')}`, { headers: { cookie: apiCookie } });
             const body = await r.json() as { success?: boolean; signedUrl?: string };
             if (r.status !== 200 || body.success !== true || !body.signedUrl?.includes('X-Amz-Signature')) return false;
             const direct = await storageTransport!(body.signedUrl, { redirect: 'manual' });
@@ -859,11 +859,11 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         });
         await check('storage: s3 file list uses ListObjectsV2 (delimiter folders, sizes)', async () => {
             if (!providerId) return false;
-            const top = await req(`/api/storage/list?bucket=smoke-bucket&provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const top = await req(`/api/storage/list?bucket=smoke-bucket&provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const topBody = await top.json() as { success?: boolean; files?: Array<{ name?: string; isFolder?: boolean }>; total?: number };
             if (top.status !== 200 || topBody.success !== true) return false;
             if (!topBody.files?.some((f) => f.name === 'smoke' && f.isFolder === true)) return false;
-            const nested = await req(`/api/storage/list?bucket=smoke-bucket&path=smoke&provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const nested = await req(`/api/storage/list?bucket=smoke-bucket&path=smoke&provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const nestedBody = await nested.json() as { files?: Array<{ name?: string; isFolder?: boolean; size?: number }> };
             return nested.status === 200
                 && nestedBody.files?.some((f) => f.name === 'hello.txt' && f.isFolder === false && f.size === 'storage-smoke-bytes'.length) === true;
@@ -885,14 +885,14 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             // The moved bytes must survive the copy (not an empty overwrite).
             if (new TextDecoder().decode(objects.get('smoke-bucket/smoke/moved.txt')!.bytes) !== 'storage-smoke-bytes') return false;
             // Folder-open: list with path=smoke shows the renamed file.
-            const nested = await req(`/api/storage/list?bucket=smoke-bucket&path=smoke&provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const nested = await req(`/api/storage/list?bucket=smoke-bucket&path=smoke&provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const nestedBody = await nested.json() as { files?: Array<{ name?: string }> };
             return nested.status === 200 && nestedBody.files?.some((f) => f.name === 'moved.txt') === true;
         });
         await check('storage: console-shape delete uses the list response id (bucket-relative key)', async () => {
             if (!providerId) return false;
             // Single delete sends [file.id] — the id from the list response.
-            const listed = await req(`/api/storage/list?bucket=smoke-bucket&path=smoke&provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const listed = await req(`/api/storage/list?bucket=smoke-bucket&path=smoke&provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const entry = ((await listed.json() as { files?: Array<{ id?: string; name?: string }> }).files ?? []).find((f) => f.name === 'moved.txt');
             if (!entry?.id) return false;
             const r = await req('/api/storage/delete', {
@@ -905,7 +905,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             return probe.status === 404;
         });
         await check('storage: unknown provider_id → 404 with the expected detail', async () => {
-            const r = await req('/api/storage/signed-url?provider_id=does-not-exist&bucket=b&path=p', { headers: { cookie: compatCookie } });
+            const r = await req('/api/storage/signed-url?provider_id=does-not-exist&bucket=b&path=p', { headers: { cookie: apiCookie } });
             const body = await r.json() as { detail?: string };
             return r.status === 404 && body.detail?.includes('not found') === true;
         });
@@ -916,12 +916,12 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
                 body: JSON.stringify({ provider_account_id: accountId, name: 'No Adapter', provider: 'vercel' }),
             });
             const naId = (await na.json() as { id?: string }).id;
-            const r = await req(`/api/storage/signed-url?provider_id=${naId}&bucket=b&path=p`, { headers: { cookie: compatCookie } });
+            const r = await req(`/api/storage/signed-url?provider_id=${naId}&bucket=b&path=p`, { headers: { cookie: apiCookie } });
             const body = await r.json() as { detail?: string };
             return r.status === 400 && body.detail === "No storage adapter for provider type 'vercel'";
         });
         await check('storage: missing provider_id → 422 (provider_id is required)', async () => {
-            const r = await req('/api/storage/signed-url?bucket=b&path=p', { headers: { cookie: compatCookie } });
+            const r = await req('/api/storage/signed-url?bucket=b&path=p', { headers: { cookie: apiCookie } });
             const body = await r.json() as { detail?: Array<{ loc?: string[] }> };
             return r.status === 422 && Array.isArray(body.detail)
                 && body.detail.some((d) => d.loc?.join('.') === 'query.provider_id');
@@ -1084,7 +1084,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         return fixtureFetch(input, init);
     };
     try {
-        const authed = { 'content-type': 'application/json', cookie: compatCookie } as const;
+        const authed = { 'content-type': 'application/json', cookie: apiCookie } as const;
         // Connect a supabase account the way enrichment leaves it: api_url + the
         // service-role key stored on the EdgeResource (no PAT → enricher no-ops).
         const account = await req('/api/edge-providers/', {
@@ -1113,7 +1113,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         });
         await check('storage: supabase bucket list comes from the provider (labeled)', async () => {
             if (!providerId) return false;
-            const r = await req(`/api/storage/buckets?provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const r = await req(`/api/storage/buckets?provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const body = await r.json() as { success?: boolean; buckets?: Array<{ id?: string; name?: string; provider?: string; public?: boolean }> };
             const entry = body.buckets?.find((b) => b.id === 'frontbase-assets');
             return r.status === 200 && body.success === true
@@ -1127,7 +1127,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             form.append('bucket', 'frontbase-assets');
             // Console shape (useStorageMutations): bucket-relative, no leading slash.
             form.append('path', 'smoke/hello.txt');
-            const r = await req('/api/storage/upload', { method: 'POST', headers: { cookie: compatCookie }, body: form });
+            const r = await req('/api/storage/upload', { method: 'POST', headers: { cookie: apiCookie }, body: form });
             const body = await r.json() as { success?: boolean; path?: string; publicUrl?: string };
             publicUrl = body.publicUrl ?? '';
             return r.status === 200 && body.success === true && body.path === 'smoke/hello.txt'
@@ -1145,14 +1145,14 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         });
         await check('storage: supabase public-url endpoint returns the expected shape', async () => {
             if (!providerId) return false;
-            const r = await req(`/api/storage/public-url?provider_id=${providerId}&bucket=frontbase-assets&path=${encodeURIComponent('smoke/hello.txt')}`, { headers: { cookie: compatCookie } });
+            const r = await req(`/api/storage/public-url?provider_id=${providerId}&bucket=frontbase-assets&path=${encodeURIComponent('smoke/hello.txt')}`, { headers: { cookie: apiCookie } });
             const body = await r.json() as { success?: boolean; publicUrl?: string };
             return r.status === 200 && body.success === true
                 && body.publicUrl === `${supaOrigin}/storage/v1/object/public/frontbase-assets/smoke/hello.txt`;
         });
         await check('storage: supabase signed-url endpoint returns the expected shape', async () => {
             if (!providerId) return false;
-            const r = await req(`/api/storage/signed-url?provider_id=${providerId}&bucket=frontbase-assets&path=${encodeURIComponent('smoke/hello.txt')}`, { headers: { cookie: compatCookie } });
+            const r = await req(`/api/storage/signed-url?provider_id=${providerId}&bucket=frontbase-assets&path=${encodeURIComponent('smoke/hello.txt')}`, { headers: { cookie: apiCookie } });
             const body = await r.json() as { success?: boolean; signedUrl?: string };
             if (r.status !== 200 || body.success !== true || !body.signedUrl?.startsWith(supaOrigin)) return false;
             const direct = await fixtureFetch(body.signedUrl);
@@ -1160,11 +1160,11 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         });
         await check('storage: supabase file list reflects provider objects', async () => {
             if (!providerId) return false;
-            const top = await req(`/api/storage/list?bucket=frontbase-assets&provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const top = await req(`/api/storage/list?bucket=frontbase-assets&provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const topBody = await top.json() as { success?: boolean; files?: Array<{ name?: string; isFolder?: boolean }> };
             if (top.status !== 200 || topBody.success !== true) return false;
             if (!topBody.files?.some((f) => f.name === 'smoke' && f.isFolder === true)) return false;
-            const nested = await req(`/api/storage/list?bucket=frontbase-assets&path=smoke&provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const nested = await req(`/api/storage/list?bucket=frontbase-assets&path=smoke&provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const nestedBody = await nested.json() as { files?: Array<{ name?: string; isFolder?: boolean; size?: number; mimetype?: string | null }>; total?: number };
             return nested.status === 200 && (nestedBody.total ?? 0) >= 1
                 && nestedBody.files?.some((f) => f.name === 'hello.txt' && f.isFolder === false
@@ -1195,7 +1195,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             form.append('provider_id', providerId);
             form.append('bucket', 'frontbase-assets');
             form.append('path', 'greeting.txt'); // root upload — the console's no-prefix shape
-            const upload = await req('/api/storage/upload', { method: 'POST', headers: { cookie: compatCookie }, body: form });
+            const upload = await req('/api/storage/upload', { method: 'POST', headers: { cookie: apiCookie }, body: form });
             if (upload.status !== 200) return false;
             // The FileBrowser's move payload: sourceKey/destinationKey plus BOTH
             // buckets — no `bucket` key, no file id.
@@ -1210,7 +1210,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             if (move.status !== 200 || moveBody.success !== true || moveBody.message !== 'File moved') return false;
             if (objects.has('frontbase-assets/greeting.txt') || !objects.has('frontbase-assets/docs/greeting.txt')) return false;
             // Folder open: list with path=docs must show the moved file.
-            const open = await req(`/api/storage/list?bucket=frontbase-assets&path=docs&provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const open = await req(`/api/storage/list?bucket=frontbase-assets&path=docs&provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const openBody = await open.json() as { success?: boolean; files?: Array<{ name?: string; id?: string; isFolder?: boolean }> };
             const entry = openBody.files?.find((f) => f.name === 'greeting.txt');
             return open.status === 200 && openBody.success === true
@@ -1218,7 +1218,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         });
         await check('storage: console flow — single delete sends [file.id] and the object disappears', async () => {
             if (!providerId) return false;
-            const listed = await req(`/api/storage/list?bucket=frontbase-assets&path=docs&provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const listed = await req(`/api/storage/list?bucket=frontbase-assets&path=docs&provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const entry = ((await listed.json() as { files?: Array<{ id?: string; name?: string }> }).files ?? []).find((f) => f.name === 'greeting.txt');
             if (!entry?.id) return false;
             const r = await req('/api/storage/delete', {
@@ -1237,9 +1237,9 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             form.append('provider_id', providerId);
             form.append('bucket', 'frontbase-assets');
             form.append('path', 'new-folder/nested.txt');
-            const upload = await req('/api/storage/upload', { method: 'POST', headers: { cookie: compatCookie }, body: form });
+            const upload = await req('/api/storage/upload', { method: 'POST', headers: { cookie: apiCookie }, body: form });
             if (upload.status !== 200) return false;
-            const listed = await req(`/api/storage/list?bucket=frontbase-assets&provider_id=${providerId}`, { headers: { cookie: compatCookie } });
+            const listed = await req(`/api/storage/list?bucket=frontbase-assets&provider_id=${providerId}`, { headers: { cookie: apiCookie } });
             const folder = ((await listed.json() as { files?: Array<{ id?: string; name?: string; isFolder?: boolean }> }).files ?? []).find((f) => f.name === 'new-folder' && f.isFolder);
             if (!folder?.id) return false;
             const r = await req('/api/storage/delete', {
@@ -1256,13 +1256,13 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             form.append('provider_id', providerId);
             form.append('bucket', 'frontbase-assets');
             form.append('path', 'docs/report.txt');
-            const upload = await req('/api/storage/upload', { method: 'POST', headers: { cookie: compatCookie }, body: form });
+            const upload = await req('/api/storage/upload', { method: 'POST', headers: { cookie: apiCookie }, body: form });
             if (upload.status !== 200) return false;
-            const first = await req(`/api/storage/compute-size?provider_id=${providerId}&bucket=frontbase-assets&path=docs`, { headers: { cookie: compatCookie } });
+            const first = await req(`/api/storage/compute-size?provider_id=${providerId}&bucket=frontbase-assets&path=docs`, { headers: { cookie: apiCookie } });
             const firstBody = await first.json() as { success?: boolean; bucket?: string; path?: string; size?: number; cached?: boolean };
             if (first.status !== 200 || firstBody.success !== true || firstBody.bucket !== 'frontbase-assets' || firstBody.path !== 'docs') return false;
             if (firstBody.cached !== false || firstBody.size !== 'report-bytes'.length) return false;
-            const second = await req(`/api/storage/compute-size?provider_id=${providerId}&bucket=frontbase-assets&path=docs`, { headers: { cookie: compatCookie } });
+            const second = await req(`/api/storage/compute-size?provider_id=${providerId}&bucket=frontbase-assets&path=docs`, { headers: { cookie: apiCookie } });
             const secondBody = await second.json() as { size?: number; cached?: boolean };
             return second.status === 200 && secondBody.cached === true && secondBody.size === 'report-bytes'.length;
         });
@@ -1290,7 +1290,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             if (body.source !== 'frontbase-assets/smoke/hello.txt' || body.destination !== 'frontbase-archive/smoke/hello.txt') return false;
             if (body.bytes !== 'supabase-smoke-bytes'.length) return false;
             if (objects.has('frontbase-assets/smoke/hello.txt') || !objects.has('frontbase-archive/smoke/hello.txt')) return false;
-            const status = await req('/api/storage/move-status/00000000-0000-4000-8000-000000000000', { headers: { cookie: compatCookie } });
+            const status = await req('/api/storage/move-status/00000000-0000-4000-8000-000000000000', { headers: { cookie: apiCookie } });
             const statusBody = await status.json() as { detail?: string };
             return status.status === 404 && statusBody.detail === 'Move job not found';
         });
@@ -1321,7 +1321,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         const form = new FormData();
         form.append('file', new File([pngBytes], 'favicon.png', { type: 'image/png' }));
         form.append('asset_type', 'favicon');
-        const r = await req('/api/project/assets/upload/', { method: 'POST', headers: { cookie: compatCookie }, body: form });
+        const r = await req('/api/project/assets/upload/', { method: 'POST', headers: { cookie: apiCookie }, body: form });
         const body = await r.json() as { success?: boolean; publicUrl?: string; url?: string };
         assetUrl = body.publicUrl ?? '';
         return r.status === 200 && body.success === true && /^\/static\/assets\/favicon-[0-9a-f]{8}\.png$/.test(assetUrl)
@@ -1339,7 +1339,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         const form = new FormData();
         form.append('file', new File([new TextEncoder().encode('nope')], 'favicon.txt', { type: 'text/plain' }));
         form.append('asset_type', 'favicon');
-        const r = await req('/api/project/assets/upload/', { method: 'POST', headers: { cookie: compatCookie }, body: form });
+        const r = await req('/api/project/assets/upload/', { method: 'POST', headers: { cookie: apiCookie }, body: form });
         const body = await r.json() as { detail?: string };
         return r.status === 400 && (body.detail ?? '').includes('Invalid file type for favicon');
     });
@@ -1347,7 +1347,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         const form = new FormData();
         form.append('file', new File([new Uint8Array(256 * 1024 + 1)], 'favicon.png', { type: 'image/png' }));
         form.append('asset_type', 'favicon');
-        const r = await req('/api/project/assets/upload/', { method: 'POST', headers: { cookie: compatCookie }, body: form });
+        const r = await req('/api/project/assets/upload/', { method: 'POST', headers: { cookie: apiCookie }, body: form });
         const body = await r.json() as { detail?: string };
         return r.status === 413 && (body.detail ?? '').includes('256KB');
     });
@@ -1356,7 +1356,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         const form = new FormData();
         form.append('file', new File([big], 'logo.png', { type: 'image/png' }));
         form.append('asset_type', 'logo');
-        const r = await req('/api/project/assets/upload/', { method: 'POST', headers: { cookie: compatCookie }, body: form });
+        const r = await req('/api/project/assets/upload/', { method: 'POST', headers: { cookie: apiCookie }, body: form });
         const body = await r.json() as { publicUrl?: string };
         if (r.status !== 200 || !body.publicUrl) return false;
         const served = await req(body.publicUrl);
@@ -1366,7 +1366,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
     await check('branding: faviconUrl from project settings reaches the published page head', async () => {
         if (!assetUrl) return false;
         const put = await req('/api/project/', {
-            method: 'PUT', headers: { 'content-type': 'application/json', cookie: compatCookie },
+            method: 'PUT', headers: { 'content-type': 'application/json', cookie: apiCookie },
             body: JSON.stringify({ faviconUrl: assetUrl }),
         });
         if (put.status !== 200) return false;

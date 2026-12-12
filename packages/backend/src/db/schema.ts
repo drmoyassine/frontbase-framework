@@ -189,7 +189,7 @@ export const securityEvents = sqliteTable('security_events', {
     createdAt: text('created_at').notNull(),
 });
 
-/** Compat pages — CF-22 P2 Wave 1b /api/pages/* surface.
+/** Stored pages for /api/pages/*. Keep the original SQL names for existing databases.
  *  Id-keyed (unlike slug-keyed published_pages used by eSSR), with soft-delete
  *  (deleted_at) + content hashing. Migration v9. */
 export const compatPages = sqliteTable('compat_pages', {

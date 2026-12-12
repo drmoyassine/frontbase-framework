@@ -29,7 +29,7 @@ export default tseslint.config(
     // import axios directly — this is now a hard ERROR. The only sanctioned
     // direct-axios users are runtimes that need transport config the shared
     // generated client can't provide:
-    //   - src/services/api-service.ts  — the legacy product-wide instance
+    //   - src/services/api-service.ts  — the shared console instance
     //   - src/lib/api-client.ts        — the generated client's own runtime
     //   - src/modules/dbsync/api/{client,settings}.ts — the DBSync module's
     //     own instances (a distinct /api/sync baseURL + a Supabase-JWT request

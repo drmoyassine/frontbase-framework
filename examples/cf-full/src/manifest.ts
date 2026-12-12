@@ -17,7 +17,7 @@ export const manifest: SiteManifest = {
                 root: {},
                 content: [
                     { id: 'h', type: 'Heading', props: { content: 'A whole CMS in one Cloudflare Worker', level: 'h1' } },
-                    { id: 't', type: 'Text', props: { content: 'This page is server-rendered by @frontbase/edge-core on {{ app.environment }}. The product admin uses the tenant-isolated /api surface; the legacy /api/console surface is retired except for health and first-run setup.' } },
+                    { id: 't', type: 'Text', props: { content: 'This page is server-rendered by @frontbase/edge-core on {{ app.environment }}. The Frontbase dashboard uses the tenant-isolated /api surface; the legacy /api/console surface is retired except for health and first-run setup.' } },
                     { id: 'l1', type: 'Link', props: { text: 'Console health (public) →', href: '/api/console/health', color: '#4338ca', underline: true } },
                     { id: 'l2', type: 'Link', props: { text: 'About this build →', href: '/about', color: '#4338ca', underline: true } },
                 ],

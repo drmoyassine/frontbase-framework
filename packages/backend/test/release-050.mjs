@@ -66,7 +66,11 @@ assert.equal(schema, await schemaFingerprint(fresh));
 const pages = {};
 const corpus = read('golden-corpus/manifest.json');
 for (const { name } of corpus.entries) {
-    const { title, records, layout } = read('golden-corpus/layouts/' + name + '.json');
+    // The two demo layouts now have updated text. Replay their original
+    // inputs for the immutable 0.5.0 hashes, independently of current parity.
+    const dir = name === 'homee' || name === 'enterprise'
+        ? 'packages/backend/test/fixtures/release-050/' : 'golden-corpus/layouts/';
+    const { title, records, layout } = read(dir + name + '.json');
     const ts = corpus.context.pinnedTimestamp;
     const context = { page: { id:name, title, url:'/'+name, slug:name, description:'', published:true,
         createdAt:ts, updatedAt:ts, image:'', type:'page', custom:{} },

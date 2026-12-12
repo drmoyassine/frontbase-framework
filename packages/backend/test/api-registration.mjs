@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import {
@@ -12,6 +13,18 @@ assert.equal(communitySpec, productSpec);
 assert.equal(SIGNUP_RESERVED_SLUGS, PRODUCT_RESERVED_SLUGS);
 assert.equal(communitySpec().info.title, 'Frontbase API');
 assert.equal(communityOps().length, 334);
+
+// Compare the entire embedded contract, accounting only for the three
+// known optional sort fields absent from the deployed 0.5 specification.
+// Never edit the cached runtime object or the checked-in reference.
+const source = JSON.parse(readFileSync(new URL('../contracts/openapi.community.json', import.meta.url), 'utf8'));
+const embedded = communitySpec();
+for (const name of ['DatasourceViewCreate', 'DatasourceViewResponse', 'DatasourceViewUpdate']) {
+    if (!Object.hasOwn(embedded.components.schemas[name].properties, 'default_sort')) {
+        delete source.components.schemas[name].properties.default_sort;
+    }
+}
+assert.deepEqual(embedded, source);
 assert.equal(communityTag('GET', '/'), communitySpec().paths['/'].get.tags[0]);
 assert.deepEqual([...SIGNUP_RESERVED_SLUGS], [
     'app', 'api', 'www', 'admin', 'auth', 'login', 'signup', 'dashboard', 'test',

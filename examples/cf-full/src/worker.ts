@@ -183,7 +183,7 @@ export interface CmsEngineOptions {
      *  tenant's adopted is_default row still wins at resolve time. */
     envServices?: EnvServices;
     nativeCache?: CacheProvider;
-    /** Provider HTTP seam for the compat surface (guarded where tenant-controlled).
+    /** Provider HTTP seam for the API surface (guarded where tenant-controlled).
      *  Production hosts use the platform default (globalThis.fetch); the smoke
      *  injects a deterministic double — the documented escape hatch on
      *  guardedExternalFetch, which still validates every URL it wraps. */
@@ -288,14 +288,14 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
 
     // Binding enrichment — shared by
     // three surfaces: the eSSR published-page serve path (engine enrichLayout),
-    // the compat /api/pages reads (admin SPA data preview), and the builder
+    // the /api/pages reads (admin SPA data preview), and the builder
     // canvas loadPage. Datasource lists are TTL-cached (5s per tenant): the
     // enrich path runs on every page view / canvas load, and the pages-list
     // route enriches N layouts per request — without the cache each call
     // re-queries the datasource table.
     const enrichCipher = await createSecretCipher(sessionSecret);
     // The worker's OWN system-service resolver for these caches (separate from
-    // the compat app's instance — the multi-store idiom this file already
+    // the API app's instance — the multi-store idiom this file already
     // uses). Resolves adopted is_default row > env > memory per tenant; memory
     // fallback keeps the 5s/30s caches working with zero configuration.
     const enrichPhase2Stores = new Map<string, Phase2Store>();
@@ -382,7 +382,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
             let snapshot: SchemaColumnSnapshot[] | null = null;
             if (ds) {
                 try {
-                    // Same credential hydration the compat data routes use:
+                    // Same credential hydration the API data routes use:
                     // account-backed datasources keep their secrets on the edge
                     // resource (connected account) row — merge them back via
                     // getEdgeResourceConfig, exactly like app.ts's
@@ -420,14 +420,14 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     // A-25: the tenancy fact for one request — the HOST TENANT label, or
     // undefined for every other host kind. Cloud-only: self-host passes
     // undefined everywhere and keeps today's behavior byte-identical. Defined
-    // before the compat app because the anonymous data plane consumes it too.
+    // before the API app because the anonymous data plane consumes it too.
     const hostTenantFor = (req?: Request): string | undefined =>
         cloud && req ? hostTenantOf(req, cloud.baseDomain, cloud.appLabel) : undefined;
 
-    // CF-22 P3: the compat /api/* surface (the eSSR engine owns vendored GET /).
+    // CF-22 P3: the /api/* surface (the host negotiates GET /).
     // Sits BEFORE the engine catch-all so /api/auth/login, /api/pages/, etc.
     // are served by the framework, not shadowed by the eSSR proxy.
-    // The session resolver is created ONCE and shared: the compat app, the
+    // The session resolver is created ONCE and shared: the API app, the
     // builder gate, and the engine overrides all resolve the SAME way.
     // CLOUD: every consumer wraps it with scopePrincipalToHost (correction 2)
     // — a session belonging to another tenant's member is anonymous here.
@@ -538,7 +538,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     await registerComponents(); // Populate the component registry
     const resolvePrincipal = rawResolvePrincipal;
     // Wire the visitor session resolver into the eSSR engine so private-page
-    // gating decides the SAME way the compat /api surface and the builder gate
+    // gating decides the SAME way the /api surface and the builder gate
     // do: a valid frontbase_session JWT → authenticated user; otherwise anonymous (and
     // a private page is served behind the auth overlay). configureEngine RESETS
     // to defaults on each call (its documented contract), so the edition/env
@@ -714,7 +714,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
 
     // A-25 cloud serving plane: host-kind routing + the registered-tenant gate.
     // Registered immediately after the configureEngine re-assert so it composes
-    // before every route below (admin surfaces, compat API, engine catch-all).
+    // before every route below (admin surfaces, API, engine catch-all).
     // Self-host: never registered (cloud == null) → byte-identical behavior.
     if (cloud) {
         app.use('*', tenantMiddleware({
@@ -938,25 +938,13 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     // mounted on builderApp itself (above), NOT a parent app.use — a parent
     // '/builder/*' gate does not cascade onto merged sub-app routes in this Hono
     // version, and routes that carried the '/builder' prefix doubled the path to
-    // '/builder/builder/...' → 404. Mounted before compat/engine so /builder/*
+    // '/builder/builder/...' → 404. Mounted before API/engine so /builder/*
     // matches the builder first.
     app.route('/builder', builderApp);
 
-    // 3. Engine (published pages, /sw.js, retained console health/setup, and
-    //    explicit 410 responses for every other /api/console/* path).
-    //    Mounted BEFORE compat so the engine's specific routes (/, /sw.js,
-    //    /api/console/*) take precedence. The engine's page catch-all /* also
-    //    catches unknown paths — compat routes under /api/* that the engine
-    //    doesn't own will fall through to compat because Hono tries the next
-    //    mounted app when the engine's catch-all returns a 404 or unmatched.
-    //    NO — actually Hono doesn't cascade between app.route() mounts.
-    //    The correct approach: mount compat FIRST (its routes are all specific
-    //    paths — no catch-all that would shadow the engine), then engine.
-    //    Compat's defaultDenyAuth catches unknown /api/* paths with 401, but
-    //    /, /sw.js, and /frontbase-admin/* are NOT /api/* paths — compat's
-    //    own routes don't register for them, so Hono falls through to engine.
-
-    // 4. Compat /api/* surface.
+    // Register specific API routes before the engine's catch-all.
+    // The engine handles published pages, /sw.js and the remaining
+    // /api/console endpoints for setup, health and retirement responses.
     // The contract also defines a JSON API status at GET /. Preserve the
     // eSSR homepage for normal browser navigation and serve the API form only to
     // clients that explicitly request JSON.
@@ -1182,7 +1170,7 @@ const worker = {
                     directLive??=live;
                     const response=await renderLiveLayoutPublication(runner,'_root',req,{
                         ...live,
-                        // Saved Views retain all of the existing compat route gates.
+                        // Saved Views retain all of the existing API route gates.
                         // A simple live directory query never invokes this fallback.
                         liveQuery:publishedLiveQuery(async request=>{
                             const engine=await full();

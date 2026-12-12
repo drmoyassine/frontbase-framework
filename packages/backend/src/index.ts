@@ -89,7 +89,7 @@ export interface CreateConsoleDeps {
     dispatcher?: (work: () => Promise<void>) => void;
     /** Durable-queue dispatcher (system services, Phase 3). Offered each
      *  execution AFTER its row is persisted; true → the execute route answers
-     *  'running' and the queue's redelivery completes it via the compat app's
+     *  'running' and the queue's redelivery completes it via the API app's
      *  POST /api/system/queue/receive. false/throw → the local path. Build from
      *  a system-service resolver: `(job) => resolver.queueFor(job.tenant)
      *  .then((q) => q?.publishExecution(job) ?? false)`. */

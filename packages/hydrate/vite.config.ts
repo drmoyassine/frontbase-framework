@@ -15,16 +15,9 @@ import path from 'path';
  * workspace-linked. Bare imports (recharts, liquidjs, lucide-react, …)
  * resolve by walking up from `packages/console/packages/*` into
  * `packages/console/node_modules` — so those packages must stay physically
- * nested under the console. Versions (vite 7, plugin-react 5, react 19) match
- * the product build that produced the last vendored bundle — do not "bump"
- * casually; the canvas render path is the regression surface.
- *
- * Size note: this is a PRODUCTION build (~770 KB minified). The last vendored
- * product bundle was ~1,027 KB because the product's edge build ran with the
- * development JSX transform + dev React (jsxDEV annotations, embedded .tsx
- * source paths, react_stack_bottom_frame, full warning strings) — verified by
- * content census at consolidation time; component/library content matched
- * 1:1. Don't "fix" the size delta by re-adding dev machinery.
+ * nested under the console. Check both the canvas and published pages
+ * after dependency changes. Keep React and the JSX transform in production
+ * mode so the browser bundle excludes development diagnostics.
  */
 const P = (p: string) => path.resolve(__dirname, '../console/packages', p);
 
