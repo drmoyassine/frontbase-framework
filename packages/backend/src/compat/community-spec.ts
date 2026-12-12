@@ -13469,8 +13469,8 @@ const SPEC: Record<string, unknown> = {
     }
   },
   "info": {
-    "description": "Unified API for Frontbase and DB-Sync functionality",
-    "title": "Frontbase-DBSync API",
+    "description": "Frontbase workspace, application and data APIs",
+    "title": "Frontbase API",
     "version": "1.0.0"
   },
   "openapi": "3.1.0",

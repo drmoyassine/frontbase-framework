@@ -1,23 +1,23 @@
 /**
- * CF-22 P2 Wave 1b — product-shaped pages store for the compat /api/pages/*
+ * CF-22 P2 Wave 1b — API-shaped pages store for the compat /api/pages/*
  * surface (migration v9). Id-keyed (unlike the framework's slug-keyed
  * published_pages used by eSSR), with soft-delete + immutable version snapshots.
  *
  * Community "publish": the worker IS the engine, so publish = mark live (the
- * product's publish-to-engine fan-out collapses to a single local activation;
+ * API publish-to-engine fan-out collapses to a single local activation;
  * deployments list reflects that). RULE 2: every read/write filtered by tenant.
  */
 import type { DbRunner } from '@frontbase/edge-infra';
 import { hasSitePageReference } from '@frontbase/edge-core/directory/configuration';
 import { stripLayoutEnrichment } from './enrichment.js';
 
-export interface CompatPageRow {
+export interface StoredPageRow {
     id: string; name: string; slug: string; title: string | null; description: string | null;
     keywords: string | null; is_public: number; is_homepage: number; is_published: number; layout_data: string;
     seo_data: string | null; deleted_at: string | null; content_hash: string | null;
     created_at: string; updated_at: string;
 }
-export interface CompatVersionRow {
+export interface StoredPageVersionRow {
     id: string; page_id: string; version_number: number; layout_data: string;
     content_hash: string | null; label: string | null; created_at: string;
 }
@@ -28,8 +28,8 @@ const hash = async (layout: string): Promise<string> => {
     return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 };
 
-/** Serialize a row to the product PageOut shape. */
-export function serializePage(r: CompatPageRow): Record<string, unknown> {
+/** Serialize a row to the PageOut shape. */
+export function serializePage(r: StoredPageRow): Record<string, unknown> {
     let layout: unknown;
     try { layout = JSON.parse(r.layout_data); } catch { layout = { content: [], root: {} }; }
     return {
@@ -46,35 +46,35 @@ export class PageNamespaceConflict extends Error {}
 export class PagesStore {
     constructor(private runner: DbRunner, private tenant: string) {}
 
-    async list(includeDeleted = false): Promise<CompatPageRow[]> {
+    async list(includeDeleted = false): Promise<StoredPageRow[]> {
         return await this.runner.query(
             `SELECT id, name, slug, title, description, keywords, is_public, is_homepage, is_published, layout_data, seo_data, deleted_at, content_hash, created_at, updated_at FROM compat_pages WHERE tenant_slug = ? ${includeDeleted ? '' : 'AND deleted_at IS NULL'} ORDER BY created_at`,
             [this.tenant],
-        ) as unknown as CompatPageRow[];
+        ) as unknown as StoredPageRow[];
     }
-    async get(id: string): Promise<CompatPageRow | null> {
+    async get(id: string): Promise<StoredPageRow | null> {
         const rows = await this.runner.query(
             'SELECT id, name, slug, title, description, keywords, is_public, is_homepage, is_published, layout_data, seo_data, deleted_at, content_hash, created_at, updated_at FROM compat_pages WHERE tenant_slug = ? AND id = ?',
             [this.tenant, id],
         );
-        return (rows[0] as unknown as CompatPageRow) ?? null;
+        return (rows[0] as unknown as StoredPageRow) ?? null;
     }
-    async getBySlug(slug: string, includeDeleted = false): Promise<CompatPageRow | null> {
+    async getBySlug(slug: string, includeDeleted = false): Promise<StoredPageRow | null> {
         const rows = await this.runner.query(
             `SELECT id, name, slug, title, description, keywords, is_public, is_homepage, is_published, layout_data, seo_data, deleted_at, content_hash, created_at, updated_at FROM compat_pages WHERE tenant_slug = ? AND slug = ? ${includeDeleted ? '' : 'AND deleted_at IS NULL'}`,
             [this.tenant, slug],
         );
-        return (rows[0] as unknown as CompatPageRow) ?? null;
+        return (rows[0] as unknown as StoredPageRow) ?? null;
     }
-    async homepage(): Promise<CompatPageRow | null> {
+    async homepage(): Promise<StoredPageRow | null> {
         const rows = await this.runner.query(
             'SELECT id, name, slug, title, description, keywords, is_public, is_homepage, is_published, layout_data, seo_data, deleted_at, content_hash, created_at, updated_at FROM compat_pages WHERE tenant_slug = ? AND is_homepage = 1 AND deleted_at IS NULL',
             [this.tenant],
         );
-        return (rows[0] as unknown as CompatPageRow) ?? null;
+        return (rows[0] as unknown as StoredPageRow) ?? null;
     }
 
-    async create(input: { name: string; slug: string; title?: string | null; description?: string | null; layout_data?: unknown }, id: string, now: string): Promise<CompatPageRow> {
+    async create(input: { name: string; slug: string; title?: string | null; description?: string | null; layout_data?: unknown }, id: string, now: string): Promise<StoredPageRow> {
         // Strip enrich-on-read artifacts (console reads bake proxy dataRequests
         // for the canvas; a client round-trip would otherwise persist them,
         // where a stale queryConfig could shadow later binding edits).
@@ -88,7 +88,7 @@ export class PagesStore {
         return { id, name: input.name, slug: input.slug, title: input.title ?? null, description: input.description ?? null, keywords: null, is_public: 1, is_homepage: 0, is_published: 0, layout_data: layout, seo_data: null, deleted_at: null, content_hash: ch, created_at: now, updated_at: now };
     }
 
-    async update(id: string, patch: { name?: string; title?: string | null; description?: string | null; slug?: string; keywords?: string | null; isPublic?: boolean; isHomepage?: boolean; layoutData?: unknown; layout_data?: unknown }, now: string, expectedHash?: string): Promise<CompatPageRow | null> {
+    async update(id: string, patch: { name?: string; title?: string | null; description?: string | null; slug?: string; keywords?: string | null; isPublic?: boolean; isHomepage?: boolean; layoutData?: unknown; layout_data?: unknown }, now: string, expectedHash?: string): Promise<StoredPageRow | null> {
         const existing = await this.get(id);
         if (!existing || (expectedHash !== undefined && existing.content_hash !== expectedHash)) return null;
         const merged = {
@@ -99,7 +99,7 @@ export class PagesStore {
             is_public: patch.isPublic !== undefined ? (patch.isPublic ? 1 : 0) : existing.is_public,
             is_homepage: patch.isHomepage !== undefined ? (patch.isHomepage ? 1 : 0) : existing.is_homepage,
         };
-        // The product's Save sends the FULL page via PUT /api/pages/{id}/, including
+        // The Save sends the FULL page via PUT /api/pages/{id}/, including
         // layoutData. Without this, update() persisted only metadata and silently
         // dropped the canvas — so a refresh re-fetched an empty layout (CF-22 bug).
         // The dedicated /layout/ route still calls setLayout directly.
@@ -118,10 +118,10 @@ export class PagesStore {
             [merged.name, merged.slug, merged.title, merged.description, merged.keywords, merged.is_public, merged.is_homepage, layout_data,content_hash,now,merged.slug,routeKey(merged.slug),this.tenant,id,hasSitePageReference(layout_data)?1:0,this.tenant,merged.slug,this.tenant,id,routeKey(merged.slug), ...(expectedHash === undefined ? [] : [expectedHash])],
         );
         if (changed !== 1) return null;
-        return { ...existing, ...merged, layout_data, content_hash, updated_at: now } as CompatPageRow;
+        return { ...existing, ...merged, layout_data, content_hash, updated_at: now } as StoredPageRow;
     }
 
-    async setLayout(id: string, layoutData: unknown, now: string, expectedLayout?: string): Promise<CompatPageRow | null> {
+    async setLayout(id: string, layoutData: unknown, now: string, expectedLayout?: string): Promise<StoredPageRow | null> {
         const existing = await this.get(id);
         if (!existing || (expectedLayout !== undefined && existing.layout_data !== expectedLayout)) return null;
         // Strip enrich-on-read artifacts before persisting (see create).
@@ -138,7 +138,7 @@ export class PagesStore {
         await this.runner.exec('UPDATE compat_pages SET deleted_at=?, updated_at=? WHERE tenant_slug=? AND id=? AND deleted_at IS NULL AND '+installFree, [now,now,this.tenant,id,this.tenant]);
         return true;
     }
-    async restore(id: string, now: string): Promise<CompatPageRow | null> {
+    async restore(id: string, now: string): Promise<StoredPageRow | null> {
         await this.runner.exec('UPDATE compat_pages SET deleted_at=NULL, updated_at=? WHERE tenant_slug=? AND id=? AND '+installFree, [now,this.tenant,id,this.tenant]);
         return this.get(id);
     }
@@ -233,14 +233,14 @@ export class PagesStore {
     }
 
     // ---- versions ----
-    async listVersions(pageId: string): Promise<CompatVersionRow[]> {
-        return await this.runner.query('SELECT id, page_id, version_number, layout_data, content_hash, label, created_at FROM compat_page_versions WHERE tenant_slug=? AND page_id=? ORDER BY version_number DESC', [this.tenant, pageId]) as unknown as CompatVersionRow[];
+    async listVersions(pageId: string): Promise<StoredPageVersionRow[]> {
+        return await this.runner.query('SELECT id, page_id, version_number, layout_data, content_hash, label, created_at FROM compat_page_versions WHERE tenant_slug=? AND page_id=? ORDER BY version_number DESC', [this.tenant, pageId]) as unknown as StoredPageVersionRow[];
     }
-    async getVersion(versionId: string): Promise<CompatVersionRow | null> {
+    async getVersion(versionId: string): Promise<StoredPageVersionRow | null> {
         const rows = await this.runner.query('SELECT id, page_id, version_number, layout_data, content_hash, label, created_at FROM compat_page_versions WHERE tenant_slug=? AND id=?', [this.tenant, versionId]);
-        return (rows[0] as unknown as CompatVersionRow) ?? null;
+        return (rows[0] as unknown as StoredPageVersionRow) ?? null;
     }
-    async snapshot(pageId: string, layout: string, contentHash: string | null, label: string | null, now: string): Promise<CompatVersionRow> {
+    async snapshot(pageId: string, layout: string, contentHash: string | null, label: string | null, now: string): Promise<StoredPageVersionRow> {
         const max = await this.runner.query('SELECT MAX(version_number) AS m FROM compat_page_versions WHERE tenant_slug=? AND page_id=?', [this.tenant, pageId]);
         const next = (Number((max[0] as Record<string, unknown>)?.m ?? 0)) + 1;
         const id = crypto.randomUUID();
@@ -248,7 +248,7 @@ export class PagesStore {
         if(changed!==1)throw new PageNamespaceConflict('Template installation is in progress.');
         return { id, page_id: pageId, version_number: next, layout_data: layout, content_hash: contentHash, label, created_at: now };
     }
-    async rollback(pageId: string, versionId: string, now: string): Promise<{ page: CompatPageRow; version: CompatVersionRow; preRollbackVersion: CompatVersionRow } | null> {
+    async rollback(pageId: string, versionId: string, now: string): Promise<{ page: StoredPageRow; version: StoredPageVersionRow; preRollbackVersion: StoredPageVersionRow } | null> {
         const v = await this.getVersion(versionId);
         const page = await this.get(pageId);
         if (!v || !page) return null;

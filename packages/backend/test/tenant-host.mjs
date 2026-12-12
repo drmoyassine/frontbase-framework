@@ -1,7 +1,7 @@
 /** Tenant routing, exact slug errors, reserved names, migrations and plan status. */
 import { sqliteRunner } from '@frontbase/edge-infra';
 import {
-    SLUG_RE, RESERVED_SLUGS, PRODUCT_RESERVED_SLUGS, FRAMEWORK_RESERVED_SLUGS,
+    SLUG_RE, RESERVED_SLUGS, SIGNUP_RESERVED_SLUGS, FRAMEWORK_RESERVED_SLUGS,
     extractTenantSlug, normalizeHost, slugValid, slugError, resolveTenantFromHost,
 } from '../dist/tenancy/host.js';
 import { TenantStore } from '../dist/db/tenants.js';
@@ -49,7 +49,7 @@ check('slugError: reserved', slugError('app') === "'app' is a reserved name" && 
 check('slugError: null when valid', slugError('acme') === null && slugError('a-b-c') === null && slugError('9lives') === null);
 check('slugValid mirrors slugError', slugValid('acme') === true && slugValid('ab') === false && slugValid('www') === false);
 check('SLUG_RE matches the public slug grammar', SLUG_RE.source === '^[a-z0-9][a-z0-9-]*[a-z0-9]$');
-check('reserved set = 31 shared names + 4 framework names', PRODUCT_RESERVED_SLUGS.size === 31 && FRAMEWORK_RESERVED_SLUGS.size === 4
+check('reserved set = 31 shared names + 4 framework names', SIGNUP_RESERVED_SLUGS.size === 31 && FRAMEWORK_RESERVED_SLUGS.size === 4
     && RESERVED_SLUGS.size === 35);
 check('engine scopes never registrable', ['_default', '_root', '_global'].every((s) => !slugValid(s)));
 

@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { getFastApiBaseUrl } from '../../../lib/portConfig'
+import { getApiBase } from '@/lib/edition'
 import {
     RedisSettings,
     RedisTestResult,
@@ -11,9 +11,9 @@ import {
     AdminInviteResponse
 } from '../types'
 
-// Settings API uses the main FastAPI app, not the /api/sync sub-app
+// Settings routes are mounted directly under /api.
 const mainApi = axios.create({
-    baseURL: `${getFastApiBaseUrl()}/api`,
+    baseURL: `${getApiBase()}/api`,
     headers: {
         'Content-Type': 'application/json',
     },

@@ -71,7 +71,7 @@ import {
  * framework descriptor can't express (data binding, project integration,
  * array/column editors, action + icon composition). Every OTHER type whose
  * framework descriptor is present is rendered schema-driven; types absent from
- * the descriptor fall through to the product-local schema, then this switch.
+ * the descriptor fall through to the console-local schema, then this switch.
  */
 const KEEP_BESPOKE_PANEL = new Set<string>([
   'DataTable', 'Chart', 'Grid', 'KPICard', 'Repeater', // data-bound
@@ -106,7 +106,7 @@ export const PropertiesPanel = () => {
 
   // Framework registry descriptor — single source of truth for editable props
   // when the worker is reachable. null while loading / on fetch failure
-  // (PropertiesPanel then falls back to product-local schemas + bespoke panels).
+  // (PropertiesPanel then falls back to console-local schemas + bespoke panels).
   const registryDescriptor = useRegistryDescriptor();
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -176,7 +176,7 @@ export const PropertiesPanel = () => {
     // When the descriptor is reachable AND the component isn't in the
     // keep-bespoke set, render its editable.props via the schema engine.
     // styleTarget='stylesData' props are filtered out by the mapper (they
-    // belong on the Styling tab). The framework schema has no product tabs,
+    // belong on the Styling tab). The framework schema has no API tabs,
     // so everything renders on 'general'; 'options'/'actions' yield null and
     // the tab wrapper still shows the Visibility / Action editors.
     if (registryDescriptor && type && !KEEP_BESPOKE_PANEL.has(type)) {
@@ -201,7 +201,7 @@ export const PropertiesPanel = () => {
       }
     }
 
-    // ── Tier 2: Product-local schema (offline fallback for simple types) ───
+    // ── Tier 2: Console-local schema (offline fallback for simple types) ───
     // Simple components declare their fields via a PropertySchema (see
     // registry/propertySchemas.ts). If a schema exists, render its fields for
     // the requested tab and return. Tabs the schema doesn't define yield null,

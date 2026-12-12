@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { PagesStore } from '../dist/compat/pages-store.js';
 import { createInquiryForm } from '@frontbase/edge-core';
 const root = '/api/project/translation-batches/page-preview/';
@@ -19,7 +19,7 @@ await pages.create({name:'Home',slug:'home',layout_data:{content:nodes,root:{}}}
 await new PagesStore(f.db,'beta').create({name:'Other',slug:'other',layout_data:{content:nodes,root:{}}},'foreign',now);
 let role='owner', tenant='alpha', authenticated=true, unavailable=false;
 for(const key of ['translation_batch:v1:held','translation_allowance:v1']) await f.db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?)',['alpha',key,'preserved-held-marker',now]);
-let app=await createCompatApp({makeRunner:()=>f.db,sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:(...args)=>{if(unavailable)throw Error('PRIVATE_REMOTE');return f.host.externalFetch(...args)},
+let app=await createApiApp({makeRunner:()=>f.db,sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:(...args)=>{if(unavailable)throw Error('PRIVATE_REMOTE');return f.host.externalFetch(...args)},
  resolvePrincipal:async()=>({user:authenticated?{id:'editor',role}:null,tenant})});
 async function req(path,body){return app.request(root+path,{method:body?'POST':'GET',headers:{'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});}
 async function preview(){const r=await req('home/?locale=ar');assert.equal(r.status,200,await r.clone().text());assert.equal(r.headers.get('cache-control'),'no-store');const v=await r.json();assert.doesNotMatch(JSON.stringify(v),/PRIVATE_|serviceKey|data\.example/);return v;}

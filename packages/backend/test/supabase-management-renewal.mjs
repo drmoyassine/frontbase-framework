@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
@@ -59,7 +59,7 @@ const externalFetch=(url,init)=>String(url).startsWith(relayOrigin+'/')?relay.fe
 const options={makeRunner:async()=>db,sessionSecret:secret,externalFetch,now,
  resolvePrincipal:async()=>({tenant,user:{id:'admin',role:'owner'}}),
  providerOAuth:{origin,clients:{},relay:{target,relayOrigin,registrationKey}}};
-const app=await createCompatApp(options);
+const app=await createApiApp(options);
 const discover=app=>app.request(origin+'/api/edge-providers/discover-by-account/existing-account',{method:'POST'});
 const [one,two]=await Promise.all([discover(app),discover(app)]);
 for(const response of [one,two]){
@@ -82,7 +82,7 @@ assert.equal((await discover(app)).status,404);
 assert.equal(rotations,1);
 
 tenant='owner';time+=3601000;
-const restarted=await createCompatApp(options);
+const restarted=await createApiApp(options);
 assert.equal((await (await discover(restarted)).json()).success,true);
 assert.equal(rotations,2,'a fresh application instance uses the rotated grant');
 existing=await storeFor(tenant).getEdgeResourceConfig('existing-account');

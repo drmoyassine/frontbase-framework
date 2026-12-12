@@ -1,12 +1,8 @@
 /**
  * Google Sheets provider module — credential enrichment + datasource resolution.
  *
- * Ports the product's connect-time storage (sheets_connect.py:191-306) and the
- * adapter resolution (google_sheets_adapter.__init__, lines 71-96) into the
- * framework worker.
- *
  * Connect flow (Phase 2 — Connected Account): the Google Sheets add-on callback
- *   (sheets_connect.py:191-306) supplies every field directly — `webAppSecret`
+ *   supplies every field directly — `webAppSecret`
  *   is stored encrypted and `webAppUrl` / `spreadsheetId` / `spreadsheetName`
  *   land in provider_metadata. There is NO OAuth/API enrichment round-trip at
  *   connect time; credentials arrive complete from the SPA/add-on, so
@@ -21,7 +17,7 @@
  *   onto the canonical camelCase shape the adapter expects
  *   (`webAppUrl` + `webAppSecret` + `spreadsheetId`) and carries the inline
  *   `webAppSecretEncrypted` fallback through untouched (decryption happens
- *   upstream, just like the product's `decrypt_field` path).
+ *   upstream, just like the `decrypt_field` path).
  */
 import type { DatasourceResolver, ProviderEnricher } from './types.js';
 
@@ -32,7 +28,7 @@ import type { DatasourceResolver, ProviderEnricher } from './types.js';
  *   webAppSecret ← webAppSecret | secret
  *   spreadsheetId ← spreadsheetId | spreadsheet_id
  * The encrypted inline fallback (`webAppSecretEncrypted`) is preserved so the
- * upstream decrypt path (product: `decrypt_field`) can still resolve a secret
+ * upstream decrypt path (API: `decrypt_field`) can still resolve a secret
  * when no plaintext is stored.
  */
 export const resolveGoogleSheets: DatasourceResolver = (config) => {
@@ -55,7 +51,7 @@ export const resolveGoogleSheets: DatasourceResolver = (config) => {
 
 /**
  * Connect-time enrichment. The Sheets add-on callback supplies every field
- * directly (sheets_connect.py:191-306), so there is nothing to fetch — this is
+ * directly , so there is nothing to fetch — this is
  * a passthrough. It still honors the ProviderEnricher contract: defensive
  * try/catch so any unexpected failure returns the input unchanged (connect must
  * never break on enrichment). `externalFetch` is accepted to match the seam but

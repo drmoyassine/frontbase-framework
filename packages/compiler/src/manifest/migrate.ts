@@ -1,5 +1,5 @@
 /**
- * Version-flagged layout migration (M3.0.3, CF-9). Existing product-repo layouts
+ * Version-flagged layout migration (M3.0.3, CF-9). Existing version 1 layouts
  * are builder exports (`{ version: 1, page: { layoutData: { content, root } } }`)
  * or bare content trees. The engine consumes a `PageLayoutData` (`{ root, content }`).
  *

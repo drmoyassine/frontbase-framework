@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { timingSafeEqual } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 
 const encoder = new TextEncoder();
 const upstreamPattern = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/v1$/;
@@ -20,7 +20,7 @@ export async function notebookCredential(store: Phase2Store, id: string, now: st
 }
 
 type Part = { status?: number; sse?: boolean; data?: string; done?: boolean; error?: boolean };
-async function relay(request: CompatFetch, endpoint: string, key: string, body: string, signal: AbortSignal) {
+async function relay(request: ApiFetch, endpoint: string, key: string, body: string, signal: AbortSignal) {
     async function post(path: string, payload: string, abort?: AbortSignal) {
         return guardedExternalFetch(request, new Request(endpoint + '/jobs' + path, {
             method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: payload, signal: abort,
@@ -84,7 +84,7 @@ async function relay(request: CompatFetch, endpoint: string, key: string, body: 
     } catch (error) { await cancel(); throw error; }
 }
 
-export function registerKaggleInference(app: Hono<{ Variables: ConsoleAuthVars }>, stores: (tenant: string) => Phase2Store, request: CompatFetch, now: () => string) {
+export function registerKaggleInference(app: Hono<{ Variables: ConsoleAuthVars }>, stores: (tenant: string) => Phase2Store, request: ApiFetch, now: () => string) {
     const api = new Hono();
     api.onError((_error, c) => c.json({ error: { message: 'Notebook connection unavailable' } }, 502));
     api.use('*', bodyLimit({ maxSize: 1048576 }));

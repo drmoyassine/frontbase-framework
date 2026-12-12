@@ -3,7 +3,7 @@ import { httpTextInvoker } from '@frontbase/edge-infra/ai';
 import { translationGenerationConfigurationSchema, translationGenerationSettingsSchema, sourceRecordSchema, localeSchema, type SourceRecord,
     validatePlainRevision, TranslationProviderError, type TranslationAIProvider, type TranslationGenerationConfiguration } from '@frontbase/edge-core/localization';
 import type { Phase2Store } from '../db/phase2-store.js';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from './external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from './external-http.js';
 
 const KEY = 'translation_generation:v1';
 type Settings = ReturnType<typeof translationGenerationSettingsSchema.parse>;
@@ -30,7 +30,7 @@ export class TranslationGenerationStore {
 }
 export interface GenerationHost {
     accountsFor(tenant: string): Pick<Phase2Store, 'getEdgeResource' | 'getEdgeResourceConfig'>;
-    externalFetch: CompatFetch;
+    externalFetch: ApiFetch;
 }
 export const isTranslationAIProvider = (provider: unknown): provider is 'openai' | 'openrouter' => provider === 'openai' || provider === 'openrouter';
 /** Owned metadata is checked before decrypting; deleted/foreign/wrong-kind resources fail closed. No network call. */

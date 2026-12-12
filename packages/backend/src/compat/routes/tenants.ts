@@ -1,14 +1,9 @@
 /**
  * `/api/tenants/*` — the console's tenant self-surface.
  *
- * The product serves `GET /api/tenants/me/plan` from its billing stack
- * (fastapi-backend routers/tenants.py) so plan-aware UI (PlanUsageSection,
- * plan-gated features) can read the tenant's current plan. The framework is
- * single-tenant per deployment with no billing stack: this resolves the
- * tenant's effective plan from the Phase2Store plans table (the same
- * first-active-plan resolution getEffectiveLimits reads) and answers in the
- * product's MyPlanResponse shape. A plan-less tenant is on the synthetic
- * Community plan — limits `{}`, every feature flag off.
+ * GET /api/tenants/me/plan supplies the plan usage view and feature gates.
+ * Self-hosts use the active plan selected by getEffectiveLimits. If no plan
+ * exists the Community fallback has empty limits and disabled features.
  *
  * A-25 cloud: when the host wires a runner, a tenant with `tenants.plan` set
  * but no per-tenant plan row resolves its plan from the `_global` catalog row
@@ -17,7 +12,7 @@
  * deploys_monthly).
  *
  * Framework-only surface: emit-openapi derives the compat spec from the
- * vendored product community spec, so this op is deliberately outside it.
+ * vendored community spec, so this op is deliberately outside it.
  *
  * RULE 2: tenant isolated via `c.get('tenant')`.
  */
@@ -30,7 +25,7 @@ import { deploysThisMonth, startOfMonth } from '../plans/gates.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
-/** A plan row in the product's serialize_plan field set (plan_limits.py). */
+/** Serialize a plan row for the API. */
 export function serializePlan(row: PlanRow, now: string): Record<string, unknown> {
     let limits: Record<string, unknown> = {};
     try { limits = row.limits ? JSON.parse(String(row.limits)) : {}; } catch { /* bad JSON → empty */ }

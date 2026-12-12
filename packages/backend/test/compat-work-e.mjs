@@ -10,7 +10,7 @@ import { unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { memoryStorageProvider, sqliteRunner } from '@frontbase/edge-infra';
@@ -40,7 +40,7 @@ async function harness(options = {}) {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     let tenant = 'tenant-a';
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({
             user: { id: `${tenant}-owner`, role: 'master_admin' },

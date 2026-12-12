@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { Hono } from 'hono';
 import { registerPageRouteAudit } from '../dist/compat/routes/page-route-audit.js';
 const db = sqliteRunner(':memory:'); await migrateUp(db);
@@ -9,7 +9,7 @@ const now = '2026-10-10T00:00:00Z';
 for (const [owner,id,slug] of [['alpha','a','College'],['alpha','b','college'],['beta','foreign','PRIVATE_FOREIGN']])
     await db.exec('INSERT INTO compat_pages (id,tenant_slug,name,slug,layout_data,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',[id,owner,'PRIVATE_LAYOUT',slug,'{}',now,now]);
 let role = 'owner', owner = 'alpha', authenticated = true;
-const app = await createCompatApp({ makeRunner: async () => db, sessionSecret:'synthetic-audit-session-secret',
+const app = await createApiApp({ makeRunner: async () => db, sessionSecret:'synthetic-audit-session-secret',
     resolvePrincipal: async () => ({ user:authenticated ? {id:'test',role} : null,tenant:owner }) });
 const call = (suffix='') => app.request('/api/project/page-route-audit/'+suffix);
 const before=JSON.stringify(await db.query('SELECT * FROM compat_pages ORDER BY tenant_slug,id'));

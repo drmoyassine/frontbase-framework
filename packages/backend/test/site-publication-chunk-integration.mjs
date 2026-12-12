@@ -8,7 +8,7 @@ import {prepareElementSettingsCapture,publishElementSettingsCapture} from '../di
 import {createDirectoryQueries} from '@frontbase/compiler/queries/directory';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {PagesStore} from '../dist/compat/pages-store.js';
 import {SiteConfigurationStore} from '../dist/compat/site-configuration-store.js';
 import {EditorialApprovalStore} from '../dist/compat/editorial-approval-store.js';
@@ -56,7 +56,7 @@ for(const document of documents)assert.ok(await approvalStore.approve(document,d
 const cipher=await createSecretCipher('disposable-chunk-secret');
 await db.exec('INSERT INTO datasources(id,tenant_slug,name,kind,config,created_at,updated_at) VALUES(?,?,?,?,?,?,?)',[config.datasourceId,'alpha','Fixture','sqlite',await cipher.encrypt(JSON.stringify({url:databaseUrl})),now,now]);
 let tenant='alpha',role='owner',authenticated=true;
-const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'disposable-chunk-secret',now:()=>now});
+const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'disposable-chunk-secret',now:()=>now});
 const call=(mode,input)=>app.request(`/api/project/site-configuration/publication/${mode}/`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
 const selection={format:'chunked',expectedConfigurationRevision:1,pageIds:templates.map(t=>t.pageId),staticPageIds:[homeId,applyId],includeMappedCatalog:true,includeApprovedEditorial:true,redirects:[{from:'/blog/original-announcement/',to:'/original-announcement/'}]};
 const prepared=await call('prepare',selection);assert.equal(prepared.status,200,await prepared.clone().text());

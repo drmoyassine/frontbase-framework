@@ -65,7 +65,7 @@ export const showTestToast = (result: TestResult, label: string) => {
 };
 
 /**
- * Parse and display structured API errors from FastAPI.
+ * Parse and display structured API errors.
  * Supports: Axios errors, Response objects, and plain Error objects.
  * Parses `detail` as string, array of `{msg, loc}`, or nested object.
  */
@@ -78,7 +78,7 @@ export const showApiErrorToast = (error: any, label: string = 'Error') => {
     if (typeof detail === 'string') {
         message = detail;
     } else if (Array.isArray(detail)) {
-        // FastAPI validation errors: [{msg: '...', loc: ['body', 'field'], type: '...'}]
+        // Request validation errors: [{msg: '...', loc: ['body', 'field'], type: '...'}]
         message = detail.map((d: any) => {
             if (typeof d === 'string') return d;
             const loc = d.loc ? d.loc.filter((l: any) => l !== 'body').join('.') : '';

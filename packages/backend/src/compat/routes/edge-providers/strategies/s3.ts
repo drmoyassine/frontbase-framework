@@ -1,12 +1,12 @@
 import { sigv4StorageProvider } from '@frontbase/edge-infra';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from '../../../external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from '../../../external-http.js';
 import type { ProviderTestStrategy, ProviderTestResult } from './types.js';
 import { s3BucketSelection } from '../../../s3-bucket-selection.js';
 
 /** Read-only probe: a scoped bucket avoids requiring account-wide list permission. */
 export class S3Strategy implements ProviderTestStrategy {
     readonly provider = 's3';
-    constructor(private readonly externalFetch: CompatFetch) {}
+    constructor(private readonly externalFetch: ApiFetch) {}
 
     async test(credentials: Record<string, unknown>): Promise<ProviderTestResult> {
         const accessKeyId = String(credentials.access_key_id ?? '');

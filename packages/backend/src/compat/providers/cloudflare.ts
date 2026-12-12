@@ -1,15 +1,11 @@
 /**
  * Cloudflare provider module — credential enrichment + datasource resolution.
  *
- * Ports the product's connect-time account_id detection (edge_providers.py:341-360
- * + cloudflare_api.detect_account_id) and the D1 adapter resolution
- * (credential_resolver.get_datasource_credentials) into the framework worker.
- *
  * Enrichment (connect): with the stored `api_token`, call
  *   GET https://api.cloudflare.com/client/v4/accounts?per_page=1
  * take the first account's id (+ name), and merge `account_id` (+ `account_name`)
  * into the config as cleartext metadata. Best-effort; failures return the input
- * unchanged so connect still succeeds with the bare token (matching the product,
+ * unchanged so connect still succeeds with the bare token (matching the API,
  * which logs a warning and keeps the account on success/failure alike).
  *
  * Resolution (datasource → runner): { account_id|accountId, database_id|databaseId,
@@ -18,14 +14,14 @@
  *   account, accountId from enrichment (cleartext metadata), databaseId is
  *   chosen by the user/resource.
  *
- * PRODUCT FIELD SEMANTICS:
+ * FIELD SEMANTICS:
  *   - secrets (PROVIDER_SECRET_KEYS): `api_token` → encrypted at rest.
  *   - metadata (PROVIDER_METADATA_KEYS): `account_id` → cleartext for UI display.
  *   - get_datasource_credentials returns `{ ...metadata, ...creds }`, so a D1
  *     datasource bound to a Cloudflare connected account yields `{ account_id,
  *     api_token }` plus the user-chosen `database_id`.
  */
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import type { DatasourceResolver, ProviderEnricher } from './types.js';
 
 const CF_API = 'https://api.cloudflare.com/client/v4';
@@ -49,7 +45,7 @@ interface CfAccountsResponse { result?: CfAccount[]; success?: boolean }
  * Connect-time enrichment. Detects the first Cloudflare account id from the
  * stored api_token and merges it (plus the account name, if present) into the
  * config as cleartext metadata. Defensive: any fetch/parse failure is swallowed
- * and the original config is returned (best-effort, matching the product).
+ * and the original config is returned (best-effort).
  */
 export const enrichCloudflare: ProviderEnricher = async (config, externalFetch) => {
     const apiToken = String(config.api_token ?? '');

@@ -15,23 +15,23 @@ function canManageFrontAgentKeys(c: { get(name: 'principal'): unknown }) {
 }
 
 /**
- * Convert ISO timestamp to product timestamp format.
- * Product uses format like "2026-08-05T12:22:14.178278+00:00" (with microseconds and +00:00 offset).
+ * Convert ISO timestamp to API timestamp format.
+ * The API uses format like "2026-08-05T12:22:14.178278+00:00" (with microseconds and +00:00 offset).
  * Framework ISO format uses "Z" suffix for UTC.
  * This converts "2026-08-05T12:22:14.178Z" -> "2026-08-05T12:22:14.178+00:00"
  * Handles both null/undefined and string values (including the string "null" from D1).
  */
-function toProductTimestamp(ts: string | null | undefined): string | null {
+function toApiTimestamp(ts: string | null | undefined): string | null {
     if (ts === null || ts === undefined || ts === 'null' || ts === '') return null;
-    // Replace trailing 'Z' with '+00:00' to match product format
+    // Replace trailing 'Z' with '+00:00' to match format
     return ts.endsWith('Z') ? ts.slice(0, -1) + '+00:00' : ts;
 }
 
 /**
- * Convert Zod validation errors to Pydantic-style error format.
- * Pydantic returns { detail: [{ type, loc: ['body', ...path], msg, input }] }
+ * Convert Zod validation errors to structured error format.
+ * Clients expect { detail: [{ type, loc: ['body', ...path], msg, input }] }
  */
-function zodToPydanticError(error: { issues: Array<{ code: string; path: Array<string | number>; message: string; expected?: unknown; received?: unknown; input?: unknown }> }): { detail: Array<{ type: string; loc: string[]; msg: string; input: unknown }> } {
+function formatValidationError(error: { issues: Array<{ code: string; path: Array<string | number>; message: string; expected?: unknown; received?: unknown; input?: unknown }> }): { detail: Array<{ type: string; loc: string[]; msg: string; input: unknown }> } {
     const typeMap: Record<string, string> = {
         invalid_type: 'string_type',
         too_small: 'string_too_short',
@@ -90,10 +90,10 @@ export function registerEdgeMiscRoutes(
              WHERE k.tenant_slug = ?`,
             [c.get('tenant')],
         );
-        // Match product shape: add edge_engine_id, last_used_at, engine_name (all null)
+        // Match API shape: add edge_engine_id, last_used_at, engine_name (all null)
         // Compute can_reveal in JavaScript for D1 compatibility (CASE expression may cause issues)
         // ciphertext and revealed_at are internal-only, not exposed in the list response
-        // Convert timestamps to product format (+00:00 offset instead of Z)
+        // Convert timestamps to format (+00:00 offset instead of Z)
         const visible = keys.filter(k => k.scope !== frontAgentKeyScope || canManageFrontAgentKeys(c));
         return c.json({
             keys: visible.map((k: Record<string, unknown>) => {
@@ -105,23 +105,23 @@ export function registerEdgeMiscRoutes(
                     engine_name: null,
                     is_active: Boolean(k.is_active),
                     scope: k.scope,
-                    expires_at: toProductTimestamp(k.expires_at as string | null),
+                    expires_at: toApiTimestamp(k.expires_at as string | null),
                     last_used_at: null,
-                    created_at: toProductTimestamp(k.created_at as string | null),
-                    updated_at: toProductTimestamp(k.updated_at as string | null),
+                    created_at: toApiTimestamp(k.created_at as string | null),
+                    updated_at: toApiTimestamp(k.updated_at as string | null),
                     can_reveal: k.ciphertext !== null && k.revealed_at === null,
                 };
             }),
             total: visible.length,
         });
     };
-    // Register both with and without trailing slash to match product
+    // Register both with and without trailing slash
     app.get('/api/edge-api-keys', listApiKeys);
     app.get('/api/edge-api-keys/', listApiKeys);
 
     app.post('/api/edge-api-keys', async (c) => {
         const parsed = zApiKeyCreate.safeParse(await c.req.json().catch(() => null));
-        if (!parsed.success) return c.json(zodToPydanticError(parsed.error), 422);
+        if (!parsed.success) return c.json(formatValidationError(parsed.error), 422);
         if (!cipher.isEncrypted(await cipher.encrypt('probe'))) {
             return c.json({ detail: 'Secret encryption is not configured' }, 503);
         }
@@ -133,7 +133,7 @@ export function registerEdgeMiscRoutes(
             return c.json({ detail: 'invalid_scope' }, 400);
         }
         // A-25 WA5 plan gate: `api_access`. The edge keys minted here are
-        // programmatic engine credentials — a paid-tier feature (product parity:
+        // programmatic engine credentials — a paid-tier feature (API compatibility:
         // the free plan ships api_access False). Inert without effective
         // limits; the master_admin bypass applies.
         if (apiAccessBlocked(await planLimitsForCaller(
@@ -142,7 +142,7 @@ export function registerEdgeMiscRoutes(
             return c.json({ detail: 'API access is not available on your current plan' }, 403);
         }
         const id = crypto.randomUUID();
-        // Match product: secrets.token_hex(24) = 48 hex chars
+        // Match API: secrets.token_hex(24) = 48 hex chars
         const raw = Array.from(new Uint8Array(crypto.getRandomValues(new Uint8Array(24))))
             .map(b => b.toString(16).padStart(2, '0'))
             .join('');
@@ -164,7 +164,7 @@ export function registerEdgeMiscRoutes(
         );
         await auditSecret(runner, c.get('tenant'), 'edge_api_key_created', id, timestamp);
         if (parsed.data.scope === frontAgentKeyScope) c.header('Cache-Control', 'no-store');
-        const productTimestamp = toProductTimestamp(timestamp);
+        const apiTimestamp = toApiTimestamp(timestamp);
         return c.json({
             id,
             name: parsed.data.name,
@@ -173,10 +173,10 @@ export function registerEdgeMiscRoutes(
             engine_name: null,
             is_active: true,
             scope: parsed.data.scope,
-            expires_at: toProductTimestamp(parsed.data.expires_at ?? null),
+            expires_at: toApiTimestamp(parsed.data.expires_at ?? null),
             last_used_at: null,
-            created_at: productTimestamp,
-            updated_at: productTimestamp,
+            created_at: apiTimestamp,
+            updated_at: apiTimestamp,
             can_reveal: true,
             key,
         }, 201);
@@ -184,7 +184,7 @@ export function registerEdgeMiscRoutes(
 
     app.put('/api/edge-api-keys/:key_id', async (c) => {
         const parsed = zApiKeyUpdate.safeParse(await c.req.json().catch(() => null));
-        if (!parsed.success) return c.json(zodToPydanticError(parsed.error), 422);
+        if (!parsed.success) return c.json(formatValidationError(parsed.error), 422);
         if (parsed.data.scope && !['user', 'management', 'all'].includes(parsed.data.scope)) {
             return c.json({ detail: 'invalid_scope' }, 400);
         }

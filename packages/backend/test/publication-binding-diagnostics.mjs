@@ -20,7 +20,7 @@ console.log('publication element diagnostics: PASS (versions, fields, nesting, o
 // Exercise the actual authenticated prepare route: unresolved metadata cannot write a capture.
 const {sqliteRunner}=await import('@frontbase/edge-infra');
 const {migrateUp}=await import('../dist/db/migrations.js');
-const {createCompatApp}=await import('../dist/compat/app.js');
+const {createApiApp}=await import('../dist/compat/app.js');
 const {emptyDirectoryConfiguration}=await import('@frontbase/edge-core/directory/configuration');
 const projected=emptyDirectoryConfiguration();
 projected.datasourceId='owned';
@@ -48,7 +48,7 @@ for(const role of ['institution','program','city']){const mapping=configuration.
 configuration.collections.institution.fields.cityId='city_id';configuration.collections.program.fields.institutionId='institution_id';
 await new SiteConfigurationStore(db,'owner').save(configuration,0,now);
 const id='00000000-0000-4000-8000-000000000001';await new PagesStore(db,'owner').create({name:'Template',slug:'template',layout_data:page.layout},id,now);
-let role='owner',tenant='owner';const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:{id:'admin',role},tenant}),sessionSecret:'diagnostic-test-secret',now:()=>now});
+let role='owner',tenant='owner';const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:{id:'admin',role},tenant}),sessionSecret:'diagnostic-test-secret',now:()=>now});
 const input={expectedConfigurationRevision:1,pageIds:[id],institutionPaths:[],programPaths:[],articles:[]};
 const request=()=>app.request('/api/project/site-configuration/publication/prepare/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
 const before=JSON.stringify(await db.query('SELECT * FROM settings ORDER BY tenant_slug,key'));

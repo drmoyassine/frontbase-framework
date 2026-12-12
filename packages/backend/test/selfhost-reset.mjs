@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner,hashPassword,createResolvePrincipal} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {UserStore} from '../dist/db/users.js';
 import {createResendPasswordResetDelivery,passwordResetLink} from '../dist/compat/email/resend.js';
@@ -8,7 +8,7 @@ const secret='selfhost-reset-fixture-secret-0123456789',email='owner@example.com
 const runner=sqliteRunner(':memory:');await migrateUp(runner);let time='2026-10-23T00:00:00Z',message=null,calls=0,fail=false;
 const delivery=createResendPasswordResetDelivery({apiKey:'synthetic-fixture-key',from:'Frontbase <sender@example.com>',baseUrl:'https://selfhost.example',adminPath:'/frontbase-admin/reset-password',fetchImpl:async(input,init)=>{calls++;assert.equal(String(input),'https://api.resend.com/emails');assert.equal(init.redirect,'manual');assert.ok(init.signal instanceof AbortSignal);message=JSON.parse(init.body);if(fail)throw Error('PRIVATE_PROVIDER_CAUSE');return Response.json({id:'accepted-synthetic'});}});
 const users=t=>new UserStore(runner,t);await users('_root').createUser({id:'owner',email,passwordHash:await hashPassword(password),role:'owner',now:time});
-const app=await createCompatApp({makeRunner:()=>runner,userStoreFor:users,sessionSecret:secret,resolvePrincipal:createResolvePrincipal({jwtSecret:secret,jwtCookie:'frontbase_session'}),now:()=>time,passwordResetDelivery:delivery});
+const app=await createApiApp({makeRunner:()=>runner,userStoreFor:users,sessionSecret:secret,resolvePrincipal:createResolvePrincipal({jwtSecret:secret,jwtCookie:'frontbase_session'}),now:()=>time,passwordResetDelivery:delivery});
 const request=(path,body,cookie)=>app.request(path,{method:body?'POST':'GET',headers:{'content-type':'application/json',...(cookie?{cookie}:{}),host:'attacker.invalid'},...(body?{body:JSON.stringify(body)}:{})});
 const forgot=address=>request('/api/auth/forgot-password',{email:address}),reset=(token,value='Synthetic-replacement-2!')=>request('/api/auth/reset-password',{email,token,password:value});
 const token=()=>new URL(message.html.match(/href="([^"]+)"/)[1]).searchParams.get('token');

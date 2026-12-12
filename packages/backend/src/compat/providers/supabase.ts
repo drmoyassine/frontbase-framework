@@ -1,10 +1,6 @@
 /**
  * Supabase provider module — credential enrichment + datasource resolution.
  *
- * Ports the product's connect-time enrichment (supabase_management.py +
- * edge_providers.py:292-331) and the adapter resolution (supabase_adapter.py
- * + credential_resolver.get_datasource_credentials) into the framework worker.
- *
  * Enrichment (connect): PAT + project_ref → fetch anon_key + service_role_key
  *   (GET /v1/projects/{ref}/api-keys) + jwt_secret (GET /v1/projects/{ref}/postgrest)
  *   + derive api_url = https://{ref}.supabase.co. Best-effort; failures return
@@ -13,7 +9,7 @@
  * Resolution (datasource → runner): { api_url|project_ref, service_role_key|anon_key }
  *   → { url, serviceKey, jwt?, schema? } as expected by supabaseRunner.
  */
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import type { DatasourceResolver, ProviderEnricher } from './types.js';
 
 const SUPABASE_API = 'https://api.supabase.com/v1';
@@ -77,7 +73,7 @@ export function selectSupabaseServerKey(keys:unknown):string|undefined{return Ar
 /**
  * Connect-time enrichment. Fetches anon/service_role keys + jwt_secret and
  * merges them into the config. Defensive: any fetch/parse failure is swallowed
- * and the original config is returned (best-effort, matching the product).
+ * and the original config is returned (best-effort).
  */
 export const enrichSupabase: ProviderEnricher = async (config, externalFetch) => {
     if (config.endpoint_format === 'postgrest') return config;

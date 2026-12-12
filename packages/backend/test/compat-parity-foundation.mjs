@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 
 const runner = sqliteRunner(':memory:');
 await migrateUp(runner);
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async () => ({
         user: { id: 'owner-a', role: 'owner' },

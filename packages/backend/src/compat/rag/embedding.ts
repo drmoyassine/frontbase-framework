@@ -1,11 +1,11 @@
 /**
  * Embedding for the RAG pipeline — OpenAI-compatible `/embeddings` over an
- * injected fetch (product parity in wire shape; the product's Workers AI /
+ * injected fetch (stable wire format; the Workers AI /
  * Ollama providers are covered by the same wire via `base_url` — any
  * OpenAI-compatible endpoint, self-hosted or cloud, works).
  *
- * Divergences from the product (documented, docs/system-services.md):
- *  - configured via FRONTBASE_EMBEDDING env JSON, not the product's CLOUDFLARE_ or
+ * Runtime behavior (docs/system-services.md):
+ *  - configured via FRONTBASE_EMBEDDING env JSON, not the CLOUDFLARE_ or
  *    OLLAMA_ variables;
  *  - every request goes through guardedExternalFetch — HTTPS-only, private-IP
  *    blocked. A local Ollama/LM Studio on http://localhost is therefore NOT

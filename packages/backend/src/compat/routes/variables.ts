@@ -1,14 +1,14 @@
 /**
  * CF-22 P1 / D4 — the `variables` proof tag. Real handlers for all 6 ops of the
- * product's /api/variables surface, validating request bodies against the
- * VENDORED contract Zod (`zod.gen.ts`) and returning the product's
+ * /api/variables surface, validating request bodies against the
+ * VENDORED contract Zod (`zod.gen.ts`) and returning the API
  * VariableResponse shape. Persistence: TemplateVariableStore (migration v7).
  *
  * This is the proof that the whole chain works end-to-end — vendored Zod →
- * handler → store → product-shaped response → emitted spec → drift gate green —
+ * handler → store → API-shaped response → emitted spec → drift gate green —
  * before P2 scales the pattern to the other 30 tags.
  *
- * Routes are registered with the EXACT product paths (incl. trailing slashes) on
+ * Routes are registered with the EXACT paths (incl. trailing slashes) on
  * the main compat app — no sub-app mount, which would mismatch trailing slashes.
  */
 import type { Hono } from 'hono';
@@ -39,7 +39,7 @@ export function registerVariablesRoutes(
     layoutFor: (tenant: string, pageId: string) => Promise<PageLayoutData | undefined>,
     detailColumnsFor: (tenant: string) => Promise<DetailBindingColumns>,
 ): void {
-    // GET /api/variables/  → product returns a bare array.
+    // GET /api/variables/  → The API returns a bare array.
     app.get('/api/variables/', async (c) => {
         const rows = await storeFor(c.get('tenant')).list();
         return c.json(rows);
@@ -71,7 +71,7 @@ export function registerVariablesRoutes(
         return c.json({ ...REGISTRY, variables: [...REGISTRY.variables, ...counts], ...(selected.length ? {detailColumns} : {}) });
     });
 
-    // GET /api/variables/{variable_id}  (no trailing slash in the product path)
+    // GET /api/variables/{variable_id}  (no trailing slash in the API path)
     app.get('/api/variables/:variable_id', async (c) => {
         const v = await storeFor(c.get('tenant')).get(c.req.param('variable_id'));
         if (!v) return c.json({ detail: 'Variable not found' }, 404);

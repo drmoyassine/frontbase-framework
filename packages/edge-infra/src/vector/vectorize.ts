@@ -1,7 +1,6 @@
 /**
- * Cloudflare Vectorize adapter — ported from the product edge
- * (VectorizeAdapter). Current and legacy REST indexes share the contract. One index per adapter; the tableName
- * argument is accepted (contract symmetry) and ignored, as in the product.
+ * Cloudflare Vectorize adapter. Current and legacy REST indexes share the contract. One index per adapter; the tableName
+ * argument is accepted (contract symmetry) and ignored.
  * All HTTP goes through the injected fetch so hosts keep their SSRF guard
  * over the endpoint. RULE 1: the API token never enters a browser bundle.
  */
@@ -46,8 +45,7 @@ export function vectorizeAdapter(opts: VectorizeOpts): VectorAdapter {
 
     return {
         async ensureTable() {
-            // Indexes are created out-of-band (console/CLI); no-op, as in the
-            // product. ping() below is the real existence check.
+            // Indexes are created out-of-band (console/CLI). ping() below is the real existence check.
         },
 
         async upsert(_tableName, vectors) {

@@ -1,4 +1,4 @@
-import {checkedExternalUrl,guardedExternalFetch,type CompatFetch} from './external-http.js';
+import {checkedExternalUrl,guardedExternalFetch,type ApiFetch} from './external-http.js';
 import {resolveSupabase} from './providers/supabase.js';
 import type {MenuAudienceAccount,MenuAudiencePorts} from './menu-audience.js';
 import {z} from 'zod';
@@ -18,7 +18,7 @@ function settings(account:MenuAudienceAccount){
     return{base:base.origin,publicKey:String(resolved.anonKey??account.config.anon_key??account.config.anonKey??''),serverKey:String(resolved.serviceKey??''),schema:String(resolved.schema??'public')};
 }
 /** Uses the existing guarded transport. Keys stay server-side, no enrichment or writes. */
-export function supabaseMenuAudiencePorts(account:MenuAudiencePorts['account'],fetchImpl:CompatFetch):MenuAudiencePorts{
+export function supabaseMenuAudiencePorts(account:MenuAudiencePorts['account'],fetchImpl:ApiFetch):MenuAudiencePorts{
     return{account,async verify(account,token){
         const cfg=settings(account);if(!cfg.publicKey)throw Error('audience_public_key_missing');
         const response=await guardedExternalFetch(fetchImpl,`${cfg.base}/auth/v1/user`,{headers:{apikey:cfg.publicKey,Authorization:`Bearer ${token}`}});

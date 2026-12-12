@@ -16,8 +16,8 @@ export const logoCloudTemplate = (): ComponentTemplate => ({
             { id: 'supabase', type: 'text', value: 'Supabase', url: 'https://supabase.com' },
             { id: 'cloudflare', type: 'text', value: 'Cloudflare', url: 'https://cloudflare.com' },
             { id: 'vercel', type: 'text', value: 'Vercel', url: 'https://vercel.com' },
-            { id: 'fastapi', type: 'text', value: 'FastAPI', url: 'https://fastapi.tiangolo.com' },
-            { id: 'react', type: 'text', value: 'React 19', url: 'https://react.dev' },
+            { id: 'typescript', type: 'text', value: 'TypeScript', url: 'https://www.typescriptlang.org' },
+            { id: 'react', type: 'text', value: 'React', url: 'https://react.dev' },
             { id: 'hono', type: 'text', value: 'Hono', url: 'https://hono.dev' }
         ]
     },

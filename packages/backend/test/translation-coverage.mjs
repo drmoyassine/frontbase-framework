@@ -3,7 +3,7 @@ import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { translationUnitId } from '@frontbase/edge-core/localization';
 import { createMenuDefinition, publicMenuAudience } from '@frontbase/edge-core/menus';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { SitePublicationManifestStore } from '../dist/compat/site-publication-manifest.js';
 import { SitePublicationReviewStore } from '../dist/compat/site-publication-review-store.js';
 import { SitePublicationStore } from '../dist/compat/site-publication-store.js';
@@ -40,7 +40,7 @@ header.items = [{ id: 'm-institutions', label: 'Institutions', href: '/directory
 assert.notEqual(await menus.save([header], 0, now), null);
 const store = new SitePublicationManifestStore(f.db, tenant), reviews = new SitePublicationReviewStore(f.db, tenant);
 let auth = true, role = 'owner', owner = tenant;
-const app = await createCompatApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now, externalFetch: f.host.externalFetch, resolvePrincipal: async () => ({ user: auth ? { id: 'editor', role } : null, tenant: owner }) });
+const app = await createApiApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now, externalFetch: f.host.externalFetch, resolvePrincipal: async () => ({ user: auth ? { id: 'editor', role } : null, tenant: owner }) });
 const root = '/api/project/translation-batches/coverage/';
 async function call(query = '', status = 200) { const r = await app.request('https://site.test' + root + query); assert.equal(r.status, status, await r.clone().text()); return await r.json(); }
 async function prepareActivate() {

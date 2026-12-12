@@ -1,7 +1,7 @@
 /**
  * A-25 Phase 4 — cloud serving plane: the tenancy/serving pure modules and the
  * anonymous data-plane tenant resolution (the `requestTenant` dep on
- * CreateCompatAppDeps → data-execute instead of the `_root` fallback).
+ * CreateApiAppDeps → data-execute instead of the `_root` fallback).
  *
  * RULE 8 target: the `tenant_slug` predicate inside
  * resolvePublishedPageForTenant and the scopePrincipalToHost strip — both
@@ -18,7 +18,7 @@ import { TenantStore } from '../dist/db/tenants.js';
 import { PagesStore } from '../dist/compat/pages-store.js';
 import { SyncStore } from '../dist/compat/sync-store.js';
 import { UserStore } from '../dist/db/users.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import {
     resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost,
 } from '../dist/tenancy/serving.js';
@@ -108,7 +108,7 @@ const dataRequestFor = (dsId) => ({
     },
 });
 
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     sessionSecret: 'cloud-serving-test-secret-0123456789',
     userStoreFor: (t) => new UserStore(runner, t),
@@ -138,7 +138,7 @@ const selfHostShape = await call('acme.frontbase.test', dataRequestFor('ds-_root
 check('unknown datasource in the resolved tenant → 403 (not `_root` leak)', selfHostShape.status === 403);
 
 // Authenticated callers keep principal priority over the host fallback.
-const authedApp = await createCompatApp({
+const authedApp = await createApiApp({
     makeRunner: async () => runner,
     sessionSecret: 'cloud-serving-test-secret-0123456789',
     userStoreFor: (t) => new UserStore(runner, t),

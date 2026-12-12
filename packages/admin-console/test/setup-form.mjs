@@ -22,7 +22,7 @@ const result = await build({
     builder.onResolve({ filter: /^@\/lib\/(api|setup-claim)$/ }, args => ({ path: args.path, namespace: 'mock' }));
     builder.onLoad({ filter: /.*/, namespace: 'mock' }, args => ({ contents: args.path.endsWith('setup-claim')
       ? 'export async function authorizeInitialSetupClaim(){if(globalThis.setupClaimError)throw Error(globalThis.setupClaimError);return globalThis.setupClaimAllowed}'
-      : 'export async function getSetupStatus(){return globalThis.setupCurrentStatus}; export async function postSetup(...args){if(globalThis.setupRefused)throw Error("http_403");globalThis.setupFormCalls.push(args)}; export async function postSetupClaim(){throw Error("unexpected claim")}; export async function loginProductAdmin(){}' }));
+      : 'export async function getSetupStatus(){return globalThis.setupCurrentStatus}; export async function postSetup(...args){if(globalThis.setupRefused)throw Error("http_403");globalThis.setupFormCalls.push(args)}; export async function postSetupClaim(){throw Error("unexpected claim")}; export async function loginAdmin(){}' }));
   } }],
 });
 const module = { exports: {} };

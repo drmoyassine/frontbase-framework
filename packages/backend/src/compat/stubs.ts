@@ -10,19 +10,19 @@
  */
 import { Hono } from 'hono';
 import type { ConsoleAuthVars } from '../mw/auth.js';
-import { productOps, toHonoPath, opKey } from './spec.js';
+import { communityOps, toHonoPath, opKey } from './spec.js';
 
 type HonoMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'OPTIONS';
 const STUB_STATUS = 501;
 
-/** Register a 501 stub for every product op NOT in `implemented`. Returns the
+/** Register a 501 stub for every API op NOT in `implemented`. Returns the
  *  set of op keys actually stubbed (for the drift-gate burn-down). */
 export function registerStubs(
     app: Hono<{ Variables: ConsoleAuthVars }>,
     implemented: Set<string>,
 ): Set<string> {
     const stubbed = new Set<string>();
-    for (const op of productOps()) {
+    for (const op of communityOps()) {
         const key = opKey(op.method, op.path);
         if (implemented.has(key)) continue; // real handler owns this op
         // The bare GET / is the engine's eSSR root — never stub it (the engine owns it).

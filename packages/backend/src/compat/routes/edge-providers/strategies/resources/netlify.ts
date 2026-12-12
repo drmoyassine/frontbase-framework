@@ -1,27 +1,18 @@
 /**
  * Netlify resource strategy.
  *
- * Ports the product reference (app/services/provider_discovery.py →
- * _discover_netlify, and app/services/engine_lister.py → _list_netlify_engines)
- * to the framework's guarded-fetch seam. Field names are copied exactly so the
- * SPA's import-dedupe (rest_url / endpoint / db_url / hostname / ...) keeps
- * working.
+ * Keep resource URL and hostname fields stable for console import deduplication.
  *
  *   - discover:     GET /api/v1/sites → netlify_site
  *   - listEngines:  GET /api/v1/sites → {name, url, deployed_at, created_at}
  *
- * Auth is `Bearer {api_token}` on every call. The product reference does not
- * paginate Netlify (a single GET returns the user's site list), so this stays
- * faithful: one guarded fetch per method. Both methods hit the same endpoint
- * and tolerate a non-200 / non-array body without throwing.
+ * Use a bearer token and one guarded fetch per method. Handle error statuses and non-array responses.
  *
- * DIVERGENCE from product: `discover` emits `type: 'netlify_site'`. The product
- * omits `type`, but the SPA storage filter requires it, so this is a principled
- * divergence (the only field-name/shape deviation here).
+ * Discovery emits a netlify_site type for the console storage filter.
  *
  * All outbound HTTP goes through guardedExternalFetch (https-only, no
  * redirects, private-IP blocked, 10s guard). Methods never throw — they return
- * a product-faithful {success:false, detail} on any failure.
+ * a compatible {success:false, detail} on any failure.
  */
 import type {
     ProviderResourceStrategy,
@@ -30,7 +21,7 @@ import type {
     DiscoveredResource,
     EngineInfo,
 } from '../types.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
 
 const SITES_URL = 'https://api.netlify.com/api/v1/sites';
@@ -39,7 +30,7 @@ function authHeaders(token: string): Record<string, string> {
     return { Authorization: `Bearer ${token}` };
 }
 
-export function createNetlifyResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createNetlifyResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'netlify',
 
@@ -55,7 +46,7 @@ export function createNetlifyResourceStrategy(externalFetch: CompatFetch): Provi
 
             try {
                 const resp = await guardedExternalFetch(externalFetch, SITES_URL, { headers });
-                // Product calls resp.json() unconditionally; mirror that but
+                // The API calls resp.json() unconditionally; mirror that but
                 // defend against a non-array / unparseable body.
                 let sites: unknown = [];
                 try {
@@ -71,7 +62,7 @@ export function createNetlifyResourceStrategy(externalFetch: CompatFetch): Provi
                     resources.push({
                         id: String(s.id ?? ''),
                         name: String(s.name ?? ''),
-                        // Product uses ssl_url || url || "" — preserved verbatim.
+                        // The API uses ssl_url || url || "" — preserved verbatim.
                         url: String(s.ssl_url ?? s.url ?? ''),
                         type: 'netlify_site',
                     });
@@ -102,7 +93,7 @@ export function createNetlifyResourceStrategy(externalFetch: CompatFetch): Provi
 
             try {
                 const resp = await guardedExternalFetch(externalFetch, SITES_URL, { headers });
-                // Product's _list_netlify_engines returns [] on any non-200.
+                // The API _list_netlify_engines returns [] on any non-200.
                 if (!resp.ok) {
                     return {
                         success: false,
@@ -120,7 +111,7 @@ export function createNetlifyResourceStrategy(externalFetch: CompatFetch): Provi
 
                 const engines: EngineInfo[] = [];
                 for (const raw of list) {
-                    // Product filters `if isinstance(s, dict)` — mirror by checking object type.
+                    // The API filters `if isinstance(s, dict)` — mirror by checking object type.
                     if (raw === null || typeof raw !== 'object') continue;
                     const s = raw as {
                         name?: unknown;
@@ -138,7 +129,7 @@ export function createNetlifyResourceStrategy(externalFetch: CompatFetch): Provi
                             : '';
                     engines.push({
                         name: String(s.name ?? ''),
-                        // Product: s.get("ssl_url", s.get("url", "")).
+                        // Expected result: s.get("ssl_url", s.get("url", "")).
                         url: String(s.ssl_url ?? s.url ?? ''),
                         provider: 'netlify',
                         deployed_at: deployedAt,

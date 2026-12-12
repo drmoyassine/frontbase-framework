@@ -1,6 +1,6 @@
 /**
  * CF-22 P2 Wave 1b — the `pages` tag (17 ops): the Builder Studio surface.
- * Product-shaped (id-keyed) via PagesStore (migration v9), with soft-delete,
+ * API (id-keyed) via PagesStore (migration v9), with soft-delete,
  * immutable versions, restore/rollback, and community "publish" (the worker IS
  * the engine → publish = mark live + snapshot a version). Responses conform to
  * the vendored PageEnvelope / PageVersion / PublishResult shapes.
@@ -10,7 +10,7 @@
 import type { Hono } from 'hono';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
-import { PagesStore, serializePage, type CompatPageRow, type CompatVersionRow } from '../pages-store.js';
+import { PagesStore, serializePage, type StoredPageRow, type StoredPageVersionRow } from '../pages-store.js';
 import {projectSourceFrontendCopy} from './frontend-edit.js';
 import { isSystemEngine } from './edge-shapes.js';
 import { validateDirectoryLayout } from '../directory-configuration.js';
@@ -22,7 +22,7 @@ import {
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
-const serializeVersion = (v: CompatVersionRow, withLayout = false): Record<string, unknown> => {
+const serializeVersion = (v: StoredPageVersionRow, withLayout = false): Record<string, unknown> => {
     const out: Record<string, unknown> = {
         id: v.id,
         pageId: v.page_id,
@@ -47,11 +47,11 @@ const serializeVersion = (v: CompatVersionRow, withLayout = false): Record<strin
  *     before versions existed) → assume clean (false); we have no reference.
  *
  * `deployments`: the worker IS the engine, so a live page has one synthetic
- * deployment targeting the system edge. Shape mirrors the product's
+ * deployment targeting the system edge. Shape mirrors the API
  * PageDeployment.
  */
 const withBadge = (
-    row: CompatPageRow,
+    row: StoredPageRow,
     latest: { contentHash: string | null; createdAt: string } | undefined,
 ): Record<string, unknown> => {
     const out = serializePage(row);
@@ -61,7 +61,7 @@ const withBadge = (
     else if (latest) hasUnpublished = (row.content_hash ?? null) !== (latest.contentHash ?? null);
     else hasUnpublished = false;
     out.hasUnpublishedChanges = hasUnpublished;
-    // Product parity: deployments is always an empty array (no synthetic objects)
+    // Deployments is always an empty array (no synthetic objects)
     out.deployments = [];
     return out;
 };
@@ -82,10 +82,9 @@ function parseAuthFormConfig(value: unknown): Record<string, unknown> {
 
 /**
  * Bake the tenant's primary auth-form config onto a published page's
- * `primary_auth_form` column (migration v19). Mirrors the product's
- * `publish_serializer.convert_to_publish_schema` field-for-field:
+ * `primary_auth_form` column (migration v19).
  *   - only PRIVATE pages are stamped (a public page never shows the gate, so
- *     the product leaves primary_auth_form = None for public pages);
+ *     the API leaves primary_auth_form = None for public pages);
  *   - the baked shape is the AuthFormConfig the eSSR overlay reads —
  *     {type, title (the form's name), primaryColor, providers, magicLink,
  *     showLinks}.
@@ -97,8 +96,8 @@ function parseAuthFormConfig(value: unknown): Record<string, unknown> {
  * NOTE: non-fatal — the caller has already marked the page live; a failure here
  * leaves primary_auth_form NULL and the overlay falls back to its defaults.
  */
-async function stampPrimaryAuthForm(runner: DbRunner, tenant: string, page: CompatPageRow): Promise<void> {
-    // Only private pages need the overlay config baked (matches product).
+async function stampPrimaryAuthForm(runner: DbRunner, tenant: string, page: StoredPageRow): Promise<void> {
+    // Only private pages need the overlay config baked.
     if (page.is_public !== 0) return;
     const rows = await runner.query(
         'SELECT name, type, config FROM auth_forms WHERE tenant_slug = ? ORDER BY is_primary DESC, created_at DESC',
@@ -187,7 +186,7 @@ export function registerPagesRoutes(
             }
         }
         const store = storeFor(c.get('tenant'));
-        // Check for duplicate slug before creating (product parity: 400 on conflict)
+        // Check for duplicate slug before creating (400 on conflict)
         const directoryError = await validateDirectoryLayout(body.layoutData ?? body.layout_data, c.get('tenant'), runner);
         if (directoryError) return c.json(directoryError.body, directoryError.status);
         const existing = await store.getBySlug(body.slug);
@@ -204,7 +203,7 @@ export function registerPagesRoutes(
     app.get('/api/pages/homepage/', async (c) => {
         const store = storeFor(c.get('tenant'));
         const row = await store.homepage();
-        // Parity fix: return 404 if there's no real homepage (product has no
+        // Parity fix: return 404 if there's no real homepage (The API has no
         // homepage by default; framework may seed one at boot via ensureHomepage).
         // Detect the seed by its default name/slug — no need to validate content.
         if (!row) return c.json({ detail: 'No homepage configured' }, 404);
@@ -324,11 +323,11 @@ export function registerPagesRoutes(
         if (!res.success) return c.json(res, 404);
         // Bake the tenant's primary auth-form config onto the page so the
         // private-page gating overlay skins from real config. See
-        // stampPrimaryAuthForm for the field-for-field product mapping.
+        // stampPrimaryAuthForm for the field-for-field API mapping.
         //
         // SEAM: registerPagesRoutes does not receive `runner` today — app.ts
         // calls it as (app, pagesFor, now) — so `runner` is undefined and this
-        // is a no-op until the one-line activation in createCompatApp:
+        // is a no-op until the one-line activation in createApiApp:
         //     registerPagesRoutes(app, pagesFor, now, runner);
         // The column (migration v19) + the worker SELECT already honor any row
         // with primary_auth_form set, so this stamp is the last wiring step.

@@ -1,28 +1,16 @@
 /**
- * Cloud tenancy — host → tenant resolution (A-25, Phase 4).
- *
- * Product reference: services/edge/src/middleware/tenant.ts (`extractTenantSlug`)
- * + fastapi-backend/app/auth/tenant_provisioning.py (`validate_slug`,
- * RESERVED_SLUGS). The product's edge worker resolves the tenant from the Host
- * header prefix ALONE — no control-plane lookup ("edge self-sufficiency") — and
- * the framework keeps that model: pure functions, injectable base domain, no
- * engine/config globals, so RULE 8 can mutate them.
- *
- * DELIBERATE DIVERGENCE from the product (security fix): the product serves ANY
- * `{slug}.base-domain` host whose prefix parses, even when no tenant row exists.
- * Here the host-parsing stays pure, but the WORKER (`tenantHostState` in
- * serving.ts) 404s slugs that are not registered+active tenants. Unregistered
- * subdomains are never served.
+ * Host parsing is pure. The serving layer separately requires a registered,
+ * active tenant before serving a subdomain. Parsing a slug never grants access.
  */
 
-/** Product regex: lowercase alphanumeric with interior hyphens (tenant_provisioning.py:173). */
+/** Lowercase letters and digits with optional interior hyphens. */
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]*[a-z0-9]$/;
 
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 50;
 
-/** The product's 31 signup-reserved slugs (tenant_provisioning.py:165-171), verbatim. */
-export const PRODUCT_RESERVED_SLUGS: ReadonlySet<string> = new Set([
+/** Names reserved for shared services and account routes. */
+export const SIGNUP_RESERVED_SLUGS: ReadonlySet<string> = new Set([
     'app', 'api', 'www', 'admin', 'auth', 'login', 'signup',
     'dashboard', 'test', 'demo', 'staging', 'dev', 'mail',
     'smtp', 'ftp', 'ns1', 'ns2', 'cdn', 'static', 'assets',
@@ -39,7 +27,7 @@ export const FRAMEWORK_RESERVED_SLUGS: ReadonlySet<string> = new Set([
 ]);
 
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
-    ...PRODUCT_RESERVED_SLUGS,
+    ...SIGNUP_RESERVED_SLUGS,
     ...FRAMEWORK_RESERVED_SLUGS,
 ]);
 
@@ -80,7 +68,7 @@ function singleLabelSubdomain(host: string, baseDomain: string): string | null {
     if (!host.endsWith('.' + baseDomain)) return null;
     const prefix = host.slice(0, host.length - baseDomain.length - 1);
     // Multi-label subdomains (a.b.frontbase.dev) are NOT tenant hosts — the
-    // product treats them the same way (foreign/unknown), so a nested host can
+    // The API treats them the same way (foreign/unknown), so a nested host can
     // never shadow a tenant slug.
     if (prefix.includes('.')) return null;
     if (prefix.length === 0) return null;
@@ -116,7 +104,7 @@ export function extractTenantSlug(
 }
 
 /**
- * Product validate_slug verbatim (tenant_provisioning.py:176-187): returns the
+ * Return the
  * error message, or null when the slug is registrable.
  */
 export function slugError(slug: string): string | null {

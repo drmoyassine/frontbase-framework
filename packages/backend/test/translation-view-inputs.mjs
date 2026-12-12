@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {allowanceFixture,now} from './translation-allowance-fixture.mjs';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {savedViewHttpPredicate} from '../dist/compat/saved-view-http.js';
 import {extractViewRecordInput} from '../dist/compat/translation-inputs.js';
 const root='/api/project/translation-batches/';
@@ -22,7 +22,7 @@ async function setup(separate=false){
   }return original(request);
  };
  let tenant='alpha',role='owner',authenticated=true;
- const app=await createCompatApp({makeRunner:()=>f.db,sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:f.host.externalFetch,translationExecutionEnabled:true,
+ const app=await createApiApp({makeRunner:()=>f.db,sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:f.host.externalFetch,translationExecutionEnabled:true,
   resolvePrincipal:async()=>({user:authenticated?{id:'editor',role}:null,tenant})});
  const request=(path='',method='GET',body)=>app.request(root+path,{method,headers:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
  async function json(path='',method='GET',body,expected=200){const r=await request(path,method,body);assert.equal(r.status,expected,await r.clone().text());const data=await r.json();assert.doesNotMatch(JSON.stringify(data),/PRIVATE_|serviceKey|data\.example\.test/);return data;}

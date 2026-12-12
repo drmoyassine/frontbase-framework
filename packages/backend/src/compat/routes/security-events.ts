@@ -1,6 +1,6 @@
 /**
  * CF-22 P2 Wave 1 — the `security-events` tag (2 ops): list + summary (migration v8).
- * The product surfaces the audit trail; the framework stores its own (server-side
+ * The API surfaces the audit trail; the framework stores its own (server-side
  * only). Responses are permissive (`additionalProperties: true`) — returned as-is.
  */
 import type { Hono } from 'hono';
@@ -13,20 +13,20 @@ export function registerSecurityEventsRoutes(app: App, storeFor: (t: string) => 
     // GET /api/security-events/
     app.get('/api/security-events/', async (c) => {
         const rows = await storeFor(c.get('tenant')).list();
-        // Map framework schema (kind, detail) to product schema (event_type, details)
+        // Map framework schema (kind, detail) to schema (event_type, details)
         // Add missing fields (tenant_id, project_id, user_id, source_ip) as NULL
         const events = rows.map((r: Record<string, unknown>) => ({
             id: String(r.id),
-            event_type: String(r.kind), // framework uses 'kind', product uses 'event_type'
+            event_type: String(r.kind), // Storage uses 'kind', the API uses 'event_type'
             severity: String(r.severity),
-            tenant_id: null, // framework uses tenant_slug, product uses tenant_id
+            tenant_id: null, // Storage uses tenant_slug, the API uses tenant_id
             project_id: null, // not tracked in framework
             user_id: null, // not tracked in framework
             source_ip: null, // not tracked in framework
-            details: r.detail, // framework uses 'detail', product uses 'details'
+            details: r.detail, // Storage uses 'detail', the API uses 'details'
             created_at: String(r.created_at),
         }));
-        // Product parity: field order is events, limit, offset, total
+        // Field order is events, limit, offset, total
         return c.json({ events, limit: 100, offset: 0, total: events.length });
     });
     // GET /api/security-events/summary
@@ -35,7 +35,7 @@ export function registerSecurityEventsRoutes(app: App, storeFor: (t: string) => 
             total?: number;
             by_severity?: Record<string, number>;
         };
-        // Product parity: field order is by_severity, total
+        // Field order is by_severity, total
         return c.json({
             by_severity: {
                 low: summary.by_severity?.low ?? 0,

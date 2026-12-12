@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
 import {SitePublicationReviewStore} from '../dist/compat/site-publication-review-store.js';
 import {renderReviewedSitePublication} from '../dist/compat/site-publication-serving.js';
@@ -37,7 +37,7 @@ await ext.exec('CREATE TABLE institutions_big(id INTEGER PRIMARY KEY,title TEXT,
 for(let chunk=0;chunk<7;chunk++){const rows=[];for(let i=chunk*167+1;i<=Math.min(1001,(chunk+1)*167);i++)rows.push(`(${i},'Big Campus ${i}','Big summary ${i}',22)`);if(rows.length)await ext.exec('INSERT INTO institutions_big VALUES'+rows.join(','));}
 await ext.exec('CREATE VIEW big_view AS SELECT id,title,summary,country_id FROM institutions_big');
 let auth=true,role='owner',owner=tenant;
-const app=await createCompatApp({makeRunner:()=>f.db,sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:f.host.externalFetch,resolvePrincipal:async()=>({user:auth?{id:'editor',role}:null,tenant:owner})});
+const app=await createApiApp({makeRunner:()=>f.db,sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:f.host.externalFetch,resolvePrincipal:async()=>({user:auth?{id:'editor',role}:null,tenant:owner})});
 const post=async(path,body,status=201)=>{const r=await app.request(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});assert.equal(r.status,status,await r.clone().text());return r.json();};
 const ds=await post('/api/sync/datasources/',{name:'Campuses live',type:'sqlite',config:{url}});
 const view=await post(`/api/sync/datasources/${ds.id}/views/`,{name:'Admitted campuses',target_table:'live_institutions',filters:[{field:'country_id',operator:'eq',value:22}]});

@@ -22,7 +22,7 @@ export interface StorageProvider {
     signedUploadUrl(bucket: string, key: string, contentType?: string, expiresInSeconds?: number): Promise<string>;
 
     // ---- bucket / object management (optional) ----
-    // Product parity: buckets and file listings live on the PROVIDER, not in the
+    // Buckets and file listings live on the PROVIDER, not in the
     // CMS database — the console's bucket list and file browser read them
     // through the adapter. Providers without these ops (env-wired memory, the
     // SDK-based s3StorageProvider) fall back to the store-simulated surface.
@@ -38,15 +38,15 @@ export interface StorageProvider {
     deleteBucket?(id: string): Promise<void>;
     /** Remove every object in a bucket. */
     emptyBucket?(id: string): Promise<void>;
-    /** List the entries directly under a path (product list_files shape). */
+    /** List the entries directly under a path. */
     listFiles?(bucket: string, path: string, opts?: { limit?: number; offset?: number; search?: string }): Promise<FileEntry[]>;
     /** Create a folder (provider-specific marker). */
     createFolder?(bucket: string, folderPath: string): Promise<void>;
-    /** Delete many objects in one call (product delete_files — Supabase prefixes batch). */
+    /** Delete many objects in one call (Supabase prefixes batch). */
     deleteFiles?(bucket: string, paths: string[]): Promise<void>;
-    /** Move/rename within a bucket, server-side (product move_file — no download). */
+    /** Move/rename within a bucket, server-side (no download). */
     move?(bucket: string, sourceKey: string, destinationKey: string): Promise<void>;
-    /** The provider's inherent public URL for an object (product get_public_url). */
+    /** The provider's inherent public URL for an object. */
     publicUrl?(bucket: string, key: string): string | Promise<string>;
 }
 
@@ -382,7 +382,7 @@ export function sigv4StorageProvider(opts: SigV4StorageOpts): StorageProvider {
         },
 
         async move(bucket: string, sourceKey: string, destinationKey: string) {
-            // S3 server-side copy + delete (cloudflare_adapter.py move_file) —
+            // S3 server-side copy + delete —
             // no bytes transit the worker.
             const { url, headers } = await sign(ctx, {
                 method: 'PUT',
@@ -401,7 +401,7 @@ export function sigv4StorageProvider(opts: SigV4StorageOpts): StorageProvider {
                 if (path.split('/').some(part => part === '.' || part === '..')) throw new Error('invalid_s3_public_key');
                 return `${publicBase}/${uriEncode(path, true)}`;
             }
-            // cloudflare_adapter.py get_public_url: the plain endpoint URL — not
+            // Public links use the plain endpoint URL — not
             // presigned (serving through it requires the bucket to be exposed).
             return `${ctx.endpoint}/${uriEncode(bucket)}/${uriEncode(key.replace(/^\/+/, ''), true)}`;
         },
@@ -469,7 +469,7 @@ export function sigv4StorageProvider(opts: SigV4StorageOpts): StorageProvider {
         },
 
         async createFolder(bucket: string, folderPath: string): Promise<void> {
-            // S3 has no real folders — same marker object the product's adapters use.
+            // S3 represents folders with marker objects.
             await this.put({ bucket, key: `${folderPath.replace(/^\/+|\/+$/g, '')}/.folder`, bytes: new Uint8Array(0), contentType: 'application/x-directory' });
         },
     };
@@ -495,8 +495,8 @@ async function* listObjectKeys(ctx: SigV4Context, bucket: string): AsyncGenerato
 
 // ── Supabase Storage REST ───────────────────────────────────────────────────
 //
-// The product's Supabase adapter is plain REST with the service-role key
-// (supabase_adapter.py): POST/GET /object/{bucket}/{path}, DELETE with a
+// The Supabase adapter is plain REST with the service-role key
+// using POST/GET /object/{bucket}/{path}, DELETE with a
 // prefixes body, /object/sign for signed URLs. No SDK — same fetch-only
 // constraints as the SigV4 provider above.
 //
@@ -518,7 +518,7 @@ export function supabaseStorageProvider(opts: SupabaseStorageOpts): StorageProvi
     const doFetch = opts.fetchImpl ?? globalThis.fetch;
     const base = `${origin}/storage/v1`;
     const headers:Record<string,string>={apikey:opts.serviceRoleKey};if(!opts.serviceRoleKey.startsWith('sb_secret_'))headers.authorization=`Bearer ${opts.serviceRoleKey}`;
-    // Per-segment encoding, slashes preserved (the product's quote(path, safe="/")).
+    // Per-segment encoding, slashes preserved.
     const safePath = (path: string) => path.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
     const assertOk = async (resp: Response, op: string): Promise<void> => {
         if (!resp.ok) throw new Error(`supabase_${op}_failed_${resp.status}`);
@@ -551,7 +551,7 @@ export function supabaseStorageProvider(opts: SupabaseStorageOpts): StorageProvi
         },
 
         async deleteFiles(bucket: string, paths: string[]) {
-            // One batched request (supabase_adapter.py delete_files) — the whole
+            // One batched request — the whole
             // paths array travels in a single prefixes body.
             const resp = await doFetch(`${base}/object/${encodeURIComponent(bucket)}`, {
                 method: 'DELETE',
@@ -562,7 +562,7 @@ export function supabaseStorageProvider(opts: SupabaseStorageOpts): StorageProvi
         },
 
         async move(bucket: string, sourceKey: string, destinationKey: string) {
-            // Native server-side move (supabase_adapter.py move_file) — atomic,
+            // Native server-side move — atomic,
             // no bytes transit the worker.
             const resp = await doFetch(`${base}/object/move`, {
                 method: 'POST',
@@ -605,7 +605,7 @@ export function supabaseStorageProvider(opts: SupabaseStorageOpts): StorageProvi
             return String(url);
         },
 
-        // ---- management (product supabase_adapter.py shapes) ----
+        // ---- management ----
 
         async listBuckets(): Promise<BucketEntry[]> {
             const resp = await doFetch(`${base}/bucket`, { headers });
@@ -678,7 +678,7 @@ export function supabaseStorageProvider(opts: SupabaseStorageOpts): StorageProvi
             });
             await assertOk(resp, 'list_files');
             const entries = (await resp.json()) as Array<Record<string, unknown>>;
-            // Normalize exactly like the product: skip placeholder markers,
+            // Skip placeholder markers,
             // dedupe folder entries Supabase repeats for nested subfolders.
             const formatted: FileEntry[] = [];
             const seenFolders = new Set<string>();

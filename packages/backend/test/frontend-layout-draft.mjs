@@ -4,7 +4,7 @@ import { applyLayoutDraftOperation, renderPage } from '@frontbase/edge-core';
 import { homepageDisplayFields, translationUnitId } from '@frontbase/edge-core/localization';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { FRONTEND_EDITOR_SCRIPT } from '../dist/compat/frontend-editor.js';
 import { LiveLayoutPublicationStore } from '../dist/compat/live-layout-publication.js';
 import { displayTranslationUnit } from '../dist/compat/live-translation-identities.js';
@@ -56,7 +56,7 @@ try {
         assert.equal((await request.json()).p_operation, 'read-current-many');
         return Response.json([]);
     };
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => db,
         resolvePrincipal: async () => ({ user: { id: 'local-admin', role }, tenant }),
         sessionSecret: secret, now: () => now,

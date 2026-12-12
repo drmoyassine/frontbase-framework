@@ -9,7 +9,7 @@
  * and the team_members cap message on POST users.
  */
 import { createResolvePrincipal, hashPassword, issueSession, sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
@@ -47,7 +47,7 @@ const mint = async (id, email, role, tenantSlug) => await issueSession(
 const masterCookie = `frontbase_session=${await mint('master-1', 'master@frontbase.test', 'master_admin', '_root')}`;
 const ownerCookie = `frontbase_session=${await mint('acme-owner', 'owner@acme.test', 'owner', 'acme')}`;
 
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     sessionSecret: SECRET,
     resolvePrincipal: createResolvePrincipal({ jwtSecret: SECRET, jwtCookie: 'frontbase_session' }),

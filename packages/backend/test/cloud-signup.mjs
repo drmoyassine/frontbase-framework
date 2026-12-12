@@ -9,7 +9,7 @@
  * compat-behavior-auth; here cloudMode is ON — that IS the feature.
  */
 import { createResolvePrincipal, hashPassword, sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
@@ -32,7 +32,7 @@ await new UserStore(runner, 'taken').createUser({
 });
 
 const resetDeliveries = [];
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     sessionSecret: SECRET,
     // The production session resolver (same JWT cookie contract) so the me
@@ -157,7 +157,7 @@ check('grammar-invalid slug → 400', (await checkSlug('ab')).status === 400);
 
 console.log('— self-host guard stays shut —');
 check('cloudMode unset → signup 400 "Signup only available in cloud mode"', await (async () => {
-    const selfHost = await createCompatApp({
+    const selfHost = await createApiApp({
         makeRunner: async () => runner,
         sessionSecret: SECRET,
         userStoreFor: (t) => new UserStore(runner, t),

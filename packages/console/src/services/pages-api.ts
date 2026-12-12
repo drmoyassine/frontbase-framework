@@ -4,7 +4,7 @@
  * The generated SDK's response types come from the backend's response_model
  * contracts (PageEnvelope/PageListEnvelope), which supersede the hand-written
  * ApiContracts runtime validation this file previously carried: the contract
- * is now enforced server-side (FastAPI response_model) and type-checked here.
+ * is now enforced server-side (API response schema) and type-checked here.
  * The `{success, data, error}` envelope unwrap + error-throw behavior is kept.
  */
 import { Page } from '@/types/builder';

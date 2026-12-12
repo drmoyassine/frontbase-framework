@@ -6,7 +6,7 @@ import type { Hono } from 'hono';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { SyncStore } from '../sync-store.js';
-import type { CompatFetch } from '../external-http.js';
+import type { ApiFetch } from '../external-http.js';
 import { mergeAccountConfig,type AccountConfigFor } from '../providers/merge-account.js';
 import { datasourceRunner,dialectOf } from '../../db/datasource-runner.js';
 import { SiteConfigurationStore } from '../site-configuration-store.js';
@@ -33,7 +33,7 @@ function metadata(artifact:PublicationVersion){
 }
 /** Preparation/review remain private; separate guarded controls publish exact reviewed captures. */
 export function registerSitePublicationRoutes(app:Hono<{Variables:ConsoleAuthVars}>,control:DbRunner,storeFor:(tenant:string)=>SyncStore,
-    externalFetch:CompatFetch,accounts:AccountConfigFor,now:()=>string):void {
+    externalFetch:ApiFetch,accounts:AccountConfigFor,now:()=>string):void {
     registerSitePublicationControls(app,control,now);
     registerPilotLiveLists(app,control,storeFor,externalFetch,accounts,now);
     app.get('/api/project/site-configuration/publication/render/',async c=>{

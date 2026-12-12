@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { ApiError, getSetupStatus, type SetupStatus } from '@/lib/api';
 import { Setup } from '@/pages/Setup';
 
-const PRODUCT_DASHBOARD = '/frontbase-admin/dashboard';
+const ADMIN_DASHBOARD = '/frontbase-admin/dashboard';
 
 function leaveSetup(): void {
-    window.location.replace(PRODUCT_DASHBOARD);
+    window.location.replace(ADMIN_DASHBOARD);
 }
 
 function Splash({ message = 'Loading…' }: { message?: string }) {
@@ -15,12 +15,12 @@ function Splash({ message = 'Loading…' }: { message?: string }) {
 /**
  * First-run setup is deliberately its own tiny application.
  *
- * CF-22 replaced the framework's original admin SPA with the product community
+ * CF-22 replaced the framework's original admin SPA with the community
  * console at /frontbase-admin. Keeping the old dashboard router reachable below
  * /setup created two competing consoles and let setup finish at
  * /setup#/dashboard. This entry now owns only first-admin setup. Once an admin
  * exists, every /setup hash (including stale #/login and #/dashboard bookmarks)
- * exits to the product console.
+ * exits to the console.
  */
 export function App() {
     const [status, setStatus] = useState<SetupStatus | null>(null);

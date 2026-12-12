@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
@@ -62,7 +62,7 @@ function synth(schema, depth = 0) {
 
 const runner = sqliteRunner(':memory:');
 await migrateUp(runner);
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async () => ({
         user: { id: 'negative-owner', email: 'negative@example.com', role: 'master_admin' },
@@ -71,7 +71,7 @@ const app = await createCompatApp({
     now: () => '2026-01-01T00:00:00.000Z',
     sessionSecret: 'negative-sweep-secret-not-for-prod',
     userStoreFor: (tenant) => new UserStore(runner, tenant),
-    includeProductRoot: true,
+    includeApiRoot: true,
 });
 
 const invalidScalars = ['__definitely_invalid__', 'not-a-number', '-1', '1.5', 'not-a-uuid', 'not-an-email'];

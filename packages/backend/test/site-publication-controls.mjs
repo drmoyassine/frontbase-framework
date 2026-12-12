@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { SitePublicationStore } from '../dist/compat/site-publication-store.js';
 import { SitePublicationReviewStore } from '../dist/compat/site-publication-review-store.js';
 import { renderReviewedSitePublication } from '../dist/compat/site-publication-serving.js';
@@ -21,7 +21,7 @@ const now='2026-10-08T09:00:00Z',store=new SitePublicationStore(db,'alpha'),revi
 const first=await store.prepare(artifact,now),second=await store.prepare({...artifact,records:{...artifact.records,institutions:[{...artifact.records.institutions[0],title:'Second campus'}]}},now);
 const checks={content:true,media:true,layout:true,urls:true,ctas:true};for(const hash of [first,second])await reviews.approve({hash,checks,note:'PRIVATE_REVIEW_NOTE'},'PRIVATE_REVIEWER',now);
 let tenant='alpha',role='owner',authenticated=true;
-const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'actor',role}:null,tenant}),sessionSecret:'synthetic-publication-controls',now:()=>now});
+const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'actor',role}:null,tenant}),sessionSecret:'synthetic-publication-controls',now:()=>now});
 const base='/api/project/site-configuration/publication/';
 const state=()=>app.request(base+'state/');
 const activate=input=>app.request(base+'activate/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});

@@ -4,7 +4,7 @@
  * Data Studio consoles.
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 
@@ -14,7 +14,7 @@ const test = (name, fn) => tests.push([name, fn]);
 async function makeApp() {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
-    return createCompatApp({
+    return createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'owner', role: 'owner' }, tenant: '_default' }),
         sessionSecret: 'frontbase-test-session-secret',

@@ -4,7 +4,7 @@
 import {defaultExecutorRegistry,inMemoryWorkflowProvider,type WorkflowNode,type WorkflowEdge} from '@frontbase/edge-core/workflow';
 import type {Phase2Store} from '../db/phase2-store.js';
 import {runAndRecordAt} from '../routes/phase2.js';
-import {guardedExternalFetch,type CompatFetch} from './external-http.js';
+import {guardedExternalFetch,type ApiFetch} from './external-http.js';
 
 export const formSubmittedTrigger='form_submitted_trigger';
 const supported=new Set(['trigger','manual_trigger',formSubmittedTrigger,'transform','json_transform','http_request','agent','http_response','inquiry_crm','inquiry_confirmation']);
@@ -43,7 +43,7 @@ export async function workflowVersion(store:Phase2Store,id:string,versionId:stri
     if(!/^[a-f0-9-]{36}$/i.test(versionId))return null;const raw=await store.getSetting(versionPrefix(id)+versionId);if(!raw)return null;
     const version=JSON.parse(raw);return version.automationId===id&&version.id===versionId?version:null;
 }
-export async function runAuthoringWorkflow(store:Phase2Store,tenant:string,row:Record<string,unknown>,parameters:Record<string,unknown>,now:()=>string,nodeId:string|undefined,externalFetch:CompatFetch){
+export async function runAuthoringWorkflow(store:Phase2Store,tenant:string,row:Record<string,unknown>,parameters:Record<string,unknown>,now:()=>string,nodeId:string|undefined,externalFetch:ApiFetch){
     const graph=authoringGraph(row,nodeId),id=crypto.randomUUID(),provider=inMemoryWorkflowProvider(),controller=new AbortController();
     if(graph.nodes.some(node=>node.type===formSubmittedTrigger))throw new WorkflowCapabilityError('form_trigger_requires_submission');
     const executors = authoringExecutors(externalFetch, controller);
@@ -55,7 +55,7 @@ export async function runAuthoringWorkflow(store:Phase2Store,tenant:string,row:R
     finally{clearTimeout(timer);controller.abort();}
     return {execution_id:id,status:String((await store.getExecution(id))?.status??'error'),message:'Execution recorded'};
 }
-export function authoringExecutors(externalFetch:CompatFetch,controller:AbortController) {
+export function authoringExecutors(externalFetch:ApiFetch,controller:AbortController) {
     const executors=defaultExecutorRegistry({fetchImpl:async(input,init)=>{try{return await guardedExternalFetch(externalFetch,input,{...init,signal:init?.signal?AbortSignal.any([init.signal,controller.signal]):controller.signal});}catch{throw Error('workflow_http_failed');}}});
     const trigger=executors.resolve('trigger')!;executors.register({types:['trigger','manual_trigger'],async execute(node,inputs,context){const result=await trigger.execute(node,inputs,context);return {...result,payload:result};}});
     return executors;

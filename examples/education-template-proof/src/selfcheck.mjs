@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { sqliteRunner as _sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp as _app, createSecretCipher as _cipher, migrateUp as _migrateUp } from '@frontbase/backend';
+import { createApiApp as _app, createSecretCipher as _cipher, migrateUp as _migrateUp } from '@frontbase/backend';
 import {
     directoryConfigurationSchema as _cfg, emptyDirectoryConfiguration as _empty,
     directoryConfigurationReadiness as _ready, directoryLayoutQueries as _queries,

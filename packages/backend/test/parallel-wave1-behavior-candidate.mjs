@@ -59,7 +59,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
@@ -207,7 +207,7 @@ async function createContext() {
             id: owner.user.id,
         });
     }
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async (request) => {
             const owner = OWNERS[request.headers.get('x-p1b-owner') ?? 'A'] ?? OWNERS.A;
@@ -216,7 +216,7 @@ async function createContext() {
         now: NOW,
         sessionSecret: 'p1b-candidate-secret-not-for-prod',
         userStoreFor: (tenant) => new UserStore(runner, tenant),
-        includeProductRoot: true,
+        includeApiRoot: true,
         passwordResetDelivery: async (email, token) => {
             passwordResetTokens.set(email.toLowerCase(), token);
         },

@@ -9,7 +9,7 @@ import {APP_USER_COOKIE,AppUserSessions} from '../app-user-sessions.js';
 import {appUserToken,configuredMenuAudienceAccounts} from '../menu-audience-host.js';
 import {supabaseMenuAudiencePorts} from '../menu-audience-supabase.js';
 import {publicAuthKey,resolveSupabase} from '../providers/supabase.js';
-import {checkedExternalUrl,type CompatFetch} from '../external-http.js';
+import {checkedExternalUrl,type ApiFetch} from '../external-http.js';
 import {publicationHash} from '../publication-hash.js';
 import {createD1RateLimitCache} from '../rate-limit-store.js';
 
@@ -25,7 +25,7 @@ function safeRedirect(value:unknown):string{
     try{const decoded=decodeURIComponent(value),url=new URL(value,'https://app.invalid');if(/[\\\x00-\x1f]/.test(decoded)||decoded.startsWith('//')||url.origin!=='https://app.invalid'||/^\/(api|frontbase-admin|frontbase-setup)(\/|$)/i.test(url.pathname))return '/';return value;}catch{return '/';}
 }
 const formSettings=z.object({title:z.string().max(500).optional(),description:z.string().max(2000).optional(),logoUrl:z.string().max(2048).refine(v=>{if(!v)return true;try{const url=new URL(v,'https://app.invalid');return !/[\\\x00-\x20]/.test(v)&&url.protocol==='https:'&&!url.username&&!url.password&&(v.startsWith('/')&&!v.startsWith('//')||v.startsWith('https://'));}catch{return false;}}).optional(),primaryColor:z.string().regex(/^#[a-fA-F0-9]{6}$/).optional(),providers:z.array(z.enum(['google','github','discord','twitter','facebook','apple'])).max(6).optional(),socialLayout:z.enum(['horizontal','vertical']).optional(),showLinks:z.boolean().optional(),defaultView:z.enum(['sign_in','sign_up']).optional(),magicLink:z.boolean().optional()});
-export function registerAppUserRoutes(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetchImpl:CompatFetch,now:()=>string,requestOwner?:(request:Request)=>Promise<string|undefined>){
+export function registerAppUserRoutes(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetchImpl:ApiFetch,now:()=>string,requestOwner?:(request:Request)=>Promise<string|undefined>){
     const accounts=configuredMenuAudienceAccounts(db,cipher),ports=supabaseMenuAudiencePorts(accounts,fetchImpl),rateCache=createD1RateLimitCache(db,60,()=>Date.parse(now()));
     const ownerFor=async(request:Request)=>requestOwner?await requestOwner(request):'_root';
     async function context(owner:string){

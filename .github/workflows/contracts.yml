@@ -143,6 +143,7 @@ jobs:
         run: |
           pnpm --filter @frontbase/console exec vitest run src/hooks/useVariables.test.ts src/tests/backend-config.test.ts src/tests/services.test.ts src/modules/dbsync/api/__tests__/client.test.ts
           node packages/backend/test/admin-account.mjs
+          node packages/backend/test/api-registration.mjs
       - name: Check community refusal rules and exact rendered bodies
         run: |
           node --test packages/backend/test/community-refusals.test.mjs

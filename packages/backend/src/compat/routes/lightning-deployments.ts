@@ -3,7 +3,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from '../external-http.js';
 
 import { configureStudioEndpoint, provisionStudio, refreshStudio, startStudio, studioClouds } from './lightning-studio.js';
 
@@ -32,7 +32,7 @@ const remoteSchema = z.object({
 type Stores = (tenant: string) => Phase2Store;
 type Config = Record<string, unknown>;
 
-async function lightningToken(api_key: string, request: CompatFetch) {
+async function lightningToken(api_key: string, request: ApiFetch) {
     const auth = await guardedExternalFetch(request, origin + '/oidc/token', {
         method: 'POST',
         headers: { 'content-type':'application/x-www-form-urlencoded', accept:'application/json' },
@@ -45,7 +45,7 @@ async function lightningToken(api_key: string, request: CompatFetch) {
     return grant.access_token;
 }
 
-export async function discoverLightning(config: Config, request: CompatFetch) {
+export async function discoverLightning(config: Config, request: ApiFetch) {
     let stage='service account key exchange';
     try {
         const key = z.string().min(1).parse(config.api_key);
@@ -123,7 +123,7 @@ export async function discoverLightning(config: Config, request: CompatFetch) {
     }
 }
 
-async function lightningClient(config: Config, request: CompatFetch) {
+async function lightningClient(config: Config, request: ApiFetch) {
     const parsed = credentials.safeParse(config);
     if (!parsed.success)
         throw new HTTPException(400, {
@@ -147,7 +147,7 @@ async function lightningClient(config: Config, request: CompatFetch) {
     };
 }
 
-export async function verifyLightning(config: Config, request: CompatFetch) {
+export async function verifyLightning(config: Config, request: ApiFetch) {
     const selected = credentials.safeParse(config);
     if (!selected.success) return {success:false,detail:'Select a Lightning teamspace and cloud account.'};
     const result = await discoverLightning(selected.data,request);
@@ -234,7 +234,7 @@ export async function listLightning(
     store: Phase2Store,
     account: Record<string, unknown>,
     rows: Record<string, unknown>[],
-    request: CompatFetch,
+    request: ApiFetch,
     now: () => string,
     fresh: boolean,
 ) {
@@ -262,7 +262,7 @@ export async function listLightning(
 export function registerLightning(
     app: Hono<{ Variables: ConsoleAuthVars }>,
     stores: Stores,
-    request: CompatFetch,
+    request: ApiFetch,
     now: () => string,
 ) {
     const api = new Hono<{ Variables: ConsoleAuthVars }>();

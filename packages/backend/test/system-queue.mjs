@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { createConsole } from '../dist/index.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { registerSystemQueueRoutes } from '../dist/compat/routes/system-queue.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
@@ -105,7 +105,7 @@ async function stack(opts = {}) {
         executionDispatcher: opts.executionDispatcher
             ?? ((job) => resolver.queueFor(job.tenant).then((q) => q?.publishExecution(job) ?? false)),
     });
-    const compatApp = await createCompatApp({
+    const apiApp = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: principal,
         sessionSecret: 'system-queue-test-secret',
@@ -119,7 +119,7 @@ async function stack(opts = {}) {
     const execute = (id) => request(consoleApp, 'POST', `/automations/${id}/execute`, {
         trigger: 'manual', input: { value: 42 },
     });
-    return { consoleApp, compatApp, resolver, phase2For, fetchCalls, putWorkflow, execute, runner };
+    return { consoleApp, apiApp, resolver, phase2For, fetchCalls, putWorkflow, execute, runner };
 }
 
 // ---- the happy path ------------------------------------------------------------
@@ -149,12 +149,12 @@ test('execute → publish: the running row exists BEFORE publish; the job target
 });
 
 test('signed receive completes the queued execution (real engine run)', async () => {
-    const { compatApp, phase2For, fetchCalls, putWorkflow, execute } = await stack();
+    const { apiApp, phase2For, fetchCalls, putWorkflow, execute } = await stack();
     await putWorkflow('wf');
     const body = await (await execute('wf')).json();
     const jobBody = fetchCalls[0].init.body; // exact published bytes
 
-    const res = await receive(compatApp, jobBody, { 'upstash-signature': await forge('sig_cur', jobBody) });
+    const res = await receive(apiApp, jobBody, { 'upstash-signature': await forge('sig_cur', jobBody) });
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { ok: true });
 
@@ -190,11 +190,11 @@ test('executionDispatcher THROWS → caught, direct execution (never a 500)', as
 // ---- receive authentication ------------------------------------------------------
 
 test('unsigned, wrong-key, and wrong-callback-secret deliveries → 401', async () => {
-    const { compatApp } = await stack();
+    const { apiApp } = await stack();
     const jobBody = JSON.stringify({ type: 'execution', tenant: 'tenant-a', executionId: 'e', workflowId: 'w' });
-    assert.equal((await receive(compatApp, jobBody)).status, 401);
-    assert.equal((await receive(compatApp, jobBody, { 'upstash-signature': await forge('wrong-key', jobBody) })).status, 401);
-    assert.equal((await receive(compatApp, jobBody, { 'x-frontbase-callback-secret': 'nope' })).status, 401);
+    assert.equal((await receive(apiApp, jobBody)).status, 401);
+    assert.equal((await receive(apiApp, jobBody, { 'upstash-signature': await forge('wrong-key', jobBody) })).status, 401);
+    assert.equal((await receive(apiApp, jobBody, { 'x-frontbase-callback-secret': 'nope' })).status, 401);
 });
 
 test('no queue resolved for the tenant → 401 (receive cannot authenticate at all)', async () => {
@@ -216,11 +216,11 @@ test('no queue resolved for the tenant → 401 (receive cannot authenticate at a
 });
 
 test('callback-secret path verifies (the proxy escape hatch)', async () => {
-    const { compatApp, phase2For, fetchCalls, putWorkflow, execute } = await stack();
+    const { apiApp, phase2For, fetchCalls, putWorkflow, execute } = await stack();
     await putWorkflow('wf');
     const body = await (await execute('wf')).json();
     const jobBody = fetchCalls[0].init.body;
-    const res = await receive(compatApp, jobBody, { 'x-frontbase-callback-secret': 'cb-secret' });
+    const res = await receive(apiApp, jobBody, { 'x-frontbase-callback-secret': 'cb-secret' });
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { ok: true });
     assert.equal((await phase2For('tenant-a').getExecution(body.executionId)).status, 'completed');
@@ -229,13 +229,13 @@ test('callback-secret path verifies (the proxy escape hatch)', async () => {
 // ---- idempotency + isolation -------------------------------------------------------
 
 test('redelivery after completion → {ok, skipped}, no second run', async () => {
-    const { compatApp, consoleApp, fetchCalls, putWorkflow, execute } = await stack();
+    const { apiApp, consoleApp, fetchCalls, putWorkflow, execute } = await stack();
     await putWorkflow('wf');
     await execute('wf');
     const jobBody = fetchCalls[0].init.body;
     const sig = await forge('sig_cur', jobBody);
-    assert.equal((await receive(compatApp, jobBody, { 'upstash-signature': sig })).status, 200);
-    const again = await receive(compatApp, jobBody, { 'upstash-signature': sig });
+    assert.equal((await receive(apiApp, jobBody, { 'upstash-signature': sig })).status, 200);
+    const again = await receive(apiApp, jobBody, { 'upstash-signature': sig });
     assert.equal(again.status, 200);
     assert.deepEqual(await again.json(), { ok: true, skipped: true });
 
@@ -244,14 +244,14 @@ test('redelivery after completion → {ok, skipped}, no second run', async () =>
 });
 
 test('cross-tenant executionId → skipped, NOT run (RULE 2)', async () => {
-    const { compatApp, phase2For, fetchCalls, putWorkflow, execute } = await stack();
+    const { apiApp, phase2For, fetchCalls, putWorkflow, execute } = await stack();
     await putWorkflow('wf');
     const body = await (await execute('wf')).json();
     // A delivery claiming tenant-b while carrying tenant-a's executionId. The
     // signature is over exactly these bytes with the (env) signing key, so it
     // authenticates — the ISOLATION is the tenant-scoped lookup, not the sig.
     const foreign = JSON.stringify({ type: 'execution', tenant: 'tenant-b', executionId: body.executionId, workflowId: 'wf' });
-    const res = await receive(compatApp, foreign, { 'upstash-signature': await forge('sig_cur', foreign) });
+    const res = await receive(apiApp, foreign, { 'upstash-signature': await forge('sig_cur', foreign) });
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { ok: true, skipped: true });
     // tenant-a's row is untouched by the foreign delivery.
@@ -259,7 +259,7 @@ test('cross-tenant executionId → skipped, NOT run (RULE 2)', async () => {
 });
 
 test('workflow gone while the execution row survives → completed as workflow_deleted (no redelivery loop)', async () => {
-    const { compatApp, phase2For, fetchCalls, putWorkflow, execute, runner } = await stack();
+    const { apiApp, phase2For, fetchCalls, putWorkflow, execute, runner } = await stack();
     await putWorkflow('wf');
     const body = await (await execute('wf')).json();
     // The console DELETE route cascades executions (its deliveries land on the
@@ -268,7 +268,7 @@ test('workflow gone while the execution row survives → completed as workflow_d
     // redeliver forever.
     await runner.exec('DELETE FROM workflows WHERE id = ? AND tenant_slug = ?', ['wf', 'tenant-a']);
     const jobBody = fetchCalls[0].init.body;
-    const res = await receive(compatApp, jobBody, { 'upstash-signature': await forge('sig_cur', jobBody) });
+    const res = await receive(apiApp, jobBody, { 'upstash-signature': await forge('sig_cur', jobBody) });
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { ok: true });
     const row = await phase2For('tenant-a').getExecution(body.executionId);

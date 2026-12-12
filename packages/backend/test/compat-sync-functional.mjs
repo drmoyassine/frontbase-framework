@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 
@@ -42,7 +42,7 @@ const externalFetch = async (input, init = {}) => {
 };
 
 let callbackTriedSessionAuth = false;
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async (request) => {
         if (new URL(request.url).pathname.endsWith('/sheets/connect/callback/')) {

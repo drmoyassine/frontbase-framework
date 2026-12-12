@@ -165,7 +165,7 @@ export function useFormSubmit(binding: FormBinding, mode: 'builder' | 'edge') {
             const isEditMode = !!recordId;
 
             if (mode === 'builder') {
-                // Builder: call FastAPI directly
+                // Builder: call the Frontbase API directly
                 const endpoint = dataSourceId && dataSourceId !== 'backend'
                     ? isEditMode
                         ? `/api/sync/datasources/${dataSourceId}/tables/${tableName}/records/${recordId}`

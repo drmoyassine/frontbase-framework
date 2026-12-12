@@ -7,7 +7,7 @@ type AuthFormRow = Record<string, unknown>;
 
 const COLS = 'id, tenant_slug, name, type, config, is_primary, created_at, updated_at';
 
-// Validation error detail type matching FastAPI/Pydantic format
+// Validation error detail type matching API format
 type ValidationError = {
     type: string;
     loc: string[];
@@ -58,7 +58,7 @@ function serializeForm(row: AuthFormRow): Record<string, unknown> {
     const redirect = typeof config.redirect_url === 'string' ? config.redirect_url : null;
     const createdAt = String(row.created_at ?? '');
     const updatedAt = String(row.updated_at ?? createdAt);
-    // Return empty config object to match product (fields are at top level, not in config)
+    // Return empty config object to match API (fields are at top level, not in config)
     return {
         id: String(row.id),
         name: String(row.name ?? ''),

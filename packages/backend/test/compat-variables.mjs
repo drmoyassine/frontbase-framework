@@ -1,7 +1,7 @@
 /**
  * CF-22 P1 / D4 — proof-tag conformance for the `variables` compat surface.
  *
- * Exercises all 6 ops of /api/variables against createCompatApp using the
+ * Exercises all 6 ops of /api/variables against createApiApp using the
  * console client's exact call shapes, and validates every response against the
  * VENDORED contract Zod (`zVariableResponse` etc.). Proves the whole chain —
  * vendored Zod → handler → store → documented response — end to end, the
@@ -11,7 +11,7 @@
  * 401 — auth is satisfied), and an unauthenticated request is denied (RULE 2).
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { zVariableResponse } from '../dist/compat/zod.gen.js';
@@ -23,7 +23,7 @@ async function makeApp({ authed = true } = {}) {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     let clock = 0;
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => (authed ? { user: { id: 'owner' }, tenant: '_default' } : { user: null, tenant: undefined }),
         now: () => `2026-07-15T00:00:${String(clock++).padStart(2, '0')}Z`,

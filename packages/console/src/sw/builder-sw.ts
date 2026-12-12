@@ -53,7 +53,7 @@
 
 // --- Minimal ServiceWorker type declarations ---
 // We intentionally do NOT pull in the full "webworker" lib via a triple-slash
-// reference: this SW source lives under the product's shared tsconfig.app.json,
+// reference: this SW source lives under the console's tsconfig.app.json,
 // whose "lib" already includes "DOM". Merging "DOM" + "webworker" produces
 // duplicate-global conflicts. Instead we declare only the SW-global surface we
 // touch. (esbuild strips these at bundle time; they exist purely for tsc.)
@@ -159,11 +159,11 @@ function buildContext(slug: string, title: string, description: string) {
             custom: {},
         },
         user: null,
-        // The visitor cast's spelling is the product's ORIGINAL ON PURPOSE:
+        // The visitor cast's spelling is the ORIGINAL ON PURPOSE:
         // esbuild orders its minified-name alphabet by character frequency over
         // source identifiers, so even an erased type annotation changes
         // builder-sw.js's bytes. The SW bundle must stay byte-identical to the
-        // product build it replaces (fidelity gate), so the cast is NOT
+        // API build it replaces (fidelity gate), so the cast is NOT
         // re-typed to TemplateContext['visitor'] — the assignability error it
         // produces at the renderPage call below is suppressed there instead.
         visitor: {} as Record<string, unknown>,

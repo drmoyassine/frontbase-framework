@@ -33,7 +33,7 @@ import { datasourceRunner, isIntrospectable, dialectOf } from '../../db/datasour
 import { mergeAccountConfig } from '../providers/merge-account.js';
 import { serializeDatasource, serializeDatasourceView } from './sync-shapes.js';
 import { SUPABASE_SETUP_SQL } from '../supabase-setup-sql.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { testPostgrestConnection } from '../postgrest-connection-test.js';
 import { resolveSupabase } from '../providers/supabase.js';
 import { isNativePostgrest, nativePostgrestInspector } from '../postgrest-inspector.js';
@@ -292,7 +292,7 @@ async function searchDatasource(
     datasource: { kind: string; config: Record<string, unknown> },
     query: string,
     limit: number,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
 ): Promise<Record<string, unknown>[]> {
     if (!query || limit <= 0) return [];
     if (isNativePostgrest(datasource)) return (await nativePostgrestInspector(datasource.config, externalFetch)).search(query, limit);
@@ -372,18 +372,18 @@ function wordpressConfig(config: Record<string, unknown>): {
 }
 
 /**
- * Validation error envelope matching FastAPI's validation response shape.
+ * Validation error envelope matching API's validation response shape.
  * Used for 422 responses when request body/query/path parameters fail validation.
  */
 function validationError(details: { type: string; loc: string[]; msg: string; input: unknown }[]): {
     detail: typeof details;
 } {
-    // Product parity: return Pydantic/FastAPI validation error format
+    // Return API validation error format
     return { detail: details };
 }
 
 /**
- * Internal server error envelope matching FastAPI's 500 response shape.
+ * Internal server error envelope matching API's 500 response shape.
  * Used for unexpected errors (TypeError, etc.) that should return 500.
  */
 function internalServerError(error: Error): {
@@ -405,7 +405,7 @@ export function registerSyncRoutes(
     controlRunner: DbRunner,
     syncStoreFor: (t: string) => SyncStore,
     kvStoreFor: (t: string) => KeyValueStore,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     now: () => string,
     sheetsAddonUrl: string,
     accountConfigFor?: (tenant: string, accountId: string) => Promise<Record<string, unknown> | null>,
@@ -501,9 +501,9 @@ export function registerSyncRoutes(
     app.post('/api/sync/datasources/', async (c) => {
         const b = await c.req.json().catch(() => ({})) as Record<string, unknown>;
 
-        // Product parity: validate body shape before processing.
+        // Validate body shape before processing.
         // When name is present but not a string, return only the name validation error
-        // (not a compound error), matching the product's validation behavior.
+        // (not a compound error), matching the API validation behavior.
         if (b.name !== undefined && typeof b.name !== 'string') {
             return c.json(validationError([
                 { type: 'string_type', loc: ['body', 'name'], msg: 'Input should be a valid string', input: b.name },
@@ -516,7 +516,7 @@ export function registerSyncRoutes(
         const tenant = c.get('tenant');
         const store = syncStoreFor(tenant);
 
-        // Product parity: check duplicate name FIRST (before credential validation).
+        // Check duplicate name FIRST (before credential validation).
         const existing = await store.listDatasources();
         if (existing.some((ds) => ds.name === name)) {
             return c.json({ detail: `Datasource with name '${name}' already exists` }, 400);
@@ -524,7 +524,7 @@ export function registerSyncRoutes(
 
         // SPA sends a FLAT DatasourceCreate payload (no `config` wrapper). Persist the
         // normalized credential fields + provider_account_id; secrets themselves stay on
-        // the connected account and are hydrated at read/test time (product parity — no
+        // the connected account and are hydrated at read/test time (API compatibility — no
         // secret duplication, survives key rotation).
         const config = flatBodyToConfig(b);
         if (kind === 'supabase') { try { resolveSupabase(config); } catch { return c.json({ detail: 'Invalid endpoint format or schema' }, 422); } }
@@ -566,7 +566,7 @@ export function registerSyncRoutes(
     app.post('/api/sync/datasources/test-raw/', async (c) => {
         const b = await c.req.json().catch(() => ({})) as Record<string, unknown>;
 
-        // Product parity: validate that `type` field is present and is a string.
+        // Validate that `type` field is present and is a string.
         // If type is missing or not a string, return 422 validation error.
         if (b.type === undefined || typeof b.type !== 'string') {
             return c.json(validationError([
@@ -574,9 +574,9 @@ export function registerSyncRoutes(
             ]), 422);
         }
 
-        // Product parity: do NOT validate type against enum upfront.
-        // The product tries to use invalid types and crashes with TypeError (500).
-        // Let invalid string types through so they crash with TypeError, matching product behavior.
+        // Do NOT validate type against enum upfront.
+        // The API tries to use invalid types and crashes with TypeError (500).
+        // Let invalid string types through so they crash with TypeError, matching API behavior.
         const kind = String(b.type ?? b.kind ?? 'sqlite');
 
         // SPA sends a FLAT DatasourceCreate payload (credential fields + provider_account_id
@@ -586,7 +586,7 @@ export function registerSyncRoutes(
 
         if (kind === 'supabase') return c.json(await testPostgrestConnection(config, externalFetch));
 
-        // Product parity: provide helpful suggestion messages for common connection errors.
+        // Provide helpful suggestion messages for common connection errors.
         const getSuggestion = (err: Error): string | null => {
             const msg = err.message.toLowerCase();
             if (msg.includes('2003') || msg.includes("can't connect to mysql server")) {
@@ -625,11 +625,11 @@ export function registerSyncRoutes(
             return c.json({ success: true, message: 'Connection successful', tables, suggestion: null });
         } catch (err) {
             const error = err as Error;
-            // Product parity: unexpected errors (TypeError, etc.) return 500.
+            // Unexpected errors (TypeError, etc.) return 500.
             if (error.name === 'TypeError' || error.name === 'ReferenceError' || !(error instanceof Error)) {
                 return c.json(internalServerError(error), 500);
             }
-            // Product parity: align error message for Supabase without credentials.
+            // Align error message for Supabase without credentials.
             const errorMsg = kind === 'supabase' && error.message.includes('Invalid URL string')
                 ? 'Supabase requires API URL and API Key.'
                 : error.message;
@@ -644,8 +644,8 @@ export function registerSyncRoutes(
 
     // GET /api/sync/datasources/search-all/
     app.get('/api/sync/datasources/search-all/', async (c) => {
-        // Product parity: do NOT validate q as required. Treat missing q as empty search
-        // and return 404 when no results. Product checks datasource existence before
+        // Do NOT validate q as required. Treat missing q as empty search
+        // and return 404 when no results. The API checks datasource existence before
         // validating query params (e.g., limit), so must return 404 for no matches.
         const query = c.req.query('q') ?? '';
         const limit = Math.max(1, Math.min(Number(c.req.query('limit') ?? 10), 100));
@@ -671,7 +671,7 @@ export function registerSyncRoutes(
             }
         }
 
-        // Product parity: return 404 when no matches found OR query is empty (matching product behavior).
+        // Return 404 when no matches found OR query is empty.
         if (matches.length === 0 || !query) {
             return c.json({ detail: 'Datasource not found' }, 404);
         }
@@ -907,9 +907,9 @@ export function registerSyncRoutes(
         const rawHiddenFilters = c.req.query('hidden_filters');
 
         const store = syncStoreFor(c.get('tenant'));
-        // Product parity: check datasource existence FIRST. If datasource doesn't exist,
+        // Check datasource existence FIRST. If datasource doesn't exist,
         // return 404 regardless of whether query params are valid. This matches the
-        // product's behavior (datasource check takes priority over param validation).
+        // API behavior (datasource check takes priority over param validation).
         const ds = await store.getDatasource(id);
         if (!ds) return c.json({ detail: 'Datasource not found' }, 404);
 
@@ -947,7 +947,7 @@ export function registerSyncRoutes(
             );
             return c.json({ success: true, data: rows, records: rows });
         } catch (err) {
-            // Product parity: return 404 for table/schema errors, 400 for validation errors.
+            // Return 404 for table/schema errors, 400 for validation errors.
             const msg = (err as Error).message;
             if (msg.includes('invalid_identifier') || msg.includes('table') || msg.includes('column')) {
                 return c.json({ detail: 'Datasource not found' }, 404);
@@ -1336,7 +1336,7 @@ export function registerSyncRoutes(
     // POST /api/sync/views/{view_id}/records/  (slashed → 405)
     //
     // The contract declares POST/PATCH on the SLASHLESS `/records` and GET on the
-    // SLASHED `/records/`. FastAPI therefore answers 405 for a write aimed at the
+    // SLASHED `/records/`. The API therefore answers 405 for a write aimed at the
     // slashed path (the path exists, but only for GET). The real writes live on the
     // slashless paths below — restored 2026-08-06: the loop had 405'd all four,
     // removing a contract-declared write-through-a-view capability the framework
@@ -1580,13 +1580,13 @@ export function registerSyncRoutes(
 
             const store = syncStoreFor(c.get('tenant'));
             const ds = await store.getDatasource(id);
-            // Product parity: check datasource existence FIRST. If datasource doesn't
+            // Check datasource existence FIRST. If datasource doesn't
             // exist, return 404 regardless of whether index is valid. This matches
-            // the product's behavior (datasource check takes priority over index validation).
+            // the API behavior (datasource check takes priority over index validation).
             if (!ds) return c.json({ detail: 'Datasource not found' }, 404);
 
-            // Product parity: validate required body fields AFTER datasource check.
-            // The product returns 422 for missing required fields, but only after
+            // Validate required body fields AFTER datasource check.
+            // The API returns 422 for missing required fields, but only after
             // confirming the datasource exists.
             const requiredFields = ['from_column', 'from_table', 'to_column', 'to_table'];
             const missingFields = requiredFields.filter((field) => b[field] === undefined || b[field] === null || b[field] === '');
@@ -1602,8 +1602,8 @@ export function registerSyncRoutes(
             }
 
             const index = parseInt(rawIndex, 10);
-            // Product parity: if index is not a valid integer, return 422 with validation
-            // error (not 404). FastAPI validates path params and returns 422 for type
+            // If index is not a valid integer, return 422 with validation
+            // error (not 404). The API validates path params and returns 422 for type
             // mismatches like "unable to parse string as an integer". This validation
             // happens AFTER datasource existence check.
             if (isNaN(index)) {
@@ -1653,14 +1653,14 @@ export function registerSyncRoutes(
 
         const store = syncStoreFor(c.get('tenant'));
         const ds = await store.getDatasource(id);
-        // Product parity: check datasource existence FIRST. If datasource doesn't
+        // Check datasource existence FIRST. If datasource doesn't
         // exist, return 404 regardless of whether index is valid. This matches
-        // the product's behavior (datasource check takes priority over index validation).
+        // the API behavior (datasource check takes priority over index validation).
         if (!ds) return c.json({ detail: 'Datasource not found' }, 404);
 
         const index = parseInt(rawIndex, 10);
-        // Product parity: if index is not a valid integer, return 422 with validation
-        // error (not 404). FastAPI validates path params and returns 422 for type
+        // If index is not a valid integer, return 422 with validation
+        // error (not 404). The API validates path params and returns 422 for type
         // mismatches like "unable to parse string as an integer". This validation
         // happens AFTER datasource existence check.
         if (isNaN(index)) {
@@ -1839,7 +1839,7 @@ export function registerSyncRoutes(
     app.get('/api/sync/settings/redis/', async (c) => {
         const kv = kvStoreFor(c.get('tenant'));
         const redisConf = await kv.getJson<Record<string, unknown>>('sync_redis_settings', {});
-        // Product parity: when no saved type, default to 'self-hosted' (matching product behavior).
+        // When no saved type, default to 'self-hosted'.
         const savedType = String(redisConf.redis_type ?? 'self-hosted');
         const isUpstash = savedType === 'upstash' && Boolean(redisConf.redis_url && redisConf.redis_token);
         return c.json({
@@ -1870,7 +1870,7 @@ export function registerSyncRoutes(
             cache_ttl_count: Number(b.cache_ttl_count ?? 300),
         };
         await kv.setJson('sync_redis_settings', updated, now());
-        // Product parity: return response with same field order as product.
+        // Return response with same field order as API.
         return c.json({
             redis_url: updated.redis_url,
             redis_token: null,
@@ -1919,7 +1919,7 @@ export function registerSyncRoutes(
             options?: Record<string, unknown>;
         };
 
-        // Product parity: validate datasource_id type before processing.
+        // Validate datasource_id type before processing.
         if (body.datasource_id !== undefined && typeof body.datasource_id !== 'string') {
             return c.json(validationError([
                 { type: 'string_type', loc: ['body', 'datasource_id'], msg: 'Input should be a valid string', input: body.datasource_id },
@@ -2016,7 +2016,7 @@ export function registerSyncRoutes(
         c.header('Connection', 'keep-alive');
 
         return stream(c, async (stream) => {
-            // Product parity: always start streaming (return 200), even if import not found.
+            // Always start streaming (return 200), even if import not found.
             // Ping for a grace period (5 seconds) before declaring import not found.
             let misses = 0;
             const maxMisses = 20;  // 20 * 0.25s = 5 seconds grace period
@@ -2066,7 +2066,7 @@ export function registerSyncRoutes(
     // A 122-bit randomUUID is ample entropy for a 15-minute, CAS-protected, single-use
     // capability. addonInstallUrl is the fixed Google Workspace Marketplace listing;
     // the host overrides via deps.sheetsAddonUrl (empty default => SPA uses its bundled
-    // fallback, matching the product's FRONTBASE_SHEETS_ADDON_URL env semantics).
+    // fallback, matching the FRONTBASE_SHEETS_ADDON_URL env semantics).
     app.post('/api/sync/datasources/sheets/connect/issue/', async (c) => {
         const body = await c.req.json().catch(() => ({})) as { datasource_id?: string | null };
         const tenant = c.get('tenant');
@@ -2092,7 +2092,7 @@ export function registerSyncRoutes(
 
     // POST /api/sync/datasources/sheets/connect/callback/
     app.post('/api/sync/datasources/sheets/connect/callback/', async (c) => {
-        // Product parity: collect all validation errors before returning.
+        // Collect all validation errors before returning.
         const details: { type: string; loc: string[]; msg: string; input: unknown }[] = [];
 
         // Validate required query parameter local_kw.
@@ -2125,7 +2125,7 @@ export function registerSyncRoutes(
         );
         const pending = rows[0];
         if (!pending || pending.consumed_at || Date.parse(String(pending.expires_at)) <= Date.now()) {
-            // Product parity: return 422 with validation shape for invalid/expired/used tokens.
+            // Return 422 with validation shape for invalid/expired/used tokens.
             return c.json(validationError([
                 { type: 'value_error', loc: ['body', 'token'], msg: 'Connect token is invalid, expired, or already used', input: body.token ?? null },
             ]), 422);
@@ -2177,7 +2177,7 @@ export function registerSyncRoutes(
     // GET /api/sync/datasources/sheets/connect/status/
     app.get('/api/sync/datasources/sheets/connect/status/', async (c) => {
         const token = c.req.query('token');
-        // Product parity: if token is missing from query, return 422 with validation shape.
+        // If token is missing from query, return 422 with validation shape.
         if (token === undefined || token === '') {
             return c.json(validationError([
                 { type: 'missing', loc: ['query', 'token'], msg: 'Field required', input: null },
@@ -2206,7 +2206,7 @@ export function registerSyncRoutes(
     });
 
     // =========================================================================
-    // Supabase Migration Endpoints (ported from product backend)
+    // Supabase Migration Endpoints (ported from backend)
     // =========================================================================
 
     // GET /api/sync/datasources/{datasource_id}/check-migration

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {providerOAuthClients} from '../dist/provider-oauth-config.js';
 
@@ -12,7 +12,7 @@ for (const useRelay of [false,true]) {
     const db = sqliteRunner(':memory:');
     await migrateUp(db);
     let refreshes = 0;
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner:async()=>db,sessionSecret:'test-kaggle-oauth-session-secret-32-characters',
         resolvePrincipal:async r=>({tenant:r.headers.get('tenant'),user:{id:'admin',role:'owner'}}),
         providerOAuth:{origin,clients:providerOAuthClients(clientEnv,origin),...(useRelay && {

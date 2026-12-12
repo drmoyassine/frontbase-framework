@@ -5,7 +5,7 @@
  * documented bodies. variables is covered by compat-variables.mjs (P1).
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import {
@@ -21,13 +21,13 @@ const test = (name, fn) => tests.push([name, fn]);
 async function makeApp({ externalFetch } = {}) {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
-    return createCompatApp({
+    return createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'owner', role: 'owner' }, tenant: '_default' }),
         sessionSecret: 'frontbase-test-session-secret',
         externalFetch,
         now: () => '2026-07-15T00:00:00Z',
-        includeProductRoot: true,
+        includeApiRoot: true,
     });
 }
 const req = (app, method, path, body, form) =>
@@ -40,7 +40,7 @@ const req = (app, method, path, body, form) =>
 // ---- Meta (unauthenticated health) ----
 test('Meta: GET /health / queue-health conform (and need no auth)', async () => {
     const runner = sqliteRunner(':memory:'); await migrateUp(runner);
-    const anon = await createCompatApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: null, tenant: undefined }), includeProductRoot: true });
+    const anon = await createApiApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: null, tenant: undefined }), includeApiRoot: true });
     zRootStatus.parse(await (await req(anon, 'GET', '/')).json());
     zHealthStatus.parse(await (await req(anon, 'GET', '/health')).json());
     zQueueHealth.parse(await (await req(anon, 'GET', '/api/queue/health')).json());

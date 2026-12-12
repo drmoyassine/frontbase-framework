@@ -4,7 +4,7 @@ import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { registerTemplatePreflightRoutes } from '../dist/compat/routes/template-preflight.js';
 import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
 const db = sqliteRunner(':memory:'); await migrateUp(db);
@@ -81,7 +81,7 @@ assert.equal((await call()).status,409,'bounded namespace refuses an incomplete 
 await db.exec('DELETE FROM compat_pages WHERE tenant_slug=?',['alpha']);
 role='viewer';assert.equal((await call()).status,403);role='owner';authenticated=false;assert.equal((await call()).status,401);authenticated=true;
 // Verify real app registration is behind its default-deny middleware, not only the fixture wrapper.
-const integrated=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'template-check-session',now:()=>now});
+const integrated=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'template-check-session',now:()=>now});
 const integratedCall=()=>integrated.request('/api/project/template-preflight/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body())});
 authenticated=false;assert.equal((await integratedCall()).status,401);authenticated=true;role='viewer';assert.equal((await integratedCall()).status,403);role='owner';
 assert.equal(writes,0);

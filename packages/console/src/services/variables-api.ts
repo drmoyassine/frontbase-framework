@@ -1,13 +1,6 @@
 /**
- * Variables service — first service migrated onto the GENERATED client
- * (CF-22 P0 / W2 exemplar). Public function signatures are unchanged, so
- * consumers are untouched; only the transport moved from the legacy axios
- * instance to the generated SDK (src/client, configured in lib/api-client).
- *
- * Note: the backend's variables routes are still untyped in the contract
- * (see fastapi-backend/contracts/openapi_gaps.json), so responses are cast to
- * the existing AppVariable type. When response_model lands on those routes,
- * the casts disappear and the generated types take over end-to-end.
+ * The generated variables SDK uses the shared console API client.
+ * Keep AppVariable as the UI type for responses that require a cast.
  */
 import {
     variablesGetVariables,

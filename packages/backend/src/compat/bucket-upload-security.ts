@@ -1,6 +1,6 @@
 import type { Phase2Store } from '../db/phase2-store.js';
 import type { SecretCipher } from '../db/secret-cipher.js';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from './external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from './external-http.js';
 import { createAttachmentScanner } from './form-protection.js';
 
 export const scannerProvider = 'malware_scanner';
@@ -20,12 +20,12 @@ export function scannerCredentials(config: Record<string, unknown>): ScannerCred
     return { api_url: endpoint.href, access_token };
 }
 
-export function connectedScanner(config: Record<string, unknown>, http: CompatFetch) {
+export function connectedScanner(config: Record<string, unknown>, http: ApiFetch) {
     const { api_url, access_token } = scannerCredentials(config);
     return createAttachmentScanner(api_url, access_token, (input, init) => guardedExternalFetch(http, input, init))!;
 }
 
-export async function testScannerConnection(config: Record<string, unknown>, http: CompatFetch): Promise<boolean> {
+export async function testScannerConnection(config: Record<string, unknown>, http: ApiFetch): Promise<boolean> {
     try {
         const sample = new TextEncoder().encode('%PDF-1.4\n% Frontbase scanner connection check\n%%EOF\n');
         return await connectedScanner(config, http)(sample.buffer) === 'clean';
@@ -39,7 +39,7 @@ export async function scannerAccountInUse(store: Phase2Store, id: string) {
 }
 
 export function createBucketUploadSecurity(p2: (tenant: string) => Phase2Store, cipher: SecretCipher,
-    http: CompatFetch, now: () => string, deployment: { scannerUrl?: string; scannerToken?: string } | undefined,
+    http: ApiFetch, now: () => string, deployment: { scannerUrl?: string; scannerToken?: string } | undefined,
     allowImport: boolean) {
     const legacy = createAttachmentScanner(deployment?.scannerUrl, deployment?.scannerToken, http);
     const canImport = Boolean(legacy && allowImport);

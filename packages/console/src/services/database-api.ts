@@ -4,10 +4,8 @@
  * the contract itself is now enforced server-side (response_model) and via the
  * generated types.
  *
- * NOTE(contract-gap): insertRecord/updateRecord/deleteRecord (POST/PUT/DELETE
- * /api/database/table-data/...) are NOT in the OpenAPI contract — no FastAPI
- * route serves them here. They stay on the legacy axios instance until the
- * backend routes exist.
+ * Write operations outside the generated contract continue to use the shared
+ * Axios client.
  */
 import api from './api-service';
 import {

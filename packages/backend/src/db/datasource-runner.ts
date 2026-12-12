@@ -11,7 +11,7 @@ import {
     type DbRunner,
 } from '@frontbase/edge-infra';
 import { resolveDatasourceConfig } from '../compat/credential-resolver.js';
-import { guardedExternalFetch, type CompatFetch } from '../compat/external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../compat/external-http.js';
 
 export type DatasourceKind = 'sqlite' | 'cloudflare' | 'd1' | 'turso' | 'supabase' | 'postgres' | 'neon';
 
@@ -19,9 +19,9 @@ export type DatasourceKind = 'sqlite' | 'cloudflare' | 'd1' | 'turso' | 'supabas
  *  Applies the per-kind credential resolver first, so callers may pass a raw account config
  *  (e.g. Supabase `service_role_key` + `api_url`/`project_ref`) and it is mapped to the
  *  runner-shaped config (`url` + `serviceKey`) automatically. */
-export function datasourceRunner(kind: string, config: Record<string, unknown>, externalFetch: CompatFetch = globalThis.fetch): DbRunner & {close?():void|Promise<void>} {
+export function datasourceRunner(kind: string, config: Record<string, unknown>, externalFetch: ApiFetch = globalThis.fetch): DbRunner & {close?():void|Promise<void>} {
     const resolved = resolveDatasourceConfig(kind, config);
-    const transport: CompatFetch = (input, init) => guardedExternalFetch(externalFetch, input, init);
+    const transport: ApiFetch = (input, init) => guardedExternalFetch(externalFetch, input, init);
     switch (kind as DatasourceKind) {
         case 'sqlite':
             return sqliteRunner(String(resolved.url ?? ':memory:'), resolved.authToken ? String(resolved.authToken) : undefined,

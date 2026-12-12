@@ -65,8 +65,8 @@ export const valuePropsSectionTemplate = (): ComponentTemplate => featuresTempla
     features: [
         { id: 'vp1', icon: 'Zap', title: 'Edge-Native SSR', description: 'Sub-50ms globally. Hono-powered. Deploy to Cloudflare, Vercel, or Supabase Edge.' },
         { id: 'vp2', icon: 'Plug', title: 'BYOE', description: 'Bring Your Own Everything. Your databases, auth, storage, cache. We orchestrate.' },
-        { id: 'vp3', icon: 'Package', title: 'No-Code → Real Code', description: 'Visual builder exports clean React 19 & Python. Zero lock-in. Eject anytime.' },
-        { id: 'vp4', icon: 'Bot', title: 'AI-Ready', description: 'Python native backend. FastAPI + Pydantic. Ready for LangChain and AI agents.' },
+        { id: 'vp3', icon: 'Package', title: 'No-Code → Real Code', description: 'Build pages visually and keep your layouts in your own repository.' },
+        { id: 'vp4', icon: 'Bot', title: 'AI-Ready', description: 'Connect a workspace agent to your pages, data and tools.' },
     ],
 });
 
@@ -117,7 +117,7 @@ export const techStackSectionTemplate = (): ComponentTemplate => featuresTemplat
     sectionBackground: 'var(--muted)',
     features: [
         { id: 'ts1', icon: '', title: 'Frontend', description: 'React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, Zustand, TanStack Query' },
-        { id: 'ts2', icon: '', title: 'Edge Engine', description: 'Hono 4.6, React 19 SSR, Drizzle ORM, LiquidJS, Tailwind CSS 4, Zod' },
-        { id: 'ts3', icon: '', title: 'Backend', description: 'FastAPI, SQLAlchemy, Alembic, Pydantic, Python 3.11+' },
+        { id: 'ts2', icon: '', title: 'Edge Engine', description: 'Server-rendered pages, Liquid templates and edge workflows' },
+        { id: 'ts3', icon: '', title: 'Backend', description: 'TypeScript, Hono, Drizzle ORM and Zod' },
     ],
 });

@@ -1,10 +1,6 @@
 /**
- * Branding asset persistence (CF-22 P2 Wave 2 — product parity).
- *
- * The product stores favicon/logo uploads on LOCAL DISK (fastapi-backend
- * app/routers/project.py: "independent of user-configured Supabase storage …
- * works in both admin and SSR contexts") — branding must survive broken or
- * absent storage-provider credentials. Edge hosts have no filesystem, so the
+ * Branding must remain available in the console and published pages even
+ * when external storage credentials fail. On stateless edge hosts, the
  * bytes live in the SAME tenant-scoped KeyValueStore the project settings use
  * (the `settings` table), base64-chunked across rows.
  *

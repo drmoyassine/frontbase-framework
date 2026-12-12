@@ -11,7 +11,7 @@ import type { Phase2Store } from '../../db/phase2-store.js';
 import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { serializeEdgeResource } from './edge-shapes.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { initStrategies, testProvider } from './edge-providers/strategies/index.js';
 import {
     initResourceStrategies,
@@ -87,7 +87,7 @@ export function registerEdgeProvidersRoutes(
     p2: (t: string) => Phase2Store,
     kvFor: (t: string) => KeyValueStore,
     secretCipher: SecretCipher,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     now: () => string,
     providerClients?: Partial<Record<OAuthProvider, ProviderOAuthClient>>,
     managementConfig?: (tenant:string,id:string,rejectedToken?:string)=>Promise<Record<string,unknown>>,
@@ -139,7 +139,7 @@ export function registerEdgeProvidersRoutes(
         const id = crypto.randomUUID();
         const store = p2(c.get('tenant'));
         const provider = b.provider ?? 'local';
-        // Connect-time enrichment: fetch extra creds the product stores beyond the
+        // Connect-time enrichment: fetch extra creds the API stores beyond the
         // bare token (Supabase api-keys+jwt_secret, Cloudflare account_id, …).
         // Best-effort — returns input unchanged on any failure.
         let baseConfig: Record<string, unknown>;
@@ -294,7 +294,7 @@ export function registerEdgeProvidersRoutes(
         let config:Record<string,unknown>;
         try{config=await readCredentials(c.get('tenant'),c.req.param('provider_id'),String(provider.provider??''));}
         catch(error){return c.json({success:false,detail:renewalMessage(error)});}
-        // Match product behavior: return "No credentials stored" if config is empty
+        // Match API behavior: return "No credentials stored" if config is empty
         // rather than passing empty config to testProvider (which returns "Unsupported provider")
         if (Object.keys(config).length === 0) {
             return c.json({ success: false, detail: 'No credentials stored for this provider' });

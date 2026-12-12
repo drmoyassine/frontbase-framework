@@ -7,7 +7,7 @@ import {directorySources,isValidatedEditorialBody} from '@frontbase/edge-core/di
 import {createLiveDirectoryQueries} from '@frontbase/compiler/queries/directory';
 import {datasourceRunner,dialectOf} from '../db/datasource-runner.js';
 import {mergeAccountConfig,type AccountConfigFor} from './providers/merge-account.js';
-import type {CompatFetch} from './external-http.js';
+import type {ApiFetch} from './external-http.js';
 import type {SyncStore} from './sync-store.js';
 import type {PublishedLiveQuery} from './publication-list-source.js';
 import type {LiveLayoutIndex} from './live-layout-publication.js';
@@ -17,7 +17,7 @@ import {liveQueryBatch} from './live-query-batch.js';
 export interface LiveLayoutHost{
     syncFor(owner:string):Pick<SyncStore,'getDatasource'> & Partial<Pick<SyncStore,'getView'|'getViewScopes'>>;
     accountConfigFor:AccountConfigFor;
-    externalFetch:CompatFetch;
+    externalFetch:ApiFetch;
 }
 
 /** One page may use the same datasource for content and translations. Keep its

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
@@ -12,7 +12,7 @@ const accountsFor=tenant=>new Phase2Store(runner,tenant,cipher);
 for(const [id,tenant,provider,kind,status,config] of [['a','alpha','openai','provider','active',{api_key:'PRIVATE_ALPHA',base_url:'https://127.0.0.1'}],['b','beta','openai','provider','active',{api_key:'PRIVATE_BETA'}],['other','alpha','anthropic','provider','active',{api_key:'PRIVATE_OTHER'}],['inactive','alpha','openai','provider','inactive',{api_key:'PRIVATE_INACTIVE'}],['wrong-kind','alpha','openai','database','active',{api_key:'PRIVATE_KIND'}],['empty','alpha','openai','provider','active',{}]])await accountsFor(tenant).upsertEdgeResource({id,kind,name:id,provider,status,config:await cipher.encrypt(JSON.stringify(config))},now);
 let calls=[],role='owner',tenant='alpha',authenticated=true,mode='success';
 const externalFetch=async(input,init)=>{const request=input instanceof Request?input:new Request(input,init);const body=await request.json();calls.push({url:request.url,headers:request.headers,redirect:request.redirect,body});if(mode==='throw')throw Error('PRIVATE_ALPHA');if(mode==='redirect')return new Response('',{status:302,headers:{location:'https://127.0.0.1'}});return Response.json({choices:[{finish_reason:'stop',message:{content:mode==='tokens'?'missing token':'قدّم'}}],usage:{prompt_tokens:20,completion_tokens:5}});};
-const host={accountsFor,externalFetch};const app=await createCompatApp({makeRunner:()=>runner,sessionSecret:secret,now:()=>now,externalFetch,resolvePrincipal:async()=>({user:authenticated?{id:'editor',role}:null,tenant})});
+const host={accountsFor,externalFetch};const app=await createApiApp({makeRunner:()=>runner,sessionSecret:secret,now:()=>now,externalFetch,resolvePrincipal:async()=>({user:authenticated?{id:'editor',role}:null,tenant})});
 const endpoint='/api/project/translation-generation/',config={version:1,accountId:'a',model:'chosen-model',sourceLocale:'en',targetLocales:['ar'],promptVersion:'plain-v1',maxOutputTokens:100};
 for(const [id,owner,status,key] of [['router','alpha','active','PRIVATE_ROUTER'],['foreign-router','beta','active','PRIVATE_FOREIGN_ROUTER'],['inactive-router','alpha','inactive','PRIVATE_INACTIVE_ROUTER']]) await accountsFor(owner).upsertEdgeResource({id,kind:'provider',name:id,provider:'openrouter',status,config:await cipher.encrypt(JSON.stringify({api_key:key,base_url:'https://127.0.0.1'}))},now);
 const request=(method,body)=>app.request(endpoint,{method,headers:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});

@@ -1,7 +1,7 @@
 /**
  * Demo site manifest for the FULL-CMS example. Self-contained (no cross-repo /
  * golden imports) so the artifact bundles standalone. The published pages here
- * are the PUBLIC face; the product admin uses the product-compatible /api/*
+ * are the PUBLIC face; the admin uses the compatible /api/*
  * surface. Only legacy console health/setup remain mounted.
  */
 import type { SiteManifest } from '@frontbase/edge-core';

@@ -15,7 +15,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { KeyValueStore } from '../dist/compat/store.js';
 import {
     createResolvePrincipal,
@@ -60,13 +60,13 @@ async function makeHarness() {
     });
     const resolvePrincipal = createResolvePrincipal({ jwtSecret: SECRET, jwtCookie: 'frontbase_session' });
     const passwordResetTokens = new Map();
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal,
         sessionSecret: SECRET,
         userStoreFor: (tenant) => new UserStore(runner, tenant),
         now: () => NOW,
-        includeProductRoot: true,
+        includeApiRoot: true,
         passwordResetDelivery: async (email, token) => {
             passwordResetTokens.set(email.toLowerCase(), token);
         },

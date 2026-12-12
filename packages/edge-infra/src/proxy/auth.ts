@@ -1,6 +1,6 @@
 /**
  * resolvePrincipal — the production auth wiring for the Edge Data Proxy (RULE 2).
- * Ports the product repo's three auth modes (middleware/auth.ts) into the
+ * Maps the three supported authentication modes to the
  * edge-core `resolvePrincipal(request) → { user, tenant }` seam:
  *
  *   1. systemKeyAuth  — `x-system-key` header vs FRONTBASE_SYSTEM_KEY (M2M).

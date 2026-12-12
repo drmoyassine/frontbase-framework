@@ -6,7 +6,7 @@ import {createApplicationForm,createConsultationForm,createInquiryForm,appointme
 import {bookingActionsRow,bookingContactTabs} from '../../edge-core/dist/directory/booking-actions.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {migrateUp} from '../dist/db/migrations.js';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {SyncStore} from '../dist/compat/sync-store.js';
 import {LiveLayoutPublicationStore} from '../dist/compat/live-layout-publication.js';
 import {renderLiveLayoutPublication} from '../dist/compat/live-layout-serving.js';
@@ -96,7 +96,7 @@ export async function verifyNativeForms({plan,options}) {
     };
     const host={...options.host,syncFor:()=>sync,externalFetch};
     let tenant=owner,authenticated=false;
-    const app=await createCompatApp({makeRunner:()=>db,sessionSecret:secret,now,
+    const app=await createApiApp({makeRunner:()=>db,sessionSecret:secret,now,
         requestTenant:async()=>tenant,resolvePrincipal:async()=>({tenant,user:authenticated?{role:'owner',id:'staff'}:null}),
         externalFetch,formSecurity:{scannerUrl:'https://scanner.example.test/scan',scannerToken:'synthetic-scanner-access-token-only'},
         storageProviderFor:()=>({

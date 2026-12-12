@@ -17,7 +17,7 @@ import { PagesStore } from '../dist/compat/pages-store.js';
 import { EditorialApprovalStore } from '../dist/compat/editorial-approval-store.js';
 import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
 import { createEngine,directProvider,configureEngine } from '@frontbase/edge-core';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 
 const databaseUrl='file:'+join(tmpdir(),`frontbase-publication-${crypto.randomUUID()}.db`).replaceAll('\\','/');
@@ -182,7 +182,7 @@ await db.exec('UPDATE compat_pages SET is_published = 0 WHERE tenant_slug = ? AN
 const cipher=await createSecretCipher('publication-fixture-secret');
 await db.exec('INSERT INTO datasources (id,tenant_slug,name,kind,config,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',[config.datasourceId,'alpha','Fixture','sqlite',await cipher.encrypt(JSON.stringify({url:databaseUrl})),now,now]);
 let role='owner',tenant='alpha',authenticated=true;
-const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'publication-fixture-secret',now:()=>now});
+const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant}),sessionSecret:'publication-fixture-secret',now:()=>now});
 const call=(mode,input)=>app.request(`/api/project/site-configuration/publication/${mode}/`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
 const apiPrepared=await call('prepare',selection);assert.equal(apiPrepared.status,200);assert.equal(apiPrepared.headers.get('cache-control'),'no-store');
 const candidate=await apiPrepared.json();assert.equal(candidate.publicationAvailable,false);assert.equal(candidate.hash,captured.hash);assert.ok(!JSON.stringify(candidate).includes('PRIVATE_'));

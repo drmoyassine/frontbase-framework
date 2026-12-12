@@ -39,7 +39,7 @@ export interface PageEntry {
     cssBundle?: string;
     layout: PageLayoutData;
     /**
-     * Page visibility — mirrors the product page bundle's `isPublic` field.
+     * Page visibility — mirrors the page bundle's `isPublic` field.
      * `false` = private: the edge serve path gates an unauthenticated visitor
      * behind generateGatedPageDocument (blurred content + auth overlay).
      * `undefined`/`true` = public (default — preserves the public-page path and
@@ -47,7 +47,7 @@ export interface PageEntry {
      */
     isPublic?: boolean;
     /**
-     * Auth-form config baked into the page bundle — mirrors the product's
+     * Auth-form config baked into the page bundle — mirrors the API
      * `_primaryAuthForm` field 1:1. When a private page is served to an
      * unauthenticated visitor, this is passed to generateGatedPageDocument to
      * skin the overlay (title/providers/colors). Undefined → overlay defaults.

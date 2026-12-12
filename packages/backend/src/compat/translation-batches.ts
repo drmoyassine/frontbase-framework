@@ -8,7 +8,7 @@ import { currentTranslationHostPin, translationHostPinSchema, prepareTranslation
     closeTranslationAllowance, translationAllowanceLifecycle, translationAllowanceReference } from './translation-allowance.js';
 import { resolveTranslationAccountingStorage, type TranslationStorageHost } from './translation-storage.js';
 import { translationMessages, type GenerationHost } from './translation-generation.js';
-import type { PagesStore, CompatPageRow } from './pages-store.js';
+import type { PagesStore, StoredPageRow } from './pages-store.js';
 import { translationInputHash, translationPlainText, extractMenuInput, extractRecordInput, extractViewRecordInput, TranslationInputChanged, type TranslationViewHost } from './translation-inputs.js';
 import { readTranslationGlossaryTerms, applyTranslationGlossary } from './translation-glossary.js';
 import { batchSelectionSchema as selectionSchema, batchPageSelectionSchema, batchLimitsSchema as limitsSchema, batchPlanInputSchema,
@@ -102,7 +102,7 @@ export async function translationBatchReview(host: TranslationBatchHost, db: DbR
         items, monetaryEstimate: null, delivery: 'administrator-continuation', draftOnly: true });
 }
 async function extract(host: TranslationBatchHost, db: DbRunner, tenant: string, selection: z.infer<typeof selectionSchema>, pin: z.infer<typeof translationHostPinSchema>,
-    loaded?: { page: CompatPageRow; nodes: VersionedBlock[]; pageHash: string }) {
+    loaded?: { page: StoredPageRow; nodes: VersionedBlock[]; pageHash: string }) {
     if ('kind' in selection) return selection.kind === 'menu' ? extractMenuInput(db, tenant, selection, pin)
         : selection.kind === 'view-record' ? extractViewRecordInput(host, db, tenant, selection, pin) : extractRecordInput(host, tenant, selection, pin);
     return extractTranslationPageInput(host, tenant, selection, pin, loaded);
@@ -111,7 +111,7 @@ async function extract(host: TranslationBatchHost, db: DbRunner, tenant: string,
 export async function extractTranslationPageInput(host: Pick<TranslationBatchHost, 'pagesFor'>, tenant: string,
     selection: z.infer<typeof batchPageSelectionSchema>,
     pin: { storage: { scope: MessageUnit['scope'] }; generation: { sourceLocale: string } },
-    loaded?: { page: CompatPageRow; nodes: VersionedBlock[]; pageHash: string }) {
+    loaded?: { page: StoredPageRow; nodes: VersionedBlock[]; pageHash: string }) {
     const page = loaded?.page ?? await host.pagesFor(tenant).get(selection.pageId);
     if (!page || page.deleted_at || page.layout_data.length > 1_000_000) throw Error();
     const nodes = loaded?.nodes ?? JSON.parse(page.layout_data).content as VersionedBlock[];
@@ -169,7 +169,7 @@ const versionIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/).re
 export async function extractTranslationPageVersionInput(host: Pick<TranslationBatchHost, 'pagesFor'>, tenant: string,
     selection: z.infer<typeof translationPageSelectionSchema>,
     pin: { storage: { scope: MessageUnit['scope'] }; generation: { sourceLocale: string } },
-    loaded?: { page: CompatPageRow; nodes: VersionedBlock[]; pageHash: string }) {
+    loaded?: { page: StoredPageRow; nodes: VersionedBlock[]; pageHash: string }) {
     if (!selection.versionId) throw Error();
     versionIdSchema.parse(selection.versionId);
     const page = loaded?.page ?? await host.pagesFor(tenant).get(selection.pageId);

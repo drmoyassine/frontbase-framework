@@ -7,7 +7,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { STALE } from '@/lib/queryCache';
 
-// Types matching the Pydantic schemas
+// Types matching the API schemas
 export interface WorkflowNode {
     id: string;
     name: string;

@@ -6,7 +6,7 @@
  * in its own Edge Resources tab — documented divergence).
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 
@@ -17,7 +17,7 @@ async function harness(envServices, role = 'master_admin') {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     let tenant = 'tenant-a';
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: `${tenant}-owner`, role }, tenant }),
         sessionSecret: 'system-display-test-secret',

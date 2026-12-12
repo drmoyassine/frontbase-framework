@@ -117,9 +117,9 @@ try {
  test('actual sync and database routes use owned injected SDK transport', async()=>{
   const {sqliteRunner}=await import('@frontbase/edge-infra');
   const {migrateUp}=await import('../dist/db/migrations.js');
-  const {createCompatApp}=await import('../dist/compat/app.js');
+  const {createApiApp}=await import('../dist/compat/app.js');
   const control=sqliteRunner(':memory:'); await migrateUp(control); let calls=0;
-  const app=await createCompatApp({makeRunner:async()=>control,sessionSecret:'sdk-offline-session-key',
+  const app=await createApiApp({makeRunner:async()=>control,sessionSecret:'sdk-offline-session-key',
    resolvePrincipal:async req=>({user:{id:'owner-'+(req.headers.get('x-owner')||'a'),role:'owner'},tenant:req.headers.get('x-owner')||'a'}),
    externalFetch:async(input,init)=>{calls++;const req=new Request(input,init);assert.equal(req.headers.get('apikey'),'sb_secret_route_a');
     const body=await req.json();assert.ok(body.query_sql);return json([{result:[{name:'institutions',table_name:'institutions'}]}]);}
@@ -134,9 +134,9 @@ try {
   const failure=await raw.json();assert.equal(failure.success,false);assert.equal(calls,before);assert.doesNotMatch(JSON.stringify(failure),/never-send-this/);
  });
  test('vector probe route retains SDK Request semantics for all operations', async()=>{
-  const {sqliteRunner}=await import('@frontbase/edge-infra');const {migrateUp}=await import('../dist/db/migrations.js');const {createCompatApp}=await import('../dist/compat/app.js');
+  const {sqliteRunner}=await import('@frontbase/edge-infra');const {migrateUp}=await import('../dist/db/migrations.js');const {createApiApp}=await import('../dist/compat/app.js');
   const control=sqliteRunner(':memory:');await migrateUp(control);let calls=0;const statements=[];
-  const app=await createCompatApp({makeRunner:async()=>control,sessionSecret:'sdk-vector-route-key',resolvePrincipal:async()=>({user:{id:'owner-a',role:'owner'},tenant:'a'}),
+  const app=await createApiApp({makeRunner:async()=>control,sessionSecret:'sdk-vector-route-key',resolvePrincipal:async()=>({user:{id:'owner-a',role:'owner'},tenant:'a'}),
    externalFetch:async(input,init)=>{calls++;assert.ok(input instanceof Request);assert.equal(input.method,'POST');const body=await input.json();statements.push(...body.requests);return hrana(body);}
   });
   const res=await app.fetch(new Request('https://admin.example/api/edge-vectors/test-connection',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider:'turso',vector_url:'libsql://vector.example',token:'synthetic-route-key'})}));

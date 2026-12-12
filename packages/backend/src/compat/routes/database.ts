@@ -14,15 +14,15 @@ import type { KeyValueStore } from '../store.js';
 import type { SyncStore } from '../sync-store.js';
 import { datasourceRunner, dialectOf } from '../../db/datasource-runner.js';
 import { resolveDatasourceConfig } from '../credential-resolver.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { mergeAccountConfig, type AccountConfigFor } from '../providers/merge-account.js';
 import { z } from 'zod';
 
 /**
- * Convert Zod validation errors to Pydantic-style error format.
- * Pydantic returns { detail: [{ type, loc: ['body', ...path], msg, input }] }
+ * Convert Zod validation errors to structured error format.
+ * Clients expect { detail: [{ type, loc: ['body', ...path], msg, input }] }
  */
-function zodToPydanticError(error: { issues: Array<{ code: string; path: Array<string | number>; message: string; expected?: unknown; received?: unknown; input?: unknown }> }): { detail: Array<{ type: string; loc: string[]; msg: string; input: unknown }> } {
+function formatValidationError(error: { issues: Array<{ code: string; path: Array<string | number>; message: string; expected?: unknown; received?: unknown; input?: unknown }> }): { detail: Array<{ type: string; loc: string[]; msg: string; input: unknown }> } {
     const typeMap: Record<string, string> = {
         invalid_type: 'string_type',
         too_small: 'string_too_short',
@@ -34,14 +34,14 @@ function zodToPydanticError(error: { issues: Array<{ code: string; path: Array<s
         detail: error.issues.map((issue) => {
             let type = typeMap[issue.code] || `${issue.code}_error`;
 
-            // Handle null/missing body → 'missing' type (product parity)
+            // Handle null/missing body → 'missing' type
             if (issue.code === 'invalid_type' && issue.received === 'null' && issue.expected === 'object') {
                 type = 'missing';
-                // Override message to match product
+                // Override message
                 return { type, loc: ['body'], msg: 'Field required', input: null };
             }
 
-            // Handle expected object but got array/string → 'dict_type' (product parity)
+            // Handle expected object but got array/string → 'dict_type'
             if (issue.code === 'invalid_type' && issue.expected === 'object' && issue.received && issue.received !== 'null') {
                 type = 'dict_type';
                 return { type, loc: ['body'], msg: 'Input should be a valid dictionary', input: issue.input ?? null };
@@ -60,8 +60,8 @@ function zodToPydanticError(error: { issues: Array<{ code: string; path: Array<s
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
 function isIdentifier(id: string): boolean {
-    // Loosen validation to match product behavior — allow UUIDs and more identifier patterns.
-    // Product's table_schema returns 404 "not found" for invalid tables rather than 400.
+    // Loosen validation — allow UUIDs and more identifier patterns.
+    // The API table_schema returns 404 "not found" for invalid tables rather than 400.
     // Keep basic guard against SQL injection chars (quotes, semicolons, whitespace).
     return !/['";\s]/.test(id) && id.length > 0;
 }
@@ -71,7 +71,7 @@ export function registerDatabaseRoutes(
     _runner: DbRunner,
     syncStoreFor: (t: string) => SyncStore,
     kvFor: (t: string) => KeyValueStore,
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     now: () => string,
     accountConfigFor?: AccountConfigFor,
 ): void {
@@ -152,7 +152,7 @@ export function registerDatabaseRoutes(
             {},
         );
         const connected = source?.kind === 'supabase' || legacy.connected === true;
-        // hasServiceKey: true only when using service_role auth method (product parity)
+        // hasServiceKey: true only when using service_role auth method
         const hasServiceKey = source?.kind === 'supabase' && Boolean(
             source.config.serviceKey ||
             source.config.auth_method === 'service_role' ||
@@ -251,7 +251,7 @@ export function registerDatabaseRoutes(
     app.get('/api/database/table-data/:table_name/', async (c) => {
         const table = c.req.param('table_name');
         const source = await getActiveRunner(c.get('tenant'));
-        // Product parity: return empty 200 when no datasource configured
+        // Return empty 200 when no datasource configured
         if (!source) {
             return c.json({
                 success: true,
@@ -268,7 +268,7 @@ export function registerDatabaseRoutes(
             try {
                 const tables = await listTableNames(source);
                 if (!tables.includes(table)) {
-                    // Product returns empty 200 for non-existent tables, not 400
+                    // The API returns empty 200 for non-existent tables, not 400
                     return c.json({
                         success: true,
                         message: 'Data retrieved successfully',
@@ -311,7 +311,7 @@ export function registerDatabaseRoutes(
     app.get('/api/database/table-schema/:table_name/', async (c) => {
         const table = c.req.param('table_name');
         const source = await getActiveRunner(c.get('tenant'));
-        // Product parity: return 404 with specific message when no datasource configured
+        // Return 404 with specific message when no datasource configured
         if (!source) {
             return c.json({
                 detail: 'Supabase connection not configured. Connect a Supabase account in Settings → Accounts.',
@@ -361,7 +361,7 @@ export function registerDatabaseRoutes(
             }
             return c.json({ success: true, data: { table_name: table, columns, foreign_keys: [] }, error: null });
         } catch (err) {
-            // Product parity: return 404 on errors, not 500
+            // Return 404 on errors, not 500
             return c.json({
                 detail: 'Supabase connection not configured. Connect a Supabase account in Settings → Accounts.',
             }, 404);
@@ -407,8 +407,8 @@ export function registerDatabaseRoutes(
     });
 
     // POST /api/database/distinct-values/
-    // Zod schema matches product's Pydantic validation - requires object body, returns 422 for arrays/primitives
-    // NOTE: Product allows extra fields (no .strict()), returns success for empty objects
+    // Zod schema matches request validation - requires object body, returns 422 for arrays/primitives
+    // NOTE: The API allows extra fields (no .strict()), returns success for empty objects
     const zDistinctValuesRequest = z.object({
         table_name: z.string().optional(),
         tableName: z.string().optional(),
@@ -419,17 +419,17 @@ export function registerDatabaseRoutes(
     app.post('/api/database/distinct-values/', async (c) => {
         const parsed = zDistinctValuesRequest.safeParse(await c.req.json().catch(() => null));
         if (!parsed.success) {
-            return c.json(zodToPydanticError(parsed.error), 422);
+            return c.json(formatValidationError(parsed.error), 422);
         }
         const b = parsed.data;
         const table = b.table_name ?? b.tableName ?? '';
         const col = b.column_name ?? b.columnName ?? b.column ?? '';
         const source = await getActiveRunner(c.get('tenant'));
-        // Product parity: return empty 200 when no datasource configured
+        // Return empty 200 when no datasource configured
         if (!source) {
             return c.json({ success: true, data: [], error: null });
         }
-        // Product parity: return success with empty data for all invalid inputs, not errors
+        // Return success with empty data for all invalid inputs, not errors
         if (!isIdentifier(table) || !isIdentifier(col)) {
             return c.json({ success: true, data: [], error: null });
         }
@@ -446,10 +446,10 @@ export function registerDatabaseRoutes(
             }
             const rows = await source.activeRunner.query(`SELECT DISTINCT "${col}" as val FROM "${table}" WHERE "${col}" IS NOT NULL LIMIT 100`);
             const values = rows.map((r) => r.val);
-            // Product parity: only return data field, not separate values field
+            // Only return data field, not separate values field
             return c.json({ success: true, data: values, error: null });
         } catch {
-            // Product parity: return success with empty data on query failure
+            // Return success with empty data on query failure
             return c.json({ success: true, data: [], error: null });
         }
     });
@@ -457,6 +457,6 @@ export function registerDatabaseRoutes(
     // NOTE: /api/database/rls/metadata/ (GET list) and /api/database/rls/metadata/verify/
     // (POST) are implemented in rls.ts. RLS metadata is Builder form state, not provider
     // state (see rls.ts), so those handlers read/write the local KV directly and must NOT
-    // be shadowed by product-parity stubs here. Earlier parity work added stubs here that
+    // be shadowed by API compatibility stubs here. Earlier parity work added stubs here that
     // always returned [] / {reason:'error'}, which silently shadowed the real handlers.
 }

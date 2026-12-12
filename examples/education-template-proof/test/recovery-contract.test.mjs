@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp,createSecretCipher,migrateUp } from '@frontbase/backend';
+import { createApiApp,createSecretCipher,migrateUp } from '@frontbase/backend';
 import { buildArtifact } from '../src/template-source.mjs';
 import { validateTemplateArtifact,mergeArtifactUpgrade } from '../src/artifact.mjs';
 import { planInstall,initialReceipt,layoutHash } from '../src/recovery-plan.mjs';
@@ -12,7 +12,7 @@ const artifact=buildArtifact(1,{institution:'/i/',program:'/p/',article:'/a/'});
 const bindings={...usa.bindings,datasourceId:'test-content'};
 const control=sqliteRunner(':memory:');await migrateUp(control);
 const principal={tenant:'proof-owner'};
-const app=await createCompatApp({makeRunner:async()=>control,resolvePrincipal:async()=>({user:{id:'owner',role:'owner'},tenant:principal.tenant}),sessionSecret:'synthetic-recovery-proof-only'});
+const app=await createApiApp({makeRunner:async()=>control,resolvePrincipal:async()=>({user:{id:'owner',role:'owner'},tenant:principal.tenant}),sessionSecret:'synthetic-recovery-proof-only'});
 await createSqliteDatasource(control,{id:'test-content',tenant:principal.tenant,name:'Synthetic',url:':memory:',cipher:await createSecretCipher('synthetic-recovery-proof-only')});
 async function destination(){
  const cfgResponse=await app.request('/api/project/site-configuration/');assert.equal(cfgResponse.status,200);const cfg=await cfgResponse.json();

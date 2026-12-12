@@ -2,7 +2,7 @@ import { supabasePostgrestClient } from '@frontbase/edge-infra/supabase-http';
 import { savedViewFilters, type SavedFilter } from '@frontbase/edge-core/saved-view-filters';
 import { savedViewHttpPredicate } from './saved-view-http.js';
 import { readPostgrestJson, readPostgrestMetadata } from './postgrest-connection-test.js';
-import { guardedExternalFetch, type CompatFetch } from './external-http.js';
+import { guardedExternalFetch, type ApiFetch } from './external-http.js';
 
 export function isNativePostgrest(ds: {kind: string; config: Record<string, unknown>}) {
     return ds.kind === 'supabase' && ds.config.endpoint_format === 'postgrest';
@@ -11,7 +11,7 @@ const identifier = (value: string) => /^[_A-Za-z][_A-Za-z0-9]*$/.test(value);
 export interface NativeRead {offset?: number; limit?: number; filters?: unknown; sort?: string | null; order?: string; search?: string | null; searchColumns?: string[] | null; columns?: string[] | null; countOnly?: boolean}
 
 /** Per-request metadata and client; never cache credentials or cross-tenant metadata. */
-export async function nativePostgrestInspector(config: Record<string, unknown>, transport: CompatFetch) {
+export async function nativePostgrestInspector(config: Record<string, unknown>, transport: ApiFetch) {
     const {document, options} = await readPostgrestMetadata(config, transport);
     const tables = Object.keys(document.paths).filter(path => /^\/[_A-Za-z][_A-Za-z0-9]*$/.test(path) && document.paths[path]?.get).map(path => path.slice(1)).sort();
     const definitions = document.definitions ?? document.components?.schemas ?? {};

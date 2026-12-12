@@ -5,7 +5,7 @@
  * The page content is rendered but blurred behind a frosted-glass overlay with
  * an inline auth form. On successful auth, the page reloads and serves normally.
  * 
- * Self-sufficient: Uses Supabase JS from CDN. No FastAPI calls at runtime.
+ * Self-sufficient: Uses Supabase JS from CDN. No API calls at runtime.
  * Auth form config comes from the baked `_primaryAuthForm` field in the page bundle.
  */
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher,noopCipher} from '../dist/db/secret-cipher.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
@@ -14,7 +14,7 @@ await new KeyValueStore(db,'a').setJson('project',{usersConfig:cfg},now);await n
 const account={id:'provider',kind:'provider',provider:'supabase',name:'Visitor auth',config:JSON.stringify({api_url:'https://provider.test',anon_key:'sb_publishable_PUBLIC',service_role_key:'SERVICE_SECRET_SENTINEL',jwt_secret:'JWT_SECRET_SENTINEL'})};await new Phase2Store(db,'a',cipher).upsertEdgeResource(account,now);
 await db.exec('INSERT INTO auth_forms (id, tenant_slug, name, type, config, is_primary, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)',[form,'a','Sign in','login',JSON.stringify({is_active:true,title:'Welcome',allowed_contact_types:['student'],redirect_url:'/portal/',privateValue:'FORM_SECRET_SENTINEL'}),1,now,now]);
 let fetches=0,refuse=false;const fetcher=async(input,init)=>{fetches++;assert.equal(new URL(String(input)).origin,'https://provider.test');if(new URL(String(input)).pathname==='/auth/v1/user')return Response.json({id:authId,user_metadata:{contact_type:'private'}},{status:refuse?401:200});return Response.json([{type:'student',level:'reader'}]);};
-const app=await createCompatApp({makeRunner:()=>db,resolvePrincipal:async()=>({user:null,tenant:undefined}),sessionSecret:secret,now:()=>now,externalFetch:fetcher,requestTenant:async request=>({'a.site.test':'a','b.site.test':'b'})[new URL(request.url).hostname]});
+const app=await createApiApp({makeRunner:()=>db,resolvePrincipal:async()=>({user:null,tenant:undefined}),sessionSecret:secret,now:()=>now,externalFetch:fetcher,requestTenant:async request=>({'a.site.test':'a','b.site.test':'b'})[new URL(request.url).hostname]});
 const request=(path,method='GET',headers={},body,host='a.site.test')=>app.fetch(new Request(`https://${host}${path}`,{method,headers,body}));
 let response=await request(`/api/app-users/forms/${form}/`);assert.equal(response.status,200);const bootstrap=await response.json();assert.equal(bootstrap.provider.publicKey,'sb_publishable_PUBLIC');assert.equal(bootstrap.form.config.title,'Welcome');assert.equal(bootstrap.form.redirectUrl,'/portal/');assert.deepEqual(bootstrap.contactTypes,{student:'Student'});assert.ok(!JSON.stringify(bootstrap).includes('SECRET_SENTINEL'));assert.ok(!JSON.stringify(bootstrap).includes('PRIVATE_TYPE_LABEL'));
 assert.equal((await request(`/api/app-users/forms/${form}/?owner=b`)).status,404);assert.equal((await request(`/api/app-users/forms/${form}/`,'GET',{},undefined,'b.site.test')).status,404);assert.equal((await request(`/api/app-users/forms/${form}/`,'GET',{},undefined,'unknown.test')).status,404);

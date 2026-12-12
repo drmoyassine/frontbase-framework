@@ -1,5 +1,5 @@
 import type { Phase2Store } from './db/phase2-store.js';
-import type { CompatFetch } from './compat/external-http.js';
+import type { ApiFetch } from './compat/external-http.js';
 import { json,type OAuthAuthorization,type ProviderOAuthClient } from './provider-oauth.js';
 import { expiringAuthorization,refreshOAuthAuthorization } from './provider-oauth-refresh.js';
 import type { OAuthRelayTarget } from './provider-oauth-relay.js';
@@ -18,7 +18,7 @@ function grant(config:Record<string,unknown>):OAuthAuthorization|undefined{
     };
 }
 
-async function viaRelay(relay:Relay,authorization:OAuthAuthorization,fetch:CompatFetch,now:number):Promise<OAuthAuthorization>{
+async function viaRelay(relay:Relay,authorization:OAuthAuthorization,fetch:ApiFetch,now:number):Promise<OAuthAuthorization>{
     if(!relay.registrationKey||!/^[\w-]{43}$/.test(relay.registrationKey))throw Error('supabase_renewal_unavailable');
     const url=new URL(relay.relayOrigin);
     if(url.origin!==relay.relayOrigin||url.protocol!=='https:')throw Error('supabase_renewal_unavailable');
@@ -37,7 +37,7 @@ async function viaRelay(relay:Relay,authorization:OAuthAuthorization,fetch:Compa
 /** Renew only on management reads. The durable per-account claim prevents
  * two Workers from redeeming the same rotating Supabase refresh token. */
 export function supabaseManagementConfig(stores:(tenant:string)=>Phase2Store,options:{
-    client?:ProviderOAuthClient;relay?:Relay;fetch:CompatFetch;now:()=>string;
+    client?:ProviderOAuthClient;relay?:Relay;fetch:ApiFetch;now:()=>string;
 }):ManagementConfig{
     return async (tenant,id,rejectedToken)=>{
         const store=stores(tenant), saved=await store.getEdgeResourceConfig(id);

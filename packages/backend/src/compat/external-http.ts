@@ -11,7 +11,7 @@
  * egress controls.
  */
 type TransportOptions = Pick<GuardedFetchOptions, 'streamingDownload' | 'streamingInference'>;
-export type CompatFetch = (input: RequestInfo | URL, init?: RequestInit, options?: TransportOptions) => Promise<Response>;
+export type ApiFetch = (input: RequestInfo | URL, init?: RequestInit, options?: TransportOptions) => Promise<Response>;
 
 export interface GuardedFetchOptions {
     /** Longer deadline for a streamed model response. */
@@ -104,7 +104,7 @@ function requestDeadlineSignal(caller: AbortSignal, options: GuardedFetchOptions
 }
 
 export async function guardedExternalFetch(
-    fetchImpl: CompatFetch,
+    fetchImpl: ApiFetch,
     input: RequestInfo | URL,
     init: RequestInit = {},
     opts: GuardedFetchOptions = {},

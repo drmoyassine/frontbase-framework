@@ -38,7 +38,7 @@ export async function createBucket(
         if (!data.success) throw new Error(data.error || 'Failed to create bucket');
         return data.bucket;
     } catch (err: any) {
-        // Extract detail from FastAPI error response
+        // Extract detail from API error response
         const detail = err?.response?.data?.detail;
         throw new Error(detail || err.message || 'Failed to create bucket');
     }

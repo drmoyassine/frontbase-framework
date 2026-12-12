@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp, createSecretCipher, migrateUp } from '@frontbase/backend';
+import { createApiApp, createSecretCipher, migrateUp } from '@frontbase/backend';
 import { createDirectoryQueries } from '@frontbase/compiler/queries/directory';
 import { buildArtifact } from './template-source.mjs';
 import { validateTemplateArtifact, mergeArtifactUpgrade } from './artifact.mjs';
@@ -46,7 +46,7 @@ async function createDestination(fixture) {
     const content = await seedContentDb(fixture);
     const cipher = await createSecretCipher(`edu-proof-${fixture.destinationId}-session`);
     const principal = { tenant: fixture.tenant };
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => control,
         resolvePrincipal: async () => ({ user: { id: 'owner', role: 'owner' }, tenant: principal.tenant }),
         sessionSecret: `edu-proof-${fixture.destinationId}-session`,

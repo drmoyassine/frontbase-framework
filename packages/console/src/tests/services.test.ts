@@ -29,7 +29,7 @@ describe('API Service URLs', () => {
 describe('Trailing Slash Guard — Frontend API Calls', () => {
     /**
      * Prefixes whose backend routers are in TrailingSlashMiddleware.EXCLUDE_PREFIXES
-     * (main.py). Those routers define their routes WITH trailing slashes, so the
+     * Those routers define their routes WITH trailing slashes, so the
      * frontend MUST call them WITH a trailing slash to match exactly and avoid a
      * 307 redirect. Trailing slashes on these URLs are correct, not violations.
      */

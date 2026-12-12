@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {sqliteRunner,createResolvePrincipal,hashPassword} from '@frontbase/edge-infra';
-import {createCompatApp,createAdminMfa,createSecretCipher,migrateUp,UserStore} from '../dist/index.js';
+import {createApiApp,createAdminMfa,createSecretCipher,migrateUp,UserStore} from '../dist/index.js';
 
 const db = sqliteRunner(':memory:');
 const secret = 'synthetic-mfa-session-key-0123456789';
@@ -15,7 +15,7 @@ const users = tenant => new UserStore(db,tenant);
 await migrateUp(db);
 await users('_root').createUser({id:'test-admin',email,passwordHash:await hashPassword(password),role:'master_admin',now:now()});
 const mfa = createAdminMfa(db,await createSecretCipher(secret),now);
-const app = await createCompatApp({makeRunner:()=>db,userStoreFor:users,sessionSecret:secret,
+const app = await createApiApp({makeRunner:()=>db,userStoreFor:users,sessionSecret:secret,
     resolvePrincipal:createResolvePrincipal({jwtCookie:'frontbase_session',jwtSecret:secret}),now,adminMfa:mfa});
 const request = (path,body,cookie) => app.fetch(new Request(origin+path,{
     ...(body ? {method:'POST',body:JSON.stringify(body)} : {}),

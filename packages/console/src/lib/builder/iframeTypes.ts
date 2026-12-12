@@ -8,8 +8,7 @@
  * sibling (selection rectangles + @dnd-kit droppables). These types are the
  * contract between the pure bridge helpers and the React hooks/components.
  *
- * NOTE: product-side new types live here (not in src/types/builder.ts, which
- * is outside this phase's allowlist).
+ * Shared iframe types for the console and canvas.
  */
 
 import type { ComponentData } from '@/types/builder';

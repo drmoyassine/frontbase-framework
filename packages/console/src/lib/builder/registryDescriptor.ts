@@ -13,11 +13,11 @@
  * This mirrors the descriptor the framework embeds in its builder HTML
  * (BuilderEngine.ts → registryDescriptor). Keeping the shapes in sync means a
  * component authored in the framework registry is automatically editable in
- * the product React panel — no product-side schema duplication.
+ * the React panel — no duplicate schema in the console.
  *
  * GRACEFUL DEGRADATION: when the framework worker is unreachable (e.g. the
- * product running standalone without the worker proxy), the fetch resolves to
- * `null` and PropertiesPanel falls back to the product-local propertySchemas +
+ * API running standalone without the worker proxy), the fetch resolves to
+ * `null` and PropertiesPanel falls back to the console-local propertySchemas +
  * bespoke panels. Nothing breaks.
  */
 
@@ -183,7 +183,7 @@ export function getDescriptorComponent(type: string): ComponentDescriptor | unde
 /**
  * Returns the framework registry descriptor, fetching it on first use.
  * `null` until the fetch resolves (or if it failed) — PropertiesPanel falls
- * back to product-local schemas / bespoke panels in that case.
+ * back to console-local schemas / bespoke panels in that case.
  */
 export function useRegistryDescriptor(): RegistryDescriptor | null {
     const [descriptor, setDescriptor] = useState<RegistryDescriptor | null | undefined>(
@@ -208,11 +208,11 @@ export function useRegistryDescriptor(): RegistryDescriptor | null {
 }
 
 // ---------------------------------------------------------------------------
-// Mapper: framework PropDefinition → product PropertyFieldConfig
+// Mapper: framework PropDefinition → PropertyFieldConfig
 // ---------------------------------------------------------------------------
 
 /**
- * Convert a framework `PropDefinition` into a product `PropertyFieldConfig`
+ * Convert a framework `PropDefinition` into a `PropertyFieldConfig`
  * the SchemaDrivenProperties engine can render.
  *
  * Returns `null` when the prop should NOT appear in the Properties panel:

@@ -7,7 +7,6 @@
  * guardedExternalFetch's redirect following — every hop is re-validated against
  * the SSRF guard, so a public site URL can't redirect to a private IP.
  *
- * Ported from the product reference (provider_discovery.py :: _discover_wordpress).
  * Field names match exactly. app_password is NEVER echoed back (secret).
  */
 import type {
@@ -15,7 +14,7 @@ import type {
     DiscoveryResult,
     DiscoveredResource,
 } from '../types.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
 
 const BROWSER_HEADERS: Record<string, string> = {
@@ -27,7 +26,7 @@ const BROWSER_HEADERS: Record<string, string> = {
 };
 
 async function discoverWordpress(
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     credentials: Record<string, unknown>,
 ): Promise<DiscoveryResult> {
     const baseUrl = String(credentials.api_url ?? credentials.base_url ?? '').replace(/\/+$/, '');
@@ -62,7 +61,7 @@ async function discoverWordpress(
     }
 }
 
-export function createWordpressResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createWordpressResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'wordpress',
         async discover(credentials) {
@@ -71,7 +70,7 @@ export function createWordpressResourceStrategy(externalFetch: CompatFetch): Pro
     };
 }
 
-export function createWordpressRestResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createWordpressRestResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'wordpress_rest',
         async discover(credentials) {
@@ -80,7 +79,7 @@ export function createWordpressRestResourceStrategy(externalFetch: CompatFetch):
     };
 }
 
-export function createWordpressGraphqlResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createWordpressGraphqlResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'wordpress_graphql',
         async discover(credentials) {

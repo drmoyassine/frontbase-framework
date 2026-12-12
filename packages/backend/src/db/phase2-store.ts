@@ -294,8 +294,8 @@ export class Phase2Store {
         await this.runner.exec('DELETE FROM edge_resources WHERE id = ? AND tenant_slug = ?', [id, this.tenant]);
     }
 
-    // ============ EDGE RESOURCE DEFAULTS (product parity) ============
-    // The product's edge routers keep at most one is_default row per kind:
+    // ============ EDGE RESOURCE DEFAULTS ============
+    // The API edge routers keep at most one is_default row per kind:
     // first-of-kind auto-default, switch-on-create/update unsets the others,
     // delete-of-default promotes the next. Here is_default lives INSIDE the
     // encrypted config blob, so every mutation is decrypt → modify → re-encrypt
@@ -574,7 +574,7 @@ export class Phase2Store {
      *   2. The first active plan's `limits`.
      *   3. null → unlimited (no plan assigned).
      * `-1` on any limit key means unlimited for that resource; boolean values are
-     * plan feature flags (product LIMIT_REGISTRY `kind: 'bool'` — e.g.
+     * plan feature flags (LIMIT_REGISTRY `kind: 'bool'` — e.g.
      * `engine_imports`), not quotas, and are skipped by enforceLimit.
      */
     async getEffectiveLimits(): Promise<Record<string, number | boolean> | null> {

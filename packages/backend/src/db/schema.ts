@@ -1,6 +1,5 @@
 /**
- * Drizzle schema — the SINGLE source of truth for CMS persistence (A-13: zero
- * Python/Alembic parallel). Ported from the product's storage/schema.ts.
+ * Drizzle defines the CMS persistence schema (A-13).
  *
  * RULE 2: every table with tenant data has a `tenantSlug` column; every query in
  * the store filters on it. There is no global read path.
@@ -131,7 +130,7 @@ export const plans = sqliteTable('plans', {
     updatedAt: text('updated_at').notNull(),
 });
 
-/** Template (formula) variables — CF-22 P1 product-compat /api/variables surface.
+/** Template (formula) variables — CF-22 P1 /api/variables surface.
  *  Distinct from the key-value `variables` table: these are builder @-mention
  *  formula variables {name, type, formula, value, description}. */
 export const templateVariables = sqliteTable('template_variables', {
@@ -154,7 +153,7 @@ export type StorageBucket = typeof storageBuckets.$inferSelect;
 export type StorageFile = typeof storageFiles.$inferSelect;
 export type Setting = typeof settings.$inferSelect;
 export type Variable = typeof variables.$inferSelect;
-/** Auth forms — CF-22 P2 Wave 2 product-compat /api/auth-forms. */
+/** Auth forms — CF-22 P2 Wave 2 /api/auth-forms. */
 export const authForms = sqliteTable('auth_forms', {
     id: text('id').notNull(),
     tenantSlug: text('tenant_slug').notNull(),
@@ -168,7 +167,7 @@ export const authForms = sqliteTable('auth_forms', {
 
 export type TemplateVariableRow = typeof templateVariables.$inferSelect;
 
-/** Component themes — CF-22 P2 Wave 1 product-compat /api/themes. */
+/** Component themes — CF-22 P2 Wave 1 /api/themes. */
 export const themes = sqliteTable('themes', {
     id: text('id').notNull(),
     tenantSlug: text('tenant_slug').notNull(),
@@ -180,7 +179,7 @@ export const themes = sqliteTable('themes', {
     updatedAt: text('updated_at').notNull(),
 });
 
-/** Security events — CF-22 P2 Wave 1 product-compat /api/security-events. */
+/** Security events — CF-22 P2 Wave 1 /api/security-events. */
 export const securityEvents = sqliteTable('security_events', {
     id: text('id').notNull(),
     tenantSlug: text('tenant_slug').notNull(),
@@ -190,7 +189,7 @@ export const securityEvents = sqliteTable('security_events', {
     createdAt: text('created_at').notNull(),
 });
 
-/** Compat pages — CF-22 P2 Wave 1b product-compat /api/pages/* surface.
+/** Compat pages — CF-22 P2 Wave 1b /api/pages/* surface.
  *  Id-keyed (unlike slug-keyed published_pages used by eSSR), with soft-delete
  *  (deleted_at) + content hashing. Migration v9. */
 export const compatPages = sqliteTable('compat_pages', {
@@ -223,7 +222,7 @@ export const compatPageVersions = sqliteTable('compat_page_versions', {
     createdAt: text('created_at').notNull(),
 });
 
-/** Edge API keys — CF-22 P2 Wave 4 product-compat /api/edge-api-keys (migration v11). */
+/** Edge API keys — CF-22 P2 Wave 4 /api/edge-api-keys (migration v11). */
 export const edgeApiKeys = sqliteTable('edge_api_keys', {
     id: text('id').notNull(),
     tenantSlug: text('tenant_slug').notNull(),
@@ -287,7 +286,7 @@ export const edgeAgentProfilesCompat = sqliteTable('edge_agent_profiles_compat',
     updatedAt: text('updated_at').notNull(),
 });
 
-/** MCP servers — CF-22 P2 Wave 5 product-compat /api/mcp-servers (migration v11). */
+/** MCP servers — CF-22 P2 Wave 5 /api/mcp-servers (migration v11). */
 export const mcpServers = sqliteTable('mcp_servers', {
     id: text('id').notNull(),
     tenantSlug: text('tenant_slug').notNull(),
@@ -300,7 +299,7 @@ export const mcpServers = sqliteTable('mcp_servers', {
     updatedAt: text('updated_at').notNull(),
 });
 
-/** Agent skills — CF-22 P2 Wave 5 product-compat /api/agent-skills (migration v11). */
+/** Agent skills — CF-22 P2 Wave 5 /api/agent-skills (migration v11). */
 export const agentSkills = sqliteTable('agent_skills', {
     id: text('id').notNull(),
     tenantSlug: text('tenant_slug').notNull(),

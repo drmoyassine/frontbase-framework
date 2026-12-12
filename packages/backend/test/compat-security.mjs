@@ -2,14 +2,14 @@
  * CF-22 Gate 2 — secret lifecycle + tenant isolation security proof.
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
 
 const runner = sqliteRunner(':memory:');
 await migrateUp(runner);
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async (request) => {
         const tenant = request.headers.get('x-test-tenant') ?? 'tenant-a';

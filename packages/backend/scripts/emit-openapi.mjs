@@ -21,7 +21,7 @@
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { buildFrameworkSpec, createCompatApp, implementedOps } from '../dist/compat/app.js';
+import { buildFrameworkSpec, createApiApp, implementedOps } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
@@ -31,13 +31,13 @@ const OUT = resolve(__dirname, '../contracts/framework.openapi.json');
 
 const runner = sqliteRunner(':memory:');
 await migrateUp(runner);
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async () => ({ user: null, tenant: '_default' }),
     now: () => '1970-01-01T00:00:00.000Z',
     sessionSecret: 'emit-only-not-a-real-secret',
     userStoreFor: (tenant) => new UserStore(runner, tenant),
-    includeProductRoot: true,
+    includeApiRoot: true,
 });
 const spec = buildFrameworkSpec(implementedOps(app));
 // Deterministic without a replacer: buildFrameworkSpec inserts paths in stable

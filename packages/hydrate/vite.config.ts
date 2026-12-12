@@ -6,11 +6,9 @@ import path from 'path';
  * Builds the client-hydration bundle (`dist/hydrate.js` + `dist/entry-*.css`)
  * that published pages and the builder canvas load from /static/react/.
  *
- * Consolidation phase 2 (A-23): this package replaces the product-repo
- * `services/edge` vite build + the byte-level patch step that used to run on
- * its output — the canvas fallbacks live at source level now (see the
+ * The builder canvas has separate fallbacks controlled by the
  * `isBuilderCanvas` gate in @frontbase/types and the boot-order deferral in
- * src/entry.tsx).
+ * src/entry.tsx.
  *
  * The 8 aliases are MANDATORY: the sub-packages import `@frontbase/types` and
  * `@frontbase/liquid-core` themselves, and none of the 8 are published or

@@ -17,7 +17,7 @@
  */
 import { createResolvePrincipal, hashPassword, issueSession, sqliteRunner } from '@frontbase/edge-infra';
 import { createD1RateLimitCache } from '../dist/compat/rate-limit-store.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
@@ -53,7 +53,7 @@ check('incr qualifies the target count column (no ambiguous SET count = count)',
         && !sqls.some((sql) => /SET\s+count\s*=\s*count\s*\+/i.test(sql));
 });
 
-const buildApp = async (cloudMode) => await createCompatApp({
+const buildApp = async (cloudMode) => await createApiApp({
     makeRunner: async () => runner,
     sessionSecret: SECRET,
     resolvePrincipal: createResolvePrincipal({ jwtSecret: SECRET, jwtCookie: 'frontbase_session' }),

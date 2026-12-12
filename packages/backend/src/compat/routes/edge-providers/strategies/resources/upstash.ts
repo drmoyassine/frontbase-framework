@@ -1,11 +1,10 @@
 /**
  * Upstash resource strategy.
  *
- * Ports the product reference (_discover_upstash + _create_upstash_redis in
- * provider_discovery.py) to the framework's guarded-fetch seam. Surfaces
+ * Discovery returns
  * four resource kinds — redis, qstash, vector, search — and provisions new
  * Redis databases. Field names (rest_url, rest_token, endpoint, signing_key,
- * next_signing_key, region, token) match the product EXACTLY because the SPA
+ * next_signing_key, region, token) match the EXACTLY because the SPA
  * dedupes imported resources on those keys.
  *
  * All outbound HTTP goes through guardedExternalFetch (https-only, no
@@ -18,7 +17,7 @@ import type {
     CreateResourceResult,
     DiscoveredResource,
 } from '../types.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
 
 /** Unicode-safe base64 of `email:token` for the Basic auth header.
@@ -37,11 +36,11 @@ function basicAuthHeader(email: string, token: string): string {
 
 /** Best-effort Upstash Management API GET.
  *
- * Mirrors the product `_upstash_get` helper: returns `[]` on any non-OK
+ * Mirrors the `_upstash_get` helper: returns `[]` on any non-OK
  * response or JSON parse failure so callers can treat a missing/forbidden
  * resource kind as "nothing to import" rather than a hard failure. */
 async function upstashGet(
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     auth: string,
     url: string,
 ): Promise<unknown> {
@@ -63,7 +62,7 @@ const VECTOR_INDEXES_URL = 'https://api.upstash.com/v2/vector/indexes';
 const SEARCH_INDEXES_URL = 'https://api.upstash.com/v2/search/indexes';
 const CREATE_REDIS_URL = 'https://api.upstash.com/v2/redis/database';
 
-export function createUpstashResourceStrategy(externalFetch: CompatFetch): ProviderResourceStrategy {
+export function createUpstashResourceStrategy(externalFetch: ApiFetch): ProviderResourceStrategy {
     return {
         provider: 'upstash',
 

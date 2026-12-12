@@ -1,7 +1,7 @@
 /**
  * CookieAuthClient - Cookie-based Session Authentication
  *
- * Implementation for self-host mode using FastAPI session cookies.
+ * Implementation for self-host mode using API session cookies.
  * Delegates to the existing Zustand auth store for compatibility.
  *
  * Characteristics:

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { createCompatApp, migrateUp } from '@frontbase/backend';
+import { createApiApp, migrateUp } from '@frontbase/backend';
 import { sqliteRunner } from '@frontbase/edge-infra';
 
 const bundle = new URL('./.garage-storage-' + randomUUID() + '.mjs', import.meta.url);
@@ -39,7 +39,7 @@ try {
         const found = objects.get(key);
         return found ? new Response(found.bytes, { headers: { 'Content-Type': found.type } }) : new Response(null, { status: 404 });
     });
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => db, sessionSecret: 'trusted-garage-storage-fixture-012345',
         storageProviderFor: garage.providerFor,
         resolvePrincipal: async req => {

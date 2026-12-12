@@ -1,8 +1,6 @@
 /**
  * Zod schema extractor — the seed of @frontbase/compiler's schema extraction.
  *
- * Ported from the Phase 0 spike (docs/frontbase-framework/spike/src/extractor.ts
- * in the product repo), proven there at 14/14 assertions + a 5-case Zod round-trip.
  * M1.2 extends the seed with: .nullable(), format hints (.email/.url/.uuid), deeper
  * nesting, and structured diagnostics for unsupported constructs (z.union/.record/etc).
  *

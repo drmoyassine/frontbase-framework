@@ -1,11 +1,11 @@
 /**
  * Turso provider module — credential enrichment + datasource resolution.
  *
- * Ports the product's Turso semantics into the framework worker:
+ * Turso credentials
  *   - Resolution: a Turso datasource picks ONE database and needs its libsql
  *     `url` + auth `token`. The runner (sqliteRunner over libsql) expects
- *     `{ url, authToken }`. See product db_connection_tester._test_turso
- *     (inline `db_url` + `db_token`) and routers/edge_providers.py:595-742,
+ *     `{ url, authToken }`.
+ *     Use inline `db_url` and `db_token` or resolve the account
  *     where the per-account manual DB registry stores entries shaped
  *     `{ id, name, url, token, last_tested, test_ok }`.
  *   - Enrichment (connect): Turso accounts MAY pre-store a `databases` JSON
@@ -13,7 +13,7 @@
  *     There is NO mandatory connect-time fetch. If, however, the config carries
  *     an account-level `api_token`, we MAY list databases via the Management API
  *     (GET /v1/organizations then GET /v1/organizations/{org}/databases — see
- *     product services/provider_discovery.py:334-367) and merge a discovered
+ *     during discovery) and merge a discovered
  *     `databases` array. Best-effort; any fetch/parse failure returns the input
  *     unchanged so connect still succeeds with the bare token.
  *
@@ -21,7 +21,7 @@
  *
  * Use guardedExternalFetch for any HTTP. Keep resolveTurso PURE.
  */
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import type { DatasourceResolver, ProviderEnricher } from './types.js';
 
 const TURSO_API = 'https://api.turso.tech/v1';
@@ -66,13 +66,13 @@ interface TursoDb { hostname?: string; name?: string; Name?: string; group?: str
  * Connect-time enrichment. Discovers databases via the Turso Management API and
  * merges them into the config as a `databases` array. Defensive: any fetch/parse
  * failure is swallowed and the original config is returned (best-effort — the
- * product's default is a manual registry, and connect must still succeed).
+ * API default is a manual registry, and connect must still succeed).
  *
  * Requires an account-level `api_token`; without it there is nothing to enrich
  * and the config is returned unchanged. Will NOT overwrite a pre-existing
  * `databases` array (the manual registry is the source of truth). When `org` /
  * `org_slug` is present, only that organization's databases are listed; otherwise
- * every visible organization is enumerated (matching provider_discovery.py).
+ * every visible organization is enumerated.
  */
 export const enrichTurso: ProviderEnricher = async (config, externalFetch) => {
     const apiToken = String(config.api_token ?? '');

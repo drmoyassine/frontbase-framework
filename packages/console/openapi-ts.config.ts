@@ -18,18 +18,9 @@ export default defineConfig({
     input: '../backend/contracts/openapi.full.json',
     output: 'src/client',
     plugins: [
-        // NOTE: with no `servers` in the spec, hey-api synthesizes a default
-        // server from the INPUT PATH. The product's input
-        // (`fastapi-backend/contracts/…`) baked `baseURL: 'fastapi-backend'`
-        // into client.gen.ts; our input starts with `..`, which parseUrl
-        // rejects, so nothing is baked and ClientOptions.baseURL is fully
-        // generic — that is why the framework's committed client.gen.ts /
-        // types.gen.ts differ from the product-era bytes by exactly that
-        // derivation (verified inert: the runtime baseURL — '' i.e. relative —
-        // and auth interceptors are set in src/lib/api-client.ts, which
-        // main.tsx imports before any SDK call). Do NOT call the SDK without
-        // that side-effect import, and do not "restore" the product-era bytes:
-        // the CI staleness gate requires committed output to match this config.
+        // Keep the contract path relative. The console initializes the base URL
+        // and auth interceptors in src/lib/api-client.ts before any SDK call.
+        // The CI staleness gate requires committed output to match this config.
         '@hey-api/client-axios',
         '@tanstack/react-query',
         'zod',

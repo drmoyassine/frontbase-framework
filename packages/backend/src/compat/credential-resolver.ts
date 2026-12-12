@@ -1,6 +1,5 @@
 /**
- * Credential resolver — the framework port of the product's
- * credential_resolver.get_datasource_credentials + per-adapter hydration.
+ * Resolve datasource credentials and hydrate per-adapter settings.
  *
  * PURE transform: takes a stored datasource config (already merged with the
  * connected-account config by the caller) and returns the runner-shaped config

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { testProvider } from '../dist/compat/routes/edge-providers/strategies/index.js';
 
 const db = sqliteRunner(':memory:');
@@ -17,7 +17,7 @@ let remote,
     stream;
 let studioName, studioKey, gpuOn=false, boots=0, instance=0, endpointAllowed=false;
 const studioId='studio-owned', studioBase='https://studio.example.org';
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => db,
     sessionSecret: 'lightning-test-fixture-fake-secret-0123456789',
     resolvePrincipal: async (r) => ({ user: { role: 'owner', id: 'operator' }, tenant: r.headers.get('tenant') }),

@@ -1,13 +1,8 @@
 /**
  * `/api/admin/plans*` — the master-admin plan editor surface.
  *
- * The product's billing stack (fastapi-backend routers/admin_plans.py) serves
- * plan CRUD + the limit registry to the console's Subscription Plans admin.
- * The framework keeps the same paths and shapes so the vendored console's
- * editor works unmodified and operators have a real API unlock for plan-gated
- * features (`engine_imports` et al.) — without this, a deployed worker's plans
- * table is reachable only via direct D1 SQL. Billing-gateway sync is a no-op
- * (no gateway in self-host); tenant-addon ops stay 501 stubs.
+ * The console uses these routes to manage plans and the limit registry.
+ * Self-hosted plans can enable features without a billing gateway.
  *
  * Framework model note: plans are per-tenant rows (id doubles as the slug —
  * serializePlan reports slug=id), so a created/updated active plan takes
@@ -22,7 +17,7 @@ import { serializePlan } from './tenants.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
-/** The canonical catalog (product plan_limits.py LIMIT_REGISTRY + engine_imports).
+/** The canonical catalog.
  *  Add a key here to expose a new limit to the admin editor — no DB migration. */
 const LIMIT_REGISTRY: Array<Record<string, unknown>> = [
     // -- Capacity --
@@ -52,7 +47,7 @@ const LIMIT_REGISTRY: Array<Record<string, unknown>> = [
 const REGISTRY_BY_KEY = new Map(LIMIT_REGISTRY.map((d) => [String(d.key), d]));
 
 /**
- * Validate an admin-supplied limits map against the registry (product
+ * Validate an admin-supplied limits map against the registry (API
  * validate_limits): unknown keys are rejected, values are coerced to the
  * declared kind. Returns null on a bad key/value — the route answers 400.
  */
@@ -136,7 +131,7 @@ export function registerAdminPlansRoutes(app: App, p2: (t: string) => Phase2Stor
         const store = p2(c.get('tenant'));
         const existing = await store.getPlan(c.req.param('plan_id'));
         if (!existing) return c.json({ detail: 'Plan not found' }, 404);
-        // Product semantics: an active plan deactivates first; the second call
+        // An active plan deactivates first; the second call
         // removes it. (The framework has no default-plan row to protect — the
         // community plan is synthetic.)
         if (existing.is_active !== 0) {

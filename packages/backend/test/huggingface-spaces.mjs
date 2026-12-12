@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { testProvider } from '../dist/compat/routes/edge-providers/strategies/index.js';
 
 const db=sqliteRunner(':memory:');
 await migrateUp(db);
 let repo, creates=0, stage='BUILDING', stream, writes=0;
 const id=crypto.randomUUID(), token='fixture-hub-write', scoped='fixture-space-jwt';
-const app=await createCompatApp({
+const app=await createApiApp({
     makeRunner:async()=>db, sessionSecret:'hf-test-fixture-01234567890123456789',
     resolvePrincipal:async r=>({user:{role:'owner',id:'tester'},tenant:r.headers.get('tenant')}),
     externalFetch:async(url,init)=>{

@@ -2,24 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 
-interface BackendConfig {
-  type: 'express' | 'fastapi';
-  baseUrl: string;
-}
+import { frameworkBackend, readDebugBackend, saveDebugBackend, type DebugBackend } from '@/lib/debugBackend';
 
 const BackendStatus: React.FC = () => {
-  const [config, setConfig] = useState<BackendConfig>({
-    type: 'express',
-    baseUrl: 'http://localhost:3001',
-  });
+  const [config, setConfig] = useState<DebugBackend>(frameworkBackend);
   const [status, setStatus] = useState<'unknown' | 'online' | 'offline'>('unknown');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     // Load config from localStorage or default
-    const savedConfig = localStorage.getItem('backendConfig');
+    const savedConfig = readDebugBackend();
     if (savedConfig) {
-      setConfig(JSON.parse(savedConfig));
+      setConfig(savedConfig);
     }
     
     // Check backend status
@@ -42,12 +36,9 @@ const BackendStatus: React.FC = () => {
     }
   };
 
-  const switchToFastAPI = () => {
-    const newConfig = {
-      type: 'fastapi' as const,
-      baseUrl: 'http://localhost:8000',
-    };
-    localStorage.setItem('backendConfig', JSON.stringify(newConfig));
+  const switchToFrontbase = () => {
+    const newConfig = frameworkBackend();
+    saveDebugBackend(newConfig);
     setConfig(newConfig);
     setStatus('unknown');
     // Reload the page to apply the new backend
@@ -59,7 +50,7 @@ const BackendStatus: React.FC = () => {
       type: 'express' as const,
       baseUrl: 'http://localhost:3001',
     };
-    localStorage.setItem('backendConfig', JSON.stringify(newConfig));
+    saveDebugBackend(newConfig);
     setConfig(newConfig);
     setStatus('unknown');
     // Reload the page to apply the new backend
@@ -91,12 +82,12 @@ const BackendStatus: React.FC = () => {
         </div>
         <div className="flex space-x-2">
           <Button 
-            onClick={switchToFastAPI} 
-            disabled={config.type === 'fastapi' || loading}
-            variant={config.type === 'fastapi' ? 'default' : 'outline'}
+            onClick={switchToFrontbase}
+            disabled={config.type === 'frontbase' || loading}
+            variant={config.type === 'frontbase' ? 'default' : 'outline'}
             className="flex-1"
           >
-            FastAPI
+            Frontbase API
           </Button>
           <Button 
             onClick={switchToExpress} 

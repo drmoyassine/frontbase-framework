@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { PagesStore } from '../dist/compat/pages-store.js';
 import { applyTranslationGlossary, readTranslationGlossaryTerms } from '../dist/compat/translation-glossary.js';
 import { translationContextFingerprint } from '@frontbase/edge-core/localization';
@@ -17,7 +17,7 @@ const expectedHash = (name, glossary) => translationContextFingerprint(glossary 
     await pages.create({ name: 'Discovery', slug: 'discovery', is_homepage: false, layout_data: layout('Study abroad programs') }, 'disc', now);
     await pages.create({ name: 'Manual', slug: 'manual', is_homepage: false, layout_data: layout('Study tips') }, 'manual', now);
     let role = 'owner', tenant = 'alpha', authenticated = true;
-    const app = await createCompatApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now,
+    const app = await createApiApp({ makeRunner: () => f.db, sessionSecret: 'allowance-private-fixture', now: () => now,
         externalFetch: f.host.externalFetch, translationExecutionEnabled: true,
         resolvePrincipal: async () => ({ user: authenticated ? { id: 'editor', role } : null, tenant }) });
     const request = (path = '', method = 'GET', body, base = gRoot) => app.request(base + path, { method,

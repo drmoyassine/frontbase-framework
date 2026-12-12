@@ -1,6 +1,6 @@
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 
 export type ProjectCall = (path: string, method?: string, body?: object) => Promise<Response>;
@@ -83,7 +83,7 @@ export async function startStudio(store:Phase2Store,row:Row,call:ProjectCall,now
     return 'starting';
 }
 
-export async function refreshStudio(store:Phase2Store,row:Row,call:ProjectCall,request:CompatFetch,now:()=>string,stop:boolean) {
+export async function refreshStudio(store:Phase2Store,row:Row,call:ProjectCall,request:ApiFetch,now:()=>string,stop:boolean) {
     const cfg=await store.decodeEdgeResourceConfig(row.config);
     if(!cfg.remoteId || !cfg.base) return String(row.status);
     const path='/cloudspaces/'+segment.parse(cfg.remoteId);

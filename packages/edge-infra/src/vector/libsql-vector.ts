@@ -1,6 +1,5 @@
 /**
- * LibSQL / Turso vector adapter — ported from the product edge
- * (LibSqlVectorAdapter). Vectors live as JSON text in a plain TEXT column;
+ * LibSQL / Turso vector adapter. Vectors live as JSON text in a plain TEXT column;
  * remote (libsql:// Turso) orders by server-side vector_distance_cos(), local
  * (file:/memory) computes cosine distance in-process — the vector extension
  * does not exist in local libsql builds, so the honest split keeps self-host
@@ -20,8 +19,8 @@ export interface LibsqlVectorOpts {
     fetchImpl?: ServiceFetch;
 }
 
-/** JSON1 metadata filters as SQL conditions + bound values (product parity:
- *  json_extract equality per key). */
+/** JSON1 metadata filters as SQL conditions + bound values via
+ *  json_extract equality per key. */
 function metadataFilters(filters?: VectorMetadata): { clause: string; values: InValue[] } {
     if (!filters || Object.keys(filters).length === 0) return { clause: '', values: [] };
     const conditions: string[] = [];
@@ -72,8 +71,7 @@ export function libsqlVectorAdapter(opts: LibsqlVectorOpts): VectorAdapter {
         async upsert(tableName, vectors) {
             if (vectors.length === 0) return;
             const table = vectorTableName(tableName);
-            // One atomic write batch (product executes row-by-row; the wire
-            // result is identical).
+            // One atomic write batch.
             await client.batch(vectors.map((doc: VectorDocument) => ({
                 sql: `INSERT OR REPLACE INTO ${table} (id, vector, text, metadata) VALUES (?, ?, ?, ?)`,
                 args: [doc.id, JSON.stringify(doc.vector), doc.text, JSON.stringify(doc.metadata ?? {})] as InValue[],

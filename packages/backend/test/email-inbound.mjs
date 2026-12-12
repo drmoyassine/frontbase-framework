@@ -14,7 +14,7 @@
 import { strict as assert } from 'node:assert';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { emailTriggerMatches } from '../dist/compat/routes/email-inbound.js';
@@ -89,7 +89,7 @@ async function stack(opts = {}) {
     };
     let clock = 0;
     const now = () => new Date(Date.UTC(2026, 9, 12) + (clock += 1000)).toISOString();
-    const app = await createCompatApp({
+    const app = await createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: { id: 'u1' }, tenant: 'tenant-a' }),
         sessionSecret: 'email-inbound-test-secret',

@@ -122,7 +122,7 @@ export interface DataTableBinding {
 // =============================================================================
 
 export interface DataTableProps {
-    /** Mode: 'builder' uses FastAPI, 'edge' uses pre-computed DataRequest */
+    /** Mode: 'builder' uses the Frontbase API, 'edge' uses pre-computed DataRequest */
     mode?: 'builder' | 'edge';
 
     /** Component ID for builder mode */

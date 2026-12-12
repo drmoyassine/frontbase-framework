@@ -27,16 +27,17 @@ const {
   };
 });
 
-vi.mock('@/lib/edition', () => ({ isCloud: mockIsCloud }));
+vi.mock('@/lib/edition', () => ({ isCloud: mockIsCloud, getApiBase: () => '' }));
 vi.mock('@/lib/auth/AuthClientFactory', () => ({
   getAuthClient: mockGetAuthClient,
   isSupabaseAuth: mockIsSupabaseAuth,
 }));
 vi.mock('@/stores/auth', () => ({ useAuthStore: { getState: mockGetState } }));
-vi.mock('@/lib/portConfig', () => ({ getFastApiBaseUrl: () => '' }));
 
 // Import AFTER mocks are registered so the interceptor closes over them.
 import { api } from '../client';
+
+it('keeps sync requests on the current origin', () => expect(api.defaults.baseURL).toBe('/api/sync'));
 
 type InterceptorFn = (config: any) => Promise<any>;
 const requestInterceptor: InterceptorFn =

@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "description": "Unified API for Frontbase and DB-Sync functionality",
-    "title": "Frontbase-DBSync API (framework compat surface)",
+    "description": "Frontbase workspace, application and data APIs",
+    "title": "Frontbase API",
     "version": "1.0.0"
   },
   "components": {

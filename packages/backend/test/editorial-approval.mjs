@@ -7,7 +7,7 @@ import { emptyDirectoryConfiguration, editorialApprovalRequestSchema } from '@fr
 import { EditorialApprovalStore } from '../dist/compat/editorial-approval-store.js';
 import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 
 const db=sqliteRunner('file:'+join(tmpdir(),`frontbase-approval-${crypto.randomUUID()}.db`).replaceAll('\\','/'));
@@ -51,7 +51,7 @@ let role='owner',tenant='alpha',authenticated=true,actor='verified-owner',revisi
 const originalFetch=globalThis.fetch;
 globalThis.fetch=async(url)=>{if(fail)throw new Error('PRIVATE_FAILURE');if(String(url).endsWith('/execute_sql')){writes++;return new Response(JSON.stringify({rowCount:writeCount}),{headers:{'content-type':'application/json'}});}return new Response(JSON.stringify([{result:[{id,revision,original_path:'/blog/original/',title:routeTitle,excerpt:'',body_blocks:document.body,language:'en',public_byline:null,published_gmt:null,review_state:state,review_note:'PRIVATE_REVIEW',private_evidence:'PRIVATE_EVIDENCE'}]}]),{headers:{'content-type':'application/json'}});};
 try {
- const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:actor,role}:null,tenant}),sessionSecret:'approval-fixture-secret',now:()=>now});
+ const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:actor,role}:null,tenant}),sessionSecret:'approval-fixture-secret',now:()=>now});
  const routeRequest={...request,expectedConfigurationRevision:3,expectedDocumentRevision:4};
  const call=(mode='approve',input=routeRequest)=>app.request(`/api/project/site-configuration/editorial/${mode}/`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
  role='viewer';assert.equal((await call()).status,403);role='owner';authenticated=false;assert.equal((await call()).status,401);authenticated=true;

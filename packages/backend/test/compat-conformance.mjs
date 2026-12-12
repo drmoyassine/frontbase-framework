@@ -23,7 +23,7 @@
  * never counted as success. Driving it to zero is Gate 1/Gate 3 work.
  */
 import { blockedFixture, blocker, checkExpectations, expectsRefusal, matchesRefusal } from './community-refusals.mjs';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
 import { hashPassword, memoryStorageProvider, sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
@@ -146,13 +146,13 @@ await new UserStore(runner, '_default').createUser({
 // conditionally on them, so a probe without them silently skips the entire auth
 // surface — including login and the security endpoints — while still reporting a
 // clean run. Configure the app the way it is actually deployed.
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async () => ({ user: { id: 'owner', email: 'owner@example.com', role: 'master_admin' }, tenant: '_default' }),
     now: () => '2026-01-01T00:00:00.000Z',
     sessionSecret: 'conformance-probe-secret-not-for-prod',
     userStoreFor: (tenant) => new UserStore(runner, tenant),
-    includeProductRoot: true,
+    includeApiRoot: true,
     passwordResetDelivery: async (email, token) => {
         passwordResetTokens.set(email.toLowerCase(), token);
     },

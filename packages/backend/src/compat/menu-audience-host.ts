@@ -3,7 +3,7 @@ import {Phase2Store} from '../db/phase2-store.js';
 import {KeyValueStore} from './store.js';
 import {resolveMenuAudience} from './menu-audience.js';
 import {supabaseMenuAudiencePorts} from './menu-audience-supabase.js';
-import type {CompatFetch} from './external-http.js';
+import type {ApiFetch} from './external-http.js';
 import {AppUserSessions} from './app-user-sessions.js';
 
 /** App-user credentials have their own namespace. Console session cookies are ignored. */
@@ -22,7 +22,7 @@ export function configuredMenuAudienceAccounts(db:DbRunner,cipher:ConstructorPar
         const config=await store.getEdgeResourceConfig(id);return config?{provider:resource.provider,config}:null;
     };
 }
-export function configuredMenuAudienceResolver(db:DbRunner,cipher:ConstructorParameters<typeof Phase2Store>[2],fetchImpl:CompatFetch,now:()=>number=Date.now,includeUserId=false){
+export function configuredMenuAudienceResolver(db:DbRunner,cipher:ConstructorParameters<typeof Phase2Store>[2],fetchImpl:ApiFetch,now:()=>number=Date.now,includeUserId=false){
     const ports=supabaseMenuAudiencePorts(configuredMenuAudienceAccounts(db,cipher),fetchImpl);
     return async(owner:string,request:Request)=>{
         const raw=appUserToken(request);

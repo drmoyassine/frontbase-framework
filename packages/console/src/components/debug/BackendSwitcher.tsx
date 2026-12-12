@@ -1,3 +1,4 @@
+import { frameworkBackend, readDebugBackend, saveDebugBackend, type DebugBackend } from '@/lib/debugBackend';
 import React, { useState, useEffect } from 'react';
 import { updateApiInstance } from '../../services/api-service';
 import { PORT_CONFIG } from '../../lib/portConfig';
@@ -29,25 +30,17 @@ const debugError = (...args: any[]) => {
   }
 };
 
-interface BackendConfig {
-  type: 'express' | 'fastapi';
-  baseUrl: string;
-}
-
 const BackendSwitcher: React.FC = () => {
-  const [config, setConfig] = useState<BackendConfig>({
-    type: 'fastapi', // Default to FastAPI for testing
-    baseUrl: PORT_CONFIG.fastapi.baseUrl, // FastAPI backend
-  });
+  const [config, setConfig] = useState<DebugBackend>(frameworkBackend);
   const [isSaving, setIsSaving] = useState(false);
   const [backendStatus, setBackendStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking');
   const [isSwitching, setIsSwitching] = useState(false);
 
   useEffect(() => {
     // Load config from localStorage or default
-    const savedConfig = localStorage.getItem('backendConfig');
+    const savedConfig = readDebugBackend();
     if (savedConfig) {
-      setConfig(JSON.parse(savedConfig));
+      setConfig(savedConfig);
     }
 
     // Check backend connectivity on mount
@@ -74,7 +67,7 @@ const BackendSwitcher: React.FC = () => {
 
     try {
       // Step 1: Save new backend configuration
-      localStorage.setItem('backendConfig', JSON.stringify(config));
+      saveDebugBackend(config);
 
       // Step 2: Update the API instance
       updateApiInstance();
@@ -98,7 +91,7 @@ const BackendSwitcher: React.FC = () => {
     }
   };
 
-  const handleConfigChange = (newConfig: BackendConfig) => {
+  const handleConfigChange = (newConfig: DebugBackend) => {
     debugLog('Updating config:', newConfig.type);
     setConfig(newConfig);
     checkBackendStatus(newConfig.baseUrl);
@@ -109,7 +102,7 @@ const BackendSwitcher: React.FC = () => {
       <CardHeader>
         <CardTitle>Backend Switcher</CardTitle>
         <CardDescription>
-          Switch between Express.js and FastAPI backends for testing
+          Check connectivity to Frontbase or a development server
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -117,11 +110,11 @@ const BackendSwitcher: React.FC = () => {
           <Label htmlFor="backend-type">Backend Type</Label>
           <Select
             value={config.type}
-            onValueChange={(value: 'express' | 'fastapi') =>
+            onValueChange={(value: DebugBackend['type']) =>
               handleConfigChange({
                 ...config,
                 type: value,
-                baseUrl: value === 'express' ? PORT_CONFIG.express.baseUrl : PORT_CONFIG.fastapi.baseUrl,
+                baseUrl: value === 'express' ? PORT_CONFIG.express.baseUrl : PORT_CONFIG.frontbase.baseUrl,
               })
             }
             disabled={isSwitching}
@@ -131,7 +124,7 @@ const BackendSwitcher: React.FC = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="express">Express.js</SelectItem>
-              <SelectItem value="fastapi">FastAPI (Test)</SelectItem>
+              <SelectItem value="frontbase">Frontbase API</SelectItem>
             </SelectContent>
           </Select>
         </div>

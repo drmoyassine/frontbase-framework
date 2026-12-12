@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { buildArtifact } from '../../../examples/education-template-proof/src/template-source.mjs';
 import { validateEducationArtifact } from '../dist/compat/template-artifact.js';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
 const baseline=buildArtifact(1,{institution:'/institution/',program:'/program/',article:'/article/'});
@@ -31,7 +31,7 @@ refusal(a=>a.notes='a'.repeat(1024*1024));
 // Literal markup stays text, optional cover remains empty, existing renderer/query contract is reused.
 const literal=artifact();literal.pages[0].layout.content[0].props.text='<script>literal</script>';validateEducationArtifact(literal);
 const db=sqliteRunner(':memory:');await migrateUp(db);let role='owner',authenticated=true;
-const app=await createCompatApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant:'alpha'}),sessionSecret:'artifact-check-session'});
+const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authenticated?{id:'owner',role}:null,tenant:'alpha'}),sessionSecret:'artifact-check-session'});
 const snapshot=async()=>JSON.stringify(await db.query('SELECT * FROM settings'))+JSON.stringify(await db.query('SELECT * FROM compat_pages'));
 const saved=await snapshot();const call=(body={schemaVersion:1,artifact:artifact()},suffix='',headers={'content-type':'application/json'})=>app.request('/api/project/template-artifact/check/'+suffix,{method:'POST',headers,body:typeof body==='string'?body:JSON.stringify(body)});
 let response=await call();assert.equal(response.status,200);const result=await response.json();assert.equal(result.artifactValid,true);assert.equal(result.installAvailable,false);assert.equal(result.publicationAvailable,false);assert.equal(result.roles.length,5);assert.ok(!JSON.stringify(result).includes('SELECT'));assert.equal(response.headers.get('cache-control'),'no-store');assert.match(response.headers.get('x-robots-tag'),/noindex/);assert.equal(await snapshot(),saved);

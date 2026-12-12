@@ -2,7 +2,7 @@
  * Pre-deploy smoke — boots the SAME full-CMS worker in-process over an in-memory
  * SQLite runner and exercises every route class: public eSSR, the SW handover,
  * retained console health/setup, explicit legacy-console retirement, the
- * product-compatible surface, and the /frontbase-admin SPA shell.
+ * compatible surface, and the /frontbase-admin SPA shell.
  */
 import { memoryStorageProvider, sqliteRunner } from '@frontbase/edge-infra';
 import { createSecretCipher, Phase2Store } from '@frontbase/backend';
@@ -76,7 +76,7 @@ await check('GET / serves the seeded homepage template (dynamic, not the baked d
     const body = await r.text();
     return r.status === 200 && body.includes('Welcome to your new site');
 });
-await check('GET / with Accept: application/json returns product API status', async () => {
+await check('GET / with Accept: application/json returns Frontbase API status', async () => {
     const r = await req('/', { headers: { accept: 'application/json' } });
     const body = await r.json() as { message?: string; test_mode?: boolean };
     return r.status === 200 && typeof body.message === 'string' && body.test_mode === false;
@@ -144,7 +144,7 @@ await checkBundles('builder-sw.js is served from the staged console root', async
         && (await r.text()).length > 10_000;
 });
 // The hydration bundle is built from packages/hydrate (consolidation A-23 —
-// the vendored+patched product bundle is gone) and staged to console-dist/react/
+// from the console workspace) and staged to console-dist/react/
 // by the cf-full build that always precedes this smoke. `chimera-rendered-by`
 // is in the bundle at source level: it is the meta the builder-canvas gate
 // (isBuilderCanvas in @frontbase/types) reads — a bundle built without the
@@ -203,7 +203,7 @@ await check('resolver: half-configured trio fails loud naming the missing var', 
             && e.message.includes('CLOUDFLARE_API_TOKEN');
     }
 });
-// Patch-translation anchors (A-23): the six byte-level product patches are now
+// Patch-translation anchors (A-23): the six byte-level API patches are now
 // source-level gates. Minification leaves no per-gate literal in the bundle —
 // all five hooks call the one shared isBuilderCanvas function, whose single
 // 'chimera-rendered-by' string is asserted above — so the per-fallback guard
@@ -236,12 +236,12 @@ await check('fresh instance redirects console to existing setup surface', async 
         && setup.status === 200 && (await setup.text()).includes('id="root"');
 });
 
-await check('initialized instance redirects /setup to product dashboard', async () => {
+await check('initialized instance redirects /setup to the dashboard', async () => {
     const r = await req('/setup');
     return r.status === 302 && r.headers.get('location') === '/frontbase-admin/dashboard';
 });
 
-await check('setup asset is setup-only and hands off to product console', async () => {
+await check('setup asset is setup-only and hands off to the console', async () => {
     const r = await req('/frontbase-setup/spa.js');
     const body = await r.text();
     return r.status === 200
@@ -358,15 +358,15 @@ await check('GET /api/auth/me (compat) WITH session → 200 returns the owner', 
     return r.status === 200 && body.user?.email === ADMIN.email;
 });
 
-await check('POST /api/auth/login (compat) wrong password → 401 with the product detail', async () => {
+await check('POST /api/auth/login (compat) wrong password → 401 with the expected detail', async () => {
     const r = await req('/api/auth/login', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ email: ADMIN.email, password: 'wrong' }),
     });
-    // The product raises HTTPException(401, detail="Invalid email or password")
-    // (app/routers/auth.py:680), which FastAPI serializes as {"detail": ...}. The
+    // Invalid credentials return 401 with "Invalid email or password".
+    // The
     // error-envelope middleware normalizes the framework's {error:'invalid_credentials'}
-    // to that same shape, so a wrong password now answers exactly as the product does.
+    // to that same shape, so a wrong password now answers.
     return r.status === 401 && (await r.json() as { detail?: string }).detail === 'Invalid email or password';
 });
 
@@ -460,7 +460,7 @@ await check('GET /api/edge-engines/active/by-scope/full lists the system edge as
 // card linked to the system edge; cache/queue/vector have no backing service,
 // so no rows are synthesized (the console renders its honest empty states).
 // Guards against the old unconditional "Local SQLite/Redis/BullMQ/libSQL"
-// fixtures, which described the product's self-host, not this deployment.
+// fixtures, which described a self-hosted installation, not this deployment.
 await check('GET /api/edge-databases/ shows the Cloudflare D1 system card linked to local-edge', async () => {
     const r = await req('/api/edge-databases/', { headers: { cookie: compatCookie } });
     const rows = await r.json() as Array<{ id?: string; provider?: string; is_system?: boolean; db_url?: string; linked_engines?: Array<{ id?: string }> }>;
@@ -518,7 +518,7 @@ await check('caches/queues/vectors synthesize no system rows (nothing platform-w
         return engines.status === 200 && card?.id === 'local-edge' && card.is_system === true
             && card.edge_cache_name === 'Upstash Redis (env)' && card.edge_queue_name === null;
     });
-    // The system-engine health check (product /api/health semantics, computed
+    // The system-engine health check (/api/health semantics, computed
     // in-process — the worker IS the engine): bindings report the same
     // resolution truth the runtime consumes, and a serverless platform reports
     // no uptime.
@@ -670,7 +670,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
     if (deny.status !== 501 || ((await deny.json()) as { code?: string }).code !== 'engine_transfer_unsupported') {
         return false;
     }
-    // Plan upgrade: the product-shaped admin plans surface (the console's
+    // Plan upgrade: the API-shaped admin plans surface (the console's
     // Subscription Plans editor talks to the same paths).
     const unlock = await req('/api/admin/plans', {
         method: 'POST', headers: authed,
@@ -904,12 +904,12 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             const probe = await storageTransport!(s3Endpoint + '/smoke-bucket/smoke/moved.txt', { redirect: 'manual' });
             return probe.status === 404;
         });
-        await check('storage: unknown provider_id → 404 with the product detail', async () => {
+        await check('storage: unknown provider_id → 404 with the expected detail', async () => {
             const r = await req('/api/storage/signed-url?provider_id=does-not-exist&bucket=b&path=p', { headers: { cookie: compatCookie } });
             const body = await r.json() as { detail?: string };
             return r.status === 404 && body.detail?.includes('not found') === true;
         });
-        await check('storage: adapter-less provider type → 400 (product registry-miss)', async () => {
+        await check('storage: adapter-less provider type → 400 (unregistered provider)', async () => {
             if (!accountId) return false;
             const na = await req('/api/storage/providers/', {
                 method: 'POST', headers: authed,
@@ -920,7 +920,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             const body = await r.json() as { detail?: string };
             return r.status === 400 && body.detail === "No storage adapter for provider type 'vercel'";
         });
-        await check('storage: missing provider_id → 422 (product contract: provider_id is required)', async () => {
+        await check('storage: missing provider_id → 422 (provider_id is required)', async () => {
             const r = await req('/api/storage/signed-url?bucket=b&path=p', { headers: { cookie: compatCookie } });
             const body = await r.json() as { detail?: Array<{ loc?: string[] }> };
             return r.status === 422 && Array.isArray(body.detail)
@@ -1143,14 +1143,14 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             const direct = await fixtureFetch(publicUrl);
             return direct.status === 200 && (await direct.text()) === 'supabase-smoke-bytes';
         });
-        await check('storage: supabase public-url endpoint returns the product shape', async () => {
+        await check('storage: supabase public-url endpoint returns the expected shape', async () => {
             if (!providerId) return false;
             const r = await req(`/api/storage/public-url?provider_id=${providerId}&bucket=frontbase-assets&path=${encodeURIComponent('smoke/hello.txt')}`, { headers: { cookie: compatCookie } });
             const body = await r.json() as { success?: boolean; publicUrl?: string };
             return r.status === 200 && body.success === true
                 && body.publicUrl === `${supaOrigin}/storage/v1/object/public/frontbase-assets/smoke/hello.txt`;
         });
-        await check('storage: supabase signed-url endpoint returns the product shape', async () => {
+        await check('storage: supabase signed-url endpoint returns the expected shape', async () => {
             if (!providerId) return false;
             const r = await req(`/api/storage/signed-url?provider_id=${providerId}&bucket=frontbase-assets&path=${encodeURIComponent('smoke/hello.txt')}`, { headers: { cookie: compatCookie } });
             const body = await r.json() as { success?: boolean; signedUrl?: string };
@@ -1266,7 +1266,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             const secondBody = await second.json() as { size?: number; cached?: boolean };
             return second.status === 200 && secondBody.cached === true && secondBody.size === 'report-bytes'.length;
         });
-        await check('storage: move-cross returns the flat product shape and moves the bytes', async () => {
+        await check('storage: move-cross returns the flat response and moves the bytes', async () => {
             if (!providerId || !accountId) return false;
             const second = await req('/api/storage/providers/', {
                 method: 'POST', headers: authed,
@@ -1335,7 +1335,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
             && r.headers.get('cache-control') === 'public, max-age=31536000, immutable'
             && bytes.length === pngBytes.length && bytes.every((b, i) => b === pngBytes[i]);
     });
-    await check('branding: bad extension is rejected with the product 400', async () => {
+    await check('branding: bad extension is rejected with HTTP 400', async () => {
         const form = new FormData();
         form.append('file', new File([new TextEncoder().encode('nope')], 'favicon.txt', { type: 'text/plain' }));
         form.append('asset_type', 'favicon');
@@ -1343,7 +1343,7 @@ await check('engine transfer refuses safely before and after a plan upgrade', as
         const body = await r.json() as { detail?: string };
         return r.status === 400 && (body.detail ?? '').includes('Invalid file type for favicon');
     });
-    await check('branding: oversize favicon is rejected with the product 413', async () => {
+    await check('branding: oversize favicon is rejected with HTTP 413', async () => {
         const form = new FormData();
         form.append('file', new File([new Uint8Array(256 * 1024 + 1)], 'favicon.png', { type: 'image/png' }));
         form.append('asset_type', 'favicon');

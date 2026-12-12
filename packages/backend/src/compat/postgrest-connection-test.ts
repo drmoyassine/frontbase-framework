@@ -1,6 +1,6 @@
 import { supabasePostgrestHeaders, type SupabaseOpts } from '@frontbase/edge-infra/supabase-http';
 import { resolveSupabase } from './providers/supabase.js';
-import { checkedExternalUrl, guardedExternalFetch, type CompatFetch } from './external-http.js';
+import { checkedExternalUrl, guardedExternalFetch, type ApiFetch } from './external-http.js';
 
 const limit = 8 * 1024 * 1024;
 const failure = (error: string) => ({ success: false, message: 'Connection test failed', error, suggestion: null });
@@ -19,7 +19,7 @@ export async function readPostgrestJson(response: Response) {
 }
 
 /** Read-only protocol/schema probe; no rows, SQL, RPC execution or automatic fallback. */
-export async function readPostgrestMetadata(config: Record<string, unknown>, transport: CompatFetch) {
+export async function readPostgrestMetadata(config: Record<string, unknown>, transport: ApiFetch) {
     let response: Response | undefined;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10_000);
@@ -45,7 +45,7 @@ export async function readPostgrestMetadata(config: Record<string, unknown>, tra
     } finally { clearTimeout(timer); await response?.body?.cancel().catch(() => {}); }
 }
 
-export async function testPostgrestConnection(config: Record<string, unknown>, transport: CompatFetch) {
+export async function testPostgrestConnection(config: Record<string, unknown>, transport: ApiFetch) {
     try {
         await readPostgrestMetadata(config, transport);
         return { success: true, message: 'HTTP connection and schema check passed', suggestion: 'This read-only check does not execute SQL or verify application-specific RPC capabilities.' };

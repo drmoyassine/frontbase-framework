@@ -1,12 +1,11 @@
 import axios from 'axios'
-import { getFastApiBaseUrl } from '../../../lib/portConfig';
-import { isCloud } from '@/lib/edition';
+import { getApiBase, isCloud } from '@/lib/edition';
 import { getAuthClient, isSupabaseAuth } from '@/lib/auth/AuthClientFactory';
 import { useAuthStore } from '@/stores/auth';
 
-const API_URL = getFastApiBaseUrl();
+const API_URL = getApiBase();
 
-// Append /api/sync to the base URL for the sync microservice
+// Append /api/sync to the base URL for the sync routes
 const SYNC_API_URL = `${API_URL}/api/sync`.replace(/([^:]\/)\/+/g, "$1"); // Normalize slashes just in case
 
 export const api = axios.create({

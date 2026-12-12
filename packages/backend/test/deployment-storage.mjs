@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner,DEPLOYMENT_S3_PROVIDER_ID} from '@frontbase/edge-infra';
 const {deploymentStorageFromEnv,deploymentStorageOptions}=await import(process.env.FRONTBASE_DEPLOYMENT_STORAGE_TEST_MODULE??'../dist/compat/deployment-storage.js');
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 const data=new Map(),calls=[];
 const config={provider:'s3',endpoint:'https://storage.example',region:'auto',bucket:'physical-bucket',namespace:'vercel:team_fixture:profile:preview',accessKeyId:'synthetic-id',secretAccessKey:'synthetic-secret'};
@@ -19,7 +19,7 @@ assert.equal(deploymentStorageFromEnv(undefined),undefined);assert.equal(deploym
 for(const changes of [{endpoint:'https://127.0.0.1'}, {endpoint:'http://storage.example'}, {endpoint:'https://storage.example/path'}, {namespace:''}, {bucket:'../bad'}, {secretAccessKey:''}, {extra:'synthetic-forbidden'}])assert.throws(()=>deploymentStorageFromEnv(JSON.stringify({...config,...changes})),e=>e.message==='invalid_deployment_storage');
 const legacy={STORAGE_ACCESS_KEY_ID:'synthetic-legacy-id',STORAGE_SECRET_ACCESS_KEY:'synthetic-legacy-secret'};assert.ok(deploymentStorageOptions(legacy).storageProvider);assert.equal(deploymentStorageOptions({...legacy,FRONTBASE_STORAGE:'{"provider":"none"}'}).storageProvider,undefined);assert.throws(()=>deploymentStorageOptions({...legacy,FRONTBASE_STORAGE:'malformed'}),/invalid_deployment_storage/);
 const factory=deploymentStorageFromEnv(JSON.stringify(config),transport),runner=sqliteRunner(':memory:');await migrateUp(runner);
-const app=await createCompatApp({makeRunner:()=>runner,sessionSecret:'storage-deployment-backend-test',storageProviderFor:factory,resolvePrincipal:async req=>{const tenant=req.headers.get('x-test-tenant');return ['a','b'].includes(tenant)?{user:{id:'owner-'+tenant,role:'admin'},tenant}:{user:null,tenant:''};}});
+const app=await createApiApp({makeRunner:()=>runner,sessionSecret:'storage-deployment-backend-test',storageProviderFor:factory,resolvePrincipal:async req=>{const tenant=req.headers.get('x-test-tenant');return ['a','b'].includes(tenant)?{user:{id:'owner-'+tenant,role:'admin'},tenant}:{user:null,tenant:''};}});
 async function request(tenant,path,{method='GET',body,expected=200}={}){const response=await app.fetch(new Request('https://app.example'+path,{method,headers:{...(tenant?{'x-test-tenant':tenant}:{}),...(body&&!(body instanceof FormData)?{'content-type':'application/json'}:{})},body:body instanceof FormData?body:body?JSON.stringify(body):undefined}));assert.equal(response.status,expected,path+': '+await response.clone().text());return response.json();}
 await request(null,'/api/storage/providers/',{expected:401});const providers=await request('a','/api/storage/providers/');assert.ok(providers.some(p=>p.id===DEPLOYMENT_S3_PROVIDER_ID&&p.provider==='s3'&&p.deployment_managed));assert.ok(!JSON.stringify(providers).includes('synthetic-secret'));const query='?provider_id='+DEPLOYMENT_S3_PROVIDER_ID;
 const selectedBucket=(await request('a','/api/storage/buckets'+query)).buckets[0];assert.equal(selectedBucket.id,'files');assert.equal(selectedBucket.can_empty,false);await request('a','/api/storage/providers/'+DEPLOYMENT_S3_PROVIDER_ID,{method:'DELETE',expected:409});

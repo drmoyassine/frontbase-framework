@@ -5,7 +5,7 @@
  *   - EdgeInspectorDialog header (pill variant)
  *   - EdgeEnginesSection card actions (icon variant)
  *
- * On open → calls GET /api/edge-engines/{id}/health-check (proxied via FastAPI)
+ * On open → calls GET /api/edge-engines/{id}/health-check (proxied by the API)
  * → shows status, version, provider, uptime, and binding health in a popover.
  */
 

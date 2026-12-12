@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
@@ -55,7 +55,7 @@ function synth(schema, depth = 0) {
 
 const runner = sqliteRunner(':memory:');
 await migrateUp(runner);
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     resolvePrincipal: async (request) => {
         const tenant = request.headers.get('x-matrix-tenant') ?? 'tenant-b';
@@ -67,7 +67,7 @@ const app = await createCompatApp({
     now: () => '2026-01-01T00:00:00.000Z',
     sessionSecret: 'tenant-matrix-secret-not-for-prod',
     userStoreFor: (tenant) => new UserStore(runner, tenant),
-    includeProductRoot: true,
+    includeApiRoot: true,
 });
 
 async function rawRequest(tenant, method, path, body) {

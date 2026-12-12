@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 const runner = sqliteRunner(':memory:'); await migrateUp(runner);
 let tenant = 'alpha', authenticated = true;
-const app = await createCompatApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: authenticated ? { id: 'owner', role: 'owner' } : null, tenant }), sessionSecret: 'identity-test-session', now: () => '2026-10-12T00:00:00Z' });
+const app = await createApiApp({ makeRunner: async () => runner, resolvePrincipal: async () => ({ user: authenticated ? { id: 'owner', role: 'owner' } : null, tenant }), sessionSecret: 'identity-test-session', now: () => '2026-10-12T00:00:00Z' });
 const request = (method, body) => app.request('/api/project/', { method, headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 const identity = { name: 'Public name', origin: 'https://example.com', locale: 'en' };
 assert.equal((await request('PUT', { name: 'Internal label', description: 'Internal description', logoUrl: '/static/logo.png' })).status, 200);

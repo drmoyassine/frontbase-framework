@@ -17,7 +17,7 @@
  * private_pages/api_access checks.
  */
 import { createResolvePrincipal, hashPassword, issueSession, sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
@@ -62,7 +62,7 @@ const ownerCookie = await mint('free-owner', 'owner@freeco.test', 'owner', 'free
 const masterCookie = await mint('master-1', 'master@frontbase.test', 'master_admin', 'freeco');
 const plainCookie = await mint('plain-owner', 'owner@noplans.test', 'owner', 'noplans');
 
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => runner,
     sessionSecret: SECRET,
     resolvePrincipal: createResolvePrincipal({ jwtSecret: SECRET, jwtCookie: 'frontbase_session' }),
@@ -199,7 +199,7 @@ console.log('— WA5: the app-host PlansManager edits the `_global` catalog (adm
 // their OWN plan rows while `tenants.plan` enforcement resolves against the
 // `_global` catalog — the PlansManager would be editing rows nothing reads.
 // The `adminPlansTenant` dep re-namespaces the router onto `_global`.
-const cloudAdminApp = await createCompatApp({
+const cloudAdminApp = await createApiApp({
     makeRunner: async () => runner,
     sessionSecret: SECRET,
     resolvePrincipal: createResolvePrincipal({ jwtSecret: SECRET, jwtCookie: 'frontbase_session' }),
@@ -250,7 +250,7 @@ check('per-tenant active plan row still wins precedence over the catalog (freeco
     return body.plan?.id === 'local-pro' && body.limits?.pages === 999;
 })());
 check('default (no dep) stays per-tenant — catalog rows invisible, per-tenant row visible', await (async () => {
-    const defaultApp = await createCompatApp({
+    const defaultApp = await createApiApp({
         makeRunner: async () => runner,
         sessionSecret: SECRET,
         resolvePrincipal: createResolvePrincipal({ jwtSecret: SECRET, jwtCookie: 'frontbase_session' }),

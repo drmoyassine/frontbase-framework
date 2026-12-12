@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
 const db = sqliteRunner(':memory:');
 await migrateUp(db);
 const calls = [];
 const stream = 'data: {"choices":[{"delta":{"content":"hello"}}]}\n\ndata: [DONE]\n\n';
-const app = await createCompatApp({
+const app = await createApiApp({
     makeRunner: async () => db,
     sessionSecret: 'workspace-profile-fixture-01234567890123456789',
     resolvePrincipal: async req => {

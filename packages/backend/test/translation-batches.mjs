@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {allowanceFixture,now} from './translation-allowance-fixture.mjs';
-import {createCompatApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/compat/app.js';
 import {PagesStore} from '../dist/compat/pages-store.js';
 import {deferred} from '../../translation/test/job-fixtures.mjs';
 import {MenusStore} from '../dist/compat/menus-store.js';
@@ -15,7 +15,7 @@ async function setup(enabled=true,wrapFetch){
  await pages.create({name:'Discovery',slug:'discovery',layout_data:{content:nodes,root:{}}},'page',now);
  await new PagesStore(f.db,'beta').create({name:'Foreign',slug:'foreign',layout_data:{content:nodes,root:{}}},'foreign',now);
  let role='owner',tenant='alpha',authenticated=true;
- const makeApp=()=>createCompatApp({makeRunner:()=>f.db,sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:f.host.externalFetch,
+ const makeApp=()=>createApiApp({makeRunner:()=>f.db,sessionSecret:'allowance-private-fixture',now:()=>now,externalFetch:f.host.externalFetch,
   ...(enabled?{translationExecutionEnabled:true}:{}),resolvePrincipal:async()=>({user:authenticated?{id:'editor',role}:null,tenant})});
  let app=await makeApp();
  const request=(path='',method='GET',body)=>app.request(root+path,{method,headers:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});

@@ -23,23 +23,14 @@ import { configuredMenuAudienceResolver } from './menu-audience-host.js';
 import { renderLiveLayoutPublication } from './live-layout-serving.js';
 import { publishedLiveQuery } from './published-live-query.js';
 /**
- * CF-22 P1 / D2 — the product-compatible console surface.
- *
- * `createCompatApp()` returns a Hono app serving the product's /api/* paths:
- * real handlers for the ops the framework implements, and 501 stubs for
- * every other vendored community op. The whole surface sits behind defaultDenyAuth
- * (RULE 2 from day one). RULE 4 (opaque errors) via onError.
- *
- * The host mounts this SEPARATELY from the existing /api/console surface (the
- * product paths /api/<domain>/... are siblings of /api/console), coexisting
- * until P3 cuts the console SPA over to it. Migrations (incl. v7
- * template_variables) must be applied on the runner by the host before use, as
- * with createConsole.
+ * Build the authenticated Frontbase API. The host mounts /api/* beside the
+ * setup and console routes and performs database migrations before startup.
+ * Unimplemented community operations receive explicit 501 stubs.
  */
 import { Hono } from 'hono';
 import type { DbRunner, ServiceFetch, StorageProvider, StorageProviderFactory, CacheProvider } from '@frontbase/edge-infra';
 import { defaultDenyAuth, withSessionVersion, type ConsoleAuthVars } from '../mw/auth.js';
-import { fastApiErrorEnvelope, opaqueErrors } from '../mw/errors.js';
+import { apiErrorEnvelope, opaqueErrors } from '../mw/errors.js';
 import { registerStubs } from './stubs.js';
 import { contractRequestValidation } from './request-validation.js';
 import { routedOps, attachImplementedOps, canonicalSlashVariant } from './spec.js';
@@ -80,7 +71,7 @@ import { registerActionsRoutes } from './routes/actions.js';
 import { registerPasskeyRoutes } from './routes/passkeys.js';
 import type { AdminMfa } from './routes/admin-mfa.js';
 import { registerAccountRoutes, type AccountMail } from './routes/account.js';
-import { registerAuthCompatUnauthRoutes, registerAuthCompatAuthedRoutes, setSession } from './routes/auth-compat.js';
+import { registerPublicAuthRoutes, registerProtectedAuthRoutes, setSession } from './routes/auth-compat.js';
 import type { CloudIdentityProvider } from './supabase-cloud-auth.js';
 import { registerBillingRoutes, registerBillingWebhookRoute, type StripeBillingConfig } from './routes/billing.js';
 import { authRateLimitMiddleware } from './rate-limit-store.js';
@@ -102,7 +93,7 @@ import { registerKaggleInference } from './routes/kaggle-inference.js';
 import { registerEdgeMiscRoutes } from './routes/edge-misc.js';
 import { registerSystemQueueRoutes } from './routes/system-queue.js';
 import { registerEmailInboundRoutes } from './routes/email-inbound.js';
-import { registerAgentCompatRoutes } from './routes/agent-compat.js';
+import { registerAgentRoutes } from './routes/agent-compat.js';
 import { registerSyncRoutes } from './routes/sync.js';
 import { registerDataExecuteRoute } from './routes/data-execute.js';
 import { SyncStore } from './sync-store.js';
@@ -112,13 +103,13 @@ import { Phase2Store } from '../db/phase2-store.js';
 import { createSecretCipher, noopCipher } from '../db/secret-cipher.js';
 import type { UserStore } from '../db/users.js';
 import { TenantStore } from '../db/tenants.js';
-import { guardedExternalFetch, type CompatFetch } from './external-http.js';
+import { guardedExternalFetch, type ApiFetch } from './external-http.js';
 import { workflowHttpOptions } from '../workflow-http.js';
 import { createSystemServiceResolver, type EnvServices } from './system-services.js';
 import { embeddingFromEnv } from './rag/embedding.js';
 import { registerRagRoutes, runRagIndex, type RagRouteDeps } from './rag/routes.js';
 
-export interface CreateCompatAppDeps {
+export interface CreateApiAppDeps {
     providerOAuth?: {origin:string;clients:Partial<Record<OAuthProvider,ProviderOAuthClient>>;relay?:{relayOrigin:string;target:OAuthRelayTarget;registrationKey?:string;enrollReceiver?:boolean}};
     /** Internal rollout gate; no production AI execution until reviewed-batch acceptance/UI is complete. */
     translationExecutionEnabled?: boolean;
@@ -139,8 +130,9 @@ export interface CreateCompatAppDeps {
     };
     /** Optional: user store factory for login credential lookup. */
     userStoreFor?: (tenant: string) => UserStore;
-    /** Standalone/spec mode: register the product's JSON GET /. The combined CMS
-     * worker owns this at its outer boundary to preserve eSSR browser routing. */
+    /** Serve JSON at GET / only on standalone API hosts. */
+    includeApiRoot?: boolean;
+    /** @deprecated Use includeApiRoot. The explicit new option takes precedence. */
     includeProductRoot?: boolean;
     /** Deliver a raw reset capability out-of-band. The public response remains
      * identical for existing and unknown email addresses. */
@@ -152,7 +144,7 @@ export interface CreateCompatAppDeps {
     adminMfa?: AdminMfa;
     requireAdminMfa?: boolean;
     resolvePrincipalChecksSessionVersion?: boolean;
-    /** Match the product deployment mode. Cloud-only signup and slug checks are
+    /** Match the deployment mode. Cloud-only signup and slug checks are
      * disabled by default because the framework worker is self-hosted. */
     cloudMode?: boolean;
     /** Supabase Auth authority for Cloud customer identities and passwords. */
@@ -166,7 +158,7 @@ export interface CreateCompatAppDeps {
     adminPlansTenant?: (tenant: string) => string;
     /** Guarded provider HTTP seam. Production defaults to global fetch; tests can
      * inject a deterministic provider double without replacing route logic. */
-    externalFetch?: CompatFetch;
+    externalFetch?: ApiFetch;
     /** Object storage executor for compat upload/move/delete/signed-url routes. */
     storageProvider?: StorageProvider;
     storageProviderFor?: StorageProviderFactory;
@@ -184,7 +176,7 @@ export interface CreateCompatAppDeps {
      *  honest empty state. Defaults to the Cloudflare/D1 reality of the cf-full
      *  worker (D1 bound; nothing else). */
     systemResources?: SystemResourcesDescriptor;
-    /** Host-parsed service env (dual wiring, product-faithful): FRONTBASE_CACHE /
+    /** Host-parsed service env (dual wiring, compatible): FRONTBASE_CACHE /
      *  QUEUE / VECTOR (+ legacy QSTASH_TOKEN, BULLMQ_REDIS_URL,
      *  FRONTBASE_CACHE_URL). Parsed host-side via parseEnvServices (Workers have
      *  no process.env) and injected as data. Registry-adopted is_default rows
@@ -196,7 +188,7 @@ export interface CreateCompatAppDeps {
     deploymentManifest?: unknown;
     /** Google Workspace Marketplace install URL for the Sheets connect add-on, surfaced
      *  by /api/sync/datasources/sheets/connect/issue/. Empty default => the SPA renders
-     *  its bundled fallback (matches the product's FRONTBASE_SHEETS_ADDON_URL semantics). */
+     *  its bundled fallback (matches the FRONTBASE_SHEETS_ADDON_URL semantics). */
     sheetsAddonUrl?: string;
     /** Optional: enrich page layouts served to the console (builder canvas data
      *  preview — bakes the proxy dataRequest the client hydration runtime
@@ -225,10 +217,10 @@ function storeCache<T>(build: (tenant: string) => T): (tenant: string) => T {
     };
 }
 
-export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{ Variables: ConsoleAuthVars }>> {
+export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Variables: ConsoleAuthVars }>> {
     const now = deps.now ?? (() => new Date().toISOString());
     const runner = await deps.makeRunner();
-    const externalFetch: CompatFetch = deps.externalFetch ?? ((input, init) => globalThis.fetch(input, init));
+    const externalFetch: ApiFetch = deps.externalFetch ?? ((input, init) => globalThis.fetch(input, init));
     // The system edge is the worker itself. Default to the Cloudflare/D1 reality of
     // the cf-full worker; the host overrides for other platforms.
     const systemEdge: SystemEdgeDescriptor = deps.systemEdge
@@ -256,7 +248,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     });
     accountConfigFor.forManagement=managementConfig;
     // Isolate/app boot time — the uptime source for the system-engine health
-    // check (the product engine reports module-level startedAt the same way).
+    // check (the API engine reports module-level startedAt the same way).
     const bootedAt = Date.now();
     // System-service resolution (registry default row > env > memory). The
     // edge-resource mutation hooks below bump its memo so an adoption switch
@@ -302,14 +294,13 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
 
     const app = new Hono<{ Variables: ConsoleAuthVars }>();
     app.onError((error,c)=>error instanceof PageNamespaceConflict?c.json({detail:'The page route is reserved or a template installation is in progress. Reload before saving.',code:'page_namespace_conflict'},409):opaqueErrors(error,c));
-    app.use('*', fastApiErrorEnvelope);
+    app.use('*', apiErrorEnvelope);
     const isConsolePath = (path: string) =>
         path === '/api/console' || path.startsWith('/api/console/');
 
-    // Trailing-slash reconciliation (Gate 4). The product console calls some
-    // endpoints without the slash the contract declares; FastAPI 307s those to the
-    // canonical form, so they work against the product and 404'd here. Runs
-    // post-hoc on 404 only — see canonicalSlashVariant() for why it cannot loop.
+    // Trailing-slash reconciliation (Gate 4). The console calls some
+    // endpoints without the slash the contract declares. Only redirect to the
+    // canonical route after a 404 — see canonicalSlashVariant() for why it cannot loop.
     // Decided BEFORE routing, deliberately. The first version did this post-hoc —
     // `await next()`, then replace `c.res` on a 404 — which crashed the workerd
     // isolate ("Your worker restarted mid-request"): the handler chain had already
@@ -349,7 +340,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
 
     // UNAUTHENTICATED routes — registered BEFORE default-deny:
     // 1. Meta (health/liveness)
-    registerMetaRoutes(app, runner, deps.includeProductRoot);
+    registerMetaRoutes(app, runner, deps.includeApiRoot ?? deps.includeProductRoot);
     registerKaggleHeartbeat(app, tenant => new Phase2Store(runner, tenant, secretCipher), now);
     registerKaggleInference(app, tenant => new Phase2Store(runner, tenant, secretCipher), externalFetch, now);
     if(deps.providerOAuth){const configuration={
@@ -442,7 +433,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
                 } catch { return null; }
             },
         }, inquiryActions, attachmentStorage);
-    // 2. Client hydration data plane (product parity — public route, no systemKeyAuth)
+    // 2. Client hydration data plane (API compatibility — public route, no systemKeyAuth)
     registerDataExecuteRoute(
         app, runner, syncStoreFor, kvFor, externalFetch, now,
         accountConfigFor,
@@ -487,7 +478,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     //    AUTHENTICATED auth ops (me + security console) are registered AFTER the
     //    guard below (they read/modify admin security state — RULE 2).
     if (deps.sessionSecret && deps.userStoreFor) {
-        registerAuthCompatUnauthRoutes(
+        registerPublicAuthRoutes(
             app,
             deps.userStoreFor,
             tenants,
@@ -569,9 +560,9 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
         }
         return next();
     });
-    // /api/workflows/* is deliberately NOT blanket-denied. The product guards
+    // /api/workflows/* is deliberately NOT blanket-denied. The API guards
     // send-email with `require_tenant_context` — the same dependency every other
-    // authed route uses (app/routers/workflows.py:54) — not a separate service
+    // authed route uses — not a separate service
     // credential. Denying the whole prefix made the operation unreachable for every
     // input, valid or not, so its 400s could never be observed.
     // Validate protected requests only after authentication, preserving default-
@@ -582,13 +573,13 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
 
     // AUTHENTICATED auth ops (me + security) — behind the guard (RULE 2).
     if (deps.sessionSecret && deps.userStoreFor) {
-        registerAuthCompatAuthedRoutes(app, kvFor, secretCipher, now, deps.formSecurity?.turnstile?.siteKey);
+        registerProtectedAuthRoutes(app, kvFor, secretCipher, now, deps.formSecurity?.turnstile?.siteKey);
         registerAccountRoutes(app,{db:runner,users:deps.userStoreFor,now,mail:deps.accountMail,mfa:deps.adminMfa,requireMfa:deps.requireAdminMfa});
         if (passkeys) registerPasskeyRoutes(app,passkeys,'account');
     }
     if (deps.billing) registerBillingRoutes(app, runner, deps.billing, now);
 
-    // Real handlers for implemented ops, registered with the exact product paths
+    // Real handlers for implemented ops, registered with the exact paths
     // on the main app (no sub-app mount — that mismatches trailing slashes).
     registerVariablesRoutes(app, varStoreFor, now, async (tenant, pageId) => {
         const page = await pagesFor(tenant).get(pageId);
@@ -600,7 +591,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
         const draft=await new SiteConfigurationStore(runner,tenant).get();
         return draft ? detailViewBindingColumns(runner,tenant,draft.configuration) : {};
     });
-    // Settings routes need userExists check for invite validation (parity with product)
+    // Settings routes need userExists check for invite validation
     const userExists = deps.userStoreFor
         ? async (email: string, tenant: string) => {
             const user = await deps.userStoreFor!(tenant).findByEmailForVerify(email);
@@ -664,10 +655,10 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     // consumers use, so the card never claims a backing the worker lacks.
     registerEdgeEnginesRoutes(app, phase2For, kvFor, secretCipher, now, systemEdge,
         (tenant) => serviceResolver.resolvedNames(tenant),
-        // System-engine health (product /api/health semantics, computed here —
+        // System-engine health (/api/health semantics, computed here —
         // the worker IS the engine). Bindings report the resolution truth the
         // runtime uses; stateDb gets a live round trip; queue health is
-        // "configured" only, exactly like the product (QStash can't be pinged
+        // "configured" only, exactly like the API (QStash can't be pinged
         // without publishing).
         async (tenant) => {
             const defaults = await serviceResolver.resolvedDefaults(tenant).catch(() => null);
@@ -702,7 +693,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     registerKaggleDeployments(app, phase2For, externalFetch, now, deps.providerOAuth?.clients.kaggle);
     registerEdgeGenericRoutes(app, phase2For, secretCipher, externalFetch, now, systemResources, systemEdge, onEdgeResourceMutation,
         // The adopted is_default row is the one registry row the system engine
-        // actually uses — its card renders "1 engine: <Local Edge>" (product
+        // actually uses — its card renders "1 engine: <Local Edge>" (API
         // linkage semantics) while every other row stays unlinked.
         async (tenant, kind) => {
             const defaults = await serviceResolver.resolvedDefaults(tenant);
@@ -712,7 +703,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     // Tenant self-surface (the console's plan signal) — framework-only op set.
     // A-25 WA5: the runner unlocks the catalog-plan + usage resolution.
     registerTenantsRoutes(app, phase2For, now, runner);
-    // Master-admin plan editor (product /api/admin/plans) — the operator-facing
+    // Master-admin plan editor (/api/admin/plans) — the operator-facing
     // unlock for plan-gated features like engine_imports. CLOUD: the router is
     // re-namespaced onto the `_global` catalog (A-25 WA5) so the app-host
     // PlansManager edits the rows `tenants.plan` enforcement resolves against;
@@ -723,7 +714,7 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     if (!deps.cloudMode) {
         registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas);
     }
-    registerAgentCompatRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas);
+    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).
@@ -743,6 +734,6 @@ export async function createCompatApp(deps: CreateCompatAppDeps): Promise<Hono<{
     return app;
 }
 
-export { buildFrameworkSpec, productOps, productSpec, productTag, opKey, toHonoPath, routedOps, implementedOps } from './spec.js';
+export { buildFrameworkSpec, communityOps, communitySpec, communityTag, opKey, toHonoPath, routedOps, implementedOps } from './spec.js';
 export { TemplateVariableStore } from './store.js';
 export type { TemplateVariable } from './store.js';

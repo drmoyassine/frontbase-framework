@@ -7,7 +7,7 @@
  * search_cols]} — and POSTs it to the PUBLIC /api/data/execute. The worker
  * forwards that body to the datasource's frontbase_get_rows /
  * frontbase_search_rows RPC, which splices `columns` and `joins[].on` RAW into
- * dynamic SQL. The product never sees arbitrary bodies here (its requests are
+ * dynamic SQL. The API never sees arbitrary bodies here (its requests are
  * baked at publish; captcha/rate-limit optional), so it has no equivalent
  * gate — the framework accepts live-rebuilt bodies and therefore MUST validate
  * them. Everything is allow-list grammar: unknown shapes are rejected, not

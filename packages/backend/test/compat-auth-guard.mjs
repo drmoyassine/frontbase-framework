@@ -9,7 +9,7 @@
  * locks the fix.
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
@@ -21,7 +21,7 @@ async function anonApp() {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     await seedOwner(new UserStore(runner, '_default'), { email: 'admin@test.com', password: 'password123', now: '2026-01-01T00:00:00Z' });
-    return createCompatApp({
+    return createApiApp({
         makeRunner: async () => runner,
         resolvePrincipal: async () => ({ user: null, tenant: undefined }), // ANON
         sessionSecret: SECRET,

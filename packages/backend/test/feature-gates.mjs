@@ -7,7 +7,7 @@
  * the unsafe legacy base64 bundle implementation. Registration is not deployment.
  */
 import { strict as assert } from 'node:assert';
-import { createCompatApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/compat/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
@@ -19,7 +19,7 @@ async function appWith(principal) {
     const runner = sqliteRunner(':memory:');
     await migrateUp(runner);
     return {
-        app: await createCompatApp({
+        app: await createApiApp({
             makeRunner: async () => runner,
             resolvePrincipal: async () => principal,
             sessionSecret: SECRET,

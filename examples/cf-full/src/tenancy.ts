@@ -17,7 +17,7 @@
  *               never cached so a signup goes live immediately) — miss or
  *               non-active → the workspace-not-found 404 page.
  *
- * SECURITY FIX vs the product: the product SERVES any parseable subdomain.
+ * A parseable subdomain alone does not establish tenancy.
  * Here only registered + active tenants render, and a tenant host never sees
  * the admin/console surfaces at all.
  */
@@ -135,7 +135,7 @@ export function tenantMiddleware(o: TenancyOptions): MiddlewareHandler {
                 if (path.startsWith('/static/') || path === '/sw.js' || path === '/health' || path === '/favicon.ico') {
                     return next();
                 }
-                // 4. REGISTERED-TENANT gate (the product-served-anything fix).
+                // 4. REGISTERED-TENANT gate (the API-served-anything fix).
                 const state = await tenantState(slug);
                 if (!state.found || state.status !== 'active') return workspaceNotFoundPage(slug, o.baseDomain);
                 return next();

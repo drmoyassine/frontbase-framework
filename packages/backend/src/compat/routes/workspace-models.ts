@@ -4,7 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import type { KeyValueStore } from '../store.js';
-import { guardedExternalFetch, type CompatFetch } from '../external-http.js';
+import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
 import { defaultWorkspaceAgentPrompt, workspaceAgentProfile } from './workspace-agent-profile.js';
@@ -35,7 +35,7 @@ const cfModel = '@cf/meta/llama-3.1-8b-instruct';
 const providers = new Set(['openai','openrouter','anthropic','ollama','google','openai_compatible','workers_ai','cloudflare']);
 const pref = 'workspace-chat-model-v1';
 
-export async function cloudflareConnection(config:Record<string,unknown>, request:CompatFetch) {
+export async function cloudflareConnection(config:Record<string,unknown>, request:ApiFetch) {
     let account = String(config.account_id ?? config.accountId ?? '');
     const token = String(config.access_token ?? config.api_token ?? config.apiToken ?? config.token ?? config.accessToken ?? '');
     if(!token)throw Error('Missing Cloudflare token');
@@ -49,7 +49,7 @@ export async function cloudflareConnection(config:Record<string,unknown>, reques
     return {account,token};
 }
 export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
-    request:CompatFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas) {
+    request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas) {
     async function inventory(tenant:string) {
         const store=stores(tenant);
         const [accounts, notebooks, runtimes, attachments, engines, deployments, spaces]=await Promise.all(
@@ -161,7 +161,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         }
         const signal = c.req.raw.signal;
         let target = new URL(hub);
-        const fetchMetadata: CompatFetch = (input, init) => {
+        const fetchMetadata: ApiFetch = (input, init) => {
             // The egress adapter may reconstruct the response without Response.url.
             // Capture the destination after the redirect guard has checked it.
             const url = new URL(input instanceof Request ? input.url : input);

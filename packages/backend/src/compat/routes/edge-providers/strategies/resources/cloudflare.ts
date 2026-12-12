@@ -1,12 +1,7 @@
 /**
  * Cloudflare resource strategy.
  *
- * Ports the product reference (app/services/provider_discovery.py →
- * _discover_cloudflare / _create_cf_{d1,kv,queue}, and
- * app/services/cloudflare_api.py → list_workers) to the framework's
- * guarded-fetch seam. Field names are copied exactly so the SPA's
- * import-dedupe (rest_url / db_url / cache_url / queue_url / hostname ...)
- * keeps working.
+ * Keep resource URL and hostname fields stable for console import deduplication.
  *
  *   - discover:     d1 / kv / r2 / queue / vectorize (paginated GETs, all accounts)
  *   - createResource: d1 / kv / queue
@@ -14,7 +9,7 @@
  *
  * All outbound HTTP goes through guardedExternalFetch (https-only, no
  * redirects, private-IP blocked, 10s guard). Methods never throw — they
- * return a product-faithful {success:false, detail} on any failure.
+ * return a compatible {success:false, detail} on any failure.
  */
 import type {
     ProviderResourceStrategy,
@@ -24,7 +19,7 @@ import type {
     DiscoveredResource,
     EngineInfo,
 } from '../types.js';
-import type { CompatFetch } from '../../../../external-http.js';
+import type { ApiFetch } from '../../../../external-http.js';
 import { guardedExternalFetch } from '../../../../external-http.js';
 
 const CF_API = 'https://api.cloudflare.com/client/v4';
@@ -53,11 +48,11 @@ function firstError(envelope: CfEnvelope | null, fallback: string): string {
 /**
  * Paginated GET on a Cloudflare v4 list endpoint. Returns the merged
  * `result` arrays across pages (best-effort: stops on the first network
- * error, non-200, or non-array result). Mirrors product _cf_api_get but
+ * error, non-200, or non-array result). Mirrors _cf_api_get but
  * adds bounded pagination so accounts with >20 of a resource fully surface.
  */
 async function cfGetAll(
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     token: string,
     path: string,
 ): Promise<unknown[]> {
@@ -89,9 +84,9 @@ async function cfGetAll(
     return out;
 }
 
-/** POST + parse envelope (reads JSON on any status, like the product). */
+/** POST + parse envelope (reads JSON on any status). */
 async function cfPost(
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     token: string,
     path: string,
     payload: Record<string, unknown>,
@@ -114,7 +109,7 @@ async function cfPost(
 
 /** Resolve a single account_id for create/listEngines (hint or first account). */
 async function resolveAccountId(
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     token: string,
     hinted: string,
 ): Promise<string | null> {
@@ -134,9 +129,9 @@ async function resolveAccountId(
     }
 }
 
-/** List ALL accounts (discover scans every account, matching the product). */
+/** List ALL accounts (discover scans every account). */
 async function listAccounts(
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
     token: string,
 ): Promise<Array<{ id: string; name: string }>> {
     const rows = await cfGetAll(externalFetch, token, '/accounts');
@@ -155,7 +150,7 @@ async function listAccounts(
 // ---------------------------------------------------------------------------
 
 export function createCloudflareResourceStrategy(
-    externalFetch: CompatFetch,
+    externalFetch: ApiFetch,
 ): ProviderResourceStrategy {
     return {
         provider: 'cloudflare',
@@ -222,7 +217,7 @@ export function createCloudflareResourceStrategy(
                     }
 
                     // 3. R2 buckets → r2_url 'r2://{name}' (matches the d1/kv/queue
-                    //    url-handle convention; product omits an r2 url handle)
+                    //    url-handle convention; The API omits an r2 url handle)
                     const r2Rows = await cfGetAll(
                         externalFetch,
                         token,
@@ -467,7 +462,7 @@ export function createCloudflareResourceStrategy(
                 );
 
                 // Resolve the workers.dev subdomain for URL construction (best-effort;
-                // product falls back to "workers.dev" on any failure).
+                // API falls back to "workers.dev" on any failure).
                 let subdomain = 'workers.dev';
                 try {
                     const subResp = await guardedExternalFetch(
