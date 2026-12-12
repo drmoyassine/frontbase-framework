@@ -1,6 +1,7 @@
-import { Wllama, type ChatCompletionMessage, type ResultTimings } from '@wllama/wllama';
-import wasmUrl from '@wllama/wllama/esm/wasm/wllama.wasm?url';
+import { Wllama, type ChatCompletionMessage, type ResultTimings } from '../../../wllama/index.mjs';
+import wasmUrl from '../../../wllama/wllama.wasm?url';
 
+import { deviceModelPath } from './deviceSharedBroker';
 import type { WllamaCompletion } from './wllamaCompletion';
 
 type TurnOptions = {
@@ -19,13 +20,26 @@ type TurnOptions = {
     render?: (text: string) => void;
 };
 
+type ConversationSlot = { conversation: string; sharedPrefixTokens?: number };
+
+// Only the native runtime knows how many tokens matched after chat templating.
+// Keep the earliest confirmed boundary across consecutive hits so later appended
+// turns cannot push the saved anchor past a prefix that was useful for an edit.
+function confirmedPrefix(previous: number | undefined, timings: ResultTimings | undefined) {
+    if (!timings) return undefined;
+    const { cache_n: cached, prompt_n: added } = timings;
+    if (!Number.isSafeInteger(cached) || cached <= 0 || !Number.isSafeInteger(added)
+        || added <= 0 || cached + added > 4096) return undefined;
+    return Math.min(previous ?? cached, cached);
+}
+
 /** One native slot and at most one inactive conversation snapshot, all in volatile memory. */
 export class WllamaSession {
     private runtime?: Wllama;
     private configuration?: string;
     private projector?: string;
-    private resident?: string;
-    private snapshot?: { conversation: string; state: Uint8Array };
+    private resident?: ConversationSlot;
+    private snapshot?: { slot: ConversationSlot; state: Uint8Array };
     private readonly lifetime = new AbortController();
     private pending: Promise<void> = Promise.resolve();
 
@@ -42,8 +56,8 @@ export class WllamaSession {
 
     releaseConversation(conversation: string) {
         this.pending = this.pending.then(() => {
-            if (this.resident === conversation) this.resident = undefined;
-            if (this.snapshot?.conversation === conversation) this.snapshot = undefined;
+            if (this.resident?.conversation === conversation) this.resident = undefined;
+            if (this.snapshot?.slot.conversation === conversation) this.snapshot = undefined;
         });
         return this.pending;
     }
@@ -59,15 +73,17 @@ export class WllamaSession {
     }
 
     private async selectConversation(runtime: Wllama, conversation: string): Promise<boolean> {
-        if (this.resident === conversation) return true;
-        const restore = this.snapshot?.conversation === conversation ? this.snapshot : undefined;
+        if (this.resident?.conversation === conversation) return true;
+        const restore = this.snapshot?.slot.conversation === conversation ? this.snapshot : undefined;
         if (restore) this.snapshot = undefined;
         if (this.resident) {
             const previous = this.resident;
             this.snapshot = undefined;
             try {
-                const state = await runtime.saveSlotState(0);
-                this.snapshot = { conversation: previous, state };
+                const state = previous.sharedPrefixTokens
+                    ? await runtime.saveSlotState(0, previous.sharedPrefixTokens)
+                    : await runtime.saveSlotState(0);
+                this.snapshot = { slot: previous, state };
             } catch {
                 // A cold prefill remains valid when a browser cannot save native state.
             }
@@ -75,8 +91,9 @@ export class WllamaSession {
         this.resident = undefined;
         if (restore) {
             try {
-                await runtime.restoreSlotState(restore.state, 0);
-                this.resident = conversation;
+                const loaded = await runtime.restoreSlotState(restore.state, 0);
+                if (!Number.isSafeInteger(loaded) || loaded < (restore.slot.sharedPrefixTokens ?? 1)) return false;
+                this.resident = restore.slot;
                 return true;
             } catch {
                 // The next request overwrites an unrestorable slot with cache_prompt:false.
@@ -98,6 +115,8 @@ export class WllamaSession {
             && Array.isArray(message.content) && message.content.some(part => part.type === 'image'));
         const projector = hasImages ? options.completion?.projectorUrl : this.projector;
         if (hasImages && !projector) throw new Error('This Qwen session has no vision projector.');
+        const eligible = options.context === 4096 && !projector && typeof location !== 'undefined'
+            && options.url === location.origin + deviceModelPath;
         const configuration = JSON.stringify([options.url, options.context, threads, batch, projector]);
         const warm = configuration === this.configuration;
         const conversation = options.conversationId ?? 'private';
@@ -110,6 +129,7 @@ export class WllamaSession {
                 await this.runtime.loadModelFromUrl(projector ? { url: options.url, mmprojUrl: projector } : options.url, {
                     n_ctx: options.context, n_gpu_layers: 0, offload_kqv: false, token_embd_on_gpu: false, mmproj_offload: false,
                     n_parallel: 1, n_threads: threads, n_batch: batch, n_ubatch: batch,
+                    frontbase_cache: eligible,
                     warmup: false, ctx_shift: false, signal,
                     progressCallback: ({ loaded, total }) => {
                         if (total > 0 && !signal.aborted)
@@ -122,6 +142,7 @@ export class WllamaSession {
             signal.throwIfAborted();
             const runtime = this.runtime!;
             const canReuse = await this.selectConversation(runtime, conversation);
+            const cachePrompt = (options.cachePrompt ?? true) && canReuse;
             signal.throwIfAborted();
             const activeThreads = runtime.getNumThreads();
             options.status?.(`Reading prompt on CPU · ${activeThreads} thread${activeThreads === 1 ? '' : 's'}`);
@@ -130,7 +151,7 @@ export class WllamaSession {
             await runtime.createChatCompletion({
                 messages: options.messages, temperature: 0, max_tokens: options.maxTokens ?? 256,
                 tools: options.completion?.tools, tool_choice: options.completion?.tool_choice,
-                chat_template_kwargs: { enable_thinking: options.thinking === true }, cache_prompt: (options.cachePrompt ?? true) && canReuse,
+                chat_template_kwargs: { enable_thinking: options.thinking === true }, cache_prompt: cachePrompt,
                 stream: true, abortSignal: signal,
                 onData: chunk => {
                     if (signal.aborted) return;
@@ -143,15 +164,19 @@ export class WllamaSession {
             });
             signal.throwIfAborted();
             if (!options.completion && !text.trim()) throw new Error('Qwen finished without a text reply.');
-            this.resident = conversation;
             const info = runtime.getLoadedContextInfo();
+            const compact = cachePrompt && eligible && info.n_ctx === 4096 && !info.has_image_input;
+            this.resident = {
+                conversation,
+                sharedPrefixTokens: compact ? confirmedPrefix(this.resident?.sharedPrefixTokens, timings) : undefined,
+            };
             return { text, threads: activeThreads, context: info.n_ctx, batch: info.n_batch,
                 microBatch: info.n_ubatch, warm, timings };
         } catch (error) {
             // Native getResponse cancels and removes the pending request before it rejects.
             // Drop partially evaluated state without evicting an unrelated saved conversation.
             if (signal.aborted && this.configuration) {
-                if (this.resident === conversation) this.resident = undefined;
+                if (this.resident?.conversation === conversation) this.resident = undefined;
                 signal.throwIfAborted();
             }
             await this.release();

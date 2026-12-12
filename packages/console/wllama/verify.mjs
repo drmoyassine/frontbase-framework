@@ -1,0 +1,59 @@
+// No weights or browser required. Follow this check with the real two-tab test.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { Wllama } from './index.mjs';
+
+const read = name => readFileSync(new URL(name, import.meta.url));
+const bytes = read('wllama.wasm');
+const native = new WebAssembly.Module(bytes);
+assert.equal(WebAssembly.Module.customSections(native, 'wllama_js').length, 1);
+for (const id of ['load_fb1', 'sls2_req']) {
+    assert(read('index.mjs').includes(id), 'Unexpected JS bridge');
+    assert(bytes.includes(id), 'Unexpected native bridge');
+}
+const fake = {
+    checkModelLoaded() {},
+    proxy: { async wllamaAction(action, body) {
+        assert.equal(action, 'slot_save');
+        assert.equal(body._name, 'sls2_req');
+        assert.equal(body.id_slot, 0);
+        return { success: true, data: body.shared_prefix_tokens };
+    } },
+};
+const save = Wllama.prototype.saveSlotState.bind(fake);
+assert.equal(await save(), 0);
+assert.equal(await save(0, 227), 227);
+for (const bad of [NaN, -1, 1.5, 4097]) await assert.rejects(save(0, bad), RangeError);
+for (const file of ['wllama.wasm', 'index.mjs']) {
+    console.log(createHash('sha256').update(read(file)).digest('hex'), file);
+}
+
+// Optional post-build check for the console, visitor build and its downloadable archive.
+if (process.argv.includes('--dist')) {
+    const entry = /^(?:wllama-.*|wllama)\.wasm$/;
+    for (const dir of ['../dist/', '../dist/frontagent/', '../../frontagent/dist/']) {
+        const assets = dir + 'assets/';
+        const files = readdirSync(new URL(assets, import.meta.url));
+        const modules = files.filter(name => entry.test(name));
+        assert(modules.length, 'Missing wllama asset in ' + dir);
+        for (const name of modules) {
+            assert(bytes.equals(read(assets + name)), 'Stale module in ' + assets + name);
+        }
+        const scripts = dir === '../dist/' ? files.filter(name => name.endsWith('.js')).map(name => assets + name)
+            : [dir + 'frontagent.js'];
+        assert(scripts.some(name => read(name).includes('sls2_req')), 'Missing bridge in ' + dir);
+        console.log('Matched', dir, modules.join(', '));
+    }
+    const version = JSON.parse(read('../../frontagent/package.json')).version;
+    const archive = fileURLToPath(new URL('../dist/frontagent/frontbase-frontagent-' + version + '.tgz', import.meta.url));
+    const tar = (...args) => execFileSync('tar', args, { maxBuffer: bytes.length * 2 });
+    const members = tar('-tf', archive).toString().split(/\r?\n/)
+        .filter(name => name.startsWith('package/dist/assets/') && entry.test(name.split('/').pop()));
+    assert.equal(members.length, 1);
+    assert(bytes.equals(tar('-xOf', archive, members[0])), 'Stale module in the downloadable archive');
+    assert(tar('-xOf', archive, 'package/dist/frontagent.js').includes('sls2_req'), 'Stale archived bridge');
+    console.log('Matched browser package', version);
+}
