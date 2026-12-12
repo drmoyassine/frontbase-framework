@@ -2,9 +2,9 @@
  * A-25 Phase 4 WA4 — the platform-admin tenant surface (/api/admin/tenants*).
  * Every handler must require the MASTER admin specifically: the app-level
  * '/api/admin/' prefix guard only requires ANY admin, so a tenant `owner`
- * must still be rejected with the product's "Master admin required" (RULE 8
+ * must still be rejected with "Master admin required" (RULE 8
  * mutation target: relaxing the per-handler gate must go red here). Shapes and
- * status codes mirror product tenant_admin.py verbatim — including the create
+ * status codes are checked explicitly, including the create
  * endpoint's lowercase-then-validate order (deliberately looser than signup's)
  * and the team_members cap message on POST users.
  */
@@ -73,7 +73,7 @@ check('tenant owner list → 403 "Master admin required" (prefix guard alone is 
 check('tenant owner create → 403 too', (await call('POST', '/api/admin/tenants/', { slug: 'evil', name: 'Evil' }, ownerCookie)).status === 403);
 check('master list → 200', (await call('GET', '/api/admin/tenants/', undefined, masterCookie)).status === 200);
 
-console.log('— list: product response shape with framework model mapping —');
+console.log('— list: response shape and tenant model mapping —');
 check('list carries both tenants with counts, owner email, plan/status fallbacks', await (async () => {
     const r = await call('GET', '/api/admin/tenants/', undefined, masterCookie);
     const { tenants: list } = await r.json();
@@ -92,9 +92,9 @@ check('list carries both tenants with counts, owner email, plan/status fallbacks
         && acme?.active_resources?.workflows === 0
         && acme?.active_resources?.app_users === 0
         && acme?.usage_stats?.executions_current === 1
-        && acme?.usage_stats?.executions_limit === -1 // no catalog ⇒ unlimited (product BYO semantics)
+        && acme?.usage_stats?.executions_limit === -1 // no catalog ⇒ unlimited (BYO semantics)
         && acme?.usage_stats?.executions_percentage === 0
-        && globex?.plan === 'free' && globex?.status === 'active' // NULL → product fallbacks
+        && globex?.plan === 'free' && globex?.status === 'active' // NULL → default values
         && globex?.member_count === 1
         && globex?.owner_email === 'owner@globex.test'
         && globex?.usage_stats?.executions_current === 0;
@@ -117,7 +117,7 @@ check('detail unknown tenant → 404 "Tenant not found"', await (async () => {
     return r.status === 404 && (await r.json()).detail === 'Tenant not found';
 })());
 
-console.log('— create (product admin semantics: lowercase-then-validate, shorter message) —');
+console.log('— create (lowercase-then-validate, shorter message) —');
 check('create → 201, tenant row active with the requested plan, homepage live', await (async () => {
     const r = await call('POST', '/api/admin/tenants/', { slug: 'initech', name: 'Initech', plan: 'free' }, masterCookie);
     const body = await r.json();
@@ -145,13 +145,13 @@ check('framework-internal scopes rejected (`_root` fails the grammar first, eith
     return r.status === 400 && !(await tenants.tenantExists('_root'));
 })());
 check('slug collision → 409', (await call('POST', '/api/admin/tenants/', { slug: 'acme', name: 'X' }, masterCookie)).status === 409);
-check('malformed body (missing name) → 422 product validation', (await call('POST', '/api/admin/tenants/', { slug: 'okslug' }, masterCookie)).status === 422);
+check('malformed body (missing name) → 422 validation', (await call('POST', '/api/admin/tenants/', { slug: 'okslug' }, masterCookie)).status === 422);
 
 console.log('— POST users: team_members cap, override, collisions —');
 await seedPlanCatalog(runner, NOW); // free plan: team_members 1
 check('unknown tenant → 404', (await call('POST', '/api/admin/tenants/ghost/users', { email: 'a@b.test', password: 'pw' }, masterCookie)).status === 404);
 check('planless globex → cap not applied (no plan ⇒ unlimited), 201', (await call('POST', '/api/admin/tenants/globex/users', { email: 'second@globex.test', password: 'pw-globex-2', role: 'viewer' }, masterCookie)).status === 201);
-check('free-plan acme at cap (1) → 403 with the product message', await (async () => {
+check('free-plan acme at cap (1) → 403 with the plan limit message', await (async () => {
     const r = await call('POST', '/api/admin/tenants/acme/users', { email: 'third@acme.test', password: 'pw-acme-3' }, masterCookie);
     const body = await r.json();
     return r.status === 403 && body.detail === "Tenant 'acme' is on plan 'free', which allows 1 team member(s). Upgrade the plan or pass override_limit=true.";
@@ -161,7 +161,7 @@ check('duplicate email (cross-workspace) → 409', await (async () => {
     const r = await call('POST', '/api/admin/tenants/initech/users', { email: 'owner@acme.test', password: 'pw' }, masterCookie);
     return r.status === 409 && (await r.json()).detail === "User with email 'owner@acme.test' already exists";
 })());
-check('created member can actually log in (framework pbkdf2 hash, not the product sha256)', await (async () => {
+check('created member can actually log in (PBKDF2 hash)', await (async () => {
     const r = await call('POST', '/api/auth/login', { email: 'third@acme.test', password: 'pw-acme-3' });
     return r.status === 200 && (await r.json()).user?.role === 'admin';
 })());

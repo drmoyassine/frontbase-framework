@@ -82,6 +82,15 @@ if (process.argv.includes('--capture')) {
     assert.equal(execFileSync('git', ['rev-parse','HEAD'], {encoding:'utf8'}).trim(), source);
     writeFileSync(fixture, JSON.stringify(actual, null, 2)+'\n', {flag:'wx'});
 } else {
-    assert.deepEqual(actual, read(fixture));
+    const reference = read(fixture);
+    // Adapt the frozen v0.5.0 schema without rewriting it. A missing prerequisite
+    // has no observed HTTP status and is checked separately from actual responses.
+    const { PRODUCT_VERIFIED_REFUSAL: exceptions, ...categories050 } = reference.categories;
+    reference.categories = {
+        ...categories050,
+        EXPECTED_REFUSAL: exceptions.filter(row => !row.includes(' — unmeasurable: ')),
+        BLOCKED_FIXTURE: exceptions.filter(row => row.includes(' — unmeasurable: ')),
+    };
+    assert.deepEqual(actual, reference);
 }
 console.log('0.5.0 baseline: 334 community probes, 389 full contracts, two-tenant upgrade and 15 migrated renders passed');

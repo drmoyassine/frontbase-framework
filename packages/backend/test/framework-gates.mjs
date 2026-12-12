@@ -1,5 +1,5 @@
 /**
- * Framework regression runner (historical filename): contract/response, isolated behavior, negative
+ * Framework regression runner: contract/response, isolated behavior, negative
  * inputs, auth/key security, tenant isolation, and mutation proof.
  */
 import { spawnSync } from 'node:child_process';
@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 const gates = [
     ['route registration', 'routed-ops.mjs', []],
     ['Work E Tier-1 semantics', 'compat-work-e.mjs', []],
+    ['refusal controls', 'community-refusals.test.mjs', []],
     ['response + behavior', 'compat-conformance.mjs', [
         '--gate',
         '--behavior',
@@ -26,7 +27,7 @@ const gates = [
 ];
 
 for (const [label, script, args] of gates) {
-    console.log(`\n=== CF-22: ${label} ===`);
+    console.log(`\n=== Framework ${label} ===`);
     const result = spawnSync(process.execPath, [`test/${script}`, ...args], {
         cwd: new URL('..', import.meta.url),
         stdio: 'inherit',
@@ -34,4 +35,4 @@ for (const [label, script, args] of gates) {
     if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-console.log('\nFramework regression gates: PASS — no universal legacy parity claim');
+console.log('\nFramework regression gates: PASS');

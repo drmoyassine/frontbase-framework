@@ -1,5 +1,5 @@
 /**
- * Edge-resource is_default enforcement (product parity): first-of-kind
+ * Edge-resource is_default enforcement: first-of-kind
  * auto-default, switch-on-create/update unsets the previous default,
  * delete-of-default promotes the next — on all four kinds, tenant-scoped.
  * is_default lives inside the encrypted config blob, so these tests exercise

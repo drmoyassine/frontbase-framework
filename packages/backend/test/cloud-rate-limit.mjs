@@ -90,7 +90,7 @@ check('5th attempt also counts, 6th (a VALID signup shape) → 429 opaque rate_l
     }, '1.1.1.1');
     const body = await sixth.json();
     // The guard's {error:'rate_limited'} is rewrapped by the compat error
-    // envelope into the product's FastAPI shape — either way it stays opaque.
+    // envelope into the documented detail shape — either way it stays opaque.
     return fifth.status === 422 && sixth.status === 429
         && (body.error === 'rate_limited' || body.detail === 'rate_limited');
 })());

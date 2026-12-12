@@ -7,10 +7,7 @@
  * can serve it — `matchesContractPath()` runs on every /api/* 404 for
  * trailing-slash reconciliation, and the spec emitter clones this doc.
  *
- * History: this step used to be the tail of `scripts/sync-contract.mjs`, which
- * vendored the spec (and its pin files) FROM the product repo. Consolidation
- * phase 2 (A-23) made the contract framework-owned: the fetch/pin halves died,
- * the embed half stayed. Run this after any deliberate edit to the community
+ * Run this after any deliberate edit to the community
  * doc, then `pnpm --filter @frontbase/backend run contracts:emit`.
  */
 import { readFileSync, writeFileSync } from 'node:fs';

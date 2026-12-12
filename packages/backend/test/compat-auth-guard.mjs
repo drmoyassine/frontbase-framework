@@ -69,7 +69,7 @@ test('login with valid creds bypasses the guard, issues a session cookie', async
     assert.equal((await r.json()).user.email, 'admin@test.com');
 });
 
-test('login with wrong creds returns the product HTTPException envelope (not a guard block)', async () => {
+test('login with wrong creds returns the API error envelope (not a guard block)', async () => {
     const app = await anonApp();
     const r = await req(app, 'POST', '/api/auth/login', { email: 'admin@test.com', password: 'wrong' });
     assert.equal(r.status, 401);

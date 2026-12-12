@@ -12,6 +12,7 @@
  */
 import { renderPage } from '../packages/edge-core/dist/index.js';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -36,7 +37,10 @@ function pinnedContext(name, title, records) {
     };
 }
 
+const generated = new Date().toISOString();
+const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: corpus, encoding: 'utf8'}).trim();
 for (const entry of manifest.entries) {
+    entry.source = 'golden-corpus/layouts/' + entry.name + '.json';
     const { title, records, layout } = JSON.parse(readFileSync(join(corpus, 'layouts', `${entry.name}.json`), 'utf8'));
     const html = await renderPage(layout, pinnedContext(entry.name, title, records));
     writeFileSync(join(corpus, 'pages', `${entry.name}.html`), html);
@@ -45,6 +49,10 @@ for (const entry of manifest.entries) {
     console.log(`regenerated ${entry.name} (${entry.bytes} B)`);
 }
 
-manifest.regenerations = [...(manifest.regenerations ?? []), { at: new Date().toISOString(), via: 'scripts/regen-golden.mjs' }];
+manifest.generated = generated;
+manifest.sourceCommit = sourceCommit;
+manifest.generator = 'scripts/regen-golden.mjs';
+manifest.renderer = 'packages/edge-core/dist/index.js#renderPage';
+manifest.regenerations = [...(manifest.regenerations ?? []), { at: generated, via: manifest.generator }];
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 console.log(`corpus regenerated: ${manifest.entries.length} snapshots`);

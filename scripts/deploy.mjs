@@ -6,7 +6,7 @@
  * never be reachable via `pnpm deploy`. `pnpm run deploy:cf-full` always works.)
  *
  * Builds the full-CMS example (examples/cf-full — engine + console API + admin
- * API in one dist/worker.mjs plus the product SPA via Workers Static Assets) and deploys it
+ * API in one dist/worker.mjs plus the admin console via Workers Static Assets) and deploys it
  * to Cloudflare Workers, reusing the SAME login-check / D1-provision / secret-push
  * logic already built and tested in @frontbase/compiler's `deploy` CLI command.
  *

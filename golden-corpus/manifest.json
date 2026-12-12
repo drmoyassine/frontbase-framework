@@ -1,8 +1,8 @@
 {
-  "generated": "2026-07-06T22:47:20.847Z",
-  "generator": "docs/frontbase-framework/spike/src/golden-corpus.ts (product repo)",
-  "renderer": "services/edge/src/ssr/PageRenderer.ts#renderPage",
-  "sourceCommit": "c1454938a37be9b98a8cce54870faf94c24a8487",
+  "generated": "2026-12-12T15:23:41.796Z",
+  "generator": "scripts/regen-golden.mjs",
+  "renderer": "packages/edge-core/dist/index.js#renderPage",
+  "sourceCommit": "f4ed43b17d50e421b8f5111d3e880cb728a873bd",
   "snapshotSurface": "renderPage body HTML only (no document shell)",
   "context": {
     "note": "The parity suite must rebuild this context exactly.",
@@ -29,107 +29,107 @@
   "entries": [
     {
       "name": "agriculture",
-      "source": "docs/case-studies/agriculture.frontbase.json",
-      "bytes": 26811,
-      "sha256": "0f2ca14f6e38a4559932e28900a8a195c667755e69a96fa89da6f4253cb4df7e",
+      "source": "golden-corpus/layouts/agriculture.json",
+      "bytes": 26901,
+      "sha256": "84f2806061a7463e776a17c6acc0e69da15967d97012f19136d53b3dd3a34246",
       "records": "none"
     },
     {
       "name": "aviation",
-      "source": "docs/case-studies/aviation.frontbase.json",
-      "bytes": 31614,
-      "sha256": "2859bd781cd343925e55a0417b72d8645dfd5e0c027933692a72f47df3c22797",
+      "source": "golden-corpus/layouts/aviation.json",
+      "bytes": 31704,
+      "sha256": "b96711a4a9d6396c77d69c8dde34b418136e211727082aef252def71d50f16eb",
       "records": "none"
     },
     {
       "name": "buildings",
-      "source": "docs/case-studies/buildings.frontbase.json",
-      "bytes": 31008,
-      "sha256": "96540e44b8fb90c5927d5efca112a501089a27b9ba37d56ddf751b9fde124b77",
+      "source": "golden-corpus/layouts/buildings.json",
+      "bytes": 31098,
+      "sha256": "17bf55e5d907e25f93a281c9269961a217306ddd4a021e45a28a0fd7b8c94f9f",
       "records": "none"
     },
     {
       "name": "defense",
-      "source": "docs/case-studies/defense.frontbase.json",
-      "bytes": 39590,
-      "sha256": "575263c1af0271eeca50c6583853aa4aff4a4aa90146f9ac355ab841a98edd0c",
+      "source": "golden-corpus/layouts/defense.json",
+      "bytes": 39680,
+      "sha256": "f0b7cdd20858d3310f9aae7fe247b4abc56edc4f5a97a81a7c0f5cc433341cb3",
       "records": "none"
     },
     {
       "name": "enterprise",
-      "source": "docs/case-studies/enterprise.frontbase.json",
-      "bytes": 86187,
-      "sha256": "225f063ac248ab362fc955abbb2c03ac90f28c5ee8c76fac06d9c05da68bc3e0",
+      "source": "golden-corpus/layouts/enterprise.json",
+      "bytes": 86346,
+      "sha256": "bb8228c0e751ebfabb3f7db35fdd1b78a7622f43e5898ed698577e4f7aab811e",
       "records": "none"
     },
     {
       "name": "environment",
-      "source": "docs/case-studies/environment.frontbase.json",
-      "bytes": 27731,
-      "sha256": "d91ee6cbf6ed5e8f7ab906a13995a5c8ec061022c8275880327d8ba9ac621c2f",
+      "source": "golden-corpus/layouts/environment.json",
+      "bytes": 27821,
+      "sha256": "a69aa3ef7b8432c538c3893c8732ea062a70b8c8965e9439fb206ad2e2d71cc7",
       "records": "none"
     },
     {
       "name": "government",
-      "source": "docs/case-studies/government.frontbase.json",
-      "bytes": 33660,
-      "sha256": "c121453496db404058bb9db4336d1ea4a8237b0ff6a54005e936dfd76c925103",
+      "source": "golden-corpus/layouts/government.json",
+      "bytes": 33750,
+      "sha256": "df65a12f5f48cd0d20aa8ce421ee0b10543834e427b6dc293c299651d428f01e",
       "records": "none"
     },
     {
       "name": "homee",
-      "source": "docs/case-studies/homee.frontbase.json",
-      "bytes": 65142,
-      "sha256": "0f3bea2059489d48eef62f58c22d90f71d9301e74fd0eddddf065e139e1c52b5",
+      "source": "golden-corpus/layouts/homee.json",
+      "bytes": 65336,
+      "sha256": "cf909a4cceaf35bceff1c2b5863179585530cb7a334310f60309166c5718d656",
       "records": "none"
     },
     {
       "name": "logistics",
-      "source": "docs/case-studies/logistics.frontbase.json",
-      "bytes": 44949,
-      "sha256": "e413d50226bb3bc180da7af202cdcf64fd1f1e4a1e124ae0286793de94f25a65",
+      "source": "golden-corpus/layouts/logistics.json",
+      "bytes": 45039,
+      "sha256": "9f64f094c54b96c8983bfdceeb82f90fe34d79347c5417db4311d8060fa770ab",
       "records": "none"
     },
     {
       "name": "manufacturing",
-      "source": "docs/case-studies/manufacturing.frontbase.json",
-      "bytes": 38616,
-      "sha256": "52b9027a8cbeb2daa62a9281f48e3fc079426560499102cfe38b48dbb3936fdc",
+      "source": "golden-corpus/layouts/manufacturing.json",
+      "bytes": 38706,
+      "sha256": "4df9f5012e54e5e143bc622e29690f661b2efb31161ce73ae5376dd7dde5b421",
       "records": "none"
     },
     {
       "name": "oil-gas",
-      "source": "docs/case-studies/oil-gas.frontbase.json",
-      "bytes": 30213,
-      "sha256": "b99801b78622d6bb849299ea46390cfb3ce42f015fffaacfc264c929b8044eba",
+      "source": "golden-corpus/layouts/oil-gas.json",
+      "bytes": 30303,
+      "sha256": "ad893ba57820c25cb506af561465c5ec86f3427e04e563f23f27e83035d6df57",
       "records": "none"
     },
     {
       "name": "telecom",
-      "source": "docs/case-studies/telecom.frontbase.json",
-      "bytes": 39442,
-      "sha256": "5c5041b9e30a451ea3cb88e6f0b2aa1cffa47d9d276853d9a01ffc6008cba6b5",
+      "source": "golden-corpus/layouts/telecom.json",
+      "bytes": 39532,
+      "sha256": "6591d75b2ce33a831d925ec83fcaede37c8294f58d7c8110ebf69a6f5b926432",
       "records": "none"
     },
     {
       "name": "spike-home",
-      "source": "spike fixtures/manifest.ts /",
-      "bytes": 2954,
-      "sha256": "48e958febb1e9679ee11179c5da37406e77ad7f0f8f87128b10fd1e2ad665c71",
+      "source": "golden-corpus/layouts/spike-home.json",
+      "bytes": 2973,
+      "sha256": "30b78b8d2ca92160f81785ad6735211c45fa9d2e39e2ac8ed1fa424b41aface1",
       "records": "none"
     },
     {
       "name": "spike-products",
-      "source": "spike fixtures/manifest.ts /products",
-      "bytes": 2161,
-      "sha256": "8b641816a4df2bd00dea437f1962882982544f0b772b5e8bf3e7d82bad197784",
+      "source": "golden-corpus/layouts/spike-products.json",
+      "bytes": 2180,
+      "sha256": "086bf975fd51a8cbc377c43ed2c08a05df1c98d87a4d599d466d9f1efa163fbc",
       "records": "products.list"
     },
     {
       "name": "authform-repeater",
-      "source": "parity fixture — AuthForm + Repeater eSSR dispatch (previously classified 'unknown' → fb-unknown)",
-      "bytes": 6540,
-      "sha256": "40d18298f25f665e71f5052a56b85c0a6e186bc817ca90616a355c7fcedd156e",
+      "source": "golden-corpus/layouts/authform-repeater.json",
+      "bytes": 6559,
+      "sha256": "ff0e56fe35d349617ce98fc95963d0fa90cd7be2e0f5bb629ec75b30b524b822",
       "records": "none"
     }
   ],
@@ -137,6 +137,10 @@
   "regenerations": [
     {
       "at": "2026-10-21T08:28:10.134Z",
+      "via": "scripts/regen-golden.mjs"
+    },
+    {
+      "at": "2026-12-12T15:23:41.796Z",
       "via": "scripts/regen-golden.mjs"
     }
   ]

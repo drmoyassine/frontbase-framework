@@ -1,7 +1,6 @@
 /**
  * CF-22 P2 Wave 1b — conformance for pages (17), database (10), rls (14).
- * Validates responses against the vendored contract Zod (the product's own
- * schemas) and exercises the round-trips that matter for the Builder Studio +
+ * Validates responses against the generated Zod schemas and exercises the round-trips that matter for the Builder Studio +
  * Data Studio consoles.
  */
 import { strict as assert } from 'node:assert';
@@ -83,7 +82,7 @@ test('pages: publish + public/homepage', async () => {
 });
 
 // ---- database ----
-test('database: connections + unconfigured introspection matches the product', async () => {
+test('database: connections + unconfigured introspection return documented results', async () => {
     const app = await makeApp();
     const conn = await (await req(app, 'GET', '/api/database/connections/')).json();
     // DatabaseConnectionResponse envelope (contract bf1ac54): {success, data, message?}
@@ -91,22 +90,19 @@ test('database: connections + unconfigured introspection matches the product', a
     assert.equal(conn.data.supabase.connected, false);
     const tables = await (await req(app, 'GET', '/api/database/tables/')).json();
     assert.deepEqual(tables.data.tables, []);
-    // Schema introspection is NOT gracefully empty without a connection: the product
-    // 404s, and the console needs that to tell "no Supabase" apart from "a table with
-    // no columns". Probed against a live self-host product on a clean database
-    // (2026-07-29) — this exact status and body:
+    // A 404 distinguishes an unconfigured connection from a table with no columns.
     const schema = await req(app, 'GET', '/api/database/table-schema/users/');
     assert.equal(schema.status, 404);
     assert.deepEqual(await schema.json(), {
         detail: 'Supabase connection not configured. Connect a Supabase account in Settings → Accounts.',
     });
-    // Table DATA, unlike schema, IS gracefully empty on the product.
+    // Table DATA, unlike schema, IS gracefully empty.
     const data = await (await req(app, 'GET', '/api/database/table-data/users/')).json();
     assert.equal(data.total, 0);
 });
 
 // ---- rls ----
-test('rls: unconfigured reads match product; metadata round-trips locally', async () => {
+test('rls: unconfigured reads, metadata round-trips locally', async () => {
     const app = await makeApp();
     const policies = await req(app, 'GET', '/api/database/rls/policies/');
     assert.equal(policies.status, 200);

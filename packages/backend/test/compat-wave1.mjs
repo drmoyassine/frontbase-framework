@@ -1,8 +1,8 @@
 /**
  * CF-22 P2 Wave 1 — conformance for the console-core tags (Meta, settings, Themes,
  * project, security-events). Every response is validated against the VENDORED
- * contract Zod (the product's own schema), proving the framework handlers emit
- * product-shaped bodies. variables is covered by compat-variables.mjs (P1).
+ * generated Zod schemas, proving the framework handlers emit
+ * documented bodies. variables is covered by compat-variables.mjs (P1).
  */
 import { strict as assert } from 'node:assert';
 import { createCompatApp } from '../dist/compat/app.js';
@@ -83,7 +83,7 @@ test('settings: action endpoints return conformant acks', async () => {
     });
     assert.equal(redisPut.status, 200);
     assert.equal((await redisPut.json()).redis_token, null);
-    // The product tests the credentials in the REQUEST, not the stored ones:
+    // The endpoint tests the credentials in the REQUEST, not the stored ones:
     // `async def test_redis_connection(settings_update: RedisSettings, ...)` reads
     // `settings_update.redis_token` (app/routers/settings.py:92-110). The console
     // calls this to validate a form before saving it, so a stored-token test would
@@ -99,7 +99,7 @@ test('settings: action endpoints return conformant acks', async () => {
     assert.equal(redis.status, 200);
     zRedisTestResult.parse(await redis.json());
     assert.equal(authorization, 'Bearer upstash-secret');
-    // And the product's exact refusal when the request carries no credentials —
+    // And the exact error when the request carries no credentials —
     // NOT a fall back to whatever happens to be stored.
     authorization = '';
     const bare = await req(app, 'POST', '/api/settings/redis/test/', {});

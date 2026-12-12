@@ -20,7 +20,8 @@ test('uncertain diffs, mixed changes and active fixtures require full checks', (
     for (const base of [undefined, '', '0'.repeat(40), 'HEAD~1', '--stat']) {
         assert.equal(docsOnly(changed(base)), false);
     }
-    for (const file of ['pnpm-lock.yaml', 'README.md', 'docs/reports/CF22_A3_differential_parity_report.json',
+    for (const file of ['pnpm-lock.yaml', 'README.md', 'docs/reports/contract-fixture.json',
+        'packages/backend/test/fixtures/community-refusals.json', 'golden-corpus/manifest.json',
         'docs/evidence/unknown.json', 'docs/evidence/release-050-baseline.json', 'packages/backend/test/a.mjs',
         '.github/workflows/contracts.yml', 'docs/history/file.md\nx']) {
         assert.equal(docsOnly([doc, file]), false);

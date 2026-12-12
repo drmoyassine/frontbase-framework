@@ -139,6 +139,15 @@ jobs:
       # from the contract.
       - name: Backend suite (incl. compat-variables, conformance)
         run: pnpm --filter @frontbase/backend test
+      - name: Check console filters, routes, local preferences and credentials
+        run: |
+          pnpm --filter @frontbase/console exec vitest run src/hooks/useVariables.test.ts src/tests/backend-config.test.ts src/tests/services.test.ts src/modules/dbsync/api/__tests__/client.test.ts
+          node packages/backend/test/admin-account.mjs
+      - name: Check community refusal rules and exact rendered bodies
+        run: |
+          node --test packages/backend/test/community-refusals.test.mjs
+          node packages/edge-core/test/parity.mjs
+          node packages/compiler/test/migrate.mjs
       - name: Check 0.5.0 API, schema and renderer observations
         run: |
           node packages/backend/test/compat-conformance.mjs --gate --behavior --diagnostic-integrity --report="$RUNNER_TEMP/probe.json"

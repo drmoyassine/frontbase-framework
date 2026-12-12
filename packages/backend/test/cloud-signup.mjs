@@ -1,6 +1,6 @@
 /**
  * A-25 Phase 4 — cloud signup semantics: slug grammar/reserved validation
- * (product validate_slug messages verbatim), 409 collisions, full provisioning
+ * (exact slug messages), 409 collisions, full provisioning
  * (tenant plan/status + owner + published homepage + session), compensating
  * delete on provisioning failure, check-slug validation parity, /api/auth/me
  * tenant fields (plan correction 7), and the Resend reset delivery.
@@ -64,7 +64,7 @@ const signup = (body) => app.fetch(new Request('https://app.frontbase.test/api/a
 }));
 const VALID = { email: 'owner@newco.test', password: 'passphrase-for-newco-1', slug: 'newco', workspace_name: 'NewCo' };
 
-console.log('— signup validation (product validate_slug messages verbatim) —');
+console.log('— signup validation (exact slug messages) —');
 check('short slug → 400 "Slug must be at least 3 characters"', await (async () => {
     const r = await signup({ ...VALID, slug: 'ab' });
     return r.status === 400 && (await r.json()).detail === 'Slug must be at least 3 characters';
@@ -85,7 +85,7 @@ check('reserved slug → 400 "\'app\' is a reserved name"', await (async () => {
     const r = await signup({ ...VALID, slug: 'app' });
     return r.status === 400 && (await r.json()).detail === "'app' is a reserved name";
 })());
-check('product reserved slug (www) also rejected', await (async () => {
+check('reserved host (www) also rejected', await (async () => {
     const r = await signup({ ...VALID, slug: 'www' });
     return r.status === 400 && (await r.json()).detail === "'www' is a reserved name";
 })());
@@ -93,7 +93,7 @@ check('slug collision → 409 "Slug \'taken\' is already taken"', await (async (
     const r = await signup({ ...VALID, slug: 'taken' });
     return r.status === 409 && (await r.json()).detail === "Slug 'taken' is already taken";
 })());
-check('malformed body (bad email, missing fields) → 422 product validation', await (async () => {
+check('malformed body (bad email, missing fields) → 422 validation', await (async () => {
     const r = await signup({ email: 'nope', slug: 'okslug', password: 'x', workspace_name: 'X' });
     return r.status === 422;
 })());
@@ -149,7 +149,7 @@ check('taken slug → {available:false}', await (async () => {
     const r = await checkSlug('taken');
     return r.status === 200 && (await r.json()).available === false;
 })());
-check('reserved slug → 400 with the product message (never "available")', await (async () => {
+check('reserved slug → 400 with the reserved slug message (never "available")', await (async () => {
     const r = await checkSlug('api');
     return r.status === 400 && (await r.json()).detail === "'api' is a reserved name";
 })());

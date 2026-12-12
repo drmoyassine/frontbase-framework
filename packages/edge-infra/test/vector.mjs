@@ -90,7 +90,7 @@ test('libsql: delete removes exactly the given ids; limit caps results', async (
     } finally { cleanup(); }
 });
 
-test('vectorTableName rejects injection-shaped identifiers (product diverges)', () => {
+test('vectorTableName rejects injection-shaped identifiers', () => {
     assert.equal(vectorTableName('rag_tenant_a'), '"rag_tenant_a"');
     for (const bad of ['docs; DROP TABLE users', 'has-dash', 'spaced name', '']) {
         assert.throws(() => vectorTableName(bad), /invalid vector table name/);

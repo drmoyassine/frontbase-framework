@@ -2,9 +2,9 @@
  * CF-22 P1 / D4 — proof-tag conformance for the `variables` compat surface.
  *
  * Exercises all 6 ops of /api/variables against createCompatApp using the
- * PRODUCT client's exact call shapes, and validates every response against the
+ * console client's exact call shapes, and validates every response against the
  * VENDORED contract Zod (`zVariableResponse` etc.). Proves the whole chain —
- * vendored Zod → handler → store → product-shaped response — end to end, the
+ * vendored Zod → handler → store → documented response — end to end, the
  * template P2 scales to the other 30 tags.
  *
  * Also pins the contract-drift invariants for the tag: stubs return 501 (not
@@ -58,7 +58,7 @@ test('POST rejects a body that violates the vendored Zod (422)', async () => {
     assert.equal(r2.status, 422);
 });
 
-test('GET /api/variables/ lists what was created (bare array, product shape)', async () => {
+test('GET /api/variables/ lists what was created (bare array)', async () => {
     const app = await makeApp();
     await req(app, 'POST', '/api/variables/', { name: 'A', type: 'variable' });
     await req(app, 'POST', '/api/variables/', { name: 'B', type: 'calculated', formula: '1+1' });

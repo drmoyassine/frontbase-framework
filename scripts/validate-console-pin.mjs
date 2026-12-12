@@ -7,10 +7,6 @@
  *   --require-hydrate  also require the staged hydration bundle
  *                      (console-dist/react/hydrate.js + entry-*.css) — the
  *                      deploy/Docker grade.
- *
- * Historical spellings --contract-only/--format-only retired with the product
- * contract pins (consolidation A-23): there is no vendored contract to hash
- * any more.
  */
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

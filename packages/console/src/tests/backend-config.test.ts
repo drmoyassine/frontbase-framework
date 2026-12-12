@@ -1,16 +1,7 @@
-/**
- * FastAPI Integration Tests
- *
- * Smoke tests verifying that the FastAPI backend API service layer
- * is accessible and correctly configured.
- *
- * Note: These are lightweight integration tests. Full API behaviour is
- * covered by the Python pytest suite in fastapi-backend/tests/.
- */
+// Exercise the stored debug switcher configuration, including its persisted type value.
+import { describe, it, expect, beforeEach } from 'vitest';
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-describe('FastAPI Integration', () => {
+describe('Stored backend configuration', () => {
   beforeEach(() => {
     localStorage.clear();
   });

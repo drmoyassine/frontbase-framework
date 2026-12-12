@@ -1,19 +1,12 @@
-# Golden Corpus (byte-identical rendering fixtures)
+# Frontbase rendering fixtures
 
-**Status: GENERATED 2026-07-07** — 14 deterministic body-HTML snapshots of the
-engine's page renderer. Each fixture is a frozen known-good rendering; see
-`manifest.json` for the pinned render context (which the parity suite must
-rebuild exactly) and the per-page SHA-256.
+These 15 layouts cover twelve exported pages, two Liquid and query examples, and an AuthForm with a Repeater. The [manifest](manifest.json) records the framework renderer, local inputs, fixed context, byte lengths and SHA-256 hashes. Each stored HTML file contains the page body produced by `renderPage()`. The engine wraps that body in a separate document.
 
-**Coverage**: 12 real-world page-layout exports (including a full production
-homepage) + 2 synthetic pages exercising the Liquid-templating and
-registered-query records path.
+After building the workspace, run these checks from the repository root.
 
-**Snapshot surface**: `renderPage()` body HTML only — deliberately NOT the
-document shell, which legitimately changed when the styling seam was
-introduced.
+```sh
+node packages/edge-core/test/parity.mjs
+node packages/compiler/test/migrate.mjs
+```
 
-**The gate**: `@frontbase/edge-core` must render every layout byte-identically
-against these fixtures (`packages/edge-core` parity suite). Fixtures are
-immutable — regenerate only deliberately, and record the regeneration in the
-manifest.
+For an intentional rendering change, inspect every changed element against the pinned output and renderer source. Run `node scripts/regen-golden.mjs` from a clean, built revision, review the complete diff and commit the manifest and bodies together. The separate [0.5.0 reference](../docs/evidence/release-050-baseline.json) stays fixed. Regenerating the corpus cannot change that reference.

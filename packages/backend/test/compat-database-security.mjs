@@ -46,7 +46,7 @@ async function request(method, path, body) {
 const tableRead = await request('GET', '/api/database/table-data/users/');
 assert.equal(tableRead.status, 200);
 const tableBody = await tableRead.json();
-// Product parity: empty 200 when no datasource is configured. The security
+// Expected empty 200 when no datasource is configured. The security
 // property is the leak checks below — the control DB must never surface.
 assert.equal(tableBody.success, true);
 assert.equal(tableBody.total, 0);

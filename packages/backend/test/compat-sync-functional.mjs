@@ -219,7 +219,7 @@ async function request(method, path, body) {
     assert.equal(callback.response.status, 200);
     assert.equal(callbackTriedSessionAuth, false, 'callback incorrectly attempted browser-session auth');
     const replay = await request('POST', '/api/sync/datasources/sheets/connect/callback/?local_kw=1', callbackBody);
-    assert.equal(replay.response.status, 422, 'Sheets capability must be single-use (product returns 422 for an already-used token)');
+    assert.equal(replay.response.status, 422, 'Sheets capability must be single-use (422 for an already-used token)');
     const status = await request('GET', `/api/sync/datasources/sheets/connect/status/?token=${token}`);
     assert.equal(status.body.connected, true);
     assert.equal(status.body.accountId, callback.body.accountId);

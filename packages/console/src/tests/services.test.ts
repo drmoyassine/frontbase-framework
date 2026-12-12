@@ -40,9 +40,10 @@ describe('Trailing Slash Guard — Frontend API Calls', () => {
         '/api/cloudflare', '/api/deno', '/api/settings', '/api/agent',
         '/api/tenants', '/api/admin/tenants',
     ];
-    // Exact Hono compatibility contracts added after the original FastAPI guard.
+    // Preserve the exact slash conventions of the Hono routes.
     // Keep this finite: unknown trailing-slash routes must still fail the scan.
     const CANONICAL_COMPAT_ROUTES = new Set([
+        '/api/account/',
         '/api/variables/registry/',
         '/api/project/translation-batches/',
         '/api/project/translation-generation/',
@@ -55,6 +56,11 @@ describe('Trailing Slash Guard — Frontend API Calls', () => {
         !CANONICAL_COMPAT_ROUTES.has(url) &&
         !url.includes('${') &&
         !EXCLUDED_PREFIXES.some((p) => url.startsWith(p));
+
+    it('permits the exact account route while rejecting unknown subpaths', () => {
+        expect(isTrailingSlashViolation('/api/account/')).toBe(false);
+        expect(isTrailingSlashViolation('/api/account/unknown/')).toBe(true);
+    });
 
     /**
      * Scan all service files for API URL patterns and verify

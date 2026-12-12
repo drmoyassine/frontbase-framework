@@ -50,7 +50,7 @@ await test('maps api_url + app_password + username through verbatim', () => {
     assert.equal(out.api_url, 'https://wp.example');
     assert.equal(out.app_password, 'xxxx xxxx xxxx');
     assert.equal(out.username, 'editor');
-    // base_url mirrored as the legacy REST alias (product discovery echoes both).
+    // base_url mirrored as the legacy REST alias (discovery echoes both).
     assert.equal(out.base_url, 'https://wp.example');
 });
 

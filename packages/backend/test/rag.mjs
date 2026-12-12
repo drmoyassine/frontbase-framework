@@ -1,5 +1,5 @@
 /**
- * RAG pipeline (Phase 5): chunking + text-like gating (product algorithm),
+ * RAG pipeline (Phase 5): chunking + text-like gating,
  * embedding config + OpenAI-compatible wire (key never surfaces), and the
  * end-to-end route flow — upload text files → POST /api/rag/index (inline AND
  * queued through the receive endpoint) → POST /api/rag/search. Isolation is
@@ -105,7 +105,7 @@ async function harness(opts = {}) {
     };
 }
 
-// ---- unit: chunking (product algorithm, verbatim semantics) -------------------
+// ---- unit: chunking (exact split semantics) -------------------
 
 test('chunkText: short text is one chunk; sentence boundary and overlap are honored', () => {
     assert.deepEqual(chunkText('short text'), ['short text']);

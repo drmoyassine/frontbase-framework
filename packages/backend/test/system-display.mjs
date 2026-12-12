@@ -166,7 +166,7 @@ test('system-engine health-check: bindings report the resolution truth', async (
     assert.ok(!('uptime_seconds' in health), 'serverless platform → no uptime');
 
     // An env-wired-only tenant sees the env cache binding and a configured
-    // queue reported healthy by configuration (product parity — QStash can't
+    // queue reported healthy by configuration (QStash can't
     // be pinged without publishing).
     const b = await harness({
         cache: { provider: 'upstash', url: 'https://env.upstash.io', token: 'env-tok' },
@@ -175,7 +175,7 @@ test('system-engine health-check: bindings report the resolution truth', async (
     const bHealth = await (await b.req('GET', '/api/edge-engines/local-edge/health-check')).json();
     assert.equal(bHealth.bindings.cache.provider, 'upstash', 'env-wired cache reports its provider');
     assert.equal(bHealth.bindings.cache.status, 'ok');
-    assert.equal(bHealth.bindings.queue.status, 'ok', 'configured queue is healthy by configuration (product parity)');
+    assert.equal(bHealth.bindings.queue.status, 'ok', 'configured queue is healthy by configuration');
 
     // Unknown ids stay 404 (the legacy stored-engine path is unchanged).
     const missing = await h.req('GET', '/api/edge-engines/no-such-engine/health-check');
