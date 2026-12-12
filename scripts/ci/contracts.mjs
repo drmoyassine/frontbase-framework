@@ -1,3 +1,6 @@
+import { fingerprint, verifyRestored } from './mutation-output.mjs';
+import { buildPackage } from '../mutation-lib.mjs';
+import { lookupMerge } from './verified-merge.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs';
@@ -10,14 +13,15 @@ const json = path => JSON.parse(readFileSync(path, 'utf8'));
 // Jobs have independent checkouts. Scripts in a job always run serially:
 // several change the same compiler/backend sources and dist trees.
 const backend = names => names.split(' ').map(n => 'backend/' + n);
+const publication = 'backend/site-publication-mutation';
 export const groups = {
     security: backend('mutation auth-form-primary-mutation external-request-mutation'),
     editing: backend('sdk-http-mutation site-configuration-mutation site-page-reference-mutation directory-preview-mutation directory-layout-mutation editorial-mutation editorial-approval-mutation'),
-    publication: backend('site-publication-mutation'),
+    publication: [publication+'#first', 'backend/landing-publication-mutation'],
     controls: backend('site-publication-seo-mutation site-publication-controls-mutation site-publication-chunks-mutation'),
     manifest: backend('site-publication-manifest-mutation site-publication-chunk-integration-mutation'),
     preflight: backend('page-changes-mutation template-preflight-mutation'),
-    templates: backend('template-artifact-mutation landing-publication-mutation translation-storage-mutation translation-generation-mutation translation-live-list-mutation translation-locale-d1-prefix-mutation'),
+    templates: [publication+'#second', ...backend('template-artifact-mutation translation-storage-mutation translation-generation-mutation translation-live-list-mutation translation-locale-d1-prefix-mutation')],
     runtime: [
         'admin-console/mutation',
         'translation/localization-mutation', 'translation/revisions-mutation', 'translation/jobs-mutation',
@@ -57,14 +61,17 @@ export function verify(plan = groups, expected = inventory()) {
     const all = Object.values(plan).flat();
     assert.ok(all.length && Object.values(plan).every(batch => batch.length));
     assert.equal(new Set(all).size, all.length, 'Duplicate mutation assignment');
-    assert.deepEqual(all.sort(), [...expected].sort(), 'Mutation assignments must cover every workspace command');
-    return all.length;
+    for (const part of ['first','second']) assert.ok(all.includes(publication+'#'+part), 'Missing publication partition');
+    const logical = all.filter(item => item !== publication+'#second')
+        .map(item => item === publication+'#first' ? publication : item);
+    assert.deepEqual(logical.sort(), [...expected].sort(), 'Mutation assignments must cover every workspace command');
+    return logical.length;
 }
 
-// Allow only informational prose and the two reviewed release receipts.
+// Deployment-dependent README content has additional gates below.
 // Other docs include fixtures consumed by conformance and deployment tests.
 export function prose(path) {
-    return /^docs\/(history|evidence)\/(?:[\w.-]+\/)*[\w.-]+\.md$/.test(path)
+    return path === 'README.md' || path === 'docs/README.md' || /^docs\/(history|evidence|guides)\/(?:[\w.-]+\/)*[\w.-]+\.md$/.test(path)
         || /^docs\/evidence\/(dependency-staging-followup|npm-050-preview)\.json$/.test(path);
 }
 
@@ -83,29 +90,39 @@ export function docsOnly(paths) {
     return paths.length > 0 && paths.every(prose);
 }
 
-function classify() {
+async function classify() {
     const base = process.env.DIFF_BASE;
     const paths = changed(base);
-    const docs = docsOnly(paths) && paths.every(p => existsSync(p) && lstatSync(p).isFile());
+    const docs = process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' && docsOnly(paths) && paths.every(p => existsSync(p) && lstatSync(p).isFile());
     if (docs) {
         git('diff','--check',base,'HEAD','--');
         for (const p of paths) {
+            if (p === 'README.md') {
+                for (const script of ['test-deployment-buttons', 'test-native-build-metadata']) {
+                    execFileSync(process.execPath, ['scripts/'+script+'.mjs'], {stdio:'inherit'});
+                }
+            }
             assert.ok(readFileSync(p,'utf8').trim(), 'Empty document: '+p);
             if (p.endsWith('.json')) assert.ok(json(p) instanceof Object);
         }
     }
     const count = verify();
-    console.log({docs, changed:paths.length, mutations:count});
-    appendFileSync(process.env.GITHUB_OUTPUT, 'docs='+docs+'\nshards='+JSON.stringify(Object.keys(groups))+'\n');
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, docs
-        ? 'Validated '+paths.length+' documentation files.\n'
-        : 'Full verification. '+count+' mutation scripts in '+Object.keys(groups).length+' isolated jobs.\n');
+    const reused = docs ? undefined : await lookupMerge(git, Object.keys(groups));
+    const mode = docs ? 'docs' : reused ? 'verified' : 'full';
+    const tree = git('rev-parse', 'HEAD^{tree}').trim();
+    const shards = JSON.stringify(Object.keys(groups));
+    const message = docs ? 'Validated '+paths.length+' documentation files.'
+        : reused ? 'Identical merge verified in [PR run '+reused+'](https://github.com/'+process.env.GITHUB_REPOSITORY+'/actions/runs/'+reused+').'
+        : 'Full verification. '+count+' mutation scripts in '+Object.keys(groups).length+' isolated jobs.';
+    console.log(message);
+    appendFileSync(process.env.GITHUB_OUTPUT, 'docs='+docs+'\nmode='+mode+'\ntree='+tree+'\nshards='+shards+'\n');
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, message+'\n');
 }
 
-export function passed({plan, docs, checks, mutations}) {
-    if (plan !== 'success' || !['true','false'].includes(docs)) return false;
-    const required = docs === 'true' ? 'skipped' : 'success';
-    return checks === required && mutations === required;
+export function passed({plan, mode, build, checks, api, mutations}) {
+    if (plan !== 'success' || !['docs','verified','full'].includes(mode)) return false;
+    const required = mode === 'full' ? 'success' : 'skipped';
+    return build === required && checks === required && api === required && mutations === required;
 }
 
 // On Linux the workspace install can set the executable bit on a linked CLI.
@@ -121,12 +138,18 @@ function run(group) {
     verify();
     assert.ok(Object.hasOwn(groups, group));
     const before = checkoutState();
+    const outputs = process.env.FRONTBASE_CI_INCREMENTAL === '1'
+        ? ['backend','compiler'].map(pkg => {
+            const path = 'packages/'+pkg+'/dist';
+            return {pkg, path, baseline:fingerprint(path)};
+        }) : [];
     if (before) console.log('Post-build file modes:', before);
     for (const item of groups[group]) {
-        const [pkg, script] = item.split('/');
+        const [name, part] = item.split('#');
+        const [pkg, script] = name.split('/');
         const start = Date.now();
         console.log('::group::'+item);
-        const result = spawnSync(process.execPath, ['test/'+script+'.mjs'], {cwd:'packages/'+pkg, stdio:'inherit'});
+        const result = spawnSync(process.execPath, ['test/'+script+'.mjs', ...(part ? [part] : [])], {cwd:'packages/'+pkg, stdio:'inherit'});
         console.log('::endgroup::');
         const seconds = ((Date.now()-start)/1000).toFixed(1);
         console.log('mutation timing', item, seconds, result.status);
@@ -136,15 +159,23 @@ function run(group) {
         assert.equal(result.status, 0, item+' failed');
     }
     assert.equal(checkoutState(), before, 'Mutation changed file modes');
+    for (const {pkg,path,baseline} of outputs) {
+        verifyRestored(path, baseline, () => {
+            console.log('Checking canonical declarations for '+pkg);
+            assert.ok(buildPackage('@frontbase/'+pkg, {incremental:false}), 'Canonical build failed');
+        });
+        console.log('Restored byte-identical build:', pkg);
+    }
+    assert.equal(checkoutState(), before, 'Final build changed file modes');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     const [, , action, group] = process.argv;
-    if (action === 'plan') classify();
+    if (action === 'plan') await classify();
     else if (action === 'run') run(group);
     else if (action === 'finish') {
-        const {PLAN:plan,DOCS:docs,CHECKS:checks,MUTATIONS:mutations}=process.env;
-        console.log({plan,docs,checks,mutations});
-        assert.ok(passed({plan,docs,checks,mutations}), 'Missing or unsuccessful required jobs');
+        const {PLAN:plan,MODE:mode,BUILD:build,CHECKS:checks,API:api,MUTATIONS:mutations}=process.env;
+        console.log({plan,mode,build,checks,api,mutations});
+        assert.ok(passed({plan,mode,build,checks,api,mutations}), 'Missing or unsuccessful required jobs');
     } else throw Error('Expected plan, run <group>, or finish');
 }

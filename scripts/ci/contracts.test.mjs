@@ -4,6 +4,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fingerprint, verifyRestored } from './mutation-output.mjs';
+import { publicationCases } from '../../packages/backend/test/site-publication-cases.mjs';
 import { changed, docsOnly, groups, inventory, passed, verify } from './contracts.mjs';
 
 test('every workspace mutation is scheduled once', () => {
@@ -14,13 +16,26 @@ test('every workspace mutation is scheduled once', () => {
     assert.throws(() => verify({...groups, runtime: []}));
 });
 
+test('publication partitions cover every unique case exactly once', () => {
+    const all = publicationCases();
+    const split = ['first','second'].map(publicationCases);
+    assert.ok(split.every(part => part.length > 0));
+    assert.deepEqual(split.flat(), all);
+    assert.equal(new Set(all.map(([label]) => label)).size, all.length);
+    assert.ok(all.length >= 30);
+    assert.throws(() => publicationCases('third'));
+    assert.throws(() => verify({...groups, templates: groups.templates.slice(1)}));
+    assert.throws(() => verify({...groups, extra: ['backend/site-publication-mutation']}));
+});
+
 test('uncertain diffs, mixed changes and active fixtures require full checks', () => {
     const doc = 'docs/history/PUBLIC-RELEASE-AUDIT.md';
     assert.ok(docsOnly([doc, 'docs/evidence/npm-050-preview.json']));
     for (const base of [undefined, '', '0'.repeat(40), 'HEAD~1', '--stat']) {
         assert.equal(docsOnly(changed(base)), false);
     }
-    for (const file of ['pnpm-lock.yaml', 'README.md', 'docs/reports/contract-fixture.json',
+    assert.ok(docsOnly(['README.md','docs/README.md','docs/guides/console-and-deploy.md']));
+    for (const file of ['pnpm-lock.yaml', 'packages/frontbase/README.md', 'docs/guides/test.json', 'docs/reports/contract-fixture.json',
         'packages/backend/test/fixtures/community-refusals.json', 'golden-corpus/manifest.json',
         'docs/evidence/unknown.json', 'docs/evidence/release-050-baseline.json', 'packages/backend/test/a.mjs',
         '.github/workflows/contracts.yml', 'docs/history/file.md\nx']) {
@@ -29,18 +44,32 @@ test('uncertain diffs, mixed changes and active fixtures require full checks', (
 });
 
 test('only intentional skips can pass the aggregate check', () => {
-    for (const plan of ['success', 'failure','skipped','cancelled']) {
-        for (const docs of ['true','false','']) {
-            for (const checks of ['success','failure','skipped','cancelled']) {
-                for (const mutations of ['success','failure','skipped','cancelled']) {
-                    const valid = plan === 'success' && (
-                        (docs === 'true' && checks === 'skipped' && mutations === 'skipped') ||
-                        (docs === 'false' && checks === 'success' && mutations === 'success'));
-                    assert.equal(passed({plan, docs, checks, mutations}), valid);
-                }
-            }
+    const results = ['success','failure','skipped','cancelled'];
+    for (const plan of results) for (const mode of ['docs','verified','full','invalid','']) {
+        for (const build of results) for (const checks of results) for (const api of results) for (const mutations of results) {
+            const valid = plan === 'success' && (
+                (['docs','verified'].includes(mode) && build === 'skipped' && checks === 'skipped' && api === 'skipped' && mutations === 'skipped') ||
+                (mode === 'full' && build === 'success' && checks === 'success' && api === 'success' && mutations === 'success'));
+            assert.equal(passed({plan,mode,build,checks,api,mutations}),valid);
         }
     }
+});
+
+test('never mask changed runtime bytes and require exact restored declarations', t => {
+    const dir = mkdtempSync(join(tmpdir(),'contracts-dist-'));
+    t.after(() => rmSync(dir, {recursive:true,force:true}));
+    const js = join(dir,'build.js'), types = join(dir,'build.d.ts');
+    writeFileSync(js,'clean');
+    writeFileSync(types,'original');
+    const baseline = fingerprint(dir);
+    writeFileSync(js,'changed');
+    assert.throws(()=>verifyRestored(dir, baseline, ()=>writeFileSync(js,'clean')), /runtime output/);
+    assert.equal(readFileSync(js,'utf8'),'changed');
+    writeFileSync(js,'clean');
+    writeFileSync(types,'reordered');
+    assert.throws(()=>verifyRestored(dir, baseline, ()=>{}), /different build/);
+    verifyRestored(dir, baseline, ()=>writeFileSync(types,'original'));
+    verifyRestored(dir, baseline, ()=>assert.fail('unnecessary rebuild'));
 });
 
 test('real Git diffs handle a docs edit, a rename, deletion, invalid receipts and a missing parent', async t => {
@@ -56,7 +85,7 @@ test('real Git diffs handle a docs edit, a rename, deletion, invalid receipts an
         const output = join(cwd,'.git','outputs');
         writeFileSync(output, '');
         const result = spawnSync(process.execPath, [resolve('scripts/ci/contracts.mjs'), 'plan'], {
-            cwd, encoding:'utf8', env: {...process.env, DIFF_BASE:base, GITHUB_OUTPUT:output,
+            cwd, encoding:'utf8', env: {...process.env, GITHUB_EVENT_NAME:'pull_request', GH_TOKEN:'', DIFF_BASE:base, GITHUB_OUTPUT:output,
                 GITHUB_STEP_SUMMARY: join(cwd,'.git','summary')},
         });
         if (result.status !== 0) return 'error';
@@ -79,6 +108,10 @@ test('real Git diffs handle a docs edit, a rename, deletion, invalid receipts an
     assert.equal(route(initial), 'docs=true');
     assert.equal(route(doc), 'docs=false');
     assert.equal(route('a'.repeat(40)), 'docs=false');
+    mkdirSync(join(cwd,'docs/guides'), {recursive:true});
+    writeFileSync(join(cwd,'docs/guides/use.md'), 'notes\n');
+    commit();
+    assert.equal(route(doc), 'docs=true');
     git('mv','source.js','docs/evidence/moved.md');
     const moved = commit();
     assert.equal(route(doc), 'docs=false');
