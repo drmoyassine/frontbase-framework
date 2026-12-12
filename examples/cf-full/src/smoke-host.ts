@@ -168,6 +168,17 @@ await check('404 for encoded ../ traversal out of the root', async () =>
     (await shim('/frontbase-admin/%2e%2e/%2e%2e/package.json')).status === 404);
 await check('404 for the backslash traversal variant', async () =>
     (await shim('/frontbase-admin/..%5c..%5cpackage.json')).status === 404);
+await check('Workspace and visitor wllama modules support streaming compilation', async () => {
+    for (const dir of ['frontbase-admin/assets', 'frontbase-admin/frontagent/assets']) {
+        const modules = readdirSync(join(CONSOLE_DIST, dir)).filter(name => /^wllama-.*\.wasm$/.test(name));
+        if (!modules.length) return false;
+        for (const name of modules) {
+            const response = await shim(`/${dir}/${name}`);
+            if (response.status !== 200 || response.headers.get('content-type') !== 'application/wasm') return false;
+        }
+    }
+    return true;
+});
 await check('MIME map: js/css/png served with exact types', async () => {
     const js = await shim('/react/hydrate.js');
     const cssName = readdirSync(join(CONSOLE_DIST, 'react')).find((f) => /^entry-.+\.css$/.test(f));

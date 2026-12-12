@@ -1,6 +1,6 @@
 # FrontAgent native checkpoint saves
 
-Local qualification on 2026-12-12, based on `052ba799`. This describes a local build and isolated browser runs. It does not establish production availability.
+Local qualification on 2026-12-12, based on `052ba799`. The last section records separate deployment checks for [PR #51](https://github.com/drmoyassine/frontbase-framework/pull/51).
 
 ## What changed
 
@@ -46,4 +46,12 @@ node scripts/validate-console-pin.mjs --require-hydrate
 node scripts/verify-host-artifact.mjs --host vercel
 ```
 
-The workspace build and checks, 67 tests in 11 agent suites, focused type checks, paired asset, staged console and Vercel artifact checks passed. The native module SHA-256 was `54797bd58a55416d83e21d79f58b144e2b7715c8ee527dc2b889ba8bb780c92b`. Rebuilding it requires the pinned toolchain. Ordinary application builds consume the generated pair. Verify the switch sequence on the intended host before rollout. The tests used a simulated retention clock and a loopback client. No deployed dashboard, live provider, vision or larger context run was included.
+The workspace build and checks, 67 tests in 11 agent suites, focused type checks, paired asset, staged console and Vercel artifact checks passed. The native module SHA-256 was `54797bd58a55416d83e21d79f58b144e2b7715c8ee527dc2b889ba8bb780c92b`. Rebuilding it requires the pinned toolchain. Ordinary application builds consume the generated pair. The memory measurements used a simulated retention clock and a loopback client.
+
+## Deployed dashboard checks
+
+The [merge](https://github.com/drmoyassine/frontbase-framework/commit/88e6ac2203dbf0e5e8d88dad5ecc23bd0396efe8) passed [contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49013320605). Study in USA passed health, closed setup, published page and exact console checks at zero traffic and again after promotion with 23 bindings preserved. The VPS dashboard and visitor JavaScript matched the Linux CI build. Both sites served the expected WASM digest on both routes.
+
+Each signed-in dashboard showed six CPU threads and a 4,096-token window. Replies streamed in the UI. Alternating two tabs preserved LANTERN and ORBIT in each workspace. The prompt asking for a count from one to ten also exposed imperfect model output. Study stopped at nine and the VPS mixed digits and words. Original settings were restored and verified after reload. No hosted inference, vision or larger context run was included.
+
+The VPS browser warned that streaming compilation fell back to buffering. The disk asset handler returned `application/octet-stream`. A direct `WebAssembly.compileStreaming` probe rejected both routes with that type. The disk MIME mapping now specifies `application/wasm`, with a regression check for both staged bundles in `smoke-host.ts`.
