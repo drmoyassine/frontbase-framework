@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createApiApp } from '../dist/compat/app.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
-import { applyTranslationGlossary, readTranslationGlossaryTerms } from '../dist/compat/translation-glossary.js';
+import { createApiApp } from '../dist/api/app.js';
+import { PagesStore } from '../dist/api/pages-store.js';
+import { applyTranslationGlossary, readTranslationGlossaryTerms } from '../dist/api/translation-glossary.js';
 import { translationContextFingerprint } from '@frontbase/edge-core/localization';
 
 const gRoot = '/api/project/translation-glossary/', root = '/api/project/translation-batches/';

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {buildPackage,repoRoot} from '../../../scripts/mutation-lib.mjs';
-const store='packages/backend/src/compat/frontend-copy.ts',route='packages/backend/src/compat/routes/frontend-edit.ts',locale='packages/backend/src/compat/translation-homepage.ts';
+const store='packages/backend/src/api/frontend-copy.ts',route='packages/backend/src/api/routes/frontend-edit.ts',locale='packages/backend/src/api/translation-homepage.ts';
 const originals=new Map([store,route,locale].map(path=>[path,readFileSync(repoRoot+path,'utf8')]));
 const faults=[
  ['privileged role',route,"if(!frontendEditorAllowed(c.get('principal')?.user))",'if(false)'],

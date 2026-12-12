@@ -5,7 +5,7 @@
  * documented bodies. variables is covered by compat-variables.mjs (P1).
  */
 import { strict as assert } from 'node:assert';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import {
@@ -13,7 +13,7 @@ import {
     zGeneralSettings, zPrivacySettingsOutput, zSecuritySettings, zRedisSettings,
     zRedisTestResult, zTelemetryAck, zLicenseValidationResponse, zAdminInviteResponse,
     zComponentThemeOut, zProjectResponse,
-} from '../dist/compat/zod.gen.js';
+} from '../dist/api/zod.gen.js';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);

@@ -23,14 +23,14 @@ const ROLES = 'packages/backend/src/auth/roles.ts';
 const SETUP = 'packages/backend/src/routes/setup.ts';
 const BACKEND_INDEX = 'packages/backend/src/index.ts';
 const PHASE2STORE = 'packages/backend/src/db/phase2-store.ts';
-const COMPAT_EDGE_MISC = 'packages/backend/src/compat/routes/edge-misc.ts';
-const COMPAT_EDGE_GENERIC = 'packages/backend/src/compat/routes/edge-generic.ts';
-const COMPAT_STORE = 'packages/backend/src/compat/store.ts';
-const COMPAT_APP = 'packages/backend/src/compat/app.ts';
+const COMPAT_EDGE_MISC = 'packages/backend/src/api/routes/edge-misc.ts';
+const COMPAT_EDGE_GENERIC = 'packages/backend/src/api/routes/edge-generic.ts';
+const COMPAT_STORE = 'packages/backend/src/api/store.ts';
+const COMPAT_APP = 'packages/backend/src/api/app.ts';
 const TENANCY_SERVING = 'packages/backend/src/tenancy/serving.ts';
-const COMPAT_ADMIN_TENANTS = 'packages/backend/src/compat/routes/admin-tenants.ts';
-const COMPAT_RATE_LIMIT = 'packages/backend/src/compat/rate-limit-store.ts';
-const COMPAT_GATES = 'packages/backend/src/compat/plans/gates.ts';
+const COMPAT_ADMIN_TENANTS = 'packages/backend/src/api/routes/admin-tenants.ts';
+const COMPAT_RATE_LIMIT = 'packages/backend/src/api/rate-limit-store.ts';
+const COMPAT_GATES = 'packages/backend/src/api/plans/gates.ts';
 
 console.log('— backend mutation harness —\n');
 if (!buildPackage(PKG)) { console.log('baseline build failed'); process.exit(2); }
@@ -364,7 +364,7 @@ await withSourceMutation(
 // A test key must never fall back to the live price catalog.
 await withSourceMutation(
     'billing: test-mode price mapping is mandatory',
-    'packages/backend/src/compat/routes/billing.ts',
+    'packages/backend/src/api/routes/billing.ts',
     "const testMode = /^sk_test_/.test(config.secretKey);",
     'const testMode = false;',
     async () => {

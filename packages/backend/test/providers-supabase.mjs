@@ -7,8 +7,8 @@
  * (c) enricher returns input unchanged when fetch fails or required fields are absent.
  */
 import { strict as assert } from 'node:assert';
-import { resolveSupabase, enrichSupabase } from '../dist/compat/providers/supabase.js';
-import { createApiApp } from '../dist/compat/app.js';
+import { resolveSupabase, enrichSupabase } from '../dist/api/providers/supabase.js';
+import { createApiApp } from '../dist/api/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 
@@ -272,7 +272,7 @@ for (const service_role_key of ['manual-legacy', 'sb_secret_manual']) {
 
 // Owner-scoped merge must not obtain an account from another owner or mix the
 // project/token when two owners hydrate concurrently.
-import { mergeAccountConfig } from '../dist/compat/providers/merge-account.js';
+import { mergeAccountConfig } from '../dist/api/providers/merge-account.js';
 {
     const accountFor = async (tenant, id) => id === 'own' ? { access_token: `PAT-${tenant}`, project_ref: `project-${tenant}`, service_role_key: 'legacy', jwt_secret: 'signing' } : null;
     const external = async (url, init) => {

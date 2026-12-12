@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
-import {publishedLocalesForPath} from '../dist/compat/translation-homepage.js';
-import {publicationHash} from '../dist/compat/site-publication-store.js';
-import {renderReviewedSitePublication} from '../dist/compat/site-publication-serving.js';
+import {publishedLocalesForPath} from '../dist/api/translation-homepage.js';
+import {publicationHash} from '../dist/api/site-publication-store.js';
+import {renderReviewedSitePublication} from '../dist/api/site-publication-serving.js';
 const db=sqliteRunner(':memory:');await migrateUp(db,()=>new Date().toISOString());
 const bounded={...db,query:async(sql,args=[])=>{if(/\bLIKE\b/i.test(sql)&&args.some(v=>typeof v==='string'&&v.length>50))throw Error('D1 LIKE or GLOB pattern too complex');return db.query(sql,args);}};
 for(const path of ['/plain-page','/another-page/','/'+ 'long-slug-'.repeat(20)]){assert.deepEqual(await publishedLocalesForPath(bounded,'alpha',path),[]);assert.equal(await renderReviewedSitePublication(bounded,'alpha',new Request('https://fixture.test'+path)),null,'fresh untranslated route reaches ordinary serving');}

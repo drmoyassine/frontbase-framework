@@ -13,7 +13,7 @@
  *       is present.
  */
 import { strict as assert } from 'node:assert';
-import { resolveCloudflare, enrichCloudflare } from '../dist/compat/providers/cloudflare.js';
+import { resolveCloudflare, enrichCloudflare } from '../dist/api/providers/cloudflare.js';
 
 let testsPassed = 0;
 async function test(name, fn) {

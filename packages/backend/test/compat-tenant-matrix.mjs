@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
 import { sqliteRunner } from '@frontbase/edge-infra';

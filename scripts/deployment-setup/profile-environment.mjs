@@ -1,4 +1,4 @@
-import {deploymentStorageFromEnv} from '../../packages/backend/dist/compat/deployment-storage.js';
+import {deploymentStorageFromEnv} from '../../packages/backend/dist/api/deployment-storage.js';
 import {validateDeploymentManifest} from '../../packages/edge-core/dist/deployment.js';
 /** Lower reviewed bindings to the existing host resolver; returned values are private process state.
  * `nativeHyperdrive` is set only by the Cloudflare native executor and its empty-state probe —

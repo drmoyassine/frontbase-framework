@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {emptyDirectoryConfiguration,sourceBindings,directorySource,publicationSource,sourceBindingsMatch,encodeSourceConfiguration,readSourceConfiguration} from '@frontbase/edge-core/directory/configuration';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
-import {SiteConfigurationStore} from '../dist/compat/site-configuration-store.js';
+import {SiteConfigurationStore} from '../dist/api/site-configuration-store.js';
 const c=emptyDirectoryConfiguration();c.datasourceId='owned';c.site.name='Arabic العربية';c.collections.program.table='programs';c.collections.program.fields.title='name';c.collections.program.scope={field:'site_id',value:0};
 const frozen=JSON.stringify(c),encoded=encodeSourceConfiguration(c,3);
 assert.equal(encoded.schemaVersion,2);assert.ok(!('configuration' in encoded));assert.ok(!('collections' in encoded));assert.equal(encoded.sourceBindings.bindings.program.filter.value,0);
@@ -16,7 +16,7 @@ const store=new SiteConfigurationStore(db,'owner');assert.deepEqual(await store.
 const next=await store.save(c,3,'later');assert.equal(next.revision,4);const persisted=JSON.parse((await db.query('SELECT value FROM settings WHERE tenant_slug=?',['owner']))[0].value);assert.equal(persisted.schemaVersion,2);assert.equal(persisted.sourceBindings.bindings.program.filter.value,0);assert.ok(!persisted.configuration);assert.deepEqual(await store.get(),next);assert.equal(await store.save(c,3,'stale'),null);assert.equal(await new SiteConfigurationStore(db,'foreign').get(),null);
 // Production runtime code must never reintroduce direct legacy collection-map reads.
 const {readFileSync,readdirSync}=await import('node:fs');const {fileURLToPath}=await import('node:url');
-const roots=['../src/compat/','../../compiler/src/','../../edge-core/src/directory/'];
+const roots=['../src/api/','../../compiler/src/','../../edge-core/src/directory/'];
 function scan(path){for(const entry of readdirSync(path,{withFileTypes:true})){const name=path+'/'+entry.name;if(entry.isDirectory())scan(name);else if(entry.name.endsWith('.ts')&&entry.name!=='source-contract.ts')assert.ok(!/\.collections(?:\[|\.)/.test(readFileSync(name,'utf8')),'Legacy map read outside adapter: '+name);}}
 for(const root of roots)scan(fileURLToPath(new URL(root,import.meta.url)));
 console.log('source contract: PASS (lossless v1/v2, zero scope, canonical writes, pinned lineage, strict rejection, tenant/CAS and no legacy runtime reads)');
@@ -24,7 +24,7 @@ console.log('source contract: PASS (lossless v1/v2, zero scope, canonical writes
 // Real source writes from both immutable capture formats keep the captured destination,
 // even when the current authoring source has subsequently changed.
 const {mkdtemp,rm}=await import('node:fs/promises');const {tmpdir}=await import('node:os');const {join,dirname,basename}=await import('node:path');const {pathToFileURL}=await import('node:url');
-const {SitePublicationManifestStore}=await import('../dist/compat/site-publication-manifest.js');const {SitePublicationStore}=await import('../dist/compat/site-publication-store.js');const {SitePublicationReviewStore}=await import('../dist/compat/site-publication-review-store.js');const {publicationHash}=await import('../dist/compat/publication-hash.js');const {stableStringify}=await import('@frontbase/compiler');const {prepareFrontendRecordEdit}=await import('../dist/compat/frontend-records.js');
+const {SitePublicationManifestStore}=await import('../dist/api/site-publication-manifest.js');const {SitePublicationStore}=await import('../dist/api/site-publication-store.js');const {SitePublicationReviewStore}=await import('../dist/api/site-publication-review-store.js');const {publicationHash}=await import('../dist/api/publication-hash.js');const {stableStringify}=await import('@frontbase/compiler');const {prepareFrontendRecordEdit}=await import('../dist/api/frontend-records.js');
 const dir=await mkdtemp(join(tmpdir(),'source-contract-')),url=pathToFileURL(join(dir,'content.db')).href,content=sqliteRunner(url);
 try{
  await content.exec('CREATE TABLE programs(id INTEGER PRIMARY KEY,name TEXT)');await content.exec("INSERT INTO programs VALUES(1,'Program')");

@@ -58,6 +58,8 @@ builder canvas), the whole CMS deployed as a single worker.
 
 ## Project History
 
+For current server code, start with the [API router](../packages/backend/src/api/app.ts) and [backend package](PACKAGE-STRUCTURE.md#5-frontbasebackend-server-only). Older plans and reports that refer to `backend/src/compat/` describe the layout at their recorded revision.
+
 The decision log, milestones, delivery reports, sprint plans, audits, and
 Phase-0 spike evidence live in [history/](./history/README.md). They are
 retained as the project's audit trail; the documents above are the current

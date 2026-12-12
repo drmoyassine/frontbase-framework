@@ -6,7 +6,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import ts from 'typescript';
 const file=relative=>fileURLToPath(new URL(relative,import.meta.url));
-const scope=file('../packages/edge-infra/src/storage/deployment.ts'),backend=file('../packages/backend/src/compat/deployment-storage.ts'),profile=file('./deployment-setup/profile-environment.mjs'),vercel=file('./deployment-setup/vercel.mjs');
+const scope=file('../packages/edge-infra/src/storage/deployment.ts'),backend=file('../packages/backend/src/api/deployment-storage.ts'),profile=file('./deployment-setup/profile-environment.mjs'),vercel=file('./deployment-setup/vercel.mjs');
 const infraSuite=file('../packages/edge-infra/test/storage-deployment.mjs'),backendSuite=file('../packages/backend/test/deployment-storage.mjs'),profileSuite=file('./test-deployment-storage-profile.mjs'),vercelSuite=file('./test-vercel-profile.mjs');
 const sources=new Map([scope,backend,profile,vercel].map(p=>[p,readFileSync(p,'utf8')]));
 const faults=[

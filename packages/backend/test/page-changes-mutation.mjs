@@ -4,8 +4,8 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { buildPackage, repoRoot } from '../../../scripts/mutation-lib.mjs';
 
-const store = 'packages/backend/src/compat/page-change-store.ts';
-const route = 'packages/backend/src/compat/routes/page-changes.ts';
+const store = 'packages/backend/src/api/page-change-store.ts';
+const route = 'packages/backend/src/api/routes/page-changes.ts';
 const originals = new Map([store, route].map(path => [path, readFileSync(repoRoot + path, 'utf8')]));
 const faults = [
     ['role boundary', route, "if (!roles.includes((c.get('principal').user as { role?: string })?.role ?? ''))", 'if (false)'],

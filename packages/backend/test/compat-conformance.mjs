@@ -23,12 +23,12 @@
  * never counted as success. Driving it to zero is Gate 1/Gate 3 work.
  */
 import { blockedFixture, blocker, checkExpectations, expectsRefusal, matchesRefusal } from './community-refusals.mjs';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
 import { hashPassword, memoryStorageProvider, sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
-import * as Z from '../dist/compat/zod.gen.js';
+import * as Z from '../dist/api/zod.gen.js';
 import { readFileSync, unlinkSync,writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';

@@ -6,7 +6,7 @@
  * the decrypt → modify → re-encrypt path end to end through the HTTP routes.
  */
 import { strict as assert } from 'node:assert';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 

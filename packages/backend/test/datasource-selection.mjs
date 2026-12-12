@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { datasourceRunner, isIntrospectable, dialectOf } from '../dist/db/datasource-runner.js';
-import { serializeDatasource } from '../dist/compat/routes/sync-shapes.js';
-import { resolveTurso } from '../dist/compat/providers/turso.js';
+import { serializeDatasource } from '../dist/api/routes/sync-shapes.js';
+import { resolveTurso } from '../dist/api/providers/turso.js';
 
 for (const kind of ['d1', 'cloudflare']) {
     let calls = 0;

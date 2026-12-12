@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {defaultDeploymentManifest} from '../packages/edge-core/dist/deployment.js';
-import {PasswordResetStore} from '../packages/backend/dist/compat/store.js';
+import {PasswordResetStore} from '../packages/backend/dist/api/store.js';
 import {managedAdministratorRecovery} from './deployment-setup/recovery.mjs';
 import {receiptPath} from './deployment-setup/receipt.mjs';
 const root=mkdtempSync(join(tmpdir(),'frontbase-recovery-'));

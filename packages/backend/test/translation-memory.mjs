@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
-import { createApiApp } from '../dist/compat/app.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
+import { createApiApp } from '../dist/api/app.js';
+import { PagesStore } from '../dist/api/pages-store.js';
 
 const root = '/api/project/translation-batches/';
 const layout = text => ({ root: {}, content: [{ id: 'text', type: 'Text', props: { content: text } }] });

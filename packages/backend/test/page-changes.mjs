@@ -6,10 +6,10 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp, MIGRATIONS, schemaFingerprint } from '../dist/db/migrations.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
-import { pagesWorkspace } from '../dist/compat/pages-workspace.js';
-import { PageChangeStore, PageChangeConflict } from '../dist/compat/page-change-store.js';
-import { createApiApp } from '../dist/compat/app.js';
+import { PagesStore } from '../dist/api/pages-store.js';
+import { pagesWorkspace } from '../dist/api/pages-workspace.js';
+import { PageChangeStore, PageChangeConflict } from '../dist/api/page-change-store.js';
+import { createApiApp } from '../dist/api/app.js';
 import { resolvePublishedPageForTenant } from '../dist/tenancy/serving.js';
 
 const time = '2026-10-08T12:00:00Z';

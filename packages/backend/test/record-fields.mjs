@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {renderPage} from '@frontbase/edge-core';
-import {readViewAggregate} from '../dist/compat/view-aggregate.js';
+import {readViewAggregate} from '../dist/api/view-aggregate.js';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {recordPaths,recordFieldCatalog,projectRecordFields,sqlRecordReader} from '../dist/compat/record-fields.js';
+import {recordPaths,recordFieldCatalog,projectRecordFields,sqlRecordReader} from '../dist/api/record-fields.js';
 const db=sqliteRunner(':memory:');
 try{
  await db.exec('CREATE TABLE countries(id INTEGER PRIMARY KEY,name TEXT)');

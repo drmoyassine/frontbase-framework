@@ -8,8 +8,8 @@ import {build} from 'esbuild';
 const root=new URL('../',import.meta.url),file=p=>fileURLToPath(new URL(p,root));
 const suite=file('packages/backend/test/binding-provider-resources.mjs'),oauthSuite=file('packages/backend/test/provider-oauth-upstash.mjs');
 const faults=[
- ['Supabase UUID normalization','packages/backend/src/compat/deployment-storage.ts',"id:path.replace(/\\/$/,'')+'/'+entry.name","id:entry.id",file('packages/backend/test/deployment-supabase-storage.mjs'),'FRONTBASE_SUPABASE_STORAGE_MODULE','packages/backend/src/compat/deployment-storage.ts'],
- ['native queue callback gate','packages/backend/src/compat/system-services.ts',"return !!callbackSecret&&timingSafeEqual","return true||!!callbackSecret&&timingSafeEqual",file('examples/cf-full/test/native-queue-worker.mjs'),'FRONTBASE_NATIVE_QUEUE_SERVICE_MODULE','packages/backend/src/compat/system-services.ts'],
+ ['Supabase UUID normalization','packages/backend/src/api/deployment-storage.ts',"id:path.replace(/\\/$/,'')+'/'+entry.name","id:entry.id",file('packages/backend/test/deployment-supabase-storage.mjs'),'FRONTBASE_SUPABASE_STORAGE_MODULE','packages/backend/src/api/deployment-storage.ts'],
+ ['native queue callback gate','packages/backend/src/api/system-services.ts',"return !!callbackSecret&&timingSafeEqual","return true||!!callbackSecret&&timingSafeEqual",file('examples/cf-full/test/native-queue-worker.mjs'),'FRONTBASE_NATIVE_QUEUE_SERVICE_MODULE','packages/backend/src/api/system-services.ts'],
  ['account ownership','packages/backend/src/provider-binding-resources.ts',"!grant.accounts.some(a=>a.id===id)",'false',suite,'FRONTBASE_BINDING_DISCOVERY_MODULE','packages/backend/src/provider-oauth-resources.ts'],
  ['private bucket','packages/backend/src/provider-binding-resources.ts',"r.public===false&&",'true&&',suite,'FRONTBASE_BINDING_DISCOVERY_MODULE','packages/backend/src/provider-oauth-resources.ts'],
  ['credential override','packages/backend/src/provider-oauth-bindings.ts',"Object.keys(input).some(key=>key.startsWith('oauth/'))",'false',suite,'FRONTBASE_BINDING_CREDENTIALS_MODULE','packages/backend/src/provider-oauth-bindings.ts'],

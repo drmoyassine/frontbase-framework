@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {commitFormRecord} from '../dist/compat/form-record-write.js';
-import {prepareAttachments,storeAttachments,downloadAttachment} from '../dist/compat/inquiry-attachments.js';
+import {commitFormRecord} from '../dist/api/form-record-write.js';
+import {prepareAttachments,storeAttachments,downloadAttachment} from '../dist/api/inquiry-attachments.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {d1RunnerFromRest} from '../../edge-infra/dist/providers/runners.js';
 

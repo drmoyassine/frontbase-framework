@@ -3,15 +3,15 @@ import { sqliteRunner } from '@frontbase/edge-infra';
 import { createInquiryForm } from '@frontbase/edge-core';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createApiApp } from '../dist/compat/app.js';
-import { SyncStore } from '../dist/compat/sync-store.js';
+import { createApiApp } from '../dist/api/app.js';
+import { SyncStore } from '../dist/api/sync-store.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
-import { LiveLayoutPublicationStore } from '../dist/compat/live-layout-publication.js';
-import { renderLiveLayoutPublication } from '../dist/compat/live-layout-serving.js';
+import { LiveLayoutPublicationStore } from '../dist/api/live-layout-publication.js';
+import { renderLiveLayoutPublication } from '../dist/api/live-layout-serving.js';
 
-import { inquiryTickets, purgeExpiredInquiries } from '../dist/compat/inquiries.js';
-import { snapshotWorkflow } from '../dist/compat/workflow-authoring.js';
-import { deliverInquiry } from '../dist/compat/routes/inquiries.js';
+import { inquiryTickets, purgeExpiredInquiries } from '../dist/api/inquiries.js';
+import { snapshotWorkflow } from '../dist/api/workflow-authoring.js';
+import { deliverInquiry } from '../dist/api/routes/inquiries.js';
 
 export async function verifyPublishedInquiry({plan,options}) {
     const owner='inquiry-fixture', origin='https://live.example', path='/first/';

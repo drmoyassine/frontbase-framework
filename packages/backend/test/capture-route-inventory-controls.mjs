@@ -3,12 +3,12 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import { Hono } from 'hono';
 import { db, hash } from './capture-route-inventory.mjs';
-const url=new URL('../src/compat/capture-route-inventory.ts',import.meta.url),original=await readFile(url,'utf8');let serial=0;
+const url=new URL('../src/api/capture-route-inventory.ts',import.meta.url),original=await readFile(url,'utf8');let serial=0;
 async function load(source) {
     let js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
     js=js.replace('@frontbase/edge-core/directory/publication',import.meta.resolve('@frontbase/edge-core/directory/publication'))
-        .replace('./site-publication-store.js',new URL('../dist/compat/site-publication-store.js',import.meta.url).href);
-    for(const name of ['site-publication-manifest','publication-version'])js=js.replace(`./${name}.js`,new URL(`../dist/compat/${name}.js`,import.meta.url).href);
+        .replace('./site-publication-store.js',new URL('../dist/api/site-publication-store.js',import.meta.url).href);
+    for(const name of ['site-publication-manifest','publication-version'])js=js.replace(`./${name}.js`,new URL(`../dist/api/${name}.js`,import.meta.url).href);
     return import('data:text/javascript;base64,'+Buffer.from(js+`\n// ${serial++}`).toString('base64'));
 }
 async function evidence(api,kind) {
@@ -35,10 +35,10 @@ for(const [kind,from,to] of [
     await evidence(await load(original),kind);console.log(`detected capture ${kind}; original baseline restored in memory`);
 }
 assert.equal(await readFile(url,'utf8'),original);console.log('3/3 independent capture faults detected; repository source unchanged');
-const routeUrl=new URL('../src/compat/routes/page-route-audit.ts',import.meta.url),routeOriginal=await readFile(routeUrl,'utf8');
+const routeUrl=new URL('../src/api/routes/page-route-audit.ts',import.meta.url),routeOriginal=await readFile(routeUrl,'utf8');
 async function driftEvidence(source) {
     let js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
-    for(const name of ['route-namespace-audit','capture-route-inventory'])js=js.replace(`../${name}.js`,new URL(`../dist/compat/${name}.js`,import.meta.url).href);
+    for(const name of ['route-namespace-audit','capture-route-inventory'])js=js.replace(`../${name}.js`,new URL(`../dist/api/${name}.js`,import.meta.url).href);
     const api=await import('data:text/javascript;base64,'+Buffer.from(js+`\n// ${serial++}`).toString('base64'));
     let reads=0;const runner={query:async(sql,params)=>{
         const rows=await db.query(sql,params);

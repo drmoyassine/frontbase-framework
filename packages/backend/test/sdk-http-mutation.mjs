@@ -9,7 +9,7 @@ const faults=[
  ['D1 per-client fetch','packages/edge-infra/src/providers/runners.ts','const transport = opts.fetchImpl ?? globalThis.fetch;','const transport = globalThis.fetch;','FAIL D1 REST query and exec use injected owner transport'],
  ['datasource destination policy','packages/backend/src/db/datasource-runner.ts','const transport: ApiFetch = (input, init) => guardedExternalFetch(externalFetch, input, init);','const transport: ApiFetch = externalFetch;','FAIL private datasource URL never reaches any transport'],
  ['libsql remote transport policy','packages/edge-infra/src/providers/libsql-http.ts','if (fetchImpl) {','if (false) {','FAIL unsupported remote libsql transports refused before fallback'],
- ['vector route Request preservation','packages/backend/src/compat/routes/edge-generic.ts','(input, init) => guardedExternalFetch(externalFetch, input, init),','(input, init) => guardedExternalFetch(externalFetch, input instanceof Request ? input.url : input, init),','FAIL vector probe route retains SDK Request semantics for all operations'],
+ ['vector route Request preservation','packages/backend/src/api/routes/edge-generic.ts','(input, init) => guardedExternalFetch(externalFetch, input, init),','(input, init) => guardedExternalFetch(externalFetch, input instanceof Request ? input.url : input, init),','FAIL vector probe route retains SDK Request semantics for all operations'],
 ];
 const originals=new Map(faults.map(([,path])=>[path,readFileSync(repoRoot+path,'utf8')]));
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');

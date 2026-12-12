@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createTransactionalMail } from '../dist/compat/email/transactional.js';
+import { createTransactionalMail } from '../dist/api/email/transactional.js';
 
 const options = { baseUrl: 'https://frontbase.example', adminPath: '/frontbase-admin/reset-password' };
 const to = 'admin@example.com';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner, createResolvePrincipal } from '@frontbase/edge-infra';
-import { createApiApp } from '../dist/compat/app.js';
-import { assertStripeKeyMode, billingCatalog } from '../dist/compat/routes/billing.js';
+import { createApiApp } from '../dist/api/app.js';
+import { assertStripeKeyMode, billingCatalog } from '../dist/api/routes/billing.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';

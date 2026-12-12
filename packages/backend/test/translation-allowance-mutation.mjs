@@ -5,12 +5,12 @@ import { createHash } from 'node:crypto';
 import { repoRoot } from '../../../scripts/mutation-lib.mjs';
 import ts from 'typescript';
 const faults=[
- ['immutable allocation','packages/backend/src/compat/translation-allowance.ts',"(await lifecycle(runner, tenant, prior.policyHash))?.phase !== 'closed'",'false'],
- ['configuration/destination pin','packages/backend/src/compat/translation-allowance.ts','JSON.stringify(await currentPin(host, runner, tenant)) === JSON.stringify(record.plan.pin)','true'],
- ['reviewed exact intent','packages/backend/src/compat/translation-allowance.ts','JSON.stringify(translationJobIntentSchema.parse(job.intent)) === JSON.stringify(expected)','true'],
- ['input transmission bound','packages/backend/src/compat/translation-allowance.ts','new TextEncoder().encode(JSON.stringify(translationMessages(source, job.intent.locale))).byteLength <= review.maxMessageBytes','true'],
- ['last pre-call guard','packages/backend/src/compat/translation-allowance.ts','if (!await guard() || new TextEncoder()','if (false || new TextEncoder()'],
- ['original-ledger settlement','packages/backend/src/compat/translation-allowance.ts','settle: (job, usage) => accounting.settle(job, usage)','settle: (job, usage) => Promise.resolve(true)'],
+ ['immutable allocation','packages/backend/src/api/translation-allowance.ts',"(await lifecycle(runner, tenant, prior.policyHash))?.phase !== 'closed'",'false'],
+ ['configuration/destination pin','packages/backend/src/api/translation-allowance.ts','JSON.stringify(await currentPin(host, runner, tenant)) === JSON.stringify(record.plan.pin)','true'],
+ ['reviewed exact intent','packages/backend/src/api/translation-allowance.ts','JSON.stringify(translationJobIntentSchema.parse(job.intent)) === JSON.stringify(expected)','true'],
+ ['input transmission bound','packages/backend/src/api/translation-allowance.ts','new TextEncoder().encode(JSON.stringify(translationMessages(source, job.intent.locale))).byteLength <= review.maxMessageBytes','true'],
+ ['last pre-call guard','packages/backend/src/api/translation-allowance.ts','if (!await guard() || new TextEncoder()','if (false || new TextEncoder()'],
+ ['original-ledger settlement','packages/backend/src/api/translation-allowance.ts','settle: (job, usage) => accounting.settle(job, usage)','settle: (job, usage) => Promise.resolve(true)'],
 ];
 const originals=new Map(faults.map(([,file])=>[file,readFileSync(repoRoot+file,'utf8')]));
 const artifact=file=>repoRoot+file.replace('/src/','/dist/').replace(/\.ts$/,'.js');

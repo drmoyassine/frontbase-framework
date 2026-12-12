@@ -2,8 +2,8 @@
  * Serve-time binding enrichment + RPC-body validation for /api/data/execute.
  * Pure-function tests: no server, no DB.
  */
-import { enrichLayoutBindings, computeProxyDataRequest, buildColumnsSql, buildJoinsFromBinding, stripLayoutEnrichment } from '../dist/compat/enrichment.js';
-import { validateRpcQueryBody } from '../dist/compat/rpc-body.js';
+import { enrichLayoutBindings, computeProxyDataRequest, buildColumnsSql, buildJoinsFromBinding, stripLayoutEnrichment } from '../dist/api/enrichment.js';
+import { validateRpcQueryBody } from '../dist/api/rpc-body.js';
 
 let failures = 0;
 const check = (l, c) => { if (c) console.log(`  ✅ ${l}`); else { failures++; console.log(`  ❌ ${l}`); } };

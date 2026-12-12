@@ -4,9 +4,9 @@ The framework repository owns its runtime, API contracts, console, fixtures and 
 
 ## Compatibility boundary
 
-New integrations use `createApiApp` and the [current backend exports](independence-phase3.md#consumer-migration). Existing imports continue to resolve through aliases. The internal `compat` directory contains active API handlers. Its name does not indicate that a second backend runs. SQL table names, the operation registry symbol, stored debug preferences, URL paths, tenant rules and serialized fields stay stable.
+New integrations use `createApiApp` and the [current backend exports](independence-phase3.md#consumer-migration). Existing imports continue to resolve through aliases. The [API router](../../packages/backend/src/api/app.ts) owns the active handlers. Historical paths beneath `src/compat/` now live under `src/api/`. SQL table names, the operation registry symbol, stored debug preferences, URL paths, tenant rules and serialized fields stay stable.
 
-The community contract defines 334 operations. The full contract supplies another 55 operations for static checks. The [registration test](../../packages/backend/test/api-registration.mjs) compares the embedded contract with its source. It permits the existing omission of `default_sort` only on the create, response and update schemas for datasource views. Review these fields before intentionally regenerating the embedded contract.
+The community contract defines 334 operations. The full contract supplies another 55 operations for static checks. The [registration test](../../packages/backend/test/api-registration.mjs) compares the embedded contract with its source. The embedded and emitted schemas now include all three optional `default_sort` fields. The [saved-view test](../../packages/backend/test/pilot-live-lists.mjs) covers the current behavior. Creation initializes the sort to null, even if supplied. Set it with PATCH after creation. Invalid directions return 422 and leave the existing sort intact. PATCH with null clears it.
 
 ## Regression inputs
 

@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {buildPackage,repoRoot} from '../../../scripts/mutation-lib.mjs';
-const probe='packages/backend/test/compat-conformance.mjs',outcomes='packages/backend/test/behavior-outcomes.mjs',agent='packages/backend/src/compat/routes/agent-compat.ts',storage='packages/backend/src/compat/routes/storage.ts';
+const probe='packages/backend/test/compat-conformance.mjs',outcomes='packages/backend/test/behavior-outcomes.mjs',agent='packages/backend/src/api/routes/agent.ts',storage='packages/backend/src/api/routes/storage.ts';
 const originals=new Map([probe,outcomes,agent,storage].map(path=>[path,readFileSync(repoRoot+path,'utf8')]));
 const faults=[
  ['shared operation database',probe,"const baseRunner=sqliteRunner(':memory:');","const baseRunner=(createOperationContext.reusedRunner??=sqliteRunner(':memory:'));"],

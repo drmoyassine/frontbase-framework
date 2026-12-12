@@ -17,7 +17,7 @@
  * Preserve the inline encrypted secret fallback.
  */
 import { strict as assert } from 'node:assert';
-import { resolveGoogleSheets, enrichGoogleSheets } from '../dist/compat/providers/google_sheets.js';
+import { resolveGoogleSheets, enrichGoogleSheets } from '../dist/api/providers/google_sheets.js';
 
 let testsPassed = 0;
 async function test(name, fn) {

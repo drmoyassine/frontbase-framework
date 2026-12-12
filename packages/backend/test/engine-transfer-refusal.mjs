@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 const db=sqliteRunner(':memory:');await migrateUp(db);const secret='synthetic-transfer-cipher',cipher=await createSecretCipher(secret),now='2026-10-22T20:00:00Z',store=new Phase2Store(db,'alpha',cipher);

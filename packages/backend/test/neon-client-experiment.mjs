@@ -33,7 +33,7 @@ const response = (command = 'SELECT', rowCount = 1, rows = [['42']]) => Response
 });
 const groups = [];
 try {
-  const { guardedExternalFetch } = await import('../dist/compat/external-http.js');
+  const { guardedExternalFetch } = await import('../dist/api/external-http.js');
   const sdk = await sdkFromSource(candidate);
   const configBefore = [sdk.neonConfig.fetchFunction, sdk.neonConfig.fetchEndpoint];
   const calls = [];

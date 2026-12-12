@@ -7,7 +7,7 @@
  * the unsafe legacy base64 bundle implementation. Registration is not deployment.
  */
 import { strict as assert } from 'node:assert';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
@@ -28,7 +28,7 @@ async function appWith(principal) {
         store: new Phase2Store(runner, 'tenant-A'),
     };
 }
-// /api/edge-* sits behind the privileged tenant-admin tier (compat/app.ts),
+// /api/edge-* sits behind the privileged tenant-admin tier (api/app.ts),
 // so the principal carries an owner role — the gate under test is the plan
 // flag, not the auth middleware.
 const MEMBER = { user: { id: 'u1', role: 'owner' }, tenant: 'tenant-A' };

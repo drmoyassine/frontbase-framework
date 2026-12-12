@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
+import { PagesStore } from '../dist/api/pages-store.js';
 import { ConsoleStore } from '../dist/db/store.js';
 
 const now = '2026-10-09T12:00:00Z';

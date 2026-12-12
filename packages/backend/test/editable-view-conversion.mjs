@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {applyEditableViews} from '../dist/compat/editable-view-conversion.js';
+import {applyEditableViews} from '../dist/api/editable-view-conversion.js';
 const make=()=>{
  const events=[],rows=new Map(['one','two'].map(id=>[id,{id,updated_at:'before',target_table:id,filters:[]} ]));
  let failSql=false,failCount=false,concurrent=false;

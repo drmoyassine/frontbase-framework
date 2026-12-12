@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {allowanceFixture,now} from './translation-allowance-fixture.mjs';
-import {createApiApp} from '../dist/compat/app.js';
-import {PagesStore} from '../dist/compat/pages-store.js';
+import {createApiApp} from '../dist/api/app.js';
+import {PagesStore} from '../dist/api/pages-store.js';
 import {deferred} from '../../translation/test/job-fixtures.mjs';
-import {MenusStore} from '../dist/compat/menus-store.js';
+import {MenusStore} from '../dist/api/menus-store.js';
 import {createMenuDefinition} from '@frontbase/edge-core/menus';
-import {extractMenuInput} from '../dist/compat/translation-inputs.js';
+import {extractMenuInput} from '../dist/api/translation-inputs.js';
 
 const root='/api/project/translation-batches/';
 async function setup(enabled=true,wrapFetch){

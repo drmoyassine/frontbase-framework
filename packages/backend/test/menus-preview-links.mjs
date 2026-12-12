@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {rewritePublicationPreviewLinks} from '../dist/compat/site-publication-preview-links.js';
+import {rewritePublicationPreviewLinks} from '../dist/api/site-publication-preview-links.js';
 const nodes=[{id:'header',type:'Navbar',props:{logo:{link:'/'},menuItems:[{navType:'link',target:'/explore/?type=program',subItems:[{navType:'link',target:'https://site.test/blog/'}]},{navType:'scroll',target:'section'}],primaryButton:{navType:'link',target:'https://external.test/'}}},{id:'footer',type:'Footer',props:{columns:[{links:[{href:'/blog/'}]}]}},{id:'body',type:'Link',props:{href:'/#search'}}];
 const before=JSON.stringify(nodes),hash='a'.repeat(64),next=rewritePublicationPreviewLinks(nodes,new Set(['/','/blog/','/explore/']),hash,'https://site.test');
 assert.equal(JSON.stringify(nodes),before);

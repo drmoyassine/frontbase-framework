@@ -224,7 +224,7 @@ export function registerPublicAuthRoutes(
     // validate_slug messages verbatim) → slug collision (409) → email
     // collision (409). Every failure after the tenant INSERT compensates by
     // removing the tenant + any created user (the API wraps this in one
-    // transaction; the compat surface best-efforts the same guarantee).
+    // transaction; the API attempts the same guarantee).
     app.post('/api/auth/signup', async (c) => {
         const input = await c.req.json().catch(() => null);
         const parsed = zSignupRequest.safeParse(input);

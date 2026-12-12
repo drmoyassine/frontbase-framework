@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-const target = new URL('../dist/compat/translation-page-preview.js', import.meta.url);
+const target = new URL('../dist/api/translation-page-preview.js', import.meta.url);
 const original = readFileSync(target, 'utf8');
 const faults = [
  ['optimistic revision token', 'selected.value.token !== request.token', 'false'],

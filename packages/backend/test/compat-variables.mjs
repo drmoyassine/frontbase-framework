@@ -11,10 +11,10 @@
  * 401 — auth is satisfied), and an unauthenticated request is denied (RULE 2).
  */
 import { strict as assert } from 'node:assert';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { zVariableResponse } from '../dist/compat/zod.gen.js';
+import { zVariableResponse } from '../dist/api/zod.gen.js';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);

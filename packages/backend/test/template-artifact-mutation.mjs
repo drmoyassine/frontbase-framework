@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {buildPackage,repoRoot} from '../../../scripts/mutation-lib.mjs';
-const validator='packages/backend/src/compat/template-artifact.ts',route='packages/backend/src/compat/routes/template-artifact.ts';
+const validator='packages/backend/src/api/template-artifact.ts',route='packages/backend/src/api/routes/template-artifact.ts';
 const originals=new Map([validator,route].map(p=>[p,readFileSync(repoRoot+p,'utf8')]));
 const faults=[
  ['secret exclusion',validator,"if(typeof value==='string'&&secret.test(value))","if(false)"],

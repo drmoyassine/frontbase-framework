@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {allowanceFixture as setup, now} from './translation-allowance-fixture.mjs';
-import {configuredTranslationAllowanceRunner,translationAllowanceReviewSchema} from '../dist/compat/translation-allowance.js';
+import {configuredTranslationAllowanceRunner,translationAllowanceReviewSchema} from '../dist/api/translation-allowance.js';
 const denied=promise=>assert.rejects(promise,e=>e.message==='translation_allowance_unavailable');
 const key=(f,id)=>({scope:f.scope,jobId:id,leaseVersion:1});
 for(const unknown of [false,true]){

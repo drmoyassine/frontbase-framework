@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createClient } from '@libsql/client';
 import { libsqlRunner } from '@frontbase/edge-infra';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
-import { testPostgrestConnection } from '../dist/compat/postgrest-connection-test.js';
+import { testPostgrestConnection } from '../dist/api/postgrest-connection-test.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
 
 globalThis.fetch = () => { throw Error('RAW_FETCH_FORBIDDEN'); };

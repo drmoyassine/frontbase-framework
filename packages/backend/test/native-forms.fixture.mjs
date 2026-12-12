@@ -6,12 +6,12 @@ import {createApplicationForm,createConsultationForm,createInquiryForm,appointme
 import {bookingActionsRow,bookingContactTabs} from '../../edge-core/dist/directory/booking-actions.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {migrateUp} from '../dist/db/migrations.js';
-import {createApiApp} from '../dist/compat/app.js';
-import {SyncStore} from '../dist/compat/sync-store.js';
-import {LiveLayoutPublicationStore} from '../dist/compat/live-layout-publication.js';
-import {renderLiveLayoutPublication} from '../dist/compat/live-layout-serving.js';
-import {inquiryTickets} from '../dist/compat/inquiries.js';
-import {KeyValueStore} from '../dist/compat/store.js';
+import {createApiApp} from '../dist/api/app.js';
+import {SyncStore} from '../dist/api/sync-store.js';
+import {LiveLayoutPublicationStore} from '../dist/api/live-layout-publication.js';
+import {renderLiveLayoutPublication} from '../dist/api/live-layout-serving.js';
+import {inquiryTickets} from '../dist/api/inquiries.js';
+import {KeyValueStore} from '../dist/api/store.js';
 
 export async function verifyNativeForms({plan,options}) {
     const owner='native-forms', origin='https://live.example', secret='isolated-native-forms-fixture';
@@ -202,7 +202,7 @@ export async function verifyNativeForms({plan,options}) {
     assert.equal(objects.size,2);
     assert.equal(scanRequests[0],'scanner.example.test');
     assert.ok(scanRequests.slice(1).every(hostname=>hostname==='bucket-scanner.example.test'));
-    const { publicationUploadIssues }=await import('../dist/compat/publication-binding-diagnostics.js');
+    const { publicationUploadIssues }=await import('../dist/api/publication-binding-diagnostics.js');
     const pages=[{pageId:'program',layout:program.layout}];
     assert.deepEqual(await publicationUploadIssues(pages,async()=>selected),[]);
     assert.deepEqual((await publicationUploadIssues(pages,async()=>({source:'unavailable'}))).map(issue=>issue.code),['form_scanner_required']);

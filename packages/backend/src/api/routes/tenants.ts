@@ -11,7 +11,7 @@
  * counters the plan gates enforce (pages/workflows/team_members/
  * deploys_monthly).
  *
- * Framework-only surface: emit-openapi derives the compat spec from the
+ * Framework-only surface: emit-openapi derives the emitted contract from the
  * vendored community spec, so this op is deliberately outside it.
  *
  * RULE 2: tenant isolated via `c.get('tenant')`.

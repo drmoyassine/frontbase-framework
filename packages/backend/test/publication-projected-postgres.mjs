@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {inlinePgParams} from '@frontbase/edge-infra';
-import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
+import {SitePublicationManifestStore} from '../dist/api/site-publication-manifest.js';
 
 // Optional real-Postgres leg of site-publication-chunk-integration.mjs. Uses
 // only its synthetic fixture, no listening port or existing database.

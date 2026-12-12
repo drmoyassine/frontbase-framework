@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner,DEPLOYMENT_S3_PROVIDER_ID} from '@frontbase/edge-infra';
-const {deploymentStorageFromEnv,deploymentStorageOptions}=await import(process.env.FRONTBASE_DEPLOYMENT_STORAGE_TEST_MODULE??'../dist/compat/deployment-storage.js');
-import {createApiApp} from '../dist/compat/app.js';
+const {deploymentStorageFromEnv,deploymentStorageOptions}=await import(process.env.FRONTBASE_DEPLOYMENT_STORAGE_TEST_MODULE??'../dist/api/deployment-storage.js');
+import {createApiApp} from '../dist/api/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 const data=new Map(),calls=[];
 const config={provider:'s3',endpoint:'https://storage.example',region:'auto',bucket:'physical-bucket',namespace:'vercel:team_fixture:profile:preview',accessKeyId:'synthetic-id',secretAccessKey:'synthetic-secret'};

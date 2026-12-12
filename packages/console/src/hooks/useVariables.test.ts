@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getDefaultVariables, FilterCategory } from './useVariables';
 
-import { REGISTRY } from '../../../backend/src/compat/template-registry';
+import { REGISTRY } from '../../../backend/src/api/template-registry';
 
 // Check the independently curated list alongside the actual API registry.
 const CANONICAL_FILTER_NAMES = [

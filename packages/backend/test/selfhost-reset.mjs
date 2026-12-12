@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner,hashPassword,createResolvePrincipal} from '@frontbase/edge-infra';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {UserStore} from '../dist/db/users.js';
-import {createResendPasswordResetDelivery,passwordResetLink} from '../dist/compat/email/resend.js';
+import {createResendPasswordResetDelivery,passwordResetLink} from '../dist/api/email/resend.js';
 const secret='selfhost-reset-fixture-secret-0123456789',email='owner@example.com',password='Synthetic-original-1!';
 const runner=sqliteRunner(':memory:');await migrateUp(runner);let time='2026-10-23T00:00:00Z',message=null,calls=0,fail=false;
 const delivery=createResendPasswordResetDelivery({apiKey:'synthetic-fixture-key',from:'Frontbase <sender@example.com>',baseUrl:'https://selfhost.example',adminPath:'/frontbase-admin/reset-password',fetchImpl:async(input,init)=>{calls++;assert.equal(String(input),'https://api.resend.com/emails');assert.equal(init.redirect,'manual');assert.ok(init.signal instanceof AbortSignal);message=JSON.parse(init.body);if(fail)throw Error('PRIVATE_PROVIDER_CAUSE');return Response.json({id:'accepted-synthetic'});}});

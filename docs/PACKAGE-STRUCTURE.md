@@ -140,6 +140,10 @@ The CMS backend inside the same worker as the engine
 admin API consumed by the console, plus the retained first-run setup and
 health routes. There is no separate backend deployment.
 
+Use `createApiApp` from the backend package entry point. The [router](../packages/backend/src/api/app.ts) registers [handlers](../packages/backend/src/api/routes/). The [public entry point](../packages/backend/src/index.ts) also exports earlier names as aliases for existing consumers. Internal directory names are outside the package export contract.
+
+After editing [the community schema](../packages/backend/contracts/openapi.community.json), run `node scripts/embed-community-spec.mjs` and `pnpm --filter @frontbase/backend run contracts:emit`. The [registration test](../packages/backend/test/api-registration.mjs) checks the entire embedded schema. The console generator reads the [full schema](../packages/backend/contracts/openapi.full.json) separately.
+
 **Includes**: the admin API (tenant-scoped pages, auth, storage, workflows,
 datasources, edge resources, plans, tenants, administration operations);
 default-deny auth middleware; Drizzle schemas & migrations (the single source

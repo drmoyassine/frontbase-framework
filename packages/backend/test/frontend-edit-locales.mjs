@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {allowanceFixture,now} from './translation-allowance-fixture.mjs';
 import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
-import {createApiApp} from '../dist/compat/app.js';
-import {PagesStore} from '../dist/compat/pages-store.js';
-import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
-import {SitePublicationReviewStore} from '../dist/compat/site-publication-review-store.js';
-import {renderReviewedSitePublication} from '../dist/compat/site-publication-serving.js';
-import {projectFrontendCopy,copyFields,copyDisplayLayout,FrontendCopyStore,projectFrontendCopyRows} from '../dist/compat/frontend-copy.js';
+import {createApiApp} from '../dist/api/app.js';
+import {PagesStore} from '../dist/api/pages-store.js';
+import {SitePublicationManifestStore} from '../dist/api/site-publication-manifest.js';
+import {SitePublicationReviewStore} from '../dist/api/site-publication-review-store.js';
+import {renderReviewedSitePublication} from '../dist/api/site-publication-serving.js';
+import {projectFrontendCopy,copyFields,copyDisplayLayout,FrontendCopyStore,projectFrontendCopyRows} from '../dist/api/frontend-copy.js';
 const f=await allowanceFixture(),owner='alpha',pageId=crypto.randomUUID();
 try{
  assert.ok(await f.generation.save({...f.configuration,targetLocales:['ar','fr']},1,now));

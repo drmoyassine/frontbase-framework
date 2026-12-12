@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {createClient} from '@libsql/client';
 import {libsqlRunner} from '@frontbase/edge-infra';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
-import {translationModels} from '../dist/compat/translation-models.js';
+import {translationModels} from '../dist/api/translation-models.js';
 globalThis.fetch=()=>{throw Error('raw_network_forbidden')};
 const client=createClient({url:':memory:'}),db=libsqlRunner(client);await migrateUp(db);
 const cipher=await createSecretCipher('models-secret'),accountsFor=tenant=>new Phase2Store(db,tenant,cipher),now='2026-10-18T00:00:00Z';

@@ -1,5 +1,5 @@
 import {withSourceMutation,buildPackage,runGate,expectRed,summarize,repoRoot} from '../../../scripts/mutation-lib.mjs';
-const dir=repoRoot+'packages/backend/',path='packages/backend/src/compat/routes/site-publication-controls.ts';
+const dir=repoRoot+'packages/backend/',path='packages/backend/src/api/routes/site-publication-controls.ts';
 if(!buildPackage('@frontbase/backend')||runGate(dir,'test/site-publication-controls.mjs')!==0)process.exit(2);
 for(const [label,find,replacement] of [
  ['control reader role',"!roles.includes(user.role)","false"],

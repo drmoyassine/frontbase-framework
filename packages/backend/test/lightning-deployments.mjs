@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createApiApp } from '../dist/compat/app.js';
-import { testProvider } from '../dist/compat/routes/edge-providers/strategies/index.js';
+import { createApiApp } from '../dist/api/app.js';
+import { testProvider } from '../dist/api/routes/edge-providers/strategies/index.js';
 
 const db = sqliteRunner(':memory:');
 await migrateUp(db);

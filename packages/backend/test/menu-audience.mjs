@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {resolveMenuAudience} from '../dist/compat/menu-audience.js';
-import {supabaseMenuAudiencePorts} from '../dist/compat/menu-audience-supabase.js';
+import {resolveMenuAudience} from '../dist/api/menu-audience.js';
+import {supabaseMenuAudiencePorts} from '../dist/api/menu-audience-supabase.js';
 const id='12345678-1234-4234-8234-123456789abc';
 const cfg={enabled:true,authDataSourceId:'auth-account',contactsDbId:'contact-account',contactsTable:'contacts',columnMapping:{authUserIdColumn:'auth_id',contactTypeColumn:'type',permissionLevelColumn:'level'},contactTypes:{student:'Student'},permissionLevels:{reader:'Reader'}};
 const auth={provider:'supabase',config:{api_url:'https://auth.example.com',anon_key:'sb_publishable_AUTH',service_role_key:'sb_secret_AUTH'}};

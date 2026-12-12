@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {writeFile} from 'node:fs/promises';
 const output=process.argv[2];if(!output)throw Error('Receipt output path required');
-const entryPoint=process.argv[3]??'packages/backend/dist/compat/translation-generation.js';
+const entryPoint=process.argv[3]??'packages/backend/dist/api/translation-generation.js';
 const result=await build({entryPoints:[entryPoint],bundle:true,platform:'browser',target:'es2022',format:'esm',write:false,metafile:true,logLevel:'silent'});
 const inputs=Object.keys(result.metafile.inputs).map(p=>p.replaceAll('\\','/'));
 assert.ok(inputs.some(p=>p.endsWith('/ai-http.js')));

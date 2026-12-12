@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {postgresRunner} from '@frontbase/edge-infra';
 import {datasourceRunner} from '../dist/db/datasource-runner.js';
-import {guardedExternalFetch} from '../dist/compat/external-http.js';
+import {guardedExternalFetch} from '../dist/api/external-http.js';
 import {neonConfig} from '../../edge-infra/dist/providers/vendor/neon-client.mjs';
 const savedFetch=globalThis.fetch;let rawCalls=0,count=0;
 globalThis.fetch=async()=>{rawCalls++;throw Error('RAW_FETCH_FORBIDDEN');};

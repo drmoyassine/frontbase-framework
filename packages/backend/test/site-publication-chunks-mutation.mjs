@@ -1,6 +1,6 @@
 import { withSourceMutation, buildPackage, runGate, expectRed, summarize, repoRoot } from '../../../scripts/mutation-lib.mjs';
 const dir = repoRoot + 'packages/backend/';
-const file = 'packages/backend/src/compat/site-publication-chunks.ts';
+const file = 'packages/backend/src/api/site-publication-chunks.ts';
 if (!buildPackage('@frontbase/backend') || runGate(dir, 'test/site-publication-chunks.mjs') !== 0) process.exit(2);
 for (const [label, find, replacement] of [
     ['chunk content hash', 'await publicationHash(stored) !== reference.hash', 'false'],

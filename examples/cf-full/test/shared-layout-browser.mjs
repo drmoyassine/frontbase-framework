@@ -119,7 +119,7 @@ try {
         await expect(front.getByRole('combobox', { name: locale === 'ar' ? 'العنصر' : 'Tile' })).toBeVisible();
     }
     if(process.argv.includes('--publication')){
-        const {SiteConfigurationStore}=await import('../../../packages/backend/dist/compat/site-configuration-store.js');
+        const {SiteConfigurationStore}=await import('../../../packages/backend/dist/api/site-configuration-store.js');
         await new SiteConfigurationStore(runner,owner).save(configuration,0,now());
         await openFrontend('en',1366);
         await front.getByRole('combobox',{name:'Tile',exact:true}).selectOption('test-map');

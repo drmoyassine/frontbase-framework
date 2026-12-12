@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
 import {Hono} from 'hono';
-const source=await readFile(new URL('../src/compat/pages-organization.ts',import.meta.url),'utf8');
-const moduleURL=process.env.PAGES_ORGANIZATION_DIST==='1'?new URL('../dist/compat/pages-organization.js',import.meta.url).href:'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace("from 'zod'",`from '${import.meta.resolve('zod')}'`)).toString('base64');
+const source=await readFile(new URL('../src/api/pages-organization.ts',import.meta.url),'utf8');
+const moduleURL=process.env.PAGES_ORGANIZATION_DIST==='1'?new URL('../dist/api/pages-organization.js',import.meta.url).href:'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace("from 'zod'",`from '${import.meta.resolve('zod')}'`)).toString('base64');
 const {PagesOrganizationStore,validatePagesOrganization,emptyPagesOrganization}=await import(moduleURL);
-const routeSource=await readFile(new URL('../src/compat/routes/pages-organization.ts',import.meta.url),'utf8');
-const routeURL=process.env.PAGES_ORGANIZATION_DIST==='1'?new URL('../dist/compat/routes/pages-organization.js',import.meta.url).href:'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(routeSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace("from '../pages-organization.js'",`from '${moduleURL}'`)).toString('base64');
+const routeSource=await readFile(new URL('../src/api/routes/pages-organization.ts',import.meta.url),'utf8');
+const routeURL=process.env.PAGES_ORGANIZATION_DIST==='1'?new URL('../dist/api/routes/pages-organization.js',import.meta.url).href:'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(routeSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace("from '../pages-organization.js'",`from '${moduleURL}'`)).toString('base64');
 const {registerPagesOrganizationRoutes}=await import(routeURL);
 const values=new Map();let writes=0;
 const runner={query:async(_,args)=>{const raw=values.get(args[0]+'|'+args[1]);return raw?[{value:raw}]:[];},exec:async(sql,args)=>{

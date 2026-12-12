@@ -1,5 +1,5 @@
 import type { Phase2Store } from './db/phase2-store.js';
-import type { ApiFetch } from './compat/external-http.js';
+import type { ApiFetch } from './api/external-http.js';
 import { json,type OAuthAuthorization,type ProviderOAuthClient } from './provider-oauth.js';
 import { expiringAuthorization,refreshOAuthAuthorization } from './provider-oauth-refresh.js';
 import type { OAuthRelayTarget } from './provider-oauth-relay.js';

@@ -9,8 +9,8 @@ const json = value => new Response(JSON.stringify(value), { headers: { 'content-
 const causes = error => { let text=''; for(let i=0;error && i<8;i++,error=error.cause) text+=' '+String(error.message); return text; };
 const rejects = (fn, marker) => assert.rejects(fn, error => causes(error).includes(marker));
 try {
- const { guardedExternalFetch } = await import('../dist/compat/external-http.js');
- const { vectorAdapterFromConfig } = await import('../dist/compat/system-services.js');
+ const { guardedExternalFetch } = await import('../dist/api/external-http.js');
+ const { vectorAdapterFromConfig } = await import('../dist/api/system-services.js');
  const { datasourceRunner } = await import('../dist/db/datasource-runner.js');
  const guard = transport => (input,init) => guardedExternalFetch(transport,input,init);
  const result = (rows=[],cols=[]) => ({ cols: cols.map(name=>({name,decltype:'TEXT'})), rows, affected_row_count:1, last_insert_rowid:null });
@@ -117,7 +117,7 @@ try {
  test('actual sync and database routes use owned injected SDK transport', async()=>{
   const {sqliteRunner}=await import('@frontbase/edge-infra');
   const {migrateUp}=await import('../dist/db/migrations.js');
-  const {createApiApp}=await import('../dist/compat/app.js');
+  const {createApiApp}=await import('../dist/api/app.js');
   const control=sqliteRunner(':memory:'); await migrateUp(control); let calls=0;
   const app=await createApiApp({makeRunner:async()=>control,sessionSecret:'sdk-offline-session-key',
    resolvePrincipal:async req=>({user:{id:'owner-'+(req.headers.get('x-owner')||'a'),role:'owner'},tenant:req.headers.get('x-owner')||'a'}),
@@ -134,7 +134,7 @@ try {
   const failure=await raw.json();assert.equal(failure.success,false);assert.equal(calls,before);assert.doesNotMatch(JSON.stringify(failure),/never-send-this/);
  });
  test('vector probe route retains SDK Request semantics for all operations', async()=>{
-  const {sqliteRunner}=await import('@frontbase/edge-infra');const {migrateUp}=await import('../dist/db/migrations.js');const {createApiApp}=await import('../dist/compat/app.js');
+  const {sqliteRunner}=await import('@frontbase/edge-infra');const {migrateUp}=await import('../dist/db/migrations.js');const {createApiApp}=await import('../dist/api/app.js');
   const control=sqliteRunner(':memory:');await migrateUp(control);let calls=0;const statements=[];
   const app=await createApiApp({makeRunner:async()=>control,sessionSecret:'sdk-vector-route-key',resolvePrincipal:async()=>({user:{id:'owner-a',role:'owner'},tenant:'a'}),
    externalFetch:async(input,init)=>{calls++;assert.ok(input instanceof Request);assert.equal(input.method,'POST');const body=await input.json();statements.push(...body.requests);return hrana(body);}

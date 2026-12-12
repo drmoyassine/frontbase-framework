@@ -9,12 +9,12 @@
  * and the team_members cap message on POST users.
  */
 import { createResolvePrincipal, hashPassword, issueSession, sqliteRunner } from '@frontbase/edge-infra';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
-import { PagesStore } from '../dist/compat/pages-store.js';
-import { seedPlanCatalog } from '../dist/compat/plans/catalog.js';
+import { PagesStore } from '../dist/api/pages-store.js';
+import { seedPlanCatalog } from '../dist/api/plans/catalog.js';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const SECRET = 'admin-tenants-test-secret-0123456789012';

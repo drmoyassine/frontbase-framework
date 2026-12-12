@@ -3,11 +3,11 @@ import { allowanceFixture, now } from './translation-allowance-fixture.mjs';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { translationUnitId } from '@frontbase/edge-core/localization';
 import { createMenuDefinition, publicMenuAudience } from '@frontbase/edge-core/menus';
-import { createApiApp } from '../dist/compat/app.js';
-import { SitePublicationManifestStore } from '../dist/compat/site-publication-manifest.js';
-import { SitePublicationReviewStore } from '../dist/compat/site-publication-review-store.js';
-import { SitePublicationStore } from '../dist/compat/site-publication-store.js';
-import { MenusStore } from '../dist/compat/menus-store.js';
+import { createApiApp } from '../dist/api/app.js';
+import { SitePublicationManifestStore } from '../dist/api/site-publication-manifest.js';
+import { SitePublicationReviewStore } from '../dist/api/site-publication-review-store.js';
+import { SitePublicationStore } from '../dist/api/site-publication-store.js';
+import { MenusStore } from '../dist/api/menus-store.js';
 const f = await allowanceFixture(), tenant = 'alpha', pageId = '00000000-0000-4000-8000-000000000030';
 const config = emptyDirectoryConfiguration(); config.site = { name: 'Study site', destination: 'USA', origin: 'https://site.test', locale: 'en' }; config.datasourceId = 'content';
 for (const role of ['institution', 'program', 'city']) { const m = config.collections[role]; m.table = role; m.scope = { field: 'country', value: 22 }; Object.assign(m.fields, { id: 'id', title: 'title' }); if (role !== 'city') m.fields.originalPath = 'path'; }

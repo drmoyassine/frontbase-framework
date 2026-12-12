@@ -28,7 +28,7 @@ if (!FRONTBASE_TRANSLATION_AI_LIVE_MODEL.endsWith(':free')) {
 }
 
 const [{ httpTextInvoker }, { translationMessages }, { validatePlainRevision }] = await Promise.all([
-    import('@frontbase/edge-infra/ai'), import('../dist/compat/translation-generation.js'), import('@frontbase/edge-core/localization')]);
+    import('@frontbase/edge-infra/ai'), import('../dist/api/translation-generation.js'), import('@frontbase/edge-core/localization')]);
 
 // Same envelope as the reviewed-batch path: system instruction + JSON user payload, target locale ar.
 const unit = { version: 1, scope: { tenantId: 'live-probe', projectId: 'live-probe' }, sourceLocale: 'en', format: 'plain',

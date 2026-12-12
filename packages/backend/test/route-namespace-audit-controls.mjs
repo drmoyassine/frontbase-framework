@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
-const original = await readFile(new URL('../src/compat/route-namespace-audit.ts', import.meta.url), 'utf8');
+const original = await readFile(new URL('../src/api/route-namespace-audit.ts', import.meta.url), 'utf8');
 let serial = 0;
 async function load(source) {
     const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
@@ -45,5 +45,5 @@ for (const [name, from, to] of faults) {
     console.log(`detected - ${name}; original baseline restored in memory`);
 }
 async function evidenceLoad(source) { return evidence(await load(source)); }
-assert.equal(await readFile(new URL('../src/compat/route-namespace-audit.ts', import.meta.url), 'utf8'), original);
+assert.equal(await readFile(new URL('../src/api/route-namespace-audit.ts', import.meta.url), 'utf8'), original);
 console.log('5/5 independent namespace audit source faults detected; repository bytes unchanged.');

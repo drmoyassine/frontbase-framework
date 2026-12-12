@@ -9,7 +9,7 @@
  * before P2 scales the pattern to the other 30 tags.
  *
  * Routes are registered with the EXACT paths (incl. trailing slashes) on
- * the main compat app — no sub-app mount, which would mismatch trailing slashes.
+ * the main API router — no sub-app mount, which would mismatch trailing slashes.
  */
 import type { Hono } from 'hono';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
@@ -31,7 +31,7 @@ export function isFrontendLiquidVariable(path:string):boolean {
 // is unavailable in the Workers runtime.
 const newId = (): string => crypto.randomUUID();
 
-/** Register the 6 `variables` ops on the main compat app. */
+/** Register the 6 `variables` ops on the main API router. */
 export function registerVariablesRoutes(
     app: Hono<{ Variables: ConsoleAuthVars }>,
     storeFor: (tenant: string) => TemplateVariableStore,

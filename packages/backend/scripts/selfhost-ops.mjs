@@ -16,7 +16,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { execSync } from 'node:child_process';
 import process from 'node:process';
 import { sqliteRunner } from '@frontbase/edge-infra';
-import { exportStateBackup, restoreStateBackup, verifyStateIntegrity } from '../dist/compat/backup-restore.js';
+import { exportStateBackup, restoreStateBackup, verifyStateIntegrity } from '../dist/api/backup-restore.js';
 
 const redact = (url) => String(url).replace(/\/\/[^@/]*@/, '//***@');
 const ALLOWED = /^(file:|libsql:|https:|wss:|:memory:)/;

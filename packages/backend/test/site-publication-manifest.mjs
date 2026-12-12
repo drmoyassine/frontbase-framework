@@ -1,4 +1,4 @@
-import {publicationHash} from '../dist/compat/publication-hash.js';
+import {publicationHash} from '../dist/api/publication-hash.js';
 import {publicationSource} from '@frontbase/edge-core/directory/configuration';
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { stableStringify } from '@frontbase/compiler';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
-import { SitePublicationManifestStore, sitePublicationManifestSchema } from '../dist/compat/site-publication-manifest.js';
+import { SitePublicationManifestStore, sitePublicationManifestSchema } from '../dist/api/site-publication-manifest.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
 const db = sqliteRunner('file:' + join(tmpdir(), `frontbase-manifest-${crypto.randomUUID()}.db`).replaceAll('\\', '/'));

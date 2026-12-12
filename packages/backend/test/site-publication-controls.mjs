@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
-import { createApiApp } from '../dist/compat/app.js';
-import { SitePublicationStore } from '../dist/compat/site-publication-store.js';
-import { SitePublicationReviewStore } from '../dist/compat/site-publication-review-store.js';
-import { renderReviewedSitePublication } from '../dist/compat/site-publication-serving.js';
+import { createApiApp } from '../dist/api/app.js';
+import { SitePublicationStore } from '../dist/api/site-publication-store.js';
+import { SitePublicationReviewStore } from '../dist/api/site-publication-review-store.js';
+import { renderReviewedSitePublication } from '../dist/api/site-publication-serving.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
 const db=sqliteRunner('file:'+join(tmpdir(),`publication-controls-${crypto.randomUUID()}.db`).replaceAll('\\','/'));await migrateUp(db);

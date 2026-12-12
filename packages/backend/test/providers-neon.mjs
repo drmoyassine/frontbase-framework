@@ -6,7 +6,7 @@
  * returns input unchanged when fetch fails or response is malformed.
  */
 import { strict as assert } from 'node:assert';
-import { resolveNeon, enrichNeon } from '../dist/compat/providers/neon.js';
+import { resolveNeon, enrichNeon } from '../dist/api/providers/neon.js';
 
 // ---------------------------------------------------------------------------
 // resolveNeon — PURE

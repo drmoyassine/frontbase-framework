@@ -15,8 +15,8 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createApiApp } from '../dist/compat/app.js';
-import { KeyValueStore } from '../dist/compat/store.js';
+import { createApiApp } from '../dist/api/app.js';
+import { KeyValueStore } from '../dist/api/store.js';
 import {
     createResolvePrincipal,
     hashPassword,

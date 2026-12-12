@@ -176,10 +176,10 @@ jobs:
         run: |
           pnpm --filter @frontbase/console client:generate
           git diff --exit-code -- packages/console/src/client
-      # The worker embeds a compat copy of the generated Zod schemas; both files
+      # The worker embeds a copy of the generated Zod schemas; both files
       # come from the same generator and the same spec, so they must stay
       # byte-equal — a divergence means one side was regenerated alone.
-      - name: Client ↔ compat zod sync gate
+      - name: Client ↔ API Zod sync gate
         run: node scripts/check-client-sync.mjs
       # Includes compat-conformance --gate: every documented 2xx response is
       # validated against the committed Zod. This fails when a HANDLER diverges
@@ -191,6 +191,8 @@ jobs:
           pnpm --filter @frontbase/console exec vitest run src/hooks/useVariables.test.ts src/tests/backend-config.test.ts src/tests/services.test.ts src/modules/dbsync/api/__tests__/client.test.ts
           node packages/backend/test/admin-account.mjs
           node packages/backend/test/api-registration.mjs
+      - name: Verify saved-view sorting, live queries and tenant isolation
+        run: node packages/backend/test/pilot-live-lists.mjs
       - name: Check community refusal rules and exact rendered bodies
         run: |
           node --test packages/backend/test/community-refusals.test.mjs

@@ -9,11 +9,11 @@
  * compat-behavior-auth; here cloudMode is ON — that IS the feature.
  */
 import { createResolvePrincipal, hashPassword, sqliteRunner } from '@frontbase/edge-infra';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { TenantStore } from '../dist/db/tenants.js';
 import { UserStore } from '../dist/db/users.js';
-import { createResendPasswordResetDelivery, passwordResetLink } from '../dist/compat/email/resend.js';
+import { createResendPasswordResetDelivery, passwordResetLink } from '../dist/api/email/resend.js';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const SECRET = 'cloud-signup-test-secret-012345678901234';

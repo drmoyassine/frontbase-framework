@@ -13,9 +13,9 @@ import { emptyDirectoryConfiguration,siteConfigurationDraftSchema } from '@front
 import { sitePublicationArtifactSchema } from '@frontbase/edge-core/directory/publication';
 const require=createRequire(import.meta.url),{build}=require('../../../node_modules/esbuild');
 const {createCmsEngine}=await import('../dist/worker.mjs');
-const {EditorialApprovalStore}=await import('../../../packages/backend/dist/compat/editorial-approval-store.js');
-const {SitePublicationStore}=await import('../../../packages/backend/dist/compat/site-publication-store.js');
-const {SitePublicationReviewStore}=await import('../../../packages/backend/dist/compat/site-publication-review-store.js');
+const {EditorialApprovalStore}=await import('../../../packages/backend/dist/api/editorial-approval-store.js');
+const {SitePublicationStore}=await import('../../../packages/backend/dist/api/site-publication-store.js');
+const {SitePublicationReviewStore}=await import('../../../packages/backend/dist/api/site-publication-review-store.js');
 const evidence=mkdtempSync(join(tmpdir(),'frontbase-template-proof-'));
 const bundle=resolve('test/.template-generators-proof.mjs');
 await build({stdin:{contents:"export {addDirectoryTemplate} from '../../../packages/console/src/components/builder/directory/addDirectoryTemplate.ts'; export {addSharedPageHeader} from '../../../packages/console/src/components/builder/directory/linkSharedConfiguration.ts';",resolveDir:resolve('test'),loader:'ts'},bundle:true,platform:'node',packages:'external',format:'esm',outfile:bundle});

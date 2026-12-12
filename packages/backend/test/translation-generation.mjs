@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
-import {TranslationGenerationStore,resolveGenerationInvoker,translationAIProvider,translationMessages} from '../dist/compat/translation-generation.js';
+import {TranslationGenerationStore,resolveGenerationInvoker,translationAIProvider,translationMessages} from '../dist/api/translation-generation.js';
 import {fixture} from '../../translation/test/job-fixtures.mjs';
 globalThis.fetch=()=>{throw Error('unexpected_raw_fetch')};
 const runner=sqliteRunner(':memory:');await migrateUp(runner);const secret='generation-test',cipher=await createSecretCipher(secret),now='2026-10-17T00:00:00Z';

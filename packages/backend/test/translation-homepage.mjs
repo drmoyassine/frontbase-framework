@@ -4,12 +4,12 @@ import {homepageDisplayFields} from '@frontbase/edge-core/localization';
 assert.deepEqual(homepageDisplayFields({content:[{id:'bound',type:'Image',props:{alt:'{{ record.coverAlt | default: record.title }}',ariaLabel:'{{ record.title }}'}},{id:'static',type:'Image',props:{alt:'Campus'}}]}).map(f=>f.text),['Campus'],'binding expressions are references, never translation messages');
 import {allowanceFixture,now} from './translation-allowance-fixture.mjs';
 import {emptyDirectoryConfiguration,defaultTemplateSettings} from '@frontbase/edge-core/directory/configuration';
-import {createApiApp} from '../dist/compat/app.js';
-import {PagesStore} from '../dist/compat/pages-store.js';
-import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
-import {SitePublicationReviewStore} from '../dist/compat/site-publication-review-store.js';
-import {renderReviewedSitePublication} from '../dist/compat/site-publication-serving.js';
-import {writeLiveRecordTranslations} from '../dist/compat/live-translation.js';
+import {createApiApp} from '../dist/api/app.js';
+import {PagesStore} from '../dist/api/pages-store.js';
+import {SitePublicationManifestStore} from '../dist/api/site-publication-manifest.js';
+import {SitePublicationReviewStore} from '../dist/api/site-publication-review-store.js';
+import {renderReviewedSitePublication} from '../dist/api/site-publication-serving.js';
+import {writeLiveRecordTranslations} from '../dist/api/live-translation.js';
 const f=await allowanceFixture(),tenant='alpha',pageId='00000000-0000-4000-8000-000000000020';
 const config=emptyDirectoryConfiguration();config.site={name:'Study site',destination:'USA',origin:'https://site.test',locale:'en'};config.datasourceId='content';
 for(const role of ['institution','program','city']){const m=config.collections[role];m.table=role;m.scope={field:'country',value:22};Object.assign(m.fields,{id:'id',title:'title'});if(role!=='city')m.fields.originalPath='path';}config.collections.institution.fields.cityId='city';config.collections.program.fields.institutionId='institution';
@@ -103,7 +103,7 @@ assert.equal(nested.headers.get('Content-Language'),'en','fallback serves keep t
  const frenchHome=await html('/fr/');assert.equal(frenchHome.status,200);assert.equal(frenchHome.headers.get('Content-Language'),'en','fallback homepage keeps the source content language');
  const frHomeDoc=new JSDOM(frenchHome.text).window.document;assert.equal(frHomeDoc.documentElement.lang,'en');assert.equal(frHomeDoc.querySelector('link[hreflang="fr"]'),null,'a fallback homepage claims no locale equivalent');
  assert.equal((await html('/fr/?x=1')).status,400,'the localized homepage refuses query parameters like the source');
- const nextHash=await store.prepare({...header,redirects:[],staticPages:[{...header.staticPages[0],title:'Changed source'}]},{cities:[],institutions:[],programs:[],articles:[]},now);await reviews.approve({hash:nextHash,checks:{content:true,media:true,layout:true,urls:true,ctas:true},note:'Changed fixture reviewed'},'reviewer',now);const {SitePublicationStore}=await import('../dist/compat/site-publication-store.js');await reviews.activate(nextHash,(await new SitePublicationStore(f.db,tenant).activeVersion()).pointer,now);
+ const nextHash=await store.prepare({...header,redirects:[],staticPages:[{...header.staticPages[0],title:'Changed source'}]},{cities:[],institutions:[],programs:[],articles:[]},now);await reviews.approve({hash:nextHash,checks:{content:true,media:true,layout:true,urls:true,ctas:true},note:'Changed fixture reviewed'},'reviewer',now);const {SitePublicationStore}=await import('../dist/api/site-publication-store.js');await reviews.activate(nextHash,(await new SitePublicationStore(f.db,tenant).activeVersion()).pointer,now);
  assert.equal((await html('/ar/')).status,503,'source change must not expose untranslated locale fallback');assert.equal((await html('/')).status,200,'English remains available');assert.equal(new JSDOM((await html('/')).text).window.document.querySelector('[data-fb-locale]'),null);
  const staleSitemap=await html('/sitemap.xml');assert.ok(!staleSitemap.text.includes('/ar/')&&!staleSitemap.text.includes('/fr/'),'stale locale releases leave the sitemap when the site re-publishes');
  // Route reservation: the translation router owns every /{locale}/… URL, so site admission refuses

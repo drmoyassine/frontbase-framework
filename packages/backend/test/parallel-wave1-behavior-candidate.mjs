@@ -59,7 +59,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { datasourceRunner } from '../dist/db/datasource-runner.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
@@ -75,14 +75,14 @@ const fileSha256 = (path) => sha256(readFileSync(path));
 
 /** Compiled entries this candidate consumes or whose handlers it exercises. */
 const COMPILED_ENTRIES = {
-    'dist/compat/app.js': join(backendRoot, 'dist/compat/app.js'),
-    'dist/compat/routes/storage.js': join(backendRoot, 'dist/compat/routes/storage.js'),
-    'dist/compat/routes/edge-generic.js': join(backendRoot, 'dist/compat/routes/edge-generic.js'),
-    'dist/compat/routes/auth-forms.js': join(backendRoot, 'dist/compat/routes/auth-forms.js'),
-    'dist/compat/routes/agent-compat.js': join(backendRoot, 'dist/compat/routes/agent-compat.js'),
-    'dist/compat/routes/project.js': join(backendRoot, 'dist/compat/routes/project.js'),
-    'dist/compat/routes/sync.js': join(backendRoot, 'dist/compat/routes/sync.js'),
-    'dist/compat/routes/edge-databases.js': join(backendRoot, 'dist/compat/routes/edge-databases.js'),
+    'dist/api/app.js': join(backendRoot, 'dist/api/app.js'),
+    'dist/api/routes/storage.js': join(backendRoot, 'dist/api/routes/storage.js'),
+    'dist/api/routes/edge-generic.js': join(backendRoot, 'dist/api/routes/edge-generic.js'),
+    'dist/api/routes/auth-forms.js': join(backendRoot, 'dist/api/routes/auth-forms.js'),
+    'dist/api/routes/agent.js': join(backendRoot, 'dist/api/routes/agent.js'),
+    'dist/api/routes/project.js': join(backendRoot, 'dist/api/routes/project.js'),
+    'dist/api/routes/sync.js': join(backendRoot, 'dist/api/routes/sync.js'),
+    'dist/api/routes/edge-databases.js': join(backendRoot, 'dist/api/routes/edge-databases.js'),
     'dist/db/migrations.js': join(backendRoot, 'dist/db/migrations.js'),
     'dist/db/users.js': join(backendRoot, 'dist/db/users.js'),
     'dist/db/datasource-runner.js': join(backendRoot, 'dist/db/datasource-runner.js'),
@@ -90,14 +90,14 @@ const COMPILED_ENTRIES = {
 };
 /** src counterparts checked for newer-than-dist staleness (best effort per entry). */
 const SRC_COUNTERPARTS = {
-    'dist/compat/app.js': join(backendRoot, 'src/compat/app.ts'),
-    'dist/compat/routes/storage.js': join(backendRoot, 'src/compat/routes/storage.ts'),
-    'dist/compat/routes/edge-generic.js': join(backendRoot, 'src/compat/routes/edge-generic.ts'),
-    'dist/compat/routes/auth-forms.js': join(backendRoot, 'src/compat/routes/auth-forms.ts'),
-    'dist/compat/routes/agent-compat.js': join(backendRoot, 'src/compat/routes/agent-compat.ts'),
-    'dist/compat/routes/project.js': join(backendRoot, 'src/compat/routes/project.ts'),
-    'dist/compat/routes/sync.js': join(backendRoot, 'src/compat/routes/sync.ts'),
-    'dist/compat/routes/edge-databases.js': join(backendRoot, 'src/compat/routes/edge-databases.ts'),
+    'dist/api/app.js': join(backendRoot, 'src/api/app.ts'),
+    'dist/api/routes/storage.js': join(backendRoot, 'src/api/routes/storage.ts'),
+    'dist/api/routes/edge-generic.js': join(backendRoot, 'src/api/routes/edge-generic.ts'),
+    'dist/api/routes/auth-forms.js': join(backendRoot, 'src/api/routes/auth-forms.ts'),
+    'dist/api/routes/agent.js': join(backendRoot, 'src/api/routes/agent.ts'),
+    'dist/api/routes/project.js': join(backendRoot, 'src/api/routes/project.ts'),
+    'dist/api/routes/sync.js': join(backendRoot, 'src/api/routes/sync.ts'),
+    'dist/api/routes/edge-databases.js': join(backendRoot, 'src/api/routes/edge-databases.ts'),
     'dist/db/migrations.js': join(backendRoot, 'src/db/migrations.ts'),
     'dist/db/users.js': join(backendRoot, 'src/db/users.ts'),
     'dist/db/datasource-runner.js': join(backendRoot, 'src/db/datasource-runner.ts'),

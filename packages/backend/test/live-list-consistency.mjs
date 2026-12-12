@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildSync} from 'esbuild';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 const entry=fileURLToPath(new URL('../../console/packages/types/src/liveList.ts',import.meta.url));
 let source=readFileSync(entry,'utf8');

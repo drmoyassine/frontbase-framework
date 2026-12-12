@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {liveQueryBatch} from '../dist/compat/live-query-batch.js';
+import {liveQueryBatch} from '../dist/api/live-query-batch.js';
 let calls=[];
 const db={dialect:'postgres',exec:async()=>0,query:async(sql,params)=>{
  calls.push({sql,params});

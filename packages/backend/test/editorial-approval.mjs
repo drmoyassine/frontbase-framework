@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration, editorialApprovalRequestSchema } from '@frontbase/edge-core/directory/configuration';
-import { EditorialApprovalStore } from '../dist/compat/editorial-approval-store.js';
-import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
+import { EditorialApprovalStore } from '../dist/api/editorial-approval-store.js';
+import { SiteConfigurationStore } from '../dist/api/site-configuration-store.js';
 import { migrateUp } from '../dist/db/migrations.js';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
 
 const db=sqliteRunner('file:'+join(tmpdir(),`frontbase-approval-${crypto.randomUUID()}.db`).replaceAll('\\','/'));

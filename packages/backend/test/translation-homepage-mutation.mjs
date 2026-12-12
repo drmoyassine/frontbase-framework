@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-const module=new URL('../dist/compat/translation-homepage.js',import.meta.url),serving=new URL('../dist/compat/translation-homepage-serving.js',import.meta.url),route=new URL('../dist/compat/routes/translation-homepage.js',import.meta.url),manifest=new URL('../dist/compat/site-publication-manifest.js',import.meta.url),chunkRuntime=new URL('../dist/compat/site-publication-chunk-runtime.js',import.meta.url),listSource=new URL('../dist/compat/publication-list-source.js',import.meta.url),bindings=new URL('../../edge-core/dist/directory/bindings.js',import.meta.url);
+const module=new URL('../dist/api/translation-homepage.js',import.meta.url),serving=new URL('../dist/api/translation-homepage-serving.js',import.meta.url),route=new URL('../dist/api/routes/translation-homepage.js',import.meta.url),manifest=new URL('../dist/api/site-publication-manifest.js',import.meta.url),chunkRuntime=new URL('../dist/api/site-publication-chunk-runtime.js',import.meta.url),listSource=new URL('../dist/api/publication-list-source.js',import.meta.url),bindings=new URL('../../edge-core/dist/directory/bindings.js',import.meta.url);
 // The last tuple element picks the behavioral canary suite; page-level faults are pinned by the
 // generalized publication suite (rollback/deactivate/per-unit drift are not exercised by the homepage one).
 // Slice C adds the release guards: display-text save fence, identity-collision fence, composed-label

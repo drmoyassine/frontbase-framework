@@ -7,12 +7,12 @@ import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/config
 import {createMenuDefinition} from '@frontbase/edge-core/menus';
 import {appliedVersions,MIGRATIONS,migrateUp} from '../dist/db/migrations.js';
 import {createSecretCipher} from '../dist/db/secret-cipher.js';
-import {pagesWorkspace} from '../dist/compat/pages-workspace.js';
-import {SitePublicationManifestStore} from '../dist/compat/site-publication-manifest.js';
-import {SitePublicationReviewStore} from '../dist/compat/site-publication-review-store.js';
-import {MenusSnapshotStore} from '../dist/compat/menus-snapshot.js';
-import {renderReviewedSitePublication} from '../dist/compat/site-publication-serving.js';
-import {exportStateBackup, restoreStateBackup, verifyStateIntegrity} from '../dist/compat/backup-restore.js';
+import {pagesWorkspace} from '../dist/api/pages-workspace.js';
+import {SitePublicationManifestStore} from '../dist/api/site-publication-manifest.js';
+import {SitePublicationReviewStore} from '../dist/api/site-publication-review-store.js';
+import {MenusSnapshotStore} from '../dist/api/menus-snapshot.js';
+import {renderReviewedSitePublication} from '../dist/api/site-publication-serving.js';
+import {exportStateBackup, restoreStateBackup, verifyStateIntegrity} from '../dist/api/backup-restore.js';
 const now='2026-10-22T00:00:00Z',tenant='alpha';
 const stateDb=()=>{const dir=mkdtempSync(join(tmpdir(),'frontbase-backup-'));return sqliteRunner('file:'+join(dir,'state.db').replaceAll('\\','/'));};
 const source=stateDb(),restored=stateDb(),scratch=stateDb(),torn=stateDb(),drifted=stateDb();

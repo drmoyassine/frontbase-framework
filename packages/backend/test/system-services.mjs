@@ -13,13 +13,13 @@ import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import {
     createSystemServiceResolver,
     parseEnvServices,
     envServiceDescriptor,
     ENV_CARD_LABELS,
-} from '../dist/compat/system-services.js';
+} from '../dist/api/system-services.js';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);

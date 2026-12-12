@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { sqliteRunner } from '../../packages/edge-infra/dist/index.js';
-import { createApiApp } from '../../packages/backend/dist/compat/app.js';
-import { PagesStore } from '../../packages/backend/dist/compat/pages-store.js';
+import { createApiApp } from '../../packages/backend/dist/api/app.js';
+import { PagesStore } from '../../packages/backend/dist/api/pages-store.js';
 import { migrateUp } from '../../packages/backend/dist/db/migrations.js';
 import { createEngine, directProvider } from '../../packages/edge-core/dist/index.js';
 

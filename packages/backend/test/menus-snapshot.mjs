@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
-import {MenusStore} from '../dist/compat/menus-store.js';
-import {MenusSnapshotStore} from '../dist/compat/menus-snapshot.js';
+import {MenusStore} from '../dist/api/menus-store.js';
+import {MenusSnapshotStore} from '../dist/api/menus-snapshot.js';
 import {createMenuDefinition,publicMenuAudience,resolveMenuRegions} from '@frontbase/edge-core/menus';
 import {composeMenuRegions} from '@frontbase/edge-core/menu-components';
 const db=sqliteRunner(':memory:');await migrateUp(db);const now='2026-10-13T15:00:00Z',store=new MenusSnapshotStore(db,'owner'),draft=new MenusStore(db,'owner');

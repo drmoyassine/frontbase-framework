@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {publicationBindingDiagnostics} from '../dist/compat/publication-binding-diagnostics.js';
+import {publicationBindingDiagnostics} from '../dist/api/publication-binding-diagnostics.js';
 const binding={componentId:'list',dataSourceId:'owned',tableName:'programs',viewId:'view',pagination:{enabled:true,pageSize:12,page:0},sorting:{enabled:false},filtering:{searchEnabled:false,filters:{}},columnOverrides:{}};
 const page={pageId:'page',layout:{content:[{id:'list',type:'Repeater',props:{binding},children:[{id:'title',type:'Text',props:{text:'{{ record.title }}'}}],versions:[{id:'mobile',name:'Mobile',overrides:{children:[{id:'fee',type:'Text',props:{text:'{{ record.deleted_fee }}'}}]}}]}]}};
 const reads=[];const reader=async path=>{reads.push(path);return path.includes('/views/')?{datasource_id:'owned',target_table:'programs'}:{fields:[{path:'title'}]};};
@@ -20,7 +20,7 @@ console.log('publication element diagnostics: PASS (versions, fields, nesting, o
 // Exercise the actual authenticated prepare route: unresolved metadata cannot write a capture.
 const {sqliteRunner}=await import('@frontbase/edge-infra');
 const {migrateUp}=await import('../dist/db/migrations.js');
-const {createApiApp}=await import('../dist/compat/app.js');
+const {createApiApp}=await import('../dist/api/app.js');
 const {emptyDirectoryConfiguration}=await import('@frontbase/edge-core/directory/configuration');
 const projected=emptyDirectoryConfiguration();
 projected.datasourceId='owned';
@@ -40,8 +40,8 @@ repeater.children[0].props.alt='{{ record.coverAlt }}';
 assert.match((await publicationBindingDiagnostics([withFallback],reader,projected))[0].message,/coverAlt/);
 repeater.children[0].props.alt='{{ record.coverAlt | default: record.deleted_title }}';
 assert.match((await publicationBindingDiagnostics([withFallback],reader,projected))[0].message,/deleted_title/);
-const {SiteConfigurationStore}=await import('../dist/compat/site-configuration-store.js');
-const {PagesStore}=await import('../dist/compat/pages-store.js');
+const {SiteConfigurationStore}=await import('../dist/api/site-configuration-store.js');
+const {PagesStore}=await import('../dist/api/pages-store.js');
 const db=sqliteRunner(':memory:');await migrateUp(db);const now='2026-11-02T00:00:00Z',configuration=emptyDirectoryConfiguration();
 configuration.site={...configuration.site,name:'Test',origin:'https://test.example'};configuration.datasourceId='owned';
 for(const role of ['institution','program','city']){const mapping=configuration.collections[role];mapping.table=role;mapping.scope={field:'site_id',value:0};Object.assign(mapping.fields,{id:'id',title:'title'});if(role!=='city')mapping.fields.originalPath='url';}

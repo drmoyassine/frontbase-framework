@@ -4,8 +4,8 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {repoRoot} from '../../../scripts/mutation-lib.mjs';
 import ts from 'typescript';
-const batch='packages/backend/src/compat/translation-batches.ts',route='packages/backend/src/compat/routes/translation-batches.ts',allowance='packages/backend/src/compat/translation-allowance.ts';
-const inputs='packages/backend/src/compat/translation-inputs.ts';
+const batch='packages/backend/src/api/translation-batches.ts',route='packages/backend/src/api/routes/translation-batches.ts',allowance='packages/backend/src/api/translation-allowance.ts';
+const inputs='packages/backend/src/api/translation-inputs.ts';
 const faults=[
  ['administrator gate',route,"!['owner', 'admin', 'tenant_admin', 'master_admin', 'master_admin_root'].includes(user.role)",'false'],
  ['explicit execution gate',route,'if (!executionEnabled)','if (false)'],

@@ -31,7 +31,7 @@ import { setupRoutes } from './routes/setup.js';
 import { phase2Routes } from './routes/phase2.js';
 import { recoverStuckExecutions } from './routes/phase2.js';
 import { workflowHttpOptions } from './workflow-http.js';
-import type { ApiFetch } from './compat/external-http.js';
+import type { ApiFetch } from './api/external-http.js';
 import { usersRoutes } from './routes/users.js';
 import { dataStudioRoutes } from './routes/data-studio.js';
 import { plansRoutes } from './routes/plans.js';
@@ -253,45 +253,45 @@ export { requireRole, canActOnTenant } from './auth/roles.js';
 export { TenantStore } from './db/tenants.js';
 export type { TenantRecord } from './db/tenants.js';
 export { Phase2Store } from './db/phase2-store.js';
-export { resolveFrontAgentKey, frontAgentApiPath, frontAgentMcpPath } from './compat/frontagent-access.js';
+export { resolveFrontAgentKey, frontAgentApiPath, frontAgentMcpPath } from './api/frontagent-access.js';
 export { createSecretCipher, noopCipher } from './db/secret-cipher.js';
 export type { SecretCipher } from './db/secret-cipher.js';
 export { tenantsRoutes } from './routes/tenants.js';
 export { publishPage } from './publish/pipeline.js';
 export { migrateUp, migrateDown, appliedVersions, schemaFingerprint, MIGRATIONS } from './db/migrations.js';
 export type { Migration } from './db/migrations.js';
-export { assertStripeKeyMode } from './compat/routes/billing.js';
+export { assertStripeKeyMode } from './api/routes/billing.js';
 // The package entry point keeps 0.5 imports usable during the naming transition.
 // These are aliases of the same implementation and never register a second router.
-export { createApiApp as createCompatApp, communityOps as productOps, communitySpec as productSpec } from './compat/app.js';
-export type { CreateApiAppDeps as CreateCompatAppDeps } from './compat/app.js';
+export { createApiApp as createCompatApp, communityOps as productOps, communitySpec as productSpec } from './api/app.js';
+export type { CreateApiAppDeps as CreateCompatAppDeps } from './api/app.js';
 export { SIGNUP_RESERVED_SLUGS as PRODUCT_RESERVED_SLUGS } from './tenancy/host.js';
-export { createApiApp } from './compat/app.js';
-export { createSupabaseCloudAuth, CloudIdentityError } from './compat/supabase-cloud-auth.js';
-export type { CloudIdentityProvider, SupabaseCloudAuthOptions, SupabaseCloudIdentity } from './compat/supabase-cloud-auth.js';
-export { PagesStore } from './compat/pages-store.js';
-export type { CreateApiAppDeps } from './compat/app.js';
-export { buildFrameworkSpec, communityOps, communitySpec, communityTag, opKey, routedOps, implementedOps } from './compat/app.js';
+export { createApiApp } from './api/app.js';
+export { createSupabaseCloudAuth, CloudIdentityError } from './api/supabase-cloud-auth.js';
+export type { CloudIdentityProvider, SupabaseCloudAuthOptions, SupabaseCloudIdentity } from './api/supabase-cloud-auth.js';
+export { PagesStore } from './api/pages-store.js';
+export type { CreateApiAppDeps } from './api/app.js';
+export { buildFrameworkSpec, communityOps, communitySpec, communityTag, opKey, routedOps, implementedOps } from './api/app.js';
 // Serve-time binding enrichment.
-export { SyncStore } from './compat/sync-store.js';
-export type { DatasourceRecord } from './compat/sync-store.js';
-export { enrichLayoutBindings, computeProxyDataRequest, stripLayoutEnrichment, buildChartAggregateQuery } from './compat/enrichment.js';
-export type { EnrichableDatasource, SchemaColumnSnapshot } from './compat/enrichment.js';
+export { SyncStore } from './api/sync-store.js';
+export type { DatasourceRecord } from './api/sync-store.js';
+export { enrichLayoutBindings, computeProxyDataRequest, stripLayoutEnrichment, buildChartAggregateQuery } from './api/enrichment.js';
+export type { EnrichableDatasource, SchemaColumnSnapshot } from './api/enrichment.js';
 // Datasource introspection pieces the worker's serve-time enrichment needs
 // (schema snapshots for Form/InfoList binding.columns bakes).
-export { inspectTable } from './compat/routes/sync.js';
+export { inspectTable } from './api/routes/sync.js';
 export { datasourceRunner, dialectOf } from './db/datasource-runner.js';
-export { resolveDatasourceConfig } from './compat/credential-resolver.js';
-export { mergeAccountConfig } from './compat/providers/merge-account.js';
+export { resolveDatasourceConfig } from './api/credential-resolver.js';
+export { mergeAccountConfig } from './api/providers/merge-account.js';
 // CF-22 P2 Wave 2: branding assets (favicon/logo) persisted in the settings KV
 // and served by the host at /static/assets/* — independent of storage providers.
-export { KeyValueStore } from './compat/store.js';
-export { saveProjectAsset, readProjectAsset, readProjectSettings } from './compat/assets.js';
+export { KeyValueStore } from './api/store.js';
+export { saveProjectAsset, readProjectAsset, readProjectSettings } from './api/assets.js';
 // System services — env parsing (host-side; Workers have no process.env) and the
 // per-tenant resolver (adopted is_default row > env JSON > memory) the hosts and
 // edge-resource tabs consume.
-export { parseEnvServices, createSystemServiceResolver, cacheAdapterFromConfig, envServiceDescriptor, ENV_CARD_LABELS } from './compat/system-services.js';
-export type { EnvServices, ServiceEnvConfig, ResolvedServiceNames, SystemServiceResolver, SystemServiceResolverDeps } from './compat/system-services.js';
+export { parseEnvServices, createSystemServiceResolver, cacheAdapterFromConfig, envServiceDescriptor, ENV_CARD_LABELS } from './api/system-services.js';
+export type { EnvServices, ServiceEnvConfig, ResolvedServiceNames, SystemServiceResolver, SystemServiceResolverDeps } from './api/system-services.js';
 export * from './db/schema.js';
 // A-25 Phase 4 cloud: pure tenancy modules (host resolution + tenant-scoped serving).
 export {
@@ -303,44 +303,44 @@ export {
     resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost,
 } from './tenancy/serving.js';
 export type { PublishedPageRow, ResolvePublishedPageOptions, TenantHostState } from './tenancy/serving.js';
-export { renderReviewedSitePublication, renderReviewedPublicationList } from './compat/site-publication-serving.js';
-export {projectFrontendCopy} from './compat/frontend-copy.js';
-export {withFrontendEditor} from './compat/frontend-editor.js';
-export {frontendSourceLocale,projectSourceFrontendCopy} from './compat/routes/frontend-edit.js';
-export {publishedLiveQuery} from './compat/published-live-query.js';
-export {configuredMenuAudienceResolver} from './compat/menu-audience-host.js';
-export {resolveAppMenuLayout,readPublicSiteName} from './compat/menus-runtime.js';
+export { renderReviewedSitePublication, renderReviewedPublicationList } from './api/site-publication-serving.js';
+export {projectFrontendCopy} from './api/frontend-copy.js';
+export {withFrontendEditor} from './api/frontend-editor.js';
+export {frontendSourceLocale,projectSourceFrontendCopy} from './api/routes/frontend-edit.js';
+export {publishedLiveQuery} from './api/published-live-query.js';
+export {configuredMenuAudienceResolver} from './api/menu-audience-host.js';
+export {resolveAppMenuLayout,readPublicSiteName} from './api/menus-runtime.js';
 // A-25 Phase 4 cloud: the global plan catalog (cloud-boot seed + reads).
 export {
     PLAN_CATALOG_TENANT, FREE_PLAN_ID, FREE_PLAN_LIMITS, PLAN_CATALOG,
     seedPlanCatalog, catalogPlan, catalogPlanLimits, tenantPlanId,
-} from './compat/plans/catalog.js';
-export { verifyStripeSignature } from './compat/routes/billing.js';
-export type { StripeBillingConfig } from './compat/routes/billing.js';
-export type { CatalogPlan } from './compat/plans/catalog.js';
+} from './api/plans/catalog.js';
+export { verifyStripeSignature } from './api/routes/billing.js';
+export type { StripeBillingConfig } from './api/routes/billing.js';
+export type { CatalogPlan } from './api/plans/catalog.js';
 // A-25 Phase 4 cloud: the free-tier enforcement gates (RULE 8 mutation surface).
 export {
     planLimitsForCaller, principalRole, publishGate, engineCapExceeded,
     teamCapExceeded, privatePagesBlocked, apiAccessBlocked, startOfMonth, deploysThisMonth,
-} from './compat/plans/gates.js';
-export type { PlanLimits } from './compat/plans/gates.js';
-export { createTransactionalMail } from './compat/email/transactional.js';
-export type { TransactionalEmailEnv } from './compat/email/transactional.js';
+} from './api/plans/gates.js';
+export type { PlanLimits } from './api/plans/gates.js';
+export { createTransactionalMail } from './api/email/transactional.js';
+export type { TransactionalEmailEnv } from './api/email/transactional.js';
 
 // Resend delivery and legacy host constructors.
 export {
     RESEND_ENDPOINT, passwordResetLink, resetEmailHtml, createResendPasswordResetDelivery, createResendAccountMail,
-} from './compat/email/resend.js';
-export type { ResendDeliveryOptions } from './compat/email/resend.js';
+} from './api/email/resend.js';
+export type { ResendDeliveryOptions } from './api/email/resend.js';
 // A-25 Phase 4 cloud: platform-admin tenant management (master_admin surface).
-export { registerAdminTenantsRoutes } from './compat/routes/admin-tenants.js';
+export { registerAdminTenantsRoutes } from './api/routes/admin-tenants.js';
 // A-25 Phase 4 cloud: durable (D1) rate limiting for the cloud auth surface.
 export {
     createD1RateLimitCache, authRateLimitMiddleware, AUTH_RATE_LIMIT_BUCKETS,
-} from './compat/rate-limit-store.js';
-export type { AuthRateLimitBucket } from './compat/rate-limit-store.js';
+} from './api/rate-limit-store.js';
+export type { AuthRateLimitBucket } from './api/rate-limit-store.js';
 
-export {deploymentStorageFromEnv,deploymentStorageOptions} from './compat/deployment-storage.js';
+export {deploymentStorageFromEnv,deploymentStorageOptions} from './api/deployment-storage.js';
 
 export { createHostedBootstrap, type HostedBootstrapDeps } from './hosted-bootstrap.js';
 export {hostedSetupAccess,type HostedSetupAccess} from './hosted-setup-access.js';
@@ -358,11 +358,11 @@ export {relayTargetPolicy} from './provider-oauth-relay-target.js';
 export {createProviderRelayClient,type ProviderRelayClientDeps} from './provider-oauth-relay-client.js';
 export {createProviderOAuthResources,type ProviderOAuthResourcesDeps} from './provider-oauth-resources.js';
 
-export { createPrivateLocalePublicationOverlay } from './compat/translation-homepage.js';
-export {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from './compat/live-layout-publication.js';
-export {renderLiveLayoutPublication} from './compat/live-layout-serving.js';
-export { inquiryTickets, purgeExpiredInquiries } from './compat/inquiries.js';
-export {datasourceAccountConfigFor} from './compat/providers/merge-account.js';
+export { createPrivateLocalePublicationOverlay } from './api/translation-homepage.js';
+export {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from './api/live-layout-publication.js';
+export {renderLiveLayoutPublication} from './api/live-layout-serving.js';
+export { inquiryTickets, purgeExpiredInquiries } from './api/inquiries.js';
+export {datasourceAccountConfigFor} from './api/providers/merge-account.js';
 
-export {createAdminMfa,isLocalAdmin} from './compat/routes/admin-mfa.js';
-export type { WorkspaceAI, WorkspaceAIInput } from './compat/routes/workspace-models.js';
+export {createAdminMfa,isLocalAdmin} from './api/routes/admin-mfa.js';
+export type { WorkspaceAI, WorkspaceAIInput } from './api/routes/workspace-models.js';

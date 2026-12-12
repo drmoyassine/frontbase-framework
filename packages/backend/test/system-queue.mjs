@@ -17,11 +17,11 @@ import { createHash } from 'node:crypto';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
 import { createConsole } from '../dist/index.js';
-import { createApiApp } from '../dist/compat/app.js';
-import { registerSystemQueueRoutes } from '../dist/compat/routes/system-queue.js';
+import { createApiApp } from '../dist/api/app.js';
+import { registerSystemQueueRoutes } from '../dist/api/routes/system-queue.js';
 import { Phase2Store } from '../dist/db/phase2-store.js';
 import { createSecretCipher } from '../dist/db/secret-cipher.js';
-import { createSystemServiceResolver } from '../dist/compat/system-services.js';
+import { createSystemServiceResolver } from '../dist/api/system-services.js';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);

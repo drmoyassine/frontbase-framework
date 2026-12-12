@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
-import { SitePublicationStore } from '../dist/compat/site-publication-store.js';
-import { captureRouteInventory } from '../dist/compat/capture-route-inventory.js';
-import { registerPageRouteAudit } from '../dist/compat/routes/page-route-audit.js';
+import { SitePublicationStore } from '../dist/api/site-publication-store.js';
+import { captureRouteInventory } from '../dist/api/capture-route-inventory.js';
+import { registerPageRouteAudit } from '../dist/api/routes/page-route-audit.js';
 import { migrateUp } from '../dist/db/migrations.js';
 const db=sqliteRunner(':memory:'); await migrateUp(db);
 // Literal synthetic fixture copied from the existing SEO acceptance, not live data.

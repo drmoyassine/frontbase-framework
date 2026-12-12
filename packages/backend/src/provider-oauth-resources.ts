@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { json, type OAuthActor, type OAuthAuthorization } from './provider-oauth.js';
 import { supabaseStateSchemaName } from '@frontbase/edge-core/deployment';
 import {supabaseRunner} from '@frontbase/edge-infra';
-import {checkedExternalUrl,guardedExternalFetch} from './compat/external-http.js';
+import {checkedExternalUrl,guardedExternalFetch} from './api/external-http.js';
 export interface ProviderOAuthResourcesDeps {
     origin: string; fetch: typeof fetch; now?: ()=>number;
     authorize(request: Request): Promise<OAuthActor | null>;
@@ -15,7 +15,7 @@ export interface ProviderOAuthResourcesDeps {
 }
 // Same project-ref fence as scripts/deployment-setup/supabase-state-provision.mjs.
 const projectRefPattern=/^[a-z0-9]{4,30}$/;
-// Copied from console discover-schemas (compat/routes/edge-databases.ts): picker-usable schemas plus role existence.
+// Copied from console discover-schemas (api/routes/edge-databases.ts): picker-usable schemas plus role existence.
 const schemasSql="SELECT s.schema_name, EXISTS(SELECT 1 FROM pg_roles WHERE rolname = s.schema_name || '_role') AS has_role FROM information_schema.schemata s WHERE s.schema_name LIKE 'frontbase_edge%' ORDER BY s.schema_name";
 export function createProviderOAuthResources(deps:ProviderOAuthResourcesDeps){
     const origin=new URL(deps.origin);

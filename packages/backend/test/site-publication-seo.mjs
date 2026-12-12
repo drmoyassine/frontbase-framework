@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
 import { sitePublicationArtifactSchema } from '@frontbase/edge-core/directory/publication';
-import { SitePublicationStore } from '../dist/compat/site-publication-store.js';
-import { SitePublicationReviewStore } from '../dist/compat/site-publication-review-store.js';
-import { renderReviewedSitePublication } from '../dist/compat/site-publication-serving.js';
+import { SitePublicationStore } from '../dist/api/site-publication-store.js';
+import { SitePublicationReviewStore } from '../dist/api/site-publication-review-store.js';
+import { renderReviewedSitePublication } from '../dist/api/site-publication-serving.js';
 import { migrateUp } from '../dist/db/migrations.js';
-import { SiteConfigurationStore } from '../dist/compat/site-configuration-store.js';
+import { SiteConfigurationStore } from '../dist/api/site-configuration-store.js';
 
 const databaseUrl='file:'+join(tmpdir(),`frontbase-publication-${crypto.randomUUID()}.db`).replaceAll('\\','/');
 const db=sqliteRunner(databaseUrl);await migrateUp(db);

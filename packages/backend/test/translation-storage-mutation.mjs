@@ -5,17 +5,17 @@ import { createHash } from 'node:crypto';
 import { repoRoot } from '../../../scripts/mutation-lib.mjs';
 import ts from 'typescript';
 const faults=[
-    ['cross-host project isolation','packages/backend/src/compat/translation-storage.ts','projectId: prior?.settings.projectId ?? crypto.randomUUID()',"projectId: 'shared-project'"],
-    ['stable project identity','packages/backend/src/compat/translation-storage.ts','projectId: prior?.settings.projectId ?? crypto.randomUUID()','projectId: crypto.randomUUID()'],
+    ['cross-host project isolation','packages/backend/src/api/translation-storage.ts','projectId: prior?.settings.projectId ?? crypto.randomUUID()',"projectId: 'shared-project'"],
+    ['stable project identity','packages/backend/src/api/translation-storage.ts','projectId: prior?.settings.projectId ?? crypto.randomUUID()','projectId: crypto.randomUUID()'],
     ['shared HTTP client injection','packages/edge-infra/src/providers/supabase-http.ts','fetch: opts.fetchImpl,','// deliberate fault: omitted injected HTTP transport'],
-    ['datasource ownership','packages/backend/src/compat/sync-store.ts',
+    ['datasource ownership','packages/backend/src/api/sync-store.ts',
         "'SELECT id, name, kind, config, created_at, updated_at FROM datasources WHERE tenant_slug = ? AND id = ?'",
         "'SELECT id, name, kind, config, created_at, updated_at FROM datasources WHERE ? IS NOT NULL AND id = ?'"],
-    ['trusted translation scope','packages/backend/src/compat/translation-storage.ts',
+    ['trusted translation scope','packages/backend/src/api/translation-storage.ts',
         'scope: localizationScopeSchema.parse({ tenantId: tenant, projectId })',"scope: localizationScopeSchema.parse({ tenantId: 'foreign-tenant', projectId })"],
-    ['atomic settings update','packages/backend/src/compat/translation-storage.ts',
+    ['atomic settings update','packages/backend/src/api/translation-storage.ts',
         'AND key = ? AND value = ?', 'AND key = ? AND ? IS NOT NULL'],
-    ['administrator role gate','packages/backend/src/compat/routes/translation-storage.ts',
+    ['administrator role gate','packages/backend/src/api/routes/translation-storage.ts',
         "if (!role || !['owner', 'admin', 'tenant_admin', 'master_admin', 'master_admin_root'].includes(role))",'if (!role)'],
 ];
 const originals=new Map(faults.map(([,file])=>[file,readFileSync(repoRoot+file,'utf8')]));

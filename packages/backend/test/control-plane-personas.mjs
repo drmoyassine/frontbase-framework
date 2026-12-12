@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { emptyDefinition } from '@frontbase/agent/control-plane';
 import { createMemoryStore, handleControlPlaneRequest } from '@frontbase/agent/control-plane-api';
-import { createApiApp } from '../dist/compat/app.js';
+import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
 const db = sqliteRunner(':memory:');

@@ -2,7 +2,7 @@
  * CF-22 P2 Wave 1 — the `project` tag (3 ops): GET/PUT the project settings
  * record (KeyValueStore key "project") and POST /assets/upload/ (branding asset
  * bytes — stored in the settings KV, independent of any configured storage
- * provider; see compat/assets.ts). Responses conform to the vendored
+ * provider; see api/assets.ts). Responses conform to the vendored
  * ProjectResponse shape.
  */
 import type { Hono } from 'hono';

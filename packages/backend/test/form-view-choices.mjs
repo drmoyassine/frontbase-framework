@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {savedFormChoices} from '../dist/compat/form-view-choices.js';
+import {savedFormChoices} from '../dist/api/form-view-choices.js';
 if(!process.argv[2]){
     const dir=await mkdtemp(join(tmpdir(),'form-view-'));
     try {

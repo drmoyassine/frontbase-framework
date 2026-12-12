@@ -8,8 +8,8 @@ import ts from 'typescript';
 const suite=fileURLToPath(new URL('./test-vercel-binding-changes.mjs',import.meta.url));
 const helper=fileURLToPath(new URL('./deployment-setup/vercel-bindings.mjs',import.meta.url));
 const lowering=fileURLToPath(new URL('./deployment-setup/profile-environment.mjs',import.meta.url));
-const runtime=fileURLToPath(new URL('../packages/backend/src/compat/system-services.ts',import.meta.url));
-const runtimeDir=fileURLToPath(new URL('../packages/backend/dist/compat/',import.meta.url));
+const runtime=fileURLToPath(new URL('../packages/backend/src/api/system-services.ts',import.meta.url));
+const runtimeDir=fileURLToPath(new URL('../packages/backend/dist/api/',import.meta.url));
 const originals=new Map([helper,lowering,runtime].map(file=>[file,readFileSync(file,'utf8')]));
 const faults=[
  ['uncertain-plan fence',helper,"previous.phase!=='succeeded'&&!isDeepStrictEqual(previous.manifest,manifest)",'false','FRONTBASE_BINDING_CHANGE_MODULE'],

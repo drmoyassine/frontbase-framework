@@ -13,13 +13,14 @@ import { makeConsole, req } from './_helpers.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {pathToFileURL} from 'node:url';
 
 let failures = 0;
 const check = (l, c) => { if (c) console.log(`  ✅ ${l}`); else { failures++; console.log(`  ❌ ${l}`); } };
 
 const layout = JSON.stringify({ root: {}, content: [] });
 // ONE shared database file for both tenants (SEC-P2-2).
-const sharedDb = 'file:' + join(mkdtempSync(join(tmpdir(), 'fb-authz-')), 'shared.db').replace(/\\/g, '/');
+const sharedDb = pathToFileURL(join(mkdtempSync(join(tmpdir(), 'fb-authz-')), 'shared.db')).href;
 
 // Tenant A writes a secret draft into the SHARED db
 const a = await makeConsole({ tenant: 'tenant-A', dbUrl: sharedDb });

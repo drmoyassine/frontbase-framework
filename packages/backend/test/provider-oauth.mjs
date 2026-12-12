@@ -9,7 +9,7 @@ const {providerOAuthVault}=await import(process.env.FRONTBASE_OAUTH_VAULT_TEST_M
 const {refreshOAuthAuthorization,revokeOAuthAuthorization}=await import(process.env.FRONTBASE_OAUTH_REFRESH_TEST_MODULE??'../dist/provider-oauth-refresh.js');
 import {importProviderOAuth} from '../dist/provider-oauth-import.js';
 const {resolveProviderOAuthCredentials}=await import(process.env.FRONTBASE_OAUTH_BINDINGS_TEST_MODULE||'../dist/provider-oauth-bindings.js');
-import {createApiApp} from '../dist/compat/app.js';
+import {createApiApp} from '../dist/api/app.js';
 const origin='https://setup.example',db=sqliteRunner(':memory:');await migrateUp(db);
 let time=1800000000000,calls=0,failProvider=false;
 const cipher=await createSecretCipher('synthetic-connection-encryption-key'),actor={tenant:'a',subject:'owner'};

@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 //  - offset ignored          → the paginated listing walk must cover every pointer (suite pins the union);
 //  - activation CAS removed  → the same-pointer race must admit exactly one winner (suite pins 200/409);
 //  - per-path scoping broken → switcher/hreflang/sitemap stay scoped to each path's own releases.
-const homepage = new URL('../dist/compat/translation-homepage.js', import.meta.url);
-const serving = new URL('../dist/compat/translation-homepage-serving.js', import.meta.url);
+const homepage = new URL('../dist/api/translation-homepage.js', import.meta.url);
+const serving = new URL('../dist/api/translation-homepage-serving.js', import.meta.url);
 const faults = [
     ['locale prefix strip', serving, "path.slice(prefix.length + 1) || '/'", 'path'],
     ['corrupt-row isolation', homepage, 'corrupt: true }', 'corrupt: false }'],

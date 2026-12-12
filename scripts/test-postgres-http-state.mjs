@@ -46,11 +46,11 @@ if(process.env.FRONTBASE_TEST_POSTGRES_URL){
   await runner.atomicWrite([{sql:'INSERT INTO sample VALUES(?,?)',params:['atomic-one',"Quoted ' and $frontbase_atomic$ delimiter"]},{sql:'INSERT INTO sample VALUES(?,?)',params:['atomic-two','العربية']}]);
   await assert.rejects(()=>runner.atomicWrite([{sql:'UPDATE sample SET title=? WHERE id=?',params:['must roll back','atomic-one']},{sql:'INSERT INTO sample VALUES(?,?)',params:['atomic-two','duplicate']} ]));
   assert.equal((await runner.query('SELECT title FROM sample WHERE id=?',['atomic-one']))[0].title,"Quoted ' and $frontbase_atomic$ delimiter",'actual invoker RPC batch rolls back and quotes delimiters safely');
-  const {TemplateInstallStore}=await import('../packages/backend/dist/compat/template-install-store.js');const {emptyDirectoryConfiguration}=await import('../packages/edge-core/dist/directory/configuration.js');
+  const {TemplateInstallStore}=await import('../packages/backend/dist/api/template-install-store.js');const {emptyDirectoryConfiguration}=await import('../packages/edge-core/dist/directory/configuration.js');
   const install=new TemplateInstallStore(runner,'http-template-fixture'),installInput={templateId:'booking-for-x',configuration:emptyDirectoryConfiguration()},review=await install.review(installInput);assert.equal((await install.install(installInput,review.reviewHash,crypto.randomUUID(),new Date().toISOString())).status,'installed');
   assert.equal((await runner.query('SELECT id FROM compat_pages WHERE tenant_slug=?',['http-template-fixture'])).length,6,'real PostgREST state creates six drafts in one atomic operation');
   console.log('PASS real HTTP state: atomic template install, full rollback and parameter/dollar-delimiter safety');
-  const {bookAppointment}=await import('../packages/backend/dist/compat/appointments.js');
+  const {bookAppointment}=await import('../packages/backend/dist/api/appointments.js');
   const owner='http-booking-fixture',at='2026-12-01T00:00:00Z',start=Date.parse('2026-12-02T09:00:00Z');
   const minute=60_000;
   const booking=(id,offset)=>({
@@ -68,7 +68,7 @@ if(process.env.FRONTBASE_TEST_POSTGRES_URL){
   assert.deepEqual(await runner.query('SELECT id FROM public_inquiries WHERE tenant_slug=?',[owner]),[{id:winner.id}]);
   assert.equal(await bookAppointment(runner,booking('adjacent',(winner.slot.busyEnd-start)/minute)),'booked');
   console.log('PASS real PostgreSQL booking: one overlapping request accepted, one refused, retry reused receipt and adjacent time accepted');
-  const {allowFormRequest}=await import('../packages/backend/dist/compat/form-protection.js');
+  const {allowFormRequest}=await import('../packages/backend/dist/api/form-protection.js');
   const rate=(address,time=Date.parse(at))=>allowFormRequest(runner,'http-form-visitor-fixture','submit',time,address,'isolated-http-form-key');
   const allowances=await Promise.all(Array.from({length:18},()=>rate('192.0.2.1')));
   assert.equal(allowances.filter(Boolean).length,12);

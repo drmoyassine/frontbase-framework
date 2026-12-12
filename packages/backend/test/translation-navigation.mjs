@@ -3,7 +3,7 @@ import {JSDOM} from 'jsdom';
 import {localizePublicHref,localizeNavigationProps} from '@frontbase/edge-core/localization';
 import {renderPage} from '@frontbase/edge-core';
 import {publicThemeScript} from '@frontbase/edge-core/browser/theme';
-import {homepageLanguageLinks,addHomepageLanguageLinks} from '../dist/compat/translation-homepage-serving.js';
+import {homepageLanguageLinks,addHomepageLanguageLinks} from '../dist/api/translation-homepage-serving.js';
 const origins=['https://stage.test','https://site.test'];
 for(const [value,expected] of [
  ['/explore/?type=program#results','/ar/explore/?type=program#results'],['/ar/explore/?page=2','/ar/explore/?page=2'],

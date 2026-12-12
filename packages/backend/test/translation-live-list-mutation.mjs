@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-const list=new URL('../dist/compat/publication-list-source.js',import.meta.url),locale=new URL('../dist/compat/translation-homepage.js',import.meta.url);
+const list=new URL('../dist/api/publication-list-source.js',import.meta.url),locale=new URL('../dist/api/translation-homepage.js',import.meta.url);
 const suite=fileURLToPath(new URL('./translation-live-list.mjs',import.meta.url));
 const faults=[
  ['localized endpoint catalog',list,'await readLocalizedLiveList(owner, admitted, query, request, liveQuery, localized.catalog)','await liveQuery(owner, admitted, query, request)'],

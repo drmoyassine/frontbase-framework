@@ -11,8 +11,8 @@
  * makes safe.
  */
 import { Hono } from 'hono';
-import { createApiApp, routedOps, implementedOps, opKey, communityOps } from '../dist/compat/app.js';
-import { canonicalSlashVariant } from '../dist/compat/spec.js';
+import { createApiApp, routedOps, implementedOps, opKey, communityOps } from '../dist/api/app.js';
+import { canonicalSlashVariant } from '../dist/api/spec.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { UserStore } from '../dist/db/users.js';
 import { sqliteRunner } from '@frontbase/edge-infra';

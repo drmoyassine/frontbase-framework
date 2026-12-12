@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createStorageClientResolver,storageHttpTransport} from '../dist/compat/routes/storage.js';
+import {createStorageClientResolver,storageHttpTransport} from '../dist/api/routes/storage.js';
 const saved=globalThis.fetch;let raw=0,calls=0;globalThis.fetch=async()=>{raw++;throw Error('RAW_STORAGE_FORBIDDEN')};
 try{
  const transport=storageHttpTransport(async request=>{calls++;assert.ok(request instanceof Request);assert.equal(request.method,'PUT');assert.equal(request.headers.get('Authorization'),'Bearer invented');assert.equal(await request.text(),'bytes');assert.equal(request.redirect,'manual');return new Response(null,{status:204});});
