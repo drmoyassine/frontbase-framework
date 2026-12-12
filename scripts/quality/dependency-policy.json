@@ -1,0 +1,191 @@
+{
+  "splits": {
+    "esbuild": {
+      "reason": "The console uses its qualified bundler. Compiler and root tooling share the newer build.",
+      "versions": {
+        "0.28.1": [
+          ".",
+          "packages/admin-console",
+          "packages/compiler"
+        ],
+        "0.21.5": [
+          "packages/console"
+        ]
+      }
+    },
+    "jsdom": {
+      "reason": "Root browser probes and the console Vitest environment have separate test baselines.",
+      "versions": {
+        "29.1.1": [
+          "."
+        ],
+        "28.1.0": [
+          "packages/console"
+        ]
+      }
+    },
+    "typescript": {
+      "reason": "Root checks and distribution staging use 6. The five local toolchains still target 5.9.",
+      "versions": {
+        "6.0.3": [
+          ".",
+          "packages/frontbase"
+        ],
+        "5.9.3": [
+          "packages/admin-console",
+          "packages/builder",
+          "packages/compiler",
+          "packages/console",
+          "packages/liteparse"
+        ]
+      }
+    },
+    "@supabase/supabase-js": {
+      "reason": "Keep the console client independent of the staged Agent SDK and its WebAuthn type patch.",
+      "versions": {
+        "2.117.3": [
+          "packages/agent",
+          "packages/frontbase"
+        ],
+        "2.88.0": [
+          "packages/console"
+        ]
+      }
+    },
+    "vitest": {
+      "reason": "LiteParse retains its own test environment until the v4 migration is qualified.",
+      "versions": {
+        "4.0.18": [
+          "packages/console"
+        ],
+        "2.1.9": [
+          "packages/liteparse"
+        ]
+      }
+    },
+    "@supabase/postgrest-js": {
+      "reason": "The adapter and staged Supabase SDK resolve different versions under the frozen workspace lock.",
+      "versions": {
+        "2.110.2": [
+          "packages/edge-infra"
+        ],
+        "2.117.3": [
+          "packages/frontbase"
+        ]
+      }
+    }
+  },
+  "indirect": [
+    {
+      "dir": "examples/cf-full",
+      "names": [
+        "@frontbase/admin-console",
+        "@frontbase/console",
+        "@frontbase/hydrate"
+      ],
+      "reason": "build.mjs copies these packages' artifacts by path."
+    },
+    {
+      "dir": ".",
+      "names": [
+        "c8"
+      ],
+      "reason": "Existing coverage tool without a tracked invocation. Review before removal."
+    },
+    {
+      "dir": "packages/admin-console",
+      "names": [
+        "autoprefixer",
+        "postcss"
+      ],
+      "reason": "The Vite CSS pipeline reads postcss.config and resolves plugins by key."
+    },
+    {
+      "dir": "packages/console",
+      "names": [
+        "autoprefixer",
+        "postcss"
+      ],
+      "reason": "The Vite CSS pipeline reads postcss.config and resolves plugins by key."
+    },
+    {
+      "dir": "packages/backend",
+      "names": [
+        "mysql2"
+      ],
+      "reason": "Upstream Drizzle declarations require these driver types."
+    },
+    {
+      "dir": "packages/compiler",
+      "names": [
+        "@types/node"
+      ],
+      "reason": "Ambient Node types for compilation and tooling."
+    },
+    {
+      "dir": "packages/console",
+      "names": [
+        "@types/node"
+      ],
+      "reason": "Ambient Node types for compilation and tooling."
+    },
+    {
+      "dir": "packages/liteparse",
+      "names": [
+        "@types/node"
+      ],
+      "reason": "Ambient Node types for compilation and tooling."
+    },
+    {
+      "dir": "packages/console",
+      "names": [
+        "@mcp-ui/client",
+        "@tailwindcss/typography",
+        "immer"
+      ],
+      "reason": "Existing review candidates without direct imports. Verify MCP, prose styling and optional state middleware separately before removal."
+    },
+    {
+      "dir": "packages/frontbase",
+      "names": [
+        "@frontbase/agent",
+        "@frontbase/frontagent",
+        "@frontbase/liteparse",
+        "@frontbase/backend",
+        "@frontbase/builder",
+        "@frontbase/compiler",
+        "@frontbase/edge-core",
+        "@frontbase/edge-infra",
+        "@frontbase/ui-components",
+        "@frontbase/translation",
+        "@frontbase/example-cf-full"
+      ],
+      "reason": "stage.mjs consumes the built packages and host by path. The workspace dependencies establish build order."
+    },
+    {
+      "dir": "packages/frontbase",
+      "names": [
+        "@ai-sdk/openai",
+        "@ai-sdk/openai-compatible",
+        "@supabase/supabase-js",
+        "ai",
+        "liquidjs",
+        "zod",
+        "dommatrix",
+        "mammoth"
+      ],
+      "reason": "The staged Agent and LiteParse entry points use these runtime dependencies."
+    },
+    {
+      "dir": "packages/frontbase",
+      "names": [
+        "@supabase/functions-js",
+        "@supabase/postgrest-js",
+        "@supabase/realtime-js",
+        "@supabase/storage-js",
+        "tslib"
+      ],
+      "reason": "The staged Supabase SDK requires these supporting packages."
+    }
+  ]
+}

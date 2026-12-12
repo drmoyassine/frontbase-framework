@@ -1,0 +1,26 @@
+# Dependency and npm package checks
+
+Run these commands at the repository root with the pinned pnpm version.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm -r build
+pnpm quality:packages
+```
+
+The contracts workflow runs the checks once per full build. Only the build job needs the staged npm distribution. The usual documentation and verified-merge paths still apply.
+
+## Reviewing a dependency change
+
+- `node scripts/quality/dependencies.mjs` checks the root plus direct workspaces in `packages/*` and `examples/*`. It compares installed versions from the frozen install. Different ranges can resolve to one version. A split requires the specific versions, consumer paths and reason in [dependency-policy.json](dependency-policy.json). Remove the entry when the split goes away.
+- A declaration in multiple install groups fails. Peer contracts can coexist with a development copy. Transitive packages, peer-only contracts and missing platform-specific optional dependencies are outside this check.
+- The unused-dependency check reads tracked JS and TS imports, exports, literal requires and dynamic imports, plus binaries in package scripts. Stage new source files before running it. Config plugins, ambient types, bundled runtimes and workspace packages consumed by file path can require an explicit indirect-use record. An exception expires when a static reference appears or the declaration is removed.
+- Treat a warning as a review request. Verify the affected flows before removing any dependency. Existing candidates for separate review are root `c8` and console `@mcp-ui/client`, `@tailwindcss/typography` and `immer`. Static checks cannot prove reachability, detect every computed import or establish that code ships in a browser bundle.
+
+## Reviewing archive growth
+
+The [byte baselines](package-sizes.json) come from local npm 12.0.2 archives for the Phase 6 tree at `7e829391` on Windows. The guard compares `release:pack` with the staged package inventory. It uses `npm pack --dry-run --ignore-scripts --json` and reports each package's compressed and extracted sizes in the GitHub job summary. These measure archive contents only. Dependencies installed separately, browser transfer sizes and Docker images have different costs.
+
+Each dimension permits 3% growth rounded up, with at least 1 KiB compressed or 4 KiB extracted for small packages. The comparison always uses the reviewed baseline. Passing a build never increases the limit. Missing archives and new packages without a baseline fail.
+
+If a limit fails, inspect the file list with `npm pack --dry-run --ignore-scripts --json ./dist` from `packages/frontbase` or replace `./dist` with the affected `./dist/standalone/<name>`. Check for duplicate assets, stale outputs and bundled dependencies. For deliberate changes, include the measured bytes, cause and supporting tests with a targeted baseline edit. Reverting this change removes the checks without changing the distribution or application data.

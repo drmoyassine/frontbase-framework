@@ -1,0 +1,46 @@
+{
+  "@frontbase-framework/frontbase": {
+    "packed": 29207623,
+    "unpacked": 113848576
+  },
+  "@frontbase-framework/agent": {
+    "packed": 4252106,
+    "unpacked": 15537950
+  },
+  "@frontbase-framework/liteparse": {
+    "packed": 1969886,
+    "unpacked": 8058115
+  },
+  "@frontbase-framework/builder": {
+    "packed": 100478,
+    "unpacked": 527716
+  },
+  "@frontbase-framework/backend": {
+    "packed": 2208483,
+    "unpacked": 15681738
+  },
+  "@frontbase-framework/compiler": {
+    "packed": 109055,
+    "unpacked": 397988
+  },
+  "@frontbase-framework/edge-core": {
+    "packed": 501402,
+    "unpacked": 3235405
+  },
+  "@frontbase-framework/edge-infra": {
+    "packed": 158868,
+    "unpacked": 587051
+  },
+  "@frontbase-framework/ui-components": {
+    "packed": 4975,
+    "unpacked": 13302
+  },
+  "@frontbase-framework/translation": {
+    "packed": 62428,
+    "unpacked": 373230
+  },
+  "@frontbase-framework/console": {
+    "packed": 16527997,
+    "unpacked": 57280741
+  }
+}

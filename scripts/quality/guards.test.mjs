@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { audit, declarations, references } from './dependencies.mjs';
+import { targets, compare } from './package-sizes.mjs';
+
+const empty = { indirect: [], splits: {} };
+const row = { dir: 'packages/a', name: 'lib', imported: true, version: '1.0.0' };
+const other = { ...row, dir: 'examples/b' };
+const allowed = { ...empty, splits: { lib: { reason: 'Test tooling', versions: {
+    '1.0.0': [row.dir], '2.0.0': [other.dir],
+} } } };
+
+test('collect package imports and subpaths while ignoring comments', () => {
+    assert.deepEqual(references("import type {X} from '@test/core/x'; export * from 'pkg/y'; require('sdk'); import('parser'); // import 'unused'"),
+        ['@test/core', 'pkg', 'sdk', 'parser']);
+});
+
+test('reject duplicate declarations, allow a peer with a dev copy', () => {
+    const pkg = { name: 'pkg', devDependencies: { lib: '1' } };
+    assert.throws(() => declarations({ ...pkg, dependencies: { lib: '1' } }), /repeats/);
+    assert.deepEqual(declarations({ ...pkg, peerDependencies: { lib: '^1' } }), ['lib']);
+});
+
+test('report new, extended, changed and stale version splits', () => {
+    const split = [row, { ...other, version: '2.0.0' }];
+    assert.deepEqual(audit([row, other], empty), []);
+    assert.equal(audit(split, empty).length, 1);
+    assert.deepEqual(audit(split, allowed), []);
+    assert.equal(audit([...split, { ...row, dir: '.' }], allowed).length, 1);
+    assert.equal(audit([row, { ...other, version: '3.0.0' }], allowed).length, 1);
+    assert.equal(audit([row, other], allowed).length, 1);
+});
+
+test('indirect uses require scoped justification and expire when used or removed', () => {
+    const policy = { ...empty, indirect: [{ dir: row.dir, names: ['lib'], reason: 'CSS plugin' }] };
+    const candidate = { ...row, imported: false };
+    assert.equal(audit([candidate], empty).length, 1);
+    assert.deepEqual(audit([candidate], policy), []);
+    assert.equal(audit([candidate, { ...other, imported: false }], policy).length, 1);
+    assert.equal(audit([row], policy).length, 1);
+    assert.equal(audit([], policy).length, 1);
+});
+
+test('release command must enumerate each staged package exactly once', () => {
+    const script = 'npm pack ./dist ./dist/standalone/backend';
+    assert.equal(targets(script, ['backend']).length, 2);
+    assert.throws(() => targets(script, ['backend','agent']));
+    assert.throws(() => targets(script + ' ./dist', ['backend']));
+    assert.throws(() => targets(script, ['../backend']));
+});
+
+const ref = { pkg: { packed: 100000, unpacked: 200000 } };
+const entry = { name: 'pkg', size: 103000, unpackedSize: 206000 };
+test('independent limits for download and extraction, including small archives', () => {
+    assert.deepEqual(compare([entry], ref).errors, []);
+    assert.match(compare([{ ...entry, size: 103001 }], ref).errors[0], /packed exceeds/);
+    assert.match(compare([{ ...entry, unpackedSize: 206001 }], ref).errors[0], /unpacked exceeds/);
+    const small = { pkg: { packed: 50, unpacked: 150 } };
+    assert.deepEqual(compare([{ name: 'pkg', size: 1074, unpackedSize: 4246 }], small).errors, []);
+});
+
+test('missing, renamed, duplicate and malformed archive results fail', () => {
+    assert.ok(compare([], ref).errors.length);
+    assert.ok(compare([{ ...entry, name: 'new' }], ref).errors.length);
+    assert.ok(compare([entry, entry], ref).errors.length);
+    assert.throws(() => compare([{ ...entry, size: undefined }], ref));
+});
