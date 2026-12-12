@@ -36,6 +36,8 @@
 import { createClient } from '@libsql/client';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { builtinModules } from 'node:module';
+import { build } from 'esbuild';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createDiskAssets } from './assets-disk.js';
@@ -74,13 +76,29 @@ for (const f of DIST_FILES) {
         return src.length > 100_000;
     });
 }
-await check('worker.mjs: only approved Worker Node modules with nodejs_compat enabled', async () => {
-    // The compact editor and Inspector archives use Brotli and Buffer in the Worker.
-    // Keep the entry allowlist narrow so a dependency cannot add a Node-only import.
+async function approvedWorkerImports(source: string): Promise<boolean> {
+    // Parse the final artifact, including its banner. AI SDK tracing probes optional
+    // builtins with getBuiltinModule, so a quoted module name alone is ambiguous.
     const supported = new Set(['crypto', 'zlib', 'buffer']);
-    const specifiers = [...readDist('worker.mjs').matchAll(/['"]node:([^'"]+)['"]/g)];
+    const { metafile } = await build({
+        stdin: { contents: source, sourcefile: 'worker.mjs' },
+        bundle: true, external: ['*'], format: 'esm', write: false, metafile: true,
+    });
+    const imports = Object.values(metafile.inputs).flatMap(input => input.imports);
+    const nodeImports = imports.filter(item => item.path.startsWith('node:') || builtinModules.includes(item.path));
+    const probes = new Set(['diagnostics_channel', 'async_hooks']);
+    const specifiers = [...source.matchAll(/['"]node:([^'"]+)['"]/g)];
+    return nodeImports.every(item => supported.has(item.path.replace(/^node:/, '')))
+        && specifiers.every(match => supported.has(match[1]!) || probes.has(match[1]!));
+}
+await check('worker.mjs: tracing probes cannot mask static, dynamic or CommonJS imports', async () => {
+    return !await approvedWorkerImports('import "node:async_hooks";')
+        && !await approvedWorkerImports('import("node:diagnostics_channel")')
+        && !await approvedWorkerImports('require("async_hooks")');
+});
+await check('worker.mjs: only approved Worker Node modules with nodejs_compat enabled', async () => {
     const configs = [join(exampleRoot, 'wrangler.toml'), join(exampleRoot, '..', '..', 'wrangler.toml')];
-    return specifiers.every((match) => supported.has(match[1]!))
+    return await approvedWorkerImports(readDist('worker.mjs'))
         && configs.every((path) => /compatibility_flags\s*=\s*\[[^\]]*["']nodejs_compat["']/.test(readFileSync(path, 'utf8')));
 });
 await check('vercel.mjs: Node host has no native libSQL dependency', async () =>
