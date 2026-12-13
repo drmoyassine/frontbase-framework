@@ -221,8 +221,12 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: { index: path.resolve(__dirname, "index.html"), device: path.resolve(__dirname, "device-inference.html") },
         output: {
-          // Use content-based hash + timestamp for aggressive cache busting
-          assetFileNames: `assets/[name]-[hash]-${BUILD_TIMESTAMP}[extname]`,
+          // ONNX Runtime also resolves its WASM inside the worker via new URL().
+          // Match Vite's worker filenames so both entry points share one binary.
+          // The content hash changes whenever the runtime changes.
+          assetFileNames: asset => asset.names.some(name => name.endsWith('.wasm'))
+            ? 'assets/[name]-[hash][extname]'
+            : `assets/[name]-[hash]-${BUILD_TIMESTAMP}[extname]`,
           chunkFileNames: `assets/[name]-[hash]-${BUILD_TIMESTAMP}.js`,
           entryFileNames: `assets/[name]-[hash]-${BUILD_TIMESTAMP}.js`,
         },

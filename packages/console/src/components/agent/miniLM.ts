@@ -2,8 +2,7 @@ import { miniLMAssets } from '@frontbase/agent/browser-models';
 import { onDeviceScopeRevoked } from './deviceScope';
 import { loadMiniLMAsset } from './miniLMAssets';
 import workerUrl from './miniLMWorker.ts?worker&url';
-// Resolve these in the console build alongside workspaceAttachments. Importing
-// them in the worker build emits a second 13 MB copy under a different URL.
+// Pass the same runtime paths used by workspaceAttachments to the worker.
 import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 

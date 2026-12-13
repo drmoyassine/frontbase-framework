@@ -12,7 +12,7 @@ Each greeting streamed without a tool request. Each model fetched its decoder on
 
 ## Local checks
 
-- Serial workspace checks and builds passed. Console staging verified 23 JavaScript bundles and one CSS bundle. All 33 packaged acceptance checks passed. The staged framework and standalone agent browser model exports both resolved with declarations and four catalog entries.
+- Serial workspace checks and builds passed. The revised console stage contains 24 JavaScript bundles and one CSS bundle. The worker and main console use the same content hashes for ONNX and wllama binaries. This removes duplicate copies without increasing the package limits. All 33 packaged acceptance checks passed. The staged framework and standalone agent browser model exports both resolved with declarations and four catalog entries.
 - 108 console tests and 63 agent and control-plane tests passed. Model selection, download routes, published profiles, admin setup and wllama checks passed.
 - External HTTP security and all 17 request checks passed. Nine independent simulated faults were detected and reversed after updating the mutation test to target the current request deadline call and mail rendering module.
 - An additional TypeScript comparison outside the workspace check found 13 outstanding diagnostics, all present on the base commit. The same comparison found 15 on the base.
