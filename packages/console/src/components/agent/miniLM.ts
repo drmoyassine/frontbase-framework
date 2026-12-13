@@ -1,4 +1,5 @@
 import { miniLMAssets } from '@frontbase/agent/browser-models';
+import type { WorkspaceAdvice } from './miniLMRanking';
 import { onDeviceScopeRevoked } from './deviceScope';
 import { loadMiniLMAsset } from './miniLMAssets';
 import workerUrl from './miniLMWorker.ts?worker&url';
@@ -27,15 +28,35 @@ export function disposeMiniLM() {
 onDeviceScopeRevoked(disposeMiniLM);
 if (typeof window !== 'undefined') window.addEventListener('pagehide', disposeMiniLM);
 
-/** Rank only the currently authorized candidates. Empty means keep the complete
- * existing catalog. No tool execution, profile changes or model-generated grants. */
+function validAdvice(data: WorkspaceAdvice, names: Set<string>) {
+    const ranking = data?.ranking;
+    const vote = data?.decision;
+    if (!Array.isArray(ranking) || ranking.length !== names.size ||
+        !ranking.every((row, i) => names.has(row?.name) && Number.isFinite(row.similarity) &&
+            Math.abs(row.similarity) <= 1.00001 && Number.isFinite(row.score) &&
+            row.score >= row.similarity && row.score - row.similarity <= 0.20001 &&
+            (!i || ranking[i - 1].score >= row.score)) ||
+        new Set(ranking.map(row => row.name)).size !== names.size) return false;
+    return typeof vote?.intent === 'string' &&
+        [vote.can, vote.clarify, vote.blocked].every(v => typeof v === 'boolean') &&
+        [vote.confidence, vote.ask, vote.support].every(v => Number.isFinite(v) && v >= 0 && v <= 1) &&
+        [0, 1, 2].includes(vote.complexity);
+}
+
+/** Ranking-only view for callers that do not need the English decision scores. */
 export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], signal: AbortSignal): Promise<string[]> {
+    if (tools.length < 2) return [];
+    return (await adviseWorkspaceTurn(query, tools, signal))?.ranking.map(row => row.name) ?? [];
+}
+
+/** No execution here. Undefined means keep the existing authorized catalog. */
+export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal): Promise<WorkspaceAdvice | undefined> {
     // Avoid a second session, queueing another prompt, or partial input truncation.
     if (active || signal.aborted || typeof Worker === 'undefined' || !query.trim() || query.length > 2048 ||
-        tools.length < 2 || tools.length > 80 || tools.some(t => !t.name || t.name.length > 180 ||
-            typeof t.description !== 'string' || t.description.length > 1024)) return [];
+        !tools.length || tools.length > 80 || tools.some(t => !t.name || t.name.length > 180 ||
+            typeof t.description !== 'string' || t.description.length > 1024)) return;
     const names = new Set(tools.map(t => t.name));
-    if (names.size !== tools.length) return [];
+    if (names.size !== tools.length) return;
 
     const job: MiniLMJob = { query, tools: tools.map(({name, description}) => ({name, description})) };
     clearTimeout(idle);
@@ -43,8 +64,8 @@ export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], 
     const deadline = setTimeout(disposeMiniLM, worker ? 4_000 : 30_000);
     signal.addEventListener('abort', disposeMiniLM, {once: true});
     try {
-        return await new Promise<string[]>((resolve, reject) => {
-            operation.signal.addEventListener('abort', () => resolve([]), {once: true});
+        return await new Promise<WorkspaceAdvice | undefined>((resolve, reject) => {
+            operation.signal.addEventListener('abort', () => resolve(undefined), {once: true});
             async function run() {
                 const transfer: ArrayBuffer[] = [];
                 if (!worker) {
@@ -57,8 +78,7 @@ export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], 
                 }
                 worker.onerror = worker.onmessageerror = () => reject(new Error('MiniLM worker unavailable'));
                 worker.onmessage = ({ data }) => {
-                    if (Array.isArray(data) && data.length === names.size && new Set(data).size === names.size &&
-                        data.every(name => names.has(name))) resolve(data);
+                    if (validAdvice(data, names)) resolve(data);
                     else reject(new Error('Invalid MiniLM response'));
                 };
                 worker.postMessage(job, transfer);
@@ -67,7 +87,7 @@ export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], 
         });
     } catch {
         disposeMiniLM();
-        return [];
+        return;
     } finally {
         active = undefined;
         clearTimeout(deadline);

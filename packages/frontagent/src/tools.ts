@@ -6,6 +6,13 @@ export const clockTool: AgentTool = {
     run: () => ({ time: new Date().toString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
 };
 
+// Native tool descriptions and the text-mode clock prefix can turn a greeting
+// into an unrelated action. Match the whole turn, never a greeting before a task.
+export function isSocialTurn(turn?: { role: string; content: string; images?: readonly unknown[] }): boolean {
+    return turn?.role === 'user' && !turn.images?.length && turn.content.length <= 96 &&
+        /^(?:(?:hi+|hello+|hey+|hiya|howdy|good (?:morning|afternoon|evening))(?: there| frontagent| agent)?|thanks(?: a lot)?|thank you(?: very much)?|bye|goodbye)[\s!.,?👋🙂]*$/iu.test(turn.content.trim());
+}
+
 // A user turn keeps its original device time while its in-memory transcript lives.
 // This also keeps earlier prompt tokens stable for both engines' prefix caches.
 const deviceTimes = new WeakMap<ZigTurn, string>();
@@ -13,7 +20,7 @@ const deviceTimes = new WeakMap<ZigTurn, string>();
 export async function runAgentTurn(messages: ZigTurn[], tools: AgentTool[], signal: AbortSignal,
     generate: (turns: ZigTurn[], render: (text: string) => void) => Promise<void>,
     render: (text: string) => void, status: (text: string) => void, maxToolCalls = 2) {
-    if (!tools.length) return generate(messages, render);
+    if (!tools.length || isSocialTurn(messages.at(-1))) return generate(messages, render);
     signal.throwIfAborted();
     if (tools.includes(clockTool)) {
         const latest = messages.at(-1);

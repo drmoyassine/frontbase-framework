@@ -7,7 +7,7 @@ import { workspaceTurnConfig } from './workspaceInferenceTools';
 
 vi.mock('@/hooks/useEdgeInfrastructure', () => ({ edgeInfrastructureApi: {} }));
 const rank = vi.hoisted(() => vi.fn());
-vi.mock('./miniLM', () => ({ rankWorkspaceTools: rank }));
+vi.mock('./miniLM', () => ({ adviseWorkspaceTurn: rank }));
 const message = { role: 'user' as const, content: 'List the workspace pages.' };
 const profile: WorkspaceAgentProfile = {
     profile: { name: 'Workspace', systemPrompt: 'Use the saved profile.', tools: ['pages_list'], skills: [] },
@@ -25,7 +25,11 @@ describe('Workspace Agent browser profile dispatch', () => {
         const names = ['pages_list', 'styles_list', 'engine_status', 'list_engines'];
         const active = { ...profile, profile: { ...profile.profile!, tools: names },
             tools: [...names.map(name => ({ name, label:name, description:name, write:false })), profile.tools[1]] };
-        rank.mockReset().mockResolvedValue(failed ? [] : ['list_engines', 'pages_list', 'engine_status', 'styles_list']);
+        rank.mockReset().mockResolvedValue(failed ? undefined : {
+            ranking: ['pages_list', 'list_engines', 'engine_status', 'styles_list'].map((name, i) =>
+                ({name, similarity:0.9-i/10, score:0.9-i/10})),
+            decision: {intent:'pages_list', confidence:0.9, support:0.9, ask:0, clarify:false, complexity:0, can:true, blocked:false}
+        });
         const received: string[][] = [];
         const session: DeviceSession = {
             close() {},
@@ -40,6 +44,41 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(rank).toHaveBeenCalledWith(message.content, names.map(name => ({ name, description:name })), signal);
         expect(received).toEqual([failed ? names : ['pages_list', 'engine_status', 'list_engines']]);
     });
+    it('answers a granted exact read once before either model runs, even with one published tool', async () => {
+        const request = vi.fn(async () => Response.json({ result: JSON.stringify({
+            success:true, data:[{title:'Orchid Observatory'}], total:1
+        }) }));
+        vi.stubGlobal('fetch', request);
+        const session = { close:vi.fn(), generate:vi.fn() };
+        rank.mockReset();
+        const render = vi.fn();
+        await generateOnDevice(session, [message], 4096, false, new AbortController().signal, vi.fn(), render,
+            'wllama', false, {...profile, defaultPrompt:profile.profile!.systemPrompt}, nanoModel.model, true);
+        expect(request).toHaveBeenCalledOnce();
+        expect(render).toHaveBeenCalledWith('Orchid Observatory');
+        expect(rank).not.toHaveBeenCalled();
+        expect(session.generate).not.toHaveBeenCalled();
+    });
+
+    it.each(browserModels)('keeps the clock out of greetings on $id even with routing disabled', async model => {
+        rank.mockReset();
+        const offered: string[][] = [];
+        const session: DeviceSession = {
+            close() {},
+            async generate(_engine, _messages, _context, _url, _signal, _status, write, _id, completion) {
+                offered.push(completion!.tools?.map(t => t.function.name) ?? []);
+                write(JSON.stringify({ id:'local', model:model.model, created:1, object:'chat.completion.chunk',
+                    choices:[{index:0,delta:{content:'Hello!'},finish_reason:'stop'}] }));
+            }
+        };
+        for (const content of ['hi', 'Hey there!', 'Hi, what time is it?']) {
+            await generateOnDevice(session, [{role:'user', content}], 4096, false, new AbortController().signal,
+                vi.fn(), vi.fn(), 'wllama', false, undefined, model.model, content !== 'hi');
+        }
+        expect(offered).toEqual([[], [], ['local_date']]);
+        expect(rank).not.toHaveBeenCalled();
+    });
+
     it('requires explicit approval before a proposed workspace write reaches the backend', async () => {
         const request = vi.fn(async () => Response.json({ result: 'ok' }));
         const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);

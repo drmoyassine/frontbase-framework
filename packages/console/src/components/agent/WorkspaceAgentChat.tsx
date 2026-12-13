@@ -103,7 +103,8 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 controller.signal.throwIfAborted();
                 const session = await deviceSession.get(() => createWorkspaceDeviceSession(device.scope));
                 controller.signal.throwIfAborted();
-                if (semantic && (turn?.settings.profile?.tools.length ?? 0) >= 4) usedSemantic.current = true;
+                setUsage('');
+                if (semantic && turn?.settings.profile?.tools.length) usedSemantic.current = true;
                 await generateOnDevice(session, allMessages, device.context, device.inventory && !turn?.localOnly, controller.signal, text => {
                     if (controller.signal.aborted) return;
                     if (text.startsWith('Context ')) setUsage(text); else setProgress(text);

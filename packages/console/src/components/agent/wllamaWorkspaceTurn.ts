@@ -1,4 +1,5 @@
 import { runBrowserAgentTurn, type BrowserAgentMessage, type DeviceAgentTool } from '@frontbase/agent/browser-turn';
+import { isSocialTurn } from '../../../../frontagent/src/tools';
 import type { LoopSettings } from '@frontbase/agent/control-plane';
 import { browserModel } from '@frontbase/agent/browser-models';
 import type { DeviceSession } from './deviceRuntimeSessions';
@@ -31,7 +32,7 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
     if (!vision && messages.some(message => message.images?.length))
         throw new Error('This browser model has no vision projector.');
     const response = await runBrowserAgentTurn({
-        name, systemPrompt: system, messages, tools, signal, loop: options.loop, vision, modelId: model,
+        name, systemPrompt: system, messages, tools: isSocialTurn(messages.at(-1)) ? [] : tools, signal, loop: options.loop, vision, modelId: model,
         onTool: name => status('Using ' + name + '…'),
         async complete(input, init) {
             const request = new Request(input, init);

@@ -1,9 +1,12 @@
-import { clockTool } from '../../../../frontagent/src/tools';
+import { clockTool, isSocialTurn } from '../../../../frontagent/src/tools';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { runWorkspaceTurn, workspaceTurnConfig } from './workspaceInferenceTools';
+import { planWorkspaceTurn } from './system1Policy';
+import { tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
+import { WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -41,20 +44,43 @@ export async function generateOnDevice(
         run: async () => (await edgeInfrastructureApi.getEngines()).map(({name,provider,is_active}) => ({name,provider,active:is_active})),
     });
     const url = new URL(selected.path, window.location.origin).href;
-    if (semantic && engine === 'wllama' && profile?.profile && messages.at(-1)?.role === 'user') {
+    signal.throwIfAborted();
+    const latest = messages.at(-1);
+    const social = isSocialTurn(latest);
+    if (social) thinking = false;
+    const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
+    if (semantic && engine === 'wllama' && profile?.profile && latest?.role === 'user' &&
+        !hasImage && !reference && !social) {
         const published = profile.profile;
+        // Routing, tool calls and generation share the published turn deadline.
+        const budget = published.loop?.turnBudgetMs;
+        if (budget && Number.isSafeInteger(budget) && budget > 0)
+            signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(budget, WORKSPACE_MAX_TURN_MS))]);
         const candidates = profile.tools.filter(tool => published.tools.includes(tool.name));
-        if (candidates.length >= 4) {
+        const query = latest.content;
+        const reply = await tryWorkspaceRead(query, profile, signal);
+        signal.throwIfAborted();
+        if (reply !== undefined) {
+            render(reply);
+            return;
+        }
+        if (candidates.length) {
             status('Finding relevant workspace tools on this device…');
-            const query = messages.at(-1)!.content;
-            // Never post callbacks, full messages, or grants to the retrieval worker.
-            const ranked = await import('./miniLM').then(({ rankWorkspaceTools }) =>
-                rankWorkspaceTools(query, candidates.map(({ name, description }) => ({ name, description })), signal)
-            ).catch(() => []);
+            // Only the latest request and granted descriptions enter this local worker.
+            const advice = await import('./miniLM').then(({ adviseWorkspaceTurn }) =>
+                adviseWorkspaceTurn(query, candidates.map(({ name, description }) => ({ name, description })), signal)
+            ).catch(() => undefined);
             signal.throwIfAborted();
-            const shortlist = new Set(ranked.filter(name => candidates.some(tool => tool.name === name)).slice(0, 3));
-            // Preserve published order for prefix caching, and fall back to the full set on failure.
-            if (shortlist.size === 3) profile = { ...profile, tools: candidates.filter(tool => shortlist.has(tool.name)) };
+            if (advice) {
+                const plan = planWorkspaceTurn(advice, candidates, thinking, messages.length === 1);
+                thinking = plan.thinking;
+                profile = { ...profile, tools: plan.tools };
+                if (plan.clarify) {
+                    // Keep the published persona and ask for the missing detail with no tool access.
+                    profile.profile = { ...published, systemPrompt: published.systemPrompt +
+                        '\nIf the request is missing a required detail, ask one short clarifying question.' };
+                }
+            }
         }
     }
     const textMode = profile?.profile?.loop?.toolCalling === 'text';

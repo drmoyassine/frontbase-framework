@@ -1,0 +1,132 @@
+{
+  "publishedFrom": "7f0a6351316ac664d761fe0dbdb6812eaa15fd34",
+  "registry": "https://registry.npmjs.org/",
+  "tag": "latest",
+  "started": "2026-12-13T14:29:36.595Z",
+  "completed": "2026-12-13T14:34:58.739Z",
+  "verifiedExports": 189,
+  "cleanInstalls": [
+    {
+      "name": "@frontbase-framework/agent",
+      "version": "0.6.0",
+      "exports": 21,
+      "integrity": "sha512-PKbQlJyNNfT/NjxRooCV/qF/37b86AlcTJKqpLRhEPgcFsN9x1kAVOA9q7nPMcbpewirFLdFAyxCZd1UsMnpaQ==",
+      "checked": [
+        "@frontbase-framework/agent"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/backend",
+      "version": "0.6.0",
+      "exports": 1,
+      "integrity": "sha512-8XXouTo99/Bx1QtOzP1G14azUJEv5u50t7T69PUz8wu9HxEEcYTnNnsH1fBpan8FvHfVVZtjTlsc6LusfNf/Iw==",
+      "checked": [
+        "@frontbase-framework/agent",
+        "@frontbase-framework/backend",
+        "@frontbase-framework/compiler",
+        "@frontbase-framework/edge-core",
+        "@frontbase-framework/edge-infra",
+        "@frontbase-framework/translation"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/builder",
+      "version": "0.6.0",
+      "exports": 6,
+      "integrity": "sha512-MwLJYnHQcsKwuywq2qVYuQyfyuiSEOevE6dUKxd3G237e3GjZxh81Yw5wbU6GrPlBEuy/KaLz8JreeQY8yCV/g==",
+      "checked": [
+        "@frontbase-framework/builder",
+        "@frontbase-framework/edge-core",
+        "@frontbase-framework/translation"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/compiler",
+      "version": "0.6.0",
+      "exports": 6,
+      "integrity": "sha512-HiUDmfMF0OgCUtgWhf+v7v6J0SZS+2iP3wbqN09ubeClN2WGGtw+Vvjpgsoj3Ea6xnV8TOICKNtV0oCZT/uO6Q==",
+      "checked": [
+        "@frontbase-framework/compiler",
+        "@frontbase-framework/edge-core",
+        "@frontbase-framework/translation"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/console",
+      "version": "0.6.0",
+      "exports": 1,
+      "integrity": "sha512-wI5FXgljTYwtIMB33zSH2p8EuQ/LjzzkFAOy+Ykqa8NpvV1TE8MW+7qtKvzohNiDPJ02P4uybIoKCZ1tplRcBg==",
+      "checked": [
+        "@frontbase-framework/console"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/edge-core",
+      "version": "0.6.0",
+      "exports": 29,
+      "integrity": "sha512-H6d18c4s0dfwYs/hP4vCY13gt9/ue9xC/zXrDUKg1VLMa8DlD7C458uqkAbw/QIK6JK8qV524u25HxhNrtyuyQ==",
+      "checked": [
+        "@frontbase-framework/edge-core",
+        "@frontbase-framework/translation"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/edge-infra",
+      "version": "0.6.0",
+      "exports": 6,
+      "integrity": "sha512-qu2CJvAIig0CrkeSVrq7YmHx+Zv9jd6czy5qxq36qDD2Os7NNmZnoG6sSYvUIKSJnNzHyrIp8GThiORjuH8/0Q==",
+      "checked": [
+        "@frontbase-framework/edge-core",
+        "@frontbase-framework/edge-infra",
+        "@frontbase-framework/translation"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/liteparse",
+      "version": "0.6.0",
+      "exports": 11,
+      "integrity": "sha512-gRYNG+nlciXGhbIWknetKnVhzyOBpz2PGjC0SieP2n4qb7DjSIdT1mMHtqJWKxgUIoEoMfm2sIh9+nXS+3CvxA==",
+      "checked": [
+        "@frontbase-framework/liteparse"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/translation",
+      "version": "0.6.0",
+      "exports": 12,
+      "integrity": "sha512-cimBt8lQIaokKjKxpZ7rZRe31oYtcCnWoYTFENG6oYMF7yCT8VzK+BEN5ZCpGDl+eXqKz6NdSYLn7Q/rBW5Whg==",
+      "checked": [
+        "@frontbase-framework/translation"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/ui-components",
+      "version": "0.6.0",
+      "exports": 1,
+      "integrity": "sha512-nxnCij5PHgsJsqjGlmO2rvdxd4C4kKk0paQSISstNzyQISM9CFvAKH8Fw16NQKbpKS7bSFD1fg16wJI24HEcqQ==",
+      "checked": [
+        "@frontbase-framework/ui-components"
+      ],
+      "pass": true
+    },
+    {
+      "name": "@frontbase-framework/frontbase",
+      "version": "0.6.0",
+      "exports": 95,
+      "integrity": "sha512-EnD+0hUXGldDC3st17Xk3zCAm/TCEHHTbtetUimBcFE0yV01Hp9pG4kRgGMpUMiQF1cfWPCqK0oRBLA1NpmCVA==",
+      "checked": [
+        "@frontbase-framework/frontbase"
+      ],
+      "pass": true
+    }
+  ]
+}

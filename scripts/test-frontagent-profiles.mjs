@@ -66,6 +66,7 @@ const out = await build({
 });
 const built = new Map(out.output.map((a) => ['/' + a.fileName, a.code ?? a.source]));
 const tools = [
+    ['local_date', 'Current date and time.'],
     ['pages_list', 'List workspace pages. No arguments.'],
     ['styles_list', 'Read the workspace themes. No arguments.'],
     ['list_engines', 'List workspace edge engines. No arguments.'],
@@ -73,6 +74,7 @@ const tools = [
 ].map(([name, description]) => ({ name, label: name, description, write: false }));
 const api = '/api/edge-workspace-models',
     downloads = [];
+let useDefault = false;
 let active,
     allowed = [],
     calls = [];
@@ -132,14 +134,14 @@ const server = createServer(async (req, res) => {
         return json({
             profile: {
                 name: 'FrontAgent',
-                systemPrompt:
+                systemPrompt: useDefault ? 'You are the Frontbase Workspace Agent. Answer briefly.' :
                     'You are the Frontbase Workspace Agent. Use a tool only when requested. Answer briefly.',
                 skills: [],
                 tools: allowed,
             },
             tools,
             skills: [],
-            defaultPrompt: 'Answer briefly.',
+            defaultPrompt: 'You are the Frontbase Workspace Agent. Answer briefly.',
         });
     if (p === api + '/profile/tool') {
         let s = '';
@@ -166,6 +168,7 @@ try {
     );
     assert(!process.argv[3] || selected.length === process.argv.length - 3, 'Choose from nano, mini and vision');
     for (active of selected) {
+        global.gc?.();
         assert.equal(statSync(files.get(active.path)).size, active.bytes);
         if (active.projectorPath)
             assert.equal(statSync(files.get(active.projectorPath)).size, active.projectorBytes);
@@ -205,7 +208,7 @@ try {
                 console.log('MiniLM', rank);
                 assert.equal(rank[0], 'pages_list');
             }
-            async function turn(q, image = false) {
+            async function turn(q, image = false, direct = false) {
                 calls = [];
                 const start = Date.now();
                 if (image) {
@@ -230,9 +233,11 @@ try {
                     window.observer?.disconnect();
                     window.partial = new Set();
                     window.threads = [];
+                    window.usedClock = false;
                     window.observer = new MutationObserver(() => {
                         const p = [...document.querySelectorAll('.whitespace-pre-wrap')];
                         if (p.length > 1 && p.at(-1).innerText.trim()) window.partial.add(p.at(-1).innerText);
+                        if (document.body.innerText.includes('Using local_date')) window.usedClock = true;
                         const t = document.body.innerText.match(/Reading prompt on CPU · \d+ threads?/);
                         if (t) window.threads.push(t[0]);
                     });
@@ -242,19 +247,30 @@ try {
                 await page.getByText('New chat', { exact: true }).waitFor({ timeout: 150000 });
                 const result = await page.evaluate(() => ({
                     text: [...window.partial].at(-1),
+                    usedClock: window.usedClock,
                     chunks: window.partial.size,
                     threads: window.threads.at(-1),
                     usage: document.querySelector('output')?.innerText,
                 }));
-                assert(result.usage?.includes('/4096'));
-                assert(result.threads?.includes('6 threads'));
-                if (!image) assert(result.chunks > 1);
+                if (direct) {
+                    assert.equal(result.usage, undefined);
+                    assert.equal(result.threads, undefined);
+                    assert.equal(downloads.length, 0, 'exact read must skip the generator and encoder');
+                } else {
+                    assert(result.usage?.includes('/4096'));
+                    assert(result.threads?.includes('6 threads'));
+                    if (!image) assert(result.chunks > 1);
+                }
+                if (q === 'hi') {
+                    assert.equal(result.usedClock, false);
+                    assert.match(result.text, /^(?:hi|hey|hello)\b/i);
+                }
                 if (image) assert.match(result.text, /red/i);
-                if (allowed.length) {
+                if (allowed.includes('pages_list')) {
                     assert.deepEqual(calls, [{ name: 'pages_list', args: {} }]);
                     assert.match(result.text, /Orchid Observatory/);
                 } else assert.equal(calls.length, 0);
-                assert.equal(downloads.filter(([p]) => p === active.path).length, 1);
+                assert.equal(downloads.filter(([p]) => p === active.path).length, direct ? 0 : 1);
                 const row = {
                     id: active.id,
                     q,
@@ -267,9 +283,20 @@ try {
                 console.log(JSON.stringify(row));
                 await page.getByText('New chat', { exact: true }).click();
             }
+            if (active.id === 'nano') {
+                // The explicit ranking probe may have downloaded MiniLM before this turn.
+                downloads.length = 0;
+                useDefault = true;
+                allowed = ['pages_list'];
+                await turn('List my workspace pages.', false, true);
+                useDefault = false;
+            }
+            allowed = ['local_date'];
+            await turn('hi');
+            allowed = [];
             await turn('Say hello and introduce yourself in one short sentence.');
             assert(!downloads.some(([p]) => p === visionModel.projectorPath));
-            allowed = active.id === 'nano' ? tools.map((x) => x.name) : ['pages_list'];
+            allowed = active.id === 'nano' ? tools.filter(x => x.name !== 'local_date').map(x => x.name) : ['pages_list'];
             await turn('Use pages_list to list my workspace pages. What is the page title?');
             if (active.id === 'vision') {
                 allowed = [];

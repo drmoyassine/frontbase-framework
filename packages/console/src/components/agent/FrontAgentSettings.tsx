@@ -59,9 +59,9 @@ function ModelSettings() {
                     {profile.id==='qwen' && <label className="block"><input type="checkbox" checked={local.thinking} onChange={e=>options({thinking:e.target.checked})}/> Reason before answering</label>}
                     {local.runtime==='wllama' && <div>
                         <label className="block"><input type="checkbox" checked={!!local.semantic} onChange={e=>options({semantic:e.target.checked})}
-                            aria-describedby="semantic-routing-hint" /> Use MiniLM to match English requests to tools</label>
+                            aria-describedby="semantic-routing-hint" /> Use MiniLM for English requests (System 1)</label>
                         <p id="semantic-routing-hint" className="ml-5 mt-1 text-xs text-muted-foreground">
-                            Downloads about 23 MiB on first use with four or more enabled workspace tools. Tool permissions stay the same.
+                            Simple reads can skip the model with the default prompt. Other requests with tools may download 23 MiB once to match tools and adjust Qwen reasoning. Tool permissions stay the same.
                         </p>
                     </div>}
                     <label className="block"><input type="checkbox" checked={local.inventory} onChange={e=>options({inventory:e.target.checked})}/> Allow local chat to read the current workspace’s edge engine inventory</label>
