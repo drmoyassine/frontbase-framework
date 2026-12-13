@@ -21,6 +21,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { AdminMfa } from './admin-mfa.js';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
+import { TeamLimitError } from '../../db/team-seats.js';
 import type { UserStore } from '../../db/users.js';
 import type { TenantStore } from '../../db/tenants.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
@@ -125,6 +126,7 @@ export function registerPublicAuthRoutes(
     /** Frontbase Cloud identity/password authority. Self-host leaves this absent. */
     cloudAuth?: CloudIdentityProvider,
     mfa?: AdminMfa,
+    memberLimitFor?: (tenant: string) => Promise<number | boolean | undefined>,
 ): void {
     // The contract includes explicit preflight operations for these routes.
     app.options('/api/auth/login', async (c) => {
@@ -405,6 +407,7 @@ export function registerPublicAuthRoutes(
             return c.json({ detail: 'An account with this email already exists' }, 409);
         }
         const timestamp = now();
+        const cap = await memberLimitFor?.(pending.tenantSlug);
         let identity: { id: string; email: string } | null = null;
         if (cloudAuth) {
             try {
@@ -426,6 +429,7 @@ export function registerPublicAuthRoutes(
                 email: pending.email,
                 passwordHash: cloudAuth ? 'supabase-managed' : await hashPassword(parsed.data.password),
                 role: pending.role,
+                memberLimit: typeof cap === 'number' ? cap : undefined,
                 tenantSlug: pending.tenantSlug,
                 now: timestamp,
             });
@@ -433,9 +437,10 @@ export function registerPublicAuthRoutes(
             if (identity && cloudAuth) {
                 try { await cloudAuth.deleteUser(identity.id); } catch { /* best-effort */ }
             }
+            if (error instanceof TeamLimitError) return c.json({detail:'limit_exceeded',limit:'team_members'},402);
             throw error;
         }
-        const consumed = await invites.consume(parsed.data.token, timestamp);
+        const consumed = await invites.consume(parsed.data.token, now());
         if (!consumed) {
             await userStoreFor(pending.tenantSlug).deleteUser(user.id);
             if (identity && cloudAuth) {

@@ -17,6 +17,7 @@ import type { AuthClient, AuthClientConfig } from './AuthClient.interface';
 import { CookieAuthClient } from './CookieAuthClient';
 import { SuperTokensAuthClient } from './SuperTokensAuthClient';
 import { SupabaseAuthClient } from './SupabaseAuthClient';
+import { useAuthStore, type User, type TenantInfo } from '@/stores/auth';
 import { FrameworkAuthClient } from './FrameworkAuthClient';
 import { isCloud } from '@/lib/edition';
 
@@ -149,6 +150,30 @@ let _authClientInstance: AuthClient | null = null;
 export function getAuthClient(config?: Partial<AuthClientConfig>): AuthClient {
   if (!_authClientInstance) {
     _authClientInstance = createAuthClient(config);
+    // Only the shared client owns the shell's identity. Standalone clients
+    // used for secondary operations must never overwrite the current user.
+    if (_authClientInstance instanceof FrameworkAuthClient) {
+      const client = _authClientInstance;
+      client.onAuthStateChange(session => {
+        if (client !== _authClientInstance) return;
+        const current = useAuthStore.getState();
+        if (!session.isAuthenticated || !session.user) {
+          current.cleanupAuthState();
+          return;
+        }
+        const user = session.user as User;
+        const tenant = session.tenant as TenantInfo | null;
+        if (current.isImpersonating && user.is_master && current._realUser?.id === user.id
+            && current._realUser.tenant_slug === user.tenant_slug) {
+          useAuthStore.setState({_realUser:user, _realTenant:tenant, isLoading:false});
+          return;
+        }
+        useAuthStore.setState({
+          user, tenant, isAuthenticated:true, isLoading:false, token:null, error:null,
+          _realUser:null, _realTenant:null, isImpersonating:false,
+        });
+      });
+    }
   }
   return _authClientInstance;
 }

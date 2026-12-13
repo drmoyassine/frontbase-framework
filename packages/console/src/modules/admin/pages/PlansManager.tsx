@@ -1,15 +1,9 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Layers, Plus, X, Loader2, Pencil, Trash2, Star } from 'lucide-react';
 import {
-    Layers, Plus, X, Loader2, Pencil, Trash2, Check, Star, Globe, Inbox,
-    ArrowUpCircle, ArrowDownCircle, RefreshCw, Bot, Cpu, Zap, PackagePlus,
-    HardDrive, Sparkles, Database, Settings2
-} from 'lucide-react';
-import {
-    adminPlansApi, Plan, LimitDef, PlanWritePayload, AddonConfig
+    adminPlansApi, Plan, LimitDef, PlanWritePayload
 } from '@/services/adminPlansApi';
-import { adminAgentsApi, AgentProvider, AgentGlobalConfig } from '@/services/adminAgentsApi';
-import { WorkspaceProfileEditor } from '@/modules/admin/components/WorkspaceProfileEditor';
 import { STALE } from '@/lib/queryCache';
 import { toast } from 'sonner';
 
@@ -30,7 +24,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export function PlansManager() {
     const queryClient = useQueryClient();
-    const [tab, setTab] = useState<'plans' | 'llm' | 'addons'>('plans');
     const [isEditorOpen, setEditorOpen] = useState(false);
     const [editing, setEditing] = useState<Plan | null>(null);
     const [deletingPlan, setDeletingPlan] = useState<Plan | null>(null);
@@ -47,23 +40,6 @@ export function PlansManager() {
         queryKey: ['admin-plan-limit-registry'],
         queryFn: () => adminPlansApi.getLimitRegistry(),
         staleTime: STALE.IMMUTABLE,
-        retry: 1,
-        refetchOnWindowFocus: false,
-    });
-
-    const { data: llmConfigData, isLoading: llmLoading } = useQuery({
-        queryKey: ['admin-llm-config'],
-        queryFn: () => adminAgentsApi.getConfig(),
-        enabled: tab === 'llm',
-        staleTime: STALE.DEFAULT,
-        retry: 1,
-        refetchOnWindowFocus: false,
-    });
-    const { data: providersData } = useQuery({
-        queryKey: ['admin-llm-providers'],
-        queryFn: () => adminAgentsApi.listProviders(),
-        enabled: tab === 'llm',
-        staleTime: STALE.STANDARD,
         retry: 1,
         refetchOnWindowFocus: false,
     });
@@ -98,19 +74,6 @@ export function PlansManager() {
 
 
 
-    const setDefaultProviderMutation = useMutation({
-        mutationFn: (providerId: string) => adminAgentsApi.setDefaultProvider(providerId),
-        onSuccess: () => {
-            toast.success('Default Workspace Agent LLM provider updated');
-            queryClient.invalidateQueries({ queryKey: ['admin-llm-config'] });
-            queryClient.invalidateQueries({ queryKey: ['admin-llm-providers'] });
-        },
-        onError: (e: any) => {
-            const detail = e.response?.data?.detail;
-            toast.error(typeof detail === 'string' ? detail : (Array.isArray(detail) ? detail[0]?.msg : 'Failed to set default provider'));
-        },
-    });
-
     const openCreate = () => { setEditing(null); setDraft(emptyDraft()); setEditorOpen(true); };
     const openEdit = (p: Plan) => {
         setEditing(p);
@@ -131,52 +94,26 @@ export function PlansManager() {
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Subscription Plans</h1>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        Define tiers, configure limits, and review tenant upgrade / downgrade requests.
+                        Define subscription plans and configure their limits.
                     </p>
                 </div>
-                {tab === 'plans' && (
-                    <button onClick={openCreate}
-                        className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-slate-200 text-white dark:text-slate-900 rounded-lg text-sm font-medium transition-colors">
-                        <Plus className="w-4 h-4" /> New Plan
-                    </button>
-                )}
+                <button onClick={openCreate}
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-slate-200 text-white dark:text-slate-900 rounded-lg text-sm font-medium transition-colors">
+                    <Plus className="w-4 h-4" /> New Plan
+                </button>
             </div>
 
-            {/* Tabs */}
-            <div className="flex gap-1 border-b border-slate-200 dark:border-slate-800">
-                {([['plans', 'Plans', Layers], ['addons', 'Add-ons', PackagePlus], ['llm', 'Workspace Agent LLM', Bot]] as const).map(([key, label, Icon]) => (
-                    <button key={key} onClick={() => setTab(key)}
-                        className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                            tab === key ? 'border-primary-500 text-primary-600 dark:text-primary-400'
-                                : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
-                        <Icon className="w-4 h-4" />{label}
-                    </button>
-                ))}
-            </div>
-
-            {tab === 'plans' && (
-                isLoading ? (
-                    <Centered><Loader2 className="w-8 h-8 animate-spin text-primary-500" /></Centered>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {plans.map(p => (
-                            <PlanCard key={p.id} plan={p} registry={registry}
-                                onEdit={() => openEdit(p)}
-                                onDelete={() => setDeletingPlan(p)} />
-                        ))}
-                        {plans.length === 0 && <p className="text-slate-500 text-sm">No plans yet. Create one to get started.</p>}
-                    </div>
-                )
-            )}
-
-            {tab === 'llm' && (
-                <div className="space-y-8">
-                    <WorkspaceProfileEditor providers={providersData?.providers ?? []} />
+            {isLoading ? (
+                <Centered><Loader2 className="w-8 h-8 animate-spin text-primary-500" /></Centered>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {plans.map(p => (
+                        <PlanCard key={p.id} plan={p} registry={registry}
+                            onEdit={() => openEdit(p)}
+                            onDelete={() => setDeletingPlan(p)} />
+                    ))}
+                    {plans.length === 0 && <p className="text-slate-500 text-sm">No plans yet. Create one to get started.</p>}
                 </div>
-            )}
-
-            {tab === 'addons' && (
-                <AddonsManager />
             )}
 
             {isEditorOpen && (
@@ -401,199 +338,6 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
             <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="w-4 h-4 accent-primary-600" />
             {label}
         </label>
-    );
-}
-
-// LLMConfigurationPanel was removed because providers are now mapped per-profile.
-
-// --- AddonsManager ---
-
-function EditAddonModal({
-    addon,
-    onClose,
-    onSave,
-}: {
-    addon: AddonConfig | null;
-    onClose: () => void;
-    onSave: (id: string, data: Partial<AddonConfig>) => Promise<void>;
-}) {
-    const [name, setName] = useState('');
-    const [description, setDescription] = useState('');
-    const [quota, setQuota] = useState('');
-    const [price, setPrice] = useState(0);
-    const [isActive, setIsActive] = useState(true);
-    const [isSaving, setIsSaving] = useState(false);
-
-    useEffect(() => {
-        if (addon) {
-            setName(addon.name);
-            setDescription(addon.description || '');
-            setQuota(addon.quota_display || '');
-            setPrice(addon.price_cents / 100);
-            setIsActive(addon.is_active);
-        }
-    }, [addon]);
-
-    if (!addon) return null;
-
-    const handleSave = async () => {
-        setIsSaving(true);
-        try {
-            await onSave(addon.id, {
-                name,
-                description,
-                quota_display: quota,
-                price_cents: Math.round(price * 100),
-                is_active: isActive,
-            });
-            onClose();
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-            <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-lg overflow-hidden border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center justify-between p-4 border-b border-slate-100 dark:border-slate-800">
-                    <h3 className="font-bold text-lg text-slate-900 dark:text-white">Edit Add-on: {addon.id}</h3>
-                    <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
-                <div className="p-4 space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Display Name</label>
-                        <input type="text" value={name} onChange={e => setName(e.target.value)} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Description</label>
-                        <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Quota Display (Badge)</label>
-                            <input type="text" value={quota} onChange={e => setQuota(e.target.value)} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Monthly Price (USD)</label>
-                            <input type="number" step="0.01" min="0" value={price} onChange={e => setPrice(parseFloat(e.target.value))} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
-                        </div>
-                    </div>
-                    <div>
-                        <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
-                            <input type="checkbox" checked={isActive} onChange={e => setIsActive(e.target.checked)} className="w-4 h-4 accent-primary-600" />
-                            Active (Available for purchase)
-                        </label>
-                    </div>
-                </div>
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 flex justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
-                    <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">Cancel</button>
-                    <button onClick={handleSave} disabled={isSaving} className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary-600 hover:bg-primary-700 rounded-lg disabled:opacity-50">
-                        {isSaving ? 'Saving...' : 'Save Changes'}
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-}
-
-const ADDON_META: Record<string, { icon: any, color: string }> = {
-    'edge_engine': { icon: Cpu, color: 'bg-blue-500/10 text-blue-500 border-blue-500/20 dark:bg-blue-500/5 dark:border-blue-500/10' },
-    'managed_edge_db': { icon: Database, color: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20 dark:bg-emerald-500/5 dark:border-emerald-500/10' },
-    'managed_cache': { icon: Zap, color: 'bg-amber-500/10 text-amber-500 border-amber-500/20 dark:bg-amber-500/5 dark:border-amber-500/10' },
-    'managed_queue': { icon: RefreshCw, color: 'bg-purple-500/10 text-purple-500 border-purple-500/20 dark:bg-purple-500/5 dark:border-purple-500/10' },
-    'managed_vector': { icon: Sparkles, color: 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20 dark:bg-indigo-500/5 dark:border-indigo-500/10' },
-    'managed_storage': { icon: HardDrive, color: 'bg-pink-500/10 text-pink-500 border-pink-500/20 dark:bg-pink-500/5 dark:border-pink-500/10' },
-    'managed_domain': { icon: Globe, color: 'bg-cyan-500/10 text-cyan-500 border-cyan-500/20 dark:bg-cyan-500/5 dark:border-cyan-500/10' },
-};
-
-function AddonsManager() {
-    const queryClient = useQueryClient();
-    const { data: addons = [], isLoading } = useQuery({
-        queryKey: ['admin', 'addons'],
-        queryFn: adminPlansApi.listAddons,
-        staleTime: 5 * 60 * 1000,
-        retry: 1,
-        refetchOnWindowFocus: false,
-    });
-
-    const [editingAddon, setEditingAddon] = useState<AddonConfig | null>(null);
-
-    const handleSave = async (id: string, data: Partial<AddonConfig>) => {
-        await adminPlansApi.updateAddon(id, data);
-        queryClient.invalidateQueries({ queryKey: ['admin', 'addons'] });
-    };
-
-    if (isLoading) {
-        return <div className="p-8 text-center text-slate-500">Loading add-ons...</div>;
-    }
-
-    return (
-        <div className="space-y-6 relative">
-            <div>
-                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Managed Infrastructure Add-ons</h2>
-                <p className="text-sm text-slate-500 dark:text-gray-400 mt-1">
-                    Review premium managed resources available for purchase. Add-ons scale base-plan capacities on a per-tenant basis.
-                </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {addons.map((addon) => {
-                    const meta = ADDON_META[addon.id] || { icon: PackagePlus, color: 'bg-slate-500/10 text-slate-500 border-slate-500/20' };
-                    const Icon = meta.icon;
-                    return (
-                        <div
-                            key={addon.id}
-                            className={`group relative flex flex-col justify-between p-6 bg-white dark:bg-slate-900 rounded-2xl border ${addon.is_active ? 'border-slate-200 dark:border-slate-800' : 'border-slate-200/50 dark:border-slate-800/50 opacity-60'} hover:border-primary-500 dark:hover:border-primary-500/50 shadow-sm hover:shadow-md transition-all duration-200`}
-                        >
-                            <button
-                                onClick={() => setEditingAddon(addon)}
-                                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-primary-500 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-50 dark:bg-slate-800 rounded-lg"
-                                title="Edit Add-on"
-                            >
-                                <Settings2 className="w-4 h-4" />
-                            </button>
-
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div className={`p-2.5 rounded-xl border ${meta.color}`}>
-                                        <Icon className="w-5 h-5" />
-                                    </div>
-                                    <div className="flex flex-col items-end pr-8">
-                                        <span className="text-lg font-bold text-slate-900 dark:text-white">${(addon.price_cents / 100).toFixed(2)}</span>
-                                        <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Per Month</span>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <h3 className="font-semibold text-base text-slate-900 dark:text-white group-hover:text-primary-500 transition-colors">
-                                        {addon.name} {!addon.is_active && <span className="text-xs text-red-500 font-normal ml-2">(Inactive)</span>}
-                                    </h3>
-                                    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary-50 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400 border border-primary-100 dark:border-primary-900/30">
-                                        {addon.quota_display}
-                                    </div>
-                                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed pt-1 line-clamp-3">
-                                        {addon.description}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
-                                <span>Code: <code className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[10px] text-slate-600 dark:text-slate-400">{addon.id}</code></span>
-                                <span className="font-medium text-primary-500 dark:text-primary-400 group-hover:translate-x-0.5 transition-transform">Auto-provisioned</span>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-            
-            <EditAddonModal 
-                addon={editingAddon} 
-                onClose={() => setEditingAddon(null)} 
-                onSave={handleSave} 
-            />
-        </div>
     );
 }
 

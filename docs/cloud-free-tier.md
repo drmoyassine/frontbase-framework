@@ -109,9 +109,15 @@ Per-tenant engines · managed/BYO custom domains · per-tenant workers · Stripe
 counts above · admin impersonation · hard tenant delete/data export · per-plan rate-limit
 quotas. All planned follow-on work.
 
-The cloud console's agent-analytics/credit/addons widgets call the `admin_agents_*` op
-family, which is a framework stub — in the cloud build those widgets show error states.
-Nothing else depends on them.
+## Cloud console follow-up
+
+Owners and administrators can create and revoke workspace invitations under Settings → Team.
+Copy the link when you create it and send it to the intended teammate. Frontbase does
+not email it. The link expires after seven days and can be used once. Pending invitations
+reserve seats. Free accounts with one owner and a one-seat limit must upgrade to add a teammate.
+
+The console omits unavailable agent analytics, credits, managed add-ons and project-specific
+invitation controls. See the [cloud console checks](evidence/cloud-team-console.md).
 
 ## Abuse surface (honest limits)
 

@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import { PLAN_CATALOG, type CatalogPlan } from '../plans/catalog.js';
+import { principalRole } from '../plans/gates.js';
 import { serializePlan } from './tenants.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
@@ -200,7 +201,7 @@ export function registerBillingRoutes(app: App, runner: DbRunner, config: Stripe
         const principal = c.get('principal') as { user?: { email?: string }; role?: string } | undefined;
         const tenant = c.get('tenant');
         const body = await c.req.json().catch(() => ({})) as { plan_slug?: string; add_ons?: unknown };
-        if (!tenant || principal?.role === 'master_admin' || (principal?.role && !['owner', 'admin'].includes(principal.role))) {
+        if (!tenant || !['owner', 'admin'].includes(principalRole(c) ?? '')) {
             return c.json({ detail: 'Only workspace owners or admins can manage billing' }, 403);
         }
         if (Array.isArray(body.add_ons) && body.add_ons.length > 0) {
@@ -236,6 +237,9 @@ export function registerBillingRoutes(app: App, runner: DbRunner, config: Stripe
     });
     app.post('/api/billing/portal', async (c) => {
         const tenant = c.get('tenant');
+        if (!tenant || !['owner', 'admin'].includes(principalRole(c) ?? '')) {
+            return c.json({ detail: 'Only workspace owners or admins can manage billing' }, 403);
+        }
         const account = await store.byTenant(tenant);
         const customerId = stringValue(account?.customer_id);
         if (!customerId) return c.json({ detail: 'No billing account exists for this workspace' }, 400);

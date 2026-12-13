@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { BASE_PATH } from '@/lib/edition';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -83,7 +84,7 @@ export default function AcceptInvitePage() {
         return;
       }
       // Session cookie is set by the backend — full reload re-initializes auth.
-      window.location.href = '/dashboard';
+      window.location.replace(`${BASE_PATH}/dashboard`);
     } catch {
       setFormError('Something went wrong. Please try again.');
       setSubmitting(false);

@@ -3,6 +3,7 @@
  * `tenant_slug`. RULE 3: rows returned are copies. D8: `password_hash` is returned
  * ONLY from `findByEmailForVerify` (login path); the public `findByEmail` strips it.
  */
+import { TeamLimitError, withTeamSeats } from './team-seats.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 
 /** Web Crypto UUID (global crypto.randomUUID — Node 20+ and CF Workers). */
@@ -23,13 +24,21 @@ export interface PublicUser { id: string; email: string; role: string; tenantSlu
 export class UserStore {
     constructor(private runner: DbRunner, private tenant: string) {}
 
-    async createUser(input: { email: string; passwordHash: string; role: string; now: string; id?: string; tenantSlug?: string }): Promise<PublicUser> {
+    async createUser(input: { email: string; passwordHash: string; role: string; now: string; id?: string; tenantSlug?: string; memberLimit?: number }): Promise<PublicUser> {
         const tenantSlug = input.tenantSlug ?? this.tenant;
         const id = input.id ?? randomUUID();
-        await this.runner.exec(
-            'INSERT INTO users (id, email, password_hash, role, tenant_slug, created_at) VALUES (?,?,?,?,?,?)',
-            [id, input.email, input.passwordHash, input.role, tenantSlug, input.now],
-        );
+        const values = [id, input.email, input.passwordHash, input.role, tenantSlug, input.now];
+        const insert = 'INSERT INTO users (id, email, password_hash, role, tenant_slug, created_at)';
+        const cap = input.memberLimit;
+        if (cap === undefined || cap === -1) {
+            await this.runner.exec(insert + ' VALUES (?,?,?,?,?,?)', values);
+        } else {
+            const added = await withTeamSeats(this.runner, tenantSlug, tx => tx.exec(
+                insert + ' SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM users WHERE tenant_slug = ?) < ?',
+                [...values, tenantSlug, cap],
+            ));
+            if (!added) throw new TeamLimitError();
+        }
         return { id, email: input.email, role: input.role, tenantSlug };
     }
 

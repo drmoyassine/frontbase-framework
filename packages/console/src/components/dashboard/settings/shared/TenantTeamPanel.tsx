@@ -1,41 +1,37 @@
-/**
- * TenantTeamPanel — tenant self-service team management (cloud).
- *
- * Invite teammates (gated by the plan's team_members seat limit), assign which
- * projects they can access, and manage per-project member access. Seat usage is
- * read from /me/plan; projects from the active-project store.
- */
-
+/** Cloud team members and single-use invitations for the current tenant. */
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Mail, X, UserPlus, Check, Database } from 'lucide-react';
+import { Loader2, Mail, X, UserPlus } from 'lucide-react';
 import { tenantTeamApi } from '@/services/tenantTeamApi';
 import { STALE } from '@/lib/queryCache';
 import { tenantPlanApi } from '@/services/tenantPlanApi';
-import { projectsApi } from '@/services/projectsApi';
-import { useActiveProject } from '@/stores/useActiveProject';
 import { useAuthStore } from '@/stores/auth';
 import { toast } from 'sonner';
 
 const UNLIMITED = -1;
 
 export const TenantTeamPanel: React.FC = () => {
+    const user = useAuthStore(s => s.user);
+    if (!user || !['owner','admin','tenant_admin','master'].includes(user.role ?? '')) {
+        return <p className="text-sm text-muted-foreground">Only workspace owners and administrators can manage invitations.</p>;
+    }
+    return <TeamInvitations key={JSON.stringify([user.tenant_slug,user.id,user.role])} tenant={user.tenant_slug} />;
+};
+
+function TeamInvitations({tenant}: {tenant?: string}) {
     const queryClient = useQueryClient();
-    const { projects, activeProjectId } = useActiveProject();
-    const role = (useAuthStore.getState() as any)?.user?.role;
-    const canManage = role === 'owner' || role === 'admin';
+    const [created, setCreated] = useState<{id:string; link:string; email:string} | null>(null);
 
     const [email, setEmail] = useState('');
     const [inviteRole, setInviteRole] = useState<'admin' | 'editor' | 'viewer'>('editor');
-    const [grantedProjectIds, setGrantedProjectIds] = useState<string[] | null>(null);
 
-    const { data: invitesData, isLoading } = useQuery({
-        queryKey: ['tenant-invites'],
+    const { data: invitesData, isLoading, isError } = useQuery({
+        queryKey: ['tenant-invites',tenant],
         queryFn: () => tenantTeamApi.listInvites(),
-        staleTime: STALE.DEFAULT,
+        gcTime: 0,
     });
     const { data: planData } = useQuery({
         queryKey: ['my-plan'],
@@ -52,31 +48,28 @@ export const TenantTeamPanel: React.FC = () => {
     const refresh = () => {
         queryClient.invalidateQueries({ queryKey: ['tenant-invites'] });
         queryClient.invalidateQueries({ queryKey: ['my-plan'] });
-        queryClient.invalidateQueries({ queryKey: ['project-members'] });
     };
 
     const inviteMutation = useMutation({
-        mutationFn: () => tenantTeamApi.createInvite(
-            email.trim().toLowerCase(),
-            inviteRole,
-            // admins/owners get all projects implicitly; editors/viewers get the selected set
-            inviteRole === 'admin' ? undefined : grantedProjectIds,
-        ),
-        onSuccess: () => {
-            toast.success('Invitation sent'); setEmail(''); setGrantedProjectIds(null); refresh();
+        mutationFn: () => tenantTeamApi.createInvite(email.trim().toLowerCase(), inviteRole),
+        onSuccess: ({invite,link}) => {
+            setCreated({id:invite.id,email:invite.email,link:new URL(link, window.location.origin).href});
+            setEmail('');
+            refresh();
         },
-        onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to send invite'),
+        onError: (e: any) => toast.error(e.response?.status === 402 ? 'Your workspace has no available seats.'
+            : typeof e.response?.data?.detail === 'string' ? e.response.data.detail : 'Could not create invitation.'),
+        gcTime: 0,
     });
     const revokeMutation = useMutation({
         mutationFn: (id: string) => tenantTeamApi.revokeInvite(id),
-        onSuccess: () => { toast.success('Invite revoked'); refresh(); },
+        onSuccess: (_,id) => {
+            setCreated(current => current?.id === id ? null : current);
+            toast.success('Invitation revoked');
+            refresh();
+        },
         onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to revoke'),
     });
-
-    const toggleProject = (id: string) => {
-        const cur = grantedProjectIds ?? [];
-        setGrantedProjectIds(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
-    };
 
     return (
         <div className="space-y-6">
@@ -95,73 +88,56 @@ export const TenantTeamPanel: React.FC = () => {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-5">
-                    {canManage ? (
-                        <>
-                            <form
-                                onSubmit={(e) => { e.preventDefault(); if (email.trim()) inviteMutation.mutate(); }}
-                                className="flex flex-col gap-3"
+                    <form
+                        onSubmit={(e) => { e.preventDefault(); if (email.trim()) inviteMutation.mutate(); }}
+                        className="flex flex-col gap-3"
+                    >
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <Input
+                                type="email" aria-label="Teammate email" placeholder="teammate@company.com" value={email}
+                                onChange={(e) => setEmail(e.target.value)} required className="flex-1"
+                                disabled={isFull}
+                            />
+                            <select
+                                aria-label="Team role" value={inviteRole} onChange={e => setInviteRole(e.target.value as typeof inviteRole)} disabled={isFull}
+                                className="h-10 rounded-md border border-input bg-background px-3 text-sm"
                             >
-                                <div className="flex flex-col sm:flex-row gap-2">
-                                    <Input
-                                        type="email" placeholder="teammate@company.com" value={email}
-                                        onChange={(e) => setEmail(e.target.value)} required className="flex-1"
-                                        disabled={isFull}
-                                    />
-                                    <select
-                                        value={inviteRole} onChange={(e) => setInviteRole(e.target.value as any)} disabled={isFull}
-                                        className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-                                    >
-                                        <option value="admin">Admin (all projects)</option>
-                                        <option value="editor">Editor</option>
-                                        <option value="viewer">Viewer</option>
-                                    </select>
-                                    <Button type="submit" disabled={isFull || inviteMutation.isPending || !email.trim()}>
-                                        {inviteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send invite'}
-                                    </Button>
-                                </div>
-                                {inviteRole !== 'admin' && projects.length > 1 && (
-                                    <div>
-                                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-                                            Grant access to
-                                        </p>
-                                        <div className="flex flex-wrap gap-2">
-                                            {projects.map((p) => {
-                                                const selected = (grantedProjectIds ?? projects.map((x) => x.id)).includes(p.id);
-                                                return (
-                                                    <button
-                                                        type="button" key={p.id}
-                                                        onClick={() => toggleProject(p.id)}
-                                                        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                                                            selected
-                                                                ? 'bg-primary text-primary-foreground border-primary'
-                                                                : 'bg-background border-border text-muted-foreground hover:bg-accent'
-                                                        }`}
-                                                    >
-                                                        {selected && <Check className="inline w-3 h-3 mr-1" />}{p.name}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                        <p className="text-[11px] text-muted-foreground mt-1">
-                                            Leave all selected to grant every current project.
-                                        </p>
-                                    </div>
-                                )}
-                            </form>
-                            {isFull && (
-                                <p className="text-sm text-amber-600">
-                                    You've used all your seats. Upgrade your plan or revoke a pending invite to add more.
-                                </p>
-                            )}
-                        </>
-                    ) : (
-                        <p className="text-sm text-muted-foreground">Only owners/admins can invite teammates.</p>
+                                <option value="admin">Admin</option>
+                                <option value="editor">Editor</option>
+                                <option value="viewer">Viewer</option>
+                            </select>
+                            <Button type="submit" disabled={isFull || inviteMutation.isPending || !email.trim()}>
+                                {inviteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create invite link'}
+                            </Button>
+                        </div>
+                    </form>
+                    {isFull && (
+                        <p className="text-sm text-amber-600">
+                            You've used all your seats. Upgrade your plan or revoke a pending invite to add more.
+                        </p>
+                    )}
+                    {created && (
+                        <div className="rounded-lg border p-3 space-y-2">
+                            <p className="text-sm">Share this one-time link privately with <strong>{created.email}</strong>. It expires in 7 days.</p>
+                            <div className="flex flex-wrap gap-2">
+                                <Input readOnly aria-label="Invitation link" value={created.link} onFocus={e => e.target.select()} className="flex-1 min-w-40" />
+                                <Button variant="outline" onClick={async () => {
+                                    try {
+                                        await navigator.clipboard.writeText(created.link);
+                                        toast.success('Invitation link copied');
+                                    } catch { toast.error('Select and copy the link manually.'); }
+                                }}>Copy link</Button>
+                                <Button variant="ghost" onClick={() => setCreated(null)}>Dismiss</Button>
+                            </div>
+                        </div>
                     )}
 
                     <div>
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Pending invites</p>
                         {isLoading ? (
                             <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+                        ) : isError ? (
+                            <p role="alert" className="text-sm text-destructive">Could not load pending invitations.</p>
                         ) : invites.length === 0 ? (
                             <p className="text-sm text-muted-foreground">No pending invites.</p>
                         ) : (
@@ -173,12 +149,10 @@ export const TenantTeamPanel: React.FC = () => {
                                             <span className="truncate text-sm">{inv.email}</span>
                                             <span className="text-xs text-muted-foreground uppercase">{inv.role}</span>
                                         </div>
-                                        {canManage && (
-                                            <Button variant="ghost" size="sm" onClick={() => revokeMutation.mutate(inv.id)}
-                                                disabled={revokeMutation.isPending}>
-                                                <X className="w-4 h-4 mr-1" />Revoke
-                                            </Button>
-                                        )}
+                                        <Button variant="ghost" size="sm" onClick={() => revokeMutation.mutate(inv.id)}
+                                            disabled={revokeMutation.isPending}>
+                                            <X className="w-4 h-4 mr-1" />Revoke
+                                        </Button>
                                     </li>
                                 ))}
                             </ul>
@@ -186,152 +160,6 @@ export const TenantTeamPanel: React.FC = () => {
                     </div>
                 </CardContent>
             </Card>
-
-            {activeProjectId && <ProjectMembersCard projectId={activeProjectId} canManage={canManage} />}
-            {activeProjectId && <SharedDataSourcesCard projectId={activeProjectId} canManage={canManage} />}
         </div>
     );
-};
-
-/** Members of the active project — view, and (for owners/admins) add/remove editors/viewers. */
-const ProjectMembersCard: React.FC<{ projectId: string; canManage: boolean }> = ({ projectId, canManage }) => {
-    const queryClient = useQueryClient();
-    const { data, isLoading } = useQuery({
-        queryKey: ['project-members', projectId],
-        queryFn: () => projectsApi.listMembers(projectId),
-        staleTime: STALE.DEFAULT,
-    });
-    const [addUserId, setAddUserId] = useState('');
-    const [addRole, setAddRole] = useState<'editor' | 'viewer'>('viewer');
-
-    const addMutation = useMutation({
-        mutationFn: () => projectsApi.addMember(projectId, addUserId.trim(), addRole),
-        onSuccess: () => { toast.success('Access granted'); setAddUserId(''); queryClient.invalidateQueries({ queryKey: ['project-members', projectId] }); },
-        onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to grant access'),
-    });
-    const removeMutation = useMutation({
-        mutationFn: (uid: string) => projectsApi.removeMember(projectId, uid),
-        onSuccess: () => { toast.success('Access removed'); queryClient.invalidateQueries({ queryKey: ['project-members', projectId] }); },
-        onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to remove access'),
-    });
-
-    const members = data?.members ?? [];
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Mail className="h-5 w-5" />Project Access</CardTitle>
-                <CardDescription>Who can access this project. Owners/admins have access to all projects.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {isLoading ? (
-                    <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-                ) : members.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No members.</p>
-                ) : (
-                    <ul className="divide-y divide-border rounded-lg border border-border">
-                        {members.map((m) => (
-                            <li key={m.user_id} className="flex items-center justify-between px-4 py-2.5">
-                                <div className="flex items-center gap-2 min-w-0">
-                                    <span className="truncate text-sm">{m.email || m.user_id}</span>
-                                    <span className="text-xs text-muted-foreground uppercase">{m.role}</span>
-                                    {m.implicit && <span className="text-[10px] text-muted-foreground">(admin)</span>}
-                                </div>
-                                {canManage && !m.implicit && (
-                                    <Button variant="ghost" size="sm" onClick={() => removeMutation.mutate(m.user_id)}
-                                        disabled={removeMutation.isPending}>
-                                        <X className="w-4 h-4 mr-1" />Remove
-                                    </Button>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                )}
-
-                {canManage && (
-                    <form onSubmit={(e) => { e.preventDefault(); if (addUserId.trim()) addMutation.mutate(); }} className="flex gap-2">
-                        <Input placeholder="User ID" value={addUserId} onChange={(e) => setAddUserId(e.target.value)} className="flex-1" />
-                        <select value={addRole} onChange={(e) => setAddRole(e.target.value as any)}
-                            className="h-10 rounded-md border border-input bg-background px-3 text-sm">
-                            <option value="editor">Editor</option>
-                            <option value="viewer">Viewer</option>
-                        </select>
-                        <Button type="submit" disabled={addMutation.isPending || !addUserId.trim()}>
-                            {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Grant'}
-                        </Button>
-                    </form>
-                )}
-            </CardContent>
-        </Card>
-    );
-};
-
-/** Shared data sources for the active project — grant/revoke cross-project sharing. */
-const SharedDataSourcesCard: React.FC<{ projectId: string; canManage: boolean }> = ({ projectId, canManage }) => {
-    const queryClient = useQueryClient();
-    const [pick, setPick] = useState('');
-    const { data, isLoading } = useQuery({
-        queryKey: ['project-datasources', projectId],
-        queryFn: () => projectsApi.listProjectDatasources(projectId),
-        staleTime: STALE.DEFAULT,
-    });
-
-    const refresh = () => queryClient.invalidateQueries({ queryKey: ['project-datasources', projectId] });
-    const grantMutation = useMutation({
-        mutationFn: () => projectsApi.grantDatasource(projectId, pick),
-        onSuccess: () => { toast.success('Data source shared'); setPick(''); refresh(); },
-        onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to share'),
-    });
-    const revokeMutation = useMutation({
-        mutationFn: (id: string) => projectsApi.revokeDatasource(projectId, id),
-        onSuccess: () => { toast.success('Removed'); refresh(); },
-        onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to remove'),
-    });
-
-    const granted = data?.granted ?? [];
-    const available = data?.available ?? [];
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Database className="h-5 w-5" />Shared Data Sources</CardTitle>
-                <CardDescription>Data sources this project can use. Share across projects without duplicating connections.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {isLoading ? (
-                    <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-                ) : granted.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No shared data sources yet.</p>
-                ) : (
-                    <ul className="divide-y divide-border rounded-lg border border-border">
-                        {granted.map((d) => (
-                            <li key={d.id} className="flex items-center justify-between px-4 py-2.5">
-                                <span className="truncate text-sm">{d.name}</span>
-                                {canManage && (
-                                    <Button variant="ghost" size="sm" onClick={() => revokeMutation.mutate(d.id)} disabled={revokeMutation.isPending}>
-                                        <X className="w-4 h-4 mr-1" />Remove
-                                    </Button>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                )}
-
-                {canManage && available.length > 0 && (
-                    <div className="flex gap-2">
-                        <select value={pick} onChange={(e) => setPick(e.target.value)}
-                            className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm">
-                            <option value="">Share a data source…</option>
-                            {available.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                        </select>
-                        <Button onClick={() => pick && grantMutation.mutate()} disabled={!pick || grantMutation.isPending}>
-                            {grantMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Share'}
-                        </Button>
-                    </div>
-                )}
-            </CardContent>
-        </Card>
-    );
-};
-
-export default TenantTeamPanel;
+}

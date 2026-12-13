@@ -7,6 +7,7 @@
  * `variables` table (secret/settings store) — these are the builder's
  * @-mention formula variables {name, type, formula, value, description}.
  */
+import { withTeamSeats } from '../db/team-seats.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 
 export interface TemplateVariable {
@@ -133,11 +134,7 @@ export interface CommunityInvite {
 export class CommunityInviteStore {
     constructor(private runner: DbRunner) {}
 
-    async create(
-        tenantSlug: string,
-        input: { email: string; role: string; tenantName?: string | null },
-        now: string,
-    ): Promise<CommunityInvite> {
+    private build(tenantSlug: string, input: { email: string; role: string; tenantName?: string | null }, now: string): CommunityInvite {
         const token = crypto.randomUUID();
         const created = new Date(now);
         const expires = new Date(created.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -151,11 +148,49 @@ export class CommunityInviteStore {
             createdAt: created.toISOString(),
             expiresAt: expires.toISOString(),
         };
+        return invite;
+    }
+
+    async create(tenant: string, input: { email: string; role: string; tenantName?: string | null }, now: string) {
+        const invite = this.build(tenant, input, now);
         await this.runner.exec(
             'INSERT INTO settings (tenant_slug, key, value, updated_at) VALUES (?,?,?,?)',
-            [tenantSlug, this.key(token), JSON.stringify(invite), now],
+            [tenant, this.key(invite.token), JSON.stringify(invite), now],
         );
         return invite;
+    }
+
+    async pending(tenant: string, now: string): Promise<CommunityInvite[]> {
+        const rows = await this.runner.query(
+            'SELECT value FROM settings WHERE tenant_slug = ? AND substr(key, 1, 17) = ? ORDER BY updated_at DESC',
+            [tenant, 'community_invite:'],
+        );
+        return rows.map(row => JSON.parse(String(row.value)) as CommunityInvite)
+            .filter(invite => invite.tenantSlug === tenant && invite.status === 'pending' && Date.parse(invite.expiresAt) > Date.parse(now));
+    }
+
+    // Count occupied and reserved seats inside the write. A read followed by
+    // an unconditional INSERT would let simultaneous requests take one seat.
+    async reserve(tenant: string, input: {email: string; role: string; tenantName?: string | null}, now: string, limit: number) {
+        const invite = this.build(tenant, input, now);
+        const field = (key: string) => this.runner.dialect === 'postgres'
+            ? "(value::jsonb ->> '" + key + "')" : "json_extract(value, '$." + key + "')";
+        const active = "tenant_slug = ? AND substr(key, 1, 17) = 'community_invite:' AND " +
+            field('status') + " = 'pending' AND " + field('expiresAt') + " > ?";
+        const written = await withTeamSeats(this.runner, tenant, tx => tx.exec(
+            'INSERT INTO settings (tenant_slug, key, value, updated_at) SELECT ?,?,?,? ' +
+            'WHERE NOT EXISTS (SELECT 1 FROM settings WHERE ' + active + ' AND ' + field('email') + ' = ?) ' +
+            'AND (? = -1 OR (SELECT COUNT(*) FROM users WHERE tenant_slug = ?) + ' +
+            '(SELECT COUNT(*) FROM settings WHERE ' + active + ') < ?)',
+            [tenant, this.key(invite.token), JSON.stringify(invite), now, tenant, now, invite.email, limit, tenant, tenant, now, limit],
+        ));
+        return written ? invite : null;
+    }
+
+    async revoke(tenant: string, invite: CommunityInvite): Promise<boolean> {
+        if (invite.tenantSlug !== tenant || invite.status !== 'pending') return false;
+        return (await this.runner.exec('DELETE FROM settings WHERE tenant_slug = ? AND key = ? AND value = ?',
+            [tenant, this.key(invite.token), JSON.stringify(invite)])) > 0;
     }
 
     async getPending(token: string, now: string): Promise<CommunityInvite | null> {
