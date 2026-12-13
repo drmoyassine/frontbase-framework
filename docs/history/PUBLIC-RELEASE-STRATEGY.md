@@ -1,4 +1,4 @@
-2026-12-13 · Qualify [stock browser profiles](../guides/frontagent-browser.md) in the Developer Preview. Track downloadable models, runtime compatibility and tool safeguards separately from training. No new model weights are bundled. The existing release gates still apply.
+2026-12-13 · The [0.6.0 Developer Preview candidate](../evidence/frontagent-browser-profiles.md#local-npm-candidate) includes [stock browser profiles](../guides/frontagent-browser.md). Track downloadable models, runtime compatibility and tool safeguards separately from training. No new model weights are bundled. The existing release gates still apply.
 
 2026-12-11 · The 0.4.0 Developer Preview release consists of one full framework and ten standalone libraries. Keep the deprecated App archive resolvable for pinned consumers. Qualify Docker, Cloudflare and Vercel separately, recording both local and hosted evidence.
 

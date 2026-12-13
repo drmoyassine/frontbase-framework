@@ -25,6 +25,8 @@ SDK callers can select `createFrontagent({ model: 'nano' })`, `'mini'`, `'vision
 
 The [training and evaluation plan](../plans/frontagent-training.md) covers future improvements.
 
+For direct SDK image calls, pass a JPEG data URL under 800,025 characters. The Workspace Agent prepares JPEGs from supported attachments. The raw SDK rejects a PNG data URL. In the [hosted checks](../evidence/frontagent-browser-profiles.md), Nano sometimes skipped a requested tool. Test the exact catalog you plan to publish.
+
 ## Reproduce the offline browser smoke test
 
 After a workspace build, place copies of the catalog's stock files under these local fixture names in one directory. Keep the directory outside Git.

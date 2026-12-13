@@ -28,7 +28,7 @@ Each target accepts `--dry-run`. Docker checks the Compose configuration, Wrangl
 
 - **Build pages visually.** Edit layouts, connect data sources, and publish server-rendered pages from the admin console.
 - **Automate with workflows.** Use the same app runtime for public pages, API routes, and workflows.
-- **Choose where your agents run.** Use Browser Hosted inference with wllama, Docker Hosted Qwen, or a connected model provider. Published profiles define the agent's instructions and tools.
+- **Choose where your agents run.** In Settings → FrontAgent, choose Nano (146 MiB), Mini (219 MiB), Vision (219 MiB plus 98 MiB for the first image) or Qwen for CPU inference in the browser. Workspaces without a saved choice start on Nano. Docker Hosted keeps Qwen3.5-0.8B. You can also select a connected model provider.
 - **Add document processing.** Extract text from PDFs, Office files, and images. Add local OCR, transcription, or a vision fallback when needed.
 
 ## Use Frontbase in your own code

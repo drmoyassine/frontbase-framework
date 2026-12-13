@@ -1,4 +1,6 @@
-2026-12-13 · [Stock FrontAgent browser profiles](../guides/frontagent-browser.md) passed [local browser and package checks](../evidence/frontagent-browser-profiles.md). Hosted qualification remains open. [Training](../plans/frontagent-training.md) is deferred across all model families.
+2026-12-13 · All 11 archives for the local 0.6.0 Developer Preview candidate passed [clean installs and host qualification](../evidence/frontagent-browser-profiles.md#local-npm-candidate). Public npm publication remains pending.
+
+2026-12-13 · [Stock FrontAgent browser profiles](../guides/frontagent-browser.md) deployed to Study in USA and the self-hosted VPS. [Local and hosted checks](../evidence/frontagent-browser-profiles.md) include a Nano tool-selection limitation. [Training](../plans/frontagent-training.md) remains deferred across all model families.
 
 2026-12-11 · The 0.4.0 starter targets Docker, Cloudflare and Vercel. The generated stack passed full and minimal Compose installs, a live Worker with D1 and a hosted Vercel installation with authenticated libSQL. The old standalone App is deprecated. [Verification details](PUBLIC-RELEASE-AUDIT.md).
 
