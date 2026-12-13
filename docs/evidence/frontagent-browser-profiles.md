@@ -17,4 +17,24 @@ Each greeting streamed without a tool request. Each model fetched its decoder on
 - External HTTP security and all 17 request checks passed. Nine independent simulated faults were detected and reversed after updating the mutation test to target the current request deadline call and mail rendering module.
 - An additional TypeScript comparison outside the workspace check found 13 outstanding diagnostics, all present on the base commit. The same comparison found 15 on the base.
 
-No training, production requests to workspace tools, real writes, hosted deployment or npm publication took place. The visitor widget supports text only. Docker's Qwen3.5-0.8B configuration is unchanged. Recheck downloads, profile persistence and tool behavior on the selected host before release.
+## Hosted checks on 2026-12-13
+
+[PR #59](https://github.com/drmoyassine/frontbase-framework/pull/59) passed [all 13 checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/49109182392). The tree of merge commit `65cfd339` matched `2c15bb2c`. The post-merge contracts workflow passed. The original package size limits remain in place. Both console editions passed staging and the Cloud smoke test passed 27 checks.
+
+Study in USA Worker version `7fcd7dd9-b22e-4d5c-83b3-82a955f5d54f` passed at zero traffic, then at 100% with the same 23 bindings. The VPS deployment call timed out. The live application subsequently served the expected Linux build fingerprint, matching browser catalog, visitor code and SDK. Both hosts returned 200 for health, closed setup and 401 for an unauthenticated model request. All six selections worked in the signed-in dashboards. Reloading without saving kept both Qwen selections. Docker Hosted remained Qwen3.5-0.8B.
+
+The public visitor page streamed each reply in a separate Chrome session at 4K on six CPU threads. Each deployed SDK then received the same request to list pages. The tool returned a synthetic local page titled Orchid Observatory. No production workspace tools or writes were used.
+
+| Both hosts | Visible greeting updates per host | Only pages_list available | Three tools available | SDK image |
+| --- | ---: | --- | --- | --- |
+| Nano | 8 | Missed the request | Exact call and answer | Text only |
+| Mini | 9 | Exact call and answer | Untested | Text only |
+| Vision | 9 | Exact call and answer | Untested | Correctly identified red |
+
+Nano declined the one-tool request on both hosts. With pages_list, styles_list and list_engines available it called pages_list with empty arguments once and gave the correct title. This small test does not establish a general advantage for a longer tool list. Mini and Vision completed the single-tool request on both hosts. The SDK rejected a direct PNG on the VPS. JPEG worked on both. Workspace Agent converts image attachments to JPEG and the public visitor widget accepts text only. Training remains deferred.
+
+## Local npm candidate
+
+The 0.6.0 Developer Preview candidate uses the production source with local version and documentation updates. The framework and ten standalone packages passed installation, runtime imports, strict NodeNext and Bundler type checks and unchanged size gates. The full package has 95 exports. The framework and standalone Agent each passed 33 acceptance checks.
+
+The [release consumer test](../../packages/frontbase/test/release-consumer.mjs) ran with a local serial runner to limit RAM use. Its loopback registry supplied unpublished dependencies. The initial scaffold install hit stale npm metadata for Wrangler 4.129.1. Refreshing metadata and resuming with the same checked tarballs resolved it. Node, Docker Compose, local Workers with D1 and a local Vercel function with HTTP libSQL each passed health, first-admin setup, closed setup, console assets and publishing a page. No public packages or tags changed.

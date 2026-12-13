@@ -1,4 +1,4 @@
-**2026-12-13 · FrontAgent PR #59 hosted qualification in progress.** Deduplicate the ONNX runtime flagged by the npm archive check, verify GitHub checks before merge and qualify both production hosts. Prepare local release archives separately.
+**2026-12-13 · [FrontAgent PR #59](https://github.com/drmoyassine/frontbase-framework/pull/59) deployed at `65cfd339`.** [Hosted results and release proof](../evidence/frontagent-browser-profiles.md) record Nano tool-selection misses, the SDK JPEG boundary and all 11 clean installs. The 0.6.0 candidate on codex/frontagent-npm-060 passed local host checks. No npm publication.
 
 **2026-12-13 · FrontAgent browser profiles verified locally on codex/frontagent-browser-profiles.** [Results and limits](../evidence/frontagent-browser-profiles.md) cover three streamed replies, three exact read calls, a Vision image, optional MiniLM ranking, security checks and package staging. Docker keeps Qwen. Training and hosted rollout remain separate.
 

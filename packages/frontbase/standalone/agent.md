@@ -25,6 +25,8 @@ Choose `nano` (LFM2.5-230M), `mini` (LFM2.5-350M), `vision` (LFM2.5-VL-450M) or 
 
 The SDK uses a pinned Hugging Face download by default. To serve the same files locally, pass `modelUrl` and, for image inputs, the corresponding `projectorUrl`. Enforce authorization for every tool in your host application.
 
+Use JPEG data URLs in `images` when calling the SDK directly. The Workspace Agent prepares JPEGs from supported attachments. The visitor widget accepts text only. Stock Nano can skip an available tool even when named explicitly. Test your exact tool list and handle missed calls in the application.
+
 ```js
 import { createFrontagent } from '@frontbase-framework/agent/browser-runtime';
 
