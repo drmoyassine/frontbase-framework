@@ -254,14 +254,15 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     // Zig modes share the same model and worker. Only their per-turn arithmetic changes.
     const deviceRuntime = device?.runtime === 'zig-fast-256' ? 'zig' : device?.runtime;
     useEffect(() => {
-        if (import.meta.env.VITE_DEPLOYMENT_MODE === 'cloud' || !semantic || !device?.visible) return;
-        // The worker owns pagehide and logout. Release it here on chat close
-        // or a change of model, scope, host or routing setting.
-        return () => {
-            if (!usedSemantic.current) return;
-            usedSemantic.current = false;
-            void import('./miniLM').then(module => module.disposeMiniLM()).catch(() => {});
-        };
+        // Keep the import inside the build-time guard. A runtime early return
+        // still causes Vite to emit a worker that the cloud shell cannot use.
+        if (import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' && semantic && device?.visible) {
+            return () => {
+                if (!usedSemantic.current) return;
+                usedSemantic.current = false;
+                void import('./miniLM').then(module => module.disposeMiniLM()).catch(() => {});
+            };
+        }
     }, [semantic, device?.visible, device?.scope, device?.model]);
     useEffect(() => {
         function close() {
