@@ -1,3 +1,5 @@
+2026-12-13 · Qualify [stock browser profiles](../guides/frontagent-browser.md) in the Developer Preview. Track downloadable models, runtime compatibility and tool safeguards separately from training. No new model weights are bundled. The existing release gates still apply.
+
 2026-12-11 · The 0.4.0 Developer Preview release consists of one full framework and ten standalone libraries. Keep the deprecated App archive resolvable for pinned consumers. Qualify Docker, Cloudflare and Vercel separately, recording both local and hosted evidence.
 
 2026-12-11 npm namespace amendment. The full framework and standalone packages publish to @frontbase-framework. The 0.3.0 artifacts use the default npm tag and retain the Developer Preview support boundaries.

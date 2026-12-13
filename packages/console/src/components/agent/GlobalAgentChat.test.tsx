@@ -1,21 +1,28 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { GlobalAgentChat } from './GlobalAgentChat';
 import { MemoryRouter } from 'react-router-dom';
 import { defaults, deviceId, deviceModel } from './workspaceModels';
+import { nanoModel, miniModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 
 const inference = vi.hoisted(() => ({
     create: vi.fn(async () => ({ close: vi.fn() })),
+    generate: vi.fn(),
+    dispose: vi.fn(),
+    attachments: vi.fn(async (_files:File[], _vision:boolean) => []),
 }));
 
 vi.mock('@/lib/edition', async importOriginal => ({
     ...await importOriginal<typeof import('@/lib/edition')>(), isCloud: () => false,
 }));
+vi.mock('./workspaceAttachments', () => ({ readWorkspaceAttachments:inference.attachments }));
+vi.mock('./miniLM', () => ({ disposeMiniLM:inference.dispose }));
 vi.mock('./deviceInference', () => ({
     createWorkspaceDeviceSession: inference.create,
     generateOnDevice: async (...args: Parameters<typeof import('./deviceInference')['generateOnDevice']>) => {
+        inference.generate(...args);
         args[6]('Hello');
         args[5]('Context 25/4096');
     },
@@ -30,7 +37,7 @@ it('opens the dashboard bubble and displays context usage after a local reply', 
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', {name: 'Toggle Agent Chat'}));
-    expect(await screen.findByText('FrontAgent · Browser Hosted · Qwen3.5-0.8B')).toBeVisible();
+    expect(await screen.findByText(nanoModel.label)).toBeVisible();
     expect(screen.getByRole('link', {name:'Agent settings'})).toHaveAttribute('href','/settings?tab=frontagent');
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByText(/tokens on last turn/)).toBeNull();
@@ -45,7 +52,7 @@ it('opens the dashboard bubble and displays context usage after a local reply', 
     const updated={sources:[remote],selection:{source:remote.id,model:remote.model}};
     vi.stubGlobal('fetch',vi.fn(async()=>Response.json(updated)));
     act(()=>{client.setQueriesData({queryKey:['workspace-model-sources']},()=>updated);});
-    expect(screen.getByText('FrontAgent · Browser Hosted · Qwen3.5-0.8B')).toBeVisible();
+    expect(screen.getByText(nanoModel.label)).toBeVisible();
     fireEvent.click(screen.getByRole('button', {name: 'Close workspace chat'}));
     expect(screen.queryByRole('textbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', {name: 'Toggle Agent Chat'}));
@@ -79,7 +86,7 @@ it.each([
     ['wllama', { id:'notebook:b', provider:'kaggle', name:'Hosted Qwen', kind:'GPU', model:'model', status:'ready' }],
     ['zig', { id:'account:b', provider:'openai', name:'My account', kind:'LLM Provider' }],
 ] as const)('resumes %s before expiry and reloads it after leaving for a remote model', async (runtime, remote) => {
-    const local = { source:deviceId, model:deviceModel, local:{...defaults, runtime} };
+    const local = { source:deviceId, model:runtime==='zig' ? qwenModel.model : deviceModel, local:{...defaults, runtime} };
     let selection = { ...local };
     const requests: unknown[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
@@ -100,7 +107,7 @@ it.each([
     };
     async function submit(text: string) {
         const input = selection.source === deviceId
-            ? await screen.findByPlaceholderText('Ask '+deviceModel+'...')
+            ? await screen.findByPlaceholderText('Ask '+local.model+'...')
             : await screen.findByPlaceholderText('Ask model...');
         await vi.waitFor(()=>expect(input).toBeEnabled());
         fireEvent.change(input,{target:{value:text}});
@@ -145,4 +152,58 @@ it.each([
     await vi.waitFor(()=>expect(inference.create).toHaveBeenCalledTimes(2));
     expect(session.close).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Local-only context')).toBeVisible();
+});
+
+it('isolates browser transcripts and sessions and sends images only to a vision-capable runtime', async () => {
+    const client = new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity}}});
+    const catalog = (model:string) => ({sources:[], selection:{source:deviceId,model,local:defaults}});
+    vi.stubGlobal('fetch',vi.fn(async (url:string) => Response.json(url.endsWith('/profile') ? workspaceProfile : catalog(nanoModel.model))));
+    render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
+    for (const profile of [nanoModel,miniModel,visionModel,qwenModel]) {
+        const prior = inference.create.mock.results.at(-1);
+        if (prior) {
+            act(()=>{client.setQueriesData({queryKey:['workspace-model-sources']},()=>catalog(profile.model));});
+            const oldSession=await prior.value;
+            await waitFor(()=>expect(oldSession.close).toHaveBeenCalledTimes(1));
+        }
+        fireEvent.click(screen.getByRole('button',{name:'Toggle Agent Chat'}));
+        await screen.findByText(profile.label);
+        expect(screen.queryByText('Hello')).toBeNull();
+        expect(screen.queryByText(/tokens on last turn/)).toBeNull();
+        const input=screen.getByRole('textbox');
+        fireEvent.change(input,{target:{value:profile.id}});
+        fireEvent.change(screen.getByLabelText('Workspace Agent attachments'), {target:{files:[new File(['data'],'a.jpg')]}});
+        await vi.waitFor(()=>expect(input.closest('form')!.querySelector('button[type="submit"]')).toBeEnabled());
+        fireEvent.submit(input.closest('form')!);
+        await screen.findByText('Hello');
+        expect(inference.attachments.mock.calls.at(-1)?.[1]).toBe(['vision','qwen'].includes(profile.id));
+        const args=inference.generate.mock.calls.at(-1)!;
+        expect(args[10]).toBe(profile.model);
+        expect(args[11]).toBe(false);
+        expect(args[1]).toEqual([{role:'user',content:profile.id}]);
+        fireEvent.click(screen.getByRole('button',{name:'Close workspace chat'}));
+    }
+    expect(inference.dispose).not.toHaveBeenCalled();
+});
+
+it('passes the semantic flag to wllama and releases MiniLM on close and logout', async () => {
+    const client = new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity}}});
+    const selection={source:deviceId, model:visionModel.model, local:{...defaults,semantic:true}};
+    const names=['local_date','pages_list','engine_status','triggerWorkflow'];
+    const published = { ...workspaceProfile, tools:names.map(name=>({name})),
+        profile:{name:'Agent',systemPrompt:'Brief',skills:[],tools:names} };
+    vi.stubGlobal('fetch',vi.fn(async (url:string) => Response.json(url.endsWith('/profile') ? published : {sources:[],selection})));
+    const {unmount}=render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
+    for (const pass of [1,2]) {
+        fireEvent.click(screen.getByRole('button',{name:'Toggle Agent Chat'}));
+        const input=await screen.findByPlaceholderText('Ask '+visionModel.model+'...');
+        fireEvent.change(input,{target:{value:'List my pages'}});
+        await waitFor(()=>expect(input.closest('form')!.querySelector('button[type="submit"]')).toBeEnabled());
+        fireEvent.submit(input.closest('form')!);
+        await waitFor(()=>expect(inference.generate).toHaveBeenCalledTimes(pass));
+        expect(inference.generate.mock.calls.at(-1)?.[11]).toBe(true);
+        if (pass===1) fireEvent.click(screen.getByRole('button',{name:'Close workspace chat'}));
+        else unmount();
+        await waitFor(()=>expect(inference.dispose).toHaveBeenCalledTimes(pass));
+    }
 });

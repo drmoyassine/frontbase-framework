@@ -1,5 +1,6 @@
 import { runBrowserAgentTurn, type BrowserAgentMessage, type DeviceAgentTool } from '@frontbase/agent/browser-turn';
 import type { LoopSettings } from '@frontbase/agent/control-plane';
+import { browserModel } from '@frontbase/agent/browser-models';
 import type { DeviceSession } from './deviceRuntimeSessions';
 import { readWllamaCompletion } from './wllamaCompletion';
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
@@ -9,6 +10,7 @@ type TurnOptions = {
     messages: BrowserAgentMessage[];
     context: number;
     url: string;
+    model?: string;
     signal: AbortSignal;
     status: (value: string) => void;
     render: (value: string) => void;
@@ -21,9 +23,15 @@ type TurnOptions = {
 };
 
 export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
-    const { session, messages, context, url, signal, status, render, thinking, projectorUrl, name, system, tools } = options;
+    const { session, messages, context, url, model, signal, status, render, projectorUrl, name, system, tools } = options;
+    const selected = model === undefined ? undefined : browserModel(model);
+    if (model !== undefined && !selected) throw new Error('Unknown browser model.');
+    const thinking = options.thinking && (!selected || selected.id === 'qwen');
+    const vision = !!projectorUrl && (!selected || !!selected.projectorPath);
+    if (!vision && messages.some(message => message.images?.length))
+        throw new Error('This browser model has no vision projector.');
     const response = await runBrowserAgentTurn({
-        name, systemPrompt: system, messages, tools, signal, loop: options.loop, vision: !!projectorUrl,
+        name, systemPrompt: system, messages, tools, signal, loop: options.loop, vision, modelId: model,
         onTool: name => status('Using ' + name + '…'),
         async complete(input, init) {
             const request = new Request(input, init);
@@ -36,7 +44,8 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
                     const send = (event: string) => {
                         if (!producer.signal.aborted) controller.enqueue(encoder.encode('data: ' + event + '\n\n'));
                     };
-                    void session.generate('wllama', [], context, url, active, status, send, undefined, { ...completion, thinking, projectorUrl })
+                    void session.generate('wllama', [], context, url, active, status, send, undefined,
+                        { ...completion, model, thinking, projectorUrl: vision ? projectorUrl : undefined })
                         .then(() => {
                             if (producer.signal.aborted) return;
                             send('[DONE]');

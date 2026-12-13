@@ -12,6 +12,7 @@ Deno.test("device turn keeps the local transcript and executes a native tool thr
   let toolCalls = 0;
   const response = await runBrowserAgentTurn({
     name: "Workspace Agent",
+    modelId: "LFM2.5-230M Q4_K_M",
     systemPrompt: system,
     messages: [...history],
     signal: new AbortController().signal,
@@ -29,6 +30,7 @@ Deno.test("device turn keeps the local transcript and executes a native tool thr
       assert.equal(request.url, "https://device.frontbase.invalid/v1/chat/completions");
       assert.equal(request.headers.has("authorization"), false);
       const body = await request.json();
+      assert.equal(body.model, "LFM2.5-230M Q4_K_M");
       assert.deepEqual(body.messages.slice(0, 4), [{ role: "system", content: system }, ...history]);
       assert.deepEqual(body.tools.map((tool: { function: { name: string } }) => tool.function.name), ["pages_list"]);
       const first = ++modelRequests === 1;

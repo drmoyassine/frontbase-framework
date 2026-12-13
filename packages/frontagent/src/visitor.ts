@@ -1,4 +1,5 @@
 import { clockTool, createFrontagent } from './index';
+import { browserModels, isBrowserModelId, qwenModel } from '@frontbase/agent/browser-models';
 import { streamChatCompletion } from './chat-stream';
 import { resolveVisitorProfile, type VisitorProfile } from './visitor-profile';
 import type { ZigTurn } from '../../console/src/components/agent/zigTokenizer';
@@ -12,9 +13,11 @@ window.addEventListener('hashchange', () => location.reload());
 
 async function start() {
     const profileId = config.get('profile');
+    const model = config.get('model');
     let profile: VisitorProfile = {
         name: config.get('name') || 'FrontAgent', instructions: config.get('instructions') || '',
         clock: config.get('clock') === '1', runtime: config.get('docker') ? 'docker' : 'browser',
+        browserModel: isBrowserModelId(model) ? model : 'qwen',
     };
     if (profileId) {
         prompt.disabled = true;
@@ -35,11 +38,15 @@ async function start() {
     }
     document.querySelector('h1')!.textContent = profile.name;
     const dockerProfile = profile.runtime === 'docker' ? profileId || config.get('docker') : null;
-    const agent = dockerProfile ? undefined : createFrontagent({ tools: profile.clock ? [clockTool] : [] });
+    const browser = browserModels.find(entry => entry.id === profile.browserModel) ?? qwenModel;
+    const agent = dockerProfile ? undefined : createFrontagent({ model: browser.id, tools: profile.clock ? [clockTool] : [] });
     const history: ZigTurn[] = [{ role: 'system', content: (profile.instructions || 'Help the visitor. Answer briefly.').slice(0, 2000) }];
     if (dockerProfile) {
         document.getElementById('runtime-help')!.textContent = 'Replies run on this site’s server.';
         prompt.maxLength = 3000;
+    } else {
+        document.getElementById('runtime-help')!.textContent =
+            browser.label + ' runs on your device. First use downloads ' + Math.round(browser.bytes / 1048576) + ' MiB.';
     }
     const stop = document.querySelector<HTMLButtonElement>('#stop')!;
     function line(text: string) {

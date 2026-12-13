@@ -11,13 +11,14 @@ export function runBrowserAgentTurn(options: {
     messages: BrowserAgentMessage[];
     tools: DeviceAgentTool[];
     complete: typeof fetch;
+    modelId?: string;
     vision?: boolean;
     loop?: LoopSettings;
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {
-    const { complete, ...turn } = options;
+    const { complete, modelId = 'Qwen3.5-0.8B', ...turn } = options;
     return runWorkspaceHarnessTurn({
-        ...turn, execution: 'browser', model: workspaceCompatibleModel('Qwen3.5-0.8B', complete),
+        ...turn, execution: 'browser', model: workspaceCompatibleModel(modelId, complete),
     });
 }

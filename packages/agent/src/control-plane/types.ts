@@ -154,6 +154,7 @@ export interface FrontbaseVisitorConfig extends JsonObject {
   /** Whether the visitor's device may be asked for the date and time. */
   clock?: boolean | undefined;
   runtime?: string | undefined;
+  browserModel?: import("../browser-models.ts").BrowserModel["id"] | undefined;
   /** Carried for frontbase, not enforced by its runtime today. */
   engineId?: string | undefined;
   role?: string | undefined;
@@ -575,6 +576,7 @@ export interface VisitorBundle {
   instructions: string;
   clock: boolean;
   runtime: string;
+  browserModel?: import("../browser-models.ts").BrowserModel["id"];
 }
 
 /** What a prompt-only consumer reads (an n8n node, a pipeline task, a one-shot classifier). */

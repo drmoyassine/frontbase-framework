@@ -1,8 +1,9 @@
 import { Wllama, type ChatCompletionMessage, type ResultTimings } from '../../../wllama/index.mjs';
 import wasmUrl from '../../../wllama/wllama.wasm?url';
 
-import { deviceModelPath } from './deviceSharedBroker';
-import type { WllamaCompletion } from './wllamaCompletion';
+import { browserModel, browserModels, qwenModel } from '@frontbase/agent/browser-models';
+import { hasImageInput, type WllamaCompletion } from './wllamaCompletion';
+import { loadLiquidVision } from './wllamaVision';
 
 type TurnOptions = {
     completion?: WllamaCompletion;
@@ -111,31 +112,44 @@ export class WllamaSession {
         // Native startup probes a multi-token sequence for recurrent cache support.
         if (!Number.isInteger(batch) || batch < 32 || batch > options.context)
             throw new RangeError('wllama batch size must be between 32 tokens and the context window.');
-        const hasImages = options.messages.some(message => message.role === 'user'
-            && Array.isArray(message.content) && message.content.some(part => part.type === 'image'));
-        const projector = hasImages ? options.completion?.projectorUrl : this.projector;
-        if (hasImages && !projector) throw new Error('This Qwen session has no vision projector.');
+        const pinned = browserModels.find(model => options.url === model.upstreamUrl
+            || (typeof location !== 'undefined' && options.url === location.origin + model.path));
+        const requested = options.completion?.model;
+        const selected = pinned ?? (requested ? browserModel(requested) : undefined);
+        if (requested && (!selected || requested !== selected.model)) throw new Error('Mismatched browser model.');
+        const label = selected && selected.id !== 'qwen' ? selected.label : 'Qwen';
+        const hasImages = hasImageInput(options.messages);
+        const configuration = JSON.stringify([options.url, selected?.id, options.context, threads, batch]);
+        // Keep vision warm for this decoder only. A shared host can switch
+        // models between turns, even when the requesting tab does not.
+        const projector = hasImages ? options.completion?.projectorUrl
+            : this.configuration === configuration ? this.projector : undefined;
+        if (hasImages && (!projector || (selected && !selected.projectorPath)))
+            throw new Error('This browser model has no vision projector.');
         const eligible = options.context === 4096 && !projector && typeof location !== 'undefined'
-            && options.url === location.origin + deviceModelPath;
-        const configuration = JSON.stringify([options.url, options.context, threads, batch, projector]);
-        const warm = configuration === this.configuration;
+            && options.url === location.origin + qwenModel.path;
+        const warm = configuration === this.configuration && projector === this.projector;
         const conversation = options.conversationId ?? 'private';
         try {
             if (!warm) {
                 await this.release();
                 signal.throwIfAborted();
                 this.runtime = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, allowOffline: true });
-                options.status?.('Loading Qwen on this device…');
-                await this.runtime.loadModelFromUrl(projector ? { url: options.url, mmprojUrl: projector } : options.url, {
+                options.status?.('Loading ' + label + ' on this device…');
+                const params: NonNullable<Parameters<Wllama['loadModelFromUrl']>[1]> = {
+                    // Keep the immutable same-origin weight download to one resumable stream.
+                    connections: 1,
                     n_ctx: options.context, n_gpu_layers: 0, offload_kqv: false, token_embd_on_gpu: false, mmproj_offload: false,
                     n_parallel: 1, n_threads: threads, n_batch: batch, n_ubatch: batch,
                     frontbase_cache: eligible,
                     warmup: false, ctx_shift: false, signal,
                     progressCallback: ({ loaded, total }) => {
                         if (total > 0 && !signal.aborted)
-                            options.status?.('Loading Qwen · ' + Math.floor(loaded * 100 / total) + '%');
+                            options.status?.('Loading ' + label + ' · ' + Math.floor(loaded * 100 / total) + '%');
                     },
-                });
+                };
+                if (selected?.id === 'vision') await loadLiquidVision(this.runtime, options.url, projector, params);
+                else await this.runtime.loadModelFromUrl(projector ? { url: options.url, mmprojUrl: projector } : options.url, params);
                 this.configuration = configuration;
                 this.projector = projector;
             }
@@ -151,7 +165,7 @@ export class WllamaSession {
             await runtime.createChatCompletion({
                 messages: options.messages, temperature: 0, max_tokens: options.maxTokens ?? 256,
                 tools: options.completion?.tools, tool_choice: options.completion?.tool_choice,
-                chat_template_kwargs: { enable_thinking: options.thinking === true }, cache_prompt: cachePrompt,
+                chat_template_kwargs: { enable_thinking: options.thinking === true && (!selected || selected.id === 'qwen') }, cache_prompt: cachePrompt,
                 stream: true, abortSignal: signal,
                 onData: chunk => {
                     if (signal.aborted) return;
@@ -163,7 +177,7 @@ export class WllamaSession {
                 },
             });
             signal.throwIfAborted();
-            if (!options.completion && !text.trim()) throw new Error('Qwen finished without a text reply.');
+            if (!options.completion && !text.trim()) throw new Error(label + ' finished without a text reply.');
             const info = runtime.getLoadedContextInfo();
             const compact = cachePrompt && eligible && info.n_ctx === 4096 && !info.has_image_input;
             this.resident = {

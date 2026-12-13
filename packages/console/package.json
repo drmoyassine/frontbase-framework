@@ -23,6 +23,7 @@
     "@frontbase/agent": "workspace:*",
     "@frontbase/edge-core": "workspace:*",
     "@frontbase/liteparse": "workspace:*",
+    "@huggingface/tokenizers": "0.2.0",
     "@simplewebauthn/browser": "^13.3.0",
     "@wllama/wllama": "4.0.0",
     "onnxruntime-web": "1.27.0",

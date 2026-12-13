@@ -221,8 +221,12 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: { index: path.resolve(__dirname, "index.html"), device: path.resolve(__dirname, "device-inference.html") },
         output: {
-          // Use content-based hash + timestamp for aggressive cache busting
-          assetFileNames: `assets/[name]-[hash]-${BUILD_TIMESTAMP}[extname]`,
+          // ONNX Runtime also resolves its WASM inside the worker via new URL().
+          // Match Vite's worker filenames so both entry points share one binary.
+          // The content hash changes whenever the runtime changes.
+          assetFileNames: asset => asset.names.some(name => name.endsWith('.wasm'))
+            ? 'assets/[name]-[hash][extname]'
+            : `assets/[name]-[hash]-${BUILD_TIMESTAMP}[extname]`,
           chunkFileNames: `assets/[name]-[hash]-${BUILD_TIMESTAMP}.js`,
           entryFileNames: `assets/[name]-[hash]-${BUILD_TIMESTAMP}.js`,
         },
@@ -286,6 +290,7 @@ export default defineConfig(({ mode }) => {
         // never imports one; an alias here would shadow the framework's.
         "@": path.resolve(__dirname, "./src"),
         "@frontbase/agent/browser-turn": path.resolve(__dirname, "../agent/src/browser-turn.ts"),
+        "@frontbase/agent/browser-models": path.resolve(__dirname, "../agent/src/browser-models.ts"),
         "@frontbase/types": path.resolve(__dirname, "./packages/types/src/index.ts"),
         "@frontbase/datatable": path.resolve(__dirname, "./packages/datatable/src/index.ts"),
         "@frontbase/infolist": path.resolve(__dirname, "./packages/infolist/src/index.ts"),

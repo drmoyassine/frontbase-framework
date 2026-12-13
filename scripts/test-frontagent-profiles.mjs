@@ -1,0 +1,287 @@
+// Offline smoke. From the repository root after a build, pass the model fixture directory,
+// then optional model IDs. See docs/guides/frontagent-browser.md. Uses disposable Chrome.
+import { createRequire } from 'node:module';
+
+import { createServer } from 'node:http';
+import { freemem } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { statSync, createReadStream } from 'node:fs';
+import assert from 'node:assert/strict';
+assert(process.argv[2], 'Supply a local model fixture directory');
+const models = resolve(process.argv[2]);
+const pkg = resolve('packages/console');
+const requireConsole = createRequire(join(pkg, 'package.json'));
+const { build } = await import(
+    pathToFileURL(requireConsole.resolve('vite/package.json').replace('package.json', 'dist/node/index.js'))
+);
+const { chromium } = createRequire(resolve('examples/cf-full/package.json'))('@playwright/test');
+const { nanoModel, miniModel, visionModel, miniLMAssets } = await import(
+    pathToFileURL(resolve('packages/agent/dist/browser-models.js'))
+);
+const files = new Map([
+    [nanoModel.path, join(models, 'lfm230.gguf')],
+    [miniModel.path, join(models, 'lfm350.gguf')],
+    [visionModel.path, join(models, 'vl.gguf')],
+    [visionModel.projectorPath, join(models, 'mmproj.gguf')],
+    [miniLMAssets.encoder.path, resolve(models, 'mini.onnx')],
+    [miniLMAssets.tokenizer.path, resolve(models, 'mini.tokenizer.json')],
+]);
+const out = await build({
+    configFile: false,
+    root: pkg,
+    base: '/',
+    publicDir: false,
+    logLevel: 'error',
+    worker: { format: 'es' },
+    resolve: { alias: { '@': join(pkg, 'src') } },
+    define: { 'import.meta.env.VITE_DEPLOYMENT_MODE': '"full"' },
+    esbuild: { jsx: 'automatic' },
+    plugins: [
+        {
+            name: 'smoke',
+            resolveId(id) {
+                if (id === 'smoke-entry') return join(pkg, 'smoke.tsx').replaceAll('\\', '/');
+                if (id === '@/hooks/useEdgeInfrastructure') return '\0hooks';
+            },
+            load(id) {
+                if (id === '\0hooks') return 'export const edgeInfrastructureApi={}';
+                if (id.endsWith('smoke.tsx'))
+                    return [
+                        'import React from "react";import {createRoot} from "react-dom/client";',
+                        'import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {MemoryRouter} from "react-router-dom";',
+                        'import {GlobalAgentChat} from "./src/components/agent/GlobalAgentChat";',
+                        'window.rank = async (q,t) => {const mini=await import("./src/components/agent/miniLM");try{return await mini.rankWorkspaceTools(q,t,new AbortController().signal)} finally{mini.disposeMiniLM()}};',
+                        'createRoot(document.getElementById("root")).render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><GlobalAgentChat deviceScope="smoke"/></QueryClientProvider></MemoryRouter>);',
+                    ].join('\n');
+            },
+        },
+    ],
+    build: {
+        write: false,
+        minify: false,
+        target: 'es2022',
+        rollupOptions: { input: 'smoke-entry', output: { entryFileNames: 'smoke.js' } },
+    },
+});
+const built = new Map(out.output.map((a) => ['/' + a.fileName, a.code ?? a.source]));
+const tools = [
+    ['pages_list', 'List workspace pages. No arguments.'],
+    ['styles_list', 'Read the workspace themes. No arguments.'],
+    ['list_engines', 'List workspace edge engines. No arguments.'],
+    ['engine_status', 'Check the Local Edge engine. No arguments.'],
+].map(([name, description]) => ({ name, label: name, description, write: false }));
+const api = '/api/edge-workspace-models',
+    downloads = [];
+let active,
+    allowed = [],
+    calls = [];
+const server = createServer(async (req, res) => {
+    const p = new URL(req.url, 'http://localhost').pathname;
+    if (req.headers.host !== '127.0.0.1:' + server.address().port) return res.writeHead(403).end();
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    if (p === '/favicon.ico') return res.writeHead(204).end();
+    if (p === '/')
+        return res
+            .writeHead(200, { 'content-type': 'text/html' })
+            .end('<!doctype html><div id="root"></div><script type="module" src="/smoke.js"></script>');
+    if (files.has(p)) {
+        const path = files.get(p),
+            len = statSync(path).size;
+        const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+        const start = range ? +range[1] : 0,
+            end = range?.[2] ? +range[2] : len - 1;
+        if (range) res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + len);
+        res.writeHead(range ? 206 : 200, {
+            'content-length': end - start + 1,
+            'content-type': 'application/octet-stream',
+            'accept-ranges': 'bytes',
+            etag: '"' + len + '"',
+        });
+        if (req.method === 'HEAD') return res.end();
+        downloads.push([p, start, end]);
+        return createReadStream(path, { start, end })
+            .on('error', (e) => res.destroy(e))
+            .pipe(res);
+    }
+    if (built.has(p))
+        return res
+            .writeHead(200, { 'content-type': p.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' })
+            .end(built.get(p));
+    const json = (v) =>
+        res
+            .writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+            .end(JSON.stringify(v));
+    if (p === api)
+        return json({
+            selection: {
+                source: 'browser-cpu-wasm',
+                model: active.model,
+                local: {
+                    runtime: 'wllama',
+                    context: 4096,
+                    thinking: false,
+                    inventory: false,
+                    semantic: active.id === 'nano',
+                },
+            },
+            sources: [],
+        });
+    if (p === api + '/profile')
+        return json({
+            profile: {
+                name: 'FrontAgent',
+                systemPrompt:
+                    'You are the Frontbase Workspace Agent. Use a tool only when requested. Answer briefly.',
+                skills: [],
+                tools: allowed,
+            },
+            tools,
+            skills: [],
+            defaultPrompt: 'Answer briefly.',
+        });
+    if (p === api + '/profile/tool') {
+        let s = '';
+        for await (const chunk of req) s += chunk;
+        const body = JSON.parse(s);
+        calls.push(body);
+        return json({
+            result: JSON.stringify({
+                success: true,
+                total: 1,
+                data: [{ title: 'Orchid Observatory', slug: 'orchid' }],
+            }),
+        });
+    }
+    return res.writeHead(404).end();
+});
+const sleep = (n) => new Promise((r) => setTimeout(r, n)),
+    free = () => Math.round(freemem() / 1048576);
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const address = 'http://127.0.0.1:' + server.address().port;
+try {
+    const selected = [nanoModel, miniModel, visionModel].filter(
+        (m) => !process.argv[3] || process.argv.slice(3).includes(m.id),
+    );
+    assert(!process.argv[3] || selected.length === process.argv.length - 3, 'Choose from nano, mini and vision');
+    for (active of selected) {
+        assert.equal(statSync(files.get(active.path)).size, active.bytes);
+        if (active.projectorPath)
+            assert.equal(statSync(files.get(active.projectorPath)).size, active.projectorBytes);
+        for (let i = 0; i < 45 && free() < 4100; i++) await sleep(2000);
+        assert(free() >= 4100, 'Insufficient free RAM');
+        console.log('Starting', active.id, free());
+        allowed = [];
+        downloads.length = 0;
+        const browser = await chromium.launch({
+            executablePath: process.env.CHROME_EXE,
+            args: [
+                '--disable-gpu',
+                '--disable-sync',
+                '--disable-extensions',
+                '--disable-background-networking',
+                '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+            ],
+        });
+        const monitor = setInterval(() => {
+            if (free() < 2048) {
+                console.error('low RAM');
+                void browser.close();
+            }
+        }, 500);
+        try {
+            const page = await browser.newPage();
+            page.on('pageerror', (err) => console.log(err.message, err.stack?.slice(0, 450)));
+            page.on('console', (e) => {
+                if (e.type() === 'error') console.log(e.text().slice(0, 240));
+            });
+            await page.goto(address);
+            await page.getByLabel('Toggle Agent Chat').click({ timeout: 12000 });
+            await page.getByText(active.label, { exact: true }).waitFor({ timeout: 8000 });
+            assert(await page.evaluate(() => crossOriginIsolated));
+            if (active.id === 'nano') {
+                const rank = await page.evaluate((t) => window.rank('List my website pages', t), tools);
+                console.log('MiniLM', rank);
+                assert.equal(rank[0], 'pages_list');
+            }
+            async function turn(q, image = false) {
+                calls = [];
+                const start = Date.now();
+                if (image) {
+                    const png = await page.evaluate(() => {
+                        const c = document.createElement('canvas');
+                        c.width = c.height = 160;
+                        const ctx = c.getContext('2d');
+                        ctx.fillStyle = 'red';
+                        ctx.fillRect(0, 0, 160, 160);
+                        return c.toDataURL('image/png').split(',')[1];
+                    });
+                    await page
+                        .locator('input[type=file]')
+                        .setInputFiles({
+                            name: 'sample.png',
+                            mimeType: 'image/png',
+                            buffer: Buffer.from(png, 'base64'),
+                        });
+                }
+                await page.getByRole('textbox').fill(q);
+                await page.evaluate(() => {
+                    window.observer?.disconnect();
+                    window.partial = new Set();
+                    window.threads = [];
+                    window.observer = new MutationObserver(() => {
+                        const p = [...document.querySelectorAll('.whitespace-pre-wrap')];
+                        if (p.length > 1 && p.at(-1).innerText.trim()) window.partial.add(p.at(-1).innerText);
+                        const t = document.body.innerText.match(/Reading prompt on CPU · \d+ threads?/);
+                        if (t) window.threads.push(t[0]);
+                    });
+                    window.observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+                });
+                await page.locator('form button[type=submit]').click();
+                await page.getByText('New chat', { exact: true }).waitFor({ timeout: 150000 });
+                const result = await page.evaluate(() => ({
+                    text: [...window.partial].at(-1),
+                    chunks: window.partial.size,
+                    threads: window.threads.at(-1),
+                    usage: document.querySelector('output')?.innerText,
+                }));
+                assert(result.usage?.includes('/4096'));
+                assert(result.threads?.includes('6 threads'));
+                if (!image) assert(result.chunks > 1);
+                if (image) assert.match(result.text, /red/i);
+                if (allowed.length) {
+                    assert.deepEqual(calls, [{ name: 'pages_list', args: {} }]);
+                    assert.match(result.text, /Orchid Observatory/);
+                } else assert.equal(calls.length, 0);
+                assert.equal(downloads.filter(([p]) => p === active.path).length, 1);
+                const row = {
+                    id: active.id,
+                    q,
+                    ...result,
+                    calls,
+                    ms: Date.now() - start,
+                    free: free(),
+                    downloads: [...downloads],
+                };
+                console.log(JSON.stringify(row));
+                await page.getByText('New chat', { exact: true }).click();
+            }
+            await turn('Say hello and introduce yourself in one short sentence.');
+            assert(!downloads.some(([p]) => p === visionModel.projectorPath));
+            allowed = active.id === 'nano' ? tools.map((x) => x.name) : ['pages_list'];
+            await turn('Use pages_list to list my workspace pages. What is the page title?');
+            if (active.id === 'vision') {
+                allowed = [];
+                await turn('What color is the image?', true);
+                assert.equal(downloads.filter(([p]) => p === visionModel.projectorPath).length, 1);
+            }
+        } finally {
+            clearInterval(monitor);
+            await browser.close();
+        }
+    }
+} finally {
+    server.closeAllConnections();
+    server.close();
+}

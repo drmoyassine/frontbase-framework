@@ -1,3 +1,5 @@
+2026-12-13 · Browser FrontAgent profiles. Use stock LiquidAI LFM2.5-230M, 350M and VL-450M for Nano, Mini and Vision on wllama. Docker keeps Qwen3.5-0.8B. Retain existing Qwen selections and make local MiniLM retrieval optional. [Model and compatibility details](../guides/frontagent-browser.md). [Fine-tuning follows separately](../plans/frontagent-training.md).
+
 2026-12-12 owner decision on framework independence. Build and verify Frontbase entirely from its own source and contracts. Preserve public aliases, stored names and historical regression inputs for compatibility. Changes to public imports require a separate versioned migration. [Scope and verification](../evidence/framework-independence.md).
 
 2026-12-11 owner decision on full-app distribution. Retire the standalone `@frontbase-framework/app` and keep `@frontbase-framework/frontbase/app` for host entry points. Generate Docker, Cloudflare Workers and Vercel Node Functions from the same npm CLI. Reuse the tracked Compose stack and credential scripts so Docker defaults and opt-outs stay aligned.

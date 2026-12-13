@@ -140,8 +140,9 @@ export function createDeviceFrameSession(scope?: string) {
                 running.throwIfAborted();
                 if (!port) {
                     fallback ??= createDeviceSession();
-                    await Promise.race([fallback.generate(engine, messages, context, url, running, status, render,
-                        ...(completion ? [undefined, completion] as const : [])), aborted]);
+                    const args: Parameters<typeof fallback.generate> = [engine, messages, context, url, running, status, render];
+                    if (completion) args.push(undefined, completion);
+                    await Promise.race([fallback.generate(...args), aborted]);
                     return;
                 }
                 host = port;

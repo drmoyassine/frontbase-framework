@@ -159,6 +159,8 @@ object storage, and Redis-backed BullMQ. Each dependency can be disabled.
 See the [self-host guide](docs/guides/self-host-docker.md) and
 [Compose environment template](.env.example).
 
+In the current source checkout, [choose a FrontAgent browser model](docs/guides/frontagent-browser.md) independently of the Docker model.
+
 The Vercel/Deno scripts read secrets from the environment (or stdin JSON with `--secrets-json`) — never from argv — and refuse to deploy without exactly one complete state-db set:
 
 | Variable(s) | Meaning |

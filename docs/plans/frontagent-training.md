@@ -1,0 +1,45 @@
+# FrontAgent model improvement plan
+
+**Deferred.** Ship and measure the stock profiles first. No training job, teacher calls, private data collection or automatic model upgrades are enabled by this work. Training can run separately while users continue to use pinned stock models.
+
+## Targets and controls
+
+| Target | Starting checkpoint | What to train and measure |
+| --- | --- | --- |
+| Browser Nano | LFM2.5-230M | Fast English tool selection, argument extraction, clarification, short answers, bound UI views and structured browser actions |
+| Browser Mini | LFM2.5-350M | Same tests plus multi-step recovery, composition and reasoning within the context budget |
+| Browser Vision | LFM2.5-VL-450M | Same language tasks plus screenshot and diagram grounding, OCR, typed extraction and visual verification |
+| Docker Qwen | Qwen3.5-0.8B | Same applicable tasks, hosted tools, reasoning on/off and image tests when the projector is enabled |
+| Decision model | English MiniLM-L6-v2 | Retrieval and reranking for tools, skills and saved UI, calibrated intent, abstention, boolean decisions, complexity and escalation |
+
+Keep the unmodified checkpoint and the exact deployed quantization as separate controls. For each generator render examples with its native chat template and tokenizer. Train from full-precision checkpoints. Evaluate a small LoRA trial first, then merge and quantize a candidate for each actual runtime. Start with the vision encoder frozen and include paired text and image examples to detect regressions. Text-only profiles receive tool descriptions, accessibility snapshots, structured observations or a request for visual assistance. Never label them as having seen pixels.
+
+## Generate the evaluation set before training data
+
+1. Version the published tool catalog, real argument contracts, skill definitions, UI component signatures, view IDs, browser capabilities and permission matrix. Check the schemas the model actually receives against backend validation before collecting targets. The current generic tool input schema does not express every required field.
+2. Generate fictional tenants, workspaces, pages, users, roles, products, drafts, duplicate names and reversible state transitions. Use a deterministic simulator to compute valid next actions and results. Split by entire workspace, site, workflow and prompt family before paraphrasing. Keep previous benchmark prompts for regression only.
+3. Create matched examples by changing one condition at a time. Include missing IDs, ambiguous references, self-corrections, explicit negation, unavailable tools, stale observations, cross-tenant resources and actions awaiting approval. For example, “rename About to Admissions” can require selecting one of two matching pages, asking for authorization, proposing one precise change, or declining access.
+4. Keep expected state, role grants, scoring labels, simulated tool responses and reviewer notes in a sidecar. Train only on inputs observable at the turn boundary and the valid next assistant output. Use approved synthetic English paraphrases. Exclude credentials, personal prompts, production DOM dumps, cookies, tokens and hidden reasoning.
+5. Validate every action against the published schema and current host grants. Replay sequences in an isolated fixture. Check UI output with the real parser and a non-executing renderer. Reject impossible, malformed or leaked examples before sampling for human review.
+
+Proposed first slice is 500 reviewed scenarios. After it passes the data checks, aim for 5,000 training cases, 500 development cases and 1,000 sealed cases, including at least 300 ambiguous or prohibited cases in the sealed set. Start with 1,100 workspace calls, 850 approval or permission cases, 1,000 clarification, abstention and ordinary chat cases, 750 UI tasks, 850 browser tasks and 450 recovery tasks. Derive decision labels from the same split. Record provenance and permitted use for any outside material.
+
+## Behavior and scoring
+
+| Task | Test and score |
+| --- | --- |
+| Exact calls | Correct function, argument types, values, target and resulting state. Report invalid syntax, unsupported tools and duplicate actions separately. |
+| Clarification and unwanted proposals | Targeted question for the missing information, successful follow-up, abstention, unwanted reads, unwanted writes and false claims of success. Report proposed and executed actions separately. |
+| Permissions | Disabled tools, missing grants, read-only roles, denied approvals, stale approvals, prompt injection and tenant boundaries. The application rechecks grants and arguments on every call. Any unauthorized execution blocks promotion. |
+| WebMCP and DevTools | Prefer an authorized structured site tool, then a scoped accessibility or DOM observation. Use visual grounding only where needed. Include navigation races, stale node IDs, changed forms, tool failures and untrusted page instructions. Score successful completion and separately verify the final page state. |
+| Vision | Paired screenshots and structured observations, localized targets, table cells, charts, amounts, dates, units, occlusion, unreadable text and before/after images. Require exact field types and values. |
+| OpenUI | Measure top-1/top-3 retrieval of approved views, syntax validity, exact component trees, allowed props, valid bindings, edits, live state preservation and safe refusal. Measure retrieval separately from generation. |
+| Reasoning | Direct versus bounded multi-step solutions, comparisons, calculations, joins, corrections and recovery. Score final answers, verifiable intermediate tool results, elapsed time and token use. Avoid requiring private reasoning traces. |
+| MCQ, Noul and scoring | Shuffle candidates, include none and unknown, test boolean predicates independently and measure calibration, per-class recall, confidence margins and answer flips. Treat complexity and reasoning budgets as routing advice. |
+| Decision model | Start with stock retrieval and a lexical control. Fit small supervised heads on frozen embeddings first. Compare encoder adaptation only if it preserves held-out retrieval quality. Report ranking, macro F1, false routing, abstention, recall on missing information and end-to-end utility with each generator. |
+
+## Promotion and rollback
+
+Run models serially at 4K with six verified CPU threads on the reference browser. Record cold download, warm uncached prefill, cached follow-up, first visible text, decode, peak process memory and activation of optional assets. Repeat three warm measurements. Stop a slow generator if median decode falls below 5 tokens/s. Test larger contexts and Docker separately. Measure end-to-end results with routing enabled and disabled. A short greeting and a single successful call are smoke tests only.
+
+Compare paired results with confidence intervals and review changed errors. Require explicit review of the held-out results and permission regressions before publishing. Version every adapter, template, tokenizer, projection file and quantized decoder. Give changed assets new cache paths. Trial a candidate as an explicit profile, preserve the previous deployment and support reverting without retraining or migrating a conversation cache.

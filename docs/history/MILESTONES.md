@@ -1,3 +1,5 @@
+2026-12-13 · [Stock FrontAgent browser profiles](../guides/frontagent-browser.md) passed [local browser and package checks](../evidence/frontagent-browser-profiles.md). Hosted qualification remains open. [Training](../plans/frontagent-training.md) is deferred across all model families.
+
 2026-12-11 · The 0.4.0 starter targets Docker, Cloudflare and Vercel. The generated stack passed full and minimal Compose installs, a live Worker with D1 and a hosted Vercel installation with authenticated libSQL. The old standalone App is deprecated. [Verification details](PUBLIC-RELEASE-AUDIT.md).
 
 2026-12-11 · The 0.3.0-next.3 candidate passed clean local qualification for the full Frontbase package and all 11 standalone packages. The Compiler built its generated pure app, the standalone App served a published page, and the combined starter passed Docker and local Cloudflare. [Release evidence](PUBLIC-RELEASE-AUDIT.md).

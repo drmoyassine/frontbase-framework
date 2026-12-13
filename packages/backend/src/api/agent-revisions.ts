@@ -130,7 +130,8 @@ export async function publicVisitorProfile(store: KeyValueStore, id: string, ten
     const definition = history && activeDefinition(history);
     if (!definition) return null;
     const { bundle } = compileVisitor(definition, id);
-    return { name: bundle.name, instructions: bundle.instructions, runtime: bundle.runtime, clock: bundle.clock };
+    return { name: bundle.name, instructions: bundle.instructions, runtime: bundle.runtime, clock: bundle.clock,
+        ...(bundle.browserModel && { browserModel: bundle.browserModel }) };
 }
 
 export const legacyAgentSettingsKey = 'agent-definition:legacy-settings-v1';

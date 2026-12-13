@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createDeviceBroker, deviceModelPath } from './deviceSharedBroker';
+import { createDeviceBroker, deviceModelPath, validJob } from './deviceSharedBroker';
+import { miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 import type { DeviceJob, ToBroker, ToClient } from './deviceSharedBroker';
 
 const origin = 'https://workspace.example';
@@ -31,6 +32,32 @@ function join(broker: ReturnType<typeof createDeviceBroker>, lock?: string) {
 }
 
 describe('shared device worker', () => {
+    it.each([nanoModel, miniModel, visionModel])('accepts only pinned wllama jobs for $id', model => {
+        const candidate = { ...job, url: origin + model.path, completion: { model: model.model, messages: job.messages } };
+        expect(validJob(candidate, origin, 'wllama')).toBe(true);
+        expect(validJob({ ...candidate, completion: undefined }, origin, 'wllama')).toBe(true);
+        expect(validJob({ ...candidate, completion: undefined }, origin, 'zig')).toBe(false);
+        expect(validJob({ ...candidate, fast256: true }, origin, 'wllama')).toBe(false);
+        expect(validJob({ ...candidate, url: candidate.url + '?other' }, origin, 'wllama')).toBe(false);
+        expect(validJob({ ...candidate, url: 'https://other.example' + model.path }, origin, 'wllama')).toBe(false);
+        expect(validJob({ ...candidate, completion: { ...candidate.completion, thinking: true } }, origin, 'wllama')).toBe(false);
+        expect(validJob({ ...candidate, completion: { ...candidate.completion, model: qwenModel.model } }, origin, 'wllama')).toBe(false);
+    });
+
+    it('requires the decoder’s own trusted projector for images and never accepts it as a decoder', () => {
+        const messages = [{ role: 'user' as const, content: [{ type: 'image' as const, data: new ArrayBuffer(5) }] }];
+        const image = (decoderPath: string, projectorUrl?: string) =>
+            validJob({ ...job, url: origin + decoderPath, completion: { messages, projectorUrl } }, origin, 'wllama');
+        expect(image(visionModel.path, origin + visionModel.projectorPath)).toBe(true);
+        expect(image(qwenModel.path, origin + qwenModel.projectorPath)).toBe(true);
+        expect(image(visionModel.path)).toBe(false);
+        expect(image(nanoModel.path, origin + visionModel.projectorPath)).toBe(false);
+        expect(image(visionModel.path, origin + qwenModel.projectorPath)).toBe(false);
+        expect(image(qwenModel.path, origin + visionModel.projectorPath)).toBe(false);
+        expect(image(visionModel.path, 'https://other.example' + visionModel.projectorPath)).toBe(false);
+        expect(image(visionModel.projectorPath, origin + visionModel.projectorPath)).toBe(false);
+    });
+
     it('serializes two chats on one host and routes each stream only to its requesting port', async () => {
         const broker = createDeviceBroker(origin);
         const a = join(broker), b = join(broker);

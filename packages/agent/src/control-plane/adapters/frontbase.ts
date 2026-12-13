@@ -25,6 +25,7 @@
  * both of the first two.
  */
 import { compileWorkspace, VISITOR_BINDING_KIND, visitorBindings } from "../compile-browser.ts";
+import { isBrowserModelId, type BrowserModel } from "../../browser-models.ts";
 import type {
   AgentDefinition,
   FrontbaseVisitorConfig,
@@ -196,6 +197,7 @@ export interface FrontbaseVisitorProfile {
   visitor_clock?: boolean;
   /** `browser` or `docker`. Absent on the oldest entries; frontbase reads that as the browser. */
   visitor_runtime?: string;
+  visitor_model?: BrowserModel["id"];
   permissions?: Record<string, string[]> | null;
   excluded_endpoints?: string[] | null;
   temperature?: number | null;
@@ -216,6 +218,7 @@ const VISITOR_MODELLED_KEYS: readonly string[] = [
   "visitor_instructions",
   "visitor_clock",
   "visitor_runtime",
+  "visitor_model",
   "engine_id",
   "role",
   "permissions",
@@ -259,6 +262,9 @@ function validateVisitorProfile(input: unknown): ValidationResult<FrontbaseVisit
   }
   if (input.visitor_runtime !== undefined && input.visitor_runtime !== "browser" && input.visitor_runtime !== "docker") {
     issues.push({ path: "visitor_runtime", message: 'must be "browser" or "docker"' });
+  }
+  if (input.visitor_model !== undefined && !isBrowserModelId(input.visitor_model)) {
+    issues.push({ path: "visitor_model", message: "must be a known browser model" });
   }
   const permissions = input.permissions;
   if (permissions !== undefined && permissions !== null) {
@@ -337,6 +343,7 @@ export function definitionFromFrontbaseVisitor(
   const config: FrontbaseVisitorConfig = { runtime: entry.visitor_runtime ?? "browser" };
   if (entry.visitor_instructions !== undefined) config.instructions = entry.visitor_instructions;
   if (entry.visitor_clock !== undefined) config.clock = entry.visitor_clock;
+  if (entry.visitor_model !== undefined) config.browserModel = entry.visitor_model;
   for (const [entryKey, configKey] of VISITOR_CONFIG_KEYS) {
     const value = entry[entryKey];
     if (value !== undefined && value !== null) config[configKey] = cloneJson(value) as JsonValue;
@@ -410,6 +417,7 @@ export function frontbaseVisitorFromDefinition(def: AgentDefinition, key?: strin
   if (c.instructions !== undefined) entry.visitor_instructions = c.instructions;
   if (c.clock !== undefined) entry.visitor_clock = c.clock;
   entry.visitor_runtime = c.runtime ?? "browser";
+  if (c.browserModel !== undefined) entry.visitor_model = c.browserModel;
   const g = def.spec.model.generation;
   if (g.temperature !== null) entry.temperature = g.temperature;
   if (g.maxOutputTokens !== null) entry.max_tokens = g.maxOutputTokens;
