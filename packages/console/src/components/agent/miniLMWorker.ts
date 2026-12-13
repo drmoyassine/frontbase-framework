@@ -1,16 +1,14 @@
 import { Tokenizer } from '@huggingface/tokenizers';
 import * as ort from 'onnxruntime-web/wasm';
-import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
-import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import type { MiniLMJob } from './miniLM';
 import { createToolRanker, pooledEmbedding } from './miniLMRanking';
 
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.proxy = false;
-ort.env.wasm.wasmPaths = { mjs, wasm };
 ort.env.logLevel = 'error';
 
-async function loadRanker({encoder, tokenizer}: NonNullable<MiniLMJob['assets']>) {
+async function loadRanker({encoder, tokenizer, wasmPaths}: NonNullable<MiniLMJob['assets']>) {
+    ort.env.wasm.wasmPaths = wasmPaths;
     const parser = new Tokenizer(JSON.parse(new TextDecoder().decode(tokenizer)), {});
     const session = await ort.InferenceSession.create(new Uint8Array(encoder), { executionProviders: ['wasm'] });
     return createToolRanker(async text => {

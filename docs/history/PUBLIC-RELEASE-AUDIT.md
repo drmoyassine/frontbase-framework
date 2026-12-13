@@ -1,3 +1,5 @@
+**2026-12-13 · FrontAgent PR #59 hosted qualification in progress.** Deduplicate the ONNX runtime flagged by the npm archive check, verify GitHub checks before merge and qualify both production hosts. Prepare local release archives separately.
+
 **2026-12-13 · FrontAgent browser profiles verified locally on codex/frontagent-browser-profiles.** [Results and limits](../evidence/frontagent-browser-profiles.md) cover three streamed replies, three exact read calls, a Vision image, optional MiniLM ranking, security checks and package staging. Docker keeps Qwen. Training and hosted rollout remain separate.
 
 **2026-12-13 · Cloud A/B.3 qualification in progress.** Verify the immutable candidate on isolated Docker, Cloudflare and Vercel hosts before merging. Record exact host results against the commit on the pull request. C–G, identity linking and secondary site publication remain deferred.

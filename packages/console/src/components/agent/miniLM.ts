@@ -2,12 +2,16 @@ import { miniLMAssets } from '@frontbase/agent/browser-models';
 import { onDeviceScopeRevoked } from './deviceScope';
 import { loadMiniLMAsset } from './miniLMAssets';
 import workerUrl from './miniLMWorker.ts?worker&url';
+// Resolve these in the console build alongside workspaceAttachments. Importing
+// them in the worker build emits a second 13 MB copy under a different URL.
+import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
+import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 
 export type ToolCandidate = { name: string; description: string };
 export type MiniLMJob = {
     query: string;
     tools: ToolCandidate[];
-    assets?: { encoder: ArrayBuffer; tokenizer: ArrayBuffer };
+    assets?: { encoder: ArrayBuffer; tokenizer: ArrayBuffer; wasmPaths: { mjs: string; wasm: string } };
 };
 
 let worker: Worker | undefined;
@@ -48,7 +52,7 @@ export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], 
                     const tokenizer = await loadMiniLMAsset(miniLMAssets.tokenizer, operation.signal);
                     const encoder = await loadMiniLMAsset(miniLMAssets.encoder, operation.signal);
                     operation.signal.throwIfAborted();
-                    job.assets = { encoder, tokenizer };
+                    job.assets = { encoder, tokenizer, wasmPaths: { mjs, wasm } };
                     transfer.push(encoder, tokenizer);
                     worker = new Worker(workerUrl, { type: 'module' });
                 }

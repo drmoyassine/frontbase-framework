@@ -39,6 +39,10 @@ describe('optional on-device tool ranking', () => {
         expect(await rank()).toEqual(reply);
         expect(loadMiniLMAsset).toHaveBeenCalledTimes(2);
         expect(post.mock.calls[0][1]).toHaveLength(2);
+        expect(post.mock.calls[0][0].assets.wasmPaths).toEqual({
+            mjs: expect.stringContaining('ort-wasm-simd-threaded'),
+            wasm: expect.stringContaining('ort-wasm-simd-threaded'),
+        });
         expect(post.mock.calls[1][0]).toEqual({query:'Show me the pages',
             tools: tools.map(({name, description}) => ({name,description}))});
         expect(terminate).not.toHaveBeenCalled();
