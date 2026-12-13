@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WllamaSession } from './wllamaSession';
 import { deviceModelPath } from './deviceSharedBroker';
+import { miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 
 const backend = vi.hoisted(() => ({
-    load: vi.fn(), complete: vi.fn(), exit: vi.fn(), threads: vi.fn(), info: vi.fn(), save: vi.fn(), restore: vi.fn(),
+    load: vi.fn(), loadFiles: vi.fn(), cached: vi.fn(), complete: vi.fn(), exit: vi.fn(), threads: vi.fn(), info: vi.fn(), save: vi.fn(), restore: vi.fn(),
 }));
 vi.mock('../../../wllama/index.mjs', () => ({
     Wllama: class {
+        loadModel = backend.loadFiles;
+        modelManager = { getModelOrDownload: backend.cached };
         loadModelFromUrl = backend.load; createChatCompletion = backend.complete; exit = backend.exit;
         getNumThreads = backend.threads; getLoadedContextInfo = backend.info;
         saveSlotState = backend.save; restoreSlotState = backend.restore;
@@ -37,6 +40,71 @@ describe('wllama chat session', () => {
         });
     });
     afterEach(() => vi.unstubAllGlobals());
+
+    it('releases model state before switching profiles even when the conversation ID stays the same', async () => {
+        const session = new WllamaSession();
+        for (const model of [nanoModel, nanoModel, miniModel, qwenModel, nanoModel]) {
+            await session.run({ ...options(), url: location.origin + model.path, conversationId: 'A', thinking: true });
+        }
+        expect(backend.load.mock.calls.map(([url, params]) => [url, params.frontbase_cache])).toEqual([
+            [location.origin + nanoModel.path, false], [location.origin + miniModel.path, false],
+            [location.origin + qwenModel.path, true], [location.origin + nanoModel.path, false],
+        ]);
+        expect(backend.complete.mock.calls.map(([request]) => request.cache_prompt)).toEqual([false, true, false, false, false]);
+        expect(backend.complete.mock.calls.map(([request]) => request.chat_template_kwargs.enable_thinking))
+            .toEqual([false, false, false, true, false]);
+        expect(backend.exit).toHaveBeenCalledTimes(3);
+        expect(backend.restore).not.toHaveBeenCalled();
+        await session.close();
+    });
+
+    it.each(['workspace', 'mirror'])('uses the cached Vision template and opens its own projector only on the first image (%s)', async source => {
+        const session = new WllamaSession();
+        const url = source === 'workspace' ? location.origin + visionModel.path : 'https://mirror.example/vl.gguf';
+        const projectorUrl = source === 'workspace' ? location.origin + visionModel.projectorPath : 'https://mirror.example/mmproj.gguf';
+        const content = 'List of tools: {{ tools }} <|tool_call_start|>'.padEnd(3836);
+        const field = new Uint8Array(35 + content.length);
+        field.set(new TextEncoder().encode('tokenizer.chat_template'));
+        new DataView(field.buffer).setUint32(23, 8, true);
+        new DataView(field.buffer).setBigUint64(27, BigInt(content.length), true);
+        field.set(new TextEncoder().encode(content), 35);
+        const decoder = { slice: vi.fn(() => ({ arrayBuffer: async () => field.buffer })) };
+        const projector = { size: visionModel.projectorBytes };
+        backend.cached.mockImplementation(async ({ url: asset }) => ({ open: async () => [asset === url ? decoder : projector] }));
+        const turn = { ...options(), url, completion: { messages, model: visionModel.model, projectorUrl } };
+        await session.run(turn);
+        expect(backend.cached.mock.calls.map(([asset]) => asset)).toEqual([{ url }]);
+        expect(decoder.slice).toHaveBeenCalledWith(2_375_056, 2_375_056 + field.length);
+        expect(backend.loadFiles).toHaveBeenCalledWith([decoder], expect.objectContaining({
+            frontbase_cache: false, chat_template: '{# LFM2.5 tool syntax: List of tools: [ #}' + content,
+        }));
+        const images = [{ role: 'user' as const, content: [{ type: 'image' as const, data: new ArrayBuffer(3) }] }];
+        const image = { ...turn, messages: images, completion: { ...turn.completion, messages: images } };
+        await session.run(image);
+        await session.run(image);
+        await session.run(turn);
+        expect(backend.cached.mock.calls.map(([asset]) => asset)).toEqual([{ url }, { url }, { url: projectorUrl }]);
+        expect(backend.loadFiles).toHaveBeenCalledTimes(2);
+        expect(backend.loadFiles).toHaveBeenLastCalledWith([decoder, projector], expect.objectContaining({ mmproj_offload: false }));
+        await session.run(workspace());
+        expect(backend.load).toHaveBeenCalledWith(location.origin + qwenModel.path, expect.objectContaining({ frontbase_cache: true }));
+        expect(backend.exit).toHaveBeenCalledTimes(2);
+        await session.close();
+    });
+
+    it('rejects a mismatched model, an invalid Vision decoder and images on text profiles', async () => {
+        const session = new WllamaSession();
+        await expect(session.run({ ...workspace(), completion: { messages, model: nanoModel.model } })).rejects.toThrow('Mismatched');
+        const image = { role: 'user' as const, content: [{ type: 'image' as const, data: new ArrayBuffer(1) }] };
+        await expect(session.run({ ...options(), url: location.origin + miniModel.path, messages: [image],
+            completion: { messages: [image], projectorUrl: location.origin + visionModel.projectorPath } })).rejects.toThrow('no vision');
+        const decoder = { slice: () => ({ arrayBuffer: async () => new ArrayBuffer(1) }) };
+        backend.cached.mockResolvedValue({ open: async () => [decoder] });
+        await expect(session.run({ ...options(), url: location.origin + visionModel.path })).rejects.toThrow('Unexpected FrontAgent Vision');
+        expect(backend.loadFiles).not.toHaveBeenCalled();
+        expect(backend.load).not.toHaveBeenCalled();
+        await session.close();
+    });
 
     it('streams from the same resident model and exposes the native rates and effective thread count', async () => {
         const session = new WllamaSession();

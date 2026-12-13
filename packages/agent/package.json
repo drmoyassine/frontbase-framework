@@ -78,6 +78,10 @@
     "./browser-turn": {
       "types": "./dist/browser-turn.d.ts",
       "import": "./dist/browser-turn.js"
+    },
+    "./browser-models": {
+      "types": "./dist/browser-models.d.ts",
+      "import": "./dist/browser-models.js"
     }
   },
   "files": [

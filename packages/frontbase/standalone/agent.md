@@ -15,12 +15,15 @@ npm install @frontbase-framework/agent
 | `@frontbase-framework/agent` | Turn engine, profiles, tools, and approval hooks |
 | `@frontbase-framework/agent/control-plane` | Agent definition validation and runtime compilation |
 | `@frontbase-framework/agent/control-plane-api` | HTTP router and store adapters |
-| `@frontbase-framework/agent/browser-runtime` | CPU-only Qwen inference in the browser with wllama |
+| `@frontbase-framework/agent/browser-runtime` | CPU-only browser inference with wllama |
+| `@frontbase-framework/agent/browser-models` | Pinned model filenames, sizes and capabilities |
 | `@frontbase-framework/agent/docker` | Docker build recipe for the OpenAI-compatible Qwen server |
 
 ## Run an agent in the browser
 
-Serve a compatible Qwen GGUF from your own origin and pass its URL to the browser runtime. Keep the runtime's WASM and worker files together. Use HTTPS or localhost, and enable cross-origin isolation for multiple inference threads.
+Choose `nano` (LFM2.5-230M), `mini` (LFM2.5-350M), `vision` (LFM2.5-VL-450M) or `qwen` (Qwen3.5-0.8B). Existing SDK calls without a model keep Qwen. Keep the WASM and worker files together. Use HTTPS or localhost and enable cross-origin isolation for multiple inference threads.
+
+The SDK uses a pinned Hugging Face download by default. To serve the same files locally, pass `modelUrl` and, for image inputs, the corresponding `projectorUrl`. Enforce authorization for every tool in your host application.
 
 ```js
 import { createFrontagent } from '@frontbase-framework/agent/browser-runtime';
@@ -28,7 +31,7 @@ import { createFrontagent } from '@frontbase-framework/agent/browser-runtime';
 const agent = createFrontagent({
   engine: 'wllama',
   context: 4096,
-  modelUrl: '/models/qwen35-08b-q4km-v1.gguf',
+  model: 'nano',
 });
 const { signal } = new AbortController();
 

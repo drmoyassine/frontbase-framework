@@ -2,18 +2,24 @@ import { createDeviceSession, type DeviceRuntime } from '../../console/src/compo
 import type { ZigTurn } from '../../console/src/components/agent/zigTokenizer';
 import { generateWllamaWorkspaceTurn } from '../../console/src/components/agent/wllamaWorkspaceTurn';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
+import { browserModels, type BrowserModel } from '@frontbase/agent/browser-models';
 import { clockTool, runAgentTurn, type AgentTool } from './tools';
 export { clockTool };
-const weights = 'https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf';
-const projector = 'https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/mmproj-F16.gguf';
 type SDKMessage = ZigTurn & { images?: BrowserAgentMessage['images'] };
-export function createFrontagent(options: { engine?: DeviceRuntime; context?: number; modelUrl?: string; projectorUrl?: string; tools?: AgentTool[] } = {}) {
+export function createFrontagent(options: { model?: BrowserModel['id']; engine?: DeviceRuntime; context?: number; modelUrl?: string; projectorUrl?: string; tools?: AgentTool[] } = {}) {
+    // Existing integrations without a profile expect Qwen, including custom mirrors.
+    const profile = browserModels.find(entry => entry.id === (options.model ?? 'qwen'));
+    const engine = options.engine ?? 'wllama';
+    if (!profile || (profile.id !== 'qwen' && engine !== 'wllama')) throw new Error('Unsupported FrontAgent model or runtime.');
+    const url = options.modelUrl ?? profile.upstreamUrl;
+    const projectorUrl = options.projectorUrl ?? (options.modelUrl ? undefined : profile.projectorUpstreamUrl);
+    if (projectorUrl && !profile.projectorPath) throw new Error('This FrontAgent model accepts text only.');
     const session = createDeviceSession();
     return {
         async generate(messages: SDKMessage[], signal: AbortSignal, render: (text: string) => void, status = (_text: string) => {}) {
-            const engine = options.engine ?? 'wllama';
             const context = options.context ?? 4096;
-            const url = options.modelUrl ?? weights;
+            if (messages.some(message => message.images?.length) && (engine !== 'wllama' || !projectorUrl))
+                throw new Error('Images require a vision model and its matching projector on wllama.');
             const tools = options.tools ?? [clockTool];
             if (engine === 'wllama') {
                 const persona = messages[0]?.role === 'system' ? messages[0] : undefined;
@@ -21,8 +27,8 @@ export function createFrontagent(options: { engine?: DeviceRuntime; context?: nu
                     ? [] : [{ role: message.role, content: message.content, images: message.images }]);
                 return generateWllamaWorkspaceTurn({
                     session, name: 'Frontbase Agent', system: persona?.content ?? 'You are the Frontbase Agent. Answer briefly.',
-                    messages: turns, context, url, signal, status, render, thinking: persona?.thinking === true, tools,
-                    projectorUrl: options.projectorUrl ?? (options.modelUrl ? undefined : projector),
+                    messages: turns, context, url, signal, status, render, thinking: profile.id === 'qwen' && persona?.thinking === true, tools,
+                    model: profile.model, projectorUrl,
                 });
             }
             await runAgentTurn(messages, tools, signal,

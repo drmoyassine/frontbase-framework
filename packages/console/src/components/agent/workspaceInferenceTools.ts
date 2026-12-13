@@ -12,13 +12,24 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
     const skills = profile && settings?.skills.filter(skill => profile.skills.includes(skill.id));
     const system = (profile?.systemPrompt ?? settings?.defaultPrompt ?? fallbackPrompt)
         + (skills?.length ? '\nWorkspace skill instructions:\n' + skills.map(skill => skill.name + ': ' + skill.description).join('\n').slice(0, 6000) : '');
-    const available: AgentTool[] = profile ? (settings?.tools ?? []).filter(tool => profile.tools.includes(tool.name)).map(tool =>
-        tool.name === clockTool.name ? clockTool : { ...tool, run: async (args, signal) =>
-            (await modelRequest<{ result: string }>(profileApi + '/tool', {
+    const available: AgentTool[] = profile ? (settings?.tools ?? []).filter(tool => profile.tools.includes(tool.name)).map((tool): AgentTool => {
+        if (tool.name === clockTool.name) return clockTool;
+        return { ...tool, run: async (args, signal) => {
+            signal.throwIfAborted();
+            // A published tool grant makes a write available. The user still reviews each proposed mutation.
+            if (tool.write !== false) {
+                const details = JSON.stringify(args, null, 2);
+                if (!details || details.length > 2000) return 'Write withheld. This change is too large to review in chat.';
+                if (!window.confirm(['Allow this workspace change?', tool.label + ' (' + tool.name + ')', details].join('\n\n')))
+                    return 'The user declined this change. Do not retry it.';
+                signal.throwIfAborted();
+            }
+            return (await modelRequest<{ result: string }>(profileApi + '/tool', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: tool.name, args }), signal,
-            })).result,
-        }) : fallbackTools;
+            })).result;
+        }};
+    }) : fallbackTools;
     return { system, available };
 }
 

@@ -1,15 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { browserModels, miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FrontAgentSettings } from './FrontAgentSettings';
 import { WorkspacePromptEditor } from './WorkspacePromptEditor';
 import { useAuthStore } from '@/stores/auth';
+import { deviceId } from './workspaceModels';
 
 vi.mock('@/lib/edition', async importOriginal => ({
     ...await importOriginal<typeof import('@/lib/edition')>(),
     isCloud: () => false,
 }));
-vi.mock('./BrowserModelInstall', () => ({ BrowserModelInstall: () => <p>Browser model download</p> }));
+vi.mock('./BrowserModelInstall', () => ({ BrowserModelInstall: ({profile}) => <p>Browser model download · {profile.id}</p> }));
 vi.mock('@/services/agentSettingsApi', () => ({
     agentSettingsApi: { get: async () => ({
         settings: {
@@ -85,12 +87,53 @@ it('shows the two FrontAgent hosts and keeps browser runtime controls local to t
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><FrontAgentSettings /></QueryClientProvider>);
     expect(await screen.findByRole('option', { name: docker.name })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'FrontAgent · Browser Hosted · Qwen3.5-0.8B' })).toBeInTheDocument();
+    const selector = screen.getByLabelText('Browser model');
+    expect(selector).toHaveValue(nanoModel.model);
+    for (const profile of browserModels) expect(screen.getByRole('option', {name:profile.label})).toHaveValue(profile.model);
+    expect(screen.getByText('Browser model download · nano')).toBeVisible();
     fireEvent.click(screen.getByText('Browser inference settings'));
+    expect(screen.getByLabelText(/Use MiniLM/)).not.toBeChecked();
+    expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
+    expect(screen.queryByLabelText('Reason before answering')).toBeNull();
+    fireEvent.change(selector, {target:{value:qwenModel.model}});
     expect(screen.getByLabelText('Browser CPU runtime')).toBeVisible();
+    expect(screen.getByText('Browser model download · qwen')).toBeVisible();
     fireEvent.change(screen.getByLabelText('Run the workspace agent on'), { target: { value: docker.id } });
     expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
-    expect(screen.queryByText('Browser model download')).toBeNull();
+    expect(screen.queryByLabelText('Browser model')).toBeNull();
+    expect(screen.queryByText(/Browser model download/)).toBeNull();
     expect(await screen.findByRole('tab', { name: 'Tools and integrations' })).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('honors a saved Qwen profile and saves only compatible controls when switching to Liquid', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    const local = { runtime:'zig', inventory:true, thinking:true, context:8192 };
+    const selection = {source:deviceId, model:qwenModel.model, local};
+    const requests:unknown[] = [];
+    const fetcher=vi.fn(async (url:string, options?:RequestInit) => {
+        if (options?.method==='PUT') {
+            requests.push(JSON.parse(String(options.body)));
+            return new Response(null, {status:204});
+        }
+        return Response.json({sources:[],selection});
+    });
+    vi.stubGlobal('fetch',fetcher);
+    const client = new QueryClient({ defaultOptions: { queries: { retry:false, staleTime:Infinity } } });
+    render(<QueryClientProvider client={client}><FrontAgentSettings /></QueryClientProvider>);
+    expect(await screen.findByLabelText('Browser CPU runtime')).toHaveValue('zig');
+    expect(screen.getByLabelText('Reason before answering')).toBeChecked();
+    expect(screen.queryByLabelText(/Use MiniLM/)).toBeNull();
+    for (const profile of [miniModel, visionModel, nanoModel]) {
+        fireEvent.change(screen.getByLabelText('Browser model'), {target:{value:profile.model}});
+        if (profile.id==='mini') fireEvent.click(screen.getByLabelText(/Use MiniLM/));
+        expect(screen.getByLabelText(/Use MiniLM/)).toBeChecked();
+        expect(screen.queryByLabelText('Reason before answering')).toBeNull();
+        expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
+        expect(screen.getByText('Browser model download · '+profile.id)).toBeVisible();
+        fireEvent.click(screen.getByRole('button',{name:'Save model settings'}));
+        await screen.findByText('Workspace settings saved.');
+        expect(requests.at(-1)).toEqual({source:deviceId, model:profile.model,local:{...local,runtime:'wllama',thinking:false,semantic:true}});
+    }
+    expect(fetcher.mock.calls.some(([url])=>url.endsWith('/models'))).toBe(false);
 });

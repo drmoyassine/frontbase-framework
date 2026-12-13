@@ -1,0 +1,39 @@
+import type { ToolCandidate } from './miniLM';
+
+const dimensions = 384;
+
+/** One unpadded sequence per inference, so all returned token positions are valid. */
+export function pooledEmbedding(hidden: Float32Array, tokens: number): Float32Array {
+    if (!tokens || hidden.length !== tokens * dimensions) throw new Error('Unexpected MiniLM shape');
+    const sum = new Float32Array(dimensions);
+    for (let i = 0; i < hidden.length; i++) sum[i % dimensions] += hidden[i];
+    const length = Math.hypot(...sum);
+    if (!Number.isFinite(length) || !length) throw new Error('Invalid MiniLM embedding');
+    // L2 normalization cancels the mean-pooling divisor.
+    return sum.map(value => value / length);
+}
+
+const words = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().match(/[a-z0-9]+/g) ?? [];
+
+/** Cache vectors for one visible catalog only. Queries never enter the cache. */
+export function createToolRanker(embed: (text: string) => Promise<Float32Array>) {
+    let catalog = new Map<string, Float32Array>();
+    return async (query: string, tools: ToolCandidate[]) => {
+        const vector = await embed(query);
+        const terms = new Set(words(query));
+        const current = new Map<string, Float32Array>();
+        const result = [];
+        for (const {name, description} of tools) {
+            const tokens = new Set(words(name));
+            const text = [...tokens].join(' ') + '. ' + description;
+            const candidate = catalog.get(text) ?? await embed(text);
+            current.set(text, candidate);
+            const similarity = candidate.reduce((sum, value, i) => sum + value * vector[i], 0);
+            // Prefer a literal tool name in a close semantic match.
+            const matches = [...tokens].filter(word => terms.has(word)).length;
+            result.push({ name, score: similarity + 0.1 * Math.min(2, matches) });
+        }
+        catalog = current;
+        return result.sort((a, b) => b.score - a.score).map(item => item.name);
+    };
+}

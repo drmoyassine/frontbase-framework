@@ -286,6 +286,7 @@ export default defineConfig(({ mode }) => {
         // never imports one; an alias here would shadow the framework's.
         "@": path.resolve(__dirname, "./src"),
         "@frontbase/agent/browser-turn": path.resolve(__dirname, "../agent/src/browser-turn.ts"),
+        "@frontbase/agent/browser-models": path.resolve(__dirname, "../agent/src/browser-models.ts"),
         "@frontbase/types": path.resolve(__dirname, "./packages/types/src/index.ts"),
         "@frontbase/datatable": path.resolve(__dirname, "./packages/datatable/src/index.ts"),
         "@frontbase/infolist": path.resolve(__dirname, "./packages/infolist/src/index.ts"),

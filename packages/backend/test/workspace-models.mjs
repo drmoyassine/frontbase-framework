@@ -135,6 +135,17 @@ assert.equal((await call(api+'/selection','PUT',localChoice)).status,204);
 assert.deepEqual((await (await call(api)).json()).selection,localChoice);
 assert.equal((await (await call(api,'GET',undefined,'other')).json()).selection,null);
 assert.equal((await call(api+'/selection','PUT',{...localChoice,local:{...localChoice.local,context:999999}})).status,400);
+for(const model of ['LFM2.5-230M Q4_K_M','LFM2.5-350M Q4_K_M','LFM2.5-VL-450M Q4_K_M']) {
+    const local={runtime:'wllama',context:4096,thinking:false,inventory:true,semantic:true};
+    const choice={source:'browser-cpu-wasm',model,local};
+    assert.equal((await call(api+'/selection','PUT',choice)).status,204);
+    for(const unsupported of [{runtime:'zig'},{runtime:'zig-fast-256'},{thinking:true},{semantic:'yes'}]){
+        assert.equal((await call(api+'/selection','PUT',{...choice,local:{...local,...unsupported}})).status,400);
+    }
+    assert.equal((await call(api+'/selection','PUT',{...choice,model:'https://example.org/other.gguf'})).status,404);
+    assert.deepEqual((await (await call(api)).json()).selection,choice);
+    assert.equal((await (await call(api,'GET',undefined,'other')).json()).selection,null);
+}
 assert.ok((await (await call(logs)).json()).entries.some(e=>e.message.includes('/api/edge-workspace-models')));
 const cloud=await (await call('/api/edge-providers/','POST',{name:'Cloud account',provider:'cloudflare',config:{account_id:cfId,api_token:'cloud-token'}})).json();
 const engine=await (await call('/api/edge-engines/','POST',{name:'Remote worker',url:'https://remote.example.org',adapter_type:'edge',edge_provider_id:cloud.id})).json();

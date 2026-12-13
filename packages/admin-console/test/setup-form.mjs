@@ -70,7 +70,7 @@ assert.equal(prepareAgent.checked,false);
 await React.act(async()=>prepareAgent.click());
 await React.act(async () => document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
 assert.deepEqual(calls, [['owner@example.test', 'Synthetic-test-2026!']]);
-assert.equal(sessionStorage.getItem('frontbase:prepare-qwen-after-setup'),'yes');
+assert.equal(sessionStorage.getItem('frontbase:prepare-model-after-setup'),'nano');
 assert.equal(document.getElementById('setup-token'),null);
 await React.act(async () => root.unmount());
 const second=createRoot(document.getElementById('root'));globalThis.setupClaimAllowed=false;

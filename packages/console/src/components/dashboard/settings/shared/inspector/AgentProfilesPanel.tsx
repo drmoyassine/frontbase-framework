@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { API_BASE } from './types';
 import { modelRequest, useModelCatalog } from '@/components/agent/workspaceModels';
+import { browserModels, isBrowserModelId, type BrowserModel } from '@frontbase/agent/browser-models';
 
 interface AgentProfile {
     revisionState?: AgentRevisionState<AgentProfile>;
@@ -26,6 +27,7 @@ interface AgentProfile {
     visitor_instructions?: string;
     visitor_clock?: boolean;
     visitor_runtime?: 'browser' | 'docker';
+    visitor_model?: BrowserModel['id'];
     permissions: Record<string, string[]>;
     excluded_endpoints?: string[];
     // Feature-parity generation parameters (NULL = provider default)
@@ -73,7 +75,8 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
         ? { profile: published.id ?? '', tenant: data.embedTenant }
         : published.visitor_runtime === 'docker'
             ? { name: published.name, docker: published.id ?? '' }
-            : { name: published.name, instructions: published.visitor_instructions ?? '', clock: published.visitor_clock ? '1' : '0' });
+            : { name: published.name, instructions: published.visitor_instructions ?? '', clock: published.visitor_clock ? '1' : '0',
+                model: published.visitor_model ?? 'qwen' });
 
     function acceptRevision(saved: { profile: AgentProfile; revisionState: AgentRevisionState<AgentProfile> }) {
         void queryClient.invalidateQueries({ queryKey: ['edge-agent-profiles', tenant] });
@@ -131,7 +134,7 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
         resetMutationFeedback();
         setSelectedProfileId('new');
         setRevisionState(undefined);
-        setEditForm({ name: '', slug: '', system_prompt: '', permissions: {}, excluded_endpoints: [], temperature: null, max_tokens: null, top_p: null });
+        setEditForm({ name: '', slug: '', system_prompt: '', visitor_model: 'nano', permissions: {}, excluded_endpoints: [], temperature: null, max_tokens: null, top_p: null });
     };
 
     const togglePermission = (resource: string, perm: string) => {
@@ -289,19 +292,29 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
                                 />
                             </div>
 
-                            <fieldset className="space-y-2"><legend>Published app · Frontagent</legend>
+                            <fieldset className="space-y-2"><legend>Published app · FrontAgent</legend>
                                   <label>Visitor runtime<select className="ml-2 rounded-md border bg-background p-1" value={editForm.visitor_runtime ?? 'browser'}
                                       onChange={e => setEditForm(f => ({ ...f, visitor_runtime: e.target.value === 'docker' ? 'docker' : 'browser' }))}>
                                       <option value="browser">Browser Hosted</option>
                                       <option value="docker" disabled={!dockerAvailable}>Docker Hosted</option>
                                   </select></label>
+                                  {editForm.visitor_runtime !== 'docker' && <label className="block">Visitor browser model
+                                      <select className="mt-1 block w-full rounded-md border bg-background p-1" value={editForm.visitor_model ?? 'qwen'}
+                                          onChange={e => {
+                                              const value = e.target.value;
+                                              if (isBrowserModelId(value)) setEditForm(f => ({ ...f, visitor_model: value }));
+                                          }}>
+                                          {browserModels.map(entry => <option key={entry.id} value={entry.id}>{entry.label} · {Math.round(entry.bytes / 1048576)} MiB</option>)}
+                                      </select>
+                                      <span className="text-xs text-muted-foreground">Visitor chat accepts text. The visitor downloads the model on first use.</span>
+                                  </label>}
                                   <label>Public visitor instructions<Textarea maxLength={2000} value={editForm.visitor_instructions || ''} onChange={e=>setEditForm(f=>({...f,visitor_instructions:e.target.value}))}/></label>
                                   <label><input type="checkbox" checked={!!editForm.visitor_clock} onChange={e=>setEditForm(f=>({...f,visitor_clock:e.target.checked}))}/> Allow device date and time tool</label>
                                   <p className="text-xs">{embedSettings
                                       ? 'Paste this iframe into your page. Visitors receive the published profile.'
                                       : 'Publish the profile to enable a visitor embed.'}</p>
                                   {embedSettings && <Textarea aria-label="Visitor agent embed" readOnly value={'<iframe title="FrontAgent" allow="cross-origin-isolated" style="width:100%;height:500px;border:0" src="' + location.origin +
-                                      '/frontbase-admin/frontagent/visitor.html#' + embedSettings.toString().replaceAll('&','&amp;') + '"></iframe>'}/>}
+                                      '/frontbase-admin/frontagent/visitor.html#' + embedSettings.toString().replace(/&/g,'&amp;') + '"></iframe>'}/>}
                               </fieldset>
                             {/* Generation parameters — feature parity with the Workspace Agent */}
                             <div className="space-y-4 rounded-md border border-border p-4 bg-muted/10">

@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rankWorkspaceTools, disposeMiniLM } from './miniLM';
+import { revokeDeviceScope } from './deviceScope';
+import { loadMiniLMAsset } from './miniLMAssets';
+import { createToolRanker, pooledEmbedding } from './miniLMRanking';
+
+vi.mock('./miniLMAssets', () => ({loadMiniLMAsset: vi.fn(async () => new ArrayBuffer(4))}));
+const tools = [
+    {name: 'styles_list', description: 'List workspace themes', run: () => 1},
+    {name: 'pages_list', description: 'Display pages', run: () => 2},
+];
+const rank = (signal = new AbortController().signal) => rankWorkspaceTools('Show me the pages', tools, signal);
+const terminate = vi.fn();
+const post = vi.fn();
+let reply: string[] | null;
+class FakeWorker {
+    terminate = terminate;
+    onmessage?: (event: {data: string[]}) => void;
+    postMessage(input: unknown, transfer: unknown[]) {
+        post(input, transfer);
+        if (reply) this.onmessage?.({data: reply});
+    }
+}
+describe('optional on-device tool ranking', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.stubGlobal('Worker', FakeWorker);
+        reply = ['pages_list', 'styles_list'];
+    });
+    afterEach(() => {
+        disposeMiniLM();
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+        vi.clearAllMocks();
+    });
+
+    it('sends only public descriptions to a reused worker and releases it when idle', async () => {
+        expect(await rank()).toEqual(reply);
+        expect(await rank()).toEqual(reply);
+        expect(loadMiniLMAsset).toHaveBeenCalledTimes(2);
+        expect(post.mock.calls[0][1]).toHaveLength(2);
+        expect(post.mock.calls[1][0]).toEqual({query:'Show me the pages',
+            tools: tools.map(({name, description}) => ({name,description}))});
+        expect(terminate).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(60_000);
+        expect(terminate).toHaveBeenCalledOnce();
+    });
+
+    it.each([['pages_list', 'forbidden'], ['pages_list', 'pages_list'], ['pages_list']].map(data=>({data})))(
+        'declines a partial or unauthorized result $data', async ({data}) => {
+            reply = data;
+            expect(await rank()).toEqual([]);
+            expect(terminate).toHaveBeenCalledOnce();
+        });
+
+    it('retains the original catalog on download failure and retries on the next turn', async () => {
+        vi.mocked(loadMiniLMAsset).mockRejectedValueOnce(new Error('blocked'));
+        expect(await rank()).toEqual([]);
+        expect(post).not.toHaveBeenCalled();
+        expect(await rank()).toEqual(reply);
+    });
+
+    it('does not queue duplicates, and aborts on timeout, cancellation or identity revocation', async () => {
+        await rank();
+        reply = null;
+        const pending = rank();
+        expect(await rank()).toEqual([]);
+        vi.advanceTimersByTime(4_000);
+        expect(await pending).toEqual([]);
+        const controller = new AbortController();
+        const aborted = rank(controller.signal);
+        controller.abort();
+        expect(await aborted).toEqual([]);
+        reply = ['pages_list', 'styles_list'];
+        await rank();
+        reply = null;
+        const revoked = rank();
+        revokeDeviceScope('old-account');
+        expect(await revoked).toEqual([]);
+        expect(terminate).toHaveBeenCalledTimes(2);
+    });
+
+    it('skips inference on no choice, invalid tool lists, cancelled turns or oversized input', async () => {
+        const signal = new AbortController().signal;
+        expect(await rankWorkspaceTools('Hello', [], signal)).toEqual([]);
+        expect(await rankWorkspaceTools('Hello', [tools[0],tools[0]], signal)).toEqual([]);
+        expect(await rankWorkspaceTools('a'.repeat(2049), tools, signal)).toEqual([]);
+        expect(await rank(AbortSignal.abort())).toEqual([]);
+        expect(loadMiniLMAsset).not.toHaveBeenCalled();
+    });
+});
+
+describe('MiniLM retrieval', () => {
+    it('normalizes unpadded token states and rejects unusable embeddings', () => {
+        const states = new Float32Array(768);
+        states[0] = 3;
+        states[385] = 4;
+        const pooled = pooledEmbedding(states, 2);
+        expect(pooled[0]).toBeCloseTo(0.6);
+        expect(pooled[1]).toBeCloseTo(0.8);
+        expect(() => pooledEmbedding(states, 3)).toThrow();
+        expect(() => pooledEmbedding(new Float32Array(384), 1)).toThrow();
+    });
+
+    it('reuses only the current candidate vectors and recomputes each query', async () => {
+        const embed = vi.fn(async (text: string) => new Float32Array(/pages|site map/i.test(text) ? [1,0] : [0,1]));
+        const retrieve = createToolRanker(embed);
+        expect(await retrieve('site map', tools)).toEqual(['pages_list','styles_list']);
+        expect(await retrieve('color scheme', tools)).toEqual(['styles_list','pages_list']);
+        expect(embed).toHaveBeenCalledTimes(4);
+        expect(await retrieve('site map', tools.slice(0, 1))).toEqual(['styles_list']);
+        await retrieve('site map', tools);
+        expect(embed).toHaveBeenCalledTimes(7);
+    });
+});

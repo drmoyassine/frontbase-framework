@@ -266,6 +266,7 @@ export function compileVisitor(def: AgentDefinition, key?: string | undefined): 
       instructions,
       clock: chosen.binding.clock === true,
       runtime: chosen.binding.runtime ?? "browser",
+      ...(chosen.binding.runtime !== "docker" && chosen.binding.browserModel && { browserModel: chosen.binding.browserModel }),
     },
     report: buildReport("browser.visitor", overrides, notes),
   };

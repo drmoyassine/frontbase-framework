@@ -1,6 +1,15 @@
 import type { ChatCompletionParams } from '@wllama/wllama';
 
-export type WllamaCompletion = Pick<ChatCompletionParams, 'messages' | 'tools' | 'tool_choice'> & { thinking?: boolean; projectorUrl?: string };
+export type WllamaCompletion = Pick<ChatCompletionParams, 'messages' | 'tools' | 'tool_choice'> & {
+    model?: string;
+    thinking?: boolean;
+    projectorUrl?: string;
+};
+
+export function hasImageInput(messages: WllamaCompletion['messages']) {
+    return messages.some(message => message.role === 'user'
+        && Array.isArray(message.content) && message.content.some(part => part.type === 'image'));
+}
 
 export function isWllamaCompletion(value: unknown): value is WllamaCompletion {
     if (typeof value !== 'object' || value === null) return false;
@@ -44,6 +53,6 @@ export function readWllamaCompletion(input: unknown): WllamaCompletion {
             });
         }
     }
-    if (!isWllamaCompletion(input)) throw new Error('Invalid Qwen completion request.');
+    if (!isWllamaCompletion(input)) throw new Error('Invalid browser model completion request.');
     return input;
 }

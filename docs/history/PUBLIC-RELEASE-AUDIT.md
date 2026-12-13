@@ -1,3 +1,5 @@
+**2026-12-13 · FrontAgent browser profiles verified locally on codex/frontagent-browser-profiles.** [Results and limits](../evidence/frontagent-browser-profiles.md) cover three streamed replies, three exact read calls, a Vision image, optional MiniLM ranking, security checks and package staging. Docker keeps Qwen. Training and hosted rollout remain separate.
+
 **2026-12-13 · Cloud A/B.3 qualification in progress.** Verify the immutable candidate on isolated Docker, Cloudflare and Vercel hosts before merging. Record exact host results against the commit on the pull request. C–G, identity linking and secondary site publication remain deferred.
 
 **2026-12-13 · Cloud A/B.2 verified locally on codex/cloud-tenants-projects.** [Isolation checks and limitations](../evidence/cloud-scope-ab.md) cover SQLite, PostgreSQL, the Cloud console and builder, signed R2 fixtures, project workflows and visitor profiles. 24/24 backend mutation checks and 27/27 Cloud smoke checks passed. No hosted qualification, identity linking or additional publication targets.

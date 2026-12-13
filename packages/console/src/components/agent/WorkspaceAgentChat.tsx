@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { browserModel } from '@frontbase/agent/browser-models';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bot, X, Maximize2, Minimize2, Send, Pencil, RotateCcw, AlertTriangle, Loader2, Zap, MessageCircle, Settings, Paperclip } from 'lucide-react';
@@ -7,8 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { isCloud } from '@/lib/edition';
 import { agentApi, type MyAgentCredits } from '@/services/agentApi';
-import { deviceId, defaults, maxWorkspaceAttachments, workspaceAttachmentAccept, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice } from './workspaceModels';
-import type { DeviceRuntime } from './deviceInference';
+import { browserOptions, deviceId, deviceModel, defaults, maxWorkspaceAttachments, workspaceAttachmentAccept, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type LocalOptions, type ModelChoice } from './workspaceModels';
 import type { WorkspaceAttachment } from './workspaceAttachments';
 import { createDeviceSessionRetention } from './deviceSessionRetention';
 import { readWorkspaceTurnProfile, useWorkspaceAgentProfile, type WorkspaceAgentProfile, type WorkspaceTurnProfile } from './workspaceAgentProfile';
@@ -39,7 +39,7 @@ interface SSEHandlers {
 }
 
 function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers,
-    device?: {context:number;inventory:boolean;runtime:DeviceRuntime;thinking:boolean;scope?:string;visible:boolean},
+    device?: LocalOptions & {model:string;scope?:string;visible:boolean},
     loadProfile?: (signal: AbortSignal) => Promise<WorkspaceTurnProfile>, hostedPreview = false,
     acceptsAttachments = false, acceptsImages = false) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -48,6 +48,8 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
     const [deviceSession] = useState(createDeviceSessionRetention);
+    const semantic = device?.runtime === 'wllama' && !!device.semantic;
+    const usedSemantic = useRef(false);
     // Keep the latest handler without churning the append callback identity.
     const handlerRef = useRef(handlers?.onEvent);
     handlerRef.current = handlers?.onEvent;
@@ -101,9 +103,13 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 controller.signal.throwIfAborted();
                 const session = await deviceSession.get(() => createWorkspaceDeviceSession(device.scope));
                 controller.signal.throwIfAborted();
-                await generateOnDevice(session, allMessages, device.context, device.inventory && !turn?.localOnly, controller.signal, text => { if (text.startsWith('Context ')) setUsage(text); else setProgress(text); }, content => {
-                    setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
-                }, device.runtime, device.thinking, turn?.settings);
+                if (semantic && (turn?.settings.profile?.tools.length ?? 0) >= 4) usedSemantic.current = true;
+                await generateOnDevice(session, allMessages, device.context, device.inventory && !turn?.localOnly, controller.signal, text => {
+                    if (controller.signal.aborted) return;
+                    if (text.startsWith('Context ')) setUsage(text); else setProgress(text);
+                }, content => {
+                    if (!controller.signal.aborted) setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
+                }, device.runtime, device.thinking, turn?.settings, device.model, semantic);
                 return;
             }
             if (import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' && hostedPreview) {
@@ -236,17 +242,27 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 setProgress('');
             }
         }
-    }, [apiUrl, bodyPayload, messages, device, deviceSession, loadProfile, hostedPreview, acceptsAttachments, acceptsImages]);
+    }, [apiUrl, bodyPayload, messages, device, deviceSession, loadProfile, hostedPreview, acceptsAttachments, acceptsImages, semantic]);
 
     const reset = useCallback(() => {
         abortRef.current?.abort();
         deviceSession.close();
-        setMessages([]); setUsage('');
+        setMessages([]); setUsage(''); setProgress('');
         setIsLoading(false);
     }, [deviceSession]);
 
     // Zig modes share the same model and worker. Only their per-turn arithmetic changes.
     const deviceRuntime = device?.runtime === 'zig-fast-256' ? 'zig' : device?.runtime;
+    useEffect(() => {
+        if (import.meta.env.VITE_DEPLOYMENT_MODE === 'cloud' || !semantic || !device?.visible) return;
+        // The worker owns pagehide and logout. Release it here on chat close
+        // or a change of model, scope, host or routing setting.
+        return () => {
+            if (!usedSemantic.current) return;
+            usedSemantic.current = false;
+            void import('./miniLM').then(module => module.disposeMiniLM()).catch(() => {});
+        };
+    }, [semantic, device?.visible, device?.scope, device?.model]);
     useEffect(() => {
         function close() {
             abortRef.current?.abort();
@@ -301,7 +317,6 @@ export const WorkspaceAgentChat: React.FC<{
     const preferred=chatChoice ?? saved;
     useEffect(()=>{ if (!isOpen) setChatChoice(undefined); },[isOpen]);
     const active=sources.find(s=>s.id===(preferred?.source ?? deviceId));
-    const {context, thinking, runtime, inventory}=preferred?.local ?? defaults;
     const {availableModels,discovered}=useSourceModels(active,scope,isOpen && !cloud);
     const selectedModelId=preferred?.source===active?.id && availableModels.includes(preferred?.model || '') ? preferred!.model : availableModels[0] || '';
     const providerStatus=cloud ? 'ok' : catalog.isLoading ? 'checking' : active ? 'ok' : 'missing';
@@ -361,9 +376,14 @@ export const WorkspaceAgentChat: React.FC<{
     }, []);
 
     const device = !cloud && active?.id===deviceId;
+    // Visiting a remote provider only pauses the last browser session. A different
+    // browser model must never receive the previous model's conversation or cache.
+    const lastBrowser = useRef({scope, model:deviceModel, options:defaults});
+    const local = device ? browserOptions(selectedModelId, preferred?.local) : lastBrowser.current.options;
+    const localModel = device ? selectedModelId : lastBrowser.current.model;
     const hosted = !cloud && active?.hosted === true;
-    const acceptsAttachments = !preview && ((device && runtime === 'wllama') || hosted);
-    const acceptsImages = acceptsAttachments && (device || active?.vision === true);
+    const acceptsAttachments = !preview && ((device && local.runtime === 'wllama') || hosted);
+    const acceptsImages = acceptsAttachments && (device ? !!browserModel(localModel)?.projectorPath : active?.vision === true);
     const workspaceProfile = useWorkspaceAgentProfile(isOpen && !preview && !cloud && !!active);
     const effectiveProfile = preview ?? workspaceProfile.data;
     const queryClient = useQueryClient();
@@ -379,9 +399,13 @@ export const WorkspaceAgentChat: React.FC<{
     }, [preview, queryClient, tenant, user, device]);
     const profileLoading = device && workspaceProfile.isFetching;
     const localChat = useSSEChat(agentUrl, chatBody, undefined, cloud ? undefined :
-        {context,inventory,runtime,thinking,scope:deviceScope,visible:isOpen && device}, loadProfile, false, acceptsAttachments, acceptsImages);
+        {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, false, acceptsAttachments, acceptsImages);
     const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, undefined, loadProfile, hosted && !!preview, acceptsAttachments, acceptsImages);
     const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
+    useLayoutEffect(() => {
+        if (lastBrowser.current.scope !== scope || lastBrowser.current.model !== localModel) localChat.reset();
+        lastBrowser.current = { scope, model:localModel, options:local };
+    }, [scope, localModel, local, localChat.reset]);
 
     const sourceId = active?.id;
     const discovering = !cloud && catalog.isLoading;
@@ -502,7 +526,7 @@ export const WorkspaceAgentChat: React.FC<{
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
-                    {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active)}</p>}
+                    {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
                     {device && <div className="space-y-1 text-xs">
                         {messages.length > 0 && !isLoading && <button type="button" className="float-right underline" onClick={() => {
                             setEditing(undefined); setLocalInput(''); reset();
@@ -647,10 +671,11 @@ export const WorkspaceAgentChat: React.FC<{
                                         setNotice('Choose up to two files.');
                                         return;
                                     }
-                                    setNotice(undefined);
+                                    setNotice('');
                                     setPendingFiles(files);
                                 }} />
                             <Button type="button" variant="ghost" size="icon" aria-label="Attach files"
+                                title={acceptsImages ? 'Attach documents, audio or images' : 'Attach documents or audio. Images are read as text using OCR.'}
                                 disabled={isLoading} onClick={() => attachmentInput.current?.click()}>
                                 <Paperclip className="h-4 w-4" />
                             </Button>

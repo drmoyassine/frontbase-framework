@@ -134,7 +134,8 @@ assert.deepEqual(rollback.active, legacyProfile);
 assert.equal((await call(api + '/profile/tool', 'POST', update, 'legacy-owner')).status, 403);
 assert.equal((await call(draftPath, 'POST', { version: rollback.version, action: 'rollback', revision: 1 }, null)).status, 401);
 
-const newVisitor = await call(profiles + '?draft=1', 'POST', publicDraft);
+assert.equal((await call(profiles + '?draft=1', 'POST', { ...publicDraft, visitor_model: 'https://untrusted.test/x' })).status, 400);
+const newVisitor = await call(profiles + '?draft=1', 'POST', { ...publicDraft, visitor_model: 'mini' });
 assert.equal(newVisitor.status, 201, await newVisitor.clone().text());
 const createdDraft = await newVisitor.json();
 const publicPath = '/api/frontagent/visitor/' + createdDraft.id;
@@ -147,7 +148,7 @@ assert.equal(publishedVisitor.status, 200, await publishedVisitor.clone().text()
 const visitorState = (await publishedVisitor.json()).revisionState;
 const firstPublic = await call(publicPath, 'GET', undefined, null);
 assert.equal(firstPublic.headers.get('cache-control'), 'no-store');
-assert.deepEqual(await firstPublic.json(), { name: 'Visitor', instructions: 'PUBLIC', runtime: 'browser', clock: false });
+assert.deepEqual(await firstPublic.json(), { name: 'Visitor', instructions: 'PUBLIC', runtime: 'browser', clock: false, browserModel: 'mini' });
 const visitorDraft = await call(editPath, 'PUT', { version: visitorState.version, profile: {
     visitor_instructions: 'NEW PUBLIC', system_prompt: 'NEW PRIVATE', visitor_runtime: 'docker',
 } });
@@ -162,5 +163,6 @@ assert.deepEqual(await (await call(publicPath, 'GET', undefined, null)).json(), 
 });
 const restored = await call(editPath, 'POST', { action: 'rollback', revision: 1, version: next.version });
 assert.equal(restored.status, 200, await restored.clone().text());
+assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).browserModel, 'mini');
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).instructions, 'PUBLIC');
 console.log('Legacy profiles, draft isolation, publication, rollback, concurrency, tenant isolation and public projection passed.');

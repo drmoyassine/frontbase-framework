@@ -142,6 +142,14 @@ function isFaithfulVisitor(report: ReturnType<typeof compileVisitor>["report"]):
   return report.counts.approximated === 0 && report.counts.ignored === 0;
 }
 
+Deno.test("visitor browser model is public only for browser profiles", () => {
+  for (const visitor_model of ["nano", "mini", "vision", "qwen"] as const) {
+    const profile = { name: "Guide", visitor_model, visitor_runtime: "browser" };
+    assertEquals(compileVisitor(definitionFromFrontbaseVisitor(profile)).bundle.browserModel, visitor_model);
+    assertEquals(compileVisitor(definitionFromFrontbaseVisitor({ ...profile, visitor_runtime: "docker" })).bundle.browserModel, undefined);
+  }
+});
+
 Deno.test("compileVisitor: the embed's own limit on instructions", () => {
   assertEquals(VISITOR_INSTRUCTIONS_MAX, 2000);
   const long = "i".repeat(2001);

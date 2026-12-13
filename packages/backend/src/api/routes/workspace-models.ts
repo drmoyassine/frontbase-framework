@@ -1,4 +1,5 @@
 import type { Hono } from 'hono';
+import { browserModel, browserModels, miniLMAssets } from '@frontbase/agent/browser-models';
 import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
@@ -142,15 +143,22 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         return data.data.map(m=>m.id).filter(id=>typeof id==='string' && id.length<=200).slice(0,3000);
     }
     const list='/api/edge-workspace-models';
-    // Serve the pinned model and optional projector to browsers that cannot
+    // Serve only pinned model assets to browsers that cannot
     // follow Hub CDN redirects. Incoming credentials stay at Frontbase.
-    const hubRevision = 'https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/';
-    const modelFiles = [
-        { id:'qwen35-08b-q4km-v1', file:'Qwen3.5-0.8B-Q4_K_M.gguf', bytes:532517120 },
-        { id:'qwen35-08b-mmproj-f16-v1', file:'mmproj-F16.gguf', bytes:204987232 },
-    ];
-    for (const {id, file, bytes} of modelFiles) app.get(list+'/weights/'+id+'.gguf', async c => {
-        const hub = hubRevision + file;
+    const modelFiles = browserModels.flatMap(model => {
+        const files = [{path:model.path, hub:model.upstreamUrl, bytes:model.bytes}];
+        if (model.projectorPath && model.projectorUpstreamUrl && model.projectorBytes)
+            files.push({path:model.projectorPath, hub:model.projectorUpstreamUrl, bytes:model.projectorBytes});
+        return files;
+    });
+    for (const {path, upstreamUrl, bytes} of Object.values(miniLMAssets))
+        modelFiles.push({path, hub:upstreamUrl, bytes});
+    for (const {path, hub, bytes} of modelFiles) app.get(path, async c => {
+        const id = path.slice(path.lastIndexOf('/')+1, path.lastIndexOf('.'));
+        // The Hub compresses tokenizer JSON and omits its length by default.
+        // Request the pinned representation for both metadata and body.
+        const assetHeaders = new Headers();
+        if (path === miniLMAssets.tokenizer.path) assetHeaders.set('Accept-Encoding','identity');
         const range = c.req.header('Range');
         if (range) {
             const match = /^bytes=(\d{1,10})-(\d{0,10})$/.exec(range);
@@ -172,12 +180,13 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             return request(url, init);
         };
         try {
-            const metadata = await guardedExternalFetch(fetchMetadata, hub, {method:'HEAD',signal}, {followRedirects:true});
+            const metadata = await guardedExternalFetch(fetchMetadata, hub, {method:'HEAD',headers:assetHeaders,signal}, {followRedirects:true});
             if (!metadata.ok || Number(metadata.headers.get('content-length')) !== bytes) return c.body(null,502);
             const headers = new Headers({'Content-Type':'application/octet-stream','Content-Length':String(bytes),
                 'Accept-Ranges':'bytes','Cache-Control':'private, max-age=31536000, immutable','ETag':'"'+id+'"'});
             if (c.req.method === 'HEAD') return new Response(null,{headers});
-            const weights = await guardedExternalFetch(request,target,{headers:range ? {Range:range} : {},signal},{streamingDownload:true});
+            if (range) assetHeaders.set('Range',range);
+            const weights = await guardedExternalFetch(request,target,{headers:assetHeaders,signal},{streamingDownload:true});
             if (!weights.ok || (range && weights.status !== 206)) {
                 await weights.body?.cancel();
                 return c.body(null,weights.status === 416 ? 416 : 502);
@@ -199,12 +208,17 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
     });
     const preference = selection.extend({local:z.object({
         runtime:z.enum(['wllama','zig','zig-fast-256']),context:z.union([z.literal(4096),z.literal(8192),z.literal(32768)]),
-        thinking:z.boolean(),inventory:z.boolean(),
+        thinking:z.boolean(),inventory:z.boolean(),semantic:z.boolean().optional(),
     }).optional()});
     app.put(list+'/selection',async c=>{
         const t=c.get('tenant'), body=preference.safeParse(await c.req.json().catch(()=>null));
         if(!body.success)return c.json({detail:'Invalid selection'},400);
-        if(body.data.source==='browser-cpu-wasm' && body.data.model==='Qwen3.5-0.8B Q4_K_M') {
+        if(body.data.source==='browser-cpu-wasm') {
+            const model = browserModel(body.data.model);
+            if (!model) return c.json({detail:'Model source unavailable'},404);
+            const local = body.data.local;
+            if (model.id !== 'qwen' && local && (local.runtime !== 'wllama' || local.thinking))
+                return c.json({detail:'Liquid browser models require wllama with thinking disabled.'},400);
             await kv(t).setJson(pref,body.data,now());return c.body(null,204);
         }
         const source=(await inventory(t)).find(s=>s.id===body.data.source);

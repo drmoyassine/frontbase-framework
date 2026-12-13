@@ -58,7 +58,7 @@ export function Setup({ status }: { status: SetupStatus }) {
             try {
                 await loginAdmin(email, password);
                 if (prepareAgent) {
-                    try { sessionStorage.setItem('frontbase:prepare-qwen-after-setup','yes'); } catch { /* Manual download remains available. */ }
+                    try { sessionStorage.setItem('frontbase:prepare-model-after-setup','nano'); } catch { /* Manual download remains available. */ }
                 }
                 window.location.replace(prepareAgent ? '/frontbase-admin/settings?tab=frontagent' : ADMIN_DASHBOARD);
             } catch {
@@ -172,7 +172,7 @@ export function Setup({ status }: { status: SetupStatus }) {
 
                 <label className="flex items-start gap-2 text-sm">
                     <input type="checkbox" checked={prepareAgent} onChange={e=>setPrepareAgent(e.target.checked)} />
-                    Set up Workspace Agent and download Qwen to this browser (508 MiB)
+                    Prepare FrontAgent Nano in this browser (146 MiB)
                 </label>
                 <button
                     type="submit"

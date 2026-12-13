@@ -271,6 +271,15 @@
         "clock": {
           "type": "boolean"
         },
+        "browserModel": {
+          "type": "string",
+          "enum": [
+            "nano",
+            "mini",
+            "vision",
+            "qwen"
+          ]
+        },
         "runtime": {
           "type": "string",
           "enum": [

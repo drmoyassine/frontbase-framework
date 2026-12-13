@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { browserModel } from '@frontbase/agent/browser-models';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { isCloud } from '@/lib/edition';
 import { WorkspaceAgentProfileSettings } from './WorkspaceAgentProfileSettings';
 import { BrowserModelInstall } from './BrowserModelInstall';
 import { WorkspacePromptEditor } from './WorkspacePromptEditor';
-import { defaults, deviceId, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice, type LocalOptions } from './workspaceModels';
+import { browserOptions, defaults, deviceId, deviceModel, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice, type LocalOptions } from './workspaceModels';
 
 const field='block mt-1 w-full max-w-xl rounded-md border bg-background px-3 py-2';
 function ModelSettings() {
@@ -15,11 +16,12 @@ function ModelSettings() {
     const [draft,setDraft]=useState<ModelChoice>();
     const [busy,setBusy]=useState(false);
     const [message,setMessage]=useState('');
-    const choice=draft ?? preferred ?? {source:deviceId,model:''};
+    const choice=draft ?? preferred ?? {source:deviceId,model:deviceModel};
     const source=sources.find(s=>s.id===choice.source);
     const {availableModels,discovered}=useSourceModels(source,scope,true);
     const model=availableModels.includes(choice.model) ? choice.model : availableModels[0] ?? '';
-    const local=choice.local ?? defaults;
+    const profile=source?.id===deviceId ? browserModel(model) : undefined;
+    const local=profile ? browserOptions(model,choice.local) : choice.local ?? defaults;
     function update(next:ModelChoice) {setMessage('');setDraft(next);}
     function options(patch:Partial<LocalOptions>) {update({...choice,local:{...local,...patch}});}
     async function save() {
@@ -42,26 +44,35 @@ function ModelSettings() {
                     {sources.map(s=><option key={s.id} value={s.id}>{sourceLabel(s)}</option>)}
                 </select>
             </label>
-            {source && !source.model && <label className="block">Model<select className={field} value={model} onChange={e=>update({...choice,model:e.target.value})}>
-                {availableModels.map(m=><option key={m}>{m}</option>)}
+            {source && !source.model && <label className="block">{profile ? 'Browser model' : 'Model'}<select className={field} value={model} onChange={e=>update({...choice,model:e.target.value})}>
+                {availableModels.map(m=><option key={m} value={m}>{profile ? sourceLabel(source,m) : m}</option>)}
             </select></label>}
-            {source?.id===deviceId && <details className="rounded-md border p-3"><summary className="cursor-pointer font-medium">Browser inference settings</summary>
+            {profile && !catalog.isLoading && <BrowserModelInstall key={profile.id} profile={profile} />}
+            {profile && <details className="rounded-md border p-3"><summary className="cursor-pointer font-medium">Browser inference settings</summary>
                 <div className="mt-3 space-y-3">
-                    <label className="block">Browser CPU runtime<select className={field} value={local.runtime} onChange={e=>options({runtime:e.target.value as LocalOptions['runtime']})}>
+                    {profile.id==='qwen' ? <label className="block">Browser CPU runtime<select className={field} value={local.runtime} onChange={e=>options({runtime:e.target.value as LocalOptions['runtime']})}>
                         <option value="wllama">wllama</option><option value="zig">Frontbase Zig (experimental)</option><option value="zig-fast-256">Zig fast 256 (experimental)</option>
-                    </select></label>
+                    </select></label> : <p className="text-muted-foreground">Runs on this device’s CPU with wllama.</p>}
                     <label className="block">Context window<select className={field} value={local.context} onChange={e=>options({context:Number(e.target.value)})}>
                         <option value={4096}>4K</option><option value={8192}>8K</option><option value={32768}>32K (experimental)</option>
                     </select></label>
-                    <label className="block"><input type="checkbox" checked={local.thinking} onChange={e=>options({thinking:e.target.checked})}/> Reason before answering</label>
+                    {profile.id==='qwen' && <label className="block"><input type="checkbox" checked={local.thinking} onChange={e=>options({thinking:e.target.checked})}/> Reason before answering</label>}
+                    {local.runtime==='wllama' && <div>
+                        <label className="block"><input type="checkbox" checked={!!local.semantic} onChange={e=>options({semantic:e.target.checked})}
+                            aria-describedby="semantic-routing-hint" /> Use MiniLM to match English requests to tools</label>
+                        <p id="semantic-routing-hint" className="ml-5 mt-1 text-xs text-muted-foreground">
+                            Downloads about 23 MiB on first use with four or more enabled workspace tools. Tool permissions stay the same.
+                        </p>
+                    </div>}
                     <label className="block"><input type="checkbox" checked={local.inventory} onChange={e=>options({inventory:e.target.checked})}/> Allow local chat to read the current workspace’s edge engine inventory</label>
                 </div>
             </details>}
+            {profile && draft && (!preferred || preferred.source===deviceId) && profile.model!==(preferred?.model ?? deviceModel) &&
+                <p className="text-muted-foreground">Switching browser models starts a new chat. Your previous downloads stay on this device.</p>}
             <Button onClick={()=>void save()} disabled={!draft || !model || !source || !!catalog.error}>Save model settings</Button>
         </fieldset>
         {(catalog.error || discovered.error) && <p role="alert">{String(catalog.error || discovered.error)}</p>}
         {message && <p role="status">{message}</p>}
-        {source?.id===deviceId && <BrowserModelInstall />}
     </div>;
 }
 export function FrontAgentSettings() {
