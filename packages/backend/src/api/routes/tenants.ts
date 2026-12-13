@@ -84,6 +84,7 @@ export function registerTenantsRoutes(
     now: () => string,
     /** A-25 cloud wiring: catalog-plan resolution + usage counters. */
     runner?: DbRunner,
+    cloudMode = false,
 ): void {
     // GET /api/tenants/me/plan — the console's plan signal (MyPlanResponse).
     app.get('/api/tenants/me/plan', async (c) => {
@@ -114,6 +115,7 @@ export function registerTenantsRoutes(
                 count('SELECT COUNT(*) AS n FROM users WHERE tenant_slug = ?', [tenant]),
                 deploysThisMonth(runner, tenant, at),
             ]);
+            if (cloudMode) usage.projects=1+await count("SELECT COUNT(*) AS n FROM cloud_projects WHERE tenant_slug=? AND id<>'default' AND archived_at IS NULL",[tenant]);
             Object.assign(usage, { pages, workflows, team_members: members, deploys_monthly: deploys });
         }
         return c.json({

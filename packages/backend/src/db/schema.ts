@@ -316,6 +316,26 @@ export const setupState = sqliteTable('setup_state', {
     initializedAt: text('initialized_at'),
 });
 
+// Cloud administration (v32). The default project retains the original tenant's storage keys.
+export const cloudProjects = sqliteTable('cloud_projects', {
+    tenantSlug: text('tenant_slug').notNull(), id: text('id').notNull(), name: text('name').notNull(),
+    description: text('description'), createdAt: text('created_at').notNull(), archivedAt: text('archived_at'),
+}, t => ({ pk: primaryKey({ columns: [t.tenantSlug,t.id] }) }));
+
+export const cloudProjectMembers = sqliteTable('cloud_project_members', {
+    tenantSlug: text('tenant_slug').notNull(), projectId: text('project_id').notNull(),
+    userId: text('user_id').notNull(), role: text('role').notNull(),
+}, t => ({ pk: primaryKey({ columns: [t.tenantSlug,t.projectId,t.userId] }) }));
+
+export const cloudProjectGrants = sqliteTable('cloud_project_grants', {
+    tenantSlug: text('tenant_slug').notNull(), projectId: text('project_id').notNull(),
+    kind: text('kind').notNull(), resourceId: text('resource_id').notNull(),
+}, t => ({ pk: primaryKey({ columns: [t.tenantSlug,t.projectId,t.kind,t.resourceId] }) }));
+
+export const cloudTenantProfiles = sqliteTable('cloud_tenant_profiles', {
+    tenantSlug: text('tenant_slug').primaryKey(), settings: text('settings').notNull(),
+});
+
 export type Datasource = typeof datasources.$inferSelect;
 export type Plan = typeof plans.$inferSelect;
 

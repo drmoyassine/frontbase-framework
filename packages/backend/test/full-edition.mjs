@@ -11,6 +11,7 @@ import { fullCalls, observedFetch } from './full-calls.mjs';
 await import('./admin-tenants.mjs');
 await import('./cloud-billing.mjs');
 await import('./team-invites.mjs');
+await import('./cloud-projects.mjs');
 
 const spec = edition => JSON.parse(readFileSync(new URL('../contracts/openapi.' + edition + '.json', import.meta.url))).paths;
 const community = spec('community');
@@ -80,8 +81,8 @@ for (const key of extra) {
     assert.equal(text, '404 Not Found', key);
     missing.push(key);
 }
-assert.equal(supported.length, 19, supported.join(', '));
-assert.equal(missing.length, 36);
+assert.equal(supported.length, 33, supported.join(', '));
+assert.equal(missing.length, 22);
 console.log('Full-only requests with successful suite assertions:', supported);
 console.log('Unregistered full-only operations with confirmed router 404:', missing);
 db.close();

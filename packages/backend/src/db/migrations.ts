@@ -336,6 +336,22 @@ export const MIGRATIONS: Migration[] = [
             tenant_slug TEXT NOT NULL, id TEXT NOT NULL, form_id TEXT NOT NULL, encrypted_payload TEXT NOT NULL,
             created_at TEXT NOT NULL, PRIMARY KEY (tenant_slug,id))`,
     ],down:['DROP TABLE applications']},
+    {version:32,name:'cloud_project_access',up:[
+        `CREATE TABLE IF NOT EXISTS cloud_projects (
+            tenant_slug TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, description TEXT,
+            created_at TEXT NOT NULL, archived_at TEXT, PRIMARY KEY (tenant_slug,id))`,
+        `INSERT INTO cloud_projects (tenant_slug,id,name,created_at)
+            SELECT slug,'default',name,created_at FROM tenants WHERE 1=1 ON CONFLICT(tenant_slug,id) DO NOTHING`,
+        `CREATE TABLE IF NOT EXISTS cloud_project_members (
+            tenant_slug TEXT NOT NULL, project_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL,
+            PRIMARY KEY (tenant_slug,project_id,user_id))`,
+        `CREATE TABLE IF NOT EXISTS cloud_project_grants (
+            tenant_slug TEXT NOT NULL, project_id TEXT NOT NULL, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
+            PRIMARY KEY (tenant_slug,project_id,kind,resource_id))`,
+        `CREATE TABLE IF NOT EXISTS cloud_tenant_profiles (
+            tenant_slug TEXT PRIMARY KEY, settings TEXT NOT NULL)`,
+    ],down:['DROP TABLE IF EXISTS cloud_tenant_profiles','DROP TABLE IF EXISTS cloud_project_grants',
+        'DROP TABLE IF EXISTS cloud_project_members','DROP TABLE IF EXISTS cloud_projects']},
 ];
 
 const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS _migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)`;

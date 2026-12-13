@@ -31,6 +31,7 @@ import type { ExecuteOptions } from '@frontbase/edge-core/workflow';
 
 export interface EmailInboundRouteDeps {
     executionOptions?: ExecuteOptions;
+    activePartition?: (tenant:string)=>Promise<boolean>;
     phase2For: (tenant: string) => Phase2Store;
     now: () => string;
     /** Shared inbound secret (host-parsed env, e.g. FRONTBASE_EMAIL_INBOUND_SECRET).
@@ -118,6 +119,7 @@ export function registerEmailInboundRoutes(app: Hono<{ Variables: ConsoleAuthVar
         }
 
         const tenant = typeof body.tenant === 'string' && body.tenant ? body.tenant : '_default';
+        if (deps.activePartition && !await deps.activePartition(tenant)) return c.json({ok:true,skipped:true});
         const email = (body.email ?? {}) as InboundEmailPayload;
         const messageId = typeof email.providerMessageId === 'string' ? email.providerMessageId : '';
         if (!messageId || typeof email.from !== 'string') {

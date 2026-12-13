@@ -127,6 +127,7 @@ export function registerPublicAuthRoutes(
     cloudAuth?: CloudIdentityProvider,
     mfa?: AdminMfa,
     memberLimitFor?: (tenant: string) => Promise<number | boolean | undefined>,
+    assignProjects?: (invite:import('../store.js').CommunityInvite,id:string)=>Promise<void>,
 ): void {
     // The contract includes explicit preflight operations for these routes.
     app.options('/api/auth/login', async (c) => {
@@ -433,7 +434,9 @@ export function registerPublicAuthRoutes(
                 tenantSlug: pending.tenantSlug,
                 now: timestamp,
             });
+            if (pending.projectIds) await assignProjects?.(pending,user.id);
         } catch (error) {
+            if (user) await userStoreFor(pending.tenantSlug).deleteUser(user.id);
             if (identity && cloudAuth) {
                 try { await cloudAuth.deleteUser(identity.id); } catch { /* best-effort */ }
             }

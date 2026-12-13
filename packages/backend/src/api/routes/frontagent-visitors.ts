@@ -18,6 +18,7 @@ const profileId = z.string().uuid();
 
 export function registerFrontAgentVisitors(
     app: Hono<{ Variables: ConsoleAuthVars }>, binding: WorkspaceAI | undefined, storeFor: (tenant: string) => KeyValueStore, runner: DbRunner, publicOrigin?: string, personas?: RemoteAgentPersonas,
+    siteFor?: (request:Request)=>Promise<string|undefined>,
 ) {
     async function visitorProfile(tenant: string, id: string) {
         const store = storeFor(tenant);
@@ -30,7 +31,14 @@ export function registerFrontAgentVisitors(
         c.header('Cache-Control', 'no-store');
         const id = profileId.safeParse(c.req.param('id'));
         if (!id.success) return c.json({ detail: 'Visitor agent unavailable' }, 404);
-        const tenant = c.req.query('tenant') ?? '_root';
+        const requested=c.req.query('tenant');
+        const tenant=siteFor ? await siteFor(c.req.raw) : requested ?? '_root';
+        // Published Cloud profiles belong to the host's default site. A query
+        // parameter cannot select another site or a secondary draft.
+        if (!tenant || (siteFor && ((requested!==undefined && requested!==tenant) ||
+            (c.req.header('X-Project-Id') ?? 'default')!=='default'))) {
+            return c.json({detail:'Visitor agent unavailable'},404);
+        }
         if (!/^[a-zA-Z0-9_-]{1,100}$/.test(tenant)) return c.json({ detail: 'Visitor agent unavailable' }, 404);
         const profile = await visitorProfile(tenant, id.data);
         if (!profile || (profile.runtime === 'docker' && (tenant !== '_root' || !binding?.hosted))) return c.json({ detail: 'Visitor agent unavailable' }, 404);

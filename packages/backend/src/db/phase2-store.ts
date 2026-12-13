@@ -57,7 +57,7 @@ export interface FileInput {
 
 export class Phase2Store {
     protected cipher: SecretCipher;
-    constructor(protected runner: DbRunner, protected tenant: string, cipher?: SecretCipher) {
+    constructor(protected runner: DbRunner, protected tenant: string, cipher?: SecretCipher, private planTenant?: string) {
         this.cipher = cipher ?? noopCipher;
     }
 
@@ -578,6 +578,9 @@ export class Phase2Store {
      * `engine_imports`), not quotas, and are skipped by enforceLimit.
      */
     async getEffectiveLimits(): Promise<Record<string, number | boolean> | null> {
+        // Secondary namespaces own their data, but cannot choose a different plan.
+        if (this.planTenant && this.planTenant!==this.tenant)
+            return new Phase2Store(this.runner,this.planTenant,this.cipher).getEffectiveLimits();
         // 1. Explicit assignment via settings.
         const assigned = await this.getSetting('_limits');
         if (assigned) {

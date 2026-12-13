@@ -19,6 +19,7 @@ import { useState } from 'react'
 import { useAuthStore } from '@/stores/auth'
 import { useAuth } from '@/lib/auth/useAuth'
 import { isCloud } from '@/lib/edition'
+import { ProjectSwitcher } from '@/components/dashboard/settings/shared/WorkspaceProjects'
 import { AccountMenu } from './AccountMenu'
 
 const navItems = [
@@ -154,6 +155,7 @@ export function Layout() {
                         <span className="font-bold">Frontbase</span>
                     </div>
                     <div className="ml-auto flex min-w-0 items-center gap-2">
+                        {isCloud() && !isMaster && <ProjectSwitcher />}
                         <a href="/" aria-label="Open homepage" title="Open homepage" className="flex min-h-9 shrink-0 items-center gap-2 rounded-md border px-2.5 text-sm font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                             <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             <span className="hidden sm:inline">View site</span>

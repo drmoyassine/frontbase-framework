@@ -40,6 +40,8 @@ import {SiteConfigurationStore} from './site-configuration-store.js';
 import { registerMetaRoutes } from './routes/meta.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerThemesRoutes } from './routes/themes.js';
+import { CloudProjects, attachInviteProjects, activeJobPartition, resolveCloudProject } from '../db/cloud-projects.js';
+import { registerCloudProjects } from './routes/cloud-projects.js';
 import { registerProjectRoutes } from './routes/project.js';
 import { registerSiteConfigurationRoutes } from './routes/site-configuration.js';
 import { registerTranslationStorageRoutes } from './routes/translation-storage.js';
@@ -242,7 +244,8 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const secretCipher = deps.sessionSecret
         ? await createSecretCipher(deps.sessionSecret)
         : noopCipher;
-    const phase2For = storeCache((t: string) => new Phase2Store(runner, t, secretCipher));
+    const phase2For = storeCache((t: string) => new Phase2Store(runner, t, secretCipher,
+        deps.cloudMode ? t.split(':project:')[0] : undefined));
     const accountConfigFor=datasourceAccountConfigFor(phase2For,now);
     const managementConfig=supabaseManagementConfig(phase2For,{
         client:deps.providerOAuth?.clients.supabase,relay:deps.providerOAuth?.relay,fetch:externalFetch,now,
@@ -267,7 +270,10 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // storage-client factory the storage routes resolve with. Null embedding
     // (FRONTBASE_EMBEDDING absent) leaves the routes answering "not
     // configured"; a null vector at resolve time does the same per-tenant.
-    const storageResolver = createStorageClientResolver({ phase2For, kvFor, storageProvider: deps.storageProvider, storageProviderFor: deps.storageProviderFor, externalFetch });
+    // A singleton provider has no namespace input. Cloud requires the
+    // tenant-aware factory or a provider explicitly configured in the project.
+    const storageProvider = deps.cloudMode ? undefined : deps.storageProvider;
+    const storageResolver = createStorageClientResolver({ phase2For, kvFor, storageProvider, storageProviderFor: deps.storageProviderFor, externalFetch });
     const ragFetch: ServiceFetch = (input, init) =>
         guardedExternalFetch(externalFetch, input, init);
     const ragDeps: RagRouteDeps = {
@@ -435,6 +441,26 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             },
         }, inquiryActions, attachmentStorage);
     // 2. Client hydration data plane (API compatibility — public route, no systemKeyAuth)
+    // Public reads use the host's published site. A draft selection requires
+    // a valid console session even on the otherwise public hydration routes.
+    if (deps.cloudMode) app.use('/api/data/*',async(c,next)=>{
+        const principal=await resolvePrincipal(c.req.raw).catch(()=>null);
+        const selected=c.req.header('X-Project-Id');
+        if (principal?.user && principal.tenant) {
+            const scope=await resolveCloudProject(runner,principal,selected);
+            if (!scope) return c.json({detail:'Resource not found'},404);
+            if (scope.role==='viewer' && !['GET','HEAD'].includes(c.req.method) && c.req.path!=='/api/data/execute')
+                return c.json({detail:'Read-only project access'},403);
+            c.set('principal',principal as ConsoleAuthVars['principal']);
+            c.set('tenant',scope.namespace);
+            c.header('Cache-Control','private, no-store');
+        } else {
+            const host=await deps.requestTenant?.(c.req.raw);
+            if (!host || selected!==undefined) return c.json({detail:'Resource not found'},404);
+            c.set('tenant',host);
+        }
+        await next();
+    });
     registerDataExecuteRoute(
         app, runner, syncStoreFor, kvFor, externalFetch, now,
         accountConfigFor,
@@ -445,7 +471,9 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     //    UNAUTHENTICATED by design — authentication is the inbound signature /
     //    callback-secret verify inside the route (401 otherwise), and the job's
     //    tenant-scoped store lookup is the isolation boundary.
+    const activePartition=deps.cloudMode ? (tenant:string)=>activeJobPartition(runner,tenant) : undefined;
     registerSystemQueueRoutes(app, {
+        activePartition,
         executionOptions: workflowHttpOptions(externalFetch),
         phase2For,
         resolver: serviceResolver,
@@ -457,6 +485,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     //    inbound secret (constant-time, fail-closed when unset); the body's
     //    tenant-scoped workflow lookup is the isolation boundary.
     registerEmailInboundRoutes(app, {
+        activePartition,
         executionOptions: workflowHttpOptions(externalFetch),
         phase2For,
         now,
@@ -494,6 +523,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             deps.cloudAuth,
             deps.adminMfa,
             async tenant => (await phase2For(tenant).getEffectiveLimits())?.team_members,
+            (invite,id)=>attachInviteProjects(runner,invite,id),
         );
     }
 
@@ -510,7 +540,8 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         try{const principal=await resolvePrincipal(c.req.raw);return c.json({enabled:!!principal.tenant&&frontendEditorAllowed(principal.user)});}catch{return c.json({enabled:false});}
     });
     const personas = deps.cloudMode ? undefined : createRemoteAgentPersonas(deps.agentControlPlane, externalFetch, secretCipher, now);
-    registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas);
+    registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas,
+        deps.cloudMode ? (deps.requestTenant ?? (async()=>undefined)) : undefined);
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
     // console surface). This prevents the API guard from shadowing the
@@ -570,6 +601,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // Validate protected requests only after authentication, preserving default-
     // deny semantics (anonymous callers receive 401, not schema-oracle 422s).
     app.use('*', contractRequestValidation());
+    if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits());
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);
     registerFrontendEditRoutes(app,runner,now,{pagesFor,syncFor:syncStoreFor,accountsFor:phase2For,externalFetch,accountConfigFor});
 
@@ -633,14 +665,14 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // limits (self-host) leaves every gate inert.
     registerPageChangeRoutes(app, runner, now);
     registerPagesRoutes(app, pagesFor, now, runner, deps.enrichPageLayout,
-        (t) => phase2For(t).getEffectiveLimits());
+        (t) => phase2For(deps.cloudMode ? t.split(':project:')[0]! : t).getEffectiveLimits());
     registerDatabaseRoutes(
         app, runner, syncStoreFor, kvFor, externalFetch, now,
-        accountConfigFor,
+        accountConfigFor, deps.cloudMode,
     );
     registerRlsRoutes(app, kvFor, syncStoreFor, externalFetch);
     // Wave 2
-    registerStorageRoutes(app, phase2For, kvFor, secretCipher, deps.storageProvider, now, externalFetch, deps.storageProviderFor);
+    registerStorageRoutes(app, phase2For, kvFor, secretCipher, storageProvider, now, externalFetch, deps.storageProviderFor);
     registerBucketUploadSecurityRoutes(app,uploadSecurity,attachmentStorage);
     // RAG routes are framework-only (outside the 334-op community surface) and
     // console-authed like the storage routes they sit beside.
@@ -704,11 +736,12 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     registerEdgeMiscRoutes(app, runner, phase2For, secretCipher, now, deps.hostedFrontAgentModel);
     // Tenant self-surface (the console's plan signal) — framework-only op set.
     // A-25 WA5: the runner unlocks the catalog-plan + usage resolution.
-    registerTenantsRoutes(app, phase2For, now, runner);
+    registerTenantsRoutes(app, phase2For, now, runner, deps.cloudMode);
     const usersFor = deps.userStoreFor;
     if (deps.cloudMode && deps.sessionSecret && usersFor) {
         registerTeamInvites(app, invites, now, tenant => phase2For(tenant).getEffectiveLimits(),
-            async email => (await usersFor('_default').findByEmailAnyTenant(email)).length > 0);
+            async email => (await usersFor('_default').findByEmailAnyTenant(email)).length > 0,
+            (tenant,id)=>new CloudProjects(runner,tenant).exists(id));
     }
     // Master-admin plan editor (/api/admin/plans) — the operator-facing
     // unlock for plan-gated features like engine_imports. CLOUD: the router is
@@ -726,7 +759,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).
     // Registered before routedOps() so the six ops count as implemented.
-    registerAdminTenantsRoutes(app, runner, tenants, deps.userStoreFor, pagesFor, now);
+    registerAdminTenantsRoutes(app, runner, tenants, deps.userStoreFor, pagesFor, now, deps.cloudMode);
 
     // Derive what is implemented from the routes just registered, rather than
     // from a parallel hand-maintained list. Everything else in the contract gets a

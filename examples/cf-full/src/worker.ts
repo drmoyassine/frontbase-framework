@@ -33,7 +33,7 @@ import {audienceConditionUser} from '@frontbase/edge-core';
 import { Hono } from 'hono';
 import { createEngine, directProvider, configureEngine } from '@frontbase/edge-core';
 import type { PageEntry } from '@frontbase/edge-core';
-import { createConsole, createApiApp, createSupabaseCloudAuth, assertStripeKeyMode, migrateUp, seedOwner, UserStore, PagesStore, Phase2Store, SyncStore, enrichLayoutBindings, stripLayoutEnrichment, createSecretCipher, inspectTable, datasourceRunner, dialectOf, resolveDatasourceConfig, mergeAccountConfig, KeyValueStore, readProjectAsset, readProjectSettings, parseEnvServices, createSystemServiceResolver, envServiceDescriptor, ENV_CARD_LABELS, resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost, seedPlanCatalog, PLAN_CATALOG_TENANT, createTransactionalMail, createAdminMfa, isLocalAdmin, type TransactionalEmailEnv, type CloudIdentityProvider, type EnrichableDatasource, type SchemaColumnSnapshot, type StoredProjectAsset, type EnvServices } from '@frontbase/backend';
+import { createConsole, resolveCloudProject, createApiApp, createSupabaseCloudAuth, assertStripeKeyMode, migrateUp, seedOwner, UserStore, PagesStore, Phase2Store, SyncStore, enrichLayoutBindings, stripLayoutEnrichment, createSecretCipher, inspectTable, datasourceRunner, dialectOf, resolveDatasourceConfig, mergeAccountConfig, KeyValueStore, readProjectAsset, readProjectSettings, parseEnvServices, createSystemServiceResolver, envServiceDescriptor, ENV_CARD_LABELS, resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost, seedPlanCatalog, PLAN_CATALOG_TENANT, createTransactionalMail, createAdminMfa, isLocalAdmin, type TransactionalEmailEnv, type CloudIdentityProvider, type EnrichableDatasource, type SchemaColumnSnapshot, type StoredProjectAsset, type EnvServices } from '@frontbase/backend';
 import { createBuilderEngine } from '@frontbase/builder';
 import { registerComponents } from '@frontbase/builder/registry';
 import { s3StorageProvider, kvCache, createNativeR2Storage, NATIVE_R2_ACCESS_PATH, LEGACY_NATIVE_R2_ACCESS_PATH, type R2BucketBinding, type KVNamespaceBinding, type CacheProvider, type DbRunner, type StorageProvider, type StorageProviderFactory } from '@frontbase/edge-infra';
@@ -414,8 +414,16 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     // changed) then re-enrich from the CURRENT binding. This is what makes a
     // freshly dropped component on an unsaved page fetch data: its binding has
     // never been through storage, so enrichment happens here, at render time.
-    const enrichForCanvas = async (layout: any): Promise<any> =>
-        await enrichWithDatasources('_root', stripLayoutEnrichment(layout)) as any;
+    // Keep each canvas request bound to the scope validated in builderAuthGate.
+    const canvasScopes = new WeakMap<Request,string>();
+    const canvasTenant = (request:Request) => {
+        if (!cloud) return '_root';
+        const tenant=canvasScopes.get(request);
+        if (!tenant) throw Error('builder_scope_required');
+        return tenant;
+    };
+    const enrichForCanvas = async (layout: any,request:Request): Promise<any> =>
+        await enrichWithDatasources(canvasTenant(request), stripLayoutEnrichment(layout)) as any;
 
     // A-25: the tenancy fact for one request — the HOST TENANT label, or
     // undefined for every other host kind. Cloud-only: self-host passes
@@ -534,7 +542,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
 
     // Phase 1: Wire the framework eSSR BuilderEngine as the real builder canvas.
     // The builder uses PagesStore for persistence and is mounted behind auth.
-    const pagesStore = new PagesStore(opts.runner, '_root');
+    const canvasPages = (request:Request) => new PagesStore(opts.runner, canvasTenant(request));
     await registerComponents(); // Populate the component registry
     const resolvePrincipal = rawResolvePrincipal;
     // Wire the visitor session resolver into the eSSR engine so private-page
@@ -583,7 +591,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     // order, so a gate added after the routes (or via a parent app.use that
     // doesn't cascade onto mounted sub-apps) never runs before them.
     const builderAuthGate = async (c: any, next: any) => {
-        const principal = await resolvePrincipal(c.req.raw);
+        const principal = await scopedResolvePrincipal(c.req.raw);
         // resolvePrincipal returns { user: null } (a truthy OBJECT) when there is
         // no credential — NOT null. Checking `!principal` therefore never redirects
         // (the builder was unprotected from d78b292 until this fix; the routing 404
@@ -592,11 +600,18 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
             const returnUrl = encodeURIComponent(c.req.url);
             return c.redirect(`/frontbase-admin?returnUrl=${returnUrl}`, 302);
         }
+        if (cloud) {
+            const scope=await resolveCloudProject(opts.runner,principal,c.req.header('X-Project-Id'));
+            if (!scope) return c.json({detail:'Resource not found'},404);
+            if (scope.role==='viewer' && c.req.path.endsWith('/api/components')) return c.json({detail:'Read-only project access'},403);
+            canvasScopes.set(c.req.raw,scope.namespace);
+            c.header('Cache-Control','private, no-store');
+        }
         return next();
     };
     const builderApp = createBuilderEngine({
-        loadPage: async (pageId: string) => {
-            const row = await pagesStore.get(pageId);
+        loadPage: async (pageId: string, request) => {
+            const row = await canvasPages(request).get(pageId);
             if (!row) return null;
             let layout: unknown;
             try { layout = JSON.parse(row.layout_data); } catch { layout = { content: [], root: {} }; }
@@ -604,8 +619,8 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
             // below (covers freshly dropped, never-saved components too).
             return { id: row.id, layout: layout as any };
         },
-        savePage: async (pageId: string, layoutData) => {
-            await pagesStore.update(pageId, { layoutData }, now());
+        savePage: async (pageId: string, layoutData, request) => {
+            await canvasPages(request).update(pageId, { layoutData }, now());
         },
         autoSave: false, // No auto-save for now
         authMiddleware: builderAuthGate,

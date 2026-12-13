@@ -1,3 +1,4 @@
+import {projectRequest} from './cloudProject';
 import {SessionRecoveryController,configureSessionRecovery,handleAdminUnauthorized,recoveryIdentity,assertAdminSessionRequest} from './sessionRecovery';
 import {getAuthClient} from './auth/AuthClientFactory';
 import {useAuthStore} from '@/stores/auth';
@@ -17,5 +18,5 @@ export function initializeSessionRecovery(){
         invalid:()=>useAuthStore.getState().forceReauth(),
         recovered:probe=>{useAuthStore.setState({user:probe.user as any,tenant:probe.tenant as any,token:probe.token??null,isAuthenticated:true,isLoading:false,error:null});window.dispatchEvent(new Event('frontbase:session-recovered'));},
     }));
-    window.fetch=async(input,init)=>{const url=typeof input==='string'?input:input instanceof URL?input.href:input.url;assertAdminSessionRequest(url);const response=await rawFetch(input,init);await handleAdminUnauthorized(url,response.status);return response;};
+    window.fetch=async(input,init)=>{const url=typeof input==='string'?input:input instanceof URL?input.href:input.url;assertAdminSessionRequest(url);const response=await rawFetch(input,projectRequest(input,init));await handleAdminUnauthorized(url,response.status);return response;};
 }

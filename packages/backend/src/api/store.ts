@@ -112,6 +112,7 @@ export class KeyValueStore {
 }
 
 export interface CommunityInvite {
+    projectIds?: string[];
     token: string;
     email: string;
     role: string;
@@ -171,8 +172,9 @@ export class CommunityInviteStore {
 
     // Count occupied and reserved seats inside the write. A read followed by
     // an unconditional INSERT would let simultaneous requests take one seat.
-    async reserve(tenant: string, input: {email: string; role: string; tenantName?: string | null}, now: string, limit: number) {
+    async reserve(tenant: string, input: {email: string; role: string; tenantName?: string | null; projectIds?:string[]}, now: string, limit: number) {
         const invite = this.build(tenant, input, now);
+        if (input.projectIds) invite.projectIds=input.projectIds;
         const field = (key: string) => this.runner.dialect === 'postgres'
             ? "(value::jsonb ->> '" + key + "')" : "json_extract(value, '$." + key + "')";
         const active = "tenant_slug = ? AND substr(key, 1, 17) = 'community_invite:' AND " +
