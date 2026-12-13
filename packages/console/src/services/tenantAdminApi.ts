@@ -14,7 +14,7 @@ export interface TenantAdminUser {
 export interface ActiveResources {
     pages: number;
     workflows: number;
-    app_users: number;
+    app_users: number | null;
 }
 
 export interface UsageStats {

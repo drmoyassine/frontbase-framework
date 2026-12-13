@@ -52,10 +52,10 @@ function buildSystemContext() {
  */
 export interface BuilderEngineOptions {
     /** Load a page by ID. Returns the page data with layout. */
-    loadPage: (pageId: string) => Promise<{ id: string; layout: PageLayoutData } | null>;
+    loadPage: (pageId: string, request: Request) => Promise<{ id: string; layout: PageLayoutData } | null>;
 
     /** Save page layout. Called when user saves or auto-saves. */
-    savePage: (pageId: string, layout: PageLayoutData) => Promise<void>;
+    savePage: (pageId: string, layout: PageLayoutData, request: Request) => Promise<void>;
 
     /** Get component registry export. Used by the client-side editor. */
     getRegistry?: () => ReturnType<typeof globalRegistry.exportForAgent>;
@@ -85,7 +85,7 @@ export interface BuilderEngineOptions {
      * dataRequest from an edited binding is rebuilt, and persistence that
      * strips the enrichment back off before writing).
      */
-    enrichLayout?: (layout: PageLayoutData) => Promise<PageLayoutData> | PageLayoutData;
+    enrichLayout?: (layout: PageLayoutData, request: Request) => Promise<PageLayoutData> | PageLayoutData;
 
     /**
      * Optional: auth middleware applied to EVERY builder route as the FIRST
@@ -144,10 +144,10 @@ export function createBuilderEngine(opts: BuilderEngineOptions): Hono {
      * contains the full HTML document with FALLBACK_CSS, exactly what a visitor
      * sees when visiting the published page.
      */
-    async function renderBuilderCanvas(pageId: string, layoutInput: PageLayoutData, pageData?: { title?: string; slug?: string; description?: string }): Promise<string> {
+    async function renderBuilderCanvas(request: Request, pageId: string, layoutInput: PageLayoutData, pageData?: { title?: string; slug?: string; description?: string }): Promise<string> {
         // Canvas data preview: enrich the layout the same way published pages
         // are enriched, so hydrated components hold a executable dataRequest.
-        const layout = opts.enrichLayout ? await opts.enrichLayout(structuredClone(layoutInput)) : layoutInput;
+        const layout = opts.enrichLayout ? await opts.enrichLayout(structuredClone(layoutInput), request) : layoutInput;
 
         // Build PageEntry for renderDocument (matches published page structure)
         const system = buildSystemContext();
@@ -328,12 +328,12 @@ export function createBuilderEngine(opts: BuilderEngineOptions): Hono {
         const pageId = c.req.param('pageId');
 
         try {
-            const page = await opts.loadPage(pageId);
+            const page = await opts.loadPage(pageId, c.req.raw);
             if (!page) {
                 return c.html('<h1>Page not found</h1>', 404);
             }
 
-            const html = await renderBuilderCanvas(pageId, page.layout);
+            const html = await renderBuilderCanvas(c.req.raw, pageId, page.layout);
             return c.html(html, 200, {
                 'Cache-Control': 'no-cache, no-store, must-revalidate',
                 'Pragma': 'no-cache',
@@ -353,7 +353,7 @@ export function createBuilderEngine(opts: BuilderEngineOptions): Hono {
 
         try {
             const update: ComponentUpdate = await c.req.json();
-            const page = await opts.loadPage(pageId);
+            const page = await opts.loadPage(pageId, c.req.raw);
 
             if (!page) {
                 return c.json({ error: 'Page not found' }, 404);
@@ -396,10 +396,10 @@ export function createBuilderEngine(opts: BuilderEngineOptions): Hono {
             // binding (changed table/chart axis) gets a fresh dataRequest —
             // a previously baked one would keep querying the OLD table. The
             // host's save path strips this back off before persisting.
-            if (opts.enrichLayout) layout = await opts.enrichLayout(layout);
+            if (opts.enrichLayout) layout = await opts.enrichLayout(layout, c.req.raw);
 
             // Save the updated layout
-            await opts.savePage(pageId, layout);
+            await opts.savePage(pageId, layout, c.req.raw);
 
             // Re-render the canvas HTML for instant WYSIWYG update
             const system = buildSystemContext();
@@ -488,7 +488,7 @@ export function createBuilderEngine(opts: BuilderEngineOptions): Hono {
             // an unsaved page has never been through storage, so enrich the
             // binding now — otherwise the hydrated canvas renders
             // "No data available" until the first save + reload.
-            if (opts.enrichLayout) layout = await opts.enrichLayout(layout);
+            if (opts.enrichLayout) layout = await opts.enrichLayout(layout, c.req.raw);
 
             const system = buildSystemContext();
             const pageEntry: PageEntry = {

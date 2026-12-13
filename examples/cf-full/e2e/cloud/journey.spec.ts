@@ -117,6 +117,54 @@ test('two customers: browser signup, sessions, publish/reload, isolation, billin
             expect(portal.body.url).toBe(`https://billing.stripe.test/cus_${alice}`);
             // The active paid plan has room for a teammate. Exercise the real
             // console before cancellation without sending any invitation email.
+            await a.goto(`${origin}/admin/settings?tab=workspace`);
+            await expect(a.getByLabel('Manage project')).toBeVisible();
+            await a.getByLabel('Workspace name',{exact:true}).fill('Atlas Studio');
+            await a.getByRole('button',{name:'Save workspace'}).click();
+            await expect.poll(async()=>(await api(a,'/api/tenants/me')).body.tenant.name).toBe('Atlas Studio');
+            await a.getByLabel('New project name').fill('Draft studio');
+            await a.getByRole('button',{name:'Create project'}).click();
+            await expect(a.getByLabel('Project name',{exact:true})).toHaveValue('Draft studio');
+            const secondId=await a.getByLabel('Manage project').inputValue();
+            expect(secondId).not.toBe('default');
+            expect((await api(b,'/api/projects/'+secondId+'/members')).status).toBe(404);
+            const draftTab=await a.context().newPage();
+            try {
+                await draftTab.goto(`${origin}/admin/settings?tab=workspace`);
+                await draftTab.getByLabel('Manage project').selectOption(secondId);
+                await draftTab.getByRole('button',{name:'Open project',exact:true}).click();
+                await expect(draftTab.getByLabel('Current project')).toHaveValue(secondId);
+                await expect(a.getByLabel('Current project')).toHaveValue('default');
+                expect((await api(draftTab,`/api/pages/${pageId}/`)).status).toBe(404);
+                const created=await api(draftTab,'/api/pages/','POST',{name:'Private draft',slug:'only-here'});
+                expect(created.status).toBe(201);
+                const draftId=created.body.data?.id ?? created.body.id;
+                expect(draftId).toBeTruthy();
+                const canvas=(tab:Page,id:string)=>tab.evaluate(async key=>(await fetch('/builder/edit/'+key)).status,id);
+                expect(await canvas(draftTab,draftId)).toBe(200);
+                expect(await canvas(a,draftId)).toBe(404);
+                expect(await canvas(draftTab,pageId)).toBe(404);
+                expect(await canvas(a,pageId)).toBe(200);
+                expect(await canvas(b,pageId)).toBe(404);
+                expect((await api(draftTab,'/api/actions/drafts','POST',{name:'Private automation',nodes:[],edges:[]})).status).toBe(201);
+                expect((await api(draftTab,'/api/actions/drafts')).body.total).toBe(1);
+                expect((await api(a,'/api/actions/drafts')).body.total).toBe(0);
+                const profiles='/api/edge-engines/local-edge/agent-profiles';
+                const visitor=await api(draftTab,profiles+'?draft=1','POST',{
+                    name:'Draft visitor',slug:'studio',system_prompt:'Project-specific',visitor_runtime:'browser',
+                });
+                expect(visitor.status).toBe(201);
+                const profileIds=async (tab:Page)=>(await api(tab,profiles+'?editor=1')).body.profiles.map((p:any)=>p.id);
+                expect(await profileIds(draftTab)).toContain(visitor.body.id);
+                expect(await profileIds(a)).not.toContain(visitor.body.id);
+                expect(await profileIds(b)).not.toContain(visitor.body.id);
+                expect((await api(draftTab,'/api/frontagent/visitor/'+visitor.body.id)).status).toBe(404);
+                expect((await api(draftTab,'/api/pages/')).body.data.map((p:any)=>p.slug)).toContain('only-here');
+                expect((await api(a,'/api/pages/')).body.data.map((p:any)=>p.slug)).not.toContain('only-here');
+                expect((await api(draftTab,`/api/pages/${pageId}/publish/local/`,'POST',{})).status).toBe(409);
+                await draftTab.reload();
+                await expect(draftTab.getByLabel('Current project')).toHaveValue(secondId);
+            } finally { await draftTab.close(); }
             const missing: string[] = [];
             a.on('response', r => {
                 const path = new URL(r.url()).pathname;

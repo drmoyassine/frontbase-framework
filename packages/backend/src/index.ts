@@ -244,6 +244,7 @@ export async function createConsole(deps: CreateConsoleDeps): Promise<Hono<{ Var
     return app;
 }
 
+export { resolveCloudProject } from './db/cloud-projects.js';
 export { ConsoleStore, defaultDenyAuth, opaqueErrors };
 export { UserStore, toPublic } from './db/users.js';
 export type { UserRecord, PublicUser } from './db/users.js';

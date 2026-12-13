@@ -1,3 +1,4 @@
+import { client } from '@/client/client.gen';
 import {
     projectsListProjects, projectsCreateProject, projectsUpdateProjectMeta, projectsDeleteProject,
     projectsListProjectMembers, projectsAddProjectMember, projectsRemoveProjectMember,
@@ -45,6 +46,15 @@ export const projectsApi = {
         return data as unknown as { success: boolean };
     },
     // Shareable-resource grants (datasource / connected-account → project)
+    listEdgeResources: async (projectId:string) => {
+        const {data}=await client.instance.get<{granted:{id:string;name:string;kind:string}[];available:{id:string;name:string;kind:string}[]}>(
+            `/api/projects/${encodeURIComponent(projectId)}/edge-resources`);
+        return data;
+    },
+    grantEdgeResource: async (projectId:string,resourceId:string) =>
+        client.instance.post(`/api/projects/${encodeURIComponent(projectId)}/edge-resources`,{resource_id:resourceId}),
+    revokeEdgeResource: async (projectId:string,resourceId:string) =>
+        client.instance.delete(`/api/projects/${encodeURIComponent(projectId)}/edge-resources/${encodeURIComponent(resourceId)}`),
     listProjectDatasources: async (projectId: string): Promise<{ granted: { id: string; name: string }[]; available: { id: string; name: string }[] }> => {
         const { data } = await projectsListProjectDatasources({ path: { project_id: projectId }, throwOnError: true });
         return data as unknown as { granted: { id: string; name: string }[]; available: { id: string; name: string }[] };
@@ -56,6 +66,11 @@ export const projectsApi = {
     revokeDatasource: async (projectId: string, datasourceId: string): Promise<{ success: boolean }> => {
         const { data } = await projectsRevokeDatasource({ path: { project_id: projectId, datasource_id: datasourceId }, throwOnError: true });
         return data as unknown as { success: boolean };
+    },
+    listConnectedAccounts: async (projectId:string) => {
+        const {data}=await client.instance.get<{granted:{id:string;name:string}[];available:{id:string;name:string}[]}>(
+            `/api/projects/${encodeURIComponent(projectId)}/connected-accounts`);
+        return data;
     },
     grantConnectedAccount: async (projectId: string, accountId: string): Promise<{ success: boolean }> => {
         const { data } = await projectsGrantConnectedAccount({ path: { project_id: projectId }, body: { resource_id: accountId }, throwOnError: true });

@@ -1,3 +1,4 @@
+import { storedProject } from '@/lib/cloudProject';
 import axios from 'axios'
 import { getApiBase, isCloud } from '@/lib/edition';
 import { getAuthClient, isSupabaseAuth } from '@/lib/auth/AuthClientFactory';
@@ -45,7 +46,7 @@ api.interceptors.request.use(
 
       // Multi-project: target the active project (kept in localStorage to avoid a
       // circular import with the project store).
-      const activeProjectId = localStorage.getItem('activeProjectId');
+      const activeProjectId = storedProject();
       if (activeProjectId) {
         config.headers['X-Project-Id'] = activeProjectId;
       }

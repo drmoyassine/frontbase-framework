@@ -63,5 +63,5 @@ export function authoringExecutors(externalFetch:ApiFetch,controller:AbortContro
 export async function authoringExecution(store:Phase2Store,row:Record<string,unknown>){
     const parse=(value:unknown,fallback:unknown)=>{try{return JSON.parse(String(value));}catch{return fallback;}};
     const detail=parse(await store.getSetting(detailKey(String(row.id))),{}) as {nodeExecutions?:unknown[]};
-    return {id:String(row.id),workflowId:String(row.workflow_id),workflowName:String((await store.getWorkflow(String(row.workflow_id)))?.name??''),status:row.status==='running'?'executing':row.status,triggerType:String(row.trigger),triggerPayload:parse(row.input,{}),result:parse(row.result,{}),error:row.error??undefined,nodeExecutions:detail.nodeExecutions??[],engineId:'system',engineName:'Local Edge',startedAt:row.started_at,endedAt:row.ended_at};
+    return {id:String(row.id),workflowId:String(row.workflow_id),workflowName:String((await store.getWorkflow(String(row.workflow_id)))?.name??''),status:row.status==='running'?'executing':row.status,triggerType:String(row.trigger),triggerPayload:parse(row.input,{}),result:parse(row.result,{}),error:row.error??undefined,nodeExecutions:detail?.nodeExecutions??[],engineId:'system',engineName:'Local Edge',startedAt:row.started_at,endedAt:row.ended_at};
 }

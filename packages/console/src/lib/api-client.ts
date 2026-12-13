@@ -1,3 +1,4 @@
+import { storedProject } from '@/lib/cloudProject';
 import {handleAdminUnauthorized,assertAdminSessionRequest} from './sessionRecovery';
 /**
  * Runtime configuration for the GENERATED API client (CF-22 P0 / W2).
@@ -48,7 +49,7 @@ client.instance.interceptors.request.use(async (config) => {
 
         // Multi-project: read from localStorage to avoid a circular import with
         // the project store; the store keeps this value in sync.
-        const activeProjectId = localStorage.getItem('activeProjectId');
+        const activeProjectId = storedProject();
         if (activeProjectId) {
             config.headers['X-Project-Id'] = activeProjectId;
         }

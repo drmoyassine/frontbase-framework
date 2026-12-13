@@ -18,7 +18,8 @@ export function registerTeamInvites(
     store: CommunityInviteStore,
     now: () => string,
     limitsFor: (tenant: string) => Promise<PlanLimits | null>,
-    accountExists: (email: string) => Promise<boolean>,
+    accountExists: (email:string)=>Promise<boolean>,
+    projectExists: (tenant:string,id:string)=>Promise<boolean>,
 ) {
     const path = '/api/tenants/me/invites';
     // Apply authorization at the handler as well as the session middleware.
@@ -34,12 +35,17 @@ export function registerTeamInvites(
         if (!allowed(role)) return c.json({detail:'Forbidden'},403);
         const parsed = zInviteCreateBody.strict().safeParse(await c.req.json().catch(() => null));
         if (!parsed.success) return c.json({detail:'Enter a valid email and team role.'},422);
-        if (parsed.data.project_ids != null) return c.json({detail:'Project-specific access is unavailable.'},422);
+        const projectIds=parsed.data.project_ids ?? undefined;
+        if (projectIds && (parsed.data.role==='admin' || !projectIds.length || projectIds.length>100 ||
+            new Set(projectIds).size!==projectIds.length)) return c.json({detail:'Choose a valid set of projects.'},422);
+        for (const id of projectIds ?? []) {
+            if (!await projectExists(c.get('tenant'),id)) return c.json({detail:'Project unavailable.'},422);
+        }
         const tenant = c.get('tenant');
         const email = parsed.data.email.toLowerCase();
         if (await accountExists(email)) return c.json({detail:'This invitation cannot be created.'},409);
         const limit = (await planLimitsForCaller(limitsFor, tenant, role))?.team_members;
-        const invite = await store.reserve(tenant,{email,role:parsed.data.role},now(),typeof limit === 'number' ? limit : -1);
+        const invite = await store.reserve(tenant,{email,role:parsed.data.role,projectIds},now(),typeof limit === 'number' ? limit : -1);
         if (!invite) {
             if ((await store.pending(tenant,now())).some(existing => existing.email === email)) {
                 return c.json({detail:'An invitation is already pending for this address.'},409);

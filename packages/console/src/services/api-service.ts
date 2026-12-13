@@ -1,3 +1,4 @@
+import { storedProject } from '@/lib/cloudProject';
 import {handleAdminUnauthorized,assertAdminSessionRequest} from '@/lib/sessionRecovery';
 import axios from 'axios';
 import { PORT_CONFIG } from '../lib/portConfig';
@@ -86,7 +87,7 @@ api.interceptors.request.use(
       }
       // Multi-project: target the active project. Read from localStorage to avoid a
       // circular import with the project store; the store keeps this value in sync.
-      const activeProjectId = localStorage.getItem('activeProjectId');
+      const activeProjectId = storedProject();
       if (activeProjectId) {
         config.headers['X-Project-Id'] = activeProjectId;
       }

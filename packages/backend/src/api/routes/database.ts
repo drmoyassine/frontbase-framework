@@ -74,6 +74,7 @@ export function registerDatabaseRoutes(
     externalFetch: ApiFetch,
     now: () => string,
     accountConfigFor?: AccountConfigFor,
+    cloudMode=false,
 ): void {
     type ActiveDatasource = {
         activeRunner: DbRunner;
@@ -85,16 +86,32 @@ export function registerDatabaseRoutes(
     // Never fall back to the framework control database. That database contains
     // users, sessions, secrets, and records for every tenant.
     async function getActiveRunner(tenant: string): Promise<ActiveDatasource | null> {
-        const store = syncStoreFor(tenant);
-        const datasources = await store.listDatasources();
-        const ds = datasources[0];
+        const boundary = cloudMode ? tenant.indexOf(':project:') : -1;
+        const workspace = boundary<0 ? tenant : tenant.slice(0,boundary);
+        const store = syncStoreFor(workspace);
+        const project = boundary<0 ? null : tenant.slice(boundary+9);
+        // Resolve a secondary project's first permitted datasource. Do not
+        // hydrate secrets for other resources or fall back to the default.
+        const [binding] = project ? await _runner.query(`SELECT d.id FROM datasources d
+            JOIN cloud_project_grants g ON g.tenant_slug=d.tenant_slug AND g.resource_id=d.id
+            WHERE g.tenant_slug=? AND g.project_id=? AND g.kind='datasources'
+            ORDER BY d.created_at,d.id LIMIT 1`,[workspace,project]) : [];
+        const ds = project ? (binding ? await store.getDatasource(String(binding.id)) : null)
+            : (await store.listDatasources())[0];
+        if (ds && project && ds.config.provider_account_id) {
+            const [grant] = await _runner.query(`SELECT id FROM edge_resources e JOIN cloud_project_grants g
+                ON g.tenant_slug=e.tenant_slug AND g.resource_id=e.id AND e.kind='provider'
+                WHERE g.tenant_slug=? AND g.project_id=? AND g.kind='connected-accounts' AND g.resource_id=?`,
+                [workspace,project,String(ds.config.provider_account_id)]);
+            if (!grant) return null;
+        }
         if (ds) {
             // Hydrate account-backed configs before building the runner — the
             // stored row holds only provider_account_id; the url/keys live on the
             // connected account (same seam as the sync routes). Unhydrated, the
             // supabase runner fails at request time with `Invalid URL string`.
             const merged = await mergeAccountConfig(
-                accountConfigFor, externalFetch, tenant, ds.kind, ds.config,
+                accountConfigFor, externalFetch, workspace, ds.kind, ds.config,
             ).catch(() => ds.config);
             // Resolve to runner shape (service_role_key→serviceKey, api_url→url)
             // so every consumer of the returned config — advanced-query's

@@ -1,4 +1,5 @@
 /** Cloud team members and single-use invitations for the current tenant. */
+import { useWorkspaceProjects } from './WorkspaceProjects';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +24,8 @@ export const TenantTeamPanel: React.FC = () => {
 
 function TeamInvitations({tenant}: {tenant?: string}) {
     const queryClient = useQueryClient();
+    const projects = useWorkspaceProjects().data?.projects ?? [];
+    const [access,setAccess] = useState<string[]>(['default']);
     const [created, setCreated] = useState<{id:string; link:string; email:string} | null>(null);
 
     const [email, setEmail] = useState('');
@@ -51,7 +54,8 @@ function TeamInvitations({tenant}: {tenant?: string}) {
     };
 
     const inviteMutation = useMutation({
-        mutationFn: () => tenantTeamApi.createInvite(email.trim().toLowerCase(), inviteRole),
+        mutationFn: () => tenantTeamApi.createInvite(email.trim().toLowerCase(), inviteRole,
+            projects.length>1 && inviteRole!=='admin' ? access : undefined),
         onSuccess: ({invite,link}) => {
             setCreated({id:invite.id,email:invite.email,link:new URL(link, window.location.origin).href});
             setEmail('');
@@ -92,6 +96,15 @@ function TeamInvitations({tenant}: {tenant?: string}) {
                         onSubmit={(e) => { e.preventDefault(); if (email.trim()) inviteMutation.mutate(); }}
                         className="flex flex-col gap-3"
                     >
+                        {projects.length>1 && inviteRole!=='admin' &&
+                            <fieldset className="flex flex-wrap gap-3 text-sm">
+                                <legend className="mb-2 font-medium">Project access</legend>
+                                {projects.map(p=><label key={p.id} className="flex items-center gap-2">
+                                    <input type="checkbox" checked={access.includes(p.id)}
+                                        onChange={e=>setAccess(e.target.checked?[...access,p.id]:access.filter(x=>x!==p.id))}/>
+                                    {p.name}
+                                </label>)}
+                            </fieldset>}
                         <div className="flex flex-col sm:flex-row gap-2">
                             <Input
                                 type="email" aria-label="Teammate email" placeholder="teammate@company.com" value={email}
@@ -106,7 +119,7 @@ function TeamInvitations({tenant}: {tenant?: string}) {
                                 <option value="editor">Editor</option>
                                 <option value="viewer">Viewer</option>
                             </select>
-                            <Button type="submit" disabled={isFull || inviteMutation.isPending || !email.trim()}>
+                            <Button type="submit" disabled={isFull || inviteMutation.isPending || !email.trim() || (projects.length>1 && inviteRole!=='admin' && !access.length)}>
                                 {inviteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create invite link'}
                             </Button>
                         </div>

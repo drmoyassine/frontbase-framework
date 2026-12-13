@@ -29,6 +29,7 @@ export interface SystemQueueRouteDeps {
     now: () => string;
     /** Run one RAG bucket index (the same runner the /api/rag/index route
      *  uses inline). Absent → rag-index jobs are idempotent no-ops. */
+    activePartition?: (tenant:string)=>Promise<boolean>;
     runRagIndex?: (tenant: string, bucketId: string) => Promise<unknown>;
     log?: (msg: string) => void;
 }
@@ -56,6 +57,8 @@ export function registerSystemQueueRoutes(app: Hono<{ Variables: ConsoleAuthVars
             ).catch(() => false)
             : false;
         if (!verified) return c.json({ detail: 'Authentication required' }, 401);
+
+        if (deps.activePartition && !await deps.activePartition(tenant)) return c.json({ok:true,skipped:true});
 
         // Job union ({type:'execution'} | {type:'rag-index'}). Unknown types are
         // idempotent no-ops — never 5xx, or the provider would redeliver forever.

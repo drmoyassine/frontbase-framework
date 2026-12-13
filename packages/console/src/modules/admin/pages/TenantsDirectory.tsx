@@ -460,7 +460,7 @@ export function TenantsDirectory() {
                                                 <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
                                                     <Users className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                                                     <span>App Users:</span>
-                                                    <span className="font-bold text-slate-900 dark:text-white">{tenant.active_resources?.app_users ?? 0}</span>
+                                                    <span className="font-bold text-slate-900 dark:text-white">{tenant.active_resources?.app_users ?? '—'}</span>
                                                 </div>
                                             </div>
                                         </td>

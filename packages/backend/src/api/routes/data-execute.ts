@@ -124,10 +124,11 @@ export function registerDataExecuteRoute(
     // anonymous published-page visitor falls back to the request's host tenant
     // (CLOUD) or the deployment's own tenant ('_root', self-host). Tenant
     // isolation for the data itself is the datasource-ownership checks below.
-    const principalForRequest = async (req: Request): Promise<{
+    const principalForRequest = async (req: Request, scopedTenant?:string, scopedUser?:ConsoleAuthVars['principal']): Promise<{
         principal: { user: unknown; tenant?: string } | null;
         tenant: string;
     }> => {
+        if (scopedTenant) return {principal:scopedUser ?? null,tenant:scopedTenant};
         const principal = resolvePrincipal ? await resolvePrincipal(req).catch(() => null) : null;
         const tenant = principal?.tenant
             ?? (requestTenant ? (await requestTenant(req).catch(() => undefined)) : undefined)
@@ -136,7 +137,7 @@ export function registerDataExecuteRoute(
     };
     app.post('/api/data/execute', async (c) => {
         try {
-            const { principal, tenant } = await principalForRequest(c.req.raw);
+            const { principal, tenant } = await principalForRequest(c.req.raw,c.get('tenant'),c.get('principal'));
             const body = await c.req.json().catch(() => ({}));
             // Two wire shapes reach this route: the Grid/KPI
             // hooks wrap as {dataRequest}, the InfoList record load and the
@@ -549,7 +550,7 @@ export function registerDataExecuteRoute(
 
     app.get('/api/data/:table/:recordId', async (c) => {
         try {
-            const { tenant,principal } = await principalForRequest(c.req.raw);
+            const { tenant,principal } = await principalForRequest(c.req.raw,c.get('tenant'),c.get('principal'));
             const res = await datasourceAndRunner(tenant, c.req.param('table'),principal);
             if ('error' in res) return c.json({ detail: res.detail }, res.error);
             if (!res.pk) return c.json({detail:'Record lookup requires a single primary key'},409);
@@ -567,7 +568,7 @@ export function registerDataExecuteRoute(
 
     app.post('/api/data/:table', async (c) => {
         try {
-            const { tenant,principal } = await principalForRequest(c.req.raw);
+            const { tenant,principal } = await principalForRequest(c.req.raw,c.get('tenant'),c.get('principal'));
             const res = await datasourceAndRunner(tenant, c.req.param('table'),principal);
             if ('error' in res) return c.json({ detail: res.detail }, res.error);
             const payload = pickColumns(await c.req.json().catch(() => ({})), res.schema.columns.map((column) => column.name));
@@ -591,7 +592,7 @@ export function registerDataExecuteRoute(
 
     app.patch('/api/data/:table/:recordId', async (c) => {
         try {
-            const { tenant,principal } = await principalForRequest(c.req.raw);
+            const { tenant,principal } = await principalForRequest(c.req.raw,c.get('tenant'),c.get('principal'));
             const res = await datasourceAndRunner(tenant, c.req.param('table'),principal);
             if ('error' in res) return c.json({ detail: res.detail }, res.error);
             if (!res.pk) return c.json({detail:'Record edit requires a single primary key'},409);

@@ -158,6 +158,7 @@ export function getAuthClient(config?: Partial<AuthClientConfig>): AuthClient {
         if (client !== _authClientInstance) return;
         const current = useAuthStore.getState();
         if (!session.isAuthenticated || !session.user) {
+          sessionStorage.removeItem('frontbase.project');
           current.cleanupAuthState();
           return;
         }

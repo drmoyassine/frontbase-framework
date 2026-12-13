@@ -4,15 +4,14 @@
  * ANY admin role — an `owner` must not list other tenants' workspaces — so each
  * handler here re-checks master_admin itself.
  *
- * Framework model mapping (plan correction 3 — no projects table; membership
+ * Framework model mapping (tenant-level membership
  * rows ARE the users table):
  *   - `id` aliases the slug (tenants.slug is the PK; console passes it back).
  *   - `member_count`/`members` come from `users` WHERE tenant_slug = slug.
- *   - `project_count`/`project_id` are 0/null — there is no project row.
+ *   - Cloud includes the default project and all unarchived secondary projects.
  *   - `app_users` is 0 — the API counted the tenant's connected Supabase
  *     auth users; the framework has no per-tenant Supabase project.
- *   - `owner_last_login_at` is null — the framework users table has no
- *     last-login column yet (honest absence, not a fabricated timestamp).
+ *   - Owner login time comes from the retained authentication audit when available.
  *   - `usage_stats.executions_limit` resolves from the `_global` plan catalog
  *     (`shared_worker_executions_monthly`); no catalog row ⇒ -1 (unlimited),
  *     exactly the BYO-tier resolution.
@@ -77,6 +76,7 @@ function startOfMonth(at: string): string {
 interface TenantAggregates {
     memberCount: Map<string, number>;
     ownerEmail: Map<string, string>;
+    lastLogin: Map<string,string>;
     pages: Map<string, number>;
     workflows: Map<string, number>;
     executions: Map<string, number>;
@@ -84,29 +84,50 @@ interface TenantAggregates {
 
 /** Cross-tenant aggregate counts for the list/detail surfaces — one GROUP BY
  *  per table instead of a query per tenant (the API loops per tenant). */
-async function tenantAggregates(runner: DbRunner, monthStart: string): Promise<TenantAggregates> {
+async function tenantAggregates(runner: DbRunner, monthStart: string, cloudMode:boolean): Promise<TenantAggregates> {
     const countBy = (rows: Array<Record<string, unknown>>): Map<string, number> => {
         const map = new Map<string, number>();
         for (const row of rows) map.set(String(row.tenant_slug), Number(row.n));
         return map;
     };
-    const [members, owners, pages, workflows, executions] = await Promise.all([
+    const [members, owners, pages, workflows, executions, audits, projects] = await Promise.all([
         runner.query("SELECT tenant_slug, COUNT(*) AS n FROM users WHERE tenant_slug NOT LIKE '\\_%' ESCAPE '\\' GROUP BY tenant_slug"),
-        runner.query("SELECT tenant_slug, email, ROW_NUMBER() OVER (PARTITION BY tenant_slug ORDER BY created_at, rowid) AS rn FROM users WHERE role = 'owner' AND tenant_slug NOT LIKE '\\_%' ESCAPE '\\'"),
+        runner.query("SELECT tenant_slug, id, email, ROW_NUMBER() OVER (PARTITION BY tenant_slug ORDER BY created_at, "+(runner.dialect==='postgres'?'id':'rowid')+") AS rn FROM users WHERE role = 'owner' AND tenant_slug NOT LIKE '\\_%' ESCAPE '\\'"),
         runner.query("SELECT tenant_slug, COUNT(*) AS n FROM compat_pages WHERE deleted_at IS NULL GROUP BY tenant_slug"),
         runner.query('SELECT tenant_slug, COUNT(*) AS n FROM workflows GROUP BY tenant_slug'),
         runner.query('SELECT tenant_slug, COUNT(*) AS n FROM workflow_executions WHERE started_at >= ? GROUP BY tenant_slug', [monthStart]),
+        cloudMode ? runner.query("SELECT tenant_slug,value FROM settings WHERE key='auth_security_audit'") : [],
+        cloudMode ? runner.query("SELECT tenant_slug,id FROM cloud_projects WHERE id<>'default' AND archived_at IS NULL") : [],
     ]);
     const ownerEmail = new Map<string, string>();
+    const lastLogin = new Map<string,string>();
+    const ownerIds = new Map(owners.filter(o=>Number(o.rn)===1).map(o=>[String(o.tenant_slug),o.id]));
+    for(const row of audits) {
+        const slug=String(row.tenant_slug);
+        if (!ownerIds.has(slug)) continue;
+        try {
+            const events:unknown=JSON.parse(String(row.value));
+            const hit=Array.isArray(events) && events.find(e=>e?.action==='LOGIN_SUCCESS' && e.user_id===ownerIds.get(slug));
+            if (hit && typeof hit.created_at==='string' && Number.isFinite(Date.parse(hit.created_at))) lastLogin.set(slug,hit.created_at);
+        } catch { /* Legacy audit data can be malformed. Do not guess a login date. */ }
+    }
+    const totals=(rows:Record<string,unknown>[])=>{
+        const counts=countBy(rows);
+        for (const p of projects) {
+            const slug=String(p.tenant_slug);
+            counts.set(slug,(counts.get(slug)??0)+(counts.get(slug+':project:'+p.id)??0));
+        }
+        return counts;
+    };
     for (const row of owners) {
         if (Number(row.rn) === 1) ownerEmail.set(String(row.tenant_slug), String(row.email));
     }
     return {
         memberCount: countBy(members),
-        ownerEmail,
-        pages: countBy(pages),
-        workflows: countBy(workflows),
-        executions: countBy(executions),
+        ownerEmail, lastLogin,
+        pages: totals(pages),
+        workflows: totals(workflows),
+        executions: totals(executions),
     };
 }
 
@@ -117,6 +138,7 @@ export function registerAdminTenantsRoutes(
     userStoreFor?: (tenant: string) => UserStore,
     pagesFor?: (tenant: string) => PagesStore,
     now: () => string = () => new Date().toISOString(),
+    cloudMode = false,
 ): void {
     // GET /api/admin/tenants/ — every tenant with counts + usage.
     app.get('/api/admin/tenants/', async (c) => {
@@ -124,8 +146,9 @@ export function registerAdminTenantsRoutes(
         if (denied) return c.json(denied.body, denied.status);
         const rows = await tenants.listTenants();
         const monthStart = startOfMonth(now());
-        const agg = await tenantAggregates(runner, monthStart);
+        const agg = await tenantAggregates(runner, monthStart, cloudMode);
         const full = await Promise.all(rows.map((row) => tenants.getTenant(row.slug)));
+        const counts = new Map((cloudMode ? await runner.query("SELECT tenant_slug,COUNT(*) AS n FROM cloud_projects WHERE id<>'default' AND archived_at IS NULL GROUP BY tenant_slug") : []).map(row=>[String(row.tenant_slug),Number(row.n)]));
         const list = [];
         for (const t of full) {
             if (!t) continue;
@@ -139,13 +162,13 @@ export function registerAdminTenantsRoutes(
                 status: t.status ?? 'active',
                 member_count: agg.memberCount.get(t.slug) ?? 0,
                 created_at: t.createdAt,
-                owner_last_login_at: null,
+                owner_last_login_at: agg.lastLogin.get(t.slug) ?? null,
                 owner_email: agg.ownerEmail.get(t.slug) ?? null,
-                project_count: 0,
+                project_count: cloudMode ? 1 + (counts.get(t.slug) ?? 0) : 0,
                 active_resources: {
                     pages: agg.pages.get(t.slug) ?? 0,
                     workflows: agg.workflows.get(t.slug) ?? 0,
-                    app_users: 0,
+                    app_users: cloudMode ? null : 0,
                 },
                 usage_stats: usageStats(current, await executionsLimitFor(runner, plan)),
             });
@@ -161,7 +184,7 @@ export function registerAdminTenantsRoutes(
         const tenant = await tenants.getTenant(tenantId);
         if (!tenant) return c.json({ detail: 'Tenant not found' }, 404);
         const monthStart = startOfMonth(now());
-        const agg = await tenantAggregates(runner, monthStart);
+        const agg = await tenantAggregates(runner, monthStart, cloudMode);
         // Member rows with timestamps come straight from the table — listUsers'
         // public shape carries no created_at, and the detail view shows it.
         const memberRows = await runner.query(
@@ -186,14 +209,14 @@ export function registerAdminTenantsRoutes(
                 member_count: memberList.length,
                 created_at: tenant.createdAt,
                 members: memberList,
-                project_id: null,
-                owner_last_login_at: null,
+                project_id: cloudMode ? 'default' : null,
+                owner_last_login_at: agg.lastLogin.get(tenant.slug) ?? null,
                 owner_email: agg.ownerEmail.get(tenant.slug) ?? null,
-                project_count: 0,
+                project_count: cloudMode ? 1 + Number((await runner.query("SELECT COUNT(*) AS n FROM cloud_projects WHERE tenant_slug=? AND id<>'default' AND archived_at IS NULL",[tenant.slug]))[0]?.n ?? 0) : 0,
                 active_resources: {
                     pages: agg.pages.get(tenant.slug) ?? 0,
                     workflows: agg.workflows.get(tenant.slug) ?? 0,
-                    app_users: 0,
+                    app_users: cloudMode ? null : 0,
                 },
                 usage_stats: usageStats(agg.executions.get(tenant.slug) ?? 0, await executionsLimitFor(runner, plan)),
             },
@@ -237,7 +260,7 @@ export function registerAdminTenantsRoutes(
                 name: parsed.data.name,
                 plan: parsed.data.plan,
                 status: 'active',
-                project_id: null,
+                project_id: cloudMode ? 'default' : null,
             },
         }, 201);
     });

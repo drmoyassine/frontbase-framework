@@ -11,6 +11,8 @@
  */
 
 import React from 'react';
+import { WorkspaceProjects } from './settings/shared/WorkspaceProjects';
+import { useAuthStore } from '@/stores/auth';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -30,12 +32,13 @@ import { isCloud } from '@/lib/edition';
 
 const CLOUD = isCloud();
 const VALID_TABS: string[] = CLOUD
-  ? ['general', 'plan', 'team', 'privacy', 'frontagent', 'edge-keys', 'accounts', 'security']
+  ? ['general', 'workspace', 'plan', 'team', 'privacy', 'frontagent', 'edge-keys', 'accounts', 'security']
   : ['general', 'team', 'privacy', 'frontagent', 'edge-keys', 'accounts', 'security'];
 type SettingsTab = string;
 
 export const SettingsPanel: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const master=useAuthStore(s=>s.user?.is_master);
   const rawTab = searchParams.get('tab');
   const activeTab: SettingsTab = rawTab && VALID_TABS.includes(rawTab)
     ? rawTab
@@ -65,6 +68,7 @@ export const SettingsPanel: React.FC = () => {
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
           <TabsTrigger value="general">General</TabsTrigger>
+          {CLOUD && !master && <TabsTrigger value="workspace">Workspace & Projects</TabsTrigger>}
           {CLOUD && <TabsTrigger value="plan">Plan & Usage</TabsTrigger>}
           <TabsTrigger value="team">Team</TabsTrigger>
           <TabsTrigger value="privacy">Privacy & Tracking</TabsTrigger>
@@ -80,6 +84,8 @@ export const SettingsPanel: React.FC = () => {
           <BookingSiteAppearance />
           <LanguagesSettings />
         </TabsContent>
+
+        {CLOUD && !master && <TabsContent value="workspace"><WorkspaceProjects /></TabsContent>}
 
         {/* Plan & Usage Tab (cloud only) */}
         {CLOUD && (

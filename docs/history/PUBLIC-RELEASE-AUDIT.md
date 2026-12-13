@@ -1,3 +1,9 @@
+**2026-12-13 · Cloud A/B.3 qualification in progress.** Verify the immutable candidate on isolated Docker, Cloudflare and Vercel hosts before merging. Record exact host results against the commit on the pull request. C–G, identity linking and secondary site publication remain deferred.
+
+**2026-12-13 · Cloud A/B.2 verified locally on codex/cloud-tenants-projects.** [Isolation checks and limitations](../evidence/cloud-scope-ab.md) cover SQLite, PostgreSQL, the Cloud console and builder, signed R2 fixtures, project workflows and visitor profiles. 24/24 backend mutation checks and 27/27 Cloud smoke checks passed. No hosted qualification, identity linking or additional publication targets.
+
+**2026-12-13 · First Cloud A/B implementation verified locally on codex/cloud-tenants-projects.** [Evidence and open decisions](../evidence/cloud-scope-ab.md) cover workspace settings, project drafts, membership and resource grants. 33 full-only operations now pass. Existing-user membership across tenants and additional project publication remain undecided. C–G are on hold. No rollout.
+
 **2026-12-13 · [Full-only API inventory](../evidence/full-api-inventory.md) completed.** All 39 absent operations were reconciled against the Phase 8 probe. Three relate to Team invitations, 19 to deferred platform controls, one to an alternate slug check and 16 require scope decisions. Isolated cloud browser checks exposed an invitation 404, a Plan & Usage render error and inconsistent role presentation. Full-edition and plan gates passed. No runtime or contract changes.
 
 **2026-12-13 · [Phase 8 merged](https://github.com/drmoyassine/frontbase-framework/pull/55) at `539a6f1b`.** The merged tree matched the tested head. [All 13 checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/49028593022) and [main verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/49032854480) passed.

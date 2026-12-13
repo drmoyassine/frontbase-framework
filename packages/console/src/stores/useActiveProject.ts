@@ -1,17 +1,19 @@
 /**
  * useActiveProject — the tenant's active project (multi-project, cloud only).
  *
- * activeProjectId is persisted to localStorage and attached to every API request
+ * activeProjectId is persisted to sessionStorage and attached to every API request
  * as `X-Project-Id` by the axios interceptor (api-service). Switching projects
- * updates the store (reactive UI) + localStorage (header for subsequent requests);
+ * updates the store (reactive UI) + sessionStorage (header for subsequent requests);
  * callers invalidate their queries to refetch project-scoped data.
  */
 
+import { isCloud } from '@/lib/edition';
+import { projectChoice } from '@/lib/cloudProject';
 import { create } from 'zustand';
 import { projectsApi, ProjectSummary } from '@/services/projectsApi';
 import { tenantPlanApi } from '@/services/tenantPlanApi';
 
-const LS_KEY = 'activeProjectId';
+const LS_KEY = 'frontbase.project';
 const UNLIMITED = -1;
 
 interface ActiveProjectState {
@@ -27,7 +29,7 @@ interface ActiveProjectState {
 
 export const useActiveProject = create<ActiveProjectState>((set, get) => ({
     projects: [],
-    activeProjectId: null,
+    activeProjectId: isCloud() && projectChoice()!=='default' ? projectChoice() : null,
     projectCap: 1,
     loading: false,
     loaded: false,
@@ -41,11 +43,11 @@ export const useActiveProject = create<ActiveProjectState>((set, get) => ({
             ]);
             const cap = (plan?.limits?.projects as number) ?? 1;
             // Resolve active: stored value if still valid, else the default/first project.
-            const stored = localStorage.getItem(LS_KEY);
+            const stored = projectChoice();
             const valid = stored && projects.some((p) => p.id === stored);
             const def = projects.find((p) => p.is_default) || projects[0];
             const activeId = (valid ? stored : def?.id) || null;
-            if (activeId) localStorage.setItem(LS_KEY, activeId);
+            if (activeId) sessionStorage.setItem(LS_KEY, activeId);
             set({ projects, projectCap: cap, activeProjectId: activeId, loaded: true });
         } finally {
             set({ loading: false });
@@ -53,7 +55,7 @@ export const useActiveProject = create<ActiveProjectState>((set, get) => ({
     },
 
     setActive: (id: string) => {
-        localStorage.setItem(LS_KEY, id);
+        sessionStorage.setItem(LS_KEY, id);
         set({
             activeProjectId: id,
             projects: get().projects.map((p) => ({ ...p, is_active_project: p.id === id })),

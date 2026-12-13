@@ -13,6 +13,7 @@ import {SessionDataGate,recoverySnapshot,subscribeRecovery} from "@/lib/sessionR
 import { useDashboardStore } from "@/stores/dashboard";
 import { useBuilderStore } from "@/stores/builder";
 import { useShallow } from 'zustand/react/shallow';
+import { projectChoice } from '@/lib/cloudProject';
 import { useActiveProject } from "@/stores/useActiveProject";
 import { useAuthStore } from "@/stores/auth";
 import { useAuth } from "@/lib/auth/useAuth";
@@ -71,14 +72,14 @@ const queryClient = new QueryClient({
 
 // Account and team data must be revalidated for each cloud session, even
 // when an older build has already persisted a response in this profile.
-const sessionQueries = new Set(['tenant-invites', 'my-plan', 'my-addons', 'my-agent-credits',
+const sessionQueries = new Set(['cloud-access','cloud-tenant','cloud-projects','tenant-invites', 'my-plan', 'my-addons', 'my-agent-credits',
   'admin-plans', 'admin-tenants', 'admin-plan-limit-registry']);
 const sessionOnly = (key?: readonly unknown[]) => isCloud() && sessionQueries.has(String(key?.[0]));
 
 // Create localStorage persister
 const persister = createSyncStoragePersister({
   storage: window.localStorage,
-  key: 'frontbase-query-cache',
+  key: isCloud() && projectChoice()!=='default' ? 'frontbase-query-cache:'+projectChoice() : 'frontbase-query-cache',
   // Bump this version to invalidate stale caches after schema changes
   serialize: data => JSON.stringify({
     ...data,
