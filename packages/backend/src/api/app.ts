@@ -4,7 +4,7 @@ import { registerDeploymentBindingsRoutes } from './routes/deployment-bindings.j
 import {createProviderOAuth,type ProviderOAuthClient,type OAuthProvider} from '../provider-oauth.js';
 import {createProviderOAuthResources} from '../provider-oauth-resources.js';
 import {providerOAuthStore} from '../provider-oauth-store.js';
-import { googleAdsOAuth, type AdsClient } from './google-ads-oauth.js';
+import { fetchRelease, type MarketplaceHost } from './central-marketplace.js';
 import {createProviderRelayClient} from '../provider-oauth-relay-client.js';
 import type {OAuthRelayTarget} from '../provider-oauth-relay.js';
 import { registerMenusRoutes } from './routes/menus.js';
@@ -30,6 +30,7 @@ import { publishedLiveQuery } from './published-live-query.js';
  */
 import { Hono } from 'hono';
 import type { DbRunner, ServiceFetch, StorageProvider, StorageProviderFactory, CacheProvider } from '@frontbase/edge-infra';
+import { hideFrontbaseBranding, registerIdExchange, registerFrontbaseId } from './frontbase-id.js';
 import { defaultDenyAuth, withSessionVersion, type ConsoleAuthVars } from '../mw/auth.js';
 import { apiErrorEnvelope, opaqueErrors } from '../mw/errors.js';
 import { registerStubs } from './stubs.js';
@@ -116,7 +117,8 @@ import { registerRagRoutes, runRagIndex, type RagRouteDeps } from './rag/routes.
 
 export interface CreateApiAppDeps {
     mcpEdgeCatalog?: unknown;
-    providerOAuth?: {origin:string;googleAds?:AdsClient;clients:Partial<Record<OAuthProvider,ProviderOAuthClient>>;relay?:{relayOrigin:string;target:OAuthRelayTarget;registrationKey?:string;enrollReceiver?:boolean}};
+    marketplace?: Omit<MarketplaceHost,'cloud'>;
+    providerOAuth?: {origin:string;clients:Partial<Record<OAuthProvider,ProviderOAuthClient>>;relay?:{relayOrigin:string;target:OAuthRelayTarget;registrationKey?:string;enrollReceiver?:boolean}};
     /** Internal rollout gate; no production AI execution until reviewed-batch acceptance/UI is complete. */
     translationExecutionEnabled?: boolean;
     /** Build the DbRunner (env-aware). Called lazily; the app caches one runner. */
@@ -153,6 +155,7 @@ export interface CreateApiAppDeps {
     /** Match the deployment mode. Cloud-only signup and slug checks are
      * disabled by default because the framework worker is self-hosted. */
     cloudMode?: boolean;
+    publishingDomain?: string;
     /** Supabase Auth authority for Cloud customer identities and passwords. */
     cloudAuth?: CloudIdentityProvider;
     /** Stripe subscriptions for Frontbase Cloud. */
@@ -243,7 +246,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const kvFor = storeCache((t: string) => new KeyValueStore(runner, t));
     const themesFor = storeCache((t: string) => new ThemesStore(runner, t));
     const secEventsFor = storeCache((t: string) => new SecurityEventsStore(runner, t));
-    const pagesFor = storeCache((t: string) => new PagesStore(runner, t));
+    const pagesFor = storeCache((t: string) => new PagesStore(runner, t, !!deps.cloudMode, deps.publishingDomain));
     const secretCipher = deps.sessionSecret
         ? await createSecretCipher(deps.sessionSecret)
         : noopCipher;
@@ -350,10 +353,9 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
 
     // UNAUTHENTICATED routes — registered BEFORE default-deny:
     // 1. Meta (health/liveness)
-    registerMetaRoutes(app, runner, deps.includeApiRoot ?? deps.includeProductRoot);
+    registerMetaRoutes(app, runner, deps.includeApiRoot ?? deps.includeProductRoot, externalFetch);
     registerKaggleHeartbeat(app, tenant => new Phase2Store(runner, tenant, secretCipher), now);
     registerKaggleInference(app, tenant => new Phase2Store(runner, tenant, secretCipher), externalFetch, now);
-    let ads: ReturnType<typeof googleAdsOAuth> | undefined;
     if(deps.providerOAuth){const configuration={
         ...deps.providerOAuth,store:providerOAuthStore(runner,secretCipher),fetch:externalFetch as typeof fetch,
         authorize:async (request:Request)=>{const principal=await resolvePrincipal(request);const user=principal.user as {id?:string;sub?:string;role?:string}|null;
@@ -361,11 +363,6 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             const subject=user.id??user.sub;return subject?{tenant:principal.tenant,subject}:null;
         },
     };
-    if (deps.providerOAuth.googleAds && !deps.cloudMode) {
-        ads = googleAdsOAuth({ origin: configuration.origin, client: deps.providerOAuth.googleAds,
-            runner, cipher: secretCipher, fetch: externalFetch, authorize: configuration.authorize });
-        app.route('/', ads.app);
-    }
     if (deps.providerOAuth.relay) {
         const local = createProviderOAuth({...configuration,clients:{...(configuration.clients.kaggle && {kaggle:configuration.clients.kaggle})}});
         for (const path of ['callback.js','kaggle/callback','kaggle/start','kaggle/finish']) {
@@ -427,6 +424,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     if (deps.sessionSecret) registerInquiryRoute(app, runner, secretCipher, now,
         deps.requestTenant ?? (async () => deps.cloudMode ? undefined : '_root'), phase2For, externalFetch,
         (owner,request,inquiry) => renderLiveLayoutPublication(runner,owner,request,{
+            hideBranding: deps.cloudMode ? undefined : () => hideFrontbaseBranding(runner,secretCipher),
             host:{syncFor:syncStoreFor,accountConfigFor,externalFetch}, liveQuery:publishedLiveQuery(input=>app.fetch(input)), inquiry,
             resolveAudience:configuredMenuAudienceResolver(runner,secretCipher,externalFetch,()=>Date.parse(now()),true),
         }), {
@@ -554,6 +552,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
         externalFetch,!!deps.cloudMode,!!deps.workspaceAI?.hosted,deps.requestTenant) : undefined;
     if (offline) app.post('/api/offline/visitor/:id',offline.visitor);
+    if (deps.cloudMode && deps.cloudAuth) registerIdExchange(app, runner, now, (sha,subject,check)=>fetchRelease(externalFetch,deps.marketplace?.registryKey,sha,subject,check));
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
     // console surface). This prevents the API guard from shadowing the
@@ -613,6 +612,8 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // Validate protected requests only after authentication, preserving default-
     // deny semantics (anonymous callers receive 401, not schema-oracle 422s).
     app.use('*', contractRequestValidation());
+    if (deps.sessionSecret && (!deps.cloudMode || deps.cloudAuth))
+        registerFrontbaseId(app, runner, secretCipher, !!deps.cloudMode, externalFetch, now);
     if (offline) app.post('/api/offline/workspace',offline.workspace);
     if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits());
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);
@@ -767,7 +768,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     if (!deps.cloudMode) {
         registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas);
     }
-    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, ads?.access, phase2For, deps.mcpEdgeCatalog);
+    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).

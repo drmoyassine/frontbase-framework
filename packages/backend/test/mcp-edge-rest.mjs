@@ -4,56 +4,6 @@ import { createHash } from 'node:crypto';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
-import { methods, schemas } from '../dist/api/ads-v26.js';
-import { adsRest, resolveAds } from '../dist/api/ads-rest.js';
-
-const customer='1234567890';
-test('every v26 method resolves to a fixed route and traverses MCP with a simulated transport', async()=>{
-    assert.equal(Object.keys(methods).length,177);
-    const calls=[];
-    let plan;
-    const client=adsRest(customer,'fixture',async(url,init)=>{
-        calls.push(new Request(url,init));
-        return Response.json({fixture:true});
-    },async p=>{plan=p;});
-    const handler=client.integration.handler({tenant:'a',authenticate:async()=>({
-        tenant:'a',subject:'b',permissions:['ads.catalog','ads.read','ads.propose'],
-    }),approve:async()=>true});
-    async function tool(name,args) {
-        const rpc=await (await handler(new Request('https://example.com',{method:'POST',headers:{'content-type':'application/json'},
-            body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}))).json();
-        assert.ok(rpc.result?.structuredContent,JSON.stringify([args,rpc]));
-        return rpc.result.structuredContent;
-    }
-    for(const [method,m] of Object.entries(methods)) {
-        const parameters={};
-        for(const [k,p] of Object.entries(m.parameters)){
-            if(k==='customerId')continue;
-            parameters[k]=p.pattern?.slice(1,-1).replaceAll('[^/]+','42').replace('customers/42','customers/'+customer)??'1';
-        }
-        if(m.request)assert.ok(schemas[m.request]);
-        const args={method,parameters,body:{}};
-        const route=resolveAds(customer,args);
-        const {tool:name}=await tool('ads_catalog',{method});
-        const count=calls.length;
-        await tool(name,args);
-        if(name==='ads_propose'){
-            assert.equal(calls.length,count);
-            assert.equal(plan.action,method);
-            await client.apply(plan);
-        }
-        assert.equal(calls.length,count+1);
-        assert.equal(calls.at(-1).url,'https://googleads.googleapis.com/'+route.path);
-        assert.equal(calls.at(-1).method,m.verb);
-    }
-    assert.equal(calls.length,177);
-    const method='googleads.customers.campaigns.mutate';
-    for (const input of [{method,parameters:{customerId:'0000000000'}},{method,parameters:{access_token:'x'}},
-        {method,body:{customerId:'0000000000'}},{method:'constructor'},{method:'googleads.customers.operations.delete',
-            parameters:{name:'customers/1234567890/operations/..'}}])
-        assert.throws(()=>resolveAds(customer,input));
-});
-
 const origin='https://workspace.example', base='/api/mcp-servers', edge=base+'/marketplace/edge';
 const source='export default { async fetch(request) { const rpc=await request.json(); return Response.json({id:rpc.id,jsonrpc:"2.0",result:{tools:[{name:"echo"}]}}); } };';
 const pkg={id:'fixture',version:'1.0.0',title:'Fixture',url:'https://cdn.example.org/package.mjs',
@@ -65,30 +15,8 @@ async function setup(transport){
         resolvePrincipal:async r=>({user:{id:'owner',role:r.headers.get('role')},tenant:r.headers.get('tenant')}),
         mcpEdgeCatalog:JSON.stringify([pkg]),externalFetch:transport});
     return (path,data,tenant='_root',role='owner',method=data?'POST':'GET')=>app.fetch(new Request(origin+path,
-        {method,headers:{origin,tenant,role,'content-type':'application/json'},body:data?JSON.stringify(data):undefined}));
+        {method,headers:{origin,tenant,role,'X-Frontbase-ID':'1','content-type':'application/json'},body:data?JSON.stringify(data):undefined}));
 }
-test('simulation survives proposal review, never calls external transport, rejects replay',async()=>{
-    let count=0;
-    const req=await setup(async()=>{count++;throw Error();});
-    const created=await req(base,{name:'sim',slug:'sim',url:'frontbase://google-ads-rest/0.1.0/simulation'});
-    assert.equal(created.status,201,await created.clone().text());
-    const {id}=await created.json();
-    const profile='/api/edge-workspace-models/profile',name='mcp:'+id+':ads_propose';
-    const granted=await req(profile,{name:'Tester',systemPrompt:'Test',tools:[name],skills:[]},'_root','owner','PUT');
-    assert.equal(granted.status,204,JSON.stringify([id,await granted.text(),await (await req(base+'/'+id+'/tools')).text()]));
-    const args={method:'googleads.customers.campaigns.mutate',body:{operations:[{remove:'customers/1234567890/campaigns/42'}]}};
-    assert.match(await (await req(profile+'/tool',{name,args})).text(),/approvalRequired/);
-    const review=base+'/'+id+'/search-review';
-    const {plan}=await (await req(review,{action:'review'})).json();
-    assert.equal(plan.currency,'Simulation');
-    const apply={action:'apply',customer,id:plan.id};
-    const result=await (await req(review,apply)).json();
-    assert.equal(result.simulated,true);
-    assert.deepEqual(result.request.body,args.body);
-    assert.equal((await req(review,apply)).status,404);
-    assert.equal(count,0);
-});
-
 test('Cloudflare marketplace isolates accounts, verifies digest and Worker module, cleans up on failure and removal',async()=>{
     const calls=[];
     let corrupt=true,fail=false,worker,env;
@@ -136,4 +64,75 @@ test('Cloudflare marketplace isolates accounts, verifies digest and Worker modul
     assert.equal((await req(edge,{action:'remove',server:id})).status,200);
     assert.equal(calls.at(-1)[0],'DELETE');
     assert.equal((await req(base+'/'+id)).status,404);
+});
+
+test('central catalog only exposes metadata and fails closed on subscription, stale hash or invalid metadata',async()=>{
+    let access='paid';
+    const req=await setup(async url=>{
+        assert.equal(String(url),'https://frontbase-marketplace.frontbase.workers.dev/v1/catalog');
+        return Response.json({version:1,templates:[],packages:[{...pkg,access,mode:'simulation',
+            pricing:'monthly',summary:'Example',tools:[]}]});
+    });
+    const listing=await (await req('/api/mcp-marketplace')).json();
+    assert.equal(listing.packages[0].url,undefined);
+    assert.equal(listing.packages[0].access,'paid');
+    const cmd={action:'deploy',provider:'local',central:'yes',id:pkg.id,sha256:pkg.sha256};
+    assert.equal((await req(edge,cmd)).status,403);
+    access='preview';
+    assert.equal((await req(edge,{...cmd,sha256:'0'.repeat(64)})).status,403);
+    assert.equal((await req(edge,cmd)).status,400); // No local service configured.
+    assert.equal((await req(base,{slug:'old',name:'Old',url:'frontbase://retired/1'})).status,400);
+    access='unrecognized';
+    assert.equal((await req('/api/mcp-marketplace')).status,503);
+});
+
+test('linked Cloudflare releases keep a single installation through upgrade, rollback and removal',async()=>{
+    let body=source,active;
+    const versions=new Map();
+    const sha=()=>createHash('sha256').update(body).digest('hex');
+    const req=await setup(async(url,init)=>{
+        const r=new Request(url,init),u=new URL(r.url);
+        if(u.host==='frontbase-marketplace.frontbase.workers.dev')return Response.json({version:1,templates:[],packages:[
+            {...pkg,sha256:sha(),summary:'Preview',version:body===source?'1.0.0':'1.1.0',access:'preview',pricing:'monthly',mode:'simulation',tools:[]}]});
+        if(u.host==='app.frontbase.dev'){
+            const input=await r.json();
+            if(input.action==='release')return new Response(body);
+            if(input.action==='access')return Response.json({allowed:true});
+            return Response.json({...input,plan:'free',activated:new Date().toISOString()});
+        }
+        if(u.host.endsWith('.workers.dev')){
+            const {worker,env}=versions.get(active);
+            return worker.fetch(r,env,{});
+        }
+        assert.equal(u.host,'api.cloudflare.com');
+        if(r.method==='PUT'){
+            const data=await r.formData();
+            const code=await data.get('package.mjs').text();
+            const meta=JSON.parse(await data.get('metadata').text());
+            const wrapper=(await data.get('worker.mjs').text()).replace('./package.mjs','data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+            active=crypto.randomUUID();
+            versions.set(active,{worker:(await import('data:text/javascript;base64,'+Buffer.from(wrapper).toString('base64'))).default,env:{MCP_KEY:meta.bindings[0].text}});
+        }
+        if(u.pathname.endsWith('/deployments')){
+            if(r.method==='POST')active=(await r.json()).versions[0].version_id;
+            return Response.json({success:true,result:{deployments:[{versions:[{version_id:active,percentage:100}]}]}});
+        }
+        return Response.json({success:true,result:{subdomain:'fixture'}});
+    });
+    const activate=await req('/api/frontbase-id',{action:'activate',code:'a'.repeat(32)+'.'+'b'.repeat(48)},'_root','master_admin');
+    assert.equal(activate.status,200,await activate.clone().text());
+    await req('/api/edge-providers/',{provider:'cloudflare',name:'CF',config:{account_id:'a'.repeat(32),api_token:'cf-fixture'}});
+    const provider=(await (await req(edge)).json()).providers[0].id;
+    const deployed=await req(edge,{action:'deploy',provider,id:pkg.id,central:'yes',sha256:sha()});
+    assert.equal(deployed.status,201,await deployed.clone().text());
+    const {id}=await deployed.json(),original=active;
+    body+='\n// second revision';
+    const change={action:'update',server:id,expected:pkg.sha256,target:sha()};
+    assert.equal((await req(edge,change,'other')).status,404);
+    assert.equal((await req(edge,change)).status,200);
+    assert.notEqual(active,original);
+    assert.equal((await req(edge,change)).status,409);
+    assert.equal((await req(edge,{action:'rollback',server:id,expected:sha(),target:pkg.sha256})).status,200);
+    assert.equal(active,original);
+    assert.equal((await req(edge,{action:'remove',server:id})).status,200);
 });

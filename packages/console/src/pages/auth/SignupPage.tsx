@@ -224,7 +224,7 @@ export default function SignupPage() {
                   className="flex-1"
                 />
                 <span className="text-sm text-muted-foreground whitespace-nowrap">
-                  .frontbase.dev
+                  {window.location.hostname==='app.frontbase.dev'?'.frontbase.app':'.'+window.location.hostname.split('.').slice(1).join('.')}
                 </span>
               </div>
               {slug.length >= 3 && slugAvailable === true && !slugError && (

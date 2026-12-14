@@ -5,12 +5,13 @@
 import type { Hono } from 'hono';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
-import { builtinCatalog } from '../installed-mcp.js';
+import { centralCatalog } from '../central-marketplace.js';
+import type { ApiFetch } from '../external-http.js';
 
 export function registerMetaRoutes(
     app: Hono<{ Variables: ConsoleAuthVars }>,
     runner: DbRunner,
-    includeApiRoot = false,
+    includeApiRoot = false, request:ApiFetch=globalThis.fetch,
 ): void {
     // Combined hosts negotiate JSON and HTML at the outer router. Registering
     // this handler there would shadow the published homepage.
@@ -20,7 +21,10 @@ export function registerMetaRoutes(
             return c.json({ message: 'Frontbase API is running', test_mode: true });
         });
     }
-    app.get('/api/mcp-marketplace', c => c.json(builtinCatalog()));
+    app.get('/api/mcp-marketplace', async c => {
+        try { return c.json(await centralCatalog(request)); }
+        catch { return c.json({detail:'Frontbase Marketplace unavailable'},503); }
+    });
     app.get('/health', async (c) => {
         await runner.query('SELECT 1');
         return c.json({ status: 'healthy', message: 'API is operational', test_mode: true });

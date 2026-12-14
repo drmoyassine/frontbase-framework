@@ -14,6 +14,7 @@ import {
 // =============================================================================
 
 export interface McpServer {
+    release?: {version:string;sha256:string;previous?:{version:string;sha256:string}};
     id: string;
     name: string;
     slug: string;

@@ -42,7 +42,7 @@ import {currentLiveSchema,isInitializedLiveRequest} from './live-serving-startup
 import { resolveSessionSecret } from './session-secret.js';
 import { tenantMiddleware, hostTenantOf, hostKindOf } from './tenancy.js';
 import { manifest } from './manifest.js';
-import { publishedLiveQuery,renderLiveLayoutPublication,datasourceAccountConfigFor,type SecretCipher } from '@frontbase/backend';
+import { hideFrontbaseBranding, publishedLiveQuery,renderLiveLayoutPublication,datasourceAccountConfigFor,type SecretCipher } from '@frontbase/backend';
 import {configuredMenuAudienceResolver} from '@frontbase/backend';
 import {resolveAppMenuLayout,readPublicSiteName} from '@frontbase/backend';
 import {projectSourceFrontendCopy,withFrontendEditor} from '@frontbase/backend';
@@ -202,6 +202,7 @@ export interface CmsEngineOptions {
     resend?: { apiKey: string; from?: string };
     /** Explicit self-host origin for reset links; never inferred from an inbound header. */
     publicOrigin?: string;
+    localTools?: (request:Request)=>Promise<Response>;
     providerOAuthEnv?: Record<string,unknown>;
 }
 
@@ -476,6 +477,11 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         ? async (req: Request) => scopePrincipalToHost(await rawResolvePrincipal(req),hostTenantFor(req))
         : rawResolvePrincipal;
     const apiApp = await createApiApp({
+        marketplace: {
+            local:cloud ? undefined : opts.localTools,
+            registryKey:cloud && typeof opts.providerOAuthEnv?.FRONTBASE_MARKETPLACE_KEY==='string'
+                ? opts.providerOAuthEnv.FRONTBASE_MARKETPLACE_KEY : undefined,
+        },
         mcpEdgeCatalog: opts.providerOAuthEnv?.FRONTBASE_MCP_EDGE_CATALOG,
         adminPasskeyOrigin: opts.publicOrigin,
         adminMfa:mfa,
@@ -484,11 +490,6 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         ...(opts.publicOrigin?{providerOAuth:{
             origin:opts.publicOrigin, clients:providerOAuthClients(opts.providerOAuthEnv??{},opts.publicOrigin),
             relay:providerOAuthRelay(opts.providerOAuthEnv??{},opts.publicOrigin),
-            ...(typeof opts.providerOAuthEnv?.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID === 'string' &&
-                typeof opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET === 'string' &&
-                opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID && opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET
-                ? { googleAds: { clientId: opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID,
-                    clientSecret: opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET } } : {}),
         }}:{}),
         makeRunner: () => opts.runner,
         translationExecutionEnabled: opts.translationExecutionEnabled===true,
@@ -543,7 +544,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // and password-reset mail flows through Resend when the operator set a
         // key (absent ⇒ delivery stays silent; the response is non-enumerating
         // either way). Failures are swallowed inside the route.
-        ...(cloud ? { cloudMode: true } : {}),
+        ...(cloud ? { cloudMode: true, publishingDomain:cloud.baseDomain==='frontbase.dev'?'frontbase.app':undefined } : {}),
         ...(cloud && opts.cloudAuth ? { cloudAuth: opts.cloudAuth } : {}),
         ...(cloud && opts.billing ? { billing: opts.billing } : {}),
         ...accountMail,
@@ -657,6 +658,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     // Live publications, demo fallbacks and private previews never enter this set.
     const publicDocuments = new WeakSet<Request>();
     const engine = createEngine({
+        hideBranding: cloud ? undefined : () => hideFrontbaseBranding(opts.runner, enrichCipher),
         manifest,
         data: directProvider(manifest),
         environment: 'edge',
@@ -691,7 +693,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
                 opts.runner,
                 tenant ?? '_root',
                 path,
-                cloud ? {} : { crossTenantFallback: true },
+                cloud ? {publishedOnly:tenant!=='_root'} : { crossTenantFallback: true },
             );
             if (!page) return null;
             if (req && page.isPublic === true && page.owner === (tenant ?? '_root')
@@ -1008,6 +1010,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
 
     const publicLiveOptions = {
         ...liveServingOptions(opts.runner,enrichCipher,opts.externalFetch??globalThis.fetch,enrichPhase2For),
+        hideBranding: cloud ? undefined : () => hideFrontbaseBranding(opts.runner,enrichCipher),
         liveQuery:publishedLiveQuery(request=>apiApp.fetch(request)),
     };
     // Published structure owns live routes. No record-capture or exported-HTML fallback.
@@ -1053,7 +1056,7 @@ async function initializedLiveOptions(runner:DbRunner,secret:string){
         if(owner!=='_root')throw Error('live_owner_mismatch');
         return rootResources;
     };
-    return liveServingOptions(runner,cipher,globalThis.fetch,rootFor);
+    return { ...liveServingOptions(runner,cipher,globalThis.fetch,rootFor), hideBranding: () => hideFrontbaseBranding(runner,cipher) };
 }
 
 const worker = {

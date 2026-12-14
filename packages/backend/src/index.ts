@@ -361,6 +361,7 @@ export {createProviderOAuthResources,type ProviderOAuthResourcesDeps} from './pr
 
 export { createPrivateLocalePublicationOverlay } from './api/translation-homepage.js';
 export {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from './api/live-layout-publication.js';
+export { hideFrontbaseBranding } from './api/frontbase-id.js';
 export {renderLiveLayoutPublication} from './api/live-layout-serving.js';
 export { inquiryTickets, purgeExpiredInquiries } from './api/inquiries.js';
 export {datasourceAccountConfigFor} from './api/providers/merge-account.js';

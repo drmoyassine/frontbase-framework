@@ -1786,3 +1786,25 @@ Bind one manager and client to each installation. Use one encrypted, expiring re
 ## 2026-12-14 — One Google Ads installation per account and mode
 
 Publish one Google Ads 1.0.0 manifest containing local cleanup, Keyword Planner, guided Search, reporting, campaign, media, batch and generic API tools. Capability choices limit installation discovery and invocation. Agents still require individual profile grants. Keep simulation isolated from Google and store one pending review per installation. Preserve legacy handlers and IDs so existing credentials and profile grants are never combined automatically.
+
+## 2026-12-14 — PostgreSQL application schema selection through a pool
+
+Keep search_path local to the transaction that executes the application work. A session-level setting in an earlier statement can be lost between statements on a transaction pool. Use one transaction for a scoped standalone query or write and reuse the caller's transaction for grouped work. Preserve the direct path for unscoped standalone operations.
+
+## 2026-12-14 — Optional Frontbase ID for self-hosts
+
+Reuse the existing Cloud identity and free signup. Keep local sessions independent. The owner enters a ten-minute, single-use code on the self-host. Redeem it server-side against the fixed Frontbase Cloud origin. No inbound route on a customer machine is necessary. Account records use a reserved settings partition and compare-and-swap for consumption. Store the free branding grant and device credential encrypted locally. Resolve badge preferences per render and preserve sign-out.
+
+Explicit checks reconcile remote revocations. Keep working offline in the meantime. The cached free entitlement is unsuitable for third-party verification or paid products. Do not extend it to billing, telemetry or marketplace permissions. See [the operator guide](../guides/frontbase-id.md).
+
+## 2026-12-14 — Personal Frontbase ID for Cloud operators
+
+A Cloud master administrator authenticated in the root tenant can activate self-hosted installations without a customer workspace. Scope each operator's links to the authenticated subject with a distinct issuer prefix because operator logins can be framework-local. Keep the current Supabase customer identifiers stable. Platform administration grants no visibility into other account links. Installation permissions and free license scope are unchanged.
+
+## 2026-12-15 — Central Marketplace preview
+
+Frontbase publishes the central catalog. The framework retains the public SDK, metadata validation, destination selection, installation credentials and administrator review. Executable integrations ship separately. The initial preview uses a preloaded Tools service on Docker or an independent authenticated Cloudflare Worker. Self-hosted downloads require an active installation link. Keep the core usable without Marketplace access. Existing built-ins pause until explicitly replaced.
+
+## 2026-12-15 — Community publishing and Marketplace runtime
+
+Use a shared public Worker with a published-only service binding. Keep existing dashboard and self-host routing. Cloud publish stores a separate tenant-scoped snapshot. Missing snapshots fail closed. Managed Marketplace installations use a private-network Docker service or independent Cloudflare Worker and retain one rollback target. Executable access and subscription grants are scoped to the installation.

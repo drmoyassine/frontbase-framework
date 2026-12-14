@@ -308,6 +308,7 @@ export async function renderPage(
     issueInquiry?:InquiryTicketIssuer,
     formRecord?:()=>Record<string,unknown>,
     renderPlan?:PublishedRenderPlan,
+    hideBranding = false,
 ): Promise<string> {
     if (!layoutData || !layoutData.content) {
         return '<div class="fb-empty">No content</div>';
@@ -331,7 +332,7 @@ export async function renderPage(
 
     // Community Edition Badge Injection
     const edition = engineConfig().edition;
-    const badgeHtml = renderBadge(edition, engineConfig().licenseKey, context.system?.env, context.user, rootProps.localeMessages as Record<string,string>|undefined);
+    const badgeHtml = renderBadge(edition, engineConfig().licenseKey, context.system?.env, context.user, rootProps.localeMessages as Record<string,string>|undefined, hideBranding);
 
     const needsContext=features.conditions;
     const publicContext=needsContext?publicConditionContext(layoutData,context as unknown as Record<string,unknown>):{};

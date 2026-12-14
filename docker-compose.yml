@@ -41,13 +41,37 @@ services:
     volumes:
       - ./scripts/self-host:/bootstrap:ro
       - frontbase-credentials:/credentials/frontbase
+      - tools-credentials:/credentials/tools
       - postgres-credentials:/credentials/postgres
       - garage-credentials:/credentials/garage
       - redis-credentials:/credentials/redis
       - postgres-data:/previous/postgres:ro
       - garage-data:/previous/garage:ro
       - redis-data:/previous/redis:ro
+  frontbase-tools:
+    image: node:22-slim
+    user: "1000:1000"
+    depends_on: *credentials-ready
+    entrypoint: *with-credentials
+    command: ["node", "/runtime/tools-service.mjs"]
+    networks: [tools]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 96
+    volumes:
+      - ./scripts/self-host:/runtime:ro
+      - tools-credentials:/run/frontbase:ro
+      - tools-data:/home/node
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/mcp').then(r=>process.exit(r.status===404?0:1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
   frontbase:
+    networks: [default, tools]
     build:
       context: .                      # repo root — the pnpm workspace
       dockerfile: Dockerfile
@@ -96,8 +120,6 @@ services:
       FRONTBASE_MAIL_API_TOKEN: ${FRONTBASE_MAIL_API_TOKEN:-}
       FRONTBASE_PUBLIC_ORIGIN: ${FRONTBASE_PUBLIC_ORIGIN:-}
       FRONTBASE_MCP_EDGE_CATALOG:
-      FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID:
-      FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET:
       FRONTBASE_EMAIL_INBOUND_SECRET:
       FRONTBASE_AGENT_CONTROL_PLANE:
       FRONTBASE_AGENT_CONTROL_PLANE_KEY:
@@ -194,7 +216,12 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+networks:
+  tools:
+    internal: true
 volumes:
+  tools-credentials:
+  tools-data:
   frontbase-data:
   postgres-data:
   frontagent-models:

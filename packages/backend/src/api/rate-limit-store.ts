@@ -135,7 +135,7 @@ function rlAnonPrincipal(ip: string): Principal {
  */
 export function authRateLimitMiddleware(
     runner: DbRunner,
-    opts?: { now?: () => number; buckets?: AuthRateLimitBucket[] },
+    opts?: { now?: () => number; buckets?: AuthRateLimitBucket[]; keyPrefix?: string },
 ): MiddlewareHandler {
     const now = opts?.now ?? (() => Date.now());
     const buckets = opts?.buckets ?? AUTH_RATE_LIMIT_BUCKETS;
@@ -153,7 +153,7 @@ export function authRateLimitMiddleware(
             windowSeconds: bucket.windowSeconds,
             cache: caches.get(bucketKey(bucket))!,
         };
-        const denial = await rateLimitGuard(cfg, rlAnonPrincipal(ip));
+        const denial = await rateLimitGuard(cfg, rlAnonPrincipal((opts?.keyPrefix ?? '') + ip));
         return denial ? c.json(denial.body, denial.status) : next();
     };
 }

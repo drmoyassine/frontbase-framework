@@ -8,6 +8,7 @@
  *
  * The worker checks tenantHostState and returns 404 for unknown subdomains.
  */
+import { KeyValueStore } from '../api/store.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 
 export interface PublishedPageRow {
@@ -30,6 +31,7 @@ export interface ResolvePublishedPageOptions {
      * tenant's own rows.
      */
     crossTenantFallback?: boolean;
+    publishedOnly?:boolean;
 }
 
 interface RawPageRow {
@@ -89,6 +91,15 @@ export async function resolvePublishedPageForTenant(
             `SELECT ${PAGE_COLUMNS} FROM compat_pages WHERE tenant_slug = ? AND slug = ? AND is_published = 1 AND deleted_at IS NULL LIMIT 1`,
             [tenant, decodeURIComponent(path).replace(/^\/+|\/+$/g, '')],
         );
+    if (opts.publishedOnly) {
+        const row=rows[0] as unknown as RawPageRow;
+        if(!row?.id || row.tenant_slug!==tenant || !Number(row.is_public))return null;
+        const snapshot=await new KeyValueStore(runner,':publication:'+tenant)
+            .getJson<(RawPageRow & {is_homepage:number})|null>(String(row.id),null);
+        if(!snapshot || !Number(snapshot.is_public) || snapshot.slug!==row.slug ||
+            (path==='/' && !Number(snapshot.is_homepage)))return null;
+        return mapRow({...row,...snapshot});
+    }
     if (rows[0]) return mapRow(rows[0] as unknown as RawPageRow);
     if (opts.crossTenantFallback) {
         // Self-host compatibility: community single-tenant reads across tenants

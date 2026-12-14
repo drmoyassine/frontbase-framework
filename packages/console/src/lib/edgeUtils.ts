@@ -25,6 +25,9 @@ export function resolveEngineOrigin(engineUrl: string | undefined | null, isShar
   // In production the console is served from it, so the browser origin is correct.
   // In Vite dev (:5173) `/builder` isn't proxied, so fall through to a configured
   // engine URL (if any) before assuming same-origin.
+  if (window.location.hostname==='app.frontbase.dev' && (isSystem || isShared) && tenantSlug && /^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(tenantSlug)) {
+    return 'https://'+tenantSlug+'.frontbase.app';
+  }
   if (isSystem) {
     const isDev = window.location.port === '5173';
     if (isDev && engineUrl) {

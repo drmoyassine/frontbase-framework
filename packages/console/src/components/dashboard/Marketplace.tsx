@@ -6,24 +6,21 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { client } from '@/client/client.gen';
+import { BASE_PATH, isCloud } from '@/lib/edition';
 import { canShowTemplateInstaller } from '@/lib/templateInstallerAccess';
 import { useAuthStore } from '@/stores/auth';
-import { agentIntegrationsApi, type McpServerCreate } from '@/services/agentIntegrationsApi';
-import { McpServerForm, McpServersManager, useMcpScope } from '@/modules/admin/components/McpServersManager';
+import { McpServersManager, useMcpScope } from '@/modules/admin/components/McpServersManager';
 import { edgeAction, edgeRoute } from '@/modules/admin/components/McpCatalog';
 import { InstallTemplateDialog } from './InstallTemplateDialog';
 
-const builtins = {
-    'frontbase.google-ads': { source:'suite', summary:'Clean keyword lists, research ideas, review performance and manage campaigns and assets.', color:'bg-violet-50 text-violet-700' },
-};
 type Tool = { name:string; effect:string; description:string };
-type Builtin = { id:keyof typeof builtins; title:string; version:string; tools:Tool[] };
-type Worker = { id:string; title:string; version:string; sha256:string };
+type Worker = { id:string; title:string; version:string; sha256:string; tools?:Tool[]; summary?:string;
+    access?:'free'|'paid'|'preview'; pricing?:'free'|'once'|'monthly'; mode?:'standard'|'simulation'; central?:boolean };
 type EdgeCatalog = { providers:{id:string;name:string}[]; packages:Worker[] };
-type Template = { id:string; name:string; description:string; roles:string[]; version:number };
+type Template = { id:string; name:string; description:string; roles:string[]; version:number; pricing:'free'|'once'|'monthly' };
+const supportedTemplate=(item:Template)=>item.id==='booking-for-x' && item.version===1 && item.pricing==='free';
 type Card = { key:string; title:string; summary:string; meta:string; color:string; source:string } & (
-    { kind:'builtin'; item:Builtin } | { kind:'worker'; item:Worker } | { kind:'template'; item:Template }
+    { kind:'worker'; item:Worker } | { kind:'template'; item:Template }
 );
 const filters = [['all','All'],['mcp','MCP Servers'],['templates','Templates']] as const;
 
@@ -63,7 +60,6 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
     const type=filters.find(([key])=>key===params.get('type'))?.[0]??'all';
     const [query,setQuery]=useState('');
     const [selected,select]=useState<Card>();
-    const [install,setInstall]=useState<Builtin>();
     const [template,setTemplate]=useState(false);
     const [provider,setProvider]=useState('');
     const admin=canShowTemplateInstaller(useAuthStore(s=>s.user?.role));
@@ -78,8 +74,8 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
             const response=await fetch('/api/mcp-marketplace');
             if(!response.ok)throw Error();
             const data=await response.json();
-            if(data.version!==1 || !Array.isArray(data.packages))throw Error();
-            return (data.packages as Builtin[]).filter(p=>Object.prototype.hasOwnProperty.call(builtins,p.id) && p.version==='1.0.0');
+            if(data.version!==1 || !Array.isArray(data.packages) || !Array.isArray(data.templates))throw Error();
+            return data as {packages:Worker[],templates:Template[]};
         },
     });
     const edge=useQuery({
@@ -92,44 +88,30 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
             return data as EdgeCatalog;
         },
     });
-    const templates=useQuery({
-        queryKey:['marketplace-templates',...scope],enabled:admin,retry:false,
-        queryFn:async()=>{
-            const {data}=await client.instance.get('/api/project/templates/catalog/');
-            if(!Array.isArray(data.templates))throw Error();
-            return data.templates as Template[];
-        },
-    });
-    const create=useMutation({
-        mutationFn:(data:McpServerCreate)=>agentIntegrationsApi.createMcpServer(data),
-        onSuccess:()=>{refresh();setInstall(undefined);toast.success('Server added. Grant tools in Agent Tools.');},
-        onError:()=>toast.error('Could not install this server. Check the settings and try again.'),
-    });
     const deploy=useMutation({
-        mutationFn:(item:Worker)=>edgeAction({action:'deploy',provider,id:item.id,sha256:item.sha256}),
-        onSuccess:data=>{refresh();select(undefined);toast.success('Worker ready at '+data.url);},
+        mutationFn:(item:Worker)=>edgeAction({action:'deploy',provider,id:item.id,sha256:item.sha256,...(item.central?{central:'yes'}:{})}),
+        onSuccess:data=>{refresh();select(undefined);toast.success('Server ready at '+data.url+'. Grant tools in Agent Tools.');},
         onError:(e:Error)=>toast.error(e.message),
     });
     const cards:Card[]=[
-        ...(servers.data??[]).map(item=>({kind:'builtin' as const,item,key:item.id,title:item.title,...builtins[item.id],
-            meta:item.tools.length+(item.tools.length===1?' tool':' tools')})),
+        ...(servers.data?.packages??[]).map(item=>({kind:'worker' as const,item:{...item,central:true},key:'central-'+item.id,title:item.title,
+            summary:item.summary??'',source:'suite',color:'bg-violet-50 text-violet-700',
+            meta:(item.tools?.length??0)+' tools · '+(item.access==='preview'?'Free preview':item.pricing==='monthly'?'Monthly':item.pricing==='once'?'One-time':'Free')})),
         ...(edge.data?.packages??[]).map(item=>({kind:'worker' as const,item,key:item.id+item.sha256,title:item.title,
             summary:'Deploy this server independently on your Cloudflare account.',source:'worker',color:'bg-orange-50 text-orange-700',meta:'Cloudflare Worker'})),
-        ...(templates.data??[]).map(item=>({kind:'template' as const,item,key:'template-'+item.id,title:item.name,
+        ...(servers.data?.templates??[]).map(item=>({kind:'template' as const,item,key:'template-'+item.id,title:item.name,
             summary:item.description,source:'template',color:'bg-indigo-50 text-indigo-700',meta:item.roles.length+' drafts'})),
     ];
     const needle=query.trim().toLowerCase();
     const matches=cards.filter(c=>[c.title,c.summary,c.meta,c.kind==='template'?'template':'mcp server',
-        ...(c.kind==='builtin'?c.item.tools.map(t=>t.name.replace(/_/g,' ')):[])].join(' ').toLowerCase().includes(needle.replace(/_/g,' ')));
+        ...(c.kind==='worker'?(c.item.tools??[]).map(t=>t.name.replace(/_/g,' ')):[])].join(' ').toLowerCase().includes(needle.replace(/_/g,' ')));
     const byType=(key:string)=>matches.filter(c=>key==='all'||(key==='templates')===(c.kind==='template'));
     const visible=byType(type);
-    const sources=[{label:'Built-in servers',result:servers},{label:'Cloudflare packages',result:edge},{label:'Templates',result:templates}]
-        .filter(s=>type==='all'||(type==='templates')===(s.result===templates));
+    const sources=[{label:'Frontbase Marketplace',result:servers},...(type==='templates'?[]:[{label:'Deployment targets',result:edge}])];
     const loading=sources.some(s=>s.result.isLoading);
     function open(card:Card) {
         select(undefined);
-        if(card.kind==='builtin')setInstall(card.item);
-        if(card.kind==='template')setTemplate(true);
+        if(card.kind==='template' && supportedTemplate(card.item))setTemplate(true);
         if(card.kind==='worker'){setProvider('');select(card);}
     }
     function filter(key:string){
@@ -168,11 +150,11 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
         <p className="sr-only" role="status">{loading?'Loading marketplace':visible.length+' results'}</p>
         {sources.map(({label,result})=>result.isError && <p key={label} role="alert" className="text-sm">
             {label} unavailable. <button className="underline" onClick={()=>void result.refetch()}>Retry</button></p>)}
-        {!admin && <p className="text-sm text-muted-foreground">Workspace administrators can view templates and install items.</p>}
+        {!admin && <p className="text-sm text-muted-foreground">Ask a workspace administrator to deploy an item.</p>}
         <div className="grid gap-5" style={{gridTemplateColumns:'repeat(auto-fill,minmax(min(100%, 280px),1fr))'}}>
             {visible.map(card=>{
                 const isTemplate=card.kind==='template';
-                const Icon=isTemplate?LayoutTemplate:card.kind==='worker'?Cloud:Server;
+                const Icon=isTemplate?LayoutTemplate:card.item.central?Server:Cloud;
                 const action=card.kind==='worker'?'Deploy':'Install';
                 return <article key={card.key} className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-shadow hover:shadow-md">
                     <Artwork card={card}/>
@@ -186,7 +168,7 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
                         <footer className="flex items-center justify-between gap-2">
                             <Button variant="ghost" size="sm" className="-ml-3" aria-label={'Details for '+card.title}
                                 onClick={()=>{setProvider('');select(card);}}>Details <ArrowUpRight className="ml-1 size-4"/></Button>
-                            {admin && (!isTemplate || card.item.id==='booking-for-x') &&
+                            {admin && (!isTemplate || supportedTemplate(card.item)) &&
                                 <Button size="sm" aria-label={action+' '+card.title} onClick={()=>open(card)}>{action}</Button>}
                         </footer>
                     </div>
@@ -204,38 +186,34 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
                     <DialogTitle>{selected?.title}</DialogTitle>
                     <DialogDescription>{selected?.summary} · v{selected?.item.version}</DialogDescription>
                 </DialogHeader>
-                {selected?.kind==='builtin' && <ul className="divide-y">
-                    {selected.item.tools.map(t=><li key={t.name} className="space-y-1 py-3 text-sm">
+                {selected?.kind==='worker' && selected.item.tools && <details className="group">
+                    <summary className="cursor-pointer text-sm font-medium">Included tools ({selected.item.tools.length})</summary>
+                    <ul className="divide-y">{selected.item.tools.map(t=><li key={t.name} className="space-y-1 py-3 text-sm">
                         <code className="break-all">{t.name}</code>
                         <p className="text-muted-foreground">{t.effect==='write'?'Proposal only':'Read'} · {t.description}</p>
                     </li>)}
-                </ul>}
+                </ul></details>}
                 {selected?.kind==='template' && <p className="text-sm">Includes {selected.item.roles.join(', ')}. Review the drafts before installing. Nothing is published automatically.</p>}
-                {selected?.kind==='worker' && <>
-                    <p className="break-all text-xs">SHA-256 {selected.item.sha256}</p>
-                    {!edge.data?.providers.length && <p>Connect a Cloudflare account in Connected Accounts first.</p>}
-                    <select aria-label="Cloudflare account" value={provider} onChange={e=>setProvider(e.target.value)}
+                {admin && selected?.kind==='worker' && <>
+                    {selected.item.central && !isCloud() && <p className="text-sm">Downloads require a linked <a className="underline" href={BASE_PATH+'/settings?tab=frontbase-id'}>Frontbase ID</a>.</p>}
+                    {selected.item.access==='paid' && <p>An active license is required. Checkout is disabled.</p>}
+                    <label className="text-sm font-medium" htmlFor="marketplace-target">Deployment target</label>
+                    <select id="marketplace-target" value={provider} onChange={e=>setProvider(e.target.value)}
                         className="w-full rounded border bg-background p-2" disabled={deploy.isPending}>
-                        <option value="">Choose Cloudflare account</option>
-                        {edge.data?.providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+                        <option value="">Choose a destination</option>
+                        {edge.data?.providers.filter(p=>p.id!=='local'||selected.item.central).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
+                    {!edge.data?.providers.length && <a className="text-sm underline" href={BASE_PATH+'/settings?tab=accounts'}>Connect a Cloudflare account</a>}
+                    <p className="break-all text-xs text-muted-foreground">SHA-256 {selected.item.sha256}</p>
                     <Button disabled={deploy.isPending||!provider} onClick={()=>{
                         const account=edge.data?.providers.find(a=>a.id===provider);
-                        if(account && confirm('Deploy '+selected.title+' '+selected.item.version+' to '+account.name+'? This runs third-party code and may incur Cloudflare charges.'))deploy.mutate(selected.item);
-                    }}>{deploy.isPending?'Deploying…':'Deploy Worker'}</Button>
+                        if(account && confirm('Deploy '+selected.title+' '+selected.item.version+' to '+account.name+'?'+(provider==='local'?'':' Cloudflare usage charges may apply.')))deploy.mutate(selected.item);
+                    }}>{deploy.isPending?'Deploying…':provider==='local'?'Deploy on this VPS':'Deploy Worker'}</Button>
                 </>}
-                {admin && selected && (selected.kind==='builtin'||(selected.kind==='template'&&selected.item.id==='booking-for-x')) &&
+                {admin && selected?.kind==='template' && supportedTemplate(selected.item) &&
                     <Button onClick={()=>open(selected)}>Install {selected.title}</Button>}
             </DialogContent>
         </Dialog>
-        {admin && install && <Dialog open onOpenChange={v=>{if(!v&&!create.isPending)setInstall(undefined);}}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto">
-                <DialogHeader><DialogTitle>Install {install.title}</DialogTitle>
-                    <DialogDescription>Configure this server, then grant access in Agent Tools.</DialogDescription></DialogHeader>
-                <McpServerForm preset={{source:builtins[install.id].source,title:install.title}} saving={create.isPending}
-                    onCancel={()=>setInstall(undefined)} onSave={data=>create.mutate(data)}/>
-            </DialogContent>
-        </Dialog>}
         {admin && <InstallTemplateDialog open={template} onOpenChange={setTemplate}
             onOpenPages={()=>navigate('/pages')} onInstalled={()=>{void cache.invalidateQueries({queryKey:['pages']});}}/>}
     </section>;

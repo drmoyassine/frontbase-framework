@@ -28,6 +28,7 @@ import {directorySources,type BookingPalette} from '@frontbase/edge-core/directo
 
 const identity = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 export interface LiveLayoutServingOptions{
+    hideBranding?: () => Promise<boolean>;
     host:LiveLayoutHost;liveQuery:PublishedLiveQuery;swBundle?:string;frontendEditing?:boolean;
     /** Supplied only by the authenticated private preview route, never visitor input. */
     prepared?:{pointer:LiveLayoutPointer;layout:LiveLayoutIndex;loadLayout?:LoadLiveLayout};
@@ -204,7 +205,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             return labels;
         }
         const html = await renderResolvedPageDocument(page, request, {
-            manifest, environment: 'edge', document, swBundle: options.swBundle,
+            manifest, environment: 'edge', document, swBundle: options.swBundle, hideBranding: options.hideBranding,
             interpolations: displayPlanInterpolations(displayPlan),
             renderPlan: resolved.renderPlan,
             formRecord:readFormRecord,

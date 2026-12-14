@@ -14,7 +14,13 @@ let browser, server;
 try {
     const engine = await createCmsEngine({
         runner, sessionSecret:'marketplace-local-fixture-01234567890', admin,
-        externalFetch: async () => { throw Error('External calls disabled'); },
+        externalFetch: async url => {
+            assert.equal(String(url),'https://frontbase-marketplace.frontbase.workers.dev/v1/catalog');
+            return Response.json({version:1,packages:[{id:'demo',title:'Demo server',summary:'Example package',pricing:'monthly',
+                version:'1.0.0',access:'preview',mode:'simulation',sha256:'a'.repeat(64),
+                tools:[{name:'demo_tool',description:'Test tool',effect:'read'}]}],
+                templates:[{id:'booking-for-x',name:'Booking for X',version:1,description:'Demo template',roles:['home'],pricing:'free'}]});
+        },
         assets: { fetch: async request => {
             const pathname = new URL(request.url).pathname;
             const file = new URL('.'+pathname, assetsRoot);
@@ -55,25 +61,14 @@ try {
     await button('MCP Servers').click();
     await expect(page.locator('article')).toHaveCount(1);
     const search = page.getByRole('searchbox',{name:'Search marketplace'});
-    await search.fill('propose_performance_max');
+    await search.fill('demo_tool');
     await expect(page.locator('article')).toHaveCount(1);
-    await expect(page.getByText('propose_performance_max')).toHaveCount(0);
-    await button('Details for Google Ads').click();
-    await expect(page.getByText('propose_performance_max')).toBeVisible();
+    await button('Details for Demo server').click();
+    await page.getByText('Included tools (1)').click();
+    await expect(page.getByText('demo_tool')).toBeVisible();
+    await expect(button('Deploy Worker')).toBeDisabled();
     await page.keyboard.press('Escape');
-    await button('Install Google Ads').click();
-    await expect(page.getByLabel('Google Ads mode')).toHaveValue('simulation');
-    await expect(page.getByRole('group',{name:'Capabilities'}).getByRole('checkbox',{checked:true})).toHaveCount(7);
-    await capture('google-ads-install');
-    const created = page.waitForResponse(r => new URL(r.url()).pathname === '/api/mcp-servers' && r.request().method() === 'POST');
-    await button('Create Server').click();
-    const installed = await created;
-    const catalog = await (await page.request.get(origin + '/api/mcp-marketplace')).json();
-    assert.equal(catalog.packages.length, 1);
-    assert.deepEqual(installed.request().postDataJSON().tool_filter.sort(), catalog.packages[0].tools.map(t => t.name).sort());
-    await expect(page.getByRole('dialog')).toHaveCount(0);
     await button('Manage MCP servers').click();
-    await expect(page.getByText('Google Ads',{exact:true})).toBeVisible();
     await button('Marketplace').click();
     await search.fill('missing package');
     await button('Clear filters').click();
@@ -83,7 +78,7 @@ try {
     await expect(button('Review installation')).toBeVisible();
     await page.keyboard.press('Escape');
     await button('All').click();
-    console.log('Marketplace navigation, catalog, filters, details, simulation installation, template review and mobile width passed');
+    console.log('Marketplace navigation, catalog, filters, details, target gating, template review and mobile width passed');
 } finally {
     await browser?.close();
     if (server) await new Promise(resolve=>server.close(resolve));
