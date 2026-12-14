@@ -47,7 +47,10 @@ export function defineIntegration(info: z.input<typeof metadata>, tools: readonl
     ...identity, schemaVersion: 1, transport: "streamable-http", protocol,
     tools: tools.map(({ parse: _, ...descriptor }) => descriptor),
   };
-  return { manifest, handler(options: {
+  return { manifest,
+    // Compose trusted integrations without publishing executable definitions in the catalog.
+    definitions: () => [...registry.values()].map(tool => ({ ...tool })),
+    handler(options: {
     tenant: string;
     authenticate: (request: Request) => Promise<Principal | null>;
     /** Host checks and consumes an independent approval for this exact operation. */

@@ -5,6 +5,7 @@ import {
     Menu,
     X,
     Settings,
+    Store,
     FileText,
     Users,
     HardDrive,
@@ -31,6 +32,7 @@ const navItems = [
     { path: '/storage', label: 'File Storage', icon: HardDrive },
     { path: '/automations', label: 'Automations', icon: Workflow },
     { path: '/edge', label: 'Edge Resources', icon: Server },
+    { path: '/marketplace', label: 'Marketplace', icon: Store },
     { path: '/settings', label: 'Settings', icon: Settings },
 ]
 

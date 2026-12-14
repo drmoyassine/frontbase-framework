@@ -6,7 +6,7 @@ import { json } from '../provider-oauth.js';
 type Operation = Record<string, unknown>;
 export type SearchPlan = {
     id: string; expires: number; customer: string; currency: string; action: string;
-    campaignId?: string; adId?: string; guard?:import('./ads-campaigns.js').Guard; upload?:{sha256:string;bytes:number;mime:string}; operations: Operation[];
+    guidedSearch?: boolean; campaignId?: string; adId?: string; guard?:import('./ads-campaigns.js').Guard; upload?:{sha256:string;bytes:number;mime:string}; operations: Operation[];
 };
 export type SavePlan = (plan: SearchPlan) => Promise<void>;
 const id = z.string().regex(/^[1-9]\d{0,18}$/);
@@ -84,14 +84,14 @@ export function searchClient(customer: string, token: string, fetcher: ApiFetch)
 }
 
 // Agents can only submit validated proposals. The authenticated review route owns execution.
-export function searchCampaigns(customer: string, token: string, fetcher: ApiFetch, save: SavePlan) {
+export function searchCampaigns(customer: string, token: string, fetcher: ApiFetch, save: SavePlan, simulated = false) {
     const client = () => searchClient(customer, token, fetcher);
     const root = 'customers/' + customer;
     async function propose(input: Omit<SearchPlan, 'id' | 'expires' | 'customer'>) {
         const plan = { ...input, customer, id: crypto.randomUUID(), expires: Date.now() + 900000 };
         await client().validate(plan);
         await save(plan);
-        return { proposalId: plan.id, expires: plan.expires, status: 'Awaiting review in MCP settings. No Google Ads change applied.' };
+        return { simulated, proposalId: plan.id, expires: plan.expires, status: 'Awaiting review in MCP settings. No Google Ads change applied.' };
     }
     const newBudget = (amountMicros: string) => ({ campaignBudgetOperation: { create: {
         resourceName: root + '/campaignBudgets/-1', amountMicros, explicitlyShared: false, deliveryMethod: 'STANDARD',
@@ -99,7 +99,7 @@ export function searchCampaigns(customer: string, token: string, fetcher: ApiFet
     return defineIntegration({ id: 'frontbase.google-ads-search', title: 'Google Ads Search', version: '0.1.0' }, [
         defineTool({
             name: 'list_search_campaigns', description: 'List up to 25 Search campaigns, status, currency and daily budgets in micros.',
-            permission: 'campaigns.read', effect: 'read', fields: {}, run: () => client().list(),
+            permission: 'campaigns.read', effect: 'read', fields: {}, run: async () => ({ simulated, ...await client().list() }),
         }),
         defineTool({
             name: 'propose_search_campaign', permission: 'campaigns.propose', effect: 'write',

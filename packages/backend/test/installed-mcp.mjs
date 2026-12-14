@@ -161,7 +161,7 @@ const create = { name: 'Example Search', dailyBudgetMicros: '20000000', currency
     cpcBidMicros: '300000', locationId: '2414', languageId: '1000', keywords: ['test'],
     euPoliticalAdvertising: 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING', ...copy };
 
-async function campaigns() {
+async function campaigns(target = campaignUrl) {
     const status = { active: false };
     const mock = await setup((body, url) => {
         assert.ok(url.startsWith('https://googleads.googleapis.com/v26/customers/1234567890/googleAds:'));
@@ -171,7 +171,7 @@ async function campaigns() {
         }] });
         return Response.json({ mutateOperationResponses: body.mutateOperations.map(() => ({ result: { resourceName: 'example' } })) });
     });
-    const id = await mock.install(campaignUrl, { token });
+    const id = await mock.install(target, target.endsWith('/simulation') ? {} : { token });
     const review = (action = 'review', fields = {}, tenant, role) =>
         mock.request(base + '/' + id + '/search-review', 'POST', { action, ...fields }, tenant, role);
     const propose = async (tool, args) => {
@@ -185,7 +185,9 @@ async function campaigns() {
 test('catalog exposes credential-free packages and a proposal never executes a Google write', async () => {
     const { propose, calls, writes, review, request, restart } = await campaigns();
     const catalog = await (await request('/api/mcp-marketplace')).json();
-    assert.equal(catalog.packages.length, 4);
+    assert.equal(catalog.packages.length, 1);
+    assert.equal(catalog.packages[0].title, 'Google Ads');
+    assert.equal(new Set(catalog.packages[0].tools.map(t => t.name)).size, 23);
     assert.doesNotMatch(JSON.stringify(catalog), /1234567890|fixture-token-credential/);
     assert.ok(catalog.packages.at(-1).tools.every(t => !t.name.includes('apply')));
     const response = await propose('propose_search_campaign', create);
@@ -239,4 +241,48 @@ test('invalid creative, currency mismatch and agent-supplied flags cannot produc
         assert.equal((await review()).status, 404);
     }
     assert.equal(writes().length, 0);
+});
+
+const suite = 'frontbase://google-ads/1.0.0/';
+test('unified simulation shares Search and reporting state without traffic', async () => {
+    const { propose, review, calls } = await campaigns(suite + 'simulation');
+    const run = async (name, input) => (await propose(name, input)).text();
+    assert.match(await run('prepare_keywords', { keywords }), /duplicatesRemoved/);
+    assert.match(await run('generate_keyword_ideas', args), /Synthetic examples/);
+    async function apply() {
+        const { plan } = await (await review()).json();
+        assert.equal((await review('apply', { id: plan.id, customer: plan.customer })).status, 200);
+    }
+    assert.match(await run('propose_search_campaign', { ...create, currency: 'USD' }), /proposalId/);
+    await apply();
+    assert.match(await run('list_search_campaigns', {}), /Example Search/);
+    assert.match(await run('propose_campaign_edit', { campaignId:'1001', currency:'USD', name:'New name' }), /proposalId/);
+    await apply();
+    assert.match(await run('list_search_campaigns', {}), /New name/);
+    assert.match(await run('propose_search_ad_edit', { campaignId:'1001', adId:'1002', currency:'USD', ...copy }), /proposalId/);
+    await apply();
+    assert.match(await run('campaign_performance', {channel:'SEARCH'}), /New name/);
+    assert.match(await run('ads_catalog', {filter:'googleAds.search'}), /googleads/);
+    assert.equal(calls.length, 0);
+});
+
+test('unified account keeps Search validation and approval separate with a stub transport', async () => {
+    const { propose, review, calls, writes } = await campaigns(suite + '1234567890');
+    await propose('prepare_keywords', { keywords });
+    assert.equal(calls.length, 0);
+    await propose('propose_search_campaign', create);
+    assert.equal(writes().length, 0);
+    const { plan } = await (await review()).json();
+    assert.equal((await review('apply', { id: plan.id, customer: plan.customer })).status, 200);
+    assert.equal(writes().length, 1);
+});
+
+test('capability selection restricts unified discovery and grants', async () => {
+    const { install, request, calls } = await setup();
+    const id = await install(suite + 'simulation', { tool_filter:['prepare_keywords'] });
+    const tools = await (await request(base + '/' + id + '/tools')).json();
+    assert.deepEqual(tools.tools.map(t => t.name), ['prepare_keywords']);
+    const name = 'mcp:' + id + ':ads_read';
+    assert.ok(!(await request(profile + '/tool', 'POST', { name, args:{} })).ok);
+    assert.equal(calls.length, 0);
 });
