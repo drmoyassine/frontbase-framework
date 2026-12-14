@@ -4,7 +4,7 @@ import { registerDeploymentBindingsRoutes } from './routes/deployment-bindings.j
 import {createProviderOAuth,type ProviderOAuthClient,type OAuthProvider} from '../provider-oauth.js';
 import {createProviderOAuthResources} from '../provider-oauth-resources.js';
 import {providerOAuthStore} from '../provider-oauth-store.js';
-import { googleAdsOAuth, type AdsClient } from './google-ads-oauth.js';
+import { fetchRelease, type MarketplaceHost } from './central-marketplace.js';
 import {createProviderRelayClient} from '../provider-oauth-relay-client.js';
 import type {OAuthRelayTarget} from '../provider-oauth-relay.js';
 import { registerMenusRoutes } from './routes/menus.js';
@@ -117,7 +117,8 @@ import { registerRagRoutes, runRagIndex, type RagRouteDeps } from './rag/routes.
 
 export interface CreateApiAppDeps {
     mcpEdgeCatalog?: unknown;
-    providerOAuth?: {origin:string;googleAds?:AdsClient;clients:Partial<Record<OAuthProvider,ProviderOAuthClient>>;relay?:{relayOrigin:string;target:OAuthRelayTarget;registrationKey?:string;enrollReceiver?:boolean}};
+    marketplace?: Omit<MarketplaceHost,'cloud'>;
+    providerOAuth?: {origin:string;clients:Partial<Record<OAuthProvider,ProviderOAuthClient>>;relay?:{relayOrigin:string;target:OAuthRelayTarget;registrationKey?:string;enrollReceiver?:boolean}};
     /** Internal rollout gate; no production AI execution until reviewed-batch acceptance/UI is complete. */
     translationExecutionEnabled?: boolean;
     /** Build the DbRunner (env-aware). Called lazily; the app caches one runner. */
@@ -351,10 +352,9 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
 
     // UNAUTHENTICATED routes — registered BEFORE default-deny:
     // 1. Meta (health/liveness)
-    registerMetaRoutes(app, runner, deps.includeApiRoot ?? deps.includeProductRoot);
+    registerMetaRoutes(app, runner, deps.includeApiRoot ?? deps.includeProductRoot, externalFetch);
     registerKaggleHeartbeat(app, tenant => new Phase2Store(runner, tenant, secretCipher), now);
     registerKaggleInference(app, tenant => new Phase2Store(runner, tenant, secretCipher), externalFetch, now);
-    let ads: ReturnType<typeof googleAdsOAuth> | undefined;
     if(deps.providerOAuth){const configuration={
         ...deps.providerOAuth,store:providerOAuthStore(runner,secretCipher),fetch:externalFetch as typeof fetch,
         authorize:async (request:Request)=>{const principal=await resolvePrincipal(request);const user=principal.user as {id?:string;sub?:string;role?:string}|null;
@@ -362,11 +362,6 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             const subject=user.id??user.sub;return subject?{tenant:principal.tenant,subject}:null;
         },
     };
-    if (deps.providerOAuth.googleAds && !deps.cloudMode) {
-        ads = googleAdsOAuth({ origin: configuration.origin, client: deps.providerOAuth.googleAds,
-            runner, cipher: secretCipher, fetch: externalFetch, authorize: configuration.authorize });
-        app.route('/', ads.app);
-    }
     if (deps.providerOAuth.relay) {
         const local = createProviderOAuth({...configuration,clients:{...(configuration.clients.kaggle && {kaggle:configuration.clients.kaggle})}});
         for (const path of ['callback.js','kaggle/callback','kaggle/start','kaggle/finish']) {
@@ -556,7 +551,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
         externalFetch,!!deps.cloudMode,!!deps.workspaceAI?.hosted,deps.requestTenant) : undefined;
     if (offline) app.post('/api/offline/visitor/:id',offline.visitor);
-    if (deps.cloudMode && deps.cloudAuth) registerIdExchange(app, runner, now);
+    if (deps.cloudMode && deps.cloudAuth) registerIdExchange(app, runner, now, sha=>fetchRelease(externalFetch,deps.marketplace?.registryKey,sha));
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
     // console surface). This prevents the API guard from shadowing the
@@ -772,7 +767,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     if (!deps.cloudMode) {
         registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas);
     }
-    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, ads?.access, phase2For, deps.mcpEdgeCatalog);
+    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).

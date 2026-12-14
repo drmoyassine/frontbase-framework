@@ -98,6 +98,13 @@ const runner = options.wrapRunner?.(stateDb.runner) ?? stateDb.runner;
 const garage = compose?.garage(runner);
 const hostedModel = compose?.workspaceAI?.model;
 const engine = await createCmsEngine({
+    // Only the operator's Compose service can receive this key. URLs never come from a package.
+    localTools: env.FRONTBASE_TOOLS_KEY && env.FRONTBASE_TOOLS_KEY.length>=32
+        ? async request => fetch('http://frontbase-tools:8787/mcp',{
+            method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
+            headers:{'content-type':'application/json', authorization:'Bearer '+env.FRONTBASE_TOOLS_KEY},
+            body:await request.text(),
+        }) : undefined,
     externalFetch,
     formSecurity: formSecurityFromEnv(env),
     mailEnv: env,

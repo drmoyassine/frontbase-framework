@@ -1800,3 +1800,7 @@ Explicit checks reconcile remote revocations. Keep working offline in the meanti
 ## 2026-12-14 — Personal Frontbase ID for Cloud operators
 
 A Cloud master administrator authenticated in the root tenant can activate self-hosted installations without a customer workspace. Scope each operator's links to the authenticated subject with a distinct issuer prefix because operator logins can be framework-local. Keep the current Supabase customer identifiers stable. Platform administration grants no visibility into other account links. Installation permissions and free license scope are unchanged.
+
+## 2026-12-15 — Central Marketplace preview
+
+Frontbase publishes the central catalog. The framework retains the public SDK, metadata validation, destination selection, installation credentials and administrator review. Executable integrations ship separately. The initial preview uses a preloaded Tools service on Docker or an independent authenticated Cloudflare Worker. Self-hosted downloads require an active installation link. Keep the core usable without Marketplace access. Existing built-ins pause until explicitly replaced.

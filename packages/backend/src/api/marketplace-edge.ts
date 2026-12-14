@@ -1,4 +1,6 @@
 import type { Hono } from 'hono';
+import { acquireRelease,centralCatalog,type MarketplaceHost } from './central-marketplace.js';
+import type {SecretCipher} from '../db/secret-cipher.js';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod/v4';
 import type { DbRunner } from '@frontbase/edge-infra';
@@ -14,7 +16,7 @@ const packageSpec = z.strictObject({
     url:z.string().url().startsWith('https://'), sha256:digest,
 });
 const command = z.discriminatedUnion('action', [
-    z.strictObject({ action:z.literal('deploy'), provider:z.uuid(), id:slug, sha256:digest }),
+    z.strictObject({ action:z.literal('deploy'), provider:z.union([z.uuid(),z.literal('local')]), id:slug, sha256:digest, central:z.literal('yes').optional() }),
     z.strictObject({ action:z.literal('remove'), server:z.uuid() }),
 ]);
 const route = '/api/mcp-servers/marketplace/edge';
@@ -29,8 +31,7 @@ export default { async fetch(req,env,ctx) {
     return server.fetch(clean,{},ctx);
 } };`;
 
-async function artifact(url:string, hash:string, fetcher:ApiFetch) {
-    const response = await guardedExternalFetch(fetcher,url);
+async function artifact(response:Response, hash:string) {
     if (!response.ok || !response.body) throw Error('download');
     const reader = response.body.getReader();
     const chunks: Uint8Array<ArrayBuffer>[] = [];
@@ -49,7 +50,7 @@ async function artifact(url:string, hash:string, fetcher:ApiFetch) {
 
 export function marketplaceEdge(app:Hono<{Variables:ConsoleAuthVars}>, runner:DbRunner,
     storeFor:(tenant:string)=>Phase2Store, raw:unknown, fetcher:ApiFetch,
-    seal:(config:unknown)=>Promise<string|undefined>, read:(row:Record<string,unknown>)=>Promise<Record<string,unknown>>) {
+    seal:(config:unknown)=>Promise<string|undefined>, read:(row:Record<string,unknown>)=>Promise<Record<string,unknown>>, host:MarketplaceHost,cipher:SecretCipher) {
     const packages:z.infer<typeof packageSpec>[] = [];
     if (typeof raw === 'string' && raw) {
         try { packages.push(...z.array(packageSpec).max(100).parse(JSON.parse(raw))); }
@@ -59,6 +60,7 @@ export function marketplaceEdge(app:Hono<{Variables:ConsoleAuthVars}>, runner:Db
         c.header('Cache-Control','no-store');
         const providers = (await storeFor(c.get('tenant')).listEdgeResources('provider'))
             .filter(p=>p.provider==='cloudflare').map(({id,name})=>({id,name}));
+        if(host.local && !host.cloud)providers.unshift({id:'local',name:'This VPS · Frontbase Tools'});
         return c.json({ providers, packages:packages.map(({id,title,version,sha256})=>({id,title,version,sha256})) });
     });
     app.post(route,bodyLimit({maxSize:2048}),async c=>{
@@ -76,7 +78,33 @@ export function marketplaceEdge(app:Hono<{Variables:ConsoleAuthVars}>, runner:Db
             const [row] = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [tenant,id]);
             const managed = row && (await read(row)).managedWorker as {provider:string; account:string; name:string}|undefined;
             if (b.action==='remove' && (!managed || managed.name!==name)) return c.json({detail:'Worker unavailable'},404);
+            const central = b.action==='deploy' && b.central==='yes'
+                ? (await centralCatalog(fetcher)).packages.find(p=>p.id===b.id && p.sha256===b.sha256) : undefined;
+            if(b.action==='deploy' && b.central && (!central || central.access==='paid'))
+                return c.json({detail:'Package unavailable or subscription required'},403);
             const provider = b.action==='deploy' ? b.provider : managed!.provider;
+            const release=async (hash:string)=>{
+                try { return await artifact(await acquireRelease(host,runner,cipher,fetcher,hash),hash); }
+                catch { return null; }
+            };
+            const unavailable=()=>c.json({detail:'Link Frontbase ID and check release availability and integrity.'},403);
+            if(b.action==='deploy' && provider==='local'){
+                if(!central || !host.local || host.cloud || row)return c.json({detail:'Local target unavailable'},400);
+                if(!await release(central.sha256))return unavailable();
+                const probe=await host.local(new Request('https://tools.invalid/mcp',{method:'POST',
+                    body:JSON.stringify({jsonrpc:'2.0',method:'tools/list',id,params:{},frontbase:{sha256:central.sha256}})}));
+                const data=await probe.json() as any;
+                if(!probe.ok || data.id!==id || !data.result?.tools?.length)
+                    return c.json({detail:'Start the matching Frontbase Tools release on this VPS.'},409);
+                const url='frontbase://local/'+central.id+'/'+central.sha256;
+                const config=await seal({slug:central.id,category:'managed-local',marketplace:{local:true,sha256:central.sha256},
+                    binding:JSON.stringify([tenant,id,url])});
+                if(!config)throw Error('cipher');
+                const now=new Date().toISOString();
+                await runner.exec('INSERT INTO mcp_servers (id, tenant_slug, name, url, transport, config, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)',
+                    [id,tenant,central.title+' '+central.version,url,'streamable-http',config,1,now,now]);
+                return c.json({id,url:'Frontbase Tools on this VPS'},201);
+            }
             const account = await store.getEdgeResource(provider);
             if (account?.kind!=='provider' || account.provider!=='cloudflare') return c.json({detail:'Select a Cloudflare account'},404);
             const config = await store.getEdgeResourceConfig(provider);
@@ -97,17 +125,19 @@ export function marketplaceEdge(app:Hono<{Variables:ConsoleAuthVars}>, runner:Db
                 await runner.exec('DELETE FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [tenant,id]);
                 return c.json({removed:true});
             }
-            const pkg = packages.find(p=>p.id===b.id && p.sha256===b.sha256);
+            const pkg = central ?? packages.find(p=>p.id===b.id && p.sha256===b.sha256);
             if (!pkg || row) return c.json({detail:'Package unavailable'},404);
             const limits = await planLimitsForCaller(t=>storeFor(t).getEffectiveLimits(),tenant,principalRole(c));
             if (limits && engineCapExceeded(limits,(await store.listEdgeResources('engine')).length))
                 return c.json({detail:'Edge Engine limit reached'},403);
-            const module = await artifact(pkg.url,pkg.sha256,fetcher);
+            const module = 'url' in pkg ? await artifact(await guardedExternalFetch(fetcher,pkg.url),pkg.sha256) : await release(pkg.sha256);
+            if(!module)return unavailable();
             const sub = (await cf('/subdomain'))?.subdomain;
             if (!sub || !/^[a-z0-9-]{1,63}$/.test(sub)) throw Error('subdomain');
             const url = 'https://'+name+'.'+sub+'.workers.dev/mcp';
             const token = crypto.randomUUID()+crypto.randomUUID();
             const encrypted = await seal({token,auth_type:'bearer',slug:pkg.id,category:'managed-cloudflare',
+                marketplace:central?{sha256:pkg.sha256}:undefined,
                 binding:JSON.stringify([tenant,id,url]),managedWorker:{provider,account:accountId,name,sha256:pkg.sha256}});
             if (!encrypted) throw Error('cipher');
             const form = new FormData();

@@ -25,7 +25,7 @@ type Account = {
     pending?: { hash: string; until: number };
     links: { installation: string; hash: string; activated: string }[];
 };
-const machine = z.object({ action: z.enum(['activate','sync','unlink']), installation, account, token: secret, code: secret.optional() });
+const machine = z.object({ action: z.enum(['activate','sync','unlink','release']), installation, account, token: secret, code: secret.optional(), sha:z.string().regex(/^[a-f0-9]{64}$/).optional() });
 
 async function readLocal(store: KeyValueStore, cipher: SecretCipher) {
     const row = await store.readJson<string>(localKey);
@@ -34,6 +34,11 @@ async function readLocal(store: KeyValueStore, cipher: SecretCipher) {
     const value = state.parse(JSON.parse(await cipher.decrypt(row.value)));
     if (value.link && value.link.installation !== value.installation) throw Error('invalid_binding');
     return { raw: row.raw, value };
+}
+
+export async function installationCredential(db:DbRunner,cipher:SecretCipher) {
+    const link=(await readLocal(new KeyValueStore(db,namespace),cipher))?.value.link;
+    if(link)return {installation:link.installation,account:link.account,token:link.token};
 }
 
 export async function hideFrontbaseBranding(db: DbRunner, cipher: SecretCipher) {
@@ -45,7 +50,7 @@ export async function hideFrontbaseBranding(db: DbRunner, cipher: SecretCipher) 
 
 // No browser session here. Only a one-time activation secret or the matching
 // installation credential can authorize this exchange. Never return account PII.
-export function registerIdExchange(app: App, db: DbRunner, now: () => string) {
+export function registerIdExchange(app: App, db: DbRunner, now: () => string, release?: (sha:string)=>Promise<Response>) {
     const store = new KeyValueStore(db, namespace);
     app.use(path + '/exchange', authRateLimitMiddleware(db, {
         now: () => Date.parse(now()), keyPrefix: 'id-exchange:',
@@ -70,6 +75,11 @@ export function registerIdExchange(app: App, db: DbRunner, now: () => string) {
             record.links.push({ installation, activated: time, hash });
         } else {
             if (!link) return denied();
+            if (action==='release') {
+                if(!release || !parsed.data.sha) return denied();
+                try { return await release(parsed.data.sha); }
+                catch { return c.json({detail:'Release unavailable'},503); }
+            }
             if (action === 'sync') return c.json({ plan: 'free', installation, account, activated: link.activated });
             record.links = record.links.filter(l => l !== link);
         }

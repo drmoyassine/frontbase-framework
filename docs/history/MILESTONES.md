@@ -1049,3 +1049,7 @@ Recursive build and check passed. Local browser proof passed with two separately
 ## 2026-12-14 — Cloud master administrator Frontbase ID
 
 Enabled personal installation management for root master administrators. Existing customer account IDs and self-host permissions are unchanged. Recursive build and check, nine local tests including the 175-operation tenant matrix, and local browser activation, branding and revocation for both operator and customer sessions passed. Production verification is tracked separately from the local fixture results.
+
+## 2026-12-15 — Central Marketplace candidate
+
+The [generic Marketplace client](../guides/mcp-sdk.md#central-marketplace) replaces framework-hosted provider code on codex/central-marketplace. Local linked-installation and Docker proofs passed. Registry publication, Cloud exchange rollout and installation upgrades remain pending.

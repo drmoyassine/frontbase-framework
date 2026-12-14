@@ -2273,3 +2273,7 @@ Reproduced root-relative links in the File Storage share dialog on the Docker pa
 Owner authorized default private and public buckets, administrator management of custom buckets, a shared storage object URL, and verification on the Docker VPS. Preserve the existing private object namespace and issued Garage links.
 
 The focused Garage API and object-delivery fixture, all 10 File Storage UI tests, deployment S3 and native R2 tests and their mutation gates, compatibility security, workspace check and build, and direct live startup passed. The broad Worker smoke failed three RAG assertions while its storage checks passed. Compatibility conformance reported 212 conforms, zero violations and 40 unreachable operations, and strict mode exited 1. Docker Desktop was unavailable for a local Compose test. VPS verification is tracked separately from these local checks.
+
+## 2026-12-15 — Central Marketplace preview
+
+Source candidate only. Recursive build and checks, conformance and four mutation checks, MCP UI, simulated Cloudflare, linked installation and offline Docker tests passed. The browser fixture covered catalog cards, tool search, deployment gating, template review and mobile width. The tracked Vercel bundle was regenerated. No remote deployment, billing, live provider validation or npm release.

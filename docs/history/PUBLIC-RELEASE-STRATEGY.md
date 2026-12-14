@@ -277,3 +277,7 @@ The separate [pilot execution plan](../plans/wordpress-pilot-execution-plan.md) 
 ## 2026-11-15 live-only data serving — active replacement claim
 
 The owner deprecated all content-snapshot serving. The snapshot export/publication work above is superseded and will not be deployed. Publish layouts and bindings; resolve all record content, translations, route membership, SEO and browsing through existing adapters live. Keep layout history and access controls; no saved-record fallback. See [the ordered implementation and acceptance plan](../plans/live-data-serving-20261115.md). Implementation is open: no live-only deployment or Workers Free qualification is claimed. Prior snapshot CPU/browser receipts remain historical evidence only. Preserve unrelated worktree changes and existing production data.
+
+## 2026-12-15 — Central Marketplace preview
+
+Publish the private registry and configure Cloud release authentication before shipping the generic Marketplace client to installations. Verify a linked preview, provider cleanup and rollback first. Keep live account access, billing and paid downloads disabled during the simulation preview.

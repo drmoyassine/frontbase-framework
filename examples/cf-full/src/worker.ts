@@ -202,6 +202,7 @@ export interface CmsEngineOptions {
     resend?: { apiKey: string; from?: string };
     /** Explicit self-host origin for reset links; never inferred from an inbound header. */
     publicOrigin?: string;
+    localTools?: (request:Request)=>Promise<Response>;
     providerOAuthEnv?: Record<string,unknown>;
 }
 
@@ -476,6 +477,11 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         ? async (req: Request) => scopePrincipalToHost(await rawResolvePrincipal(req),hostTenantFor(req))
         : rawResolvePrincipal;
     const apiApp = await createApiApp({
+        marketplace: {
+            local:cloud ? undefined : opts.localTools,
+            registryKey:cloud && typeof opts.providerOAuthEnv?.FRONTBASE_MARKETPLACE_KEY==='string'
+                ? opts.providerOAuthEnv.FRONTBASE_MARKETPLACE_KEY : undefined,
+        },
         mcpEdgeCatalog: opts.providerOAuthEnv?.FRONTBASE_MCP_EDGE_CATALOG,
         adminPasskeyOrigin: opts.publicOrigin,
         adminMfa:mfa,
@@ -484,11 +490,6 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         ...(opts.publicOrigin?{providerOAuth:{
             origin:opts.publicOrigin, clients:providerOAuthClients(opts.providerOAuthEnv??{},opts.publicOrigin),
             relay:providerOAuthRelay(opts.providerOAuthEnv??{},opts.publicOrigin),
-            ...(typeof opts.providerOAuthEnv?.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID === 'string' &&
-                typeof opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET === 'string' &&
-                opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID && opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET
-                ? { googleAds: { clientId: opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID,
-                    clientSecret: opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET } } : {}),
         }}:{}),
         makeRunner: () => opts.runner,
         translationExecutionEnabled: opts.translationExecutionEnabled===true,
