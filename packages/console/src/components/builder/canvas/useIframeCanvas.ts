@@ -35,6 +35,8 @@ import { useBuilderStore } from '@/stores/builder';
 import { localeDirection } from '@frontbase/edge-core/localization';
 import { loadDirectoryCanvas, selectedDirectoryCollection } from '../directory/loadDirectoryCanvas';
 import {loadMenuCanvas} from './loadMenuCanvas';
+import { localPagesActive } from '@/lib/offline-builder/drafts';
+import { renderOfflineDraft } from '@/lib/offline-builder/render';
 import {resolveBlockTree} from '@frontbase/edge-core/block-versions';
 import {
     fetchBuilderRender,
@@ -81,7 +83,9 @@ export function useIframeCanvas(page: Page, systemEdgeUrl?: string, defaultOnly 
             const body = buildReRenderRequest(page);
             if (defaultOnly || !previewConditions) body.layout = { ...body.layout, content: resolveBlockTree(body.layout.content, () => undefined, defaultOnly ? (force ?? {}) : editingVersions) as typeof body.layout.content };
             const role = sitePageReferenceSchema.safeParse(page.layoutData?.root.siteConfiguration).data?.role;
-            const liveRecord = previewPath && (role === 'program' || role === 'institution' || role === 'article' || role === 'editorial');
+            // Edit the underlying layout without injecting live-only record data offline.
+            const local = localPagesActive();
+            const liveRecord = !local && previewPath && (role === 'program' || role === 'institution' || role === 'article' || role === 'editorial');
             if (liveRecord) {
                 try {
                     const response = await fetch('/api/frontend-edit/canvas-preview/', {
@@ -100,7 +104,7 @@ export function useIframeCanvas(page: Page, systemEdgeUrl?: string, defaultOnly 
                     }
                     return;
                 }
-            } else if (page.layoutData?.root.siteConfiguration !== undefined || page.layoutData?.root.directoryLanding!==undefined) {
+            } else if (!local && (page.layoutData?.root.siteConfiguration !== undefined || page.layoutData?.root.directoryLanding!==undefined)) {
                 try {
                     if(page.layoutData.root.siteConfiguration!==undefined)sitePageReferenceSchema.parse(page.layoutData.root.siteConfiguration);
                     const response = await fetch('/api/project/site-configuration/', { credentials: 'include', signal: controller.signal });
@@ -114,7 +118,7 @@ export function useIframeCanvas(page: Page, systemEdgeUrl?: string, defaultOnly 
                 }
                 if (cancelled) return;
             }
-            if(!liveRecord)try{body.layout=await loadMenuCanvas(body.layout,page.id,page.isHomepage?'/':`/${page.slug.replace(/^\/+|\/+$/g,'')}/`,controller.signal);}catch{if(!cancelled&&!controller.signal.aborted){setHtml('');setStatus('error');setError('Shared menu references are unavailable. Reload their saved version in Page Settings.');}return;}
+            if(!local&&!liveRecord)try{body.layout=await loadMenuCanvas(body.layout,page.id,page.isHomepage?'/':`/${page.slug.replace(/^\/+|\/+$/g,'')}/`,controller.signal);}catch{if(!cancelled&&!controller.signal.aborted){setHtml('');setStatus('error');setError('Shared menu references are unavailable. Reload their saved version in Page Settings.');}return;}
             const baseOpts: BuilderApiOptions = {
                 systemEdgeUrl,
                 signal: controller.signal,
@@ -142,6 +146,15 @@ export function useIframeCanvas(page: Page, systemEdgeUrl?: string, defaultOnly 
             const swController =
                 typeof navigator !== 'undefined' ? navigator.serviceWorker?.controller : null;
 
+            if (local) {
+                try { commit(await renderOfflineDraft(body, controller.signal)); }
+                catch (err) {
+                    if (cancelled || isAbort(err)) return;
+                    setError('The offline renderer is unavailable. Prepare the workspace again while connected.');
+                    setStatus('error');
+                }
+                return;
+            }
             if (swController) {
                 try {
                     // PRIMARY: builder-scoped Service Worker virtual fetch. When

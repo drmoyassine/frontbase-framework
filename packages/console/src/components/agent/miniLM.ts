@@ -3,6 +3,12 @@ import type { WorkspaceAdvice } from './miniLMRanking';
 import { onDeviceScopeRevoked } from './deviceScope';
 import { loadMiniLMAsset } from './miniLMAssets';
 import workerUrl from './miniLMWorker.ts?worker&url';
+import { currentWorkspaceOffline as activeStore } from '../../../../frontagent/src/offline/client';
+
+export async function catalogDigest(category:string,entry:ToolCandidate){
+    const bytes=new TextEncoder().encode(JSON.stringify(['v1',miniLMAssets.encoder.sha256,miniLMAssets.tokenizer.sha256,category,entry.name,entry.description]));
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+}
 // Pass the same runtime paths used by workspaceAttachments to the worker.
 import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
@@ -11,6 +17,7 @@ export type ToolCandidate = { name: string; description: string };
 export type MiniLMJob = {
     query: string;
     tools: ToolCandidate[];
+    vectors?:(Float32Array|null)[];
     assets?: { encoder: ArrayBuffer; tokenizer: ArrayBuffer; wasmPaths: { mjs: string; wasm: string } };
 };
 
@@ -50,7 +57,7 @@ export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], 
 }
 
 /** No execution here. Undefined means keep the existing authorized catalog. */
-export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal): Promise<WorkspaceAdvice | undefined> {
+export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal, category='tool'): Promise<WorkspaceAdvice | undefined> {
     // Avoid a second session, queueing another prompt, or partial input truncation.
     if (active || signal.aborted || typeof Worker === 'undefined' || !query.trim() || query.length > 2048 ||
         !tools.length || tools.length > 80 || tools.some(t => !t.name || t.name.length > 180 ||
@@ -61,10 +68,16 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
     const job: MiniLMJob = { query, tools: tools.map(({name, description}) => ({name, description})) };
     clearTimeout(idle);
     const operation = active = new AbortController();
-    const deadline = setTimeout(disposeMiniLM, worker ? 4_000 : 30_000);
+    const deadline = setTimeout(disposeMiniLM, category==='tool'&&worker ? 4_000 : 30_000);
     signal.addEventListener('abort', disposeMiniLM, {once: true});
     try {
-        return await new Promise<WorkspaceAdvice | undefined>((resolve, reject) => {
+        // Only catalog entries persist. A query vector is used for this request alone.
+        const db = category==='private'?undefined:activeStore();
+        const keys=db ? await Promise.all(tools.map(tool=>catalogDigest(category,tool))) : [];
+        const saved=await db?.vectors(keys).catch(()=>undefined);
+        if(saved)job.vectors=keys.map(key=>saved[key]??null);
+        if(operation.signal.aborted||signal.aborted)return;
+        const advice = await new Promise<WorkspaceAdvice | undefined>((resolve, reject) => {
             operation.signal.addEventListener('abort', () => resolve(undefined), {once: true});
             async function run() {
                 const transfer: ArrayBuffer[] = [];
@@ -85,6 +98,12 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
             }
             void run().catch(reject);
         });
+        const persisted=advice?.persisted;
+        if(db && saved && persisted && persisted.entries.length===keys.length){
+            const fresh=keys.flatMap((digest,i)=>saved[digest]?[]:[{digest,category,value:persisted.entries[i]}]);
+            await db.indexVectors(fresh).catch(()=>{});
+        }
+        return advice;
     } catch {
         disposeMiniLM();
         return;

@@ -1,3 +1,5 @@
+2026-12-14 · [Default offline saving and sync](../guides/offline.md) is a source preview for self-hosted single-site builders and published apps. Keep live host validation, browser coverage and guarded data-source adapters as separate rollout gates. The initial hosted verification targets Study in USA and the self-hosted VPS. The published 0.6.0 archives remain unchanged.
+
 2026-12-13 · The [0.6.0 Developer Preview on npm latest](../evidence/frontagent-browser-profiles.md#public-npm-release) includes [stock browser profiles](../guides/frontagent-browser.md). Track downloadable models, runtime compatibility and tool safeguards separately from training. No new model weights are bundled. The existing release gates still apply.
 
 2026-12-11 · The 0.4.0 Developer Preview release consists of one full framework and ten standalone libraries. Keep the deprecated App archive resolvable for pinned consumers. Qualify Docker, Cloudflare and Vercel separately, recording both local and hosted evidence.

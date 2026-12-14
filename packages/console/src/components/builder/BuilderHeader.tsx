@@ -35,6 +35,8 @@ import { useBuilderStore } from '@/stores/builder';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '@/stores/auth';
 import { PageSelector } from './PageSelector';
+import { offlineBuilderActive } from '@/lib/offline-builder/mode';
+import { assertPublicationReady } from '@/lib/offline-builder/drafts';
 import { PageSettingsDrawer } from './PageSettingsDrawer';
 import { VersionHistoryDialog } from './settings/VersionHistoryDialog';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
@@ -65,6 +67,7 @@ export const BuilderHeader: React.FC<{
     const undo=useBuilderStore(state=>state.undoLayout),redo=useBuilderStore(state=>state.redoLayout);
     const canUndo=useBuilderStore(state=>state.layoutUndo.length>0),canRedo=useBuilderStore(state=>state.layoutRedo.length>0);
     const navigate = useNavigate();
+    const offline = offlineBuilderActive();
     const { tenant, user } = useAuthStore();
     const tenantSlug = tenant?.slug || user?.tenant_slug;
     const {
@@ -180,6 +183,7 @@ export const BuilderHeader: React.FC<{
       setIsPublishing(true);
       try {
         const returnedPreviewUrl = await publishPageToTarget(currentPageId, targetId);
+        if (returnedPreviewUrl === undefined) return;
         await loadPagesFromDatabase(false, true);
 
         // Resolve a browser-usable preview URL. The backend-returned URL can be
@@ -209,6 +213,12 @@ export const BuilderHeader: React.FC<{
     // Main publish handler: single-target fast path vs multi-target dialog
     const handlePublishClick = async () => {
       if (!currentPageId || !currentPage) return;
+      try {
+        await assertPublicationReady(currentPageId);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Review your offline draft before publishing.');
+        return;
+      }
 
       if(currentPage.layoutData?.root.siteConfiguration||currentPage.layoutData?.root.directoryLanding||currentPage.layoutData?.root.bookingForX){
         if(hasUnsavedChanges){toast.info('Save this layout before reviewing publication.');return;}
@@ -275,6 +285,7 @@ export const BuilderHeader: React.FC<{
     const handleSaveAndNavigate = async () => {
       if (currentPageId) {
         await handleSave();
+        if (useBuilderStore.getState().hasUnsavedChanges) return;
       }
       navigate('/pages');
       setShowUnsavedDialog(false);
@@ -385,7 +396,7 @@ export const BuilderHeader: React.FC<{
           </div>
           <Button variant="ghost" size="icon" aria-label="Undo" disabled={!canUndo} onClick={undo}><Undo2 className="h-4 w-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="Redo" disabled={!canRedo} onClick={redo}><Redo2 className="h-4 w-4" /></Button>
-          <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 p-0" onClick={() => setShowVersionHistory(true)} aria-label="Version History" title="Version History"><History className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 p-0" disabled={offline} onClick={() => setShowVersionHistory(true)} aria-label="Version History" title="Version History"><History className="h-4 w-4" /></Button>
         </div>
 
         {/* Right Section */}
@@ -417,14 +428,15 @@ export const BuilderHeader: React.FC<{
             {isSaving && <Loader2 className="h-4 w-4 sm:mr-2 animate-spin" />}
             {!isSaving && <Save className="h-4 w-4 sm:mr-2" />}
             <span className="hidden sm:inline">
-              {isSaving ? 'Saving...' : hasUnsavedChanges ? 'Save*' : 'Save'}
+              {isSaving ? 'Saving...' : offline ? 'Save offline' : hasUnsavedChanges ? 'Save*' : 'Save'}
             </span>
           </Button>
 
           {/* Publish Button */}
           <Button
             size="sm"
-            disabled={isSaving || isPublishing || loadingTargets}
+            disabled={offline || isSaving || isPublishing || loadingTargets}
+            title={offline ? 'Reconnect to publish' : undefined}
             onClick={handlePublishClick}
             aria-label={isPublishing ? 'Publishing page' : 'Publish'}
           >

@@ -1,3 +1,5 @@
+import { offlineBuilderActive } from '@/lib/offline-builder/mode';
+import { openWorkspaceOffline } from '../../../../frontagent/src/offline/client';
 import { useQuery } from '@tanstack/react-query';
 import { browserModel, browserModels, nanoModel } from '@frontbase/agent/browser-models';
 import { useAuthStore } from '@/stores/auth';
@@ -38,7 +40,16 @@ export function useModelCatalog(enabled:boolean, interval:number|false=false) {
     const scope=useAuthStore(s=>JSON.stringify([s.tenant?.id ?? s.user?.tenant_id ?? s.user?.tenant_slug ?? '_root',s.user?.id]));
     const queryKey=['workspace-model-sources',scope];
     const catalog=useQuery({queryKey, enabled, refetchInterval:enabled && interval, retry:false,
-        queryFn:()=>modelRequest<{sources:WorkspaceSource[];selection:ModelChoice|null}>(modelApi)});
+        networkMode:'always',queryFn:async()=>{
+            if(!offlineBuilderActive()){
+                try{return await modelRequest<{sources:WorkspaceSource[];selection:ModelChoice|null}>(modelApi)}
+                catch(e){if(!(e instanceof TypeError))throw e}
+            }
+            const db=await openWorkspaceOffline();
+            const selection=await db?.getLocal<ModelChoice>('workspace-selection');
+            if(!selection)throw Error('Prepare a browser model on this device while connected.');
+            return {sources:[],selection};
+        }});
     const sources=[browser,...(catalog.data?.sources ?? [])];
     return {catalog,queryKey,sources,scope,preferred:catalog.data?.selection};
 }

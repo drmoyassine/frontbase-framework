@@ -35,8 +35,9 @@ const assetBinding = {
 
 // Test-only provider transport: production URL validation and signing remain in place.
 let storageTransport: ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) | undefined;
+const smokeRunner = sqliteRunner(':memory:');
 const engine = await createCmsEngine({
-    runner: sqliteRunner(':memory:'),
+    runner: smokeRunner,
     externalFetch: (input, init) => storageTransport ? storageTransport(input, init) : fetch(input, init),
     sessionSecret: 'smoke-session-secret-not-for-prod',
     setupToken: undefined,
@@ -85,7 +86,9 @@ await check('GET /sw.js serves the browser engine bundle', async () => {
     const r = await req('/sw.js');
     const script = await r.text();
     return r.status === 200 && r.headers.get('content-type') === 'text/javascript'
-        && script.includes('skipWaiting') && script.includes('clients.claim') && !script.includes('respondWith(');
+        && script.includes('skipWaiting') && script.includes('clients.claim') && script.includes('respondWith(')
+            && script.includes('frontbase-offline-index-v1') && script.includes('X-Frontbase-Offline')
+            && script.includes('public-v1') && !script.includes('renderDocument(');
 });
 
 // ---- OLD console (/console → 301 redirect to /frontbase-admin) ----
@@ -396,6 +399,35 @@ await check('publishing a page serves it at /<slug> (dynamic eSSR)', async () =>
     const r = await req('/served');
     const body = await r.text();
     return r.status === 200 && body.includes('Served live');
+});
+await check('offline snapshots require an explicit anonymous public page and stop at a private-page gate', async () => {
+    const hint = '<meta name="frontbase-offline" content="public-v1">';
+    if (!(await (await req('/served')).text()).includes(hint)) return false;
+    if ((await (await req('/served?preview=1')).text()).includes(hint)) return false;
+    const headers = { 'X-Frontbase-Offline': 'snapshot-v1' };
+    const snapshot = await req('/served', {headers});
+    const body = await snapshot.text();
+    if (body.includes(hint) || snapshot.headers.get('X-Frontbase-Offline') !== 'public-v1'
+        || snapshot.headers.get('X-Frontbase-Published-Page') !== 'public'
+        || /private|no-store/i.test(snapshot.headers.get('Cache-Control') || '')
+        || !body.includes('Served live')) return false;
+    for (const response of [
+        await req('/served'),
+        await req('/served', {headers: {...headers, cookie:apiCookie}}),
+        await req('/served', {headers: {...headers, authorization:'Bearer fixture'}}),
+        await req('/served?filter=private', {headers}),
+        await req('/api/auth/me', {headers}),
+        await req('/frontbase-admin/login', {headers}),
+    ]) if (response.headers.has('X-Frontbase-Offline')) return false;
+    // The private overlay returns HTML with status 200. It must never be mistaken for a public snapshot.
+    const visibility = "UPDATE compat_pages SET is_public = ? WHERE tenant_slug = '_root' AND slug = 'served'";
+    await smokeRunner.exec(visibility, [0]);
+    try {
+        const gated = await req('/served', {headers});
+        return !(await (await req('/served')).text()).includes(hint)
+            && gated.status === 200 && !gated.headers.has('X-Frontbase-Offline')
+            && !gated.headers.has('X-Frontbase-Published-Page');
+    } finally { await smokeRunner.exec(visibility, [1]); }
 });
 // ---- builder canvas: /builder/edit/:id must render (regression guard) ----
 // This slipped through once (d78b292 mounted the builder at '/builder', doubling

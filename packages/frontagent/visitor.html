@@ -1,3 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frontagent</title>
 <style>body{font:1rem/1.5 system-ui;margin:1rem;color:CanvasText;background:Canvas;color-scheme:light dark}h1{font-size:1.2rem}form{display:grid;gap:.5rem}button,textarea{font:inherit;padding:.45rem}p{white-space:pre-wrap;overflow-wrap:anywhere}small{display:block}</style></head><body>
-<h1>FrontAgent</h1><section aria-label="Conversation"></section><form><label for="prompt">Your message</label><textarea id="prompt" required maxlength="8192"></textarea><small id="runtime-help"></small><div><button>Send</button> <button id="stop" type="button" disabled>Stop</button></div></form><small role="status"></small><script type="module" src="./src/visitor.ts"></script></body></html>
+<h1>FrontAgent</h1><section aria-label="Conversation"></section><form><label for="prompt">Your message</label><textarea id="prompt" required maxlength="8192"></textarea><small id="runtime-help"></small>
+<div id="save-choice" hidden>
+  <label><input id="save-history" type="checkbox" checked> Save and sync on this browser</label>
+  <small id="save-notice">Chats and saved notes sync to this site, even for guests. Anyone using this browser may see them. Turn off on shared devices and avoid sending sensitive information.</small>
+  <small id="offline-status" aria-live="polite"></small>
+</div>
+<div><button>Send</button> <button id="stop" type="button" disabled>Stop</button></div></form><small role="status"></small>
+<details id="offline" hidden>
+  <summary>Offline access</summary>
+  <small>First use saves files automatically. You can also prepare them now. Turning saving off disconnects this profile on this browser. It does not delete previous data.</small>
+  <button type="button" id="install">Prepare this device</button>
+  <button type="button" id="disconnect" hidden>Disconnect device</button>
+  <div id="visitor-note" hidden><label for="memory">Remember for future conversations</label><textarea id="memory" maxlength="500"></textarea><button type="button" id="save-memory">Save note</button></div>
+</details><script type="module" src="./src/visitor.ts"></script></body></html>

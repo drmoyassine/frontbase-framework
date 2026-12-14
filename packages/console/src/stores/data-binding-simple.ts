@@ -1,3 +1,4 @@
+import { offlineBuilderActive } from '@/lib/offline-builder/mode';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { debug } from '@/lib/debug';
@@ -99,6 +100,10 @@ export const useDataBindingStore = create<DataBindingState>()(
       // Sync connection status from dashboard store — FORCES a live API check
       // to prevent stale localStorage from triggering database calls
       syncConnectionStatus: async () => {
+        if (offlineBuilderActive()) {
+          set({ connected: false, connectionError: 'Live data is unavailable offline.' });
+          return;
+        }
         try {
           // Use dynamic import to avoid circular dependency
           if (!getDashboardState) {

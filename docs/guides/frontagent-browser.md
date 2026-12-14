@@ -1,5 +1,7 @@
 # Choose a FrontAgent browser model
 
+[Local saving and sync](offline.md) start automatically in the single-site source build. Use or download a model while connected before relying on offline replies. Set an offline passphrase to reopen private workspace drafts after a disconnected restart.
+
 In this source checkout, open **Settings → FrontAgent → Workspace model**, choose **FrontAgent · Browser Hosted**, select a model and save. Download it now or send the first message to start the download. Setup can also prepare Nano after creating the first admin. Selection is scoped to the workspace. Each browser profile stores its own downloads.
 
 | Profile | Stock Q4_K_M decoder | Decoder only | Extra download on first image |

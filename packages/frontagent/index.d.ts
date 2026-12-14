@@ -8,3 +8,22 @@ export declare function createFrontagent(options?: {
     generate(messages: Message[], signal: AbortSignal, render: (text: string) => void, status?: (text: string) => void): Promise<void>;
     close(): Promise<void> | void;
 };
+
+/** Saving defaults to on. Show a device choice before opening a collection or queueing a submission. */
+export declare function visitorSavingEnabled(profileId:string):boolean;
+/** Store ordinary text fields on first use and sync to the site's private inbox. No workflow runs here. */
+export declare function queueOfflineSubmission(profileId:string, formId:string, fields:Record<string,string>, submissionId?:string):Promise<string>;
+/** Explicitly re-enable saving after a disconnect and refresh offline files without downloading a model. */
+export declare function prepareOfflineApp(profileId:string, page?:string):Promise<void>;
+/** Keep saving off for this browser and profile until explicitly enabled. Does not delete server data. */
+export declare function disconnectOfflineApp(profileId:string):Promise<void>;
+export type OfflineFields = Record<string,string>;
+export declare function openOfflineCollection(profileId:string, collection:string):Promise<{
+    get(id:string):Promise<OfflineFields|undefined>;
+    list():Promise<{id:string;fields:OfflineFields}[]>;
+    put(id:string, fields:OfflineFields):Promise<void>;
+    remove(id:string):Promise<void>;
+    sync():Promise<void>;
+    conflicts():Promise<{id:string;op:string;local:OfflineFields|null}[]>;
+    resolve(op:string, choice:'keep-local'|'keep-server'):Promise<void>;
+}>;

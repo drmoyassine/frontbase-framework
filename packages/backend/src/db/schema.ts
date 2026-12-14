@@ -4,7 +4,7 @@
  * RULE 2: every table with tenant data has a `tenantSlug` column; every query in
  * the store filters on it. There is no global read path.
  */
-import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, primaryKey, unique } from 'drizzle-orm/sqlite-core';
 
 /** Published pages — tenant-scoped. */
 export const publishedPages = sqliteTable('published_pages', {
@@ -335,6 +335,17 @@ export const cloudProjectGrants = sqliteTable('cloud_project_grants', {
 export const cloudTenantProfiles = sqliteTable('cloud_tenant_profiles', {
     tenantSlug: text('tenant_slug').primaryKey(), settings: text('settings').notNull(),
 });
+
+export const offlineChanges = sqliteTable('offline_changes', {
+    tenantSlug: text('tenant_slug').notNull(), scopeHash: text('scope_hash').notNull(),
+    seq: integer('seq').notNull(), op: text('op').notNull(), requestHash: text('request_hash').notNull(),
+    itemHash: text('item_hash').notNull(), itemVersion: integer('item_version').notNull(),
+    encryptedPayload: text('encrypted_payload'), createdAt: text('created_at').notNull(),
+}, t => ({
+    pk: primaryKey({columns:[t.tenantSlug,t.scopeHash,t.seq]}),
+    operation: unique().on(t.tenantSlug,t.scopeHash,t.op),
+    revision: unique().on(t.tenantSlug,t.scopeHash,t.itemHash,t.itemVersion),
+}));
 
 export type Datasource = typeof datasources.$inferSelect;
 export type Plan = typeof plans.$inferSelect;

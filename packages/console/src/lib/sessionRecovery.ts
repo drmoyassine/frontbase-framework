@@ -1,3 +1,4 @@
+import { offlineBuilderActive } from './offline-builder/mode';
 export type RecoveryIdentity={id:string;tenant:string;role:string};
 export type SessionProbe={status:'authenticated';identity:RecoveryIdentity;user:unknown;tenant:unknown;token?:string|null}|{status:'unauthenticated'}|{status:'unknown'};
 export type RecoveryState={status:'idle'|'checking'|'expired'|'account-changed';message:string};
@@ -64,6 +65,10 @@ export function assertAdminSessionRequest(url:unknown):void {
     // Keep auth/me available for explicit revalidation, but stop background reads/writes under a new identity.
     let path='';try{path=new URL(String(url),window.location.origin).pathname;}catch{return;}
     if(path==='/api/auth/me')return;
+    // An unlocked local workspace is not a server login. Wait for the normal
+    // authenticated app before allowing dashboard actions after reconnect.
+    if(offlineBuilderActive() && path!=='/api/offline/workspace' && isProtectedAdminRequest(url))
+        throw new TypeError('Reconnect to the dashboard to use this action.');
     if(recoverySnapshot().status!=='idle'&&isProtectedAdminRequest(url)){const error=Object.assign(new Error('Sign in again to continue. Your unsaved work is retained.'),{sessionRecoveryHandled:true});throw error;}
 }
 export async function handleAdminUnauthorized(url:unknown,status:unknown):Promise<boolean>{

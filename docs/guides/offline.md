@@ -1,0 +1,59 @@
+# Work offline and sync with your Frontbase deployment
+
+This guide describes the **source implementation under test**. The published 0.6.0 packages predate it. Use a single-site deployment with a stable `SESSION_SECRET`, the normal backend database and migrations, same-origin assets, and HTTPS or localhost. Use a trusted Chromium profile with service workers, Cache Storage, Web Locks, IndexedDB, OPFS and WebAssembly available. Keep enough disk space for the selected model, application assets and local data. A private browsing session or storage eviction can lose unsynced changes.
+
+**Saving and sync are on by default.** Sign in once while online, or open an eligible public app. Large language model files are separate and load when you first use or explicitly download the browser model. On a shared device, turn off saving before starting a conversation. Guest text also syncs to this deployment.
+
+### Use the builder
+
+1. Sign in as a workspace manager. Frontbase opens encrypted local storage, starts sync and saves the page list, published agent configuration and app files in the background. In **Settings → FrontAgent → Offline access**, check for **Saving locally and syncing**. Use **Save** as usual. With local storage available the builder journals an existing page before sending the edit to the server.
+2. The open session can keep working during a connection loss. To reopen private pages after closing the tab or reloading offline, set a unique offline passphrase of at least ten characters and select **Enable offline reopening**. Wait for **Ready for offline reopening**. For offline replies use a Browser Hosted model on wllama once online or download it from settings first. If needed, download image support separately.
+3. While disconnected, reopen `/frontbase-admin/pages` in the same browser and unlock it with the passphrase. You can edit layouts, preview using the local renderer, create drafts, and **Save offline**. Live data previews, translation and publication need the server.
+4. Open Workspace Agent from the offline pages list. **History, memory and search** restores chats for the selected model, saves or forgets notes, and searches enabled capabilities, components, saved page names or notes. Choose a result to insert it into your message. Selection never runs a tool. A prepared profile can use the local clock and list up to ten saved page names if those read-only tools are enabled. Remote tools, server writes, remote providers and server-only skills stay unavailable offline.
+5. Save outstanding edits before reconnecting. Sign back into the original workspace if needed. Existing drafts sync after authorization and revision checks. Open **Review offline drafts** to create a private server draft for a new page, save a conflicting version as a separate private copy, download JSON or discard a local copy. Check Pages before retrying any interrupted creation. Publishing remains a separate action.
+
+**Settings → FrontAgent → Offline access** also offers **Sync now**, conflict review and **Refresh offline copy**. Uncheck **Save on this device and sync automatically** to stop saving and unlink the workspace on this device. This preference survives a reload. Refresh after changing the model, instructions, page set or app version. For concurrent edits to personal records, the current server value is retained with an offline copy to review. Choose **Keep synced version** or **Use my offline change**. Model weights, KV state, raw files, auth tokens and tool execution traces are excluded from replication. Messages can contain sensitive text, including any results the assistant quotes. Browser, Docker and connected provider chats save text under separate model identities. History does not turn a hosted provider into an offline model. Start a new thread before a serialized conversation grows past 120 KiB.
+
+### Use a published app or visitor chat
+
+- In an eligible same-site visitor chat, sending the first message starts local storage and sync. The visible saving checkbox lets visitors opt out before sending. For a browser model, first use also prepares the offline runtime. You can save a memory under **Remember for future conversations**. Reopen the same URL to use the saved browser model offline. The visitor restores up to 15 recent pairs. Offline chat is text only. Docker visitor history can sync, but new replies require a connection.
+- Visiting an eligible published page with hydration saves an anonymous copy of just that page. Ordinary page visits do not download PGlite or model weights. A page can opt out with `<meta name="frontbase-offline" content="off">`. To stop automatic public snapshots for this browser origin, set `localStorage.setItem('fb.offline.v1.public.disabled', '1')`. This is separate from saving personal records.
+- For explicit preloading, link to `/frontbase-admin/frontagent/visitor.html#page=/my-page`. Confirm **Save offline** while online. A same-origin embedded agent also tries to save its containing page. You can nominate up to 31 additional public links on the first page with `<a href="/help" data-frontbase-offline>Help</a>`.
+- Preparation fetches anonymous copies without cookies. Each page must pass explicit public snapshot eligibility. Queries, admin routes, API responses, private pages, authenticated overlays, private forms and arbitrary third-party resources are excluded. Offline pages show a copy notice. Live responses always win, including access denials. A previously saved public copy cannot be remotely revoked on a disconnected device.
+- **Guest conversations and notes also sync.** A guest's private partition depends on a secure site cookie. Losing it or changing browsers does not confer access to that history. Signing in starts the verified app account's partition, without silently importing guest data. Signed-in app sync uses the site's configured Supabase app-user verification. No shared guest inbox exists.
+
+### Save app records without installing a language model
+
+The same-site SDK can prepare ordinary personal app data under a published visitor profile. Opening a collection or queuing the first submission initializes storage automatically. Explain sync to visitors and offer a way to opt out before collecting data. The app author explicitly selects the fields to retain. Do not pass passwords, credentials, payment details or sensitive forms. Code runs in the site's trust boundary, so only run trusted same-origin scripts.
+
+```js
+import {
+    openOfflineCollection, queueOfflineSubmission
+} from '/frontbase-admin/frontagent/frontagent.js'
+
+// First use needs a connection. Subsequent reads and writes can be offline.
+const progress = await openOfflineCollection(profileId, 'courses')
+await progress.put('chapter-3', { lesson: '4', status: 'started' })
+const record = await progress.get('chapter-3')
+const records = await progress.list()
+
+// Use a stable submission ID for retries of the same form.
+await queueOfflineSubmission(profileId, 'feedback', { message: text }, submissionId)
+
+// Optional explicit sync while online.
+await progress.sync()
+const conflicts = await progress.conflicts()
+// After the user reviews a conflict and chooses their version
+// await progress.resolve(conflicts[0].op, 'keep-local')
+// await progress.resolve(conflicts[0].op, 'keep-server')
+// await progress.remove('chapter-3')
+```
+
+Call `disconnectOfflineApp(profileId)` to opt out. Call `prepareOfflineApp(profileId, "/courses")` to explicitly re-enable and preload. Both are exported by the same SDK. Collections are personal to one site, profile and principal. Collection names, IDs and form IDs allow 1–80 letters, digits, underscores or hyphens. Store 1–64 ordinary named string fields, each up to 8,192 characters within the record size limit. The queue records explicit submissions in Frontbase's database. It does not send emails, invoke arbitrary APIs or write to external application tables. No forms are automatically intercepted. An app that needs a separate data source must provide a permission-checked mapping and idempotent delivery for that source.
+
+### Storage, sync and recovery
+
+- The service worker uses installed assets only after transport failure. PGlite runs in a worker with IndexedDB storage and pgvector. Optional MiniLM catalog vectors are reusable on that device. Query vectors and private notes or page embeddings are excluded from the persistent index. Model weights stay in the browser model cache.
+- Device changes are recorded before sending. Sync runs while the app is open after changes, on reconnect, when reopened and periodically in visible tabs. Closing every tab pauses transfers. Requests use `POST /api/offline/workspace` or `POST /api/offline/visitor/{profileId}` with the current same-origin session. Batches carry up to 16 changes and 256 KiB. The server checks tenancy and identity, deduplicates operation IDs and retains encrypted current values and deletion markers in `offline_changes` (migration 33). Page layouts use the regular Pages API with additional revision and identity checks.
+- Keep the deployment's secret and database backups together and protected. The server can decrypt synchronized records. The active workspace key lives in memory. Only when you enable offline reopening is a wrapped copy stored under your passphrase. Local visitor records are readable to people using the same browser profile. Turning saving off unlinks device access. It does not securely erase the files or delete server data. After confirming successful sync, clear site storage to remove the browser copy and model weights. If a logout could not reach the server, finish sign-out or sign in again online before preparing another visitor profile.
+- Offline support applies to these operations on a previously connected browser. Initial installation, first login, private site navigation, account and infrastructure administration, external services, arbitrary application data sources, deployment and publishing require connectivity. It does not mirror an entire database to every browser.

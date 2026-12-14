@@ -1,3 +1,4 @@
+import { WorkspaceHistory } from './WorkspaceHistory';
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { browserModel } from '@frontbase/agent/browser-models';
 import { type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow } from '@frontbase/agent/control-plane';
@@ -311,7 +312,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             deviceSession.pause();
         }
     }, [device?.visible, deviceRuntime, deviceSession]);
-    return { messages, append, isLoading, reset, progress, usage, cancel: () => abortRef.current?.abort() };
+    return { messages, append, isLoading, reset, restore:(lines:ChatMessage[])=>{reset();setMessages(lines)}, progress, usage, cancel: () => abortRef.current?.abort() };
 }
 
 // =============================================================================
@@ -440,6 +441,7 @@ export const WorkspaceAgentChat: React.FC<{
     }, [scope, localModel, local, localChat.reset]);
 
     const sourceId = active?.id;
+    const historyModel = device ? localModel : JSON.stringify([sourceId,selectedModelId]);
     const discovering = !cloud && catalog.isLoading;
     const previousModel = useRef({ scope, sourceId, selectedModelId, discovering });
     useEffect(() => {
@@ -558,7 +560,11 @@ export const WorkspaceAgentChat: React.FC<{
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
-                    {(device || inline) && <div className="space-y-1 text-xs">
+                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&<WorkspaceHistory key={scope+'|'+historyModel} model={historyModel}
+                        busy={isLoading||discovering} messages={messages} settings={effectiveProfile} semantic={device&&usesMiniLM(localModel,local)}
+                        restore={lines=>{setEditing(undefined);setPendingFiles([]);setLocalInput('');(device?localChat:remoteChat).restore(lines)}}
+                        insert={text=>setLocalInput(old=>old?old+' '+text:text)}/>}
+                    {(device || inline || (!cloud && !preview && !!active)) && <div className="space-y-1 text-xs">
                         {!inline && messages.length > 0 && !isLoading && <button type="button" className="float-right underline" onClick={() => {
                             setEditing(undefined); setLocalInput(''); reset();
                         }}>New chat</button>}

@@ -89,6 +89,7 @@ import { registerKaggleDeployments, registerKaggleHeartbeat } from './routes/kag
 import {localLogBuffer,registerLocalLogs} from './routes/workspace-logs.js';
 import {registerWorkspaceModels, type WorkspaceAI} from './routes/workspace-models.js';
 import {registerFrontAgentVisitors} from './routes/frontagent-visitors.js';
+import {createOfflineRoutes} from './routes/offline.js';
 import { createRemoteAgentPersonas, type AgentControlPlaneConfig } from './remote-agent-personas.js';
 import { registerSpaces } from './routes/huggingface-spaces.js';
 import { registerLightning } from './routes/lightning-deployments.js';
@@ -542,6 +543,9 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const personas = deps.cloudMode ? undefined : createRemoteAgentPersonas(deps.agentControlPlane, externalFetch, secretCipher, now);
     registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas,
         deps.cloudMode ? (deps.requestTenant ?? (async()=>undefined)) : undefined);
+    const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
+        externalFetch,!!deps.cloudMode,!!deps.workspaceAI?.hosted,deps.requestTenant) : undefined;
+    if (offline) app.post('/api/offline/visitor/:id',offline.visitor);
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
     // console surface). This prevents the API guard from shadowing the
@@ -601,6 +605,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // Validate protected requests only after authentication, preserving default-
     // deny semantics (anonymous callers receive 401, not schema-oracle 422s).
     app.use('*', contractRequestValidation());
+    if (offline) app.post('/api/offline/workspace',offline.workspace);
     if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits());
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);
     registerFrontendEditRoutes(app,runner,now,{pagesFor,syncFor:syncStoreFor,accountsFor:phase2For,externalFetch,accountConfigFor});

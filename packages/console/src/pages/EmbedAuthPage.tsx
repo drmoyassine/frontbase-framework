@@ -85,11 +85,11 @@ export default function EmbedAuthPage() {
         const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
             if ((event === 'SIGNED_IN'||event==='INITIAL_SESSION') && session && form) {
                 // Only the server bridge establishes the application cookie.
-                try{await syncAppUserSession(session.access_token);if(!active)return;window.top!.location.href=new URL(safeAppRedirect(form.redirectUrl),window.location.origin).href;}catch(e){if(active)setError(e instanceof Error?e.message:'Login could not be confirmed');}
+                try{await syncAppUserSession(session.access_token,{client:supabase,user:session.user.id});if(!active)return;window.top!.location.href=new URL(safeAppRedirect(form.redirectUrl),window.location.origin).href;}catch(e){if(active)setError(e instanceof Error?e.message:'Login could not be confirmed');}
             }
             if(event==='TOKEN_REFRESHED'||event==='SIGNED_OUT'){
                 // Defer fetch work outside the SDK's auth-state notification lock.
-                void Promise.resolve().then(()=>{if(active)return syncAppUserSession(session?.access_token??null);}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Login could not be confirmed');});
+                void Promise.resolve().then(()=>{if(active)return event==='SIGNED_OUT'||!session ? syncAppUserSession(null) : syncAppUserSession(session.access_token,{client:supabase,user:session.user.id});}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Login could not be confirmed');});
             }
         });
 

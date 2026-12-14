@@ -1,11 +1,16 @@
 import {isSessionRecoveryFailure} from '@/lib/sessionRecovery';
+import { assertPublicationReady, createBuilderPage, isConnectionFailure, localPagesActive, offlinePageList, pageRevision, saveBuilderPage, rememberOnlinePage } from '@/lib/offline-builder/drafts';
+import { offlineBuilderActive } from '@/lib/offline-builder/mode';
+import { useAuthStore } from '@/stores/auth';
+import { isCloud } from '@/lib/edition';
+import { hasWorkspaceOffline } from '../../../../frontagent/src/offline/client';
 import { StateCreator } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
 import { Page } from '@/types/builder';
 import { BuilderState } from '../builder';
 import { toast } from '@/hooks/use-toast';
 import { track } from '@/lib/analytics';
-import { getPages, createPage as createPageApi, updatePage as updatePageApi, deletePage as deletePageApi, restorePage as restorePageApi, permanentDeletePage as permanentDeletePageApi } from '../../services/pages-api';
+import { getPages, updatePage as updatePageApi, deletePage as deletePageApi, restorePage as restorePageApi, permanentDeletePage as permanentDeletePageApi } from '../../services/pages-api';
 import { validatePageForSave, validatePageForPublish, type ValidationError } from '@/lib/validation/pageValidation';
 
 // Module-level in-flight dedup — prevents concurrent callers from
@@ -17,6 +22,17 @@ let _loadPagesPromise: Promise<void> | null = null;
 // AFTER the trash load and clobber `pages` back to active-only, making the
 // Trash view render empty. A load only commits if it is still the newest.
 let _loadGen = 0;
+
+// Zustand's updatedAt changes on every keystroke. Capture the version this tab
+// actually loaded, before another tab can replace the shared snapshot.
+const loaded = new Map<string, ReturnType<typeof pageRevision>>();
+function editorAccount() {
+    if (isCloud() || offlineBuilderActive()) return undefined;
+    const { user, isAuthenticated, isImpersonating } = useAuthStore.getState();
+    return isAuthenticated && !isImpersonating && user?.id && user.tenant_slug
+        ? { user:user.id, tenant:user.tenant_slug } : undefined;
+}
+const revisionKey = (id:string, account = editorAccount()) => JSON.stringify([account,id]);
 
 export interface PageSlice {
     pages: Page[];
@@ -33,7 +49,7 @@ export interface PageSlice {
     setCurrentPageId: (id: string | null) => void;
 
     // Database integration
-    savePageToDatabase: (pageId: string) => Promise<void>;
+    savePageToDatabase: (pageId: string) => Promise<boolean | undefined>;
 
     publishPageToTarget: (pageId: string, engineId: string) => Promise<string | undefined>;
     publishPageToTargets: (pageId: string, engineIds: string[]) => Promise<{ success: boolean; message: string; results: Array<{ engineId: string; name: string; success: boolean; error?: string }> } | undefined>;
@@ -195,7 +211,21 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
                 delete sanitizedPage.containerStyles;
             }
 
-            const updatedPage = await updatePageApi(pageId, sanitizedPage, page.contentHash);
+            const account = editorAccount();
+            const key = revisionKey(pageId,account);
+            const { saved:updatedPage,cacheMiss,review } = await saveBuilderPage(
+                sanitizedPage,account,account ? loaded.get(key) : undefined,
+            );
+            if (key !== revisionKey(pageId)) return;
+            const unchanged = get().pages.find(p=>p.id === pageId) === page;
+            if (!updatedPage) {
+                if (unchanged) setUnsavedChanges(false);
+                toast({ title: 'Draft saved on this device', description: review
+                    ? 'Review this draft online before copying it to the server.'
+                    : 'Reconnect to sync. Publishing requires an online review.' });
+                return false;
+            }
+            if (account) loaded.set(key,pageRevision(updatedPage));
 
             // Merge the backend's updated contentHash + deployments into Zustand.
             // Also refresh hasUnpublishedChanges so the builder status badge stays
@@ -219,12 +249,13 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
                 }
             }
 
-            setUnsavedChanges(false);
+            if (unchanged) setUnsavedChanges(false);
 
             toast({
                 title: "Page saved",
-                description: "Page has been saved successfully"
+                description: cacheMiss ? "Saved online. Refresh the offline copy before disconnecting." : "Page has been saved successfully"
             });
+            return unchanged;
         } catch (error: any) {
             console.error('❌ [Store] Save failed:', error);
             toast({
@@ -238,6 +269,7 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
     },
 
     publishPageToTarget: async (pageId: string, engineId: string) => {
+        if (localPagesActive()) return;
         const { pages, updatePage, setSaving, setUnsavedChanges, savePageToDatabase } = get();
         const page = pages.find(p => p.id === pageId);
         if (!page) return;
@@ -257,9 +289,8 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
         try {
             // First save any unsaved changes
             const { hasUnsavedChanges } = get();
-            if (hasUnsavedChanges) {
-                await savePageToDatabase(pageId);
-            }
+            if (hasUnsavedChanges && !(await savePageToDatabase(pageId))) return;
+            await assertPublicationReady(pageId);
 
             // Call the targeted publish endpoint
             const response = await fetch(`/api/pages/${pageId}/publish/${engineId}/`, {
@@ -280,7 +311,7 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
 
                 track('page_published', { page_id: pageId, engine_id: engineId, mode: 'single' });
 
-                return result.previewUrl;
+                return result.previewUrl ?? '';
             } else {
                 throw new Error(result.error || 'Failed to publish page to target');
             }
@@ -297,6 +328,7 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
     },
 
     publishPageToTargets: async (pageId: string, engineIds: string[]) => {
+        if (localPagesActive()) return;
         const { pages, setSaving, setUnsavedChanges, savePageToDatabase } = get();
         const page = pages.find(p => p.id === pageId);
         if (!page || engineIds.length === 0) return;
@@ -316,9 +348,8 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
         try {
             // Save once if needed
             const { hasUnsavedChanges } = get();
-            if (hasUnsavedChanges) {
-                await savePageToDatabase(pageId);
-            }
+            if (hasUnsavedChanges && !(await savePageToDatabase(pageId))) return;
+            await assertPublicationReady(pageId);
 
             // Single batch request
             const response = await fetch(`/api/pages/${pageId}/publish-batch/`, {
@@ -432,7 +463,14 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
             const myGen = ++_loadGen;
             set({ isPagesLoading: true });
             try {
-                const pagesRaw = await getPages(includeDeleted);
+                const account = editorAccount();
+                let localLoad = localPagesActive() && !includeDeleted;
+                const pagesRaw = localLoad ? await offlinePageList() :
+                    await getPages(includeDeleted).catch(error => {
+                        if (includeDeleted || !hasWorkspaceOffline() || !isConnectionFailure(error)) throw error;
+                        localLoad = true;
+                        return offlinePageList();
+                    });
                 // A newer load (e.g. the user toggled Trash again, or a force
                 // reload) superseded this one while it was in flight — drop our
                 // result so we never clobber fresh state with stale rows (the
@@ -462,6 +500,11 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
                         deployments: page.deployments || []
                     };
                 }) as Page[];
+                if (account && !localLoad) {
+                    if (revisionKey('',account) !== revisionKey('')) return;
+                    loaded.clear();
+                    for (const page of pages) loaded.set(revisionKey(page.id,account),pageRevision(page));
+                }
 
 
 
@@ -502,7 +545,11 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
         setSaving(true);
 
         try {
-            const newPage = await createPageApi(pageData);
+            const account = editorAccount();
+            const {local,page:newPage} = await createBuilderPage(pageData,account);
+            if (account && revisionKey('',account) !== revisionKey('')) return null;
+            if (!local && account) loaded.set(revisionKey(newPage.id,account),pageRevision(newPage));
+            if (!local) await rememberOnlinePage(newPage).catch(() => toast({title:'Created online. Refresh offline pages before disconnecting.'}));
 
             set((state) => ({
                 pages: [...state.pages, newPage],
@@ -510,11 +557,11 @@ export const createPageSlice: StateCreator<BuilderState, [], [], PageSlice> = (s
             }));
 
             toast({
-                title: "Page created",
-                description: "Page has been created successfully"
+                title: local ? 'New page saved on this device' : 'Page created',
+                description: local ? 'Review it online to create a server draft.' : 'Page has been created successfully'
             });
 
-            track('page_created', { page_id: newPage.id });
+            if (!local) track('page_created', { page_id: newPage.id });
 
             return newPage.id;
         } catch (error: any) {

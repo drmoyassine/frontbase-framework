@@ -1,4 +1,6 @@
 import type { AgentRevisionState } from './AgentRevisionControls';
+import { offlineBuilderActive } from '@/lib/offline-builder/mode';
+import { hasWorkspaceOffline,openWorkspaceOffline } from '../../../../frontagent/src/offline/client';
 import { useQuery } from '@tanstack/react-query';
 import { resolvePublishedProfile } from '../../../../frontagent/src/published-profile';
 import { useAuthStore } from '@/stores/auth';
@@ -12,6 +14,7 @@ export type WorkspaceAgentProfile = {
     profile: WorkspaceAgentDraft | null;
     revisions?: AgentRevisionState<WorkspaceAgentDraft>;
     defaultPrompt: string;
+    devicePages?: boolean;
     tools: { name: string; label: string; description: string; write: boolean }[];
     skills: { id: string; name: string; description: string }[];
 };
@@ -34,19 +37,29 @@ export async function readWorkspaceTurnProfile(
     allowDeviceFallback: boolean,
     signal: AbortSignal,
 ): Promise<WorkspaceTurnProfile> {
-    const result = await resolvePublishedProfile(profileApi, {
-        validate: isWorkspaceProfile, cached: () => allowDeviceFallback ? snapshot() : undefined,
-        store, signal,
+    const db: Awaited<ReturnType<typeof openWorkspaceOffline>> = allowDeviceFallback && hasWorkspaceOffline()?await openWorkspaceOffline().catch(()=>null):null;
+    const stored=await db?.getLocal<WorkspaceAgentProfile>('workspace-profile');
+    const result = offlineBuilderActive() && stored ? {value:stored,fromCache:true} : await resolvePublishedProfile(profileApi, {
+        validate: isWorkspaceProfile, cached: () => allowDeviceFallback ? snapshot() ?? stored : undefined,
+        store:value=>{
+            store(value);
+            if(db&&!value)void db.removeLocal('workspace-profile').catch(()=>{});
+        }, signal,
     });
-    if (!result.fromCache) return { settings: result.value, localOnly: false };
+    if (!result.fromCache) {
+        const {profile,defaultPrompt,tools,skills}=result.value;
+        if(db)await db.putLocal('workspace-profile',{profile,defaultPrompt,tools,skills}).catch(()=>{});
+        return { settings: result.value, localOnly: false };
+    }
 
     // The fallback is only for on-device inference. Never reuse a saved grant
     // for operations that require current backend authorization.
     const { profile, defaultPrompt } = result.value;
+    const onDevice=(name:string)=>name==='local_date'||(!!db && name==='pages_list');
     return {
-        settings: { defaultPrompt, profile: profile && {
-            ...profile, tools: profile.tools.filter(name => name === 'local_date'), skills: [],
-        }, tools: result.value.tools.filter(tool => tool.name === 'local_date'), skills: [] },
+        settings: { defaultPrompt, ...(db ? {devicePages:true}:{}), profile: profile && {
+            ...profile, tools: profile.tools.filter(onDevice), skills: [],
+        }, tools: result.value.tools.filter(tool => onDevice(tool.name) && tool.write===false), skills: [] },
         localOnly: true,
     };
 }

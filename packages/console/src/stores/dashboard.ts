@@ -1,3 +1,4 @@
+import { offlineBuilderActive } from '@/lib/offline-builder/mode';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import api from '@/services/api-service';
@@ -75,6 +76,10 @@ export const useDashboardStore = create<DashboardState>()(
       reset: () => set(initialState),
 
       fetchConnections: async () => {
+        if (offlineBuilderActive()) {
+          set({ connections: initialState.connections });
+          return;
+        }
         const requestKey = generateRequestKey('/api/database/connections');
 
         return requestDeduplicator.dedupe(requestKey, async () => {

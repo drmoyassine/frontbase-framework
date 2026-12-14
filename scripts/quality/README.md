@@ -1,5 +1,7 @@
 # Dependency and npm package checks
 
+For the offline preview, the two updated baselines measure the staged Windows archives with the pinned PGlite worker and pgvector extension. The initial framework baseline is 32,456,747 bytes compressed and 121,994,506 extracted. The initial console baseline is 19,700,702 and 65,090,146 bytes respectively. Each ships one 20-file offline database directory of 16,766,919 bytes. The other nine archives contain none. The workspace loads the database after eligible sign-in. A public page visit alone does not. Test automatic page saving with `node scripts/test-frontagent-offline.mjs`, first-use visitor storage with `node scripts/test-frontagent-offline-app.mjs` and real store replication with `node packages/frontagent/test/offline-replication.mjs` after building the workspace.
+
 Run these commands at the repository root with the pinned pnpm version.
 
 ```sh

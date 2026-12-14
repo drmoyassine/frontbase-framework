@@ -27,27 +27,34 @@ const unwrap = <T>(raw: unknown, endpointName: string): T => {
   return (env.data !== undefined ? env.data : env) as T;
 };
 
-export const getPages = async (includeDeleted: boolean = false): Promise<Page[]> => {
-  const { data } = await pagesGetPages({ query: { includeDeleted }, throwOnError: true });
+type DraftAccount = { tenant: string; user: string };
+const draftHeaders = (account?: DraftAccount) => account ? {
+  'X-Frontbase-Draft-Account': encodeURIComponent(JSON.stringify([account.tenant, account.user])),
+} : undefined;
+
+export const getPages = async (includeDeleted: boolean = false, account?: DraftAccount): Promise<Page[]> => {
+  const { data } = await pagesGetPages({ query: { includeDeleted }, ...(account && { headers: draftHeaders(account) }), throwOnError: true });
   return unwrap<Page[]>(data, 'getPages');
 };
 
-export const createPage = async (pageData: Omit<Page, 'id' | 'createdAt' | 'updatedAt'>): Promise<Page> => {
-  const { data } = await pagesCreatePageEndpoint({ body: pageData as never, throwOnError: true });
+export const createPage = async (pageData: Omit<Page, 'id' | 'createdAt' | 'updatedAt'>, account?: DraftAccount): Promise<Page> => {
+  const { data } = await pagesCreatePageEndpoint({ body: pageData as never, ...(account && { headers: draftHeaders(account) }), throwOnError: true });
   return unwrap<Page>(data, 'createPage');
 };
 
-export const updatePage = async (pageId: string, pageData: Partial<Page>, expectedHash?: string): Promise<Page> => {
+export const updatePage = async (pageId: string, pageData: Partial<Page>, expectedHash?: string, draft?: DraftAccount & { updatedAt: string }): Promise<Page> => {
+  if (draft && (!expectedHash || !draft.updatedAt)) throw new Error('Draft revision required.');
   try {
     const { data } = await pagesUpdatePageEndpoint({
       path: { page_id: pageId },
       body: pageData as never,
-      headers: expectedHash ? { 'If-Match': '"' + expectedHash + '"' } : undefined,
+      headers: expectedHash ? { 'If-Match': '"' + expectedHash + '"', ...draftHeaders(draft),
+        ...(draft && { 'X-Frontbase-Draft-Updated': draft.updatedAt }) } : undefined,
       throwOnError: true,
     });
     return unwrap<Page>(data, 'updatePage');
   } catch (error) {
-    if (isAxiosError(error) && error.response?.status === 409) {
+    if (!draft && isAxiosError(error) && error.response?.status === 409) {
       throw new Error(error.response.data?.detail || 'The layout draft changed. Reload before saving.');
     }
     throw error;

@@ -15,7 +15,7 @@ service worker, builder canvas), the whole CMS deployed as a single worker.
 **Headline stack facts:**
 - Published pages are rendered by **Hono + isomorphic JSX → HTML strings** (with LiquidJS filters). They ship **no React** — interactivity comes from the small client behaviors runtime (plus the optional `@frontbase/hydrate` runtime).
 - **React is confined to the console and builder shells** (`@frontbase/console`, `@frontbase/builder`): panels, layers tree, dialogs. Page previews are iframes rendered by the engine in a local service worker.
-- Key toolchain members: **service worker runtime** (engine host), **SQLite WASM** (builder draft DB), **Drizzle ORM** (console persistence), **Workers Static Assets** (console SPA hosting).
+- Key toolchain members: **service worker runtime** (engine host), **PGlite** (local workspace and visitor records), **Drizzle ORM** (console persistence), **Workers Static Assets** (console SPA hosting).
 
 ---
 
@@ -43,7 +43,7 @@ service worker, builder canvas), the whole CMS deployed as a single worker.
 | **Client Behaviors Runtime** | (Internal, ~10 KB) | Published-page interactivity | Declarative `data-fb-*` bindings; no React on published pages |
 | **React** | 18.3+ | **Builder shell only** (`@frontbase/builder`) | Rich editor UI (panels, DnD, dialogs); never renders published components |
 | **TypeScript** | 5.3+ | Type Safety | Zod integration, better DX for agents |
-| **SQLite WASM** | Latest | Builder local draft database | Zero-latency design-time data; `localDraftProvider` for the engine |
+| **PGlite** | 0.6.3 | Prepared browser workspace | Drafts and per-identity sync, pgvector for local search |
 
 **Why one Hono/JSX renderer instead of React SSR?**
 - One implementation per component — no parallel renderer to keep in sync
@@ -186,7 +186,7 @@ const { register, handleSubmit } = useForm({
 | **Turso/LibSQL** | Latest | Edge Database | Edge | HTTP-based, global replication |
 | **PostgreSQL** | 15+ | Enterprise database (via Hyperdrive) | Production | ACID, RLS, JSON support |
 | **SQLite** | 3.x | Local Database | Development | Zero-config, single file |
-| **SQLite WASM** | Latest | Builder draft DB | Browser | Design-time local-first drafts |
+| **PGlite** | 0.6.3 | Prepared workspace and personal state | Browser | IndexedDB, worker and pgvector |
 | **Drizzle ORM** | Latest | Console persistence layer | All | Edge-compatible, single migration source (`@frontbase/backend`) |
 
 ---
@@ -255,7 +255,7 @@ frontbase/
 │   ├── @frontbase/edge-core/      # The engine — router, SSR renderer, DataProvider DI, workflows, behaviors, SW primitives
 │   ├── @frontbase/compiler/       # Vite plugin, schema extraction, query registrar, worker composer, SW bundle emitter, CLI
 │   ├── @frontbase/ui-components/  # THE single set of isomorphic page components + auth primitives (no React)
-│   ├── @frontbase/builder/        # Canvas primitives, SQLite WASM draft DB, canvas↔SW preview bridge
+│   ├── @frontbase/builder/        # Canvas primitives and canvas↔SW preview bridge
 │   ├── @frontbase/edge-infra/     # Data providers, Edge Data Proxy auth, caches, queues, vault, provisioning
 │   ├── @frontbase/backend/        # The tenant-scoped /api/* admin API + retained setup/health + Drizzle
 │   ├── @frontbase/console/        # The admin console SPA (self-host /frontbase-admin, cloud /admin)
@@ -378,7 +378,7 @@ are served as static assets (excluded from script limits).
 
 ### The Third "Platform": the Browser Service Worker
 
-The engine also deploys **into every visitor's browser** as a service worker (~108 KB min+gzip incl. components, inlined at `/sw.js`), enabling zero-latency navigation, private-page local rendering, and offline mode. Fallback-by-design: browsers without SW support always render from the edge.
+The root service worker at `/sw.js` uses network-first navigation with a prepared fallback for eligible public pages. The builder-scoped service worker also renders draft layouts. See [offline access and sync](guides/offline.md) for supported use and limits.
 
 ### Self-Hosted / Development
 

@@ -1,3 +1,5 @@
+2026-12-14 · [Offline operation by default](../guides/offline.md) in source. Local preview includes builder page journaling, personal data sync, FrontAgent chats and notes including guest history, MiniLM catalog search, public snapshots on eligible visits and SDK submissions. Remaining work includes protected app data connectors, external delivery, additional browser and host verification. Study in USA and the self-hosted VPS are the initial rollout targets. No npm release.
+
 2026-12-14 · [Workspace Agent routing](../guides/frontagent-browser.md) is enabled by default for the three Liquid browser profiles in source. The release targets Study in USA and the self-hosted VPS. The npm 0.6.0 archives remain unchanged.
 
 2026-12-13 · The [System 1 prototype](../evidence/frontagent-system1.md) passed local browser tests. Keep browser routing separate from package 0.6.0 and the deployed sites.
