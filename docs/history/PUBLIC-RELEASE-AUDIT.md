@@ -2277,3 +2277,7 @@ The focused Garage API and object-delivery fixture, all 10 File Storage UI tests
 ## 2026-12-15 — Central Marketplace preview
 
 Source candidate only. Recursive build and checks, conformance and four mutation checks, MCP UI, simulated Cloudflare, linked installation and offline Docker tests passed. The browser fixture covered catalog cards, tool search, deployment gating, template review and mobile width. The tracked Vercel bundle was regenerated. No remote deployment, billing, live provider validation or npm release.
+
+## 2026-12-15 — Community publishing and Marketplace runtime
+
+The staging adapter uses a dedicated SQLite Durable Object and synthetic identity provider. It does not establish Supabase Auth parity. Both temporary HTTPS tenant routes were removed after published-only checks. Tests cover Cloudflare lifecycle via simulated transport, local Docker preview installation and removal, and monthly expiry and grant isolation. No live Stripe checkout or Google Ads traffic.

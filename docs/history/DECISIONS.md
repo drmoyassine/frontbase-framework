@@ -1804,3 +1804,7 @@ A Cloud master administrator authenticated in the root tenant can activate self-
 ## 2026-12-15 — Central Marketplace preview
 
 Frontbase publishes the central catalog. The framework retains the public SDK, metadata validation, destination selection, installation credentials and administrator review. Executable integrations ship separately. The initial preview uses a preloaded Tools service on Docker or an independent authenticated Cloudflare Worker. Self-hosted downloads require an active installation link. Keep the core usable without Marketplace access. Existing built-ins pause until explicitly replaced.
+
+## 2026-12-15 — Community publishing and Marketplace runtime
+
+Use a shared public Worker with a published-only service binding. Keep existing dashboard and self-host routing. Cloud publish stores a separate tenant-scoped snapshot. Missing snapshots fail closed. Managed Marketplace installations use a private-network Docker service or independent Cloudflare Worker and retain one rollback target. Executable access and subscription grants are scoped to the installation.

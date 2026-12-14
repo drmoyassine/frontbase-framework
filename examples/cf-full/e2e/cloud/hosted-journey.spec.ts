@@ -117,9 +117,9 @@ test('second hosted customer: signup, payment, data source, canvas edit, publish
         pageId = home.id;
         const before = home.layoutData?.content?.filter((entry: { type: string }) => entry.type === 'Heading').length ?? 0;
         await page.goto(`${appOrigin}/admin/builder/${pageId}`, { waitUntil: 'domcontentloaded' });
-        const heading = page.locator('[title*="Heading (Double-click to add)"]').first();
+        const heading = page.getByRole('button',{name:'Add Heading',exact:true}).first();
         await heading.waitFor();
-        await heading.dblclick();
+        await heading.click();
         const save = page.waitForResponse((value) => value.url().includes('/api/pages/') && value.request().method() === 'PUT');
         await page.getByRole('button', { name: /^Save/ }).click();
         expect((await save).status()).toBe(200);

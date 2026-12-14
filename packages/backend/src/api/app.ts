@@ -155,6 +155,7 @@ export interface CreateApiAppDeps {
     /** Match the deployment mode. Cloud-only signup and slug checks are
      * disabled by default because the framework worker is self-hosted. */
     cloudMode?: boolean;
+    publishingDomain?: string;
     /** Supabase Auth authority for Cloud customer identities and passwords. */
     cloudAuth?: CloudIdentityProvider;
     /** Stripe subscriptions for Frontbase Cloud. */
@@ -245,7 +246,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const kvFor = storeCache((t: string) => new KeyValueStore(runner, t));
     const themesFor = storeCache((t: string) => new ThemesStore(runner, t));
     const secEventsFor = storeCache((t: string) => new SecurityEventsStore(runner, t));
-    const pagesFor = storeCache((t: string) => new PagesStore(runner, t));
+    const pagesFor = storeCache((t: string) => new PagesStore(runner, t, !!deps.cloudMode, deps.publishingDomain));
     const secretCipher = deps.sessionSecret
         ? await createSecretCipher(deps.sessionSecret)
         : noopCipher;
@@ -551,7 +552,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
         externalFetch,!!deps.cloudMode,!!deps.workspaceAI?.hosted,deps.requestTenant) : undefined;
     if (offline) app.post('/api/offline/visitor/:id',offline.visitor);
-    if (deps.cloudMode && deps.cloudAuth) registerIdExchange(app, runner, now, sha=>fetchRelease(externalFetch,deps.marketplace?.registryKey,sha));
+    if (deps.cloudMode && deps.cloudAuth) registerIdExchange(app, runner, now, (sha,subject,check)=>fetchRelease(externalFetch,deps.marketplace?.registryKey,sha,subject,check));
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
     // console surface). This prevents the API guard from shadowing the

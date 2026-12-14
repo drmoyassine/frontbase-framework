@@ -281,3 +281,7 @@ The owner deprecated all content-snapshot serving. The snapshot export/publicati
 ## 2026-12-15 — Central Marketplace preview
 
 Publish the private registry and configure Cloud release authentication before shipping the generic Marketplace client to installations. Verify a linked preview, provider cleanup and rollback first. Keep live account access, billing and paid downloads disabled during the simulation preview.
+
+## 2026-12-15 — Community publishing and Marketplace runtime
+
+Deploy the authenticated registry before Cloud, then upgrade the Compose installation. Keep the public publishing binding separate from admin and identity APIs. Cloud pages predating the snapshot gate require republication. Google Ads stays in simulation and new customer Workers await a connected destination. No npm release.

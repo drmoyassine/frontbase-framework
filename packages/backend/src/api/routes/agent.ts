@@ -12,7 +12,7 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
-import type { MarketplaceHost } from '../central-marketplace.js';
+import { acquireRelease, type MarketplaceHost } from '../central-marketplace.js';
 const reserved = (url:string) => /^frontbase:/i.test(url.trim());
 const credential = (token:unknown) => token==null || typeof token==='string';
 import { marketplaceEdge } from '../marketplace-edge.js';
@@ -136,6 +136,9 @@ export function registerAgentRoutes(
                 if (decrypted) {
                     const parsed = JSON.parse(decrypted) as Record<string, unknown>;
                     extracted.slug = parsed.slug;
+                    const release=parsed.marketplace as {sha256:string;version:string;previous?:{sha256:string;version:string}}|undefined;
+                    if(release)extracted.release={sha256:release.sha256,version:release.version,
+                        previous:release.previous?{sha256:release.previous.sha256,version:release.previous.version}:undefined};
                     extracted.description = parsed.description;
                     extracted.auth_type = parsed.auth_type;
                     extracted.token = parsed.token;
@@ -154,6 +157,7 @@ export function registerAgentRoutes(
             id: row.id ?? '',
             name: row.name ?? '',
             slug,
+            ...(extracted.release?{release:extracted.release}:{}),
             description: extracted.description ?? row.description ?? null,
             url: row.url ?? '',
             transport,
@@ -210,7 +214,9 @@ export function registerAgentRoutes(
         const config = row.config ? await readConfig(row) : {};
         if (method === 'tools/call' && config.tool_filter != null &&
             (!Array.isArray(config.tool_filter) || !config.tool_filter.includes(params.name))) throw Error('tool_denied');
-        const market=config.marketplace as {local?:boolean;sha256:string}|undefined;
+        const market=config.marketplace as {local?:boolean;sha256:string;paid?:boolean}|undefined;
+        if(market?.paid && !(await acquireRelease(host,runner,secretCipher,externalFetch,market.sha256,String(row.tenant_slug),true)).ok)
+            throw Error('subscription_required');
         if (reserved(url) && !market?.local) throw Error('migration_required');
         const configuredHeaders = config.headers && typeof config.headers === 'object'
             ? config.headers as Record<string, unknown>
@@ -224,7 +230,7 @@ export function registerAgentRoutes(
         }
         const id=crypto.randomUUID();
         const body=JSON.stringify({jsonrpc:'2.0',id,method,params,...(market && {
-            frontbase:{sha256:market.sha256,state:config.simulation},
+            frontbase:{sha256:market.sha256,installation:row.id,state:config.simulation},
         })});
         const response=market?.local
             ? await host.local?.(new Request('https://tools.invalid/mcp',{method:'POST',body}))
@@ -615,6 +621,14 @@ export function registerAgentRoutes(
         if (!existing[0]) return c.json({ detail: 'MCP server not found' }, 404);
         if (existing[0].config && (await readConfig(existing[0])).managedWorker)
             return c.json({detail:'Remove this Worker from the marketplace'},409);
+        const market=existing[0].config && (await readConfig(existing[0])).marketplace as any;
+        if(market?.local){
+            for(const sha256 of [market.sha256,market.previous?.sha256].filter(Boolean)){
+                const response=await host.local?.(new Request('https://tools.invalid/mcp',{method:'POST',
+                    body:JSON.stringify({method:'frontbase/remove',frontbase:{installation:existing[0].id,sha256}})}));
+                if(!response?.ok)return c.json({detail:'Tools service unavailable'},503);
+            }
+        }
         await runner.exec('DELETE FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [c.get('tenant'), c.req.param('server_id')]);
         return c.body(null, 204);
     });

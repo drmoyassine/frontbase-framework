@@ -544,7 +544,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // and password-reset mail flows through Resend when the operator set a
         // key (absent ⇒ delivery stays silent; the response is non-enumerating
         // either way). Failures are swallowed inside the route.
-        ...(cloud ? { cloudMode: true } : {}),
+        ...(cloud ? { cloudMode: true, publishingDomain:cloud.baseDomain==='frontbase.dev'?'frontbase.app':undefined } : {}),
         ...(cloud && opts.cloudAuth ? { cloudAuth: opts.cloudAuth } : {}),
         ...(cloud && opts.billing ? { billing: opts.billing } : {}),
         ...accountMail,
@@ -693,7 +693,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
                 opts.runner,
                 tenant ?? '_root',
                 path,
-                cloud ? {} : { crossTenantFallback: true },
+                cloud ? {publishedOnly:tenant!=='_root'} : { crossTenantFallback: true },
             );
             if (!page) return null;
             if (req && page.isPublic === true && page.owner === (tenant ?? '_root')

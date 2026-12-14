@@ -355,6 +355,25 @@ function ScopedManager({ profileSlug, hideMarketplaceLink }: Props) {
         }
     };
 
+    const changeVersion = async (server:McpServer,action:'update'|'rollback') => {
+        const current=server.release;
+        if(!current)return;
+        try {
+            let target=current.previous;
+            if(action==='update'){
+                const response=await fetch('/api/mcp-marketplace',{cache:'no-store'});
+                if(!response.ok)throw Error('Marketplace unavailable');
+                target=(await response.json()).packages.find((pkg:{id:string})=>pkg.id===server.slug);
+            }
+            if(!target)throw Error('Release unavailable');
+            if(target.sha256===current.sha256){toast.success('Current release installed');return;}
+            if(!confirm('Switch '+server.name+' to '+target.version+'? Existing agent grants will be retained. Review the tools after switching. SHA-256 '+target.sha256))return;
+            await edgeAction({action,server:server.id,expected:current.sha256,target:target.sha256});
+            invalidate();
+            toast.success('Active version '+target.version);
+        }catch(e){toast.error(e instanceof Error?e.message:'Version change failed');}
+    };
+
     const handleTest = (server: McpServer) => {
         testMutation.mutate(server.id);
     };
@@ -430,6 +449,10 @@ function ScopedManager({ profileSlug, hideMarketplaceLink }: Props) {
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1">
+                                {server.release && <>
+                                    <Button type="button" size="sm" variant="outline" onClick={()=>changeVersion(server,'update')}>Check for updates</Button>
+                                    {server.release.previous && <Button type="button" size="sm" variant="outline" onClick={()=>changeVersion(server,'rollback')}>Roll back to {server.release.previous.version}</Button>}
+                                </>}
                                 {server.category?.startsWith('managed-') && <SearchReview serverId={server.id}/>}
                                 {server.url.startsWith('frontbase://') && server.category!=='managed-local' &&
                                   <span className="text-xs text-muted-foreground">Legacy installation paused. Deploy a replacement in Marketplace and review grants.</span>}

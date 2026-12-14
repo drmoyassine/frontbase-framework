@@ -34,20 +34,24 @@ export type MarketplaceHost = {
 };
 
 // Only the Cloud control plane holds this credential. No client-supplied URLs.
-export async function fetchRelease(request:ApiFetch,key:string|undefined,sha:string) {
+export async function fetchRelease(request:ApiFetch,key:string|undefined,sha:string,subject:string,check=false) {
     if (!key || key.length<32 || !/^[a-f0-9]{64}$/.test(sha)) throw Error('registry_unavailable');
     const pkg=(await centralCatalog(request)).packages.find(p=>p.sha256===sha);
-    if (!pkg || pkg.access==='paid') throw Error('entitlement_required');
-    const response=await guardedExternalFetch(request,registry+'artifacts/'+sha,{headers:{authorization:'Bearer '+key}});
+    if (!pkg || !subject) throw Error('entitlement_required');
+    const response=await guardedExternalFetch(request,registry+(check?'access/'+pkg.id:'artifacts/'+sha),{headers:{authorization:'Bearer '+key,'x-frontbase-subject':subject}});
+    if(check){
+        if(!response.ok)throw Error('entitlement_required');
+        return Response.json({allowed:true},{headers:{'cache-control':'no-store'}});
+    }
     if (!response.ok || !response.body) throw Error('release_unavailable');
     return new Response(response.body,{headers:{'cache-control':'private,no-store','content-type':'application/octet-stream'}});
 }
 
-export async function acquireRelease(host:MarketplaceHost,db:DbRunner,cipher:SecretCipher,request:ApiFetch,sha:string) {
-    if (host.cloud) return fetchRelease(request,host.registryKey,sha);
+export async function acquireRelease(host:MarketplaceHost,db:DbRunner,cipher:SecretCipher,request:ApiFetch,sha:string,tenant:string,check=false) {
+    if (host.cloud) return fetchRelease(request,host.registryKey,sha,'cloud:'+tenant,check);
     const credential=await installationCredential(db,cipher);
     if(!credential)throw Error('link_required');
     return guardedExternalFetch(request,'https://app.frontbase.dev/api/frontbase-id/exchange',{
-        method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...credential,action:'release',sha}),
+        method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...credential,action:check?'access':'release',sha}),
     });
 }

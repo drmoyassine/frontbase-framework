@@ -69,7 +69,10 @@ try {
     const saved = readCredentials('frontbase');
     const setupToken = env.SETUP_TOKEN || saved.SETUP_TOKEN || generated.SETUP_TOKEN;
     const defaultExpiry = env.SETUP_TOKEN ? '' : generated.SETUP_EXPIRES_AT;
+    const tools = { FRONTBASE_TOOLS_KEY: saved.FRONTBASE_TOOLS_KEY || crypto.randomUUID()+crypto.randomUUID() };
+    saveCredentials('tools',tools,tools,1000);
     const app = {
+        ...tools,
         SESSION_SECRET: env.SESSION_SECRET?.trim() || saved.SESSION_SECRET || '',
         SETUP_TOKEN: setupToken,
         SETUP_EXPIRES_AT: env.SETUP_EXPIRES_AT || (setupToken === saved.SETUP_TOKEN ? saved.SETUP_EXPIRES_AT : defaultExpiry),

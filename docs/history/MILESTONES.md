@@ -1053,3 +1053,7 @@ Enabled personal installation management for root master administrators. Existin
 ## 2026-12-15 — Central Marketplace candidate
 
 The [generic Marketplace client](../guides/mcp-sdk.md#central-marketplace) replaces framework-hosted provider code on codex/central-marketplace. Local linked-installation and Docker proofs passed. Registry publication, Cloud exchange rollout and installation upgrades remain pending.
+
+## 2026-12-15 — Community publishing and Marketplace runtime
+
+The Community wildcard and isolated QA environment are live. Browser signup, visual editing, save, publish and reload passed for two synthetic accounts. A separate two-tenant proof verified unpublished edits remain private on the same paths. The Marketplace candidate adds Tools service provisioning, revision controls and operator-issued grants.

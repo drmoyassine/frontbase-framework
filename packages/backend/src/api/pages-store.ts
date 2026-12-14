@@ -7,6 +7,7 @@
  * API publish-to-engine fan-out collapses to a single local activation;
  * deployments list reflects that). RULE 2: every read/write filtered by tenant.
  */
+import { KeyValueStore } from './store.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 import { hasSitePageReference } from '@frontbase/edge-core/directory/configuration';
 import { stripLayoutEnrichment } from './enrichment.js';
@@ -44,7 +45,15 @@ const installFree = `NOT EXISTS (SELECT 1 FROM settings WHERE tenant_slug=? AND 
 const routeKey=(slug:string)=>slug.replace(/^\/+|\/+$/g,'').toLowerCase();
 export class PageNamespaceConflict extends Error {}
 export class PagesStore {
-    constructor(private runner: DbRunner, private tenant: string) {}
+    constructor(private runner: DbRunner, private tenant: string, private cloud=false,private publishingDomain?:string) {}
+
+    private async publishSnapshot(row:StoredPageRow,now:string) {
+        // Separate from user-labelled version history. Never serve the mutable editor row.
+        await new KeyValueStore(this.runner,':publication:'+this.tenant).setJson(row.id,{
+            name:row.name,slug:row.slug,description:row.description,layout_data:row.layout_data,
+            is_public:row.is_public,is_homepage:row.is_homepage,
+        },now);
+    }
 
     async list(includeDeleted = false): Promise<StoredPageRow[]> {
         return await this.runner.query(
@@ -164,7 +173,11 @@ export class PagesStore {
         if (activated !== 1) return { success: false, error: 'Page changed before publication' };
         // snapshot a version on publish
         await this.snapshot(id, p.layout_data, p.content_hash, `Published ${now}`, now);
-        return { success: true, previewUrl: null, version: 1, message: `Page '${p.name}' published` };
+        if(this.cloud)await this.publishSnapshot(p,now);
+        const previewUrl=this.cloud && this.publishingDomain && /^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(this.tenant)
+            ? 'https://'+this.tenant+'.'+this.publishingDomain+'/'+(p.is_homepage?'':routeKey(p.slug).split('/').map(encodeURIComponent).join('/'))
+            : null;
+        return { success: true, previewUrl, version: 1, message: `Page '${p.name}' published` };
     }
 
     /** Take a page offline (unpublish). The eSSR stops serving it. */
@@ -202,10 +215,11 @@ export class PagesStore {
         const layout=JSON.stringify(PagesStore.welcomeLayout());
         const ch=await hash(layout);
         const seedId=await PagesStore.welcomeId(this.tenant);
-        await this.runner.exec(
+        const seeded=await this.runner.exec(
             'INSERT INTO compat_pages (id, tenant_slug, name, slug, title, description, keywords, is_public, is_homepage, is_published, layout_data, seo_data, deleted_at, content_hash, created_at, updated_at,namespace_key) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE '+installFree+' AND NOT EXISTS (SELECT 1 FROM compat_pages WHERE tenant_slug = ? AND is_homepage = 1 AND deleted_at IS NULL) ON CONFLICT DO NOTHING',
             [seedId, this.tenant, 'Home', 'home', 'Home', null, null, 1, 1, 1, layout, null, null, ch,now,now,'home',this.tenant,this.tenant],
         );
+        if(seeded===1 && this.cloud){const row=await this.get(seedId);if(row)await this.publishSnapshot({...row,layout_data:layout},now)}
     }
 
     /**

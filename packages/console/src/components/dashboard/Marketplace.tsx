@@ -196,7 +196,7 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
                 {selected?.kind==='template' && <p className="text-sm">Includes {selected.item.roles.join(', ')}. Review the drafts before installing. Nothing is published automatically.</p>}
                 {admin && selected?.kind==='worker' && <>
                     {selected.item.central && !isCloud() && <p className="text-sm">Downloads require a linked <a className="underline" href={BASE_PATH+'/settings?tab=frontbase-id'}>Frontbase ID</a>.</p>}
-                    {selected.item.access==='paid' ? <p>Purchases are not available yet.</p> : <>
+                    {selected.item.access==='paid' && <p>An active license is required. Checkout is disabled.</p>}
                     <label className="text-sm font-medium" htmlFor="marketplace-target">Deployment target</label>
                     <select id="marketplace-target" value={provider} onChange={e=>setProvider(e.target.value)}
                         className="w-full rounded border bg-background p-2" disabled={deploy.isPending}>
@@ -208,8 +208,7 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
                     <Button disabled={deploy.isPending||!provider} onClick={()=>{
                         const account=edge.data?.providers.find(a=>a.id===provider);
                         if(account && confirm('Deploy '+selected.title+' '+selected.item.version+' to '+account.name+'?'+(provider==='local'?'':' Cloudflare usage charges may apply.')))deploy.mutate(selected.item);
-                    }}>{deploy.isPending?'Deploying…':provider==='local'?'Connect local server':'Deploy Worker'}</Button>
-                    </>}
+                    }}>{deploy.isPending?'Deploying…':provider==='local'?'Deploy on this VPS':'Deploy Worker'}</Button>
                 </>}
                 {admin && selected?.kind==='template' && supportedTemplate(selected.item) &&
                     <Button onClick={()=>open(selected)}>Install {selected.title}</Button>}
