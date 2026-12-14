@@ -1790,3 +1790,9 @@ Publish one Google Ads 1.0.0 manifest containing local cleanup, Keyword Planner,
 ## 2026-12-14 — PostgreSQL application schema selection through a pool
 
 Keep search_path local to the transaction that executes the application work. A session-level setting in an earlier statement can be lost between statements on a transaction pool. Use one transaction for a scoped standalone query or write and reuse the caller's transaction for grouped work. Preserve the direct path for unscoped standalone operations.
+
+## 2026-12-14 — Optional Frontbase ID for self-hosts
+
+Reuse the existing Cloud identity and free signup. Keep local sessions independent. The owner enters a ten-minute, single-use code on the self-host. Redeem it server-side against the fixed Frontbase Cloud origin. No inbound route on a customer machine is necessary. Account records use a reserved settings partition and compare-and-swap for consumption. Store the free branding grant and device credential encrypted locally. Resolve badge preferences per render and preserve sign-out.
+
+Explicit checks reconcile remote revocations. Keep working offline in the meantime. The cached free entitlement is unsuitable for third-party verification or paid products. Do not extend it to billing, telemetry or marketplace permissions. See [the operator guide](../guides/frontbase-id.md).

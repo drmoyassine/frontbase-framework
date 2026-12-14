@@ -11,6 +11,7 @@
  */
 
 import React from 'react';
+import { FrontbaseId } from './settings/shared/FrontbaseId';
 import { WorkspaceProjects } from './settings/shared/WorkspaceProjects';
 import { useAuthStore } from '@/stores/auth';
 import { Navigate, useSearchParams } from 'react-router-dom';
@@ -32,8 +33,8 @@ import { isCloud } from '@/lib/edition';
 
 const CLOUD = isCloud();
 const VALID_TABS: string[] = CLOUD
-  ? ['general', 'workspace', 'plan', 'team', 'privacy', 'frontagent', 'edge-keys', 'accounts', 'security']
-  : ['general', 'team', 'privacy', 'frontagent', 'edge-keys', 'accounts', 'security'];
+  ? ['general', 'workspace', 'plan', 'team', 'privacy', 'frontagent', 'edge-keys', 'frontbase-id', 'accounts', 'security']
+  : ['general', 'team', 'privacy', 'frontagent', 'edge-keys', 'frontbase-id', 'accounts', 'security'];
 type SettingsTab = string;
 
 export const SettingsPanel: React.FC = () => {
@@ -74,6 +75,7 @@ export const SettingsPanel: React.FC = () => {
           <TabsTrigger value="privacy">Privacy & Tracking</TabsTrigger>
           <TabsTrigger value="frontagent">FrontAgent</TabsTrigger>
           <TabsTrigger value="edge-keys">Edge API Keys</TabsTrigger>
+          {(!CLOUD || !master) && <TabsTrigger value="frontbase-id">Frontbase ID</TabsTrigger>}
           <TabsTrigger value="accounts">Connected Accounts</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
@@ -130,6 +132,9 @@ export const SettingsPanel: React.FC = () => {
         </TabsContent>
 
         {/* Connected Accounts Tab */}
+        <TabsContent value="frontbase-id" className="mt-6">
+          <FrontbaseId cloud={CLOUD} />
+        </TabsContent>
         <TabsContent value="accounts" className="space-y-6 mt-6">
           <EdgeProvidersSection />
         </TabsContent>

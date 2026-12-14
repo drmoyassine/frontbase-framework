@@ -42,7 +42,7 @@ import {currentLiveSchema,isInitializedLiveRequest} from './live-serving-startup
 import { resolveSessionSecret } from './session-secret.js';
 import { tenantMiddleware, hostTenantOf, hostKindOf } from './tenancy.js';
 import { manifest } from './manifest.js';
-import { publishedLiveQuery,renderLiveLayoutPublication,datasourceAccountConfigFor,type SecretCipher } from '@frontbase/backend';
+import { hideFrontbaseBranding, publishedLiveQuery,renderLiveLayoutPublication,datasourceAccountConfigFor,type SecretCipher } from '@frontbase/backend';
 import {configuredMenuAudienceResolver} from '@frontbase/backend';
 import {resolveAppMenuLayout,readPublicSiteName} from '@frontbase/backend';
 import {projectSourceFrontendCopy,withFrontendEditor} from '@frontbase/backend';
@@ -657,6 +657,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     // Live publications, demo fallbacks and private previews never enter this set.
     const publicDocuments = new WeakSet<Request>();
     const engine = createEngine({
+        hideBranding: cloud ? undefined : () => hideFrontbaseBranding(opts.runner, enrichCipher),
         manifest,
         data: directProvider(manifest),
         environment: 'edge',
@@ -1008,6 +1009,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
 
     const publicLiveOptions = {
         ...liveServingOptions(opts.runner,enrichCipher,opts.externalFetch??globalThis.fetch,enrichPhase2For),
+        hideBranding: cloud ? undefined : () => hideFrontbaseBranding(opts.runner,enrichCipher),
         liveQuery:publishedLiveQuery(request=>apiApp.fetch(request)),
     };
     // Published structure owns live routes. No record-capture or exported-HTML fallback.
@@ -1053,7 +1055,7 @@ async function initializedLiveOptions(runner:DbRunner,secret:string){
         if(owner!=='_root')throw Error('live_owner_mismatch');
         return rootResources;
     };
-    return liveServingOptions(runner,cipher,globalThis.fetch,rootFor);
+    return { ...liveServingOptions(runner,cipher,globalThis.fetch,rootFor), hideBranding: () => hideFrontbaseBranding(runner,cipher) };
 }
 
 const worker = {

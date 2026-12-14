@@ -30,6 +30,7 @@ import { publishedLiveQuery } from './published-live-query.js';
  */
 import { Hono } from 'hono';
 import type { DbRunner, ServiceFetch, StorageProvider, StorageProviderFactory, CacheProvider } from '@frontbase/edge-infra';
+import { hideFrontbaseBranding, registerIdExchange, registerFrontbaseId } from './frontbase-id.js';
 import { defaultDenyAuth, withSessionVersion, type ConsoleAuthVars } from '../mw/auth.js';
 import { apiErrorEnvelope, opaqueErrors } from '../mw/errors.js';
 import { registerStubs } from './stubs.js';
@@ -427,6 +428,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     if (deps.sessionSecret) registerInquiryRoute(app, runner, secretCipher, now,
         deps.requestTenant ?? (async () => deps.cloudMode ? undefined : '_root'), phase2For, externalFetch,
         (owner,request,inquiry) => renderLiveLayoutPublication(runner,owner,request,{
+            hideBranding: deps.cloudMode ? undefined : () => hideFrontbaseBranding(runner,secretCipher),
             host:{syncFor:syncStoreFor,accountConfigFor,externalFetch}, liveQuery:publishedLiveQuery(input=>app.fetch(input)), inquiry,
             resolveAudience:configuredMenuAudienceResolver(runner,secretCipher,externalFetch,()=>Date.parse(now()),true),
         }), {
@@ -554,6 +556,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
         externalFetch,!!deps.cloudMode,!!deps.workspaceAI?.hosted,deps.requestTenant) : undefined;
     if (offline) app.post('/api/offline/visitor/:id',offline.visitor);
+    if (deps.cloudMode && deps.cloudAuth) registerIdExchange(app, runner, now);
     // Everything below requires an authenticated, tenant-scoped principal.
     // SCOPED to /api/* (but NOT /api/console/* which is the engine's existing
     // console surface). This prevents the API guard from shadowing the
@@ -613,6 +616,8 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // Validate protected requests only after authentication, preserving default-
     // deny semantics (anonymous callers receive 401, not schema-oracle 422s).
     app.use('*', contractRequestValidation());
+    if (deps.sessionSecret && (!deps.cloudMode || deps.cloudAuth))
+        registerFrontbaseId(app, runner, secretCipher, !!deps.cloudMode, externalFetch, now);
     if (offline) app.post('/api/offline/workspace',offline.workspace);
     if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits());
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);

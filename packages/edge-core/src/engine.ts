@@ -26,6 +26,7 @@ import { engineConfig, type Principal } from './config.js';
 export type Environment = 'edge' | 'service-worker' | 'builder';
 
 export interface EngineOptions {
+    hideBranding?: () => Promise<boolean>;
     /** Trusted publication-time binding instructions; never loaded from visitor input. */
     interpolations?:ReadonlyMap<string,import('./liquid-core/sync.js').CompiledInterpolation>;
     /** Trusted offline compiler hook. Never populated from a manifest or request. */
@@ -80,7 +81,7 @@ export function enforceScope(q: RegisteredQuery, principal: Principal): { status
     }
 }
 
-type ResolvedPageOptions = Pick<EngineOptions, 'manifest' | 'environment' | 'document' | 'swBundle' | 'observeComponent' | 'interpolations'> & {
+type ResolvedPageOptions = Pick<EngineOptions, 'hideBranding' | 'manifest' | 'environment' | 'document' | 'swBundle' | 'observeComponent' | 'interpolations'> & {
     renderPlan?: import('./ssr/publication-plan.js').PublishedRenderPlan;
     lists?: TemplateContext['lists'];
     issueInquiry?: import('./ssr/PageRenderer.js').InquiryTicketIssuer;
@@ -141,7 +142,7 @@ export async function renderResolvedPageDocument(
     renderContext.url = Object.fromEntries(url.searchParams);
     const hasVersions=(nodes:typeof page.layout.content):boolean=>nodes.some(node=>!!node.versions?.length||hasVersions(node.children??[]));
     const publicPage = hasVersions(page.layout.content) ? { ...page, layout: { ...page.layout, content: publicBlockTree(page.layout.content, contextReader(renderContext as unknown as Record<string, unknown>)) } } : page;
-    const body = await renderPage(publicPage.layout, renderContext, opts.observeComponent,opts.interpolations,opts.issueInquiry,opts.formRecord,opts.renderPlan);
+    const body = await renderPage(publicPage.layout, renderContext, opts.observeComponent,opts.interpolations,opts.issueInquiry,opts.formRecord,opts.renderPlan,await opts.hideBranding?.());
     const html = renderDocument(publicPage, body, {
         environment,
         registerServiceWorker: environment === 'edge' && !!opts.swBundle,
@@ -260,7 +261,7 @@ export function createEngine(opts: EngineOptions): Hono {
         if (environment === 'edge' && page.isPublic === false) {
             const principal = await engineConfig().resolvePrincipal(c.req.raw);
             if (!principal.user) {
-                const body = await renderPage(page.layout, buildContext(page, path, [], opts));
+                const body = await renderPage(page.layout, buildContext(page, path, [], opts), undefined, undefined, undefined, undefined, undefined, await opts.hideBranding?.());
                 const faviconUrl = opts.document?.faviconUrl ?? await engineConfig().resolveFaviconUrl(c.req.raw);
                 const gatedHtml = generateGatedPageDocument(
                     toHtmlPageData(page, path),
