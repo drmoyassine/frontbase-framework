@@ -1,6 +1,6 @@
 # Frontbase agent consolidation plan
 
-Updated 2026-12-14.
+Updated 2026-12-15.
 
 The current browser work adds [stock Nano, Mini and Vision](../guides/frontagent-browser.md) to the existing wllama harness. The Docker model remains Qwen3.5-0.8B. Keep [training and evaluation](frontagent-training.md) independent of the stock launch and downstream cutover.
 
@@ -26,28 +26,63 @@ This is Frontbase’s delivery plan for the agent control-plane handoff. The Stu
 | Surface | Verified | Boundary |
 | --- | --- | --- |
 | Public npm | [0.6.0 Developer Preview](../evidence/frontagent-browser-profiles.md#public-npm-release) under `@frontbase-framework`. The full framework and ten standalones passed 11 clean installs and 189 export checks. | The published archives predate automatic offline saving and the updated routing defaults. |
-| Workspace Agent | [Prompt, Loop and Settings](../guides/self-host-docker.md), editable Guardrails, skills, revision controls and draft testing. English MiniLM is on by default for Nano, Mini and Vision. The local update extends the default to browser Qwen. It offers up to three authorized tools scoring at least 0.45. | The [93-turn comparison](../evidence/frontagent-catalog-policies.md) had 0/36 unwanted tool turns, 20/21 exact reads and 29/36 useful conversational replies. Nano declined one health check. Qwen retains its own policy. |
+| Workspace Agent | [Prompt, Loop and Settings](../guides/self-host-docker.md), editable Guardrails, skills, revision controls and draft testing. MiniLM defaults on for all four browser profiles and respects saved opt-outs. Nano, Mini and Vision receive up to three authorized tools scoring at least 0.45. | The [93-turn comparison](../evidence/frontagent-catalog-policies.md) had 0/36 unwanted tool turns, 20/21 exact reads and 29/36 useful conversational replies. Nano declined one health check. Qwen retains its own policy. |
 | Connected and disconnected operation | [PR #62](https://github.com/drmoyassine/frontbase-framework/pull/62) added automatic saving, worker-based PGlite storage, search and sync. [Both hosted sites](../evidence/frontagent-offline.md#hosted-rollout) passed offline guest Nano chat, notes, personal app records and duplicate submission tests. | Live administrator notes synced online. Disconnected private builder saves and recovery passed locally. The VPS homepage reopened offline. All four sampled Study in USA live layouts were excluded. |
+
+[PR #63](https://github.com/drmoyassine/frontbase-framework/pull/63) shipped to Study in USA and the VPS on December 14. Browser generation now uses wllama only. The prompt editor supports headings, paragraphs, lists and highlighting. Section titles render as H2 in the preview. Only the instruction bodies go to the model.
+
+[Contracts passed at 254b042d](https://github.com/drmoyassine/frontbase-framework/actions/runs/49330878757), including the previous package size blocker. Both hosts passed 71 asset checks at rollout. Each hosted visitor SDK started MiniLM and answered “Hi” in local Chromium with local Nano weights. On December 15 both public health checks returned 200 and both newer admin bundles retained the editor, four browser profiles, search and the same visitor SDK manifest version. This check did not establish the exact deployed Git revisions or exercise authenticated chat.
 
 ## Next in Frontbase
 
-Recommended order for the next Developer Preview. The package check blocks distribution. Hosted testing can proceed independently.
+### Immediate open tasks
+
+The archive size issue at `e8e9045c` is closed. [PR #63 passed contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49330878757) after the [archive review](../../scripts/quality/README.md#integrated-backend-archive-2026-12-14). The P0 below concerns later changes. Hosted testing can proceed while CI is repaired.
 
 | Priority | Open task | Acceptance criteria |
 | --- | --- | --- |
-| 1 | Restore the package checks | Inspect the packed backend file list. [Main at e8e9045c](https://github.com/drmoyassine/frontbase-framework/actions/runs/49295252030) exceeded the limits by 135,494 packed bytes and 887,735 unpacked bytes. Remove avoidable content or review any necessary budget change. Rerun the full contracts workflow, including the skipped checks. |
-| 2 | Prove disconnected builder work on both hosts | In a disposable workspace, prepare and unlock offline after closing the browser, edit an existing page and create a new draft. Reconnect, verify private visibility with an independent read, test conflicting edits and revoked access, and confirm nothing was published. |
-| 3 | Prove account sync and recovery | Exercise a real signed-in app user on two devices. Check offline edits, dropped acknowledgements, conflict resolution, logout, account switching and isolation from guest records. Record the actual database adapter and verify PostgreSQL explicitly. Test pending changes through a service worker update, low disk space and browser eviction. |
-| 4 | Extend coverage for public pages and application data | Define a safe offline rendering path for approved public live layouts. Keep personalized and private responses excluded. Connect selected forms and data sources to permission-checked adapters. Verify one delivery per submission ID, retries, denied writes, visible failure states and a documented retention and erasure policy. |
-| 5 | Qualify the next npm release | Add the [replication](../../packages/frontagent/test/offline-replication.mjs), [offline page](../../scripts/test-frontagent-offline.mjs) and [app sync](../../scripts/test-frontagent-offline-app.mjs) checks to CI. Test serially on constrained hardware, including browser Qwen and Mini/Vision offline recovery. Record mobile and Vercel coverage separately. Verify all 11 clean installs and generated starters before promoting an approved version. |
+| P0 | Fix [GitHub CI at 472c2291](https://github.com/drmoyassine/frontbase-framework/actions/runs/49398706703) | Build the complete Marketplace proposal URL in McpCatalog. Update the rate-limit mutation to target the current principal key expression. Prove that the test fails with the guard removed and passes with the guard present. Rerun contracts. |
+| P1 | Offline builder | Use disposable pages on Study in USA and the VPS. Verify signed-in Nano and a legitimate tool request. Prepare the builder, close the browser, reopen offline, unlock, edit an existing page and create a private draft. Recover edits after another restart. Reconnect, verify private visibility independently, resolve conflicts, test revoked access and confirm nothing was published. |
+| P1 | Cross-device sync | Use a real authenticated app user on two devices. Verify PostgreSQL persistence of conversations, explicit memories and personal app records. Test offline edits, dropped acknowledgements, conflict resolution, logout, account switching and isolation between users and guests. Record each host’s actual database adapter. |
+| P1 | Offline published applications | Render eligible public live layouts offline. Exclude personalized and private responses from the public cache. Connect native forms and selected application data sources through permission-checked adapters. Verify one delivery per submission ID, retries, denied writes, visible failures and documented retention and erasure. |
+| P2 | Offline resilience | Test low storage, browser eviction and interrupted service worker upgrades with pending edits. Verify recovery of synced records and clear warnings when unsynced data cannot be recovered. Exercise mobile browsers and run memory-constrained offline inference one model at a time, including Mini, Vision and browser Qwen. |
+| P2 | Next npm release | Add [replication](../../packages/frontagent/test/offline-replication.mjs), [offline page](../../scripts/test-frontagent-offline.mjs) and [app sync](../../scripts/test-frontagent-offline-app.mjs) checks to CI. Package the accumulated changes, verify clean installs and exports for all 11 packages, and qualify generated starters end to end on Docker, Cloudflare and Vercel before promoting an approved version. |
+
+### Agent capability status
+
+| Capability | Status | Available now | Remaining work |
+| --- | --- | --- | --- |
+| Dynamic tool and skill discovery | Partial | MiniLM narrows the authorized tool list. Users can search the local catalog for tools and skills. | Module 1 retrieves and injects relevant authorized tools and skills automatically during a turn. |
+| Persistent agent memory | Partial | [Saved chats and explicit notes](../evidence/frontagent-offline.md#hosted-rollout) persist, sync and can be searched. Users can insert a note into a message. | Modules 1 and 2 retrieve relevant memories across conversations, manage the context budget and compact history automatically. Test that forgotten notes stay out of future prompts. |
+| OpenUI generative interfaces | Pending | Existing Frontbase components provide the rendering targets. | Module 4 adds streamed OpenUI Lang, saved views, editable props and reactive bindings. |
+| Visual execution loop and telemetry | Partial | Per-agent loop controls and the [test panel](../../packages/console/src/components/agent/WorkspaceTestPanel.tsx) expose basic turn traces. | Module 5 adds an executable visual graph and per-node timing and token counts. |
+
+### Module 0 · Unified FrontAgent configuration
+
+Use the approved interactive FrontAgent Studio mock (frontagent-studio.html, Direct / Tool loop / Smart revision) as the interaction and acceptance reference. Keep the mock local. Preserve Prompt, Loop, Settings and a free-form Test panel. Show the common path first, progressively disclose advanced settings, and explain unavailable options. Check keyboard access, mobile widths, saved drafts, rollback and a real run. A visible control alone does not pass.
+
+| Module | Acceptance criteria |
+| --- | --- |
+| 0A · One profile per agent | Use the same validated, versioned settings contract and harness across browser, Docker and connected providers. Preserve old revisions and defaults. Resolve runtime limits explicitly. Verify equivalent effective settings, permissions and events with the same published profile on all three paths. |
+| 0B · Prompt | Reuse the sortable rich sections for instructions and examples. Make live context, skills, tool descriptions and usage, retrieval, memories, history, user message and assistant prefix individually configurable and reorderable where the model permits. Preview effective input, validate and restore defaults. Restrict advanced Jinja to compatible runtimes. Keep model framing under adapter control. No greeting filter. |
+| 0C · Loop | Direct suppresses tools without deleting grants. Tool loop offers authorized tools. Smart uses discovery, clarification and eligible fast reads. Clicking a node opens its actual settings. Expose selection, calling protocol, reasoning, model passes, tool calls, parallel reads, retries, approval, failure, deadline and handoff policies. Reuse these settings in module 5. Enable handoff only when modules 7 and 8 can honor it. |
+| 0D · Settings | Consolidate model, context, temperature, Top K, Top P, Min P, repetition penalty, output limit, stop sequences, CPU threads, KV retention, timeout and fallback. Wire each supported value through inference. Avoid duplicate saved values. Show runtime defaults and constraints. Keep device preferences distinct from published behavior. |
+| 0E · Safeguards | Enforce grants and reviewed writes at the server boundary for every runtime. Bind approval to the caller, workspace, published revision, exact operation and arguments. Test cancellation, denied actions, replay, expiry, permission changes and draft escalation. No retry of ambiguous writes. Never send local data to another runtime without authorization. |
+
+Track settings coverage per runtime. Keep unsupported features unavailable until the corresponding execution path is verified. Extend the published profile through modules 1–8, including retention, routing, per-user quotas and scheduling, without introducing a second editor configuration.
 
 ### Next agent features
 
-1. **Use search results during a turn.** [Workspace search](../../packages/console/src/components/agent/WorkspaceHistory.tsx) already finds tools, skills, components, pages and notes. Reuse its authorized catalog to retrieve just the relevant context, preserve a stable prompt prefix and fall back to clarification on ambiguous requests. Measure first-token time, prefix reuse, exact calls and unwanted calls against the 93-turn baseline at 4K and six threads.
-2. **Manage context and reasoning budgets.** Test compact workspace preferences, relevant memories, a rolling summary and recent messages against full history. Reserve space for answers and tool results before compacting. Preserve exact resource IDs and make older turns searchable. Compare direct replies, clarification and bounded reasoning only on models that support them.
-3. **Add saved views and OpenUI.** Retrieve an approved view first. For generated views, validate components, props and query IDs, preserve local edits during streaming and bind larger results to live queries. Verify offline reopening and authorization on reconnect.
-4. **Make the loop editable.** Extend the [current loop controls](../../packages/console/src/components/agent/WorkspaceLoopEditor.tsx) with an optional React Flow graph backed by the same published profile. Validate branches and execution limits, show timings and token counts, and keep the simple editor usable. Verify equivalent runs and rollback.
-5. **Extend execution safely.** Test scoped WebMCP and DevTools actions against actual page outcomes. Add resumable server runs, cancellation, explicit fallback and browser-to-server handoff before delegation, scheduling and autonomous management. Keep local-only operation available without sending data to a server.
+These eight modules describe the remaining work in order. Existing search, routing and loop controls provide the starting point.
+
+1. **Semantic discovery.** Reuse the authorized [workspace search catalog](../../packages/console/src/components/agent/WorkspaceHistory.tsx). On each turn, use MiniLM and PGlite to retrieve relevant tools, skills, memories, UI components, pages and saved views. Preserve a stable prompt prefix. Compare first-token latency, prefix reuse, exact calls and unwanted calls with the [93-turn baseline](../evidence/frontagent-catalog-policies.md) at 4K and six threads, one model at a time.
+2. **Context management.** Budget four tiers of memory covering workspace preferences, relevant facts, a rolling session summary and recent messages with searchable history. Reserve tokens for answers and tool results before automatic compaction. Preserve exact resource IDs and compare quality and prefix reuse against full history.
+3. **Smart reasoning.** Test adaptive complexity scoring and ambiguity detection. Compare direct replies, targeted clarification and bounded reasoning on supported models. Measure unnecessary tool calls, task accuracy, latency and token use.
+4. **Generative UI.** Retrieve an approved saved view first. Stream OpenUI Lang into Frontbase components, validate props and query IDs, preserve editable props and widget state during streaming, and bind larger results to reactive PGlite queries. Verify offline reopening and authorization on reconnect.
+5. **Visual agent loop.** Extend the [existing loop controls](../../packages/console/src/components/agent/WorkspaceLoopEditor.tsx) with an optional React Flow editor. Compile configurable nodes and conditional branches into executable steps backed by the same published profile. Enforce execution limits, show per-node token consumption and latency, and verify equivalent runs and rollback in the simple editor.
+6. **Browser capabilities.** Scope WebMCP and DevTools actions to authorized pages and permissions. Verify the resulting page state and visual outcome, including denied and failed actions.
+7. **Hybrid execution.** Support explicitly enabled browser-to-server escalation, model fallback, background execution, cancellation and resumable runs. Keep local-only operation available without server handoff. Verify that retries do not repeat completed actions.
+8. **Multi-agent orchestration.** Add scoped delegation, sub-agents and collaboration, followed by scheduling and autonomous management. Verify inherited permission limits, cancellation and traceable outcomes for delegated work.
 
 [Model training](frontagent-training.md), video and multilingual expansion remain deferred. The existing stock profiles remain the comparison baseline.
 
