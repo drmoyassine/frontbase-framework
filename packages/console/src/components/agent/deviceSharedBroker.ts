@@ -1,12 +1,10 @@
-import type { DeviceRuntime } from './deviceRuntimeSessions';
-import type { ZigTurn } from './zigTokenizer';
-
+import type { DeviceRuntime, DeviceTurn } from './deviceRuntimeSessions';
 import { browserModels, qwenModel } from '@frontbase/agent/browser-models';
 import { hasImageInput, isWllamaCompletion, type WllamaCompletion } from './wllamaCompletion';
 
 export const deviceModelPath = qwenModel.path;
 export const deviceProjectorPath = qwenModel.projectorPath;
-export type DeviceJob = { messages: ZigTurn[]; context: number; url: string; fast256?: boolean; completion?: WllamaCompletion };
+export type DeviceJob = { messages: DeviceTurn[]; context: number; url: string; completion?: WllamaCompletion };
 export type ResultEvent =
     | { kind: 'status' | 'reply' | 'error'; text: string }
     | { kind: 'done' };
@@ -29,13 +27,13 @@ type Client = { port: MessagePort; conversation: string; open: boolean; closed: 
 type Task = { client: Client; request: number; job: DeviceJob; run: number; queuedAt: number; cancelled: boolean; streamed: boolean };
 type Send = (client: Client, message: ToClient) => boolean;
 
-export function validJob(job: DeviceJob, origin: string, engine: DeviceRuntime | undefined) {
-    if (!job || !engine || ![4096, 8192, 32768].includes(job.context)) return false;
+export function validJob(job: DeviceJob, origin: string, engine: unknown) {
+    if (!job || engine !== 'wllama' || ![4096, 8192, 32768].includes(job.context)) return false;
     const selected = browserModels.find(model => job.url === origin + model.path);
-    if (!selected || (selected.id !== 'qwen' && (engine !== 'wllama' || job.fast256))) return false;
+    if (!selected || Object.keys(job).some(key => !['id', 'engine', 'messages', 'context', 'url', 'completion'].includes(key))) return false;
     const { completion } = job;
     if (completion !== undefined) {
-        if (engine !== 'wllama' || !isWllamaCompletion(completion)) return false;
+        if (!isWllamaCompletion(completion)) return false;
         if (completion.model !== undefined && completion.model !== selected.model) return false;
         if (selected.id !== 'qwen' && completion.thinking) return false;
         if (completion.projectorUrl === undefined) return !hasImageInput(completion.messages);
@@ -46,7 +44,7 @@ export function validJob(job: DeviceJob, origin: string, engine: DeviceRuntime |
             && (selected.id === 'qwen' || !message.thinking));
 }
 
-/** One shared worker instance per engine and caller scope. A private port identifies each chat. */
+/** One shared worker instance per caller scope. A private port identifies each chat. */
 export function createDeviceBroker(origin: string, watchExit?: (lock: string, leave: () => void) => void,
     localHost?: (engine: DeviceRuntime, port: MessagePort) => () => void | Promise<void>) {
     const clients = new Set<Client>();
@@ -161,8 +159,7 @@ export function createDeviceBroker(origin: string, watchExit?: (lock: string, le
         }
         if (message.type === 'retired') { retired(client); return; }
         if (!client.open) {
-            if (message.type !== 'open' || !['zig','wllama'].includes(message.engine)
-                || (engine && engine !== message.engine)) { leave(client); return; }
+            if (message.type !== 'open' || message.engine !== 'wllama') { leave(client); return; }
             engine = message.engine;
             client.open = true;
             if (message.lock && /^frontbase-device-port-[a-f\d-]{36}$/.test(message.lock)) {

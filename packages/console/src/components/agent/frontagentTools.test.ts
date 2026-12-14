@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { clockTool, runAgentTurn } from '../../../../frontagent/src/tools';
-import type { ZigTurn } from './zigTokenizer';
+import type { DeviceTurn } from './deviceRuntimeSessions';
 
 describe('Frontagent tools', () => {
     const messages = [{role: 'user' as const, content: 'Which day?'}];
     it('keeps normal text-mode tools and clock context available on greetings', async () => {
         const turns = [{role: 'user' as const, content: 'Hi!'}];
-        const generate = vi.fn(async (_turns: ZigTurn[]) => {});
+        const generate = vi.fn(async (_turns: DeviceTurn[]) => {});
         await runAgentTurn(turns, [clockTool, {name:'extra', description:'Other', run:vi.fn()}],
             new AbortController().signal, generate, vi.fn(), vi.fn());
         const [system, user] = generate.mock.calls[0][0];
@@ -17,7 +17,7 @@ describe('Frontagent tools', () => {
         const signal = new AbortController().signal;
         const count = { role: 'user' as const, content: 'count to 10' };
         const date = { role: 'user' as const, content: 'What day is today?' };
-        const generate = vi.fn(async (_turns: ZigTurn[]) => {});
+        const generate = vi.fn(async (_turns: DeviceTurn[]) => {});
         vi.useFakeTimers();
         try {
             vi.setSystemTime(new Date('2026-12-07T12:00:00Z'));

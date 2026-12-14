@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { tryWorkspaceRead } from './system1Read';
+import { exactReadCandidate, tryWorkspaceRead } from './system1Read';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { profileApi } from './workspaceAgentProfile';
 
@@ -27,6 +27,20 @@ afterEach(() => {
 });
 
 describe('System 1 explicit workspace reads', () => {
+    it('only retains a unique read from the existing grants and catalog for an exact request', () => {
+        const { tools, profile } = workspace();
+        const request = 'Show my pages.';
+        const pages = tools.find(tool => tool.name === 'pages_list')!;
+        expect(exactReadCandidate(request, tools, profile!.tools)).toBe(pages);
+        expect(exactReadCandidate(request, tools, [])).toBeUndefined();
+        expect(exactReadCandidate(request, tools, ['pages_list', 'pages_list'])).toBeUndefined();
+        expect(exactReadCandidate(request, [...tools, pages], profile!.tools)).toBeUndefined();
+        expect(exactReadCandidate(request, [{ ...pages, write: true }], profile!.tools)).toBeUndefined();
+        expect(exactReadCandidate('Show my pages and edit one.', tools, profile!.tools)).toBeUndefined();
+        expect(exactReadCandidate("Don't show my pages.", tools, profile!.tools)).toBeUndefined();
+        expect(exactReadCandidate('What time is it?', [pages])).toBeUndefined();
+    });
+
     it.each([
         ['What day is it today?', { weekday: 'long' }],
         ['What’s today’s date?', { dateStyle: 'long' }],

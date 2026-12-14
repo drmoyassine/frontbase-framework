@@ -39,3 +39,16 @@ docs
 # console:build` + the cf-full build) but it IS the deploy payload the gate
 # checks.
 # (`**/dist` above does not match `console-dist` — different path segment.)
+
+# Local-only inference experiments and retired binary bundles
+.local/zig/
+packages/console/zig/
+packages/console/src/components/agent/zig*.ts
+packages/frontagent/releases/frontbase-frontagent-0.1.0.tgz
+**/*.zig
+**/*.zig.zon
+**/zig-cache/
+**/.zig-cache/
+**/zig-out/
+docs/reports/workspace-agent-zig-*
+docs/reports/workspace-agent-two-tab-20261206-data/*-zig*.json

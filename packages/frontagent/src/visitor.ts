@@ -4,7 +4,7 @@ import { browserModels, isBrowserModelId, qwenModel } from '@frontbase/agent/bro
 import { streamChatCompletion } from './chat-stream';
 import { resolveVisitorProfile, type VisitorProfile } from './visitor-profile';
 import type { OfflineStore } from './offline/client';
-import type { ZigTurn } from '../../console/src/components/agent/zigTokenizer';
+import type { DeviceTurn } from '../../console/src/components/agent/deviceRuntimeSessions';
 const config = new URLSearchParams(location.hash.slice(1));
 const form = document.querySelector('form')!;
 const prompt = document.querySelector('textarea')!;
@@ -87,13 +87,14 @@ async function start() {
     const browser = browserModels.find(entry => entry.id === profile.browserModel) ?? qwenModel;
     const newAgent = () => dockerProfile ? undefined : createFrontagent({ model: browser.id, tools: profile.clock ? [clockTool] : [] });
     let agent = newAgent();
-    const history: ZigTurn[] = [{ role: 'system', content: (profile.instructions || 'Help the visitor. Answer briefly.').slice(0, 2000) }];
+    const history: DeviceTurn[] = [{ role: 'system', content: (profile.instructions || 'Help the visitor. Answer briefly.').slice(0, 2000) }];
     if (dockerProfile) {
         document.getElementById('runtime-help')!.textContent = 'Replies run on this site’s server.';
         prompt.maxLength = 3000;
     } else {
         document.getElementById('runtime-help')!.textContent =
-            browser.label + ' runs on your device. First use downloads ' + Math.round(browser.bytes / 1048576) + ' MiB.';
+            browser.label + ' runs on your device. First use downloads ' + Math.round(browser.bytes / 1048576) + ' MiB.' +
+            (profile.clock ? ' Local tool selection uses another 23 MiB once.' : '');
     }
     const stop = document.querySelector<HTMLButtonElement>('#stop')!;
     function line(text: string) {
@@ -181,6 +182,11 @@ async function start() {
             const store = await prepareVisitor(profileId, url, profile, browser,
                 text => { deviceStatus.textContent = text; }, active.signal, manual);
             if (invalidated) return;
+            if (manual && !dockerProfile && profile.clock) {
+                const { prepareVisitorRouter } = await import('./visitor-tools');
+                await prepareVisitorRouter(active.signal, text => { deviceStatus.textContent = text; });
+                if (invalidated) return;
+            }
             const changed = storage !== store;
             storage = store;
             if (changed) await enableDevice(store, history.length === 1);
@@ -289,7 +295,7 @@ async function start() {
             } else {
                 const turns = history.length > 31 ? [history[0], ...history.slice(-29)] : [...history];
                 if (note) turns[turns.length - 1] = {role:'user', content:'Saved visitor note: ' + note + '\n' + question};
-                await agent!.generate(turns, active.signal, render, text => { status.textContent = text; });
+                await agent!.generate(turns, active.signal, render, text => { status.textContent = text; }, question);
             }
             status.textContent = '';
         } catch (error) { status.textContent = active.signal.aborted ? 'Stopped' : String(error); }

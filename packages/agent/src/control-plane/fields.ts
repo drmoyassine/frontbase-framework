@@ -192,7 +192,7 @@ const BROWSER_WORKSPACE: SurfaceRules = {
   "subAgents": ignored("The browser loop runs no sub-agents."),
   "externalTools": ignored("The browser loop calls no MCP server and makes no HTTP tool call of its own."),
   "bindings": USED,
-  "loop.toolCalling": approximated("The selected runtime uses its supported tool mode. wllama can use text calls on turns without images, experimental Zig uses text calls, and compatible hosted models use native calls."),
+  "loop.toolCalling": approximated("The selected runtime uses its supported tool mode. wllama can use text calls on turns without images, and compatible hosted models use native calls."),
   "loop.maxToolSteps": USED,
   "loop.turnBudgetMs": USED,
 };

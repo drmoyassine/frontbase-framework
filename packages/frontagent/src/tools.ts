@@ -1,4 +1,4 @@
-import type { ZigTurn } from '../../console/src/components/agent/zigTokenizer';
+import type { DeviceTurn } from '../../console/src/components/agent/deviceRuntimeSessions';
 
 export type AgentTool = { name: string; description: string; run: (args: unknown, signal: AbortSignal) => unknown };
 export const clockTool: AgentTool = {
@@ -7,11 +7,11 @@ export const clockTool: AgentTool = {
 };
 
 // A user turn keeps its original device time while its in-memory transcript lives.
-// This also keeps earlier prompt tokens stable for both engines' prefix caches.
-const deviceTimes = new WeakMap<ZigTurn, string>();
+// This also keeps earlier prompt tokens stable for the prompt cache.
+const deviceTimes = new WeakMap<DeviceTurn, string>();
 
-export async function runAgentTurn(messages: ZigTurn[], tools: AgentTool[], signal: AbortSignal,
-    generate: (turns: ZigTurn[], render: (text: string) => void) => Promise<void>,
+export async function runAgentTurn(messages: DeviceTurn[], tools: AgentTool[], signal: AbortSignal,
+    generate: (turns: DeviceTurn[], render: (text: string) => void) => Promise<void>,
     render: (text: string) => void, status: (text: string) => void, maxToolCalls = 2) {
     if (!tools.length) return generate(messages, render);
     signal.throwIfAborted();
@@ -30,7 +30,7 @@ export async function runAgentTurn(messages: ZigTurn[], tools: AgentTool[], sign
     const instructions = tools.map(t => t.name + ': ' + t.description).join('\n');
     const toolInstructions = 'Answer the user directly. Only request a tool if you need its specific information to answer.\nOptional tools:\n' +
             instructions + '\nWhen a tool is necessary, output only <tool>{"name":"tool_name","args":{}}</tool>.';
-    const turns: ZigTurn[] = tools.length ? [{ ...system, role: 'system', content: (system?.content ?? '') + '\n' + toolInstructions },
+    const turns: DeviceTurn[] = tools.length ? [{ ...system, role: 'system', content: (system?.content ?? '') + '\n' + toolInstructions },
         ...messages.slice(system ? 1 : 0)] : messages;
     for (let calls = 0; ; calls++) {
         let output = '';

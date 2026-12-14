@@ -40,6 +40,7 @@ function contentEpoch(): number {
 }
 
 const BUILD_TIMESTAMP = contentEpoch();
+const isSharedInferenceAsset = (name: string) => /(?:^|\/)(?:ort-wasm-simd-threaded\.(?:mjs|wasm)|wllama\.wasm)$/.test(name);
 
 // ---------------------------------------------------------------------------
 // Builder-scoped Service Worker build pass.
@@ -215,18 +216,24 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: basePath,
+    // The visitor SDK is also the workspace offline shell's shared asset set.
+    // Match its Vite content hashes for the explicit ORT URL imports and the
+    // worker's implicit new URL() reference. Ship one copy of ORT and wllama.
+    worker: { rollupOptions: { output: {
+      assetFileNames: asset => asset.names.some(isSharedInferenceAsset)
+        ? 'frontagent/assets/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]',
+    } } },
     build: {
       // Add cache busting to asset filenames
       sourcemap: false,
       rollupOptions: {
         input: { index: path.resolve(__dirname, "index.html"), device: path.resolve(__dirname, "device-inference.html") },
         output: {
-          // ONNX Runtime also resolves its WASM inside the worker via new URL().
-          // Match Vite's worker filenames so both entry points share one binary.
-          // The content hash changes whenever the runtime changes.
-          assetFileNames: asset => asset.names.some(name => name.endsWith('.wasm'))
-            ? 'assets/[name]-[hash][extname]'
-            : `assets/[name]-[hash]-${BUILD_TIMESTAMP}[extname]`,
+          assetFileNames: asset => asset.names.some(isSharedInferenceAsset)
+            ? 'frontagent/assets/[name]-[hash][extname]'
+            : asset.names.some(name => name.endsWith('.wasm'))
+              ? 'assets/[name]-[hash][extname]'
+              : `assets/[name]-[hash]-${BUILD_TIMESTAMP}[extname]`,
           chunkFileNames: `assets/[name]-[hash]-${BUILD_TIMESTAMP}.js`,
           entryFileNames: `assets/[name]-[hash]-${BUILD_TIMESTAMP}.js`,
         },

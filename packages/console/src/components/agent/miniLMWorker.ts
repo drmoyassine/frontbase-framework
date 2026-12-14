@@ -34,7 +34,7 @@ self.onmessage = async ({ data }: MessageEvent<MiniLMJob>) => {
         if (!rank) throw new Error('Missing MiniLM assets');
         self.postMessage(await rank(data.query, data.tools, data.vectors));
     } catch {
-        // The caller releases the worker and keeps its original tool catalog.
+        // The caller releases the worker and applies the runtime fallback.
         self.postMessage([]);
     }
 };

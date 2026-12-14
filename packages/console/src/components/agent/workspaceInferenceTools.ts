@@ -3,7 +3,7 @@ import { streamChatCompletion } from '../../../../frontagent/src/chat-stream';
 import { modelRequest } from './workspaceModels';
 import { profileApi, type WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { WORKSPACE_DEFAULT_PROMPT, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
-import type { ZigTurn } from './zigTokenizer';
+import type { DeviceTurn } from './deviceRuntimeSessions';
 
 export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[]) {
     const profile = settings?.profile;
@@ -43,8 +43,8 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
 }
 
 export function runWorkspaceTurn(
-    messages: ZigTurn[], settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], signal: AbortSignal,
-    generate: (turns: ZigTurn[], render: (text: string) => void, signal: AbortSignal) => Promise<void>,
+    messages: DeviceTurn[], settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], signal: AbortSignal,
+    generate: (turns: DeviceTurn[], render: (text: string) => void, signal: AbortSignal) => Promise<void>,
     render: (text: string) => void, status: (text: string) => void, thinking = false,
 ) {
     const { system, available } = workspaceTurnConfig(settings, fallbackTools);
@@ -57,7 +57,7 @@ export function runWorkspaceTurn(
 }
 
 export function generateHostedWorkspaceTurn(
-    url: string, selection: Record<string, unknown>, messages: ZigTurn[], settings: WorkspaceAgentProfile | undefined,
+    url: string, selection: Record<string, unknown>, messages: DeviceTurn[], settings: WorkspaceAgentProfile | undefined,
     signal: AbortSignal, status: (text: string) => void, render: (text: string) => void,
     onGenerate?: () => void,
 ) {

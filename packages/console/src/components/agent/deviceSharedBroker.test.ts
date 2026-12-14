@@ -22,7 +22,7 @@ function join(broker: ReturnType<typeof createDeviceBroker>, lock?: string) {
         if (receive) receive(data); else inbox.push(data);
     };
     const send = (message: ToBroker) => port1.postMessage(message);
-    send({ type: 'open', engine: 'zig', lock });
+    send({ type: 'open', engine: 'wllama', lock });
     return {
         send,
         next(): Promise<ToClient> {
@@ -36,8 +36,9 @@ describe('shared device worker', () => {
         const candidate = { ...job, url: origin + model.path, completion: { model: model.model, messages: job.messages } };
         expect(validJob(candidate, origin, 'wllama')).toBe(true);
         expect(validJob({ ...candidate, completion: undefined }, origin, 'wllama')).toBe(true);
-        expect(validJob({ ...candidate, completion: undefined }, origin, 'zig')).toBe(false);
-        expect(validJob({ ...candidate, fast256: true }, origin, 'wllama')).toBe(false);
+        expect(validJob({ ...candidate, completion: undefined }, origin, 'unknown')).toBe(false);
+        const unexpected = { ...candidate, unknownMode: true };
+        expect(validJob(unexpected, origin, 'wllama')).toBe(false);
         expect(validJob({ ...candidate, url: candidate.url + '?other' }, origin, 'wllama')).toBe(false);
         expect(validJob({ ...candidate, url: 'https://other.example' + model.path }, origin, 'wllama')).toBe(false);
         expect(validJob({ ...candidate, completion: { ...candidate.completion, thinking: true } }, origin, 'wllama')).toBe(false);

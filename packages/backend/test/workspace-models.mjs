@@ -129,7 +129,7 @@ for(const choice of [{source:cpu.id,model:cpu.model},{source:llm.id,model:'fixtu
 }
 const logs='/api/edge-engines/local-edge/runtime-logs';
 const localChoice={source:'browser-cpu-wasm',model:'Qwen3.5-0.8B Q4_K_M',local:{
-    runtime:'zig-fast-256',context:8192,thinking:true,inventory:false,
+    runtime:'wllama',context:8192,thinking:true,inventory:false,
 }};
 assert.equal((await call(api+'/selection','PUT',localChoice)).status,204);
 assert.deepEqual((await (await call(api)).json()).selection,localChoice);
@@ -139,7 +139,7 @@ for(const model of ['LFM2.5-230M Q4_K_M','LFM2.5-350M Q4_K_M','LFM2.5-VL-450M Q4
     const local={runtime:'wllama',context:4096,thinking:false,inventory:true,semantic:true};
     const choice={source:'browser-cpu-wasm',model,local};
     assert.equal((await call(api+'/selection','PUT',choice)).status,204);
-    for(const unsupported of [{runtime:'zig'},{runtime:'zig-fast-256'},{thinking:true},{semantic:'yes'}]){
+    for(const unsupported of [{runtime:'unsupported'},{thinking:true},{semantic:'yes'}]){
         assert.equal((await call(api+'/selection','PUT',{...choice,local:{...local,...unsupported}})).status,400);
     }
     assert.equal((await call(api+'/selection','PUT',{...choice,model:'https://example.org/other.gguf'})).status,404);

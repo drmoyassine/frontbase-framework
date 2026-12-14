@@ -21,7 +21,7 @@ npm install @frontbase-framework/agent
 
 ## Run an agent in the browser
 
-Choose `nano` (LFM2.5-230M), `mini` (LFM2.5-350M), `vision` (LFM2.5-VL-450M) or `qwen` (Qwen3.5-0.8B). Existing SDK calls without a model keep Qwen. Keep the WASM and worker files together. Use HTTPS or localhost and enable cross-origin isolation for multiple inference threads.
+Choose `nano` (LFM2.5-230M), `mini` (LFM2.5-350M), `vision` (LFM2.5-VL-450M) or `qwen` (Qwen3.5-0.8B). Existing SDK calls without a model keep Qwen. Keep the WASM and worker files together. MiniLM filters granted tools on the device by default. The English encoder and tokenizer download once per browser profile and origin (about 23 MiB). Set `semantic: false` to skip filtering. Use HTTPS or localhost and enable cross-origin isolation for multiple inference threads.
 
 The SDK uses a pinned Hugging Face download by default. To serve the same files locally, pass `modelUrl` and, for image inputs, the corresponding `projectorUrl`. Enforce authorization for every tool in your host application.
 
@@ -31,7 +31,6 @@ Use JPEG data URLs in `images` when calling the SDK directly. The Workspace Agen
 import { createFrontagent } from '@frontbase-framework/agent/browser-runtime';
 
 const agent = createFrontagent({
-  engine: 'wllama',
   context: 4096,
   model: 'nano',
 });

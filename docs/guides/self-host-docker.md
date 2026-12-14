@@ -188,8 +188,8 @@ Select **FrontAgent · Docker Hosted · Qwen3.5-0.8B** in **Settings → FrontAg
 use the VPS model in Workspace Agent. The browser model is still available.
 Cloudflare and Vercel use the browser FrontAgent for this feature.
 
-The Frontbase web image serves the browser WASM assets for wllama and both Zig
-modes. The browser loads its selected runtime on demand and stores the
+The Frontbase web image serves the wllama and MiniLM browser assets.
+The browser loads wllama on demand and stores the
 downloaded weights on the user's device. The separate `frontagent` service
 runs the native CPU build of llama.cpp with its own model volume.
 
@@ -216,11 +216,11 @@ your account in the workspace. Enable tools individually. Tools marked
 
 The development checkout groups the editor into three tabs.
 
-- **Prompt** starts new profiles with Persona, Objectives and Guardrails. Edit the tool-use and conversational guidance in Guardrails. Existing single-text prompts open as one section. Use **Split at cursor**, **Duplicate section** or **Add block** to create more sections. You can rename every text block. Drag its handle, use the up and down buttons or focus the handle and press **Space**, an arrow key and **Space**. **Escape** cancels a drag.
+- **Prompt** starts new profiles with Persona, Objectives and Guardrails. Edit the tool-use and conversational guidance in Guardrails. Existing single-text prompts open as one section. Use **Duplicate section** or **Add block** to create more sections. The toolbar supports paragraphs, headings 1–6, bulleted and numbered lists, highlighting, undo and redo. **Edit source** shows the underlying text. You can rename every text block. Drag its handle, use the up and down buttons or focus the handle and press **Space**, an arrow key and **Space**. **Escape** cancels a drag.
 - **Loop** shows how the model receives a tool result and decides again. Select a step to inspect it. Set the preferred tool format, maximum calls and overall turn deadline. Blank limits follow runtime defaults.
 - **Settings** holds the profile name and draft reset. Model selection, account preferences and keys have separate save actions. Changing the response timeout and setting a deadline for the entire turn are independent operations.
 
-**Preview prompt** shows the static instructions. Titles stay in the editor. Blank lines between sections count toward the 4,000-character limit. You can use up to 32 sections with titles of up to 80 characters each. **Live context** optionally includes a recognized workspace role or screen label. It can also limit previous turns sent to the model while retaining the visible chat. Tools and skills have fixed names and separate controls.
+**Preview prompt** displays section titles as level-two headings. Only the body text and formatting markers go into the model prompt. Blank lines between sections count toward the 4,000-character limit. You can use up to 32 sections with titles of up to 80 characters each. **Live context** optionally includes a recognized workspace role or screen label. It can also limit previous turns sent to the model while retaining the visible chat. Tools and skills have fixed names and separate controls.
 
 **Test** runs free-form messages on the selected runtime. Draft tests use current edits and only tools already allowed in the published profile. Browser drafts use the device runtime, Docker drafts use the text tool loop and other remote drafts preview the prompt only. Switch to **Published** to test the live agent. Switching versions starts a fresh conversation. Inspect **Steps**, **Input** and **Stats** for reported events, instructions and timing. Tests can call real tools.
 

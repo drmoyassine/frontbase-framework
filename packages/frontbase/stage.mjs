@@ -151,12 +151,13 @@ for (const name of modules) {
 const browserPackage = resolve(root, 'packages/frontagent');
 const browserRuntime = resolve(output, 'agent/browser-runtime');
 mkdirSync(browserRuntime);
-for (const file of ['dist', 'index.d.ts', 'LICENSE', 'THIRD-PARTY-NOTICES.txt']) {
+for (const file of ['index.d.ts', 'LICENSE', 'THIRD-PARTY-NOTICES.txt']) {
     cpSync(resolve(browserPackage, file), resolve(browserRuntime, file), { recursive: true });
 }
 exports['./agent/browser-runtime'] = {
     types: './agent/browser-runtime/index.d.ts',
-    import: './agent/browser-runtime/dist/frontagent.js',
+    // Reuse the self-contained SDK served by the console. The standalone archive ships its own copy.
+    import: './app/console-dist/frontbase-admin/frontagent/frontagent.js',
 };
 
 const dockerRuntime = resolve(output, 'agent/docker/scripts/self-host');
@@ -195,6 +196,7 @@ writeFileSync(resolve(output, 'compiler/dist/cli/full-project.json'), JSON.strin
 cpSync(resolve(host, 'console-dist'), resolve(output, 'app/console-dist'), {
     recursive: true, filter: path => !path.endsWith('.tgz'),
 });
+assert(existsSync(resolve(output, exports['./agent/browser-runtime'].import)), 'Missing console browser SDK');
 assetExport('console', 'console', { assetsDirectory: '../app/console-dist/' });
 assetExport('app', 'app', {
     nodeEntrypoint: './dist/node.mjs',
@@ -323,6 +325,8 @@ for (const module of standalonePackages) {
     const notices = [];
     if (!existsSync(licenseFile)) cpSync(resolve(output, 'LICENSE'), licenseFile);
     if (module === 'agent') {
+        cpSync(resolve(browserPackage, 'dist'), resolve(destination, 'browser-runtime/dist'), { recursive: true });
+        publicExports['./browser-runtime'].import = './browser-runtime/dist/frontagent.js';
         for (const dependency of ['@supabase/auth-js', '@supabase/supabase-js']) {
             const staged = resolve(output, 'node_modules', dependency);
             cpSync(staged, resolve(destination, 'node_modules', dependency), { recursive: true });

@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { isCloud } from '@/lib/edition';
 import { WorkspaceAgentProfileSettings } from './WorkspaceAgentProfileSettings';
 import { BrowserModelInstall } from './BrowserModelInstall';
-import { LFM_TOOL_CUTOFF } from './system1Policy';
 import { WorkspacePromptEditor } from './WorkspacePromptEditor';
 import { browserOptions, usesMiniLM, defaults, deviceId, deviceModel, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice, type LocalOptions } from './workspaceModels';
 
@@ -55,24 +54,17 @@ function ModelSettings() {
             {profile && !catalog.isLoading && <BrowserModelInstall key={profile.id + ':' + semantic} profile={profile} semantic={semantic} />}
             {profile && <details className="rounded-md border p-3"><summary className="cursor-pointer font-medium">Browser inference settings</summary>
                 <div className="mt-3 space-y-3">
-                    {profile.id==='qwen' ? <label className="block">Browser CPU runtime<select className={field} value={local.runtime} onChange={e=>options({runtime:e.target.value as LocalOptions['runtime']})}>
-                        <option value="wllama">wllama</option><option value="zig">Frontbase Zig (experimental)</option><option value="zig-fast-256">Zig fast 256 (experimental)</option>
-                    </select></label> : <p className="text-muted-foreground">Runs on this device’s CPU with wllama.</p>}
                     <label className="block">Context window<select className={field} value={local.context} onChange={e=>options({context:Number(e.target.value)})}>
                         <option value={4096}>4K</option><option value={8192}>8K</option><option value={32768}>32K (experimental)</option>
                     </select></label>
                     {profile.id==='qwen' && <label className="block"><input type="checkbox" checked={local.thinking} onChange={e=>options({thinking:e.target.checked})}/> Reason before answering</label>}
-                    {local.runtime==='wllama' && <div>
+                    <div>
                         <label className="block"><input type="checkbox" checked={semantic} onChange={e=>options({semantic:e.target.checked})}
-                            aria-describedby="semantic-routing-hint" /> Use MiniLM for English requests (System 1)</label>
+                            aria-describedby="semantic-routing-hint" /> Choose relevant tools automatically</label>
                         <p id="semantic-routing-hint" className="ml-5 mt-1 text-xs text-muted-foreground">
-                            Simple reads can skip the model with the default prompt. MiniLM uses a one-time 23 MiB download shared by browser models.{' '}
-                            {profile.id === 'qwen'
-                                ? 'MiniLM can narrow tool choices and adjust reasoning.'
-                                : `MiniLM offers up to three tools with a similarity score of ${LFM_TOOL_CUTOFF} or higher. If none qualify, the model answers without tools.`}{' '}
-                            Tool permissions stay the same.
+                            MiniLM runs on this device for English requests. One 23 MiB download is shared across browser models.
                         </p>
-                    </div>}
+                    </div>
                     <label className="block"><input type="checkbox" checked={local.inventory} onChange={e=>options({inventory:e.target.checked})}/> Allow local chat to read the current workspace’s edge engine inventory</label>
                 </div>
             </details>}

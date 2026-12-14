@@ -26,3 +26,9 @@ The [byte baselines](package-sizes.json) come from local npm 12.0.2 archives for
 Each dimension permits 3% growth rounded up, with at least 1 KiB compressed or 4 KiB extracted for small packages. The comparison always uses the reviewed baseline. Passing a build never increases the limit. Missing archives and new packages without a baseline fail.
 
 If a limit fails, inspect the file list with `npm pack --dry-run --ignore-scripts --json ./dist` from `packages/frontbase` or replace `./dist` with the affected `./dist/standalone/<name>`. Check for duplicate assets, stale outputs and bundled dependencies. For deliberate changes, include the measured bytes, cause and supporting tests with a targeted baseline edit. Reverting this change removes the checks without changing the distribution or application data.
+
+### Browser agent runtime, 2026-12-14
+
+The standalone agent includes one offline ONNX Runtime WASM module (13,479,978 bytes) for MiniLM alongside wllama. Its measured local archive changes from a baseline of 4,252,106 packed and 15,537,950 extracted bytes to 7,687,043 packed and 28,819,257 extracted bytes. Model weights are still downloaded separately. Only the agent baseline changes. The 3% rule is unchanged.
+
+The full framework reuses its console SDK through the browser-runtime export. A local dry run measured 26,344,295 packed and 101,985,517 extracted bytes after deduplication. The [package consumer check](../../packages/frontbase/test/release-consumer.mjs) checks for one copy of each WASM module beside each exported SDK. The [wllama check](../../packages/console/wllama/verify.mjs) verifies the native module and the JavaScript bridge, including the self-hosted archive.

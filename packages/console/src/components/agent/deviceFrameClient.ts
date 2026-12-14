@@ -1,7 +1,5 @@
 import { onDeviceScopeRevoked } from './deviceScope';
-import { createDeviceSession } from './deviceRuntimeSessions';
-import type { DeviceRuntime } from './deviceInference';
-import type { ZigTurn } from './zigTokenizer';
+import { createDeviceSession, type DeviceRuntime, type DeviceTurn } from './deviceRuntimeSessions';
 import type { WllamaCompletion } from './wllamaCompletion';
 
 const frames = new Map<string, ReturnType<typeof newFrame>>();
@@ -110,7 +108,7 @@ export function createDeviceFrameSession(scope?: string) {
     }
 
     return {
-        async generate(engine: DeviceRuntime, messages: ZigTurn[], context: number, url: string,
+        async generate(engine: DeviceRuntime, messages: DeviceTurn[], context: number, url: string,
             signal: AbortSignal, status: (value: string) => void, render: (value: string) => void, _conversationId?: string, completion?: WllamaCompletion) {
             signal.throwIfAborted();
             if (closed) throw new Error('Device session closed.');

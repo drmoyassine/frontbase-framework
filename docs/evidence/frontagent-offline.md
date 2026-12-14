@@ -1,6 +1,6 @@
 # Offline saving and sync verification
 
-Local preview on Windows, 2026-12-14. Source branch `codex/frontagent-offline` based on `5a53e352`. All model work ran serially on CPU. No customer data, production deployment or npm publication was used.
+Local preview on Windows, 2026-12-14. Source branch `codex/frontagent-offline` based on `5a53e352`. All model work ran serially on CPU. The local checks used synthetic data. See the separate [hosted rollout](#hosted-rollout) for production results.
 
 ## Reproduction
 
@@ -67,6 +67,26 @@ A separate visitor run used the real CPU Nano decoder on a local test origin wit
 
 The multi-tenant console build excludes the single-site history search loader. The asset guard and regenerated server shell passed locally. In the first browser acceptance run on the regenerated shell, the account menu hid the navigation before the logout response arrived. Both recorded requests to check the account began while logout was still pending. The test now requires a completed HTTP 200 logout response, hidden navigation and an independent HTTP 401 from the account endpoint. Three consecutive runs passed against the local Worker. No session or authorization rules changed for this test.
 
+## Hosted rollout
+
+On 14 December 2026, [PR #62](https://github.com/drmoyassine/frontbase-framework/pull/62) passed its [contracts run](https://github.com/drmoyassine/frontbase-framework/actions/runs/49286837422) and merged at `610d5b56`. Each host was tested with isolated guest browser contexts and synthetic data. Disconnecting the test browser left the live site available.
+
+| Check | Study in USA | Self-hosted VPS |
+| --- | --- | --- |
+| Build at rollout | Cloudflare Worker `610d5b56`, 100% traffic, 84 offline assets checked | Returned to main after MCP merged at `6eda02ce`. At handoff the Linux console fingerprint matched `e8e9045c`. Rechecked 84 assets and unchanged visitor and SDK hashes. |
+| Offline browser inference | Nano replied with the expected test code in 3.9 seconds | Nano replied with the expected test code in 2.9 seconds |
+| Public navigation | All four live publications sampled, including the homepage, were excluded by policy | The eligible homepage reopened offline with HTTP 200 from the service worker |
+| Signed-in workspace | Online note survived reload and removal synced | Same result |
+
+The Nano checks used the published visitor instructions. After the first online answer the test closed the tab, reopened offline, saved a note and requested the code again without downloading weights. A second offline reopening restored the conversation and note. On reconnect the server returned both exact question and answer pairs and the note. The two timings are single observations.
+
+On each host the app test saved one personal record and queued the same submission ID twice while offline. After a disconnected reopening and automatic sync, a server read returned one record and one submission. Deleting the record synchronized a deletion marker. An independent guest saw zero records in both the chat and app tests.
+
+The temporary Nano profiles and their revisions were removed with approval. Their profile and sync endpoints returned 404. The existing VPS Qwen profile still returned 200. Removing a profile does not establish erasure of previously synchronized data. No customer page was edited, and the rollout did not publish an npm version.
+
 ## Remaining evidence
 
-No live provider, production account, customer content, new npm release or real hosted deployment was involved. Signed-in provider verification used a test double. Physical mobile devices, browser eviction under disk pressure, service-worker upgrades across deployed versions and actual PostgreSQL host sync remain unverified. See [the operator guide](../guides/offline.md) for automatic saving, opt-outs and restrictions.
+- The production workspace check used the online sync UI. Passphrase unlock, disconnected builder edits, review and private creation were exercised on a local Worker. Test these on both hosts with disposable pages.
+- The VPS browser Qwen test stopped at 1,171 MiB free RAM under a 1,300 MiB guard. No offline Qwen reply was verified. Mini and Vision need separate disconnected runs.
+- Signed-in app provider tests used a test double. Verify two real clients and record the database adapter for each run, including PostgreSQL. Test physical mobile devices, eviction under disk pressure and upgrades with unsent changes.
+- The SDK tests establish personal storage and replay within Frontbase. Native form delivery, arbitrary external data sources and live-layout offline rendering remain separate work. See [operating limits](../guides/offline.md) and the [ordered backlog](../plans/frontbase-agent-consolidation.md#next-in-frontbase).

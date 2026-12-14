@@ -1,5 +1,5 @@
 // Run from the checkout: node scripts/benchmark-device-inference.mjs MODEL.gguf [chrome.exe]
-// Set FRONTBASE_BENCH_ENGINES=tesseracted,wllama,zig,zig-fast-256 to include the public demo (0.53 GB).
+// Set FRONTBASE_BENCH_ENGINES=tesseracted,wllama to include the public demo (0.53 GB).
 // FRONTBASE_BENCH_CONTEXTS defaults to 4096,8192,32768. Repeat zero is the untimed warm-up.
 import assert from 'node:assert/strict';
 import { cpus, totalmem, freemem } from 'node:os';
@@ -18,9 +18,9 @@ if (!process.argv[2]) throw new Error('Usage: node scripts/benchmark-device-infe
 const gguf = resolve(process.argv[2]);
 const bytes = (await stat(gguf)).size;
 const contexts = (process.env.FRONTBASE_BENCH_CONTEXTS ?? '4096,8192,32768').split(',').map(Number);
-const engines = (process.env.FRONTBASE_BENCH_ENGINES ?? 'wllama,zig').split(',');
+const engines = (process.env.FRONTBASE_BENCH_ENGINES ?? 'wllama').split(',');
 assert.ok(contexts.every(n => [4096,8192,32768].includes(n)), 'Choose 4096, 8192 or 32768 for the context');
-assert.ok(engines.every(name => ['tesseracted','zig','zig-fast-256','wllama'].includes(name)), 'Unknown benchmark engine');
+assert.ok(engines.every(name => ['tesseracted','wllama'].includes(name)), 'Unknown benchmark engine');
 const base = '/frontbase-admin/';
 const weights = '/api/edge-workspace-models/weights/qwen35-08b-q4km-v1.gguf';
 
@@ -153,18 +153,12 @@ try {
                 const frame = page.frames().find(f => f.url().endsWith('benchmark-frame'));
                 assert.ok(frame, 'Missing inference frame');
                 assert.equal(await frame.evaluate(() => crossOriginIsolated), true, 'Frame must be isolated');
-                await frame.evaluate(async ({base, engine}) => {
-                    const rel = 'src/components/agent/';
-                    if (engine === 'wllama') {
-                        const {WllamaSession} = await import(base + rel + 'wllamaSession.ts');
-                        window.modelSession = new WllamaSession();
-                    } else {
-                        const {createZigSession} = await import(base + rel + 'zigInference.ts');
-                        window.modelSession = createZigSession();
-                    }
-                }, {base, engine});
+                await frame.evaluate(async base => {
+                    const {WllamaSession} = await import(base + 'src/components/agent/wllamaSession.ts');
+                    window.modelSession = new WllamaSession();
+                }, base);
                 for (let repeat = 0; repeat < 4; repeat++) {
-                    const record = await frame.evaluate(async ({engine, nctx, weights}) => {
+                    const record = await frame.evaluate(async ({nctx, weights}) => {
                         const url = location.origin + weights;
                         const messages = [{role: 'user', content: 'what day is today?'}];
                         const signal = AbortSignal.timeout(300000);
@@ -172,21 +166,14 @@ try {
                         let answer = '';
                         let updates = 0;
                         const render = text => { answer = text; updates++; };
-                        if (engine === 'wllama') {
-                            const r = await session.run({url,context:nctx,messages,threads:6,batch:32,
-                                maxTokens:32,cachePrompt:false,signal,render});
-                            const t = r.timings;
-                            if (!t || t.cache_n !== 0) throw Error('Timed prompt includes cached tokens: '+JSON.stringify(t));
-                            return {warm:r.warm,context:r.context,threads:r.threads,answer,updates,
-                                promptTokens:t.prompt_n,prefillMs:t.prompt_ms,prefillRate:t.prompt_per_second,
-                                decodeTokens:t.predicted_n-1,sampledTokens:t.predicted_n,decodeMs:t.predicted_ms,decodeRate:t.predicted_per_second};
-                        }
-                        const r = await session.generate(messages,nctx,url,signal,()=>{},render,{threads:6,maxTokens:32,fast256:engine === 'zig-fast-256'});
-                        if (r.threadJobs?.length !== 6 || !r.threadJobs.every(n => n > 0)) throw Error('Inactive Zig lane');
-                        return {warm:r.warm,context:nctx,threads:r.threads,answer,updates,threadJobs:r.threadJobs,
-                            promptTokens:r.promptTokens,prefillMs:r.prefillMs,prefillRate:r.promptTokens*1000/r.prefillMs,
-                            decodeTokens:r.decodeSteps,decodeMs:r.decodeMs,decodeRate:r.decodeSteps*1000/r.decodeMs};
-                    }, {engine,nctx,weights});
+                        const r = await session.run({url,context:nctx,messages,threads:6,batch:32,
+                            maxTokens:32,cachePrompt:false,signal,render});
+                        const t = r.timings;
+                        if (!t || t.cache_n !== 0) throw Error('Timed prompt includes cached tokens: '+JSON.stringify(t));
+                        return {warm:r.warm,context:r.context,threads:r.threads,answer,updates,
+                            promptTokens:t.prompt_n,prefillMs:t.prompt_ms,prefillRate:t.prompt_per_second,
+                            decodeTokens:t.predicted_n-1,sampledTokens:t.predicted_n,decodeMs:t.predicted_ms,decodeRate:t.predicted_per_second};
+                    }, {nctx,weights});
                     assert.equal(record.threads,6);
                     assert.equal(record.context,nctx);
                     assert.equal(record.warm,repeat>0);

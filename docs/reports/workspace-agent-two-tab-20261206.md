@@ -21,21 +21,21 @@ The single-load measurements use the same model and runtime configuration in bot
 
 **wllama cancellation.** queued reply empty. active stream stopped after 19 updates (target 19). survivor after requester tab closed mid-stream answered 'LANTERN'. cumulative native loads went from 2 to 3. [ui-switch-wllama.json](workspace-agent-two-tab-20261206-data/ui-switch-wllama.json)
 
-**Zig cancellation.** queued reply empty. active stream stopped after 19 updates (target 19). survivor after requester tab closed mid-stream answered 'LANTERN'. cumulative native loads went from 2 to 3. [ui-switch-zig.json](workspace-agent-two-tab-20261206-data/ui-switch-zig.json)
+**Zig cancellation.** queued reply empty. active stream stopped after 19 updates (target 19). survivor after requester tab closed mid-stream answered 'LANTERN'. cumulative native loads went from 2 to 3. [ui-switch-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-switch-zig.json)
 
 | Engine | Chat | Isolated-reference replay | Output IDs | Reused | Newly evaluated | Reply | Evidence |
 |---|---|---|---|---|---|---|---|
 | wllama | A2 | Pass | 43, 2731, 13267, 248046 | 57 | 31 | LANTERN | [ui-isolation-wllama.json](workspace-agent-two-tab-20261206-data/ui-isolation-wllama.json) |
 | wllama | B2 | Pass | 842, 20279, 248046 | 56 | 30 | ORBIT | [ui-isolation-wllama.json](workspace-agent-two-tab-20261206-data/ui-isolation-wllama.json) |
-| Zig | A2 | Pass | 43, 2731, 13267 | 54 | 34 | LANTERN | [ui-isolation-zig.json](workspace-agent-two-tab-20261206-data/ui-isolation-zig.json) |
-| Zig | B2 | Pass | 842, 20279 | 53 | 33 | ORBIT | [ui-isolation-zig.json](workspace-agent-two-tab-20261206-data/ui-isolation-zig.json) |
+| Zig | A2 | Pass | 43, 2731, 13267 | 54 | 34 | LANTERN | [ui-isolation-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-isolation-zig.json) |
+| Zig | B2 | Pass | 842, 20279 | 53 | 33 | ORBIT | [ui-isolation-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-isolation-zig.json) |
 
 Token-ID equality compares each engine with its own isolated replay. wllama includes its sampled end-of-turn token in this trace. Zig reports the IDs of emitted content separately from its stop decision.
 
 | Original engine | Full switch suite | B long reply IDs vs reference | B terminal completions | New engine queue ms | New engine first render ms | Dispatched before B finished | Evidence |
 |---|---|---|---|---|---|---|---|
 | wllama | Pass | Pass | 1 | 0.40 | 19,708.7 | Yes | [ui-switch-wllama.json](workspace-agent-two-tab-20261206-data/ui-switch-wllama.json) |
-| Zig | Pass | Pass | 1 | 0.30 | 16,596.0 | Yes | [ui-switch-zig.json](workspace-agent-two-tab-20261206-data/ui-switch-zig.json) |
+| Zig | Pass | Pass | 1 | 0.30 | 16,596.0 | Yes | [ui-switch-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-switch-zig.json) |
 
 ## Warm 2K prompt performance
 
@@ -46,9 +46,9 @@ The prompt, greedy settings, six-thread count and 4,096-token window stay fixed 
 | wllama | fresh | 3/3 | 2,048 (2,048–2,048) | 0 (0–0) | 2,048 (2,048–2,048) | 87.36 (76.03–90.44) | 0.00 (0.00–0.00) | 87,333.2 (75,994.3–90,401.2) | [2k-controlled-wllama.json](workspace-agent-two-tab-20261206-data/2k-controlled-wllama.json) |
 | wllama | uninterrupted | 3/3 | 2,048 (2,048–2,048) | 2,026 (2,026–2,026) | 22 (22–22) | 1.12 (1.06–1.16) | 0.00 (0.00–0.00) | 1,082.4 (1,029.3–1,124.6) | [2k-controlled-wllama.json](workspace-agent-two-tab-20261206-data/2k-controlled-wllama.json) |
 | wllama | interleaved | 3/3 | 2,048 (2,048–2,048) | 2,026 (2,026–2,026) | 22 (22–22) | 2.86 (2.79–3.15) | 0.00 (0.00–0.00) | 1,102.7 (973.0–1,170.1) | [2k-controlled-wllama.json](workspace-agent-two-tab-20261206-data/2k-controlled-wllama.json) |
-| Zig | fresh | 3/3 | 2,048 (2,048–2,048) | 0 (0–0) | 2,048 (2,048–2,048) | 156.94 (151.91–161.87) | 0.00 (0.00–0.00) | 156,924.4 (151,889.9–161,842.0) | [2k-controlled-zig.json](workspace-agent-two-tab-20261206-data/2k-controlled-zig.json) |
-| Zig | uninterrupted | 3/3 | 2,048 (2,048–2,048) | 2,023 (2,023–2,023) | 25 (25–25) | 2.82 (2.53–3.13) | 0.00 (0.00–0.00) | 2,795.4 (2,508.8–3,106.6) | [2k-controlled-zig.json](workspace-agent-two-tab-20261206-data/2k-controlled-zig.json) |
-| Zig | interleaved | 3/3 | 2,048 (2,048–2,048) | 2,023 (2,023–2,023) | 25 (25–25) | 2.60 (2.60–3.47) | 0.00 (0.00–0.00) | 2,578.3 (2,572.4–3,433.5) | [2k-controlled-zig.json](workspace-agent-two-tab-20261206-data/2k-controlled-zig.json) |
+| Zig | fresh | 3/3 | 2,048 (2,048–2,048) | 0 (0–0) | 2,048 (2,048–2,048) | 156.94 (151.91–161.87) | 0.00 (0.00–0.00) | 156,924.4 (151,889.9–161,842.0) | [2k-controlled-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/2k-controlled-zig.json) |
+| Zig | uninterrupted | 3/3 | 2,048 (2,048–2,048) | 2,023 (2,023–2,023) | 25 (25–25) | 2.82 (2.53–3.13) | 0.00 (0.00–0.00) | 2,795.4 (2,508.8–3,106.6) | [2k-controlled-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/2k-controlled-zig.json) |
+| Zig | interleaved | 3/3 | 2,048 (2,048–2,048) | 2,023 (2,023–2,023) | 25 (25–25) | 2.60 (2.60–3.47) | 0.00 (0.00–0.00) | 2,578.3 (2,572.4–3,433.5) | [2k-controlled-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/2k-controlled-zig.json) |
 
 | Engine | Condition | Evaluated prefill tok/s | Decode steps | Decode ms | Decode tok/s | Model loads so far |
 |---|---|---|---|---|---|---|
@@ -78,7 +78,7 @@ An initial wllama run restored the same A transcript but let B accumulate turns.
 | Engine | Two overlapping cold chats | Model load events | Native allocations observed | Weight buffer MiB | Counter | Evidence |
 |---|---|---|---|---|---|---|
 | wllama | Pass | 1 | 1 | 497.39 | Native CPU model buffer log | [ui-memory-wllama-cold.json](workspace-agent-two-tab-20261206-data/ui-memory-wllama-cold.json) |
-| Zig | Pass | 1 | 1 | 497.39 | Zig native tensor bytes | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Zig | Pass | 1 | 1 | 497.39 | Zig native tensor bytes | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
 
 | Cold run | SharedWorker broker ID | Model runtime ID | Compute threads observed |
 |---|---|---|---|
@@ -97,22 +97,22 @@ The cold traces contain the two request ports, shared broker realm ID, native ru
 | wllama | Updated inventory records with inventory still enabled | Pass | 0 | [ui-inventory-wllama.json](workspace-agent-two-tab-20261206-data/ui-inventory-wllama.json) |
 | wllama | Logout in A during B's active stream, then sign back in | Pass | 0 | [ui-signout-wllama.json](workspace-agent-two-tab-20261206-data/ui-signout-wllama.json) |
 | wllama | Edit the first of two turns and regenerate the truncated history | Pass | 28 | [ui-edit-branch-wllama.json](workspace-agent-two-tab-20261206-data/ui-edit-branch-wllama.json) |
-| Zig | Edited earlier turn | Pass | 0 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Zig | Regenerate | Pass | 42 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Zig | Changed system inventory | Pass | 0 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Zig | Different authenticated workspace | Pass | 0 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Zig | Account-menu logout | Pass | — | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Zig | Updated inventory records with inventory still enabled | Pass | 0 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Zig | Logout in A during B's active stream, then sign back in | Pass | 0 | [ui-signout-zig.json](workspace-agent-two-tab-20261206-data/ui-signout-zig.json) |
-| Zig | Edit the first of two turns and regenerate the truncated history | Pass | 0 | [ui-edit-branch-zig.json](workspace-agent-two-tab-20261206-data/ui-edit-branch-zig.json) |
+| Zig | Edited earlier turn | Pass | 0 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Zig | Regenerate | Pass | 42 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Zig | Changed system inventory | Pass | 0 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Zig | Different authenticated workspace | Pass | 0 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Zig | Account-menu logout | Pass | — | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Zig | Updated inventory records with inventory still enabled | Pass | 0 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Zig | Logout in A during B's active stream, then sign back in | Pass | 0 | [ui-signout-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-signout-zig.json) |
+| Zig | Edit the first of two turns and regenerate the truncated history | Pass | 0 | [ui-edit-branch-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-edit-branch-zig.json) |
 
 | Zig measurement | Consumed positions | State | Live KV MiB | Pages owned MiB | Pool reserved MiB | Reusable MiB | WASM heap MiB | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| Chrome UI | 127 | Filled | 2.977 | 3.000 | 9.000 | 3.000 | 584.812 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Chrome UI | 128 | Filled | 3.000 | 3.000 | 9.000 | 3.000 | 584.812 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Chrome UI | 129 | Filled | 3.023 | 6.000 | 9.000 | 0.000 | 584.812 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Chrome UI | 512 | Filled | 12.000 | 12.000 | 15.000 | 0.000 | 590.812 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Chrome UI | 512 | Filled | 12.000 | 12.000 | 15.000 | 0.000 | 590.812 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Chrome UI | 127 | Filled | 2.977 | 3.000 | 9.000 | 3.000 | 584.812 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Chrome UI | 128 | Filled | 3.000 | 3.000 | 9.000 | 3.000 | 584.812 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Chrome UI | 129 | Filled | 3.023 | 6.000 | 9.000 | 0.000 | 584.812 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Chrome UI | 512 | Filled | 12.000 | 12.000 | 15.000 | 0.000 | 590.812 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Chrome UI | 512 | Filled | 12.000 | 12.000 | 15.000 | 0.000 | 590.812 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
 | Real-model WASM · cycle 1 | 0 | reset | 0.000 | 0.000 | 0.000 | 0.000 | 536.750 | [real-cache-cycles.json](workspace-agent-two-tab-20261206-data/real-cache-cycles.json) |
 | Real-model WASM · cycle 1 | 127 | filled | 2.977 | 3.000 | 3.000 | 0.000 | 559.062 | [real-cache-cycles.json](workspace-agent-two-tab-20261206-data/real-cache-cycles.json) |
 | Real-model WASM · cycle 1 | 128 | filled | 3.000 | 3.000 | 3.000 | 0.000 | 559.062 | [real-cache-cycles.json](workspace-agent-two-tab-20261206-data/real-cache-cycles.json) |
@@ -149,7 +149,7 @@ Live KV counts the positions used by attention. Owned pages include unused posit
 | Earlier browser integration check | Loads with both tabs | After borrower closes | After original host closes and survivor generates | Evidence |
 |---|---|---|---|---|
 | wllama | 1 | 1 | 2 | [two-tab-models.json](workspace-agent-two-tab-20261206-data/two-tab-models.json) |
-| Zig | 1 | 1 | 2 | [two-tab-zig.json](workspace-agent-two-tab-20261206-data/two-tab-zig.json) |
+| Zig | 1 | 1 | 2 | [two-tab-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/two-tab-zig.json) |
 
 On this Chrome build the SharedWorker coordinates a six-thread pool in an isolated frame. Closing the physical hosting tab requires one replacement load on the surviving tab's next request.
 
@@ -162,11 +162,11 @@ On this Chrome build the SharedWorker coordinates a six-thread pool in an isolat
 | wllama | 2K benchmark | Pass |  | 0 | [2k-controlled-wllama.json](workspace-agent-two-tab-20261206-data/2k-controlled-wllama.json) |
 | wllama | Memory / chat | Pass |  | 0 | [ui-memory-wllama-chat.json](workspace-agent-two-tab-20261206-data/ui-memory-wllama-chat.json) |
 | wllama | Memory / cold | Pass |  | 0 | [ui-memory-wllama-cold.json](workspace-agent-two-tab-20261206-data/ui-memory-wllama-cold.json) |
-| Zig | Alternating chat | Pass |  | 0 | [ui-isolation-zig.json](workspace-agent-two-tab-20261206-data/ui-isolation-zig.json) |
-| Zig | Engine switch and cancellation | Pass |  | 0 | [ui-switch-zig.json](workspace-agent-two-tab-20261206-data/ui-switch-zig.json) |
-| Zig | 2K benchmark | Pass |  | 0 | [2k-controlled-zig.json](workspace-agent-two-tab-20261206-data/2k-controlled-zig.json) |
-| Zig | Memory / all | Pass |  | 0 | [ui-memory-zig-v2.json](workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
-| Zig | Memory / all | Superseded harness run | The single-line chat input normalized a newline. The corrected observer and full run passed. | 0 | [ui-memory-zig.json](workspace-agent-two-tab-20261206-data/ui-memory-zig.json) |
+| Zig | Alternating chat | Pass |  | 0 | [ui-isolation-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-isolation-zig.json) |
+| Zig | Engine switch and cancellation | Pass |  | 0 | [ui-switch-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-switch-zig.json) |
+| Zig | 2K benchmark | Pass |  | 0 | [2k-controlled-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/2k-controlled-zig.json) |
+| Zig | Memory / all | Pass |  | 0 | [ui-memory-zig-v2.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig-v2.json) |
+| Zig | Memory / all | Superseded harness run | The single-line chat input normalized a newline. The corrected observer and full run passed. | 0 | [ui-memory-zig.json](https://github.com/drmoyassine/frontbase-framework/blob/610d5b56f8034824b666f2df74b4f28bd4d44f46/docs/reports/workspace-agent-two-tab-20261206-data/ui-memory-zig.json) |
 
 ## Repository verification
 

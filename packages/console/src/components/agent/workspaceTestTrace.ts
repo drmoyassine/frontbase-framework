@@ -53,6 +53,9 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
             else if (value.startsWith('Using ') && !value.startsWith('Using the last published profile'))
                 record('tool', value);
             else if (value.startsWith('Finding relevant')) record('context', value);
+            // Only local status labels and counts enter the trace. Never show encoder errors or query payloads.
+            else if (/^MiniLM (?:off|skipped for attachments|skipped for direct read|skipped · no tools available|(?:ready|unavailable · exact reads only|unavailable · using granted tools) · [0-9]+ tools? offered)$/.test(value))
+                record('context', value);
         },
         record,
         text() {

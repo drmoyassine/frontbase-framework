@@ -122,8 +122,8 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
     }
     return <div className="text-xs">
         <details className="space-y-2">
-            <summary className="cursor-pointer font-medium">History, memory and search</summary>
-            <p className="text-muted-foreground">Text conversations and notes sync to your account. Files stay on this device.</p>
+            <summary className="cursor-pointer font-medium">Saved chats, notes and search</summary>
+            <p className="text-muted-foreground">Chats and notes sync to your account. Select a note or search result to insert it into your message. Files stay on this device.</p>
             {threads.length>0&&<div className="max-h-36 space-y-1 overflow-auto">
                 {threads.map(({key,value})=><div key={key} className="flex gap-2">
                     <button type="button" className="flex-1 truncate text-left underline" disabled={busy} onClick={()=>{
@@ -142,7 +142,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
             <form className="flex gap-2" onSubmit={e=>{e.preventDefault();if(note.trim())void update(async()=>{
                 await db.put('memory',crypto.randomUUID(),{text:note.trim(),time:Date.now()});setNote('');
             })}}>
-                <input aria-label="Memory note" className="min-w-0 flex-1 rounded border bg-background p-2" value={note} maxLength={500} onChange={e=>setNote(e.target.value)} placeholder="Remember a preference…"/>
+                <input aria-label="Memory note" className="min-w-0 flex-1 rounded border bg-background p-2" value={note} maxLength={500} onChange={e=>setNote(e.target.value)} placeholder="Write a reusable note…"/>
                 <button type="submit" disabled={!note.trim()}>Save note</button>
             </form>
             <form className="space-y-2" onSubmit={e=>{
