@@ -120,8 +120,26 @@ export async function generateOnDevice(
             }
         } else status('MiniLM skipped · no tools available');
     }
+    if (semantic && !reference && !hasImage && latest?.role==='user' && profile?.profile?.loop?.skillMode==='relevant') {
+        const saved = profile.profile;
+        const granted = profile.skills.filter(s=>saved.skills.includes(s.id));
+        if (granted.length) {
+            const keys = granted.map((s,i)=>({name:s.name.slice(0,150)+' '+i,description:s.description.slice(0,600)}));
+            const advice = await import('./miniLM').then(({adviseWorkspaceTurn}) =>
+                adviseWorkspaceTurn(latest.content,keys,AbortSignal.any([signal,AbortSignal.timeout(4000)]),'discovery')
+            ).catch(()=>undefined);
+            signal.throwIfAborted();
+            // Only this turn receives the narrowed list. Fall back to shared keyword matching if unavailable.
+            if (advice) {
+                const selected = new Set(advice.ranking.filter(r=>r.similarity>=0.45).slice(0,3).map(r=>r.name));
+                const skills = granted.filter((_,i)=>selected.has(keys[i].name));
+                profile = {...profile,skills,profile:{...saved,loop:{...saved.loop,skillMode:'always'}}};
+                status('Matching skills · '+skills.length);
+            }
+        }
+    }
     const live = profile?.profile?.context;
-    if (profile && !hasImage && !reference && (live?.notes || live?.pages || live?.components)) {
+    if (profile && !hasImage && !reference && (live?.notes || live?.pages || live?.savedViews || live?.components)) {
         const { localReferenceTurn } = await import('./localReferenceTurn');
         const enriched = await localReferenceTurn(messages, profile, signal, semantic).catch(() => messages);
         signal.throwIfAborted();

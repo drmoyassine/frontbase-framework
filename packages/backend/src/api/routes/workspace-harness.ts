@@ -64,6 +64,7 @@ export async function runHostedWorkspaceHarness(options: {
     anthropic?: { base: string; key: string };
     toolCalling: boolean;
     handoff?: boolean;
+    reviewer?: {name:string;instructions:string};
     vision?: boolean;
     role?: string;
     screen?: string;
@@ -82,6 +83,18 @@ export async function runHostedWorkspaceHarness(options: {
     const settings = await selected.json() as WorkspaceProfile;
     if (options.handoff && settings.profile?.loop?.handoff !== 'ask')
         return Response.json({detail:'Handoff is disabled for this profile.'},{status:403});
+    // Child runs use the public persona alone. No parent role, memory, tool grants
+    // or nested handoff survive. The parent's generation and time limits still apply.
+    if (options.reviewer) {
+        if (!options.handoff || messages.length!==1 || messages[0]?.role!=='user' || messages[0]?.images?.length)
+            return Response.json({detail:'Invalid reviewer message.'},{status:400});
+        return runWorkspaceHarnessTurn({
+            execution:'server', name:options.reviewer.name, systemPrompt:options.reviewer.instructions,
+            messages, tools:[], model:workspaceCompatibleModel(modelId,complete),
+            loop:{...settings.profile?.loop,mode:'direct',handoff:'off',writePolicy:'deny'},
+            generation:settings.profile?.generation, signal:request.signal,
+        });
+    }
     const history = workspaceHistoryWindow(messages, settings.profile?.context);
     const active = settings.profile && { ...settings.profile, loop: resolveWorkspaceBranch(settings.profile.loop, history) };
     const skills = active ? settings.skills.filter(skill => active.skills.includes(skill.id)) : [];

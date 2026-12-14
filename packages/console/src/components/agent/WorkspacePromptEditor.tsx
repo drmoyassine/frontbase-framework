@@ -19,7 +19,7 @@ const TestPanel = lazy(() => import('./WorkspaceTestPanel').then(module => ({ de
 const tabs = [['Prompt', PanelsTopLeft], ['Loop', Workflow], ['Settings', Settings2]] as const;
 type Tab = typeof tabs[number][0];
 
-export function WorkspacePromptEditor({ settings }: { settings?: ReactNode }) {
+export function WorkspacePromptEditor({ settings, accountSettings }: { settings?: ReactNode; accountSettings?: ReactNode }) {
     const role = useAuthStore(s => s.user?.role);
     const allowed = !!role && ['master', 'master_admin', 'owner', 'tenant_admin', 'admin'].includes(role);
     const [open, setOpen] = useState(false);
@@ -43,7 +43,11 @@ export function WorkspacePromptEditor({ settings }: { settings?: ReactNode }) {
         return () => window.removeEventListener('keydown', keydown);
     }, [allowed]);
     useEffect(() => { if (open) title.current?.focus(); }, [open]);
-    if (!allowed || !open) return <>{settings}</>;
+    if (!allowed || !open) return <>{settings}{accountSettings && <details className="rounded-md border p-3">
+        <summary className="cursor-pointer text-sm font-medium">Account defaults for other agents</summary>
+        <p className="my-2 text-sm text-muted-foreground">Workspace Agent uses its own published prompt, response settings and tool grants.</p>
+        {accountSettings}
+    </details>}</>;
     return <section className="min-w-0 rounded-xl border bg-card text-card-foreground" aria-label="FrontAgent editor">
         <h2 tabIndex={-1} ref={title} className="sr-only">Workspace Agent Prompt Editor</h2>
         {registry.data ? <Editor key={JSON.stringify(registry.queryKey)} registry={registry.data}
@@ -203,6 +207,28 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                         </label>)}
                                 </div>
                             </details>
+                            <details className="rounded-lg border p-3 text-sm">
+                                <summary className="cursor-pointer font-medium">Browser performance</summary>
+                                <p className="my-2 text-xs text-muted-foreground">These settings apply only to wllama. Available cores and browser isolation can reduce the thread count. Sampling filters need a temperature above zero.</p>
+                                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+                                    {([['browserThreads','CPU threads',1,12,1,6],['browserTopK','Top K',1,200,1,null],
+                                       ['browserMinP','Min P',0,1,0.01,null]] as const).map(([key,label,min,max,step,hint])=>
+                                        <label key={key} className="grid gap-1">{label}
+                                            <Input type="number" name={key} min={min} max={max} step={step}
+                                                placeholder={hint ? String(hint) : 'Runtime default'} value={draft.loop?.[key] ?? ''}
+                                                onChange={e=>{
+                                                    const next={...draft.loop};
+                                                    if(e.target.value)next[key]=e.target.valueAsNumber;else delete next[key];
+                                                    setDraft({...draft,loop:next});
+                                                }}/>
+                                        </label>)}
+                                </div>
+                                <label className="mt-3 flex items-center gap-2">
+                                    <input type="checkbox" checked={draft.loop?.reusePrefix!==false}
+                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,reusePrefix:e.target.checked}})}/>
+                                    Reuse matching prompt tokens
+                                </label>
+                            </details>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs text-muted-foreground">Reset creates a draft. Publish to apply it.</span>
                                 <Button type="button" size="sm" variant="outline" disabled={dirty}
@@ -214,7 +240,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                     </fieldset>
                 </form>
                 <div hidden={tab !== 'Settings'} className="mt-4 space-y-4">
-                    <p className="text-xs text-muted-foreground">Runtime and account settings below save separately from prompt revisions.</p>
+                    <p className="text-xs text-muted-foreground">Model and key settings below save separately from prompt revisions.</p>
                     {settings}
                 </div>
             </div>

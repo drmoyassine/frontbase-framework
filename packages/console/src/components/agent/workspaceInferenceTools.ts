@@ -3,7 +3,7 @@ import { clockTool, runAgentTurn, type AgentTool } from '../../../../frontagent/
 import { streamChatCompletion } from '../../../../frontagent/src/chat-stream';
 import { modelRequest } from './workspaceModels';
 import { profileApi, type WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { workspaceGrants, workspaceInstructions, workspaceRead, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { browserTuning, workspaceGrants, workspaceInstructions, workspaceRead, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import type { DeviceTurn } from './deviceRuntimeSessions';
 
 export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], query = '') {
@@ -46,7 +46,7 @@ export function runWorkspaceTurn(
     const cap = Math.min(loop?.maxToolSteps || WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS);
     const active = loop?.turnBudgetMs
         ? AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]) : signal;
-    return runAgentTurn([{ role: 'system', content: system, thinking, generation: settings?.profile?.generation }, ...messages], available, active,
+    return runAgentTurn([{ role: 'system', content: system, thinking, tuning: browserTuning(loop), generation: settings?.profile?.generation }, ...messages], available, active,
         (turns, write) => generate(turns, write, active), render, status, cap);
 }
 

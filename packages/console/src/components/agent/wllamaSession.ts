@@ -1,4 +1,4 @@
-import { workspaceSampling, type WorkspaceGeneration } from '@frontbase/agent/control-plane';
+import { browserTuning, type BrowserTuning, workspaceSampling, type WorkspaceGeneration } from '@frontbase/agent/control-plane';
 import { Wllama, type ChatCompletionMessage, type ResultTimings } from '../../../wllama/index.mjs';
 import wasmUrl from '../../../wllama/wllama.wasm?url';
 
@@ -107,8 +107,9 @@ export class WllamaSession {
     private async generate(options: TurnOptions) {
         const signal = AbortSignal.any([options.signal, this.lifetime.signal]);
         signal.throwIfAborted();
+        const tuning = browserTuning(options.completion?.tuning ?? (options.messages[0] as {tuning?: BrowserTuning} | undefined)?.tuning);
         const cores = navigator.hardwareConcurrency || 1;
-        const threads = globalThis.crossOriginIsolated ? Math.min(options.threads ?? 6, cores) : 1;
+        const threads = globalThis.crossOriginIsolated ? Math.min(options.threads ?? tuning.browserThreads ?? 6, cores) : 1;
         const batch = options.batch ?? 32;
         // Native startup probes a multi-token sequence for recurrent cache support.
         if (!Number.isInteger(batch) || batch < 32 || batch > options.context)
@@ -157,7 +158,7 @@ export class WllamaSession {
             signal.throwIfAborted();
             const runtime = this.runtime!;
             const canReuse = await this.selectConversation(runtime, conversation);
-            const cachePrompt = (options.cachePrompt ?? true) && canReuse;
+            const cachePrompt = (options.cachePrompt ?? tuning.reusePrefix ?? true) && canReuse;
             signal.throwIfAborted();
             const activeThreads = runtime.getNumThreads();
             options.status?.(`Reading prompt on CPU · ${activeThreads} thread${activeThreads === 1 ? '' : 's'}`);
@@ -167,6 +168,8 @@ export class WllamaSession {
                 (options.messages[0] as {generation?: WorkspaceGeneration} | undefined)?.generation);
             await runtime.createChatCompletion({
                 messages: options.messages, temperature: sampling.temperature ?? 0,
+                ...(tuning.browserTopK != null && { top_k: tuning.browserTopK }),
+                ...(tuning.browserMinP != null && { min_p: tuning.browserMinP }),
                 ...(sampling.topP != null && {top_p:sampling.topP}),
                 max_tokens: sampling.maxOutputTokens ?? options.maxTokens ?? 256,
                 tools: options.completion?.tools, tool_choice: options.completion?.tool_choice,

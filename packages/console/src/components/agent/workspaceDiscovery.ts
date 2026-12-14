@@ -12,6 +12,9 @@ export async function searchWorkspace(db:OfflineStore,term:string,category:strin
     }else if(category==='Saved pages'){
         const {preparedPages}=await import('@/lib/offline-builder/drafts');
         options=(await preparedPages(db,false)).map(p=>({category,name:p.title||p.name,description:p.slug||''}));
+    }else if(category==='Saved views'){
+        options=(await db.listLocal<{title:string}>('agent-view:')).filter(r=>typeof r.value?.title==='string')
+            .map(({value})=>({category,name:value.title.slice(0,150),description:'Saved view'}));
     }else if(category==='Notes'){
         options=(await db.list<{text:string}>('memory')).filter(r=>typeof r.value?.text==='string')
             .map(({value},i)=>({category,name:'Note '+(i+1),description:value.text}));
@@ -39,7 +42,7 @@ export async function searchWorkspace(db:OfflineStore,term:string,category:strin
         signal?.throwIfAborted();
         const rows=(signal ? candidates : options).slice(i,i+32);
         const keys=rows.map((row,j)=>({name:row.name.slice(0,150)+' '+(i+j),description:row.description.slice(0,200)}));
-        const privateText=category==='Notes'||category==='Saved pages';
+        const privateText=category==='Notes'||category==='Saved pages'||category==='Saved views';
         const group=privateText?'private':'discovery';
         const limit=AbortSignal.timeout(signal ? 4000 : 30000);
         const advice=await adviseWorkspaceTurn(term,keys,signal?AbortSignal.any([signal,limit]):limit,group);

@@ -2,7 +2,7 @@ import type { WllamaCompletion } from './wllamaCompletion';
 import { WllamaSession } from './wllamaSession';
 
 export type DeviceRuntime = 'wllama';
-export type DeviceTurn = { role: 'system' | 'user' | 'assistant'; content: string; generation?: import('@frontbase/agent/control-plane').WorkspaceGeneration; thinking?: boolean };
+export type DeviceTurn = { role: 'system' | 'user' | 'assistant'; content: string; tuning?: import('@frontbase/agent/control-plane').BrowserTuning; generation?: import('@frontbase/agent/control-plane').WorkspaceGeneration; thinking?: boolean };
 export type DeviceSession = {
     generate(engine: DeviceRuntime, messages: DeviceTurn[], context: number, url: string,
         signal: AbortSignal, status: (value: string) => void, render: (text: string) => void, conversationId?: string, completion?: WllamaCompletion): Promise<void>;

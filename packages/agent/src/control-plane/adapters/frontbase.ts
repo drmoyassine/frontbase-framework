@@ -104,17 +104,17 @@ export function readPromptSections(prompt: string, layout: unknown) {
   return start === prompt.length ? sections : null;
 }
 
-export type WorkspaceContext = { role?: boolean; screen?: boolean; historyTurns?: number; compact?: boolean; budget?: number; notes?: boolean; pages?: boolean; components?: boolean };
+export type WorkspaceContext = { role?: boolean; screen?: boolean; historyTurns?: number; compact?: boolean; budget?: number; notes?: boolean; pages?: boolean; savedViews?: boolean; components?: boolean };
 
 function readWorkspaceContext(value: unknown): WorkspaceContext | undefined {
-  if (!isJsonObject(value) || Object.keys(value).some(k => !["role", "screen", "historyTurns", "budget", "compact", "notes", "pages", "components"].includes(k))) return undefined;
+  if (!isJsonObject(value) || Object.keys(value).some(k => !["role", "screen", "historyTurns", "budget", "compact", "notes", "pages", "savedViews", "components"].includes(k))) return undefined;
   const { role, screen, historyTurns } = value;
   const extras: WorkspaceContext = {};
   if (value.budget !== undefined) {
     if (typeof value.budget !== "number" || ![4096,8192,16384,32768].includes(value.budget)) return undefined;
     extras.budget = value.budget;
   }
-  for (const flag of ["compact", "notes", "pages", "components"] as const) {
+  for (const flag of ["compact", "notes", "pages", "savedViews", "components"] as const) {
     const enabled = value[flag];
     if (enabled !== undefined && typeof enabled !== "boolean") return undefined;
     if (typeof enabled === "boolean") extras[flag] = enabled;
@@ -208,7 +208,7 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
     } else {
       const policyError = loopPolicyError(input.loop);
       if (policyError) issues.push({ path: "loop", message: policyError });
-      for (const field of ["handoff", "directWhen", "thinking", "views", "mode", "writePolicy", "skillMode", "skillPosition", "readRetries"]) {
+      for (const field of ["browserThreads", "browserMinP", "browserTopK", "reusePrefix", "handoff", "directWhen", "thinking", "views", "mode", "writePolicy", "skillMode", "skillPosition", "readRetries"]) {
         if (input.loop[field] !== undefined) loop[field] = input.loop[field];
       }
       const mode = input.loop.toolCalling;

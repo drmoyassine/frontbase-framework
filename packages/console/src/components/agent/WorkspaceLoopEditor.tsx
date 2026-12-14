@@ -146,9 +146,10 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 <label className="grid gap-1">Skill instructions
                     <select className="h-9 rounded border bg-background px-2" value={loop?.skillMode ?? 'always'}
                         onChange={e=>updateLoop({skillMode:e.target.value as LoopSettings['skillMode']})}>
-                        <option value="always">All selected skills</option><option value="relevant">Matching keywords</option><option value="off">Off</option>
+                        <option value="always">All selected skills</option><option value="relevant">Relevant skills</option><option value="off">Off</option>
                     </select>
                 </label>
+                {loop?.skillMode === 'relevant' && <p className="text-xs text-muted-foreground">MiniLM matches up to three skills on this device. Hosted agents and browsers without MiniLM use keywords.</p>}
                 {loop?.skillMode !== 'off' && <label className="grid gap-1">Placement
                     <select className="h-9 rounded border bg-background px-2" value={loop?.skillPosition ?? 'after'}
                         onChange={e=>updateLoop({skillPosition:e.target.value as LoopSettings['skillPosition']})}>

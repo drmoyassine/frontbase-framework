@@ -51,7 +51,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
             if(disposed)return;
             setDb(store??undefined);
             if(store)await refresh(store);
-            else {setThreads([]);setNotes([]);setResults(undefined)}
+            else {setThreads([]);setNotes([]);setViews([]);setResults(undefined)}
         }).catch(e=>{if(!disposed)setError(fail(e))});
         const events=['frontbase:offline-sync','frontbase:workspace-prepared',workspaceChange];
         read();

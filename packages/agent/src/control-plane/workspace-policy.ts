@@ -14,7 +14,21 @@ export function generationError(params: WorkspaceGeneration): string {
   return "";
 }
 
+export type BrowserTuning = Pick<LoopSettings,"browserThreads"|"browserTopK"|"browserMinP"|"reusePrefix">;
+export function browserTuning(loop:BrowserTuning={}) {
+  const {browserThreads,browserTopK,browserMinP,reusePrefix}=loop;
+  if(browserThreads!==undefined && (!Number.isInteger(browserThreads)||browserThreads<1||browserThreads>12))
+    throw Error('Choose between 1 and 12 CPU threads.');
+  if(browserTopK!==undefined && (!Number.isInteger(browserTopK)||browserTopK<1||browserTopK>200))
+    throw Error('Choose a whole number from 1 to 200 for Top K.');
+  if(browserMinP!==undefined && (!Number.isFinite(browserMinP)||browserMinP<0||browserMinP>1))
+    throw Error('Choose a value from 0 to 1 for Min P.');
+  if(reusePrefix!==undefined && typeof reusePrefix!=='boolean')throw Error('Choose whether to reuse matching tokens.');
+  return {browserThreads,browserTopK,browserMinP,reusePrefix};
+}
+
 export function loopPolicyError(loop: LoopSettings): string {
+  try { browserTuning(loop); } catch (error) { return (error as Error).message; }
   if (loop.handoff !== undefined && !['off','ask'].includes(loop.handoff)) return 'Choose a supported handoff policy.';
   if (loop.directWhen !== undefined && !['never','first','followup','image'].includes(loop.directWhen))
     return 'Choose an available branch condition.';

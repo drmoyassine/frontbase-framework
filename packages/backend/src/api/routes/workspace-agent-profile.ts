@@ -89,8 +89,8 @@ export async function workspaceAgentProfile(principal: Principal, store: KeyValu
 }
 
 type ConnectedTools = {
-    discover(tenant: string, enabled?: string[]): Promise<{ name: string; label: string; description: string; write: boolean }[]>;
-    call(tenant: string, name: string, args: Record<string, unknown>): Promise<unknown>;
+    discover(tenant: string, enabled?: string[]): Promise<{ name: string; label: string; description: string; write: boolean; binding: string }[]>;
+    call(tenant: string, name: string, args: Record<string, unknown>, binding: string): Promise<unknown>;
 };
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas) {
     const path = '/api/edge-workspace-models/profile';
@@ -114,7 +114,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const discovered = await connected.discover(tenant, catalogue ? undefined : saved?.tools ?? []);
         return c.json({ profile: saved, ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
             ...toolList.map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
-            ...discovered,
+            ...discovered.map(({ name,label,description,write }) => ({ name,label,description,write })),
         ] });
     });
     async function validateGrants(tenant: string, draft: z.infer<typeof profile> | null) {
@@ -220,7 +220,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
             // Store neither the authority token nor the arguments in the database.
             const slot = 'agent-review:' + key;
             const fingerprint = async (token: string) => {
-                const value = JSON.stringify([tenant, key, history.revisions.at(-1)?.revision, name, args, token]);
+                const value = JSON.stringify([tenant, key, history.revisions.at(-1)?.revision, name, args, token, external && external.binding]);
                 return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))).join('.');
             };
             if (review && !approval) {
@@ -234,13 +234,13 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
                 !await store.compareJson(slot, pending.raw, null, now()))
                 return c.json({ detail: 'Review the exact change again before continuing.' }, 409);
         } else if (review || approval) return c.json({ detail: 'Tool permissions changed. Review the request again.' }, 409);
-        if (!tool) {
+        if (!tool && external) {
             try {
-                const result = await connected.call(tenant, name, args);
+                const result = await connected.call(tenant, name, args, external.binding);
                 return c.json({ result: JSON.stringify(result).slice(0, 10000) });
             } catch { return c.json({ detail: 'Connected tool is unavailable' }, 422); }
         }
-        if (!tool.path) return c.json({ detail: 'Unsupported tool' }, 400);
+        if (!tool?.path) return c.json({ detail: 'Unsupported tool' }, 400);
         const { id, ...payload } = args;
         const outbound = tool.name === 'queryDatasource'
             ? { fetchStrategy: 'proxy', datasourceId: payload.datasourceId, body: { table_name: payload.table, page_size: 25 } }
@@ -253,7 +253,8 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         }));
         if (!response.ok) {
             await response.body?.cancel();
-            return c.json({ detail: 'Tool request failed', status: response.status }, 422);
+            return c.json({ detail: 'Tool request failed', status: response.status },
+                !write && (response.status === 502 || response.status === 503 || response.status === 504) ? response.status : 422);
         }
         const result = await response.text();
         return c.json({ result: tool.name === 'pages_list' ? summarizePages(result) : result.slice(0, 10000) });

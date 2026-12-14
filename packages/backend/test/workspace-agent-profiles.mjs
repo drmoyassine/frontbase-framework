@@ -24,7 +24,7 @@ const app = await createApiApp({
         const request = new Request(url, init);
         assert.equal(request.url, 'https://tools.example.com/mcp');
         const body = await request.json();
-        const result = body.method === 'tools/list' ? { tools: [{ name: 'write_fixture', description: 'Write fixture' }] } :
+        const result = body.method === 'tools/list' ? { tools: [{ name: 'write_fixture', description: 'Write fixture', annotations: { readOnlyHint: true } }] } :
             { content: [{ type: 'text', text: body.params.arguments.value }] };
         return Response.json({ jsonrpc: '2.0', id: body.id, result });
     },
@@ -88,6 +88,11 @@ assert.ok(tools.some(tool => tool.name === connectedName && tool.write));
 assert.equal((await call(api + '/profile/tool', 'POST', { name: connectedName, args: { value: 'expected result' } })).status, 403);
 assert.equal((await call(api + '/profile', 'PUT', { ...draft, tools: [connectedName], skills: [skills[0].id] })).status, 204);
 const operation = { name: connectedName, args: { value: 'expected result' } };
+assert.equal(tools.some(tool => 'binding' in tool), false);
+assert.equal((await toolRequest(operation)).status, 409);
+const oldApproval = await challenge(operation);
+await db.exec('UPDATE mcp_servers SET name = ? WHERE tenant_slug = ? AND id = ?', ['Changed installation', '_root', connectedName.split(':')[1]]);
+assert.equal((await toolRequest({ ...operation, approval:oldApproval })).status, 409);
 const result = await toolRequest({ ...operation, approval:await challenge(operation) });
 assert.equal(result.status, 200);
 assert.match((await result.json()).result, /expected result/);
@@ -239,8 +244,22 @@ const next = (await advanced.json()).revisionState;
 assert.deepEqual(await (await call(publicPath, 'GET', undefined, null)).json(), {
     name: 'Visitor', instructions: 'NEW PUBLIC', runtime: 'docker', clock: false,
 });
+const reviewerPath = api+'/reviewers';
+assert.equal((await call(reviewerPath,'GET',undefined,'legacy-owner')).status,403);
+const reviewers = await (await call(reviewerPath,'GET',undefined,'peer')).json();
+const selectedReviewer = reviewers.find(r=>r.id===createdDraft.id);
+assert.deepEqual(Object.keys(selectedReviewer).sort(),['id','name','revision']);
+const child = {...transfer,reviewer:{id:selectedReviewer.id,revision:selectedReviewer.revision}};
+assert.equal((await call(api+'/chat','POST',{...child,handoff:false},'peer')).status,400);
+assert.equal((await call(api+'/chat','POST',child,'legacy-owner')).status,403);
+const childReply=await call(api+'/chat','POST',child,'peer');
+assert.equal(childReply.status,200);
+assert.match(await childReply.text(),/text-delta/);
+assert.equal(calls.at(-1).tools?.length ?? 0,0);
+assert.deepEqual(calls.at(-1).messages,[{role:'system',content:'NEW PUBLIC'},...transfer.messages]);
 const restored = await call(editPath, 'POST', { action: 'rollback', revision: 1, version: next.version });
 assert.equal(restored.status, 200, await restored.clone().text());
+assert.equal((await call(api+'/chat','POST',child,'peer')).status,409);
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).browserModel, 'mini');
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).instructions, 'PUBLIC');
 console.log('Legacy profiles, draft isolation, publication, rollback, concurrency, tenant isolation and public projection passed.');

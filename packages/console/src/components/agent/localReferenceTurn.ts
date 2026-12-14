@@ -3,7 +3,7 @@ import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
 import { searchWorkspace } from './workspaceDiscovery';
 
-const sources = [['notes','Notes'],['pages','Saved pages'],['components','Components']] as const;
+const sources = [['notes','Notes'],['pages','Saved pages'],['savedViews','Saved views'],['components','Components']] as const;
 
 /** Only the local model sees these excerpts. They are never added to the saved transcript. */
 export async function localReferenceTurn(messages: BrowserAgentMessage[], settings: WorkspaceAgentProfile,

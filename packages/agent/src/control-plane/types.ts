@@ -195,6 +195,10 @@ export type ToolCallingMode = "native" | "text" | "auto";
  * limit and says so.
  */
 export interface LoopSettings extends JsonObject {
+  browserThreads?: number | undefined;
+  browserMinP?: number | undefined;
+  browserTopK?: number | undefined;
+  reusePrefix?: boolean | undefined;
   handoff?: "off" | "ask" | undefined;
   directWhen?: "never" | "first" | "followup" | "image" | undefined;
   thinking?: "default" | "off" | "adaptive" | undefined;

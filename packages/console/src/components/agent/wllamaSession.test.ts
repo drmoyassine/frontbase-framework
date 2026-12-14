@@ -41,6 +41,17 @@ describe('wllama chat session', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
+    it('applies browser-only sampling and thread limits without reusing a disabled prefix', async () => {
+        const session=new WllamaSession();
+        const tuning={browserThreads:3,browserTopK:8,browserMinP:0.15,reusePrefix:false};
+        const entry={...workspace(),completion:{messages,tuning,generation:{temperature:0.4,topP:0.8,maxOutputTokens:147}}};
+        await session.run(entry);
+        await session.run(entry);
+        expect(backend.load.mock.calls[0][1].n_threads).toBe(3);
+        expect(backend.complete.mock.calls[1][0]).toMatchObject({temperature:0.4,top_p:0.8,
+            top_k:8,min_p:0.15,cache_prompt:false,max_tokens:147});
+        await session.close();
+    });
     it('releases model state before switching profiles even when the conversation ID stays the same', async () => {
         const session = new WllamaSession();
         for (const model of [nanoModel, nanoModel, miniModel, qwenModel, nanoModel]) {

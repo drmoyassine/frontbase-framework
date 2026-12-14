@@ -37,25 +37,26 @@ This is Frontbase’s delivery plan for the agent control-plane handoff. The Stu
 
 ### Immediate open tasks
 
-The archive size issue at `e8e9045c` is closed. [PR #63 passed contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49330878757) after the [archive review](../../scripts/quality/README.md#integrated-backend-archive-2026-12-14). The P0 below concerns later changes. Hosted testing can proceed while CI is repaired.
+The archive size issue at `e8e9045c` is closed. [PR #63 passed contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49330878757) after the [archive review](../../scripts/quality/README.md#integrated-backend-archive-2026-12-14). The later Marketplace URL, cloud publication smoke and principal-key mutation failures are closed on [PR #64](https://github.com/drmoyassine/frontbase-framework/pull/64). [All checks passed at 77622f31](https://github.com/drmoyassine/frontbase-framework/actions/runs/49417729095). Every later commit still needs its own checks.
 
 | Priority | Open task | Acceptance criteria |
 | --- | --- | --- |
-| P0 | Fix [GitHub CI at 472c2291](https://github.com/drmoyassine/frontbase-framework/actions/runs/49398706703) | Build the complete Marketplace proposal URL in McpCatalog. Update the rate-limit mutation to target the current principal key expression. Prove that the test fails with the guard removed and passes with the guard present. Rerun contracts. |
 | P1 | Offline builder | Use disposable pages on Study in USA and the VPS. Verify signed-in Nano and a legitimate tool request. Prepare the builder, close the browser, reopen offline, unlock, edit an existing page and create a private draft. Recover edits after another restart. Reconnect, verify private visibility independently, resolve conflicts, test revoked access and confirm nothing was published. |
 | P1 | Cross-device sync | Use a real authenticated app user on two devices. Verify PostgreSQL persistence of conversations, explicit memories and personal app records. Test offline edits, dropped acknowledgements, conflict resolution, logout, account switching and isolation between users and guests. Record each host’s actual database adapter. |
 | P1 | Offline published applications | Render eligible public live layouts offline. Exclude personalized and private responses from the public cache. Connect native forms and selected application data sources through permission-checked adapters. Verify one delivery per submission ID, retries, denied writes, visible failures and documented retention and erasure. |
 | P2 | Offline resilience | Test low storage, browser eviction and interrupted service worker upgrades with pending edits. Verify recovery of synced records and clear warnings when unsynced data cannot be recovered. Exercise mobile browsers and run memory-constrained offline inference one model at a time, including Mini, Vision and browser Qwen. |
-| P2 | Next npm release | Add [replication](../../packages/frontagent/test/offline-replication.mjs), [offline page](../../scripts/test-frontagent-offline.mjs) and [app sync](../../scripts/test-frontagent-offline-app.mjs) checks to CI. Package the accumulated changes, verify clean installs and exports for all 11 packages, and qualify generated starters end to end on Docker, Cloudflare and Vercel before promoting an approved version. |
+| P2 | Next npm release | Keep [replication](../../packages/frontagent/test/offline-replication.mjs), [offline page](../../scripts/test-frontagent-offline.mjs) and [app sync](../../scripts/test-frontagent-offline-app.mjs) checks in CI. Package the accumulated changes, verify clean installs and exports for all 11 packages, and qualify generated starters end to end on Docker, Cloudflare and Vercel before promoting an approved version. |
 
 ### Agent capability status
 
+The following reflects [the Studio branch and its verification limits](../evidence/frontagent-studio.md). See Current rollout for deployed behavior.
+
 | Capability | Status | Available now | Remaining work |
 | --- | --- | --- | --- |
-| Dynamic tool and skill discovery | Partial | MiniLM narrows the authorized tool list. Users can search the local catalog for tools and skills. | Module 1 retrieves and injects relevant authorized tools and skills automatically during a turn. |
-| Persistent agent memory | Partial | [Saved chats and explicit notes](../evidence/frontagent-offline.md#hosted-rollout) persist, sync and can be searched. Users can insert a note into a message. | Modules 1 and 2 retrieve relevant memories across conversations, manage the context budget and compact history automatically. Test that forgotten notes stay out of future prompts. |
-| OpenUI generative interfaces | Pending | Existing Frontbase components provide the rendering targets. | Module 4 adds streamed OpenUI Lang, saved views, editable props and reactive bindings. |
-| Visual execution loop and telemetry | Partial | Per-agent loop controls and the [test panel](../../packages/console/src/components/agent/WorkspaceTestPanel.tsx) expose basic turn traces. | Module 5 adds an executable visual graph and per-node timing and token counts. |
+| Dynamic tool and skill discovery | Partial | Smart ranks authorized tools. Relevant skills use MiniLM in the browser and a keyword fallback. | Verify catalog invalidation, revocation and ranking quality across runtimes. |
+| Persistent agent memory | Partial | [Saved chats and explicit notes](../evidence/frontagent-offline.md#hosted-rollout) persist, sync and can be searched. Opt-in local retrieval supplies relevant notes. Text compaction preserves recent exchanges. | Persist bounded summaries, verify token accounting and complete retention controls. Test that forgotten notes stay out of future prompts. |
+| OpenUI generative interfaces | Partial | Stream limited Card and Metric statements. Edit, save and reopen a title locally. | Expand approved components, editable properties and reactive bindings. |
+| Visual execution loop and telemetry | Partial | Per-agent loop controls and the [test panel](../../packages/console/src/components/agent/WorkspaceTestPanel.tsx) expose basic turn traces. | The first conditional branch executes from the published profile. Extend to editable branches and per-node timing and token counts. |
 
 ### Module 0 · Unified FrontAgent configuration
 

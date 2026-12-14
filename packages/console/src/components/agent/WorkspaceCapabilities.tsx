@@ -78,7 +78,7 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
                 </label>}
                 <fieldset className="space-y-2 rounded-md border p-3">
                     <legend className="px-1 text-sm font-medium">Look up on this device</legend>
-                    {([['notes','My notes'],['pages','Saved page names'],['components','Builder components']] as const).map(([key,label]) =>
+                    {([['notes','My notes'],['pages','Saved page names'],['savedViews','Saved view titles'],['components','Builder components']] as const).map(([key,label]) =>
                         <label key={key} className={item}><input type="checkbox" checked={!!context?.[key]}
                             onChange={e=>onContext({...context,[key]:e.target.checked})} />{label}</label>)}
                     <p className="text-xs text-muted-foreground">Browser agents can read relevant matches from the offline workspace. Turns with local references run without tools. These lookups stay off for hosted models.</p>

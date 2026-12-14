@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import ReactFlow, { Background, Controls, MarkerType } from 'reactflow';
 import 'reactflow/dist/style.css';
 import type { LoopSettings } from '@frontbase/agent/control-plane';
@@ -7,6 +8,14 @@ type Props = { loop?: LoopSettings; update: (patch:LoopSettings)=>void; onSelect
 
 /** A projection of the published branch policy. No separate node or edge state. */
 export default function BranchEditor({loop,update,onSelect}:Props) {
+    const panel = useRef<HTMLDivElement>(null);
+    const [width, setWidth] = useState(0);
+    useEffect(() => {
+        if (!panel.current || typeof ResizeObserver === 'undefined') return;
+        const resize = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+        resize.observe(panel.current);
+        return () => resize.disconnect();
+    }, []);
     const rule = loop?.directWhen ?? 'never';
     const model = loop?.mode === 'tools' ? 'Tool loop' : 'Smart';
     const node=(id:string,label:string,x:number,y:number,type?:string)=>({
@@ -27,11 +36,11 @@ export default function BranchEditor({loop,update,onSelect}:Props) {
                 {Object.entries(rules).map(([key,value])=><option key={key} value={key}>{value}</option>)}
             </select>
         </label>
-        <div className="h-64 overflow-hidden rounded-md bg-muted">
+        <div ref={panel} className="h-64 overflow-hidden rounded-md bg-muted">
             <ReactFlow nodes={rule==='never'?nodes.slice(0,3):nodes} edges={edges} fitView
-                key={rule} nodesDraggable={false} nodesConnectable={false} zoomOnScroll={false} preventScrolling={false}
+                key={rule+width} nodesDraggable={false} nodesConnectable={false} zoomOnScroll={false} preventScrolling={false}
                 onNodeClick={(_,n)=>onSelect(n.id as Parameters<Props['onSelect']>[0])}>
-                <Background/><Controls showInteractive={false}/>
+                <Background/><Controls position="bottom-right" showInteractive={false}/>
             </ReactFlow>
         </div>
         <p className="text-xs text-muted-foreground">The branch checks the history included in the request. A match disables tools for this turn only.</p>
