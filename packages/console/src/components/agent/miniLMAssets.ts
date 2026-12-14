@@ -8,22 +8,30 @@ async function verified(buffer: ArrayBuffer, asset: Asset) {
     return Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') === asset.sha256;
 }
 
-// Fetch through the console's normal same-origin project/session transport.
-// Only verified public model bytes go to OPFS. A restricted storage policy
-// or a full disk must not prevent in-memory use.
-export async function loadMiniLMAsset(asset: Asset, signal: AbortSignal): Promise<ArrayBuffer> {
+async function miniLMDirectory(create: boolean) {
+    const root = await navigator.storage.getDirectory();
+    return root.getDirectoryHandle('frontagent-minilm', { create });
+}
+
+export async function readMiniLMCache(asset: Asset, signal: AbortSignal): Promise<ArrayBuffer | undefined> {
     signal.throwIfAborted();
-    let directory: FileSystemDirectoryHandle | undefined;
     try {
-        const root = await navigator.storage.getDirectory();
-        directory = await root.getDirectoryHandle('frontagent-minilm', { create: true });
+        const directory = await miniLMDirectory(false);
         const cached = await (await directory.getFileHandle(asset.sha256)).getFile();
         if (cached.size === asset.bytes) {
             const bytes = await cached.arrayBuffer();
             if (await verified(bytes, asset)) return bytes;
         }
     } catch { /* cache miss or OPFS unavailable */ }
+}
 
+// Chat can use verified bytes in memory. An explicit installation requires persistence.
+export async function loadMiniLMAsset(asset: Asset, signal: AbortSignal, persist = false): Promise<ArrayBuffer> {
+    const cached = await readMiniLMCache(asset, signal);
+    signal.throwIfAborted();
+    if (cached) return cached;
+    const directory = await miniLMDirectory(true).catch(() => undefined);
+    if (!directory && persist) throw new Error('MiniLM storage is unavailable in this browser.');
     signal.throwIfAborted();
     const response = await fetch(asset.path, { signal, mode: 'same-origin', redirect: 'error', cache: 'no-store' });
     const length = response.headers.get('content-length');
@@ -55,8 +63,13 @@ export async function loadMiniLMAsset(asset: Asset, signal: AbortSignal): Promis
             try {
                 await writer.write(buffer);
                 await writer.close();
-            } catch { await writer.abort(); }
-        } catch { /* storage is optional */ }
+            } catch (error) {
+                await writer.abort().catch(() => {});
+                throw error;
+            }
+        } catch {
+            if (persist) throw new Error('Could not save MiniLM. Check available browser storage.');
+        }
     }
     return buffer;
 }

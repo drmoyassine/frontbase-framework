@@ -1,0 +1,54 @@
+import { useState } from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
+import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
+
+afterEach(cleanup);
+
+it('shows the return path, links to shared controls and omits unavailable tool branches', () => {
+    const openTools = vi.fn(), openSettings = vi.fn();
+    const shared = { openTools, openSettings, loop: undefined, updateLoop: vi.fn() };
+    const { rerender } = render(<WorkspaceLoopEditor {...shared} toolCount={2} activeStep="result" />);
+    expect(screen.getByText('Return result to model')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Review result/ })).toHaveAttribute('aria-current', 'step');
+    fireEvent.click(screen.getByRole('button', { name: /Check access/ }));
+    expect(screen.getByText(/A draft cannot grant itself access/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit available tools' }));
+    expect(openTools).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: /Model decides/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Model settings' }));
+    expect(openSettings).toHaveBeenCalledOnce();
+    rerender(<WorkspaceLoopEditor {...shared} toolCount={0} />);
+    expect(screen.queryByText('Return result to model')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Run tool/ })).toBeNull();
+    expect(screen.getByText('Direct reply')).toBeVisible();
+});
+
+it('edits the three shared loop fields independently and restores inherited limits', () => {
+    function Draft() {
+        const [loop, setLoop] = useState<LoopSettings>({});
+        return <WorkspaceLoopEditor loop={loop} updateLoop={patch => setLoop({ ...loop, ...patch })}
+            openSettings={vi.fn()} openTools={vi.fn()} toolCount={1} />;
+    }
+    render(<Draft />);
+    fireEvent.click(screen.getByLabelText('Text'));
+    const calls = screen.getByLabelText('Tool calls per turn');
+    const deadline = screen.getByLabelText('Turn deadline (ms)');
+    fireEvent.change(calls, { target: { value: 3 } });
+    fireEvent.change(deadline, { target: { value: 45000 } });
+    expect(screen.getByText('3 calls max')).toBeVisible();
+    expect(screen.getByLabelText('Text')).toBeChecked();
+    expect(deadline).toHaveValue(45000);
+    fireEvent.change(calls, { target: { value: WORKSPACE_MAX_TOOL_CALLS + 1 } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Tool calls per turn');
+    fireEvent.change(calls, { target: { value: '' } });
+    expect(calls).toHaveValue(null);
+    expect(deadline).toHaveValue(45000);
+    fireEvent.change(deadline, { target: { value: WORKSPACE_MAX_TURN_MS + 1 } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Turn deadline');
+    fireEvent.change(deadline, { target: { value: '' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(workspaceLoopError({ maxToolSteps: 1.5 })).not.toBe('');
+    expect(workspaceLoopError({ maxToolSteps: WORKSPACE_MAX_TOOL_CALLS, turnBudgetMs: WORKSPACE_MAX_TURN_MS })).toBe('');
+});

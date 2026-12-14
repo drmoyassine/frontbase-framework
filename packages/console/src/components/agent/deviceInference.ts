@@ -1,7 +1,7 @@
-import { clockTool, isSocialTurn } from '../../../../frontagent/src/tools';
+import { clockTool } from '../../../../frontagent/src/tools';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { runWorkspaceTurn, workspaceTurnConfig } from './workspaceInferenceTools';
-import { planWorkspaceTurn } from './system1Policy';
+import { planQwenTurn, selectLfmTools } from './system1Policy';
 import { tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -38,7 +38,7 @@ export async function generateOnDevice(
     if (hasImage && (!selected.projectorPath || engine !== 'wllama'))
         throw new Error('Select a vision-capable browser model on wllama to use images.');
     thinking = selected.id === 'qwen' && thinking;
-    const tools = [clockTool];
+    let tools = [clockTool];
     if (includeInventory) tools.push({
         name: 'list_engines', description: 'Read the authenticated workspace Edge Compute inventory.',
         run: async () => (await edgeInfrastructureApi.getEngines()).map(({name,provider,is_active}) => ({name,provider,active:is_active})),
@@ -46,33 +46,37 @@ export async function generateOnDevice(
     const url = new URL(selected.path, window.location.origin).href;
     signal.throwIfAborted();
     const latest = messages.at(-1);
-    const social = isSocialTurn(latest);
-    if (social) thinking = false;
     const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
-    if (semantic && engine === 'wllama' && profile?.profile && latest?.role === 'user' &&
-        !hasImage && !reference && !social) {
-        const published = profile.profile;
+    const useCutoff = selected.id !== 'qwen';
+    if (semantic && engine === 'wllama' && (useCutoff || profile?.profile) && latest?.role === 'user' &&
+        !hasImage && !reference) {
+        const published = profile?.profile;
         // Routing, tool calls and generation share the published turn deadline.
-        const budget = published.loop?.turnBudgetMs;
+        const budget = published?.loop?.turnBudgetMs;
         if (budget && Number.isSafeInteger(budget) && budget > 0)
             signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(budget, WORKSPACE_MAX_TURN_MS))]);
-        const candidates = profile.tools.filter(tool => published.tools.includes(tool.name));
+        const candidates = profile && published ? profile.tools.filter(tool => published.tools.includes(tool.name)) : [];
+        // An unsaved profile uses only local defaults. An explicit empty grant stays empty.
+        const catalog = published ? candidates : tools;
         const query = latest.content;
-        const reply = await tryWorkspaceRead(query, profile, signal);
+        const reply = profile && published ? await tryWorkspaceRead(query, profile, signal) : undefined;
         signal.throwIfAborted();
         if (reply !== undefined) {
             render(reply);
             return;
         }
-        if (candidates.length) {
+        if (catalog.length) {
             status('Finding relevant workspace tools on this device…');
             // Only the latest request and granted descriptions enter this local worker.
             const advice = await import('./miniLM').then(({ adviseWorkspaceTurn }) =>
-                adviseWorkspaceTurn(query, candidates.map(({ name, description }) => ({ name, description })), signal)
+                adviseWorkspaceTurn(query, catalog.map(({ name, description }) => ({ name, description })), signal)
             ).catch(() => undefined);
             signal.throwIfAborted();
-            if (advice) {
-                const plan = planWorkspaceTurn(advice, candidates, thinking, messages.length === 1);
+            if (advice && useCutoff) {
+                if (profile && published) profile = { ...profile, tools: selectLfmTools(advice, candidates) };
+                else tools = selectLfmTools(advice, tools);
+            } else if (advice && profile && published) {
+                const plan = planQwenTurn(advice, candidates, thinking, messages.length === 1);
                 thinking = plan.thinking;
                 profile = { ...profile, tools: plan.tools };
                 if (plan.clarify) {

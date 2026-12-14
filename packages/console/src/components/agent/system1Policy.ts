@@ -3,10 +3,25 @@ import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 
 type Catalog = WorkspaceAgentProfile['tools'];
 
+export const LFM_TOOL_CUTOFF = 0.45;
+const LFM_TOOL_LIMIT = 3;
+
+/** Apply eligibility to raw cosine. The name bonus only orders eligible tools. */
+export function selectLfmTools<T extends { name: string }>(advice: WorkspaceAdvice, candidates: T[]): T[] {
+    const granted = new Set(candidates.map(tool => tool.name));
+    const selected = new Set<string>();
+    for (const { name, similarity } of advice.ranking) {
+        if (granted.has(name) && similarity >= LFM_TOOL_CUTOFF) selected.add(name);
+        if (selected.size === LFM_TOOL_LIMIT) break;
+    }
+    // Preserve the authorized catalog order for stable prompt prefixes.
+    return candidates.filter(tool => selected.has(tool.name));
+}
+
 // Softmax and cosine measure different things. Neither one is a grant or an
 // estimate of the probability that a tool will execute successfully.
 const knownReads = new Set(['pages_list', 'list_engines', 'styles_list', 'engine_status', 'local_date']);
-export function planWorkspaceTurn(advice: WorkspaceAdvice, candidates: Catalog, thinking: boolean, firstTurn: boolean): { tools: Catalog; thinking: boolean; clarify?: boolean } {
+export function planQwenTurn(advice: WorkspaceAdvice, candidates: Catalog, thinking: boolean, firstTurn: boolean): { tools: Catalog; thinking: boolean; clarify?: boolean } {
     const { decision: vote, ranking } = advice;
     const unchanged = { tools: candidates, thinking };
     // The classifier sees one user turn. Keep history-dependent requests in the

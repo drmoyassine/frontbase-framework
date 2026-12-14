@@ -1,3 +1,5 @@
+2026-12-14 · [Workspace Agent routing](../guides/frontagent-browser.md) is enabled by default for the three Liquid browser profiles in source. The release targets Study in USA and the self-hosted VPS. The npm 0.6.0 archives remain unchanged.
+
 2026-12-13 · The [System 1 prototype](../evidence/frontagent-system1.md) passed local browser tests. Keep browser routing separate from package 0.6.0 and the deployed sites.
 
 2026-12-13 · [Frontbase 0.6.0 Developer Preview](../evidence/frontagent-browser-profiles.md#public-npm-release) published under latest across all 11 packages following PR #60. Package scope and host support remain unchanged.

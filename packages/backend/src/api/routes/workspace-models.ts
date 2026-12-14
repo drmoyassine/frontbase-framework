@@ -1,3 +1,4 @@
+import { WORKSPACE_SCREENS } from '@frontbase/agent/control-plane';
 import type { Hono } from 'hono';
 import { browserModel, browserModels, miniLMAssets } from '@frontbase/agent/browser-models';
 import { z } from 'zod';
@@ -31,7 +32,7 @@ const workspaceMessages = z.array(z.object({
     content:z.string().min(1).max(32000),
     images:z.array(z.object({name:z.string().min(1).max(200),dataUrl:jpeg})).max(2).optional(),
 })).min(1).max(100);
-const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional(), harness:z.boolean().optional()});
+const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional(), harness:z.boolean().optional(), screen:z.enum(WORKSPACE_SCREENS).optional()});
 const cfModel = '@cf/meta/llama-3.1-8b-instruct';
 const providers = new Set(['openai','openrouter','anthropic','ollama','google','openai_compatible','workers_ai','cloudflare']);
 const pref = 'workspace-chat-model-v1';
@@ -265,6 +266,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 if (anthropic && !key) return c.json({detail:'The connected Anthropic account has no API key.'},502);
                 return await runHostedWorkspaceHarness({
                     request:c.req.raw, dispatch:request=>app.fetch(request),
+                    role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,
                     modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
                     anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
                     complete:async (input, init)=>{

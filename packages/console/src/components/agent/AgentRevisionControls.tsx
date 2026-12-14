@@ -11,9 +11,10 @@ export type AgentRevisionState<T> = {
 };
 export type AgentRevisionAction = { action: 'publish' } | { action: 'rollback'; revision: number };
 
-export function AgentRevisionControls<T>({ state, disabled, dirty, onApply }: {
+export function AgentRevisionControls<T>({ state, disabled, dirty, onApply, historyOnly }: {
     state: AgentRevisionState<T>;
     disabled?: boolean;
+    historyOnly?: boolean;
     dirty?: boolean;
     onApply: (action: AgentRevisionAction) => void;
 }) {
@@ -21,15 +22,16 @@ export function AgentRevisionControls<T>({ state, disabled, dirty, onApply }: {
     const previous = state.revisions.filter(row => row.revision !== state.activeRevision);
     const selected = previous.find(row => String(row.revision) === selection);
     return <section aria-label="Agent revisions" className="space-y-2 rounded-md border p-3">
-        <p className="text-sm">
+        {!historyOnly && <p className="text-sm">
             {state.activeRevision === null ? 'Unpublished' : 'Published revision ' + state.activeRevision}
             {state.hasDraft && ' · Draft saved'}
             {dirty && ' · Unsaved edits'}
-        </p>
+        </p>}
+        {historyOnly && !previous.length && <p className="text-sm text-muted-foreground">There are no earlier revisions.</p>}
         <div className="flex flex-wrap items-end gap-2">
-            <Button type="button" onClick={() => onApply({ action: 'publish' })} disabled={disabled || dirty || !state.hasDraft}>
+            {!historyOnly && <Button type="button" onClick={() => onApply({ action: 'publish' })} disabled={disabled || dirty || !state.hasDraft}>
                 Publish draft
-            </Button>
+            </Button>}
             {previous.length > 0 && <>
                 <label className="grid gap-1 text-sm">Previous revision
                     <select className="rounded-md border bg-background p-2" value={selected ? selection : ''}

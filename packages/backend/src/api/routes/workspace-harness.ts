@@ -1,4 +1,4 @@
-import type { FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { workspaceContextSuffix, workspaceHistoryWindow, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -64,6 +64,8 @@ export async function runHostedWorkspaceHarness(options: {
     anthropic?: { base: string; key: string };
     toolCalling: boolean;
     vision?: boolean;
+    role?: string;
+    screen?: string;
 }): Promise<Response> {
     const { request, dispatch, messages, modelId, complete, anthropic } = options;
     const headers = new Headers(request.headers);
@@ -80,6 +82,7 @@ export async function runHostedWorkspaceHarness(options: {
     const active = settings.profile;
     const skills = active ? settings.skills.filter(skill => active.skills.includes(skill.id)) : [];
     const systemPrompt = (active?.systemPrompt ?? defaultWorkspaceAgentPrompt)
+        + workspaceContextSuffix(active?.context, options.role, options.screen)
         + (skills.length ? '\nWorkspace skill instructions:\n'
             + skills.map(skill => skill.name + ': ' + skill.description).join('\n').slice(0, 6000) : '');
     const tools: WorkspaceHarnessTool[] = options.toolCalling && active ? settings.tools
@@ -103,6 +106,6 @@ export async function runHostedWorkspaceHarness(options: {
         : workspaceCompatibleModel(modelId, complete);
     return runWorkspaceHarnessTurn({
         execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
-        messages, tools, model, vision: options.vision, loop: active?.loop, signal: request.signal,
+        messages: workspaceHistoryWindow(messages, active?.context), tools, model, vision: options.vision, loop: active?.loop, signal: request.signal,
     });
 }

@@ -1,10 +1,11 @@
+import { WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import type { RemoteAgentPersonas } from '../remote-agent-personas.js';
-import { activeDefinition, draftCommand, editorState, publishAgentRevision, revisionCommand, revisionSource, saveAgentDraft, workspaceDefinition, workspaceHistory, workspaceProfile } from '../agent-revisions.js';
+import { activeDefinition, draftCommand, editorState, publishAgentRevision, revisionCommand, revisionSource, saveAgentDraft, workspaceDefinition, workspaceEditorProfile, workspaceHistory, workspaceProfile } from '../agent-revisions.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
@@ -30,9 +31,11 @@ const toolNames = new Set(toolList.map(tool => tool.name));
 const profile = z.object({
     name: z.string().trim().min(1).max(100),
     systemPrompt: z.string().trim().min(1).max(4000),
+    promptSections: z.unknown().optional(), // Checked against the trimmed prompt by parseFrontbaseWorkspaceDraft.
     tools: z.array(z.string().max(180)).max(80),
     skills: z.array(uuid).max(30),
     loop: z.unknown().optional(),
+    context: z.unknown().optional(),
 });
 const toolInput = z.object({ name: z.string().max(180), args: argsObject.default({}) });
 const pageEdit = z.object({ id: uuid, title: z.string().max(300).optional(), description: z.string().max(2000).optional() }).strict()
@@ -43,7 +46,7 @@ const themeEdit = z.object({ id: uuid, styles_data: argsObject }).strict();
 const datasource = z.object({ datasourceId: uuid, table: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/) }).strict();
 const idOnly = z.object({ id: uuid.or(z.literal('local-edge')) }).strict();
 const noArgs = z.object({}).strict();
-export const defaultWorkspaceAgentPrompt = 'You are the Frontbase Workspace Agent. Answer briefly.';
+export const defaultWorkspaceAgentPrompt = WORKSPACE_DEFAULT_PROMPT;
 
 // The list tool provides page identities. Use pages_get for the full editor record.
 function summarizePages(result: string): string {
@@ -108,7 +111,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const local = active ? workspaceProfile(active) : null;
         const saved = catalogue ? local : await effectiveProfile(local, key, tenant, store, personas);
         const discovered = await connected.discover(tenant, catalogue ? undefined : saved?.tools ?? []);
-        return c.json({ profile: saved, ...(history && catalogue && { revisions: editorState(history, workspaceProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
+        return c.json({ profile: saved, ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
             ...toolList.map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
             ...discovered,
         ] });
@@ -144,7 +147,10 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         return c.body(null, 204);
     });
 
-    app.put(path + '/revisions', bodyLimit({ maxSize: 24000 }), async c => {
+    app.put(path + '/revisions', bodyLimit({
+        maxSize: 24000,
+        onError: c => c.json({ detail: 'The draft exceeds 24,000 bytes. Shorten section titles or instructions, or select fewer tools.' }, 413),
+    }), async c => {
         const key = profileKey(c.get('principal'));
         if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
         const tenant = c.get('tenant'), store = kv(tenant);
@@ -159,7 +165,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         if (value.version !== body.data.version || !await store.compareJson('agent-definition:' + key, raw, next, now())) {
             return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
         }
-        return c.json(editorState(next, workspaceProfile));
+        return c.json(editorState(next, workspaceEditorProfile));
     });
 
     app.post(path + '/revisions', bodyLimit({ maxSize: 1024 }), async c => {
@@ -179,7 +185,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         if (!await store.compareJson('agent-definition:' + key, raw, next, date)) {
             return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
         }
-        return c.json(editorState(next, workspaceProfile));
+        return c.json(editorState(next, workspaceEditorProfile));
     });
 
     app.post(path + '/tool', bodyLimit({ maxSize: 16000 }), async c => {

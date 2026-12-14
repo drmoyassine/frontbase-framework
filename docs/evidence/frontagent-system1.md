@@ -2,7 +2,11 @@
 
 Development branch codex/frontagent-system1, based on the [0.6.0 release merge](https://github.com/drmoyassine/frontbase-framework/pull/60). These changes are separate from the 0.6.0 archives.
 
-## Bare greetings
+For the original classifier run without a dedicated greeting filter, see the [93-turn catalog comparison](frontagent-catalog-system1.md). For current LFM routing see the [0.45 cutoff and verification](frontagent-catalog-policies.md).
+
+## Bare greetings (historical)
+
+This was a clock-only experiment. The subsequent [full-catalog experiment](frontagent-catalog.md) removed the social-turn filter from native and text mode.
 
 On 13 December 2026, fresh Workspace Agent chats in isolated local Chrome used the published default prompt and the stock Q4_K_M browser models at 4K and six CPU threads. Each received the exact text “hi” first with only the clock granted, then without any tools. MiniLM was off. The original smoke test used an explicit introduction request and no tools.
 

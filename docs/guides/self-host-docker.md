@@ -214,6 +214,18 @@ On **Settings → FrontAgent**, hold **Ctrl+Shift** and press **Plus**, then
 your account in the workspace. Enable tools individually. Tools marked
 **write** can change workspace data or run a workflow.
 
+The development checkout groups the editor into three tabs.
+
+- **Prompt** starts new profiles with Persona, Objectives and Guardrails. Edit the tool-use and conversational guidance in Guardrails. Existing single-text prompts open as one section. Use **Split at cursor**, **Duplicate section** or **Add block** to create more sections. You can rename every text block. Drag its handle, use the up and down buttons or focus the handle and press **Space**, an arrow key and **Space**. **Escape** cancels a drag.
+- **Loop** shows how the model receives a tool result and decides again. Select a step to inspect it. Set the preferred tool format, maximum calls and overall turn deadline. Blank limits follow runtime defaults.
+- **Settings** holds the profile name and draft reset. Model selection, account preferences and keys have separate save actions. Changing the response timeout and setting a deadline for the entire turn are independent operations.
+
+**Preview prompt** shows the static instructions. Titles stay in the editor. Blank lines between sections count toward the 4,000-character limit. You can use up to 32 sections with titles of up to 80 characters each. **Live context** optionally includes a recognized workspace role or screen label. It can also limit previous turns sent to the model while retaining the visible chat. Tools and skills have fixed names and separate controls.
+
+**Test** runs free-form messages on the selected runtime. Draft tests use current edits and only tools already allowed in the published profile. Browser drafts use the device runtime, Docker drafts use the text tool loop and other remote drafts preview the prompt only. Switch to **Published** to test the live agent. Switching versions starts a fresh conversation. Inspect **Steps**, **Input** and **Stats** for reported events, instructions and timing. Tests can call real tools.
+
+**Save draft** leaves the published profile unchanged. **Publish draft** activates the saved version. Open **Revision history** to review an earlier revision and **Roll back** to publish it again, including its section layout.
+
 For a visitor chat, open **Edge Compute → Inspect → AI Agents → Agent
 Profiles** on Local Edge. Set the public instructions and choose **Browser
 Hosted** or **Docker Hosted**, then add the displayed iframe to your page.

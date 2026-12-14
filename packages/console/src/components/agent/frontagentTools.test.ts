@@ -4,12 +4,14 @@ import type { ZigTurn } from './zigTokenizer';
 
 describe('Frontagent tools', () => {
     const messages = [{role: 'user' as const, content: 'Which day?'}];
-    it('keeps a standalone greeting out of text-mode tool instructions and clock injection', async () => {
+    it('keeps normal text-mode tools and clock context available on greetings', async () => {
         const turns = [{role: 'user' as const, content: 'Hi!'}];
         const generate = vi.fn(async (_turns: ZigTurn[]) => {});
         await runAgentTurn(turns, [clockTool, {name:'extra', description:'Other', run:vi.fn()}],
             new AbortController().signal, generate, vi.fn(), vi.fn());
-        expect(generate.mock.calls[0][0]).toEqual(turns);
+        const [system, user] = generate.mock.calls[0][0];
+        expect(system.content).toContain('extra: Other');
+        expect(user.content).toMatch(/^\[Device time: .+\]\nHi!$/);
     });
     it('grounds the built-in clock without teaching ordinary chat to emit a tool call', async () => {
         const signal = new AbortController().signal;

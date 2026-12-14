@@ -1,5 +1,8 @@
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { browserModel } from '@frontbase/agent/browser-models';
+import { type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow } from '@frontbase/agent/control-plane';
+import { useAuthStore } from '@/stores/auth';
+import type { StartTest } from './workspaceTestTrace';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bot, X, Maximize2, Minimize2, Send, Pencil, RotateCcw, AlertTriangle, Loader2, Zap, MessageCircle, Settings, Paperclip } from 'lucide-react';
@@ -8,7 +11,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { isCloud } from '@/lib/edition';
 import { agentApi, type MyAgentCredits } from '@/services/agentApi';
-import { browserOptions, deviceId, deviceModel, defaults, maxWorkspaceAttachments, workspaceAttachmentAccept, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type LocalOptions, type ModelChoice } from './workspaceModels';
+import { browserOptions, usesMiniLM, deviceId, deviceModel, defaults, maxWorkspaceAttachments, workspaceAttachmentAccept, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type LocalOptions, type ModelChoice } from './workspaceModels';
 import type { WorkspaceAttachment } from './workspaceAttachments';
 import { createDeviceSessionRetention } from './deviceSessionRetention';
 import { readWorkspaceTurnProfile, useWorkspaceAgentProfile, type WorkspaceAgentProfile, type WorkspaceTurnProfile } from './workspaceAgentProfile';
@@ -34,26 +37,41 @@ interface SSEEvent {
 }
 
 interface SSEHandlers {
+    startTest?: StartTest;
     /** Called for every parsed SSE event (e.g. quota_exceeded / credit_balance_updated). */
     onEvent?: (event: SSEEvent) => void;
+}
+
+function screenLabel() {
+    const section = window.location.pathname.replace(/^\/(?:frontbase-admin\/)?/, '').split('/')[0];
+    return WORKSPACE_SCREENS.find(label => label === section);
+}
+
+function contextualProfile(settings: WorkspaceAgentProfile | undefined) {
+    const profile = settings?.profile;
+    if (!profile?.context) return settings;
+    const suffix = workspaceContextSuffix(profile.context, useAuthStore.getState().user?.role, screenLabel());
+    return suffix ? { ...settings, profile: { ...profile, systemPrompt: profile.systemPrompt + suffix } } : settings;
 }
 
 function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers,
     device?: LocalOptions & {model:string;scope?:string;visible:boolean},
     loadProfile?: (signal: AbortSignal) => Promise<WorkspaceTurnProfile>, hostedPreview = false,
-    acceptsAttachments = false, acceptsImages = false) {
+    acceptsAttachments = false, acceptsImages = false, context?: WorkspaceContext) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [usage, setUsage] = useState('');
     const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
     const [deviceSession] = useState(createDeviceSessionRetention);
-    const semantic = device?.runtime === 'wllama' && !!device.semantic;
+    const semantic = !!device && usesMiniLM(device.model, device);
     const usedSemantic = useRef(false);
     // Keep the latest handler without churning the append callback identity.
     const handlerRef = useRef(handlers?.onEvent);
     handlerRef.current = handlers?.onEvent;
 
+    const testRef = useRef(handlers?.startTest);
+    testRef.current = handlers?.startTest;
     const append = useCallback(async (message: { role: string; content: string; attachments?: WorkspaceAttachment[]; files?: File[]; vision?: boolean }, history: ChatMessage[] = messages) => {
         const userMsg: ChatMessage = {
             id: crypto.randomUUID(),
@@ -74,6 +92,19 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         abortRef.current?.abort();
         const controller = new AbortController();
         abortRef.current = controller;
+        const observer = testRef.current?.(userMsg.content, String(bodyPayload.model ?? ''),
+            device ? 'Browser' : hostedPreview ? 'Docker preview' : bodyPayload.harness ? 'Published harness' : 'Prompt only');
+        let failed = false;
+        const progress = (status: string) => {
+            if (controller.signal.aborted) return;
+            observer?.status(status);
+            if (status.startsWith('Context ')) setUsage(status); else setProgress(status);
+        };
+        const render = (content: string) => {
+            if (controller.signal.aborted) return;
+            if (content) observer?.text();
+            setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
+        };
 
         try {
             if (import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' && message.files?.length) {
@@ -104,13 +135,9 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 const session = await deviceSession.get(() => createWorkspaceDeviceSession(device.scope));
                 controller.signal.throwIfAborted();
                 setUsage('');
-                if (semantic && turn?.settings.profile?.tools.length) usedSemantic.current = true;
-                await generateOnDevice(session, allMessages, device.context, device.inventory && !turn?.localOnly, controller.signal, text => {
-                    if (controller.signal.aborted) return;
-                    if (text.startsWith('Context ')) setUsage(text); else setProgress(text);
-                }, content => {
-                    if (!controller.signal.aborted) setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
-                }, device.runtime, device.thinking, turn?.settings, device.model, semantic);
+                if (semantic) usedSemantic.current = true;
+                await generateOnDevice(observer?.device(session) ?? session, workspaceHistoryWindow(allMessages, turn?.settings.profile?.context), device.context, device.inventory && !turn?.localOnly,
+                    controller.signal, progress, render, device.runtime, device.thinking, contextualProfile(turn?.settings), device.model, semantic);
                 return;
             }
             if (import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' && hostedPreview) {
@@ -118,23 +145,21 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                     import('./workspaceInferenceTools'), loadProfile?.(controller.signal),
                 ]);
                 controller.signal.throwIfAborted();
-                await generateHostedWorkspaceTurn(apiUrl, bodyPayload, allMessages, turn?.settings, controller.signal, setProgress, content => {
-                    setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
-                });
+                await generateHostedWorkspaceTurn(apiUrl, bodyPayload, workspaceHistoryWindow(allMessages, turn?.settings.profile?.context), contextualProfile(turn?.settings), controller.signal, progress, render,
+                    () => observer?.record('model', 'Docker generation requested'));
                 return;
             }
             const response = await fetch(apiUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...bodyPayload, messages: allMessages }),
+                body: JSON.stringify({ ...bodyPayload, messages: workspaceHistoryWindow(allMessages, context),
+                    ...(bodyPayload.harness && context?.screen && { screen: screenLabel() }) }),
                 signal: controller.signal,
             });
 
             if (bodyPayload.harness === true) {
                 const { streamWorkspaceHarnessReply } = await import('./workspaceHarnessStream');
-                await streamWorkspaceHarnessReply(response, controller.signal, content => {
-                    setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content } : m));
-                }, setProgress);
+                await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record);
                 return;
             }
             if (!response.ok) {
@@ -175,6 +200,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                         handlerRef.current?.(event);
 
                         if (event.type === 'text' && event.content) {
+                            observer?.text();
                             accumulatedContent += event.content;
                             setMessages(prev => {
                                 const next = [...prev];
@@ -224,6 +250,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         } catch (error: unknown) {
             if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
 
+            failed = true;
             console.error('[SSEChat Error]', error);
 
             // Show error in the assistant message
@@ -238,12 +265,13 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             });
         } finally {
             if (abortRef.current === controller) {
+                observer?.finish(controller.signal.aborted ? 'cancelled' : failed ? 'failed' : 'complete');
                 abortRef.current = null;
                 setIsLoading(false);
                 setProgress('');
             }
         }
-    }, [apiUrl, bodyPayload, messages, device, deviceSession, loadProfile, hostedPreview, acceptsAttachments, acceptsImages, semantic]);
+    }, [apiUrl, bodyPayload, messages, device, deviceSession, loadProfile, hostedPreview, acceptsAttachments, acceptsImages, semantic, context]);
 
     const reset = useCallback(() => {
         abortRef.current?.abort();
@@ -302,7 +330,9 @@ export const WorkspaceAgentChat: React.FC<{
     profileSlug?: string,
     deviceScope?: string,
     preview?: WorkspaceAgentProfile,
-}> = ({ isOpen, onClose, profileSlug = 'workspace-agent', deviceScope, preview }) => {
+    startTest?: StartTest,
+}> = ({ isOpen, onClose, profileSlug = 'workspace-agent', deviceScope, preview, startTest }) => {
+    const inline = !!startTest;
     const cloud = isCloud();
     const [isExpanded, setIsExpanded] = useState(false);
     const [localInput, setLocalInput] = useState('');
@@ -344,7 +374,7 @@ export const WorkspaceAgentChat: React.FC<{
     },[cloud,isOpen]);
     const agentUrl = cloud ? '/api/agent/chat' : modelApi+'/chat';
     const chatBody = useMemo(()=> cloud ? {profile_slug:profileSlug,use_type:mode} :
-        {source:active?.id,model:selectedModelId,...(preview ? (preview.profile && {system:preview.profile.systemPrompt}) : {harness:true})},[active?.id,cloud,selectedModelId,profileSlug,mode,preview]);
+        {source:active?.id,model:selectedModelId,...(preview ? (preview.profile && {system:contextualProfile(preview)?.profile?.systemPrompt}) : {harness:true})},[active?.id,cloud,selectedModelId,profileSlug,mode,preview]);
 
     // SSE event routing for quota / balance events.
     const handleSSEEvent = useCallback((event: SSEEvent) => {
@@ -400,9 +430,9 @@ export const WorkspaceAgentChat: React.FC<{
         );
     }, [preview, queryClient, tenant, user, device]);
     const profileLoading = device && workspaceProfile.isFetching;
-    const localChat = useSSEChat(agentUrl, chatBody, undefined, cloud ? undefined :
+    const localChat = useSSEChat(agentUrl, chatBody, { startTest }, cloud ? undefined :
         {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, false, acceptsAttachments, acceptsImages);
-    const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent }, undefined, loadProfile, hosted && !!preview, acceptsAttachments, acceptsImages);
+    const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent, startTest }, undefined, loadProfile, hosted && !!preview, acceptsAttachments, acceptsImages, effectiveProfile?.profile?.context);
     const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
     useLayoutEffect(() => {
         if (lastBrowser.current.scope !== scope || lastBrowser.current.model !== localModel) localChat.reset();
@@ -436,9 +466,8 @@ export const WorkspaceAgentChat: React.FC<{
 
     // Auto-scroll to bottom when new messages arrive
     useEffect(() => {
-        if (scrollRef.current) {
-            scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-        }
+        const viewport = scrollRef.current?.closest('[data-radix-scroll-area-viewport]');
+        if (viewport) viewport.scrollTop = viewport.scrollHeight;
     }, [messages]);
 
     // Switching modes clears the exhausted banner (support is free / workspace may have credits).
@@ -471,8 +500,8 @@ export const WorkspaceAgentChat: React.FC<{
     const monthlyUnlimited = monthlyLeft === UNLIMITED;
 
     return (
-        <div className={`fixed bottom-4 right-4 z-50 flex flex-col bg-background shadow-2xl border border-border rounded-lg transition-all overflow-hidden ${isExpanded ? 'w-[600px] h-[800px]' : 'w-[400px] h-[600px]'}`}>
-            <div className="flex items-center justify-between p-3 border-b border-border bg-muted/30">
+        <div className={inline ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-background' : `fixed bottom-4 right-4 z-50 flex flex-col bg-background shadow-2xl border border-border rounded-lg transition-all overflow-hidden ${isExpanded ? 'w-[600px] h-[800px]' : 'w-[400px] h-[600px]'}`}>
+            {!inline && <div className="flex items-center justify-between p-3 border-b border-border bg-muted/30">
                 <div className="flex items-center gap-2 min-w-0">
                     <div className="bg-primary/20 text-primary p-1.5 rounded-md shrink-0">
                         <Bot className="h-4 w-4" />
@@ -523,14 +552,14 @@ export const WorkspaceAgentChat: React.FC<{
                         <X className="h-4 w-4" />
                     </Button>
                 </div>
-            </div>
+            </div>}
 
-            <ScrollArea className="flex-1 p-4">
+            <ScrollArea className="min-h-0 flex-1 p-4">
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
-                    {device && <div className="space-y-1 text-xs">
-                        {messages.length > 0 && !isLoading && <button type="button" className="float-right underline" onClick={() => {
+                    {(device || inline) && <div className="space-y-1 text-xs">
+                        {!inline && messages.length > 0 && !isLoading && <button type="button" className="float-right underline" onClick={() => {
                             setEditing(undefined); setLocalInput(''); reset();
                         }}>New chat</button>}
                         {usage && <output className="block text-muted-foreground">{usage} tokens on last turn</output>}
@@ -610,7 +639,7 @@ export const WorkspaceAgentChat: React.FC<{
                                   ? 'bg-primary text-primary-foreground'
                                   : 'bg-muted/50 border border-border'
                             }`}>
-                                <div className="whitespace-pre-wrap">{m.content}</div>
+                                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</div>
                                 {m.attachments?.map(attachment => (
                                     <div key={attachment.name} className="mt-1 truncate text-xs opacity-80">
                                         {attachment.name}{attachment.truncated ? ' · excerpt' : ''}
@@ -683,7 +712,18 @@ export const WorkspaceAgentChat: React.FC<{
                             </Button>
                         </>
                     )}
-                    <Input
+                    {inline ? <textarea aria-label="Test message" rows={2}
+                        value={localInput} onChange={e => setLocalInput(e.target.value)}
+                        onKeyDown={e => {
+                            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                e.preventDefault();
+                                e.currentTarget.form?.requestSubmit();
+                            }
+                        }}
+                        placeholder="Type a message…"
+                        className="min-w-0 flex-1 resize-y rounded-md border bg-background p-2 text-sm"
+                        disabled={isLoading || profileLoading || providerStatus === 'missing'}
+                    /> : <Input
                         value={localInput}
                         onChange={(e) => setLocalInput(e.target.value)}
                         placeholder={
@@ -695,8 +735,8 @@ export const WorkspaceAgentChat: React.FC<{
                         }
                         className="flex-1 bg-background"
                         disabled={isLoading || profileLoading || providerStatus === 'missing'}
-                    />
-                    <Button type="submit" disabled={isLoading || profileLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
+                    />}
+                    <Button type="submit" aria-label="Send message" disabled={isLoading || profileLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
                         <Send className="h-4 w-4" />
                     </Button>
                 </form>

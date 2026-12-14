@@ -10,12 +10,23 @@ import { statSync, createReadStream } from 'node:fs';
 import assert from 'node:assert/strict';
 assert(process.argv[2], 'Supply a local model fixture directory');
 const models = resolve(process.argv[2]);
+const catalog = process.argv.includes('--catalog') ? await import('./frontagent-catalog-benchmark.mjs') : null;
+const policyOption = process.argv.find(arg => arg.startsWith('--policy='));
+const policy = policyOption?.slice('--policy='.length);
+if (policyOption) {
+    assert(catalog && /^[ABCDE]$/.test(policy) && !process.argv.includes('--system1'),
+        'Use --catalog --policy=A, B, C, D or E without --system1');
+}
+const system1 = policy ? policy !== 'D' : process.argv.includes('--system1');
+assert(!system1 || catalog, 'Use --system1 together with --catalog');
+const ids = process.argv.slice(3).filter(id => !['--catalog', '--system1', policyOption].includes(id));
 const pkg = resolve('packages/console');
 const requireConsole = createRequire(join(pkg, 'package.json'));
-const { build } = await import(
+const prepareOnly = catalog && process.send && process.argv.includes('--prepare-catalog');
+const prepared = catalog && !prepareOnly ? await catalog.prepare() : null;
+const build = !prepared && (await import(
     pathToFileURL(requireConsole.resolve('vite/package.json').replace('package.json', 'dist/node/index.js'))
-);
-const { chromium } = createRequire(resolve('examples/cf-full/package.json'))('@playwright/test');
+)).build;
 const { nanoModel, miniModel, visionModel, miniLMAssets } = await import(
     pathToFileURL(resolve('packages/agent/dist/browser-models.js'))
 );
@@ -27,7 +38,7 @@ const files = new Map([
     [miniLMAssets.encoder.path, resolve(models, 'mini.onnx')],
     [miniLMAssets.tokenizer.path, resolve(models, 'mini.tokenizer.json')],
 ]);
-const out = await build({
+const out = !prepared && await build({
     configFile: false,
     root: pkg,
     base: '/',
@@ -38,6 +49,7 @@ const out = await build({
     define: { 'import.meta.env.VITE_DEPLOYMENT_MODE': '"full"' },
     esbuild: { jsx: 'automatic' },
     plugins: [
+        ...(system1 ? [catalog.traceRouting] : []),
         {
             name: 'smoke',
             resolveId(id) {
@@ -46,6 +58,8 @@ const out = await build({
             },
             load(id) {
                 if (id === '\0hooks') return 'export const edgeInfrastructureApi={}';
+                if (id.endsWith('smoke.tsx') && catalog)
+                    return 'import * as device from "./src/components/agent/deviceInference";window.device=device;';
                 if (id.endsWith('smoke.tsx'))
                     return [
                         'import React from "react";import {createRoot} from "react-dom/client";',
@@ -64,7 +78,13 @@ const out = await build({
         rollupOptions: { input: 'smoke-entry', output: { entryFileNames: 'smoke.js' } },
     },
 });
-const built = new Map(out.output.map((a) => ['/' + a.fileName, a.code ?? a.source]));
+const built = prepared?.built ?? new Map(out.output.map((a) => ['/' + a.fileName, a.code ?? a.source]));
+if (prepareOnly) {
+    const registry = await catalog.publishFixture();
+    await new Promise((done, fail) => process.send({ registry, built }, err => err ? fail(err) : done()));
+    process.exit(0);
+}
+const { chromium } = createRequire(resolve('examples/cf-full/package.json'))('@playwright/test');
 const tools = [
     ['local_date', 'Current date and time.'],
     ['pages_list', 'List workspace pages. No arguments.'],
@@ -115,6 +135,11 @@ const server = createServer(async (req, res) => {
         res
             .writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
             .end(JSON.stringify(v));
+    if (catalog && p === api + '/profile/tool') {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        return json(catalog.fixtureResult(JSON.parse(body), req.headers['x-fixture-direct'] === '1'));
+    }
     if (p === api)
         return json({
             selection: {
@@ -164,16 +189,18 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const address = 'http://127.0.0.1:' + server.address().port;
 try {
     const selected = [nanoModel, miniModel, visionModel].filter(
-        (m) => !process.argv[3] || process.argv.slice(3).includes(m.id),
+        (m) => !ids.length || ids.includes(m.id),
     );
-    assert(!process.argv[3] || selected.length === process.argv.length - 3, 'Choose from nano, mini and vision');
+    assert(!ids.length || selected.length === ids.length, 'Choose from nano, mini and vision');
+    const registry = prepared?.registry;
+    const minimum = catalog ? 1850 : 4100;
     for (active of selected) {
         global.gc?.();
         assert.equal(statSync(files.get(active.path)).size, active.bytes);
-        if (active.projectorPath)
+        if (!catalog && active.projectorPath)
             assert.equal(statSync(files.get(active.projectorPath)).size, active.projectorBytes);
-        for (let i = 0; i < 45 && free() < 4100; i++) await sleep(2000);
-        assert(free() >= 4100, 'Insufficient free RAM');
+        for (let i = 0; i < 45 && free() < minimum; i++) await sleep(2000);
+        assert(free() >= minimum, 'Insufficient free RAM');
         console.log('Starting', active.id, free());
         allowed = [];
         downloads.length = 0;
@@ -188,7 +215,7 @@ try {
             ],
         });
         const monitor = setInterval(() => {
-            if (free() < 2048) {
+            if (free() < (catalog ? 650 : 2048)) {
                 console.error('low RAM');
                 void browser.close();
             }
@@ -200,6 +227,13 @@ try {
                 if (e.type() === 'error') console.log(e.text().slice(0, 240));
             });
             await page.goto(address);
+            if (catalog) {
+                await catalog.benchmark(page, active, registry, free, system1, policy);
+                const needed = [active.path];
+                if (system1) needed.push(miniLMAssets.encoder.path, miniLMAssets.tokenizer.path);
+                assert.deepEqual(downloads.map(([path]) => path).sort(), needed.sort());
+                continue;
+            }
             await page.getByLabel('Toggle Agent Chat').click({ timeout: 12000 });
             await page.getByText(active.label, { exact: true }).waitFor({ timeout: 8000 });
             assert(await page.evaluate(() => crossOriginIsolated));

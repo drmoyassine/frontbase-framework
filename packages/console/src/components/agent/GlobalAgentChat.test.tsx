@@ -47,6 +47,7 @@ it('opens the dashboard bubble and displays context usage after a local reply', 
     fireEvent.submit(input.closest('form')!);
     expect(await screen.findByText('Context 25/4096 tokens on last turn')).toBeVisible();
     expect(screen.getByText('Hello')).toBeVisible();
+    expect(inference.generate.mock.calls.at(-1)?.[11]).toBe(true);
     // A different tab saves a hosted default while this conversation is open.
     const remote={id:'notebook:b',provider:'kaggle',name:'Hosted Qwen',kind:'GPU',model:'model',status:'ready'};
     const updated={sources:[remote],selection:{source:remote.id,model:remote.model}};
@@ -179,16 +180,20 @@ it('isolates browser transcripts and sessions and sends images only to a vision-
         expect(inference.attachments.mock.calls.at(-1)?.[1]).toBe(['vision','qwen'].includes(profile.id));
         const args=inference.generate.mock.calls.at(-1)!;
         expect(args[10]).toBe(profile.model);
-        expect(args[11]).toBe(false);
+        expect(args[11]).toBe(profile.id !== 'qwen');
         expect(args[1]).toEqual([{role:'user',content:profile.id}]);
         fireEvent.click(screen.getByRole('button',{name:'Close workspace chat'}));
     }
-    expect(inference.dispose).not.toHaveBeenCalled();
+    await waitFor(()=>expect(inference.dispose).toHaveBeenCalledTimes(3));
 });
 
-it('passes the semantic flag to wllama and releases MiniLM on close and logout', async () => {
+it.each([
+    { model:visionModel.model, semantic:true },
+    { model:qwenModel.model, semantic:true },
+    { model:miniModel.model, semantic:false },
+])('honors saved MiniLM=$semantic for $model and disposes only enabled sessions', async ({model, semantic}) => {
     const client = new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity}}});
-    const selection={source:deviceId, model:visionModel.model, local:{...defaults,semantic:true}};
+    const selection={source:deviceId, model, local:{...defaults,semantic}};
     const names=['local_date','pages_list','engine_status','triggerWorkflow'];
     const published = { ...workspaceProfile, tools:names.map(name=>({name})),
         profile:{name:'Agent',systemPrompt:'Brief',skills:[],tools:names} };
@@ -196,14 +201,14 @@ it('passes the semantic flag to wllama and releases MiniLM on close and logout',
     const {unmount}=render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
     for (const pass of [1,2]) {
         fireEvent.click(screen.getByRole('button',{name:'Toggle Agent Chat'}));
-        const input=await screen.findByPlaceholderText('Ask '+visionModel.model+'...');
+        const input=await screen.findByPlaceholderText('Ask '+model+'...');
         fireEvent.change(input,{target:{value:'List my pages'}});
         await waitFor(()=>expect(input.closest('form')!.querySelector('button[type="submit"]')).toBeEnabled());
         fireEvent.submit(input.closest('form')!);
         await waitFor(()=>expect(inference.generate).toHaveBeenCalledTimes(pass));
-        expect(inference.generate.mock.calls.at(-1)?.[11]).toBe(true);
+        expect(inference.generate.mock.calls.at(-1)?.[11]).toBe(semantic);
         if (pass===1) fireEvent.click(screen.getByRole('button',{name:'Close workspace chat'}));
         else unmount();
-        await waitFor(()=>expect(inference.dispose).toHaveBeenCalledTimes(pass));
+        await waitFor(()=>expect(inference.dispose).toHaveBeenCalledTimes(semantic ? pass : 0));
     }
 });

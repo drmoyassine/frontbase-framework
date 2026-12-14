@@ -1,16 +1,24 @@
-import { WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
-import { AgentRevisionControls, type AgentRevisionState } from './AgentRevisionControls';
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Bot, History, PanelsTopLeft, Play, Settings2, Workflow, X } from 'lucide-react';
+import { AgentRevisionControls, type AgentRevisionState } from './AgentRevisionControls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import { PromptSectionsEditor } from './PromptSectionsEditor';
+import { WorkspaceCapabilities } from './WorkspaceCapabilities';
+import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
+import { assemblePrompt, defaultWorkspaceDraft, editProfile, runtimeProfile } from './promptSections';
 import { useAuthStore } from '@/stores/auth';
 import { modelRequest } from './workspaceModels';
-import { openWorkspaceAgentTest, profileApi, useWorkspaceAgentProfile, type WorkspaceAgentDraft, type WorkspaceAgentProfile } from './workspaceAgentProfile';
+import { profileApi, useWorkspaceAgentProfile, type WorkspaceAgentDraft, type WorkspaceAgentProfile } from './workspaceAgentProfile';
+import type { LoopStep } from './workspaceTestTrace';
 
-export function WorkspacePromptEditor() {
+const TestPanel = lazy(() => import('./WorkspaceTestPanel').then(module => ({ default: module.WorkspaceTestPanel })));
+const tabs = [['Prompt', PanelsTopLeft], ['Loop', Workflow], ['Settings', Settings2]] as const;
+type Tab = typeof tabs[number][0];
+
+export function WorkspacePromptEditor({ settings }: { settings?: ReactNode }) {
     const role = useAuthStore(s => s.user?.role);
     const allowed = !!role && ['master', 'master_admin', 'owner', 'tenant_admin', 'admin'].includes(role);
     const [open, setOpen] = useState(false);
@@ -34,35 +42,52 @@ export function WorkspacePromptEditor() {
         return () => window.removeEventListener('keydown', keydown);
     }, [allowed]);
     useEffect(() => { if (open) title.current?.focus(); }, [open]);
-    if (!allowed || !open) return null;
-    return <Card>
-        <CardHeader><CardTitle tabIndex={-1} ref={title}>Workspace Agent Prompt Editor</CardTitle></CardHeader>
-        <CardContent>
-            {registry.data ? <Editor registry={registry.data} queryKey={registry.queryKey} /> :
-                <p role="status">{registry.isError ? 'Could not load your prompt editor.' : 'Loading your workspace prompt…'}</p>}
-        </CardContent>
-    </Card>;
+    if (!allowed || !open) return <>{settings}</>;
+    return <section className="min-w-0 rounded-xl border bg-card text-card-foreground" aria-label="FrontAgent editor">
+        <h2 tabIndex={-1} ref={title} className="sr-only">Workspace Agent Prompt Editor</h2>
+        {registry.data ? <Editor key={JSON.stringify(registry.queryKey)} registry={registry.data}
+            queryKey={registry.queryKey} settings={settings} /> :
+            <p className="p-4" role="status">{registry.isError ? 'Could not load your prompt editor.' : 'Loading your workspace prompt…'}</p>}
+    </section>;
 }
 
-function Editor({ registry, queryKey }: { registry: WorkspaceAgentProfile; queryKey: unknown[] }) {
+function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProfile; queryKey: unknown[]; settings?: ReactNode }) {
     const client = useQueryClient();
-    const loopHelp = useId();
-    const defaultDraft = { name: 'Workspace Agent', systemPrompt: registry.defaultPrompt, tools: ['local_date'], skills: [] };
+    const [tab, setTab] = useState<Tab>('Prompt');
+    const [history, setHistory] = useState(false);
+    const [test, setTest] = useState(false);
+    const [activeStep, setActiveStep] = useState<LoopStep>();
+    const toolsRef = useRef<HTMLDetailsElement>(null);
+    const id = useId();
+    const defaultDraft = defaultWorkspaceDraft(registry.defaultPrompt);
     const [revisions, setRevisions] = useState(registry.revisions);
-    const [draft, setDraft] = useState<WorkspaceAgentDraft>(registry.revisions?.draft ?? registry.profile ?? defaultDraft);
+    function savedForm(state?: AgentRevisionState<WorkspaceAgentDraft>) {
+        return editProfile((state?.hasDraft ? state.draft : state?.active) ?? defaultDraft);
+    }
+    const [draft, setDraft] = useState(() => savedForm(revisions));
     const [status, setStatus] = useState('');
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
-    if (!revisions) return <p role="alert">Revision controls could not load. Reload the editor to try again.</p>;
+    if (!revisions) return <p role="alert" className="p-4">Revision controls could not load. Reload the editor to try again.</p>;
 
     const revision = revisions;
-    const dirty = JSON.stringify(draft) !== JSON.stringify(revision.hasDraft ? revision.draft ?? defaultDraft : revision.active ?? defaultDraft);
-    function updateLoop(change: LoopSettings) {
-        setDraft(current => ({ ...current, loop: { ...current.loop, ...change } }));
-    }
-    function toggle(group: 'tools' | 'skills', id: string) {
-        setDraft(current => ({ ...current, [group]: current[group].includes(id) ?
-            current[group].filter(item => item !== id) : [...current[group], id] }));
+    const dirty = JSON.stringify(draft) !== JSON.stringify(savedForm(revision));
+    const { sections, ...fields } = draft;
+    const { systemPrompt, promptSections, error: promptError } = assemblePrompt(sections);
+    const error = promptError || workspaceLoopError(draft.loop) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
+    const grants = revision.active?.tools ?? defaultDraft.tools;
+    const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
+    const published = { ...publicFields, profile: runtimeProfile(revision.active) };
+    // A draft can narrow current permissions, never expand them. The API rechecks each call.
+    const candidate = { ...publicFields, profile: { ...fields, systemPrompt, tools: fields.tools.filter(t => grants.includes(t)) } };
+    const previous = revision.revisions.filter(item => item.revision !== revision.activeRevision).length;
+    function showTools() {
+        setTab('Prompt');
+        requestAnimationFrame(() => {
+            if (!toolsRef.current) return;
+            toolsRef.current.open = true;
+            toolsRef.current.querySelector('summary')?.focus();
+        });
     }
     async function update(method: 'PUT' | 'POST', body: object, message: string) {
         setBusy(true);
@@ -72,82 +97,113 @@ function Editor({ registry, queryKey }: { registry: WorkspaceAgentProfile; query
                 method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, version: revision.version }),
             });
             setRevisions(next);
-            setDraft(next.hasDraft ? next.draft ?? defaultDraft : next.active ?? defaultDraft);
-            client.setQueryData([...queryKey, true], { ...registry, profile: next.active, revisions: next });
+            setActiveStep(undefined);
+            setDraft(savedForm(next));
+            const profile = runtimeProfile(next.active);
+            client.setQueryData([...queryKey, true], { ...registry, profile, revisions: next });
             if (method === 'POST') {
-                client.setQueryData([...queryKey, false], { ...registry, profile: next.active, revisions: undefined });
+                client.setQueryData([...queryKey, false], { ...registry, profile, revisions: undefined });
                 void client.invalidateQueries({ queryKey: [...queryKey, false] });
             }
             setStatus(message);
+            setHistory(false);
         } catch (error) {
             setFailed(true);
             setStatus(error instanceof Error ? error.message : 'Could not update the profile.');
         } finally { setBusy(false); }
     }
-    function preview() {
-        const candidate = revision.draft ?? defaultDraft;
-        const allowed = revision.active?.tools ?? defaultDraft.tools;
-        window.dispatchEvent(new CustomEvent(openWorkspaceAgentTest, { detail: {
-            ...registry, profile: { ...candidate, tools: candidate.tools.filter(name => allowed.includes(name)) },
-        } }));
-    }
-    return <div className="space-y-4">
-        <form aria-label="Workspace agent draft" onSubmit={event => {
-            event.preventDefault();
-            void update('PUT', { profile: draft }, 'Draft saved.');
-        }}>
-            <fieldset disabled={busy} className="space-y-4"><legend className="sr-only">Workspace profile</legend>
-                <label className="block">Profile name<Input name="name" required value={draft.name} maxLength={100} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
-                <label className="block">System prompt<Textarea name="systemPrompt" required value={draft.systemPrompt} maxLength={4000} rows={7} onChange={event => setDraft({ ...draft, systemPrompt: event.target.value })} /></label>
-                <fieldset className="grid gap-2 rounded-md border p-3" aria-describedby={loopHelp}>
-                    <legend>Turn limits and tool calling</legend>
-                    <fieldset className="flex flex-wrap gap-3">
-                        <legend className="text-sm">Preferred tool mode</legend>
-                        {(["auto", "native", "text"] as const).map(mode => <label key={mode} className="flex items-center gap-2">
-                            <input type="radio" name="toolCalling" value={mode} checked={(draft.loop?.toolCalling ?? "auto") === mode}
-                                onChange={() => updateLoop({ toolCalling: mode })} />
-                            {mode === "auto" ? "Automatic" : mode === "native" ? "Native" : "Text"}
-                        </label>)}
-                    </fieldset>
-                    <label className="block">Tool calls per turn
-                        <Input type="number" name="maxToolSteps" min={1} max={WORKSPACE_MAX_TOOL_CALLS} step={1}
-                            value={draft.loop?.maxToolSteps ?? ""} placeholder={String(WORKSPACE_DEFAULT_TOOL_CALLS)}
-                            onChange={event => updateLoop({ maxToolSteps: event.target.value ? event.target.valueAsNumber : null })} />
-                    </label>
-                    <label className="block">Turn deadline (ms)
-                        <Input type="number" name="turnBudgetMs" min={1} max={WORKSPACE_MAX_TURN_MS} step={1}
-                            value={draft.loop?.turnBudgetMs ?? ""}
-                            onChange={event => updateLoop({ turnBudgetMs: event.target.value ? event.target.valueAsNumber : null })} />
-                    </label>
-                    <p className="text-sm text-muted-foreground" id={loopHelp}>
-                        Blank limits use runtime defaults. Hosted runtimes may shorten the deadline. Text mode is available in Zig
-                        and for wllama turns without images. Hosted models and wllama image turns use native calls when supported.
+
+    const save = () => {
+        if (!error && !busy) void update('PUT', { profile: { ...fields, systemPrompt, promptSections } }, 'Draft saved.');
+    };
+    const publish = () => void update('POST', { action: 'publish' }, 'Published for Workspace Agent chats.');
+    const closeTest = () => { setTest(false); setActiveStep(undefined); };
+    return <>
+        <header className="flex flex-wrap items-center justify-between gap-2 p-3 pb-1 sm:px-4">
+            <div className="flex min-w-0 items-center gap-2">
+                <span className="rounded-lg bg-primary p-2 text-primary-foreground"><Bot className="size-5" /></span>
+                <div className="min-w-0">
+                    <h3 className="break-words text-base font-semibold">{draft.name || 'Workspace Agent'}</h3>
+                    <p className="text-xs text-muted-foreground">
+                        {revision.activeRevision == null ? 'Unpublished' : 'Published revision ' + revision.activeRevision}
+                        {dirty ? ' · Unsaved edits' : revision.hasDraft ? ' · Saved draft' : ''}
                     </p>
-                </fieldset>
-                <fieldset className="grid gap-2 rounded-md border p-3"><legend>Tools</legend>
-                    {registry.tools.map(tool => <label key={tool.name} className="flex items-baseline gap-2">
-                        <input name="tools" value={tool.name} type="checkbox" checked={draft.tools.includes(tool.name)} onChange={() => toggle('tools', tool.name)} />
-                        <span>{tool.label}{tool.write && ' (write)'}</span>
-                    </label>)}
-                </fieldset>
-                <fieldset className="grid gap-2 rounded-md border p-3"><legend>Skills</legend>
-                    {registry.skills.map(skill => <label key={skill.id}>
-                        <input name="skills" value={skill.id} type="checkbox" checked={draft.skills.includes(skill.id)} onChange={() => toggle('skills', skill.id)} /> {skill.name}
-                    </label>)}
-                    {registry.skills.length === 0 && <p className="text-sm text-muted-foreground">No configured workspace skills.</p>}
-                </fieldset>
-                <div className="flex flex-wrap gap-2">
-                    <Button type="submit">Save draft</Button>
-                    <Button type="button" variant="outline" disabled={dirty || !revision.hasDraft} onClick={preview}>
-                        Test saved draft
-                    </Button>
-                    <Button type="button" variant="outline" onClick={() => void update('PUT', { profile: null }, 'Default settings saved as a draft.')}>Draft default settings</Button>
                 </div>
-                {revision.hasDraft && <p className="text-sm text-muted-foreground">Test chats use the draft prompt with tools already allowed by the published profile.</p>}
-            </fieldset>
-        </form>
-        <AgentRevisionControls state={revision} disabled={busy} dirty={dirty}
-            onApply={action => void update('POST', action, action.action === 'publish' ? 'Published for Workspace Agent chats.' : 'Previous settings published as a new revision.')} />
-        <p role={failed ? 'alert' : 'status'}>{status}</p>
-    </div>;
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+                <Button type="button" size="sm" variant="ghost" aria-label="Revision history" aria-expanded={history}
+                    title="Revision history" onClick={() => setHistory(v => !v)}><History />{previous > 0 && previous}</Button>
+                <Button type="button" size="sm" variant="outline" disabled={busy || !!error} onClick={save}>Save draft</Button>
+                <Button type="button" size="sm" disabled={busy || dirty || !revision.hasDraft || !!error} onClick={publish}>Publish draft</Button>
+            </div>
+        </header>
+        <div className="flex flex-wrap items-center justify-between gap-1 border-b px-3 sm:px-4">
+            <div role="group" aria-label="Editor tabs" className="flex gap-3 sm:gap-5">
+                {tabs.map(([label, Icon]) => <button key={label} type="button" aria-pressed={tab === label}
+                    aria-controls={id + label} onClick={() => setTab(label)}
+                    className={cn('inline-flex items-center gap-1.5 border-b-2 py-3 text-sm font-medium hover:text-foreground',
+                        tab === label ? 'border-primary' : 'border-transparent text-muted-foreground')}>
+                    <Icon className="hidden size-4 sm:block" />{label}
+                </button>)}
+            </div>
+            <Button type="button" size="sm" variant={test ? 'secondary' : 'outline'} aria-expanded={test}
+                onClick={() => test ? closeTest() : setTest(true)} className="my-1 px-2">
+                {test ? <X /> : <Play />}Test
+            </Button>
+        </div>
+        {history && <div className="p-3 pb-0">
+            <AgentRevisionControls state={revision} historyOnly disabled={busy} dirty={dirty}
+                onApply={action => void update('POST', action, 'Previous settings published as a new revision.')} />
+        </div>}
+        <p role={failed ? 'alert' : 'status'} className={cn('px-4 pt-2 text-sm empty:hidden', failed && 'text-destructive')}>
+            {dirty && !failed ? '' : status}
+        </p>
+        {error && !(promptError && tab === 'Prompt') && <p role="alert" className="px-4 pt-2 text-sm text-destructive">{error}</p>}
+        <div className={cn('grid min-w-0 gap-4 p-3 sm:p-4', test && 'xl:grid-cols-[minmax(0,1fr)_minmax(20rem,37%)]')}>
+            <div className="min-w-0">
+                <form aria-label="Workspace agent draft" onSubmit={e => { e.preventDefault(); save(); }}>
+                    <fieldset className="min-w-0" disabled={busy}>
+                        <legend className="sr-only">Workspace profile</legend>
+                        <div id={id + 'Prompt'} hidden={tab !== 'Prompt'}>
+                            <PromptSectionsEditor key={revision.version} sections={sections} prompt={systemPrompt} error={promptError}
+                                onChange={next => setDraft(current => ({ ...current, sections: next }))}
+                                capabilities={<WorkspaceCapabilities registry={registry} tools={draft.tools} skills={draft.skills}
+                                    context={draft.context} onContext={context => setDraft(current => ({ ...current, context }))}
+                                    published={grants} toolsRef={toolsRef} openLoop={() => setTab('Loop')}
+                                    onTools={tools => setDraft(current => ({ ...current, tools }))}
+                                    onSkills={skills => setDraft(current => ({ ...current, skills }))} />} />
+                        </div>
+                        <div id={id + 'Loop'} hidden={tab !== 'Loop'}>
+                            <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep}
+                                updateLoop={patch => setDraft(current => ({ ...current, loop: { ...current.loop, ...patch } }))}
+                                openTools={showTools} openSettings={() => setTab('Settings')} />
+                        </div>
+                        <div id={id + 'Settings'} hidden={tab !== 'Settings'} className="space-y-3">
+                            <label className="grid gap-1 text-sm">Profile name
+                                <Input name="name" required value={draft.name} maxLength={100}
+                                    onChange={e => setDraft({ ...draft, name: e.target.value })} />
+                            </label>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs text-muted-foreground">Reset creates a draft. Publish to apply it.</span>
+                                <Button type="button" size="sm" variant="outline" disabled={dirty}
+                                    onClick={() => void update('PUT', { profile: null }, 'Default settings saved as a draft.')}>
+                                    Draft default settings
+                                </Button>
+                            </div>
+                        </div>
+                    </fieldset>
+                </form>
+                <div hidden={tab !== 'Settings'} className="mt-4 space-y-4">
+                    <p className="text-xs text-muted-foreground">Runtime and account settings below save separately from prompt revisions.</p>
+                    {settings}
+                </div>
+            </div>
+            {test && <div className="min-w-0 self-start max-xl:row-start-1 xl:sticky xl:top-4">
+                {error ? <p role="alert" className="rounded-lg border p-3 text-sm">Resolve the draft errors to test this version.</p> :
+                    <Suspense fallback={<p role="status">Opening test chat…</p>}>
+                        <TestPanel key={revision.activeRevision} draft={candidate} published={published} onClose={closeTest} onStep={setActiveStep} />
+                    </Suspense>}
+            </div>}
+        </div>
+    </>;
 }

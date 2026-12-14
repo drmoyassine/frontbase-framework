@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { browserModel } from '@frontbase/agent/browser-models';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { isCloud } from '@/lib/edition';
 import { WorkspaceAgentProfileSettings } from './WorkspaceAgentProfileSettings';
 import { BrowserModelInstall } from './BrowserModelInstall';
+import { LFM_TOOL_CUTOFF } from './system1Policy';
 import { WorkspacePromptEditor } from './WorkspacePromptEditor';
-import { browserOptions, defaults, deviceId, deviceModel, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice, type LocalOptions } from './workspaceModels';
+import { browserOptions, usesMiniLM, defaults, deviceId, deviceModel, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice, type LocalOptions } from './workspaceModels';
 
 const field='block mt-1 w-full max-w-xl rounded-md border bg-background px-3 py-2';
 function ModelSettings() {
@@ -22,6 +23,7 @@ function ModelSettings() {
     const model=availableModels.includes(choice.model) ? choice.model : availableModels[0] ?? '';
     const profile=source?.id===deviceId ? browserModel(model) : undefined;
     const local=profile ? browserOptions(model,choice.local) : choice.local ?? defaults;
+    const semantic = !!profile && usesMiniLM(model, local);
     function update(next:ModelChoice) {setMessage('');setDraft(next);}
     function options(patch:Partial<LocalOptions>) {update({...choice,local:{...local,...patch}});}
     async function save() {
@@ -47,7 +49,7 @@ function ModelSettings() {
             {source && !source.model && <label className="block">{profile ? 'Browser model' : 'Model'}<select className={field} value={model} onChange={e=>update({...choice,model:e.target.value})}>
                 {availableModels.map(m=><option key={m} value={m}>{profile ? sourceLabel(source,m) : m}</option>)}
             </select></label>}
-            {profile && !catalog.isLoading && <BrowserModelInstall key={profile.id} profile={profile} />}
+            {profile && !catalog.isLoading && <BrowserModelInstall key={profile.id + ':' + semantic} profile={profile} semantic={semantic} />}
             {profile && <details className="rounded-md border p-3"><summary className="cursor-pointer font-medium">Browser inference settings</summary>
                 <div className="mt-3 space-y-3">
                     {profile.id==='qwen' ? <label className="block">Browser CPU runtime<select className={field} value={local.runtime} onChange={e=>options({runtime:e.target.value as LocalOptions['runtime']})}>
@@ -58,10 +60,14 @@ function ModelSettings() {
                     </select></label>
                     {profile.id==='qwen' && <label className="block"><input type="checkbox" checked={local.thinking} onChange={e=>options({thinking:e.target.checked})}/> Reason before answering</label>}
                     {local.runtime==='wllama' && <div>
-                        <label className="block"><input type="checkbox" checked={!!local.semantic} onChange={e=>options({semantic:e.target.checked})}
+                        <label className="block"><input type="checkbox" checked={semantic} onChange={e=>options({semantic:e.target.checked})}
                             aria-describedby="semantic-routing-hint" /> Use MiniLM for English requests (System 1)</label>
                         <p id="semantic-routing-hint" className="ml-5 mt-1 text-xs text-muted-foreground">
-                            Simple reads can skip the model with the default prompt. Other requests with tools may download 23 MiB once to match tools and adjust Qwen reasoning. Tool permissions stay the same.
+                            Simple reads can skip the model with the default prompt. MiniLM uses a one-time 23 MiB download shared by browser models.{' '}
+                            {profile.id === 'qwen'
+                                ? 'MiniLM can narrow tool choices and adjust reasoning.'
+                                : `MiniLM offers up to three tools with a similarity score of ${LFM_TOOL_CUTOFF} or higher. If none qualify, the model answers without tools.`}{' '}
+                            Tool permissions stay the same.
                         </p>
                     </div>}
                     <label className="block"><input type="checkbox" checked={local.inventory} onChange={e=>options({inventory:e.target.checked})}/> Allow local chat to read the current workspace’s edge engine inventory</label>
@@ -75,15 +81,16 @@ function ModelSettings() {
         {message && <p role="status">{message}</p>}
     </div>;
 }
-export function FrontAgentSettings() {
-    return <>
-        {!isCloud() && <WorkspacePromptEditor />}
-        {!isCloud() && (
+export function FrontAgentSettings({ keys }: { keys?: ReactNode }) {
+    if (isCloud()) return <><WorkspaceAgentProfileSettings />{keys}</>;
+    return <WorkspacePromptEditor settings={
+        <>
             <Card>
                 <CardHeader><CardTitle>Workspace model</CardTitle></CardHeader>
                 <CardContent><ModelSettings /></CardContent>
             </Card>
-        )}
-        <WorkspaceAgentProfileSettings />
-    </>;
+            <WorkspaceAgentProfileSettings />
+            {keys}
+        </>
+    } />;
 }
