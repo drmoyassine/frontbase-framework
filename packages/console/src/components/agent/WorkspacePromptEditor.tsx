@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { PromptSectionsEditor } from './PromptSectionsEditor';
 import { WorkspaceCapabilities } from './WorkspaceCapabilities';
+import { generationError, defaultGeneration } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
 import { assemblePrompt, defaultWorkspaceDraft, editProfile, runtimeProfile } from './promptSections';
 import { useAuthStore } from '@/stores/auth';
@@ -74,7 +75,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
     const dirty = JSON.stringify(draft) !== JSON.stringify(savedForm(revision));
     const { sections, ...fields } = draft;
     const { systemPrompt, promptSections, error: promptError } = assemblePrompt(sections);
-    const error = promptError || workspaceLoopError(draft.loop) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
+    const error = promptError || workspaceLoopError(draft.loop) || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
     const grants = revision.active?.tools ?? defaultDraft.tools;
     const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
     const published = { ...publicFields, profile: runtimeProfile(revision.active) };
@@ -183,6 +184,21 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                 <Input name="name" required value={draft.name} maxLength={100}
                                     onChange={e => setDraft({ ...draft, name: e.target.value })} />
                             </label>
+                            <details className="rounded-lg border p-3 text-sm">
+                                <summary className="cursor-pointer font-medium">Response settings</summary>
+                                <p className="my-2 text-xs text-muted-foreground">Leave blank for model defaults. These settings travel with the published revision. Provider limits still apply.</p>
+                                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+                                    {([['maxOutputTokens','Reply limit (tokens)',1,1024,1], ['temperature','Temperature',0,2,0.01],
+                                       ['topP','Top P',0.01,1,0.01]] as const).map(([key,label,min,max,step]) =>
+                                        <label key={key} className="grid gap-1">{label}
+                                            <Input type="number" name={key} min={min} max={max} step={step} placeholder="Model default"
+                                                value={draft.generation?.[key] ?? ''} onChange={e=>{
+                                                    const value=e.target.value ? e.target.valueAsNumber : null;
+                                                    setDraft(current=>({...current,generation:{...defaultGeneration,...current.generation,[key]:value}}));
+                                                }} />
+                                        </label>)}
+                                </div>
+                            </details>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs text-muted-foreground">Reset creates a draft. Publish to apply it.</span>
                                 <Button type="button" size="sm" variant="outline" disabled={dirty}

@@ -1,4 +1,4 @@
-import { workspaceContextSuffix, workspaceHistoryWindow, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { workspaceGrants, workspaceInstructions, workspaceRead, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -9,7 +9,7 @@ import { defaultWorkspaceAgentPrompt } from './workspace-agent-profile.js';
 const profilePath = '/api/edge-workspace-models/profile';
 type WorkspaceProfile = {
     profile: FrontbaseWorkspaceDraft | null;
-    tools: { name: string; description: string }[];
+    tools: { name: string; description: string; write: boolean }[];
     skills: { id: string; name: string; description: string }[];
 };
 
@@ -81,24 +81,26 @@ export async function runHostedWorkspaceHarness(options: {
     const settings = await selected.json() as WorkspaceProfile;
     const active = settings.profile;
     const skills = active ? settings.skills.filter(skill => active.skills.includes(skill.id)) : [];
-    const systemPrompt = (active?.systemPrompt ?? defaultWorkspaceAgentPrompt)
-        + workspaceContextSuffix(active?.context, options.role, options.screen)
-        + (skills.length ? '\nWorkspace skill instructions:\n'
-            + skills.map(skill => skill.name + ': ' + skill.description).join('\n').slice(0, 6000) : '');
-    const tools: WorkspaceHarnessTool[] = options.toolCalling && active ? settings.tools
-        .filter(tool => active.tools.includes(tool.name))
+    const query = messages.at(-1)?.content ?? '';
+    const systemPrompt = workspaceInstructions((active?.systemPrompt ?? defaultWorkspaceAgentPrompt)
+        + workspaceContextSuffix(active?.context, options.role, options.screen), active?.loop, query, skills);
+    const grants = workspaceGrants(active?.loop, active?.tools ?? [], settings.tools);
+    const candidates = active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
+    const tools: WorkspaceHarnessTool[] = options.toolCalling && active ? candidates
         .map(tool => ({
             ...tool,
             async run(args, signal) {
                 if (tool.name === 'local_date') return { time: new Date().toISOString(), timezone: 'UTC' };
+                return workspaceRead(tool, active.loop, signal, async () => {
                 const result = await dispatch(new Request(new URL(profilePath + '/tool', request.url), {
                     method: 'POST', headers, signal, body: JSON.stringify({ name: tool.name, args }),
                 }));
                 if (!result.ok) {
                     await result.body?.cancel();
-                    throw new Error('Workspace tool request failed (' + result.status + ').');
+                    throw Object.assign(new Error('Workspace tool request failed (' + result.status + ').'), {status:result.status});
                 }
                 return (await result.json() as { result: string }).result;
+                });
             },
         })) : [];
     const model = anthropic
@@ -106,6 +108,6 @@ export async function runHostedWorkspaceHarness(options: {
         : workspaceCompatibleModel(modelId, complete);
     return runWorkspaceHarnessTurn({
         execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
-        messages: workspaceHistoryWindow(messages, active?.context), tools, model, vision: options.vision, loop: active?.loop, signal: request.signal,
+        messages: workspaceHistoryWindow(messages, active?.context), tools, model, vision: options.vision, loop: active?.loop, generation: active?.generation, signal: request.signal,
     });
 }

@@ -166,7 +166,7 @@ const BROWSER_WORKSPACE: SurfaceRules = {
   "model.model": SITE_DECIDES_MODEL,
   "model.fallbackAccount": SITE_DECIDES_MODEL,
   "model.visionAccount": SITE_DECIDES_MODEL,
-  "model.generation": ignored("The site's model surface applies its own generation parameters."),
+  "model.generation": approximated("Workspace sampling uses temperature, top P and a reply cap of 1,024 tokens. Reasoning support depends on the model."),
   "model.limits.dailyTurns": ignored("The browser loop enforces its own caps; daily limits are not applied."),
   "model.limits.dailyTokens": ignored("The browser loop enforces its own caps; daily limits are not applied."),
   "behavior.passthroughMode": ignored("The browser loop has no passthrough mode."),

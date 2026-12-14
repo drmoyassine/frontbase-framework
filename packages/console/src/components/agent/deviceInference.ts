@@ -48,14 +48,16 @@ export async function generateOnDevice(
     const latest = messages.at(-1);
     const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
     const useCutoff = selected.id !== 'qwen';
-    if (!semantic) status('MiniLM off');
+    const loop = profile?.profile?.loop;
+    if (loop?.turnBudgetMs)
+        signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]);
+    if (profile && loop?.writePolicy === 'deny') profile = { ...profile, tools: profile.tools.filter(tool => tool.write === false) };
+    if (loop?.mode === 'direct') status('Direct reply · tools off');
+    else if (loop?.mode === 'tools') status('Tool loop · using granted tools');
+    else if (!semantic) status('MiniLM off');
     else if (hasImage || reference) status('MiniLM skipped for attachments');
     else if (latest?.role === 'user') {
         const published = profile?.profile;
-        // Routing, tool calls and generation share the published turn deadline.
-        const budget = published?.loop?.turnBudgetMs;
-        if (budget && Number.isSafeInteger(budget) && budget > 0)
-            signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(budget, WORKSPACE_MAX_TURN_MS))]);
         // Classify only authorized metadata. Keep local implementations separate, including the clock identity.
         const candidates = profile && published ? profile.tools.filter(tool => published.tools.includes(tool.name))
             : tools.map(({ name, description }) => ({ name, label: name, description, write: false }));
@@ -114,9 +116,9 @@ export async function generateOnDevice(
     const textMode = profile?.profile?.loop?.toolCalling === 'text';
     if (!textMode || hasImage) {
         const { generateWllamaWorkspaceTurn } = await import('./wllamaWorkspaceTurn');
-        const { system, available } = workspaceTurnConfig(profile, tools);
+        const { system, available } = workspaceTurnConfig(profile, tools, latest?.content);
         return generateWllamaWorkspaceTurn({ session, messages, context, url, signal, status, render, thinking, model,
-            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available, loop: profile?.profile?.loop,
+            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available, generation: profile?.profile?.generation, loop: profile?.profile?.loop,
             projectorUrl: selected.projectorPath && new URL(selected.projectorPath, url).href });
     }
     await runWorkspaceTurn(messages, profile, tools, signal,

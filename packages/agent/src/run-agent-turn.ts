@@ -198,7 +198,7 @@ export interface RunAgentTurnDeps {
    */
   turnStore?: TurnStore;
   /** Optional device-hosted inference. These dependencies are supplied by the host, never by the request body. */
-  workspaceInference?: { execution: 'browser' | 'server'; vision?: boolean; profile: AgentProfile; model: BuiltModel; tools: ToolSet; systemPrompt: string };
+  workspaceInference?: { sampling?: {temperature?:number; topP?:number; maxOutputTokens?:number}; execution: 'browser' | 'server'; vision?: boolean; profile: AgentProfile; model: BuiltModel; tools: ToolSet; systemPrompt: string };
   /**
    * Client for history replay reads. App chat: userClient (RLS as caller).
    * DEC-085 headless no-auth case: admin — a thread-scoped infrastructure
@@ -1942,6 +1942,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     // TASK-205 fallback (which itself retries once) instead. The deadline
     // guarantees a hung stream can't hang the turn past the edge wall clock.
     ...(deps.workspaceInference?.execution === 'server' && { maxOutputTokens: 1024 }),
+    ...deps.workspaceInference?.sampling,
     maxRetries: deps.workspaceInference ? 0 : 1,
     abortSignal: turnSignal,
     ...(confirmWritesApproval ? { toolApproval: toolApprovalFn } : {}),

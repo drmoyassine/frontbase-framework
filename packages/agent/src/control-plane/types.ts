@@ -195,6 +195,11 @@ export type ToolCallingMode = "native" | "text" | "auto";
  * limit and says so.
  */
 export interface LoopSettings extends JsonObject {
+  mode?: "direct" | "tools" | "smart" | undefined;
+  writePolicy?: "review" | "deny" | undefined;
+  readRetries?: number | undefined;
+  skillMode?: "always" | "relevant" | "off" | undefined;
+  skillPosition?: "before" | "after" | undefined;
   toolCalling?: ToolCallingMode | undefined;
   /** Tool steps one main turn may take. */
   maxToolSteps?: number | null | undefined;
@@ -562,6 +567,7 @@ export const WORKSPACE_MAX_TOOL_CALLS = KERNEL_MAX_TOOL_STEPS - 1;
 export const WORKSPACE_MAX_TURN_MS = 600_000;
 
 export interface WorkspaceBundle {
+  generation?: import("./workspace-policy.ts").WorkspaceGeneration;
   name: string;
   systemPrompt: string;
   tools: string[];

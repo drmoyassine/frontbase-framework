@@ -7,6 +7,7 @@ export async function streamWorkspaceHarnessReply(response: Response, signal: Ab
     }
     let text = '';
     let buffer = '';
+    const reviews: {name:string;args:unknown}[] = [];
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     try {
         while (true) {
@@ -21,7 +22,12 @@ export async function streamWorkspaceHarnessReply(response: Response, signal: Ab
                 const event = JSON.parse(line.slice(6));
                 if (event.type === 'error') throw new Error(event.errorText);
                 if (event.type === 'start-step') observe?.('model', 'Harness step started');
-                if (event.type === 'tool-output-available') observe?.('result', 'Tool output received');
+                if (event.type === 'tool-output-available') {
+                    observe?.('result', 'Tool output received');
+                    // Read results are serialized strings. Only the shared harness emits this structured event.
+                    const change = event.output?.reviewChange;
+                    if (typeof change?.name === 'string' && change.args && typeof change.args === 'object') reviews.push(change);
+                }
                 if (event.type === 'tool-output-error') observe?.('result', 'Tool returned an error');
                 if (event.type === 'tool-input-available' && typeof event.toolName === 'string') status?.('Using ' + event.toolName + '…');
                 if (event.type === 'text-delta' && typeof event.delta === 'string') {
@@ -31,6 +37,16 @@ export async function streamWorkspaceHarnessReply(response: Response, signal: Ab
             }
         }
         signal.throwIfAborted();
+        if (reviews.length) {
+            const { reviewWorkspaceWrite } = await import('./workspaceWriteReview');
+            for (const {name,args} of reviews) {
+                signal.throwIfAborted();
+                const result = await reviewWorkspaceWrite(name, args, signal);
+                const denied = result.startsWith('The user declined') || result.startsWith('Write withheld');
+                text += (text ? '\n\n' : '') + (denied ? result : 'Change completed · ' + name);
+                render(text);
+            }
+        }
         if (!text.trim()) throw new Error('The Workspace Agent finished without a text reply.');
     } finally {
         await reader.cancel().catch(() => {});

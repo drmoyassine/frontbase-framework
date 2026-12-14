@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { ArrowDown, ArrowRight, Brain, CheckCheck, ListChecks, MessageSquare, ShieldCheck, Timer, Wrench, type LucideIcon } from 'lucide-react';
-import { WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
+import { loopPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -35,14 +35,15 @@ export function workspaceLoopError(loop?: LoopSettings): string {
     if (deadline != null && (!Number.isSafeInteger(deadline) || deadline < 1 || deadline > WORKSPACE_MAX_TURN_MS)) {
         return 'Turn deadline must be a whole number from 1 to ' + WORKSPACE_MAX_TURN_MS + ' ms.';
     }
-    return '';
+    return loopPolicyError(loop ?? {});
 }
 
 export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, openSettings, activeStep }: Props) {
     const [selected, select] = useState<Step>('model');
     const description = useId();
     const limitsHelp = useId();
-    const showTools = toolCount > 0;
+    const preset = loop?.mode ?? 'smart';
+    const showTools = toolCount > 0 && preset !== 'direct';
     const focus = !showTools && ['access', 'denied', 'tool', 'result', 'stop'].includes(selected) ? 'model' : selected;
     const calls = loop?.maxToolSteps ?? WORKSPACE_DEFAULT_TOOL_CALLS;
     const toolLabel = toolCount + (toolCount === 1 ? ' tool' : ' tools');
@@ -79,6 +80,20 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             <h3 className="font-medium">Agent loop</h3>
             <Button type="button" variant="outline" size="sm" onClick={openTools}><Wrench aria-hidden />{showTools ? toolLabel : 'Choose tools'}</Button>
         </div>
+        <fieldset className="space-y-2">
+            <legend className="sr-only">How to respond</legend>
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+                {([['direct', 'Direct'], ['tools', 'Tool loop'], ['smart', 'Smart']] as const).map(([value, title]) =>
+                    <label key={value} className={cn('flex min-h-10 cursor-pointer items-center justify-center rounded-md px-1 text-center focus-within:ring-2 focus-within:ring-ring',
+                        preset === value && 'bg-background font-medium shadow-sm')}>
+                        <input className="sr-only" type="radio" name="responseMode" checked={preset === value}
+                            onChange={() => updateLoop({mode:value})} />{title}
+                    </label>)}
+            </div>
+            <p className="text-xs text-muted-foreground">{preset === 'direct' ? 'Reply without tools. Your tool selection stays saved.'
+                : preset === 'tools' ? 'Offer all permitted tools. The model decides which to use.'
+                : 'Find relevant tools before answering. The browser uses MiniLM. Hosted models use keyword matching when you select Smart.'}</p>
+        </fieldset>
         <div role="group" aria-label="Agent loop steps"
             className="grid auto-rows-fr grid-cols-[9%_minmax(0,1fr)_1.25rem_33%] rounded-lg border bg-muted/40 px-2">
             {node('context', 1, 'Build context')}
@@ -102,7 +117,31 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
         </div>
         <div id={description} className="space-y-1" aria-live="polite">
             <p className="font-medium">{steps[focus].name}</p>
-            <p className="text-muted-foreground">{steps[focus].help}</p>
+            <p className="text-muted-foreground">{focus === 'model' && !showTools ? 'The model answers or asks a follow-up question.' : steps[focus].help}</p>
+            {focus === 'context' && <div className="flex flex-wrap gap-3 py-2">
+                <label className="grid gap-1">Skill instructions
+                    <select className="h-9 rounded border bg-background px-2" value={loop?.skillMode ?? 'always'}
+                        onChange={e=>updateLoop({skillMode:e.target.value as LoopSettings['skillMode']})}>
+                        <option value="always">All selected skills</option><option value="relevant">Matching keywords</option><option value="off">Off</option>
+                    </select>
+                </label>
+                {loop?.skillMode !== 'off' && <label className="grid gap-1">Placement
+                    <select className="h-9 rounded border bg-background px-2" value={loop?.skillPosition ?? 'after'}
+                        onChange={e=>updateLoop({skillPosition:e.target.value as LoopSettings['skillPosition']})}>
+                        <option value="after">After instructions</option><option value="before">Before instructions</option>
+                    </select>
+                </label>}
+            </div>}
+            {focus === 'access' && <label className="flex items-center gap-2 py-2">
+                <input type="checkbox" checked={loop?.writePolicy === 'deny'}
+                    onChange={e=>updateLoop({writePolicy:e.target.checked?'deny':'review'})} />Use read-only tools only
+            </label>}
+            {focus === 'tool' && <label className="flex flex-wrap items-center gap-2 py-2">Extra attempts for unavailable reads
+                <select className="h-9 rounded border bg-background px-2" value={loop?.readRetries ?? 0}
+                    onChange={e=>updateLoop({readRetries:Number(e.target.value)})}>
+                    <option value={0}>None</option><option value={1}>Once</option><option value={2}>Twice</option>
+                </select>
+            </label>}
             {focus === 'tool' || focus === 'access' || focus === 'denied'
                 ? <Button type="button" variant="link" className="h-auto p-0" onClick={openTools}>Edit available tools</Button>
                 : ['context', 'model', 'reply'].includes(focus) &&
@@ -110,7 +149,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
         </div>
         <fieldset className="min-w-0 space-y-3 rounded-lg border p-3" aria-describedby={limitsHelp}>
             <legend className="px-1 font-medium">Turn limits and tool calling</legend>
-            <fieldset className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
+            <fieldset disabled={preset === 'direct'} className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 disabled:opacity-50">
                 <legend className="mb-1">Preferred tool mode</legend>
                 {(['auto', 'native', 'text'] as const).map(key => <label key={key} className="flex min-h-8 items-center gap-2">
                     <input type="radio" name="toolCalling" value={key} checked={mode === key}
@@ -120,7 +159,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             </fieldset>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
                 <label className="grid min-w-0 gap-1">Tool calls per turn
-                    <Input type="number" name="maxToolSteps" min={1} max={WORKSPACE_MAX_TOOL_CALLS} step={1}
+                    <Input type="number" name="maxToolSteps" disabled={preset === 'direct'} min={1} max={WORKSPACE_MAX_TOOL_CALLS} step={1}
                         value={loop?.maxToolSteps ?? ''} placeholder={String(WORKSPACE_DEFAULT_TOOL_CALLS)}
                         onChange={event => updateLoop({ maxToolSteps: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>

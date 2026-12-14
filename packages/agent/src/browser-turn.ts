@@ -14,6 +14,7 @@ export function runBrowserAgentTurn(options: {
     modelId?: string;
     vision?: boolean;
     loop?: LoopSettings;
+    generation?: import('./control-plane/workspace-policy.ts').WorkspaceGeneration;
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {

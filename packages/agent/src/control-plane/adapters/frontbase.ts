@@ -39,6 +39,8 @@ import type {
 import { emptyDefinition, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from "../types.ts";
 import { cloneJson, isJsonObject, refusing, scanJson, setKey } from "../validate.ts";
 
+import { generationError, loopPolicyError, defaultGeneration, type WorkspaceGeneration } from "../workspace-policy.ts";
+
 export const WORKSPACE_BINDING_KIND = "frontbase.workspace";
 
 /** The consumer name definitions of frontbase origin carry. */
@@ -62,6 +64,7 @@ export interface FrontbaseWorkspaceDraft {
   /** Ids of frontbase's own `agent_skills` rows. */
   skills: string[];
   loop?: LoopSettings;
+  generation?: WorkspaceGeneration;
 }
 
 /** frontbase's own limits on a draft, as its server validates a save. */
@@ -193,6 +196,11 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
     if (!isJsonObject(input.loop)) {
       issues.push({ path: "loop", message: "must be an object" });
     } else {
+      const policyError = loopPolicyError(input.loop);
+      if (policyError) issues.push({ path: "loop", message: policyError });
+      for (const field of ["mode", "writePolicy", "skillMode", "skillPosition", "readRetries"]) {
+        if (input.loop[field] !== undefined) loop[field] = input.loop[field];
+      }
       const mode = input.loop.toolCalling;
       if (mode === "auto" || mode === "native" || mode === "text") loop.toolCalling = mode;
       else if (mode !== undefined) issues.push({ path: "loop.toolCalling", message: "must be auto, native or text" });
@@ -206,6 +214,14 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
   }
   if (issues.length) return invalid(issues);
   const value: FrontbaseWorkspaceDraft = { name, systemPrompt, tools, skills, ...(Object.keys(loop).length && { loop }) };
+  if (input.generation !== undefined) {
+    if (!isJsonObject(input.generation) || Object.keys(input.generation).some(k => !Object.hasOwn(defaultGeneration, k)))
+      return invalid([{ path: "generation", message: "expected workspace generation settings" }]);
+    const params = { ...defaultGeneration, ...input.generation };
+    const error = generationError(params);
+    if (error) return invalid([{ path: "generation", message: error }]);
+    value.generation = params;
+  }
   if (context) value.context = context;
   if (sections) value.promptSections = sections.map(({ title, text }) => ({ title, length: text.length }));
   return { ok: true, value, warnings: [] };
@@ -239,6 +255,7 @@ export function definitionFromFrontbaseWorkspace(
   });
   def.metadata.id = init.id ?? null;
   def.spec.identity.persona = draft.systemPrompt;
+  if (draft.generation) def.spec.model.generation = { ...draft.generation, reasoningEffort: null };
   if (draft.loop) def.spec.loop = { ...draft.loop };
   def.spec.tools = unique(draft.tools).map((ref) => ({ ref, enabled: true, activeWhen: null, approvalMode: null }));
   def.spec.skills = unique(draft.skills).map((id) => ({ ref: { id, slug: null }, enabled: true, activeWhen: null }));

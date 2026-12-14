@@ -1,16 +1,16 @@
+import { reviewWorkspaceWrite } from './workspaceWriteReview';
 import { clockTool, runAgentTurn, type AgentTool } from '../../../../frontagent/src/tools';
 import { streamChatCompletion } from '../../../../frontagent/src/chat-stream';
 import { modelRequest } from './workspaceModels';
 import { profileApi, type WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { WORKSPACE_DEFAULT_PROMPT, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { workspaceGrants, workspaceInstructions, workspaceRead, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import type { DeviceTurn } from './deviceRuntimeSessions';
 
-export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[]) {
+export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], query = '') {
     const profile = settings?.profile;
     const skills = profile && settings?.skills.filter(skill => profile.skills.includes(skill.id));
-    const system = (profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT)
-        + (skills?.length ? '\nWorkspace skill instructions:\n' + skills.map(skill => skill.name + ': ' + skill.description).join('\n').slice(0, 6000) : '');
-    const available: AgentTool[] = profile ? (settings?.tools ?? []).filter(tool => profile.tools.includes(tool.name)).map((tool): AgentTool => {
+    const system = workspaceInstructions(profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT, profile?.loop, query, skills ?? []);
+    const available: AgentTool[] = profile ? workspaceGrants(profile.loop, profile.tools, settings?.tools ?? []).map((tool): AgentTool => {
         if (tool.name === clockTool.name) return clockTool;
         if(settings?.devicePages) return {...tool,run:async(args,signal)=>{
             if(tool.name!=='pages_list' || tool.write!==false || !args || Object.keys(args).length)
@@ -26,17 +26,11 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
         return { ...tool, run: async (args, signal) => {
             signal.throwIfAborted();
             // A published tool grant makes a write available. The user still reviews each proposed mutation.
-            if (tool.write !== false) {
-                const details = JSON.stringify(args, null, 2);
-                if (!details || details.length > 2000) return 'Write withheld. This change is too large to review in chat.';
-                if (!window.confirm(['Allow this workspace change?', tool.label + ' (' + tool.name + ')', details].join('\n\n')))
-                    return 'The user declined this change. Do not retry it.';
-                signal.throwIfAborted();
-            }
-            return (await modelRequest<{ result: string }>(profileApi + '/tool', {
+            if (tool.write !== false) return reviewWorkspaceWrite(tool.name, args, signal, tool.label);
+            return (await workspaceRead(tool, profile.loop, signal, () => modelRequest<{ result: string }>(profileApi + '/tool', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: tool.name, args }), signal,
-            })).result;
+            }))).result;
         }};
     }) : fallbackTools;
     return { system, available };
@@ -47,12 +41,12 @@ export function runWorkspaceTurn(
     generate: (turns: DeviceTurn[], render: (text: string) => void, signal: AbortSignal) => Promise<void>,
     render: (text: string) => void, status: (text: string) => void, thinking = false,
 ) {
-    const { system, available } = workspaceTurnConfig(settings, fallbackTools);
+    const { system, available } = workspaceTurnConfig(settings, fallbackTools, messages.at(-1)?.content);
     const loop = settings?.profile?.loop;
     const cap = Math.min(loop?.maxToolSteps || WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS);
     const active = loop?.turnBudgetMs
         ? AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]) : signal;
-    return runAgentTurn([{ role: 'system', content: system, thinking }, ...messages], available, active,
+    return runAgentTurn([{ role: 'system', content: system, thinking, generation: settings?.profile?.generation }, ...messages], available, active,
         (turns, write) => generate(turns, write, active), render, status, cap);
 }
 

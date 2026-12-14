@@ -174,6 +174,14 @@ export function compileWorkspace(def: AgentDefinition): Compiled<WorkspaceBundle
     notes.push(`The workspace agent's name is capped at ${WORKSPACE_NAME_MAX} characters, frontbase's limit; it was cut.`);
   }
 
+  const { temperature, topP, maxOutputTokens } = spec.model.generation;
+  const generation = {
+    temperature: temperature === null ? null : Math.max(0, Math.min(2, temperature)),
+    topP: topP !== null && topP > 0 ? Math.min(topP, 1) : null,
+    maxOutputTokens: maxOutputTokens === null ? null : Math.min(maxOutputTokens, 1024),
+  };
+  if (generation.temperature !== temperature || generation.topP !== topP || generation.maxOutputTokens !== maxOutputTokens)
+    notes.push("Generation settings were limited to the workspace range.");
   const loop = { ...spec.loop };
   if (typeof loop.maxToolSteps === "number" && loop.maxToolSteps > WORKSPACE_MAX_TOOL_CALLS) {
     loop.maxToolSteps = WORKSPACE_MAX_TOOL_CALLS;
@@ -184,7 +192,8 @@ export function compileWorkspace(def: AgentDefinition): Compiled<WorkspaceBundle
     overrides["loop.turnBudgetMs"] = approximated("Workspace turns are capped at " + WORKSPACE_MAX_TURN_MS + " ms.");
   }
   return {
-    bundle: { name, systemPrompt, tools, skills, ...(Object.keys(loop).length && { loop }) },
+    bundle: { name, systemPrompt, tools, skills, ...(Object.keys(loop).length && { loop }),
+      ...(Object.values(generation).some(v => v !== null) && { generation }) },
     report: buildReport("browser.workspace", overrides, notes),
   };
 }

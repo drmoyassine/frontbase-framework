@@ -51,6 +51,7 @@ import type {
   ValidationIssue,
   ValidationResult,
 } from "./types.ts";
+import { loopPolicyError } from "./workspace-policy.ts";
 import { API_VERSION, emptyDefinition } from "./types.ts";
 import { isBrowserModelId } from "../browser-models.ts";
 
@@ -980,6 +981,8 @@ function validateAgentDefinition(input: unknown): ValidationResult<AgentDefiniti
     if (spec.loop !== undefined && !isJsonObject(spec.loop)) {
       c.error("spec.loop", "must be an object");
     } else if (isJsonObject(spec.loop)) {
+      const policyError = loopPolicyError(spec.loop);
+      if (policyError) c.error("spec.loop", policyError);
       const mode = spec.loop.toolCalling;
       if (mode === null) {
         c.error("spec.loop.toolCalling", "must be one of native, text, auto; leave it out for the runtime's default");

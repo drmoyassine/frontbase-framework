@@ -207,8 +207,8 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(thinking.at(-1)).toBe(model.id === 'qwen');
     });
 
-    it('requires explicit approval before a proposed workspace write reaches the backend', async () => {
-        const request = vi.fn(async () => Response.json({ result: 'ok' }));
+    it('requires explicit approval before a proposed workspace write executes', async () => {
+        const request = vi.fn(async (_url, options) => Response.json(JSON.parse(options.body).review ? {token:'review-id'} : {result:'ok'}));
         const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
         vi.stubGlobal('fetch', request);
         vi.stubGlobal('confirm', confirm);
@@ -219,9 +219,11 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(await write.run(args, signal)).toContain('declined');
         expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Edit title'));
         expect(await write.run({ ...args, title: 'x'.repeat(2001) }, signal)).toContain('withheld');
-        expect(request).not.toHaveBeenCalled();
-        expect(await write.run(args, signal)).toBe('ok');
         expect(request).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(request.mock.calls[0][1].body)).toEqual({name:'pages_update',args,review:true});
+        expect(await write.run(args, signal)).toBe('ok');
+        expect(request).toHaveBeenCalledTimes(3);
+        expect(JSON.parse(request.mock.calls[2][1].body)).toEqual({name:'pages_update',args,approval:'review-id'});
     });
     it.each(browserModels)('preserves the published tool, model and stream through the $id harness', async model => {
         const request = vi.fn(async () => Response.json({ result: 'About' }));
@@ -244,12 +246,14 @@ describe('Workspace Agent browser profile dispatch', () => {
         };
         const render = vi.fn();
         await generateOnDevice(session, [message], 4096, false, new AbortController().signal,
-            vi.fn(), render, 'wllama', true, profile, model.model);
+            vi.fn(), render, 'wllama', true, { ...profile, profile:{...profile.profile!,loop:{mode:'tools'},
+                generation:{temperature:0.4,topP:0.8,maxOutputTokens:147}} }, model.model);
         expect(jobs).toHaveLength(2);
         for (const job of jobs) {
             expect(validJob(job, location.origin, 'wllama')).toBe(true);
             expect(job.url).toBe(location.origin + model.path);
             expect(job.completion?.model).toBe(model.model);
+            expect(job.completion?.generation).toEqual({temperature:0.4,topP:0.8,maxOutputTokens:147});
             expect(job.completion?.thinking).toBe(model.id === 'qwen');
             expect(job.completion?.projectorUrl).toBe(model.projectorPath && location.origin + model.projectorPath);
         }

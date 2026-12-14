@@ -1,3 +1,4 @@
+import { workspaceGrants, workspaceSampling, type WorkspaceGeneration } from './control-plane/workspace-policy.ts';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { jsonSchema, tool, type ToolSet, type UIMessage } from 'ai';
 import { getFallbackProfile, type AgentProfile, type BuiltModel, type ModelGateway } from './agent-profile.ts';
@@ -7,6 +8,7 @@ import { WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_T
 
 export interface WorkspaceHarnessTool {
     name: string;
+    write?: boolean;
     description: string;
     run(args: Record<string, unknown>, signal: AbortSignal): unknown;
 }
@@ -68,6 +70,7 @@ export function runWorkspaceHarnessTurn(options: {
     execution: 'browser' | 'server';
     vision?: boolean;
     loop?: LoopSettings;
+    generation?: WorkspaceGeneration;
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {
@@ -82,7 +85,8 @@ export function runWorkspaceHarnessTurn(options: {
             ...(budget && { turnBudgetMs: Math.min(budget, WORKSPACE_MAX_TURN_MS) }) },
     };
     let calls = 0;
-    const tools: ToolSet = Object.fromEntries(options.tools.map((entry, index) => [
+    const available = workspaceGrants(options.loop, options.tools.map(t => t.name), options.tools);
+    const tools: ToolSet = Object.fromEntries(available.map((entry, index) => [
         /^[A-Za-z0-9_-]{1,64}$/.test(entry.name) && !entry.name.startsWith('frontbase_connected_')
             ? entry.name : 'frontbase_connected_' + index,
         tool({
@@ -94,6 +98,9 @@ export function runWorkspaceHarnessTurn(options: {
                 if (calls >= maxToolCalls) return 'Tool call limit reached. Answer using the completed results.';
                 calls++;
                 options.onTool?.(entry.name);
+                if (options.execution === "server" && entry.write !== false) {
+                    return { reviewChange: { name: entry.name, args }, status: "Awaiting user review. No change has been made. Do not retry." };
+                }
                 const result = await entry.run(args, signal);
                 signal.throwIfAborted();
                 return (typeof result === 'string' ? result : JSON.stringify(result) ?? 'null').slice(0, 12000);
@@ -112,7 +119,7 @@ export function runWorkspaceHarnessTurn(options: {
     return runAgentTurn({
         req: request, turnStore: conversationStore(options.name),
         workspaceInference: {
-            execution: options.execution, profile, systemPrompt: options.systemPrompt, tools, model: options.model, vision: options.vision,
+            sampling: workspaceSampling(options.generation), execution: options.execution, profile, systemPrompt: options.systemPrompt, tools, model: options.model, vision: options.vision,
         },
         token: '', authUserId: 'frontbase-workspace', contactId: 1, contactRow: {},
         callerAccess: {}, isInternalAdmin: false, agentContactId: null, channel: 'app_chat',

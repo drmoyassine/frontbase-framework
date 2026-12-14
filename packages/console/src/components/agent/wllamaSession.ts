@@ -1,3 +1,4 @@
+import { workspaceSampling, type WorkspaceGeneration } from '@frontbase/agent/control-plane';
 import { Wllama, type ChatCompletionMessage, type ResultTimings } from '../../../wllama/index.mjs';
 import wasmUrl from '../../../wllama/wllama.wasm?url';
 
@@ -162,8 +163,12 @@ export class WllamaSession {
             options.status?.(`Reading prompt on CPU · ${activeThreads} thread${activeThreads === 1 ? '' : 's'}`);
             let text = '';
             let timings: ResultTimings | undefined;
+            const sampling = workspaceSampling(options.completion?.generation ??
+                (options.messages[0] as {generation?: WorkspaceGeneration} | undefined)?.generation);
             await runtime.createChatCompletion({
-                messages: options.messages, temperature: 0, max_tokens: options.maxTokens ?? 256,
+                messages: options.messages, temperature: sampling.temperature ?? 0,
+                ...(sampling.topP != null && {top_p:sampling.topP}),
+                max_tokens: sampling.maxOutputTokens ?? options.maxTokens ?? 256,
                 tools: options.completion?.tools, tool_choice: options.completion?.tool_choice,
                 chat_template_kwargs: { enable_thinking: options.thinking === true && (!selected || selected.id === 'qwen') }, cache_prompt: cachePrompt,
                 stream: true, abortSignal: signal,
