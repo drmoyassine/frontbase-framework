@@ -77,6 +77,28 @@ describe('optional on-device tool ranking', () => {
         expect(await rank()).toEqual(reply);
     });
 
+    it('allows a slow initial transfer, throttles progress and times out a silent cold worker', async () => {
+        const status = vi.fn();
+        reply = null;
+        vi.mocked(loadMiniLMAsset).mockImplementationOnce(async (asset, _signal, _persist, report) => {
+            report?.('download', 0);
+            report?.('download', Math.ceil(asset.bytes / 4));
+            await new Promise(resolve => setTimeout(resolve, 35_000));
+            report?.('download', asset.bytes);
+            return new ArrayBuffer(4);
+        });
+        const pending = adviseWorkspaceTurn('Display pages', tools, new AbortController().signal, 'tool', status);
+        await vi.advanceTimersByTimeAsync(35_001);
+        expect(status.mock.calls.flat()).toEqual([
+            'Downloading MiniLM tokenizer 0%', 'Downloading MiniLM tokenizer 100%', 'Starting MiniLM…',
+        ]);
+        expect(post).toHaveBeenCalledOnce();
+        expect(terminate).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(await pending).toBeUndefined();
+        expect(terminate).toHaveBeenCalledOnce();
+    });
+
     it('does not queue duplicates, and aborts on timeout, cancellation or identity revocation', async () => {
         await rank();
         reply = null;

@@ -14,16 +14,15 @@ export type LocalOptions = {runtime: DeviceRuntime; context: number; thinking: b
 export const defaults: LocalOptions = {runtime:'wllama', context:4096, thinking:false, inventory:false};
 // Resolve at use time so a model's default never becomes an explicit preference on save.
 export function usesMiniLM(model: string, local: LocalOptions): boolean {
-    const profile = browserModel(model);
-    return local.runtime === 'wllama' && !!profile && (local.semantic ?? profile.id !== 'qwen');
+    return !!browserModel(model) && local.semantic !== false;
 }
 export type ModelChoice = {source:string;model:string;local?: LocalOptions};
 export type WorkspaceSource = {id:string;provider:string;name:string;kind:'CPU'|'GPU'|'LLM Provider';model?:string;account?:string;status?:string;hosted?:boolean;vision?:boolean};
 const browser: WorkspaceSource = {id:deviceId,provider:'browser',name:'FrontAgent · Browser Hosted',kind:'CPU'};
 const localModels = browserModels.map(profile => profile.model);
 export function browserOptions(model: string, local: LocalOptions = defaults): LocalOptions {
-    if (browserModel(model)?.id === 'qwen' || (local.runtime === 'wllama' && !local.thinking)) return local;
-    return {...local, runtime:'wllama', thinking:false};
+    const thinking = browserModel(model)?.id === 'qwen' && local.thinking;
+    return local.runtime === 'wllama' && local.thinking === thinking ? local : {...local, runtime:'wllama', thinking};
 }
 export async function modelRequest<T>(url:string, init?:RequestInit):Promise<T> {
     const response=await fetch(url,init);

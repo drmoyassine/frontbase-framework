@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { browserModels, miniModel, nanoModel, visionModel } from '@frontbase/agent/browser-models';
+import { browserModels, miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 import { generateOnDevice, type DeviceSession } from './deviceInference';
 import { validJob, type DeviceJob } from './deviceSharedBroker';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
@@ -21,7 +21,7 @@ const profile: WorkspaceAgentProfile = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Workspace Agent browser profile dispatch', () => {
-    it.each([false, true])('limits retrieval to published tools and preserves the catalog on failure (%s)', async failed => {
+    it.each([false, true])('limits retrieval to published tools and falls back to a requested read on failure (%s)', async failed => {
         const names = ['pages_list', 'styles_list', 'engine_status', 'list_engines'];
         const active = { ...profile, profile: { ...profile.profile!, tools: names },
             tools: [...names.map(name => ({ name, label:name, description:name, write:false })), profile.tools[1]] };
@@ -41,8 +41,8 @@ describe('Workspace Agent browser profile dispatch', () => {
         };
         const signal = new AbortController().signal;
         await generateOnDevice(session, [message], 4096, false, signal, vi.fn(), vi.fn(), 'wllama', false, active, nanoModel.model, true);
-        expect(rank).toHaveBeenCalledWith(message.content, names.map(name => ({ name, description:name })), signal);
-        expect(received).toEqual([failed ? names : ['pages_list', 'engine_status', 'list_engines']]);
+        expect(rank).toHaveBeenCalledWith(message.content, names.map(name => ({ name, description:name })), signal, 'tool', expect.any(Function));
+        expect(received).toEqual([failed ? ['pages_list'] : ['pages_list', 'engine_status', 'list_engines']]);
     });
     it.each([nanoModel, miniModel, visionModel])('uses only local fallback tools until a profile is saved on $id', async model => {
         const received: string[][] = [];
@@ -70,7 +70,72 @@ describe('Workspace Agent browser profile dispatch', () => {
         await run({ ...profile, profile:{...profile.profile!, tools:[]} }, 'hi', true);
         expect(rank.mock.calls.map(([, tools]) => tools.map((tool: {name:string}) => tool.name)))
             .toEqual([['local_date'], ['local_date','list_engines'], ['local_date']]);
-        expect(received).toEqual([[], ['list_engines'], ['local_date'], []]);
+        expect(received).toEqual([[], ['list_engines'], [], []]);
+    });
+
+    it.each([nanoModel, miniModel, visionModel])('keeps a missed exact read available without bypassing the custom prompt on $id', async model => {
+        const active: WorkspaceAgentProfile = {
+            ...profile, profile: { ...profile.profile!, tools: ['local_date', 'pages_update'] },
+            tools: [{ name: 'local_date', label: 'Clock', description: 'Current date and time.', write: false }, ...profile.tools],
+        };
+        const offered: string[][] = [];
+        const session: DeviceSession = {
+            close() {},
+            async generate(_engine, _messages, _context, _url, _signal, _status, write, _id, completion) {
+                expect(completion!.messages[0]).toEqual({ role: 'system', content: active.profile!.systemPrompt });
+                offered.push(completion!.tools?.map(tool => tool.function.name) ?? []);
+                write(JSON.stringify({ id: 'local', model: model.model, created: 1, object: 'chat.completion.chunk',
+                    choices: [{ index: 0, delta: { content: 'Done' }, finish_reason: 'stop' }] }));
+            },
+        };
+        const request = vi.fn();
+        vi.stubGlobal('fetch', request);
+        const status = vi.fn();
+        const run = (content: string) => generateOnDevice(session, [{ role: 'user', content }], 8192, false,
+            new AbortController().signal, status, vi.fn(), 'wllama', false, active, model.model, true);
+        const weak = { ranking: [{ name: 'local_date', similarity: 0.25, score: 0.45 }] };
+        rank.mockReset().mockResolvedValue(weak);
+        await run('hi');
+        await run('What time is it?');
+        expect(status).toHaveBeenCalledWith('MiniLM ready · 0 tools offered');
+        expect(status).toHaveBeenCalledWith('MiniLM ready · 1 tool offered');
+        rank.mockRejectedValue(new Error('private encoder details'));
+        await run('Hi');
+        await run('What time is it?');
+        await run('List all pages.');
+        await run('Edit this page.');
+        expect(offered).toEqual([[], ['local_date'], [], ['local_date'], [], []]);
+        expect(status).toHaveBeenCalledWith('MiniLM unavailable · exact reads only · 0 tools offered');
+        expect(status).toHaveBeenCalledWith('MiniLM unavailable · exact reads only · 1 tool offered');
+        expect(JSON.stringify(status.mock.calls)).not.toContain('private encoder details');
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it('applies the Qwen classifier to allowed local tools before a profile is saved', async () => {
+        const offered: string[][] = [];
+        const session: DeviceSession = {
+            close() {},
+            async generate(_engine, _messages, _context, _url, _signal, _status, write, _id, completion) {
+                offered.push(completion!.tools?.map(tool => tool.function.name) ?? []);
+                write(JSON.stringify({ id: 'local', model: qwenModel.model, created: 1, object: 'chat.completion.chunk',
+                    choices: [{ index: 0, delta: { content: 'Done' }, finish_reason: 'stop' }] }));
+            },
+        };
+        const status = vi.fn();
+        const run = (semantic: boolean) => generateOnDevice(session, [{ role: 'user', content: 'Hey there!' }], 4096, false,
+            new AbortController().signal, status, vi.fn(), 'wllama', false, undefined, qwenModel.model, semantic);
+        rank.mockReset().mockResolvedValueOnce({
+            ranking: [{ name: 'local_date', similarity: 0.12, score: 0.12 }],
+            decision: { intent: 'none', can: false, confidence: 0.9, support: 0.1, complexity: 0, clarify: false, blocked: false },
+        }).mockResolvedValueOnce(undefined);
+        await run(true);
+        await run(true);
+        await run(false);
+        expect(rank).toHaveBeenCalledTimes(2);
+        expect(rank.mock.calls[0][1]).toEqual([{ name: 'local_date', description: expect.any(String) }]);
+        expect(offered).toEqual([[], ['local_date'], ['local_date']]);
+        expect(status).toHaveBeenCalledWith('MiniLM unavailable · using granted tools · 1 tool offered');
+        expect(status).toHaveBeenCalledWith('MiniLM off');
     });
 
     it('does not inject the clock in a text-mode follow-up below the cutoff', async () => {
@@ -217,15 +282,12 @@ describe('Workspace Agent browser profile dispatch', () => {
         });
     });
 
-    it('never dispatches an unknown profile, incompatible engine or image to a text model', async () => {
+    it('never dispatches an unknown profile or an image to a text model', async () => {
         const session = { close: vi.fn(), generate: vi.fn() };
         const signal = new AbortController().signal;
         const image = { ...message, images: [{ name: 'demo.jpg', dataUrl: 'data:image/jpeg;base64,/9j/AA==' }] };
-        for (const [model, runtime, input] of [
-            ['unknown', 'wllama', message], [visionModel.model, 'zig', message],
-            [nanoModel.model, 'wllama', image], [miniModel.model, 'zig-fast-256', message],
-        ] as const) {
-            await expect(generateOnDevice(session, [input], 4096, false, signal, vi.fn(), vi.fn(), runtime,
+        for (const [model, input] of [['unknown', message], [nanoModel.model, image]] as const) {
+            await expect(generateOnDevice(session, [input], 4096, false, signal, vi.fn(), vi.fn(), 'wllama',
                 false, profile, model)).rejects.toThrow(/browser model/);
         }
         expect(session.generate).not.toHaveBeenCalled();

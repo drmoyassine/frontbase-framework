@@ -22,14 +22,28 @@ function consumeSetupIntent(profile: BrowserModel) {
 }
 export function BrowserModelInstall({ profile, semantic }: { profile: BrowserModel; semantic: boolean }) {
     const [attempt,setAttempt] = useState(0);
+    const [online,setOnline] = useState(() => navigator.onLine !== false);
+    const paused = useRef(false);
+    const manual = useRef(false);
     const [state,setState] = useState<'checking'|'available'|'downloading'|'ready'|'error'>('checking');
     const [detail,setDetail] = useState('');
     const [remaining,setRemaining] = useState(0);
     const [decoderReady,setDecoderReady] = useState(false);
     const controller = useRef<AbortController | null>(null);
     useEffect(() => {
+        if (!online) {
+            const reconnect = () => setOnline(true);
+            window.addEventListener('online', reconnect);
+            return () => window.removeEventListener('online', reconnect);
+        }
+    }, [online]);
+    useEffect(() => {
         const operation = new AbortController();
         controller.current = operation;
+        setState('checking');
+        setDetail('');
+        const retry = manual.current;
+        manual.current = false;
         async function check() {
             const {ModelManager} = await import('../../../wllama/index.mjs');
             operation.signal.throwIfAborted();
@@ -50,11 +64,17 @@ export function BrowserModelInstall({ profile, semantic }: { profile: BrowserMod
                 }
             }
             operation.signal.throwIfAborted();
-            const requested = consumeSetupIntent(profile);
             const extra = missing.reduce((size, asset) => size + asset.bytes, 0);
             setRemaining((cached ? 0 : profile.bytes) + extra);
-            if (cached && !missing.length) { setState('ready'); return; }
-            if (!requested && !attempt) { setState('available'); return; }
+            if (cached && !missing.length) { consumeSetupIntent(profile); setState('ready'); return; }
+            if (navigator.onLine === false) {
+                setOnline(false);
+                setState('available');
+                return;
+            }
+            const requested = consumeSetupIntent(profile);
+            const repair = cached && semantic && !paused.current;
+            if (!requested && !retry && !repair) { setState('available'); return; }
             setState('downloading');
             if (!cached) {
                 setDetail('Downloading model…');
@@ -72,8 +92,20 @@ export function BrowserModelInstall({ profile, semantic }: { profile: BrowserMod
             }
             // Reuse the inference cache without loading either inference runtime.
             for (const asset of missing) {
-                setDetail('Preparing MiniLM…');
-                await loadMiniLMAsset(asset, operation.signal, true);
+                const label = asset === miniLMAssets.tokenizer ? 'MiniLM tokenizer' : 'MiniLM encoder';
+                setDetail('Checking ' + label + '…');
+                try {
+                    await loadMiniLMAsset(asset, operation.signal, true, (phase, loaded) => {
+                        if (operation.signal.aborted) return;
+                        if (phase === 'download') {
+                            const mib = (bytes: number) => (bytes / 1048576).toFixed(1);
+                            setDetail('Downloading ' + label + ' · ' + Math.floor(100 * loaded / asset.bytes)
+                                + '% (' + mib(loaded) + ' / ' + mib(asset.bytes) + ' MiB)');
+                        } else setDetail((phase === 'verify' ? 'Verifying ' : 'Saving ') + label + '…');
+                    });
+                } catch (error) {
+                    throw new Error(label + ' — ' + (error instanceof Error ? error.message : 'Download failed.'));
+                }
                 operation.signal.throwIfAborted();
                 setRemaining(size => size - asset.bytes);
             }
@@ -84,16 +116,25 @@ export function BrowserModelInstall({ profile, semantic }: { profile: BrowserMod
             setState('error'); setDetail(error instanceof Error ? error.message : 'Download failed.');
         });
         return () => operation.abort();
-    },[attempt, profile, semantic]);
+    },[attempt, profile, semantic, online]);
     return <div className="max-w-xl space-y-2 text-sm">
         <p className="text-muted-foreground">{description[profile.id]} {profile.projectorBytes &&
             <>The first image downloads an additional {Math.round(profile.projectorBytes / 1048576)} MiB.</>}</p>
         <div className="flex flex-wrap items-center gap-2">
             <p role="status">{state==='checking' ? 'Checking browser storage…' : state==='ready' ?
                 (semantic ? 'Model and MiniLM ready in this browser.' : 'Model ready in this browser.') :
-                state==='downloading' || state==='error' ? detail : Math.ceil(remaining / 1048576)+' MiB · Downloads on first use'}</p>
-            {(state==='available' || state==='error') && <Button type="button" variant="outline" size="sm" onClick={()=>setAttempt(n=>n+1)}>{decoderReady && semantic ? 'Download MiniLM' : 'Download model'}</Button>}
-            {state==='downloading' && <Button type="button" variant="outline" size="sm" onClick={()=>{controller.current?.abort();setState('available');}}>Cancel download</Button>}
+                state==='downloading' || state==='error' ? detail : !online ? 'Reconnect to download missing files.' :
+                Math.ceil(remaining / 1048576)+' MiB · Downloads on first use'}</p>
+            {online && (state==='available' || state==='error') && <Button type="button" variant="outline" size="sm" onClick={()=>{
+                manual.current = true;
+                paused.current = false;
+                setAttempt(n=>n+1);
+            }}>{decoderReady && semantic ? (state==='error' ? 'Retry MiniLM' : 'Download MiniLM') : 'Download model'}</Button>}
+            {state==='downloading' && <Button type="button" variant="outline" size="sm" onClick={()=>{
+                paused.current = true;
+                controller.current?.abort();
+                setState('available');
+            }}>Cancel download</Button>}
         </div>
     </div>;
 }

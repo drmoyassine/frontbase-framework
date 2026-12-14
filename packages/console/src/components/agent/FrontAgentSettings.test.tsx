@@ -60,7 +60,8 @@ it('saves a workspace draft without changing chat, then publishes it', async () 
     expect(screen.queryByLabelText('System prompt')).toBeNull();
     fireEvent.keyDown(window, { key: '+', code: 'Equal', ctrlKey: true, shiftKey: true });
     fireEvent.keyDown(window, { key: '_', code: 'Minus', ctrlKey: true, shiftKey: true });
-    const prompt = await screen.findByLabelText('System prompt');
+    fireEvent.click(await screen.findByRole('button', {name:'Edit source'}));
+    const prompt = screen.getByLabelText('System prompt source');
     fireEvent.change(prompt, { target: { value: 'Begin with TURN.' } });
     fireEvent.click(screen.getByLabelText('Edit page (write)'));
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -76,7 +77,7 @@ it('saves a workspace draft without changing chat, then publishes it', async () 
     });
 });
 
-it('edits, splits and reorders a legacy prompt while keeping titles out of previews and chat', async () => {
+it('edits and reorders a legacy prompt with preview headings excluded from model input', async () => {
     useAuthStore.setState({ user: { id: 'editor', role: 'owner', email: 'editor@example.test', created_at: '', updated_at: '' } });
     const active = { name: 'Editor', systemPrompt: 'First.\n\nSecond.\n\nThird.', tools: [], skills: [] };
     const revisions = { activeRevision: 1, version: 1, active, hasDraft: false, draft: null, revisions: [] };
@@ -95,22 +96,24 @@ it('edits, splits and reorders a legacy prompt while keeping titles out of previ
     fireEvent.keyDown(window, { key: '_', code: 'Minus', ctrlKey: true, shiftKey: true });
     const field = (name: string) => screen.getByLabelText(name);
     const button = (name: string) => screen.getByRole('button', { name });
-    const initial = await screen.findByLabelText('System prompt') as HTMLTextAreaElement;
-    expect(initial.value).toBe(active.systemPrompt);
-    initial.setSelectionRange(6, 6);
-    fireEvent.click(button('Split at cursor'));
-    expect(field('System prompt')).toHaveValue('Second.\n\nThird.');
+    fireEvent.click(await screen.findByRole('button', {name:'Edit source'}));
+    expect(field('System prompt source')).toHaveValue(active.systemPrompt);
+    fireEvent.change(field('System prompt source'), {target:{value:'First.'}});
+    fireEvent.click(button('Add block'));
+    fireEvent.click(button('Custom Instructions'));
+    fireEvent.change(field('System prompt source'), {target:{value:'Second.\n\nThird.'}});
     fireEvent.change(field('Section title'), { target: { value: 'Rules' } });
     fireEvent.click(button('Move section up'));
     expect(field('Section title')).toHaveValue('Rules');
     fireEvent.click(button('Add block'));
     fireEvent.click(button('Custom Instructions'));
     expect(button('Save draft')).toBeDisabled();
-    fireEvent.change(field('System prompt'), { target: { value: 'A'.repeat(4000) } });
+    fireEvent.change(field('System prompt source'), { target: { value: 'A'.repeat(4000) } });
     expect(button('Save draft')).toBeDisabled();
-    fireEvent.change(field('System prompt'), { target: { value: 'Last.' } });
+    fireEvent.change(field('System prompt source'), { target: { value: 'Last.' } });
     fireEvent.click(button('Preview prompt'));
     const systemPrompt = 'Second.\n\nThird.\n\nFirst.\n\nLast.';
+    expect(await screen.findByRole('heading',{level:2,name:'Rules'})).toBeVisible();
     expect(field('Assembled system prompt')).toHaveValue(systemPrompt);
     fireEvent.click(button('Save draft'));
     await screen.findByText('Draft saved.');
@@ -119,7 +122,7 @@ it('edits, splits and reorders a legacy prompt while keeping titles out of previ
     ] });
     expect(field('Section title')).toHaveValue('Rules');
     fireEvent.click(button('Instructions'));
-    expect(field('System prompt')).toHaveValue('First.');
+    expect(await screen.findByLabelText('System prompt')).toHaveTextContent('First.');
     fireEvent.click(button('Publish draft'));
     await screen.findByText('Published for Workspace Agent chats.');
     const runtime = client.getQueryData(['workspace-frontagent-profile', undefined, 'editor', false]);
@@ -135,7 +138,7 @@ it('reopens a saved reset as the default prompt even when an older profile is st
     render(<QueryClientProvider client={new QueryClient()}><WorkspacePromptEditor /></QueryClientProvider>);
     fireEvent.keyDown(window, { key: '+', code: 'Equal', ctrlKey: true, shiftKey: true });
     fireEvent.keyDown(window, { key: '_', code: 'Minus', ctrlKey: true, shiftKey: true });
-    expect(await screen.findByLabelText('System prompt')).toHaveValue('Default.');
+    expect(await screen.findByLabelText('System prompt')).toHaveTextContent('Default.');
     expect(screen.getByRole('button', { name: 'Publish draft' })).toBeEnabled();
 });
 
@@ -158,20 +161,16 @@ it('shows the two FrontAgent hosts and keeps browser runtime controls local to t
     for (const profile of browserModels) expect(screen.getByRole('option', {name:profile.label})).toHaveValue(profile.model);
     expect(screen.getByText('Browser model download · nano')).toBeVisible();
     fireEvent.click(screen.getByText('Browser inference settings'));
-    expect(screen.getByLabelText(/Use MiniLM/)).toBeChecked();
+    expect(screen.getByLabelText(/Choose relevant tools automatically/)).toBeChecked();
     expect(screen.getByText('Browser model download · nano')).toHaveAttribute('data-semantic','true');
-    expect(screen.getByText(/similarity score of 0.45 or higher/)).toBeVisible();
+    expect(screen.getByText(/MiniLM runs on this device/)).toBeVisible();
     expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
     expect(screen.queryByLabelText('Reason before answering')).toBeNull();
     fireEvent.change(selector, {target:{value:qwenModel.model}});
-    expect(screen.getByLabelText('Browser CPU runtime')).toBeVisible();
+    expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
     expect(screen.getByText('Browser model download · qwen')).toBeVisible();
-    expect(screen.getByLabelText(/Use MiniLM/)).not.toBeChecked();
-    expect(screen.getByText('Browser model download · qwen')).toHaveAttribute('data-semantic','false');
-    fireEvent.click(screen.getByLabelText(/Use MiniLM/));
+    expect(screen.getByLabelText(/Choose relevant tools automatically/)).toBeChecked();
     expect(screen.getByText('Browser model download · qwen')).toHaveAttribute('data-semantic','true');
-    fireEvent.change(screen.getByLabelText('Browser CPU runtime'), {target:{value:'zig'}});
-    expect(screen.getByText('Browser model download · qwen')).toHaveAttribute('data-semantic','false');
     fireEvent.change(screen.getByLabelText('Run the workspace agent on'), { target: { value: docker.id } });
     expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
     expect(screen.queryByLabelText('Browser model')).toBeNull();
@@ -182,7 +181,7 @@ it('shows the two FrontAgent hosts and keeps browser runtime controls local to t
 
 it('honors a saved Qwen profile and saves only compatible controls when switching to Liquid', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-    const local = { runtime:'zig', inventory:true, thinking:true, context:8192 };
+    const local = { runtime:'retired', inventory:true, thinking:true, context:8192 };
     const selection = {source:deviceId, model:qwenModel.model, local};
     const requests:unknown[] = [];
     const fetcher=vi.fn(async (url:string, options?:RequestInit) => {
@@ -195,14 +194,16 @@ it('honors a saved Qwen profile and saves only compatible controls when switchin
     vi.stubGlobal('fetch',fetcher);
     const client = new QueryClient({ defaultOptions: { queries: { retry:false, staleTime:Infinity } } });
     render(<QueryClientProvider client={client}><FrontAgentSettings /></QueryClientProvider>);
-    expect(await screen.findByLabelText('Browser CPU runtime')).toHaveValue('zig');
+    await screen.findByText('Browser model download · qwen');
+    expect(screen.getByLabelText('Context window')).toHaveValue('8192');
+    expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
     expect(screen.getByLabelText('Reason before answering')).toBeChecked();
-    expect(screen.queryByLabelText(/Use MiniLM/)).toBeNull();
-    expect(screen.getByText('Browser model download · qwen')).toHaveAttribute('data-semantic','false');
+    expect(screen.getByLabelText(/Choose relevant tools automatically/)).toBeChecked();
+    expect(screen.getByText('Browser model download · qwen')).toHaveAttribute('data-semantic','true');
     for (const profile of [miniModel, visionModel, nanoModel]) {
         fireEvent.change(screen.getByLabelText('Browser model'), {target:{value:profile.model}});
         expect(screen.getByText('Browser model download · '+profile.id)).toHaveAttribute('data-semantic','true');
-        expect(screen.getByLabelText(/Use MiniLM/)).toBeChecked();
+        expect(screen.getByLabelText(/Choose relevant tools automatically/)).toBeChecked();
         expect(screen.queryByLabelText('Reason before answering')).toBeNull();
         expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
         expect(screen.getByText('Browser model download · '+profile.id)).toBeVisible();
@@ -210,9 +211,9 @@ it('honors a saved Qwen profile and saves only compatible controls when switchin
         await screen.findByText('Workspace settings saved.');
         expect(requests.at(-1)).toStrictEqual({source:deviceId, model:profile.model,local:{...local,runtime:'wllama',thinking:false}});
     }
-    // Saving a Liquid model must not turn its implicit default into a Qwen opt-in.
+    // Switching profiles keeps the shared default without saving an explicit preference.
     fireEvent.change(screen.getByLabelText('Browser model'), {target:{value:qwenModel.model}});
-    expect(screen.getByLabelText(/Use MiniLM/)).not.toBeChecked();
+    expect(screen.getByLabelText(/Choose relevant tools automatically/)).toBeChecked();
     expect(fetcher.mock.calls.some(([url])=>url.endsWith('/models'))).toBe(false);
 });
 
@@ -235,7 +236,7 @@ it('keeps a saved MiniLM opt-out for Liquid inference and model preparation afte
     const installer = 'Browser model download · mini';
     expect(await screen.findByText(installer)).toHaveAttribute('data-semantic','true');
     fireEvent.click(screen.getByText('Browser inference settings'));
-    fireEvent.click(screen.getByLabelText(/Use MiniLM/));
+    fireEvent.click(screen.getByLabelText(/Choose relevant tools automatically/));
     expect(screen.getByText(installer)).toHaveAttribute('data-semantic','false');
     fireEvent.click(screen.getByRole('button',{name:'Save model settings'}));
     await screen.findByText('Workspace settings saved.');
@@ -243,7 +244,7 @@ it('keeps a saved MiniLM opt-out for Liquid inference and model preparation afte
     first.unmount();
     mount();
     expect(await screen.findByText(installer)).toHaveAttribute('data-semantic','false');
-    expect(screen.getByLabelText(/Use MiniLM/)).not.toBeChecked();
+    expect(screen.getByLabelText(/Choose relevant tools automatically/)).not.toBeChecked();
 });
 
 it('opens the editor for admins, carries limits across tabs and publishes only the saved instructions', async () => {
@@ -273,9 +274,10 @@ it('opens the editor for admins, carries limits across tabs and publishes only t
     open();
     const button = (name: string) => screen.getByRole('button', { name });
     fireEvent.click(await screen.findByRole('button', { name: 'Guardrails' }));
-    expect((screen.getByLabelText('System prompt') as HTMLTextAreaElement).value).toContain('greetings');
+    fireEvent.click(button('Edit source'));
+    expect((screen.getByLabelText('System prompt source') as HTMLTextAreaElement).value).toContain('greetings');
     expect(screen.queryByRole('button', { name: /greeting/i })).toBeNull();
-    fireEvent.change(screen.getByLabelText('System prompt'), { target: { value: 'Use tools only when needed.' } });
+    fireEvent.change(screen.getByLabelText('System prompt source'), { target: { value: 'Use tools only when needed.' } });
     fireEvent.click(button('Loop'));
     expect(screen.getByText('Return result to model')).toBeVisible();
     const calls = screen.getByLabelText('Tool calls per turn');

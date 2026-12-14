@@ -1,4 +1,6 @@
-2026-12-14 · [Default offline saving and sync](../guides/offline.md) is a source preview for self-hosted single-site builders and published apps. Keep live host validation, browser coverage and guarded data-source adapters as separate rollout gates. The initial hosted verification targets Study in USA and the self-hosted VPS. The published 0.6.0 archives remain unchanged.
+2026-12-14 · The working source uses wllama for browser generation and defaults to MiniLM for tool selection. Keep the retired runtime out of new bundles. Check old profile compatibility, the offline shell and package sizes separately before release. Roll out the application separately from any npm publication.
+
+2026-12-14 · [Default offline saving and sync](../guides/offline.md) is a single-site source preview. [Hosted testing](../evidence/frontagent-offline.md#hosted-rollout) verified guest chat and personal data replay on Study in USA and the VPS. Retain separate gates for disconnected builder use, signed-in app sync, public page eligibility, browser coverage and protected data-source adapters. The published 0.6.0 archives remain unchanged.
 
 2026-12-13 · The [0.6.0 Developer Preview on npm latest](../evidence/frontagent-browser-profiles.md#public-npm-release) includes [stock browser profiles](../guides/frontagent-browser.md). Track downloadable models, runtime compatibility and tool safeguards separately from training. No new model weights are bundled. The existing release gates still apply.
 

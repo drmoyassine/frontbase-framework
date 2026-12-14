@@ -4,6 +4,18 @@ Development branch codex/frontagent-system1, based on the [0.6.0 release merge](
 
 For the original classifier run without a dedicated greeting filter, see the [93-turn catalog comparison](frontagent-catalog-system1.md). For current LFM routing see the [0.45 cutoff and verification](frontagent-catalog-policies.md).
 
+## Local Nano regression check, 2026-12-14
+
+Using a local console build in headless Chromium, run the real Nano Q4_K_M decoder at 8,192 tokens with six CPU threads. Use the published-profile shape with only the built-in clock enabled and a reconstruction of the reported three instruction blocks. Start each prompt as a single user turn. Serve the pinned weights, MiniLM encoder and tokenizer locally. Check the routing status, native tool proposals and executed calls separately. This checks the reported behavior, without using a live account.
+
+| Prompt | Earlier build, MiniLM off | Earlier build, MiniLM on | Revised routing, MiniLM ready |
+| --- | --- | --- | --- |
+| hi | Asked for date/time information | Greeting | Greeting, zero tools offered |
+| Hi | Called the clock | Greeting | Greeting, zero tools offered |
+| What time is it? | Called the clock | Declined the request | Clock alone offered and called once |
+
+The exact refusal on the lowercase greeting did not reproduce. These observations cannot establish which files or settings were present in the reported browser. The final run used the shared runtime assets under the visitor asset directory. A separate check with that directory missing exercised the unavailable-encoder path. Both greetings were still tool-free and the explicit time request retained the authorized read. No greeting-specific filter was used. The three prompts do not establish general model quality.
+
 ## Bare greetings (historical)
 
 This was a clock-only experiment. The subsequent [full-catalog experiment](frontagent-catalog.md) removed the social-turn filter from native and text mode.

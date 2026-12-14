@@ -201,14 +201,21 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             return c.body(null,502);
         }
     });
-    app.get(list,async c=>c.json({sources:await inventory(c.get('tenant')),selection:await kv(c.get('tenant')).getJson(pref,null)}));
+    app.get(list,async c=>{
+        const tenant=c.get('tenant');
+        const saved=await kv(tenant).getJson<Record<string,unknown> | null>(pref,null);
+        // Normalize retired engines on read. Preserve the model, context and explicit preferences.
+        const selection=saved?.local && typeof saved.local==='object'
+            ? {...saved,local:{...saved.local,runtime:'wllama'}} : saved;
+        return c.json({sources:await inventory(tenant),selection});
+    });
     app.get(list+'/:id/models',async c=>{
         const t=c.get('tenant'),source=(await inventory(t)).find(s=>s.id===c.req.param('id'));
         if(!source)return c.json({detail:'Model source unavailable'},404);
         try{return c.json({models:await models(t,source)});}catch{return c.json({detail:'Could not list models. Check the connected account and its permissions.'},502);}
     });
     const preference = selection.extend({local:z.object({
-        runtime:z.enum(['wllama','zig','zig-fast-256']),context:z.union([z.literal(4096),z.literal(8192),z.literal(32768)]),
+        runtime:z.literal('wllama'),context:z.union([z.literal(4096),z.literal(8192),z.literal(32768)]),
         thinking:z.boolean(),inventory:z.boolean(),semantic:z.boolean().optional(),
     }).optional()});
     app.put(list+'/selection',async c=>{
@@ -218,7 +225,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const model = browserModel(body.data.model);
             if (!model) return c.json({detail:'Model source unavailable'},404);
             const local = body.data.local;
-            if (model.id !== 'qwen' && local && (local.runtime !== 'wllama' || local.thinking))
+            if (model.id !== 'qwen' && local?.thinking)
                 return c.json({detail:'Liquid browser models require wllama with thinking disabled.'},400);
             await kv(t).setJson(pref,body.data,now());return c.body(null,204);
         }

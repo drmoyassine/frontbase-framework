@@ -4,6 +4,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { toast } from 'sonner';
 
 export const edgeRoute = '/api/mcp-servers/marketplace/edge';
+function serverActionRoute(serverId: string, action: 'search-review' | 'ads-video' | 'ads-upload') {
+    return `/api/mcp-servers/${encodeURIComponent(serverId)}/${action}`;
+}
 export async function edgeAction(body: Record<string, string>) {
     const response = await fetch(edgeRoute, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
     const result = await response.json();
@@ -25,7 +28,7 @@ export function SearchReview({ serverId, rest, assets = rest, simulated }: { ser
         if (busy || (action === 'apply' && !confirmed)) return;
         setBusy(true);
         try {
-            const response = await fetch('/api/mcp-servers/' + encodeURIComponent(serverId) + '/search-review', {
+            const response = await fetch(serverActionRoute(serverId, 'search-review'), {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(action === 'review' ? { action } : { action, id: plan?.id, customer: plan?.customer }),
             });
@@ -55,7 +58,7 @@ export function SearchReview({ serverId, rest, assets = rest, simulated }: { ser
             file.name+' · '+videoTitle+' · '+disclosure+'?'))return;
         setBusy(true);
         try {
-            const response=await fetch('/api/mcp-servers/'+encodeURIComponent(serverId)+'/ads-video',{
+            const response=await fetch(serverActionRoute(serverId, 'ads-video'),{
                 method:'POST',headers:{'content-type':'video/mp4','x-video-bytes':String(file.size),
                     'x-video-title':encodeURIComponent(videoTitle),'x-video-disclosure':disclosure,
                     'x-video-confirm':simulated?'simulate':'upload'},body:file,
@@ -72,7 +75,7 @@ export function SearchReview({ serverId, rest, assets = rest, simulated }: { ser
         try {
             const json=file.name.toLowerCase().endsWith('.json');
             if(file.size>(json?240000:5242880))throw Error('File exceeds the upload limit.');
-            const response=await fetch('/api/mcp-servers/'+encodeURIComponent(serverId)+'/ads-upload',{
+            const response=await fetch(serverActionRoute(serverId, 'ads-upload'),{
                 method:'POST',headers:{'Content-Type':json?'application/json':file.type},body:file,
             });
             if(!response.ok)throw Error(response.status===409?'Review the pending proposal or connect the account first.':'Could not stage this file.');

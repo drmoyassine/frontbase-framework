@@ -139,6 +139,15 @@ async function packPackage(source, packageName, logPrefix = '') {
     assert.equal(packed.version, version);
     assert.ok(!packed.files.some(file => file.path.startsWith('standalone/')), 'Tarball includes nested standalone builds');
     assert.ok(packed.files.some(file => file.path === 'LICENSE'), packageName + ' has no license in its tarball');
+    const runtime = published.exports['./agent/browser-runtime'] ?? published.exports['./browser-runtime'];
+    if (runtime) {
+        assert.ok(packed.files.some(file => './' + file.path === runtime.import), 'Missing browser SDK entry');
+        for (const prefix of ['wllama-', 'ort-wasm-simd-threaded-']) {
+            const modules = packed.files.filter(({path}) => path.includes('/assets/' + prefix) && path.endsWith('.wasm'));
+            assert.equal(modules.length, 1, packageName + ' must contain one ' + prefix + ' WASM module');
+            assert.ok(('./' + modules[0].path).startsWith(runtime.import.slice(0, runtime.import.lastIndexOf('/') + 1) + 'assets/'));
+        }
+    }
     return { published, packed, archive, logPrefix };
 }
 

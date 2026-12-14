@@ -84,10 +84,10 @@ it('keeps a draft through model discovery and clears it on a real provider switc
 });
 
 it.each([
-    ['wllama', { id:'notebook:b', provider:'kaggle', name:'Hosted Qwen', kind:'GPU', model:'model', status:'ready' }],
-    ['zig', { id:'account:b', provider:'openai', name:'My account', kind:'LLM Provider' }],
-] as const)('resumes %s before expiry and reloads it after leaving for a remote model', async (runtime, remote) => {
-    const local = { source:deviceId, model:runtime==='zig' ? qwenModel.model : deviceModel, local:{...defaults, runtime} };
+    [deviceModel, { id:'notebook:b', provider:'kaggle', name:'Hosted Qwen', kind:'GPU', model:'model', status:'ready' }],
+    [qwenModel.model, { id:'account:b', provider:'openai', name:'My account', kind:'LLM Provider' }],
+] as const)('resumes %s before expiry and reloads it after leaving for a remote model', async (model, remote) => {
+    const local = { source:deviceId, model, local:{...defaults} };
     let selection = { ...local };
     const requests: unknown[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
@@ -180,11 +180,11 @@ it('isolates browser transcripts and sessions and sends images only to a vision-
         expect(inference.attachments.mock.calls.at(-1)?.[1]).toBe(['vision','qwen'].includes(profile.id));
         const args=inference.generate.mock.calls.at(-1)!;
         expect(args[10]).toBe(profile.model);
-        expect(args[11]).toBe(profile.id !== 'qwen');
+        expect(args[11]).toBe(true);
         expect(args[1]).toEqual([{role:'user',content:profile.id}]);
         fireEvent.click(screen.getByRole('button',{name:'Close workspace chat'}));
     }
-    await waitFor(()=>expect(inference.dispose).toHaveBeenCalledTimes(3));
+    await waitFor(()=>expect(inference.dispose).toHaveBeenCalledTimes(4));
 });
 
 it.each([

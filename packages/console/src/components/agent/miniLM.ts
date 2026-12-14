@@ -1,7 +1,7 @@
 import { miniLMAssets } from '@frontbase/agent/browser-models';
 import type { WorkspaceAdvice } from './miniLMRanking';
 import { onDeviceScopeRevoked } from './deviceScope';
-import { loadMiniLMAsset } from './miniLMAssets';
+import { loadMiniLMAsset, loadVisitorMiniLMAsset } from './miniLMAssets';
 import workerUrl from './miniLMWorker.ts?worker&url';
 import { currentWorkspaceOffline as activeStore } from '../../../../frontagent/src/offline/client';
 
@@ -56,8 +56,8 @@ export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], 
     return (await adviseWorkspaceTurn(query, tools, signal))?.ranking.map(row => row.name) ?? [];
 }
 
-/** No execution here. Undefined means keep the existing authorized catalog. */
-export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal, category='tool'): Promise<WorkspaceAdvice | undefined> {
+/** No execution here. Undefined means advice is unavailable. The caller chooses a fallback. */
+export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal, category='tool', status?: (text: string) => void): Promise<WorkspaceAdvice | undefined> {
     // Avoid a second session, queueing another prompt, or partial input truncation.
     if (active || signal.aborted || typeof Worker === 'undefined' || !query.trim() || query.length > 2048 ||
         !tools.length || tools.length > 80 || tools.some(t => !t.name || t.name.length > 180 ||
@@ -68,11 +68,12 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
     const job: MiniLMJob = { query, tools: tools.map(({name, description}) => ({name, description})) };
     clearTimeout(idle);
     const operation = active = new AbortController();
-    const deadline = setTimeout(disposeMiniLM, category==='tool'&&worker ? 4_000 : 30_000);
+    const visitor = category === 'visitor';
+    let deadline = setTimeout(disposeMiniLM, category === 'tool' && worker ? 4_000 : 30_000);
     signal.addEventListener('abort', disposeMiniLM, {once: true});
     try {
         // Only catalog entries persist. A query vector is used for this request alone.
-        const db = category==='private'?undefined:activeStore();
+        const db = visitor || category==='private' ? undefined : activeStore();
         const keys=db ? await Promise.all(tools.map(tool=>catalogDigest(category,tool))) : [];
         const saved=await db?.vectors(keys).catch(()=>undefined);
         if(saved)job.vectors=keys.map(key=>saved[key]??null);
@@ -82,12 +83,33 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
             async function run() {
                 const transfer: ArrayBuffer[] = [];
                 if (!worker) {
-                    const tokenizer = await loadMiniLMAsset(miniLMAssets.tokenizer, operation.signal);
-                    const encoder = await loadMiniLMAsset(miniLMAssets.encoder, operation.signal);
+                    // A cold download can outlast an inference deadline. The asset
+                    // loader bounds inactivity without timing out an active transfer.
+                    clearTimeout(deadline);
+                    const bytes = (key: keyof typeof miniLMAssets) => {
+                        const file = miniLMAssets[key];
+                        let last = -Infinity;
+                        let percent = -1;
+                        const progress: NonNullable<Parameters<typeof loadMiniLMAsset>[3]> = (phase, loaded) => {
+                            if (!status || operation.signal.aborted || phase !== 'download') return;
+                            const now = performance.now();
+                            const next = Math.floor(loaded * 100 / file.bytes);
+                            if (next === percent || (next < 100 && now - last < 200)) return;
+                            last = now;
+                            percent = next;
+                            status('Downloading MiniLM ' + key + ' ' + percent + '%');
+                        };
+                        return visitor ? loadVisitorMiniLMAsset(key, operation.signal, false, progress)
+                            : loadMiniLMAsset(file, operation.signal, false, progress);
+                    };
+                    const tokenizer = await bytes('tokenizer');
+                    const encoder = await bytes('encoder');
                     operation.signal.throwIfAborted();
+                    status?.('Starting MiniLM…');
                     job.assets = { encoder, tokenizer, wasmPaths: { mjs, wasm } };
                     transfer.push(encoder, tokenizer);
                     worker = new Worker(workerUrl, { type: 'module' });
+                    deadline = setTimeout(disposeMiniLM, 30_000);
                 }
                 worker.onerror = worker.onmessageerror = () => reject(new Error('MiniLM worker unavailable'));
                 worker.onmessage = ({ data }) => {

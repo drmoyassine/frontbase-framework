@@ -4,8 +4,8 @@
     "unpacked": 121994506
   },
   "@frontbase-framework/agent": {
-    "packed": 4252106,
-    "unpacked": 15537950
+    "packed": 7687043,
+    "unpacked": 28819257
   },
   "@frontbase-framework/liteparse": {
     "packed": 1969886,
@@ -16,8 +16,8 @@
     "unpacked": 527716
   },
   "@frontbase-framework/backend": {
-    "packed": 2208483,
-    "unpacked": 15681738
+    "packed": 2410314,
+    "unpacked": 17040367
   },
   "@frontbase-framework/compiler": {
     "packed": 109055,

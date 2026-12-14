@@ -133,7 +133,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             {error && <p role="alert" className="text-destructive">{error}</p>}
             <p id={limitsHelp} className="text-xs text-muted-foreground">
                 Blank limits use runtime defaults. Hosted runtimes may shorten the deadline.
-                Text mode works with Zig and text-only wllama turns. Hosted models and image turns use native calls when available.
+                Text mode works with text-only browser turns. Hosted models and image turns use native calls when available.
             </p>
         </fieldset>
     </div>;

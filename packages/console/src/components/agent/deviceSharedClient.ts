@@ -156,7 +156,6 @@ function connect(engine: DeviceRuntime, scope: string) {
 export function createSharedDeviceSession(scope: string): DeviceSession {
     if (!scope) return createDeviceSession();
     let connection: ReturnType<typeof connect> | undefined;
-    let selected: DeviceRuntime | undefined;
     let fallback: DeviceSession | undefined;
     let active = false;
     let closed = false;
@@ -165,7 +164,6 @@ export function createSharedDeviceSession(scope: string): DeviceSession {
         connection = undefined;
         const local = fallback?.close();
         fallback = undefined;
-        selected = undefined;
         return Promise.all([drained, local]).then(() => {});
     }
     function revoke() {
@@ -183,14 +181,13 @@ export function createSharedDeviceSession(scope: string): DeviceSession {
             if (active) throw new Error('Device inference is busy.');
             active = true;
             try {
-                const hostEngine = engine === 'zig-fast-256' ? 'zig' : engine;
-                if (selected !== hostEngine || connection?.closed) await disconnect();
+                if (engine !== 'wllama') throw new Error('Unsupported browser runtime.');
+                if (connection?.closed) await disconnect();
                 if (closed) throw new Error('Device session closed.');
                 signal.throwIfAborted();
-                selected = hostEngine;
                 if (!connection && !fallback) {
                     if (typeof SharedWorker === 'function') {
-                        try { connection = connect(hostEngine, scope); }
+                        try { connection = connect(engine, scope); }
                         catch { fallback = createDeviceSession(); }
                     } else fallback = createDeviceSession();
                 }
@@ -198,14 +195,13 @@ export function createSharedDeviceSession(scope: string): DeviceSession {
                     await fallback.generate(engine, messages, context, url, signal, status, render, conversationId, completion);
                 } else {
                     try {
-                        await connection!.run({ messages, context, url, fast256: engine === 'zig-fast-256', completion }, signal, status, render);
+                        await connection!.run({ messages, context, url, completion }, signal, status, render);
                     } catch (error) {
                         if (!(error instanceof SharedWorkerUnavailable) || closed || signal.aborted) throw error;
                         // Handshake failed before sending the request. Retry once in this tab.
                         await disconnect();
                         if (closed) throw new Error('Device session closed.');
                         signal.throwIfAborted();
-                        selected = hostEngine;
                         fallback = createDeviceSession();
                         await fallback.generate(engine, messages, context, url, signal, status, render, conversationId, completion);
                     }

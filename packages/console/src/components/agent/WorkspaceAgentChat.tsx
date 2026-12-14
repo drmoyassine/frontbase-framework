@@ -281,8 +281,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         setIsLoading(false);
     }, [deviceSession]);
 
-    // Zig modes share the same model and worker. Only their per-turn arithmetic changes.
-    const deviceRuntime = device?.runtime === 'zig-fast-256' ? 'zig' : device?.runtime;
+    const deviceRuntime = device?.runtime;
     useEffect(() => {
         // Keep the import inside the build-time guard. A runtime early return
         // still causes Vite to emit a worker that the cloud shell cannot use.

@@ -1,9 +1,9 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useId, useRef, useState, type ReactNode } from 'react';
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { PROMPT_SECTION_BREAK, PROMPT_SECTION_LIMIT, PROMPT_SECTION_TITLE_MAX, WORKSPACE_PROMPT_MAX, WORKSPACE_PROMPT_STARTERS } from '@frontbase/agent/control-plane';
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Eye, GripVertical, Pencil, Plus, Scissors, Trash2, X } from 'lucide-react';
+import { PROMPT_SECTION_LIMIT, PROMPT_SECTION_TITLE_MAX, WORKSPACE_PROMPT_MAX, WORKSPACE_PROMPT_STARTERS } from '@frontbase/agent/control-plane';
+import { ArrowDown, ArrowUp, ChevronDown, Copy, Eye, GripVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
     AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -13,6 +13,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { PromptSection } from './promptSections';
+
+const RichInstructions = lazy(() => import('./PromptRichText').then(m => ({default:m.RichInstructions})));
+const PromptPreview = lazy(() => import('./PromptRichText').then(m => ({default:m.PromptPreview})));
 
 const starters = [
     ...WORKSPACE_PROMPT_STARTERS,
@@ -63,7 +66,7 @@ export function PromptSectionsEditor({ sections, prompt, error, onChange, capabi
     const choices = useId();
     const nextId = useRef(Math.max(...sections.map(s => s.id)) + 1);
     const title = useRef<HTMLInputElement>(null);
-    const body = useRef<HTMLTextAreaElement>(null);
+    const [source, setSource] = useState(false);
     const list = useRef<HTMLOListElement>(null);
     const up = useRef<HTMLButtonElement>(null);
     const down = useRef<HTMLButtonElement>(null);
@@ -77,9 +80,9 @@ export function PromptSectionsEditor({ sections, prompt, error, onChange, capabi
         setAnnouncement('');
         onChange(sections.map(section => section.id === selected ? { ...section, ...change } : section));
     }
-    function insert(starter: Pick<PromptSection, 'title' | 'text'>, position = count, previous = sections) {
+    function insert(starter: Pick<PromptSection, 'title' | 'text'>, position = count) {
         const added = { ...starter, id: nextId.current++ };
-        const next = [...previous];
+        const next = [...sections];
         next.splice(position, 0, added);
         onChange(next);
         setSelected(added.id);
@@ -90,23 +93,6 @@ export function PromptSectionsEditor({ sections, prompt, error, onChange, capabi
             title.current?.focus();
             title.current?.select();
         });
-    }
-    function split() {
-        if (!body.current) return;
-        const { value, selectionStart } = body.current;
-        const before = value.slice(0, selectionStart);
-        const after = value.slice(selectionStart);
-        if (!before.trim() || !after.trim()) {
-            setAnnouncement('Place the cursor between two parts of the section to split it.');
-            body.current.focus();
-            return;
-        }
-        // Reuse up to one blank line at the cursor, keeping any extra spacing.
-        const left = before.endsWith(PROMPT_SECTION_BREAK) ? 2 : before.endsWith('\n') ? 1 : 0;
-        const right = Math.min(2 - left, after.match(/^\n{0,2}/)![0].length);
-        const next = [...sections];
-        next[index] = { ...current, text: before.slice(0, before.length - left) };
-        insert({ title: 'Section ' + (count + 1), text: after.slice(right) }, index + 1, next);
     }
     function duplicate() {
         const name = current.title.trim() || 'Untitled';
@@ -135,16 +121,18 @@ export function PromptSectionsEditor({ sections, prompt, error, onChange, capabi
                 value={current.title} onChange={event => patch({ title: event.target.value })}
                 className="mt-1 h-9 font-medium text-foreground" placeholder="Section title" />
         </label>
-        <label className="block text-xs text-muted-foreground">Instructions
-            <Textarea ref={body} aria-label="System prompt" name="systemPrompt" required rows={5}
-                placeholder="Write instructions for this section…" className="mt-1 min-h-28 leading-relaxed text-foreground"
-                value={current.text} onChange={event => patch({ text: event.target.value })} />
-        </label>
-        <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
-            <span>{current.text.length.toLocaleString()} characters</span>
-            <Button type="button" size="sm" variant="ghost" className="gap-1 px-2 text-xs" disabled={full}
-                onClick={split}><Scissors />Split at cursor</Button>
+        <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Instructions</span>
+            <Button variant="ghost" type="button" size="sm" className="h-7 text-xs" onClick={() => setSource(!source)}>
+                {source ? 'Visual editor' : 'Edit source'}
+            </Button>
         </div>
+        {source ? <Textarea aria-label="System prompt source" name="systemPrompt" required rows={5}
+            className="min-h-32 font-mono leading-relaxed" value={current.text}
+            onChange={event => patch({ text: event.target.value })} /> :
+            <Suspense fallback={<p role="status">Loading editor…</p>}>
+                <RichInstructions key={current.id} value={current.text} onChange={text => patch({text})}/>
+            </Suspense>}
         <div className="flex flex-wrap items-center gap-1 border-t pt-2">
             <Button type="button" variant="outline" size="icon" className="size-9" aria-label="Move section up"
                 ref={up} title="Move section up" disabled={index === 0} onClick={() => move(index, index - 1, true)}><ArrowUp /></Button>
@@ -184,8 +172,14 @@ export function PromptSectionsEditor({ sections, prompt, error, onChange, capabi
                 </Button>}
             </div>
         </div>
-        {preview ? <Textarea aria-label="Assembled system prompt" className="min-h-64 font-mono leading-relaxed"
-            readOnly rows={10} value={prompt} /> : <>
+        {preview ? <Suspense fallback={<p role="status">Loading preview…</p>}>
+            <PromptPreview sections={sections} />
+            <details>
+                <summary className="cursor-pointer py-2 text-xs font-medium">Text sent to the model</summary>
+                <Textarea aria-label="Assembled system prompt" className="min-h-40 font-mono leading-relaxed"
+                    readOnly rows={8} value={prompt} />
+            </details>
+        </Suspense> : <>
             <div id={choices} hidden={!choosing} className="space-y-2 rounded-lg border bg-muted/30 p-3">
                 <p className="text-xs text-muted-foreground">Choose a starting point. You can edit the title and instructions.</p>
                 <div className="flex flex-wrap gap-2">
@@ -210,7 +204,7 @@ export function PromptSectionsEditor({ sections, prompt, error, onChange, capabi
             </DndContext>
         </>}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>Titles stay in the editor. A blank line separates each instruction block.</span>
+            <span>Section titles appear in the preview only. The model receives the formatted text as plain text.</span>
             <span className={cn('tabular-nums', prompt.length > WORKSPACE_PROMPT_MAX && 'text-destructive')}>
                 {prompt.length.toLocaleString()} / {WORKSPACE_PROMPT_MAX.toLocaleString()} characters
             </span>

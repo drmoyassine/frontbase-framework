@@ -38,7 +38,7 @@ window.addEventListener('message', event => {
         if (!response) return;
         try {
             if (active && !active.signal.aborted) throw new Error('Device inference is busy.');
-            if (!['wllama', 'zig', 'zig-fast-256'].includes(data.engine) || !validJob(data, location.origin, data.engine))
+            if (!validJob(data, location.origin, data.engine))
                 throw new Error('Invalid device inference configuration.');
             const controller = new AbortController();
             active = controller;

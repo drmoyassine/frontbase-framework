@@ -57,23 +57,23 @@ describe('device inference frame', () => {
         host.close();
     });
 
-    it.each([true, false])('preserves the selected fast mode with frame isolation %s', async isolated => {
+    it.each([true, false])('forwards the wllama request with frame isolation %s', async isolated => {
         const session = createDeviceFrameSession();
         direct.generate.mockResolvedValue(undefined);
         const signal = new AbortController().signal;
         const messages = [{ role: 'user' as const, content: 'ping' }];
         const status = vi.fn(), render = vi.fn();
-        const done = session.generate('zig-fast-256', messages, 4096, '/model.gguf', signal, status, render);
+        const done = session.generate('wllama', messages, 4096, '/model.gguf', signal, status, render);
         const host = await accept(frame(), isolated);
         try {
             if (isolated) {
                 const request = await new Promise<MessageEvent>(resolve => { host.onmessage = resolve; });
-                expect(request.data.engine).toBe('zig-fast-256');
+                expect(request.data.engine).toBe('wllama');
                 request.ports[0].postMessage({ kind: 'done' });
                 request.ports[0].close();
             }
             await done;
-            if (!isolated) expect(direct.generate).toHaveBeenCalledWith('zig-fast-256', messages, 4096, '/model.gguf', expect.anything(), status, render);
+            if (!isolated) expect(direct.generate).toHaveBeenCalledWith('wllama', messages, 4096, '/model.gguf', expect.anything(), status, render);
         } finally { session.close(); host.close(); }
     });
 

@@ -32,19 +32,28 @@ for (const file of ['wllama.wasm', 'index.mjs']) {
 }
 
 // Optional post-build check for the console, visitor build and its downloadable archive.
+// Rollup can split the bridge out of the public entry when another worker is imported.
+function verifySdk(load, label) {
+    const main = load('frontagent.js');
+    const chunks = [...main.toString().matchAll(/\bfrom\s*["']\.\/(assets\/[\w-]+\.js)["']/g)];
+    assert(main.includes('sls2_req') || chunks.some(([,path]) => load(path).includes('sls2_req')), 'Missing bridge in ' + label);
+}
 if (process.argv.includes('--dist')) {
     const entry = /^(?:wllama-.*|wllama)\.wasm$/;
     for (const dir of ['../dist/', '../dist/frontagent/', '../../frontagent/dist/']) {
         const assets = dir + 'assets/';
         const files = readdirSync(new URL(assets, import.meta.url));
-        const modules = files.filter(name => entry.test(name));
-        assert(modules.length, 'Missing wllama asset in ' + dir);
-        for (const name of modules) {
-            assert(bytes.equals(read(assets + name)), 'Stale module in ' + assets + name);
+        const wasmDir = dir === '../dist/' ? dir + 'frontagent/assets/' : assets;
+        const modules = readdirSync(new URL(wasmDir, import.meta.url)).filter(name => entry.test(name));
+        assert.equal(modules.length, 1, 'Expected a single wllama asset in ' + wasmDir);
+        assert(bytes.equals(read(wasmDir + modules[0])), 'Stale module in ' + wasmDir);
+        if (dir === '../dist/') {
+            assert(!files.some(name => entry.test(name)), 'Duplicate workspace wllama module');
+            assert(files.some(name => name.endsWith('.js') && read(assets + name).includes('frontagent/assets/' + modules[0])), 'Workspace missing shared module reference');
+            assert(files.some(name => name.endsWith('.js') && read(assets + name).includes('sls2_req')), 'Missing bridge in ' + dir);
+        } else {
+            verifySdk(path => read(dir + path), dir);
         }
-        const scripts = dir === '../dist/' ? files.filter(name => name.endsWith('.js')).map(name => assets + name)
-            : [dir + 'frontagent.js'];
-        assert(scripts.some(name => read(name).includes('sls2_req')), 'Missing bridge in ' + dir);
         console.log('Matched', dir, modules.join(', '));
     }
     const version = JSON.parse(read('../../frontagent/package.json')).version;
@@ -54,6 +63,6 @@ if (process.argv.includes('--dist')) {
         .filter(name => name.startsWith('package/dist/assets/') && entry.test(name.split('/').pop()));
     assert.equal(members.length, 1);
     assert(bytes.equals(tar('-xOf', archive, members[0])), 'Stale module in the downloadable archive');
-    assert(tar('-xOf', archive, 'package/dist/frontagent.js').includes('sls2_req'), 'Stale archived bridge');
+    verifySdk(path => tar('-xOf', archive, 'package/dist/' + path), archive);
     console.log('Matched browser package', version);
 }
