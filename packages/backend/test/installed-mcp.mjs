@@ -185,7 +185,7 @@ async function campaigns() {
 test('catalog exposes credential-free packages and a proposal never executes a Google write', async () => {
     const { propose, calls, writes, review, request, restart } = await campaigns();
     const catalog = await (await request('/api/mcp-marketplace')).json();
-    assert.equal(catalog.packages.length, 3);
+    assert.equal(catalog.packages.length, 4);
     assert.doesNotMatch(JSON.stringify(catalog), /1234567890|fixture-token-credential/);
     assert.ok(catalog.packages.at(-1).tools.every(t => !t.name.includes('apply')));
     const response = await propose('propose_search_campaign', create);

@@ -7,12 +7,13 @@ import { toast } from 'sonner';
 const packages = {
     'frontbase.keyword-seeds': 'offline',
     'frontbase.google-ads': 'google',
+    'frontbase.google-ads-rest': 'simulation',
     'frontbase.google-ads-search': 'search',
 } as const;
 type Listing = { id: keyof typeof packages; title: string; version: string;
     tools: { name: string; effect: string; description: string }[] };
 
-export function McpCatalog({ install }: { install: (source: string, title: string) => void }) {
+export function McpCatalog({ install, scope, refresh }: { scope: readonly unknown[]; refresh: () => void; install: (source: string, title: string) => void }) {
     const [open, setOpen] = useState(false);
     const listing = useQuery({
         queryKey: ['mcp-marketplace'], enabled: open, retry: false,
@@ -30,6 +31,7 @@ export function McpCatalog({ install }: { install: (source: string, title: strin
             <p className="text-xs text-muted-foreground">Built into this workspace engine. Installation and agent access are separate.</p>
             {listing.isLoading && <p role="status">Loading catalog…</p>}
             {listing.isError && <p role="alert">Catalog unavailable.</p>}
+            <EdgePackages scope={scope} refresh={refresh} />
             {listing.data?.map(p => <section key={p.id} className="border-t pt-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="text-sm">{p.title} · {p.version}</strong>
@@ -43,10 +45,62 @@ export function McpCatalog({ install }: { install: (source: string, title: strin
     </details>;
 }
 
+const edgeRoute = '/api/mcp-servers/marketplace/edge';
+export async function edgeAction(body: Record<string, string>) {
+    const response = await fetch(edgeRoute, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.detail || 'Cloudflare request failed');
+    return result;
+}
+
+function EdgePackages({ scope, refresh }: { scope: readonly unknown[]; refresh: () => void }) {
+    const [provider, select] = useState('');
+    const [busy, setBusy] = useState(false);
+    const {data,isError} = useQuery({
+        queryKey: ['edge-mcp-packages', ...scope], retry:false,
+        queryFn: async () => {
+            const response = await fetch(edgeRoute,{cache:'no-store'});
+            if (!response.ok) throw Error();
+            const catalog = await response.json();
+            if (!Array.isArray(catalog.providers) || !Array.isArray(catalog.packages)) throw Error();
+            return catalog as {providers:{id:string;name:string}[]; packages:{id:string;sha256:string;title:string;version:string}[]};
+        },
+    });
+    return <section className="space-y-2 border-t pt-3 text-sm">
+        <strong>Independent Cloudflare Workers</strong>
+        {isError && <p role="alert">Edge catalog unavailable.</p>}
+        {data && !data.packages?.length && <p>Ask the host operator to add reviewed packages to FRONTBASE_MCP_EDGE_CATALOG.</p>}
+        {!!data?.packages?.length && <>
+            <p>Each deployment creates a separate Edge Engine. Grant tools to an agent after deployment.</p>
+            {!data.providers.length && <p>Connect a Cloudflare account in Connected Accounts first.</p>}
+            <select aria-label="Cloudflare account" value={provider} onChange={e=>select(e.target.value)}
+                className="w-full rounded border bg-background p-2" disabled={busy}>
+                <option value="">Choose Cloudflare account</option>
+                {data.providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            {data.packages.map(p=><div key={p.id+p.sha256} className="rounded border p-3">
+                <p>{p.title} · {p.version}</p>
+                <p className="my-2 break-all font-mono text-xs">SHA-256 {p.sha256}</p>
+                <Button type="button" size="sm" disabled={busy || !data.providers.some(a=>a.id===provider)} onClick={async()=>{
+                    const account = data.providers.find(a=>a.id===provider);
+                    if (!account || !confirm('Deploy '+p.title+' '+p.version+' to '+account.name+'? This runs third-party code and may incur Cloudflare charges.')) return;
+                    setBusy(true);
+                    try {
+                        const result = await edgeAction({action:'deploy',provider,id:p.id,sha256:p.sha256});
+                        refresh();
+                        toast.success('Worker ready at '+result.url);
+                    } catch (e) { toast.error(e instanceof Error ? e.message : 'Deployment failed'); }
+                    finally { setBusy(false); }
+                }}>Deploy Worker</Button>
+            </div>)}
+        </>}
+    </section>;
+}
+
 type Plan = { id: string; customer: string; action: string; expires: number; currency: string;
     operations: Record<string, unknown>[] };
 
-export function SearchReview({ serverId }: { serverId: string }) {
+export function SearchReview({ serverId, rest, simulated }: { serverId: string; rest?: boolean; simulated?: boolean }) {
     const [plan, setPlan] = useState<Plan>();
     const [busy, setBusy] = useState(false);
     const [confirmed, setConfirmed] = useState(false);
@@ -63,10 +117,11 @@ export function SearchReview({ serverId }: { serverId: string }) {
             if (action === 'review') { setPlan(data.plan); setConfirmed(false); }
             else {
                 setPlan(undefined);
-                toast.success(action === 'discard' ? 'Proposal discarded' : 'Changes saved in Google Ads. Check the paused campaign.');
+                toast.success(action === 'discard' ? 'Proposal discarded' : simulated ? 'Simulation completed. No Google call was made.' : rest ? 'Request completed. Check Google Ads for the result.' : 'Changes saved in Google Ads. Check the paused campaign.');
             }
         } catch {
             setPlan(undefined);
+            if (simulated) return void toast.error('Simulation unavailable. Request a new proposal.');
             toast.error(action === 'apply' ? 'Could not verify the result. Check Google Ads before retrying.' :
                 'No current proposal available. Ask the agent to prepare a new one.');
         } finally { setBusy(false); }
@@ -77,16 +132,16 @@ export function SearchReview({ serverId }: { serverId: string }) {
             <DialogContent className="max-h-[90vh] max-w-2xl overflow-auto">
                 <DialogHeader>
                     <DialogTitle>{plan?.action}</DialogTitle>
-                    <DialogDescription>Google Ads customer {plan?.customer} · {plan?.currency}. One currency unit equals 1,000,000 micros. This applies a real change. No activation is requested.</DialogDescription>
+                    <DialogDescription>Google Ads customer {plan?.customer} · {plan?.currency}. {simulated ? 'No Google request will be sent.' : rest ? 'This sends a real API request. It may cause spending, delete data or change access.' : 'One currency unit equals 1,000,000 micros. This applies a real change. No activation is requested.'}</DialogDescription>
                 </DialogHeader>
                 {plan && <>
-                    <p className="text-sm">Review all targeting, ad copy, destinations and amounts. Replacing ad copy removes previous pins. Expires {new Date(plan.expires).toLocaleString()}.</p>
+                    <p className="text-sm">Review the complete request including any amounts, access changes and destinations. Expires {new Date(plan.expires).toLocaleString()}.</p>
                     <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-3 text-xs">{JSON.stringify(plan.operations, null, 2)}</pre>
                     <label className="flex gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
                         I reviewed this exact change and confirm any political advertising declaration shown.</label>
                     <div className="flex justify-end gap-2">
                         <Button type="button" variant="outline" disabled={busy} onClick={() => act('discard')}>Discard</Button>
-                        <Button type="button" disabled={busy || !confirmed || plan.expires <= Date.now()} onClick={() => act('apply')}>Apply to Google Ads</Button>
+                        <Button type="button" disabled={busy || !confirmed || plan.expires <= Date.now()} onClick={() => act('apply')}>{simulated ? 'Run simulation' : 'Apply to Google Ads'}</Button>
                     </div>
                 </>}
             </DialogContent>

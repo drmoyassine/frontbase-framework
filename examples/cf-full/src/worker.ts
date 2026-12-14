@@ -476,6 +476,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         ? async (req: Request) => scopePrincipalToHost(await rawResolvePrincipal(req),hostTenantFor(req))
         : rawResolvePrincipal;
     const apiApp = await createApiApp({
+        mcpEdgeCatalog: opts.providerOAuthEnv?.FRONTBASE_MCP_EDGE_CATALOG,
         adminPasskeyOrigin: opts.publicOrigin,
         adminMfa:mfa,
         requireAdminMfa:requireMfa,

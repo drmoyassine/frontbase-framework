@@ -1013,3 +1013,7 @@ On codex/mcp-sdk the recursive checks and build, Docker Compose configuration, 1
 ## 2026-12-14 MCP distribution and Search campaigns — local acceptance
 
 The [built-in marketplace](../guides/mcp-sdk.md) includes keyword preparation, Keyword Planner and Search campaign proposals. Fourteen SDK, registry and simulated provider checks and seven console tests passed. Approval is an independent workspace admin action. Verified simulated validation, scoped editing, paused creation, one-use approval and rejection of active campaigns. No authorization or campaign change on Google is claimed. The deployment target is an existing self-hosted engine. Dynamic provisioning of arbitrary third-party engines is outside this delivery.
+
+## 2026-12-14 MCP REST coverage and independent Edge deployments — local verification
+
+The [SDK guide](../guides/mcp-sdk.md) covers 177 Google Ads v26 REST method routes and deployment of independent Cloudflare Workers from a pinned host catalog. Local fixtures exercised every route and Worker upload, authenticated discovery, rollback and removal. The workspace build, type checks, nine console tests, tenant matrix, security and compatibility gates passed. No Google account or live Worker was used.

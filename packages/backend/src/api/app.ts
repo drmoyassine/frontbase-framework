@@ -114,6 +114,7 @@ import { embeddingFromEnv } from './rag/embedding.js';
 import { registerRagRoutes, runRagIndex, type RagRouteDeps } from './rag/routes.js';
 
 export interface CreateApiAppDeps {
+    mcpEdgeCatalog?: unknown;
     providerOAuth?: {origin:string;googleAds?:AdsClient;clients:Partial<Record<OAuthProvider,ProviderOAuthClient>>;relay?:{relayOrigin:string;target:OAuthRelayTarget;registrationKey?:string;enrollReceiver?:boolean}};
     /** Internal rollout gate; no production AI execution until reviewed-batch acceptance/UI is complete. */
     translationExecutionEnabled?: boolean;
@@ -761,7 +762,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     if (!deps.cloudMode) {
         registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas);
     }
-    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, ads?.access);
+    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, ads?.access, phase2For, deps.mcpEdgeCatalog);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).

@@ -37,7 +37,7 @@ export function googleAdsOAuth(deps: {
 
     async function load(tenant: string, id: string) {
         const [row] = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [tenant, id]);
-        if (!row || !['planner','search'].includes(installationType(String(row.url)))) throw Error('unavailable');
+        if (!row || !['planner','search','rest'].includes(installationType(String(row.url)))) throw Error('unavailable');
         return { row, config: await readInstallation(cipher, row) };
     }
     // Consume state and rotate credentials with compare-and-swap. Never resurrect a deleted installation.

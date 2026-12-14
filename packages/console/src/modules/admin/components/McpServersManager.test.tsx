@@ -121,3 +121,35 @@ it('requires explicit approval and submits only the reviewed proposal identity',
     await waitFor(() => expect(post).toHaveBeenLastCalledWith('/api/mcp-servers/s1/search-review',
         expect.objectContaining({ body: JSON.stringify({ action: 'apply', id: 'p1', customer: '1234567890' }) })));
 });
+
+it('chooses simulation without credentials for REST catalog installations', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url:string) => Response.json(url.endsWith('/edge') ? {providers:[],packages:[]} :
+        {version:1,packages:[{id:'frontbase.google-ads-rest',title:'Google Ads REST v26',version:'0.1.0',tools:[]}]})));
+    render(<QueryClientProvider client={new QueryClient()}><McpServersManager /></QueryClientProvider>);
+    fireEvent.click(await screen.findByText('Browse MCP marketplace'));
+    fireEvent.click(await screen.findByText('Install Google Ads REST v26'));
+    expect(screen.queryByLabelText('Google OAuth access token')).toBeNull();
+    fireEvent.click(screen.getByRole('button', {name:'Create Server'}));
+    await waitFor(()=>expect(api.createMcpServer).toHaveBeenCalledWith(expect.objectContaining({
+        url:'frontbase://google-ads-rest/0.1.0/simulation',authType:'none',
+    })));
+});
+
+it('deploys the selected catalog digest and Cloudflare account only after confirmation', async () => {
+    const post = vi.fn(async (url:string, opts?:RequestInit) => Response.json(opts?.method === 'POST' ? {url:'https://fixture.example/mcp'} :
+        url.endsWith('/edge') ? {providers:[{id:'acct',name:'Fixture CF'}],packages:[{id:'fixture',title:'Demo',version:'1.0.0',sha256:'digest'}]} :
+        {version:1,packages:[]}));
+    vi.stubGlobal('fetch',post);
+    vi.stubGlobal('confirm',vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true));
+    render(<QueryClientProvider client={new QueryClient()}><McpServersManager /></QueryClientProvider>);
+    fireEvent.click(await screen.findByText('Browse MCP marketplace'));
+    const deploy = await screen.findByText('Deploy Worker');
+    expect((deploy as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Cloudflare account'),{target:{value:'acct'}});
+    fireEvent.click(deploy);
+    expect(post.mock.calls.filter(c=>c[1]?.method==='POST')).toHaveLength(0);
+    fireEvent.click(deploy);
+    await waitFor(()=>expect(post).toHaveBeenCalledWith('/api/mcp-servers/marketplace/edge',expect.objectContaining({
+        method:'POST',body:JSON.stringify({action:'deploy',provider:'acct',id:'fixture',sha256:'digest'}),
+    })));
+});

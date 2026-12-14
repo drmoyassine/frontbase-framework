@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/stores/auth';
-import { McpCatalog, SearchReview } from './McpCatalog';
+import { edgeAction, McpCatalog, SearchReview } from './McpCatalog';
 
 function useMcpScope() {
     const tenant = useAuthStore(s => s.tenant?.id ?? s.user?.tenant_id ?? s.user?.tenant_slug);
@@ -52,12 +52,13 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
     const [token, setToken] = useState('');
     const [category, setCategory] = useState(server?.category || '');
     const [isActive, setIsActive] = useState(server?.isActive ?? true);
-    const [source, setSource] = useState(preset?.source ?? (server?.url.startsWith('frontbase://google-ads-search/') ? 'search' :
+    const [source, setSource] = useState(preset?.source ?? (server?.url.startsWith('frontbase://google-ads-rest/') ? (server.url.endsWith('/simulation') ? 'simulation' : 'rest') :
+        server?.url.startsWith('frontbase://google-ads-search/') ? 'search' :
         server?.url.startsWith('frontbase://google-ads/') ? 'google' :
         server?.url.startsWith('frontbase://keyword-seeds/') ? 'offline' : 'remote'));
     const [customer, setCustomer] = useState(server?.url.split('/').pop() ?? '');
     const local = source !== 'remote';
-    const google = source === 'google' || source === 'search';
+    const google = source === 'rest' || source === 'google' || source === 'search';
     const availability = useQuery({
         queryKey: ['google-ads-oauth', ...scope],
         enabled: google && !server,
@@ -85,7 +86,9 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
             name: name.trim(),
             slug: slug.trim(),
             description: description.trim() || undefined,
-            url: source === 'search' ? 'frontbase://google-ads-search/0.1.0/' + customer :
+            url: source === 'simulation' ? 'frontbase://google-ads-rest/0.1.0/simulation' :
+                source === 'rest' ? 'frontbase://google-ads-rest/0.1.0/' + customer :
+                source === 'search' ? 'frontbase://google-ads-search/0.1.0/' + customer :
                 google ? 'frontbase://google-ads/0.1.0/' + customer :
                 local ? 'frontbase://keyword-seeds/0.1.0' : url.trim(),
             transport: local ? 'streamable-http' : transport,
@@ -108,12 +111,14 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
                         setSource(next);
                         setToken('');
                         setManaged(false);
-                        setName(next === 'search' ? 'Google Ads Search' : next === 'google' ? 'Google Ads Keyword Planner' : next === 'offline' ? 'Keyword preparation' : '');
-                        setSlug(next === 'search' ? 'google-ads-search' : next === 'google' ? 'google-ads' : next === 'offline' ? 'keyword-seeds' : '');
+                        setName(next === 'simulation' || next === 'rest' ? 'Google Ads REST v26' : next === 'search' ? 'Google Ads Search' : next === 'google' ? 'Google Ads Keyword Planner' : next === 'offline' ? 'Keyword preparation' : '');
+                        setSlug(next === 'simulation' || next === 'rest' ? 'google-ads-' + next : next === 'search' ? 'google-ads-search' : next === 'google' ? 'google-ads' : next === 'offline' ? 'keyword-seeds' : '');
                     }}>
                     <option value="remote">External MCP server</option>
                     <option value="offline">Keyword preparation · local</option>
                     <option value="google">Google Ads Keyword Planner · read only</option>
+                    <option value="simulation">Google Ads REST v26 · simulation</option>
+                    <option value="rest">Google Ads REST v26 · live, admin approval</option>
                     <option value="search">Google Ads Search · admin approval</option>
                 </select>
             </div>}
@@ -127,12 +132,13 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
                         onChange={e => { setManaged(e.target.checked); setToken(''); }} />
                     Connect with Google and renew access automatically
                 </label>}
-                <p className="text-xs text-muted-foreground">{source === 'search'
+                <p className="text-xs text-muted-foreground">{source === 'rest' ? 'Live API access. Approval can authorize spending, deletion or account changes.' : source === 'search'
                     ? 'Campaign proposals go to Google for validation. A workspace admin must review and apply each change.'
                     : 'Keyword research sends seed phrases to Google.'} Use an account with direct access. {managed
                     ? 'Use Connect Google on the saved installation. Google grants the Ads scope.'
                     : 'Replace the access token when it expires.'}</p>
             </div>}
+            {source === 'simulation' && <p>Simulation only. Sample customer 1234567890. No calls to Google.</p>}
             {source === 'offline' && <p className="text-xs text-muted-foreground">Clean and deduplicate keyword lists within this workspace. No external requests.</p>}
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -430,7 +436,13 @@ function ScopedManager({ profileSlug }: Props) {
         }
     };
 
-    const handleDelete = (server: McpServer) => {
+    const handleDelete = async (server: McpServer) => {
+        if (server.category === 'managed-cloudflare') {
+            if (!confirm('Delete the Cloudflare Worker at '+server.url+' and remove this installation?')) return;
+            try { await edgeAction({action:'remove',server:server.id}); invalidate(); toast.success('Worker removed'); }
+            catch (e) { toast.error(e instanceof Error ? e.message : 'Could not verify removal'); }
+            return;
+        }
         if (confirm(`Delete MCP server "${server.name}"?`)) {
             deleteMutation.mutate(server.id);
         }
@@ -464,7 +476,7 @@ function ScopedManager({ profileSlug }: Props) {
                 </Button>
             </div>
 
-            <McpCatalog install={(source, title) => { setPreset({ source, title }); setShowForm(true); }} />
+            <McpCatalog scope={scope} refresh={invalidate} install={(source, title) => { setPreset({ source, title }); setShowForm(true); }} />
             {servers.length === 0 ? (
                 <div className="text-center py-8 border border-dashed border-slate-300 rounded-lg">
                     <Server className="w-8 h-8 mx-auto text-slate-400 mb-2" />
@@ -508,8 +520,8 @@ function ScopedManager({ profileSlug }: Props) {
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1">
-                                {server.isActive && server.hasAuth && server.url.startsWith('frontbase://google-ads-search/') &&
-                                    <SearchReview serverId={server.id} />}
+                                {server.isActive && ((server.hasAuth && server.url.startsWith('frontbase://google-ads-search/')) || server.url.startsWith('frontbase://google-ads-rest/')) &&
+                                    <SearchReview serverId={server.id} rest={server.url.includes('google-ads-rest/')} simulated={server.url.endsWith('/simulation')} />}
                                 {server.authType === 'google_oauth' && <>
                                     <Button type="button" size="sm" variant="outline" disabled={googleConnection.isPending}
                                         onClick={() => {
@@ -542,7 +554,7 @@ function ScopedManager({ profileSlug }: Props) {
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    type="button" onClick={() => setEditingServer(server)}
+                                    type="button" disabled={server.category === 'managed-cloudflare'} onClick={() => setEditingServer(server)}
                                     title="Edit"
                                 >
                                     <Edit className="w-4 h-4" />

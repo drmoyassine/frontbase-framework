@@ -31,11 +31,12 @@ Open the Workspace Agent prompt editor, expand **Tools**, select **Manage MCP in
 | --- | --- | --- |
 | Keyword preparation | `prepare_keywords` | None by the tool |
 | Google Ads Keyword Planner | `generate_keyword_ideas` | Seed phrases, language and location IDs, customer ID and OAuth authorization go to Google |
+| Google Ads REST v26 | `ads_catalog`, `ads_read`, `ads_propose` | Defaults to a credential-free simulation. A separate live installation can submit reviewed requests. |
 | Google Ads Search | `list_search_campaigns`, `propose_search_campaign`, `propose_campaign_edit`, `propose_search_ad_edit` | Account reads and validation requests go to Google. Applying a reviewed proposal changes the account. |
 
 ### Marketplace and Search campaign review
 
-Open **Tools → Manage MCP integrations → Browse MCP marketplace**. Each entry is installed into the workspace engine running this console. The public manifest at `/api/mcp-marketplace` contains only built-in tool schemas. It exposes no workspace records or tool execution. Choose **Install Google Ads Search** for campaign tools, separately from Keyword Planner. Its installation identifier is `frontbase://google-ads-search/0.1.0/{customerId}`. The Google sign-in instructions below apply to both packages.
+Open **Tools → Manage MCP integrations → Browse MCP marketplace**. Built-in entries run in the workspace engine. Independent Cloudflare packages appear in a separate authenticated section. The public manifest at `/api/mcp-marketplace` contains only built-in tool schemas. It exposes no workspace records or tool execution. Choose **Install Google Ads Search** for campaign tools, separately from Keyword Planner. Its installation identifier is `frontbase://google-ads-search/0.1.0/{customerId}`. The Google sign-in instructions below apply to both packages.
 
 Publish the desired tool grants. An agent can list Search campaigns or prepare changes. A proposal sends the requested operations to Google with validation enabled. After validation, one encrypted proposal is held per installation for 15 minutes. To apply it, a workspace administrator must open **Review proposal**, check the account, currency, amounts, keywords, declarations and copy, and explicitly confirm. Discard the proposal to free the slot. An installation edit or disconnection cancels the pending proposal. Submitting the same approval twice cannot issue a second write. For an uncertain network result, check Google Ads before preparing a replacement.
 
@@ -94,4 +95,35 @@ After building the workspace, run `node --test packages/backend/test/installed-m
 
 The acceptance test starts an HTTP server and executes the real external MCP toolset contributor with two callers on one registration. It covers tenant denial, unauthorized direct calls, strict arguments, redaction, read-only discovery, origin rejection and a test host with a single-use write approval. It does not run a model, deploy a worker, or register a published browser visitor.
 
-The standalone handler still needs host-enforced limits, scoped authentication, approval persistence and auditing before external hosting. Origin headers are denied unless explicitly allowed. The workspace registry does not install arbitrary code, publish marketplace packages or provision remote engines. The Google transport tests use fixtures. No live account was used.
+The standalone handler still needs host-enforced limits, scoped authentication, approval persistence and auditing before external hosting. Origin headers are denied unless explicitly allowed. Only operator-approved, digest-pinned Worker modules can be provisioned through this marketplace. The Google transport tests use fixtures. No live account was used.
+
+## Google Ads REST v26
+
+Choose **Install Google Ads REST v26** for a simulation using customer 1234567890. No credentials or network access are needed. Grant tools to a workspace agent separately. Try these arguments in order.
+
+| Tool | Arguments |
+| --- | --- |
+| `ads_catalog` | `{"filter":"campaigns"}` |
+| `ads_catalog` | `{"method":"googleads.customers.campaigns.mutate"}` |
+| `ads_read` | `{"method":"googleads.customers.googleAds.search","body":{"query":"SELECT campaign.id FROM campaign LIMIT 5"}}` |
+| `ads_propose` | `{"method":"googleads.customers.campaigns.mutate","body":{"operations":[{"update":{"resourceName":"customers/1234567890/campaigns/42","name":"Example"},"updateMask":"name"}]}}` |
+
+Use **Review proposal → Run simulation**. Simulated results contain the resolved request and empty results. They do not model account state, Google validation, policy decisions or resource creation.
+
+The adapter covers 177 method paths including 79 named mutate, from [Google REST discovery](https://developers.google.com/google-ads/api/rest/design/overview), revision 20261211. It uses three shared MCP tools. Query a referenced message with `{"schema":"GoogleAdsGoogleadsV26Services__MutateCampaignsRequest"}`. Supply path and query parameters in `parameters` as strings. Customer ID is injected from the installation. Request bodies use REST JSON. The router checks method, parameter names, path patterns, account path and top-level fields. Google owns nested validation. The workspace tool request limit is 16,000 bytes. Streams are buffered as JSON. Large uploads, asynchronous polling and manager routing require separate handling. To refresh, save the public discovery JSON and run `node scripts/google-ads-discovery.mjs <file>` from the root. Review changes and rerun `node --test packages/backend/test/mcp-edge-rest.mjs`.
+
+**Live mode is a separate installation.** Select the live REST source only when authorized. Direct-access OAuth rules apply. GET, GAQL searches and selected keyword requests execute immediately with the read grant. All other methods require an administrator to approve the exact stored request within 15 minutes. Responses can contain sensitive customer data. Scope agent grants accordingly. The general REST package can activate spending, change permissions, delete resources and submit data. It has none of the paused-only restrictions of the guided Search package. Review every field. Inspect Google Ads before retrying an uncertain outcome.
+
+## Independent Cloudflare Workers
+
+On self-hosted Frontbase, connect a Cloudflare provider with an account ID, Workers Scripts edit token and an existing workers.dev subdomain. In the host environment set `FRONTBASE_MCP_EDGE_CATALOG` to a JSON array. Replace these illustrative values with the HTTPS URL and lowercase SHA-256 of the exact reviewed bundle.
+
+```json
+[{"id":"demo-server","title":"Demo server","version":"1.0.0","url":"https://example.org/demo.mjs","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]
+```
+
+Restart the host to load catalog changes. Omitted or invalid catalogs list no third-party packages. Only workspace administrators can see provider choices and package digests. The package must be a self-contained ES module up to 2,000,000 bytes with a default Fetch handler supporting stateless JSON MCP POST at /mcp, including tools/list and tools/call. Bundle dependencies before publication. Stdio processes, SSE-only servers and packages needing additional bindings require adaptation. Review code and data handling before listing. Workers can make outbound calls and consume account resources.
+
+In **Browse MCP marketplace → Independent Cloudflare Workers**, select the account and confirm **Deploy Worker**. Each deployment receives its own script, workers.dev URL and encrypted installation credential. Frontbase checks the artifact digest, uploads a gateway and module, enables the endpoint and probes tool discovery. It records an Edge Engine and installation after discovery. The gateway removes incoming headers before invoking the package. The Worker is a trust boundary for the whole package. Grant tools separately. Deleting this managed installation also removes its Worker and engine registration. Keep the provider connected until removal. If cleanup fails, check the reported script name in Cloudflare before retrying. The provider and local database cannot commit atomically.
+
+Local tests execute the uploaded wrapper with a fixture module and simulated Cloudflare responses. Live provider permissions, DNS propagation, billing and third-party compatibility are unverified.
