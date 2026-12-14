@@ -16,6 +16,14 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { useAuthStore } from '@/stores/auth';
+import { McpCatalog, SearchReview } from './McpCatalog';
+
+function useMcpScope() {
+    const tenant = useAuthStore(s => s.tenant?.id ?? s.user?.tenant_id ?? s.user?.tenant_slug);
+    const user = useAuthStore(s => s.user?.id);
+    return [tenant, user] as const;
+}
 
 const CATEGORY_COLORS: Record<string, string> = {
     database: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
@@ -25,15 +33,18 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 interface McpServerFormProps {
+    preset?: { source: string; title: string };
     server?: McpServer;
     onSave: (data: McpServerCreate | McpServerUpdate) => void;
     onCancel: () => void;
     saving?: boolean;
 }
 
-function McpServerForm({ server, onSave, onCancel, saving }: McpServerFormProps) {
-    const [name, setName] = useState(server?.name || '');
-    const [slug, setSlug] = useState(server?.slug || '');
+function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFormProps) {
+    const scope = useMcpScope();
+    const [managed, setManaged] = useState(server?.authType === 'google_oauth');
+    const [name, setName] = useState(server?.name || preset?.title || '');
+    const [slug, setSlug] = useState(server?.slug || preset?.title.toLowerCase().replace(/\s+/g, '-') || '');
     const [description, setDescription] = useState(server?.description || '');
     const [url, setUrl] = useState(server?.url || '');
     const [transport, setTransport] = useState(server?.transport || 'streamable-http');
@@ -41,9 +52,32 @@ function McpServerForm({ server, onSave, onCancel, saving }: McpServerFormProps)
     const [token, setToken] = useState('');
     const [category, setCategory] = useState(server?.category || '');
     const [isActive, setIsActive] = useState(server?.isActive ?? true);
+    const [source, setSource] = useState(preset?.source ?? (server?.url.startsWith('frontbase://google-ads-search/') ? 'search' :
+        server?.url.startsWith('frontbase://google-ads/') ? 'google' :
+        server?.url.startsWith('frontbase://keyword-seeds/') ? 'offline' : 'remote'));
+    const [customer, setCustomer] = useState(server?.url.split('/').pop() ?? '');
+    const local = source !== 'remote';
+    const google = source === 'google' || source === 'search';
+    const availability = useQuery({
+        queryKey: ['google-ads-oauth', ...scope],
+        enabled: google && !server,
+        retry: false,
+        queryFn: async () => {
+            const r = await fetch('/api/provider-oauth/google-ads/available', { cache: 'no-store' });
+            return r.ok && (await r.json()).available === true;
+        },
+    });
 
     const handleSubmit = () => {
-        if (!name.trim() || !slug.trim() || !url.trim()) {
+        if (google && managed && !/^\d{10}$/.test(customer)) {
+            toast.error('Enter the 10-digit customer ID.');
+            return;
+        }
+        if (google && !managed && (!/^\d{10}$/.test(customer) || (!server?.hasAuth && !token.trim()))) {
+            toast.error('Enter the 10-digit customer ID and a Google OAuth access token.');
+            return;
+        }
+        if (!name.trim() || !slug.trim() || (!local && !url.trim())) {
             toast.error('Name, slug, and URL are required');
             return;
         }
@@ -51,10 +85,12 @@ function McpServerForm({ server, onSave, onCancel, saving }: McpServerFormProps)
             name: name.trim(),
             slug: slug.trim(),
             description: description.trim() || undefined,
-            url: url.trim(),
-            transport,
-            authType: authType || undefined,
-            ...(token && { token }),
+            url: source === 'search' ? 'frontbase://google-ads-search/0.1.0/' + customer :
+                google ? 'frontbase://google-ads/0.1.0/' + customer :
+                local ? 'frontbase://keyword-seeds/0.1.0' : url.trim(),
+            transport: local ? 'streamable-http' : transport,
+            authType: google ? (managed ? 'google_oauth' : 'bearer') : local ? 'none' : authType || undefined,
+            ...(token && ((google && !managed) || (!local && authType !== 'none')) && { token: token.trim() }),
             category: category.trim() || undefined,
             isActive,
         };
@@ -63,6 +99,41 @@ function McpServerForm({ server, onSave, onCancel, saving }: McpServerFormProps)
 
     return (
         <div className="space-y-4">
+            {!server && <div className="space-y-2">
+                <Label htmlFor="mcp-source">Tool source</Label>
+                <select id="mcp-source" value={source} disabled={saving}
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    onChange={e => {
+                        const next = e.target.value;
+                        setSource(next);
+                        setToken('');
+                        setManaged(false);
+                        setName(next === 'search' ? 'Google Ads Search' : next === 'google' ? 'Google Ads Keyword Planner' : next === 'offline' ? 'Keyword preparation' : '');
+                        setSlug(next === 'search' ? 'google-ads-search' : next === 'google' ? 'google-ads' : next === 'offline' ? 'keyword-seeds' : '');
+                    }}>
+                    <option value="remote">External MCP server</option>
+                    <option value="offline">Keyword preparation · local</option>
+                    <option value="google">Google Ads Keyword Planner · read only</option>
+                    <option value="search">Google Ads Search · admin approval</option>
+                </select>
+            </div>}
+            {google && <div className="space-y-2">
+                <Label htmlFor="mcp-customer">Google Ads customer ID</Label>
+                <Input id="mcp-customer" value={customer} disabled={saving || !!server}
+                    inputMode="numeric" placeholder="1234567890"
+                    onChange={e => setCustomer(e.target.value.replace(/[- ]/g, ''))} />
+                {!server && availability.data && <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={managed} disabled={saving}
+                        onChange={e => { setManaged(e.target.checked); setToken(''); }} />
+                    Connect with Google and renew access automatically
+                </label>}
+                <p className="text-xs text-muted-foreground">{source === 'search'
+                    ? 'Campaign proposals go to Google for validation. A workspace admin must review and apply each change.'
+                    : 'Keyword research sends seed phrases to Google.'} Use an account with direct access. {managed
+                    ? 'Use Connect Google on the saved installation. Google grants the Ads scope.'
+                    : 'Replace the access token when it expires.'}</p>
+            </div>}
+            {source === 'offline' && <p className="text-xs text-muted-foreground">Clean and deduplicate keyword lists within this workspace. No external requests.</p>}
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="mcp-name">Name *</Label>
@@ -86,7 +157,7 @@ function McpServerForm({ server, onSave, onCancel, saving }: McpServerFormProps)
                 </div>
             </div>
 
-            <div className="space-y-2">
+            {!local && <><div className="space-y-2">
                 <Label htmlFor="mcp-url">URL *</Label>
                 <Input
                     id="mcp-url"
@@ -126,11 +197,11 @@ function McpServerForm({ server, onSave, onCancel, saving }: McpServerFormProps)
                         <option value="basic">Basic Auth</option>
                     </select>
                 </div>
-            </div>
+            </div></>}
 
-            {authType && authType !== 'none' && (
+            {((google && !managed) || (!local && authType && authType !== 'none')) && (
                 <div className="space-y-2">
-                    <Label htmlFor="mcp-token">Token / Password</Label>
+                    <Label htmlFor="mcp-token">{google ? 'Google OAuth access token' : 'Token / Password'}</Label>
                     <Input
                         id="mcp-token"
                         type="password"
@@ -140,7 +211,7 @@ function McpServerForm({ server, onSave, onCancel, saving }: McpServerFormProps)
                         disabled={saving}
                     />
                     <p className="text-[11px] text-slate-400">
-                        {server?.hasAuth ? 'Leave blank to keep existing token' : 'Stored encrypted at rest'}
+                        {server?.hasAuth && (local || url === server.url) ? 'Leave blank to keep existing token' : 'Stored encrypted at rest. Changing the URL clears previous credentials.'}
                     </p>
                 </div>
             )}
@@ -201,8 +272,9 @@ interface ToolsDialogProps {
 }
 
 function ToolsDialog({ server, open, onClose }: ToolsDialogProps) {
+    const scope = useMcpScope();
     const { data, isLoading, error } = useQuery({
-        queryKey: ['mcp-server-tools', server.id],
+        queryKey: ['mcp-server-tools', ...scope, server.id],
         queryFn: () => agentIntegrationsApi.listMcpServerTools(server.id),
         enabled: open,
     });
@@ -264,13 +336,24 @@ interface Props {
 }
 
 export function McpServersManager({ profileId, profileSlug }: Props) {
+    const scope = useMcpScope();
+    return <ScopedManager key={JSON.stringify(scope)} profileId={profileId} profileSlug={profileSlug} />;
+}
+
+function ScopedManager({ profileSlug }: Props) {
+    const scope = useMcpScope();
     const queryClient = useQueryClient();
     const [showForm, setShowForm] = useState(false);
+    const [preset, setPreset] = useState<{ source: string; title: string }>();
     const [editingServer, setEditingServer] = useState<McpServer | null>(null);
     const [toolsServer, setToolsServer] = useState<McpServer | null>(null);
 
+    const invalidate = () => {
+        for (const key of ['mcp-servers', 'mcp-server-tools', 'workspace-frontagent-profile'])
+            void queryClient.invalidateQueries({ queryKey: [key, ...scope] });
+    };
     const { data, isLoading } = useQuery({
-        queryKey: ['mcp-servers', profileSlug],
+        queryKey: ['mcp-servers', ...scope, profileSlug],
         queryFn: () => agentIntegrationsApi.listMcpServers(profileSlug),
     });
 
@@ -279,7 +362,7 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
         onSuccess: () => {
             toast.success('MCP server created');
             setShowForm(false);
-            queryClient.invalidateQueries({ queryKey: ['mcp-servers', profileSlug] });
+            invalidate();
         },
         onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to create server'),
     });
@@ -290,7 +373,7 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
         onSuccess: () => {
             toast.success('MCP server updated');
             setEditingServer(null);
-            queryClient.invalidateQueries({ queryKey: ['mcp-servers', profileSlug] });
+            invalidate();
         },
         onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to update server'),
     });
@@ -299,16 +382,39 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
         mutationFn: (id: string) => agentIntegrationsApi.deleteMcpServer(id),
         onSuccess: () => {
             toast.success('MCP server deleted');
-            queryClient.invalidateQueries({ queryKey: ['mcp-servers', profileSlug] });
+            invalidate();
         },
         onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to delete server'),
     });
 
+    const googleConnection = useMutation({
+        mutationFn: async ({ id, action }: { id: string; action: 'start' | 'disconnect' }) => {
+            const response = await fetch('/api/provider-oauth/google-ads/' + action, {
+                method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id }),
+            });
+            if (!response.ok) throw Error('Connection unavailable');
+            const result = await response.json();
+            if (action === 'start') {
+                const url = new URL(result.url);
+                if (url.origin !== 'https://accounts.google.com' || url.pathname !== '/o/oauth2/v2/auth')
+                    throw Error('Invalid authorization URL');
+                window.location.assign(url.href);
+            } else if (result.disconnected !== true) throw Error('Disconnect failed');
+        },
+        onSuccess: (_, input) => {
+            if (input.action === 'disconnect') { invalidate(); toast.success('Google credentials removed from this installation'); }
+        },
+        onError: () => toast.error('Could not update the connection. Check the host OAuth settings and your permissions.'),
+    });
+
     const testMutation = useMutation({
         mutationFn: (id: string) => agentIntegrationsApi.testMcpServer(id),
-        onSuccess: (result) => {
+        onSuccess: (result, id) => {
             if (result.reachable) {
-                toast.success('MCP server is reachable');
+                toast.success(data?.mcpServers.find(server => server.id === id)?.url.startsWith('frontbase://')
+                    ? 'Local handler is ready. Provider credentials were not tested.'
+                    : 'MCP server is reachable');
             } else {
                 toast.error('MCP server did not respond');
             }
@@ -350,14 +456,15 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
                 <div>
                     <h3 className="text-md font-semibold text-slate-900 dark:text-white">MCP Servers</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                        External MCP servers the agent can connect to as tool sources
+                        Install built-in tools or connect external MCP servers, then grant tools to your agent.
                     </p>
                 </div>
-                <Button size="sm" onClick={() => setShowForm(true)} className="bg-purple-600 hover:bg-purple-700">
+                <Button type="button" size="sm" onClick={() => { setPreset(undefined); setShowForm(true); }} className="bg-purple-600 hover:bg-purple-700">
                     <Plus className="w-4 h-4 mr-1" /> Add Server
                 </Button>
             </div>
 
+            <McpCatalog install={(source, title) => { setPreset({ source, title }); setShowForm(true); }} />
             {servers.length === 0 ? (
                 <div className="text-center py-8 border border-dashed border-slate-300 rounded-lg">
                     <Server className="w-8 h-8 mx-auto text-slate-400 mb-2" />
@@ -369,7 +476,7 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
                     {servers.map((server) => (
                         <div
                             key={server.id}
-                            className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                            className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
                         >
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
@@ -400,11 +507,25 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-1 ml-4">
+                            <div className="flex flex-wrap items-center gap-1">
+                                {server.isActive && server.hasAuth && server.url.startsWith('frontbase://google-ads-search/') &&
+                                    <SearchReview serverId={server.id} />}
+                                {server.authType === 'google_oauth' && <>
+                                    <Button type="button" size="sm" variant="outline" disabled={googleConnection.isPending}
+                                        onClick={() => {
+                                            if (confirm('Continue to Google? Save any open drafts before leaving this page.'))
+                                                googleConnection.mutate({ id: server.id, action: 'start' });
+                                        }}>{server.hasAuth ? 'Reconnect Google' : 'Connect Google'}</Button>
+                                    {server.hasAuth && <Button type="button" size="sm" variant="ghost" disabled={googleConnection.isPending}
+                                        onClick={() => {
+                                            if (confirm('Remove stored Google credentials from this installation? Other installations and Google account permissions are unchanged.'))
+                                                googleConnection.mutate({ id: server.id, action: 'disconnect' });
+                                        }}>Disconnect</Button>}
+                                </>}
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    onClick={() => handleTest(server)}
+                                    type="button" onClick={() => handleTest(server)}
                                     disabled={testMutation.isPending}
                                     title="Test connection"
                                 >
@@ -413,7 +534,7 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    onClick={() => setToolsServer(server)}
+                                    type="button" onClick={() => setToolsServer(server)}
                                     title="View tools"
                                 >
                                     <Wrench className="w-4 h-4" />
@@ -421,7 +542,7 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    onClick={() => setEditingServer(server)}
+                                    type="button" onClick={() => setEditingServer(server)}
                                     title="Edit"
                                 >
                                     <Edit className="w-4 h-4" />
@@ -429,7 +550,7 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    onClick={() => handleDelete(server)}
+                                    type="button" onClick={() => handleDelete(server)}
                                     disabled={deleteMutation.isPending}
                                     title="Delete"
                                     className="text-red-600 hover:text-red-700"
@@ -449,17 +570,18 @@ export function McpServersManager({ profileId, profileSlug }: Props) {
                     setEditingServer(null);
                 }
             }}>
-                <DialogContent>
+                <DialogContent className="max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <Server className="w-5 h-5 text-purple-500" />
                             {editingServer ? 'Edit MCP Server' : 'Add MCP Server'}
                         </DialogTitle>
                         <DialogDescription>
-                            Configure an external MCP server as a tool source for the agent
+                            Choose a tool source for this workspace.
                         </DialogDescription>
                     </DialogHeader>
                     <McpServerForm
+                        preset={editingServer ? undefined : preset}
                         server={editingServer || undefined}
                         onSave={handleSave}
                         onCancel={() => {

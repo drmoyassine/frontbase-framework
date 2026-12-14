@@ -1,9 +1,13 @@
-import { useState, type Ref } from 'react';
+import { lazy, Suspense, useState, type Ref } from 'react';
 import type { WorkspaceContext } from '@frontbase/agent/control-plane';
 import { PanelsTopLeft, BookOpen, ChevronDown, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
+
+const McpServersManager = lazy(async () => ({
+    default: (await import('@/modules/admin/components/McpServersManager')).McpServersManager,
+}));
 
 type Props = {
     registry: WorkspaceAgentProfile;
@@ -24,6 +28,7 @@ const toggle = (items: string[], id: string) => items.includes(id) ? items.filte
 
 export function WorkspaceCapabilities({ registry, context, onContext, tools, skills, published, onTools, onSkills, toolsRef, openLoop }: Props) {
     const [query, setQuery] = useState('');
+    const [manage, setManage] = useState(false);
     const groups = [
         { name: 'Device', matches: (id: string) => id === 'local_date' },
         { name: 'Workspace', matches: (id: string) => id !== 'local_date' && !id.startsWith('mcp:') },
@@ -67,6 +72,15 @@ export function WorkspaceCapabilities({ registry, context, onContext, tools, ski
             </summary>
             <div className="space-y-3 px-3 pb-3">
                 <p className="text-xs text-muted-foreground">A draft can only run tools already granted in the published profile. Browser actions that change workspace data require confirmation.</p>
+                <Button type="button" variant="outline" size="sm" aria-expanded={manage}
+                    onClick={() => setManage(value => !value)}>
+                    {manage ? 'Close MCP settings' : 'Manage MCP integrations'}
+                </Button>
+                {manage && <div className="rounded-md border p-3">
+                    <Suspense fallback={<p role="status">Loading integrations…</p>}>
+                        <McpServersManager />
+                    </Suspense>
+                </div>}
                 <div className="flex flex-wrap items-center gap-2">
                     <Input type="search" aria-label="Filter tools" placeholder="Filter tools" className="h-8 min-w-28 flex-1"
                         value={query} onChange={e => setQuery(e.target.value)} />

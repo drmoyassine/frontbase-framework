@@ -166,7 +166,10 @@ export const agentIntegrationsApi = {
     },
 
     createMcpServer: async (body: McpServerCreate): Promise<McpServer> => {
-        const { data } = await agentIntegrationsCreateMcpServer({ body: body as never, throwOnError: true });
+        const { authType, isActive, toolFilter, profileSlug, ...fields } = body;
+        const { data } = await agentIntegrationsCreateMcpServer({ body: {
+            ...fields, auth_type: authType, is_active: isActive, tool_filter: toolFilter, profile_slug: profileSlug,
+        } as never, throwOnError: true });
         return data as unknown as McpServer;
     },
 
@@ -176,7 +179,10 @@ export const agentIntegrationsApi = {
     },
 
     updateMcpServer: async (id: string, body: McpServerUpdate): Promise<McpServer> => {
-        const { data } = await agentIntegrationsUpdateMcpServer({ path: { server_id: id }, body: body as never, throwOnError: true });
+        const { authType, isActive, toolFilter, profileSlug, ...fields } = body;
+        const { data } = await agentIntegrationsUpdateMcpServer({ path: { server_id: id }, body: {
+            ...fields, auth_type: authType, is_active: isActive, tool_filter: toolFilter, profile_slug: profileSlug,
+        } as never, throwOnError: true });
         return data as unknown as McpServer;
     },
 
