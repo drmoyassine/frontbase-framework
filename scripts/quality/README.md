@@ -29,6 +29,12 @@ If a limit fails, inspect the file list with `npm pack --dry-run --ignore-script
 
 ### Browser agent runtime, 2026-12-14
 
-The standalone agent includes one offline ONNX Runtime WASM module (13,479,978 bytes) for MiniLM alongside wllama. Its measured local archive changes from a baseline of 4,252,106 packed and 15,537,950 extracted bytes to 7,687,043 packed and 28,819,257 extracted bytes. Model weights are still downloaded separately. Only the agent baseline changes. The 3% rule is unchanged.
+The standalone agent includes one offline ONNX Runtime WASM module (13,479,978 bytes) for MiniLM alongside wllama. Its measured local archive changes from a baseline of 4,252,106 packed and 15,537,950 extracted bytes to 7,687,043 packed and 28,819,257 extracted bytes. Model weights are still downloaded separately. This runtime adjustment applies only to the standalone agent. The 3% rule is unchanged.
 
 The full framework reuses its console SDK through the browser-runtime export. A local dry run measured 26,344,295 packed and 101,985,517 extracted bytes after deduplication. The [package consumer check](../../packages/frontbase/test/release-consumer.mjs) checks for one copy of each WASM module beside each exported SDK. The [wllama check](../../packages/console/wllama/verify.mjs) verifies the native module and the JavaScript bridge, including the self-hosted archive.
+
+### Integrated backend archive, 2026-12-14
+
+After integrating main at `e8e9045c`, the backend measured 2,410,314 bytes packed and 17,040,367 extracted, up from the reviewed 2,208,483 and 15,681,738. The [previous main build](https://github.com/drmoyassine/frontbase-framework/actions/runs/49295252030) already exceeded the old budget. The Google Ads v26 discovery catalog used for MCP validation has one generated module (672,705 bytes), one source map (344,973) and one declaration (390) in the standalone package. These account for 1,018,068 extracted bytes. The backend also gained installed MCP, OAuth and campaign handling. Keep the 3% rule and all unrelated baselines.
+
+Run `node --test --test-concurrency=1 packages/backend/test/ads-lifecycle.mjs packages/backend/test/google-ads-oauth.mjs packages/backend/test/installed-mcp.mjs packages/backend/test/mcp-edge-rest.mjs` and `node examples/cf-full/test/google-ads-host.mjs` after building. These checks use simulated provider transport. The integrated full archive measured 26,758,935 packed and 104,567,258 extracted. No change to its budget was needed.
