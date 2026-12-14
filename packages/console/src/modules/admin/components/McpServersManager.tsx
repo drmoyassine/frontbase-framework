@@ -33,6 +33,32 @@ const CATEGORY_COLORS: Record<string, string> = {
     integration: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
 };
 
+const adsRoot = 'frontbase://google-ads/1.0.0/';
+const capabilities = [
+    { label: 'Keyword cleanup', tools: ['prepare_keywords'] },
+    { label: 'Keyword Planner', tools: ['generate_keyword_ideas'] },
+    { label: 'Reporting', tools: ['list_search_campaigns', 'campaign_performance', 'video_campaign_report'] },
+    { label: 'Campaign management', tools: ['propose_search_campaign', 'propose_campaign_edit', 'propose_search_ad_edit',
+        'propose_performance_max', 'propose_display_campaign', 'propose_shopping_campaign', 'propose_demand_gen',
+        'propose_demand_gen_video', 'propose_budget_optimization'] },
+    { label: 'Asset management', tools: ['video_upload_status', 'propose_youtube_asset'] },
+    { label: 'Bulk operations', tools: ['propose_bulk_pause', 'propose_batch_job', 'batch_job_status', 'batch_job_results'] },
+    { label: 'Advanced API access', tools: ['ads_catalog', 'ads_read', 'ads_propose'] },
+];
+
+function AdsReview({ server }: { server: McpServer }) {
+    if (!server.isActive) return null;
+    const suite = server.url.startsWith(adsRoot);
+    const rest = server.url.startsWith('frontbase://google-ads-rest/');
+    const search = server.hasAuth && server.url.startsWith('frontbase://google-ads-search/');
+    const filter = server.toolFilter;
+    const proposals = !filter || filter.some(t => t.startsWith('propose_') || t === 'ads_propose');
+    if (!search && !rest && !(suite && proposals)) return null;
+    return <SearchReview serverId={server.id} rest={rest || suite}
+        assets={rest || (suite && (!filter || filter.includes('propose_youtube_asset')))}
+        simulated={server.url.endsWith('/simulation')} />;
+}
+
 interface McpServerFormProps {
     preset?: { source: string; title: string };
     server?: McpServer;
@@ -53,14 +79,18 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
     const [token, setToken] = useState('');
     const [category, setCategory] = useState(server?.category || '');
     const [isActive, setIsActive] = useState(server?.isActive ?? true);
-    const [source, setSource] = useState(preset?.source ?? (server?.url.startsWith('frontbase://google-ads-rest/') ? (server.url.endsWith('/simulation') ? 'simulation' : 'rest') :
+    const [source, setSource] = useState(preset?.source ?? (server?.url.startsWith(adsRoot) ? 'suite' :
+        server?.url.startsWith('frontbase://google-ads-rest/') ? (server.url.endsWith('/simulation') ? 'simulation' : 'rest') :
         server?.url.startsWith('frontbase://google-ads-search/') ? 'search' :
         server?.url.startsWith('frontbase://google-ads/') ? 'google' :
         server?.url.startsWith('frontbase://keyword-seeds/') ? 'offline' : 'remote'));
     const [manager,setManager]=useState(server?.url.match(/\/mcc\/(\d{10})\//)?.[1]??'');
     const [customer, setCustomer] = useState(server?.url.split('/').pop() ?? '');
     const local = source !== 'remote';
-    const google = source === 'rest' || source === 'google' || source === 'search';
+    const suite = source === 'suite';
+    const [mode, setMode] = useState(server && !server.url.endsWith('/simulation') ? 'live' : 'simulation');
+    const [selected, setSelected] = useState(() => server?.toolFilter ?? capabilities.flatMap(c => c.tools));
+    const google = (suite && mode === 'live') || source === 'rest' || source === 'google' || source === 'search';
     const availability = useQuery({
         queryKey: ['google-ads-oauth', ...scope],
         enabled: google && !server,
@@ -72,6 +102,7 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
     });
 
     const handleSubmit = () => {
+        if (suite && !selected.length) return void toast.error('Select at least one capability.');
         if (google && manager && (!/^\d{10}$/.test(manager) || manager===customer)) {toast.error('Enter a separate 10-digit manager ID.'); return;}
         const account = manager ? 'mcc/'+manager+'/'+customer : customer;
         if (google && managed && !/^\d{10}$/.test(customer)) {
@@ -90,7 +121,8 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
             name: name.trim(),
             slug: slug.trim(),
             description: description.trim() || undefined,
-            url: source === 'simulation' ? 'frontbase://google-ads-rest/0.1.0/simulation' :
+            ...(suite && { toolFilter: selected }),
+            url: suite ? adsRoot + (google ? account : 'simulation') : source === 'simulation' ? 'frontbase://google-ads-rest/0.1.0/simulation' :
                 source === 'rest' ? 'frontbase://google-ads-rest/0.1.0/' + account :
                 source === 'search' ? 'frontbase://google-ads-search/0.1.0/' + account :
                 google ? 'frontbase://google-ads/0.1.0/' + account :
@@ -106,7 +138,7 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
 
     return (
         <div className="space-y-4">
-            {!server && <div className="space-y-2">
+            {!server && !preset && <div className="space-y-2">
                 <Label htmlFor="mcp-source">Tool source</Label>
                 <select id="mcp-source" value={source} disabled={saving}
                     className="w-full rounded-md border bg-background px-3 py-2 text-sm"
@@ -116,17 +148,43 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
                         setManager('');
                         setToken('');
                         setManaged(false);
-                        setName(next === 'simulation' || next === 'rest' ? 'Google Ads REST v26' : next === 'search' ? 'Google Ads Search' : next === 'google' ? 'Google Ads Keyword Planner' : next === 'offline' ? 'Keyword preparation' : '');
-                        setSlug(next === 'simulation' || next === 'rest' ? 'google-ads-' + next : next === 'search' ? 'google-ads-search' : next === 'google' ? 'google-ads' : next === 'offline' ? 'keyword-seeds' : '');
+                        setName(next === 'suite' ? 'Google Ads' : '');
+                        setSlug(next === 'suite' ? 'google-ads' : '');
+                        setMode('simulation');
                     }}>
                     <option value="remote">External MCP server</option>
-                    <option value="offline">Keyword preparation · local</option>
-                    <option value="google">Google Ads Keyword Planner · read only</option>
-                    <option value="simulation">Google Ads REST v26 · simulation</option>
-                    <option value="rest">Google Ads REST v26 · live, admin approval</option>
-                    <option value="search">Google Ads Search · admin approval</option>
+                    <option value="suite">Google Ads</option>
                 </select>
             </div>}
+            {suite && <>
+                <div className="space-y-2">
+                    <Label htmlFor="ads-mode">Google Ads mode</Label>
+                    <select id="ads-mode" value={mode} disabled={saving || !!server}
+                        className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                        onChange={e => { setMode(e.target.value); setToken(''); setManaged(false); }}>
+                        <option value="simulation">Simulation</option>
+                        <option value="live">Live account</option>
+                    </select>
+                    {!google && <p className="text-xs text-muted-foreground">Sample data in USD. No requests to Google.</p>}
+                </div>
+                <fieldset disabled={saving} className="space-y-2">
+                    <legend className="text-sm font-medium">Capabilities</legend>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {capabilities.map(({ label, tools }) => (
+                            <label key={label} className="flex items-center gap-2 text-sm">
+                                <input type="checkbox" className="accent-primary"
+                                    checked={tools.every(t => selected.includes(t))}
+                                    ref={el => { if (el) el.indeterminate = !el.checked && tools.some(t => selected.includes(t)); }}
+                                    onChange={e => setSelected(e.target.checked ? [...new Set([...selected, ...tools])] :
+                                        selected.filter(t => !tools.includes(t)))} />
+                                {label}
+                            </label>
+                        ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">Keyword cleanup removes duplicates and extra spaces in this workspace. Grant individual tools in Agent Tools after installation.</p>
+                    {selected.includes('ads_propose') && <p className="text-xs text-muted-foreground">Advanced API access allows requests beyond the selected workflows. Changes require admin review.</p>}
+                </fieldset>
+            </>}
             {google && <div className="space-y-2">
                 <Label htmlFor="mcp-customer">Google Ads customer ID</Label>
                 <Input id="mcp-customer" value={customer} disabled={saving || !!server}
@@ -140,7 +198,7 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
                         onChange={e => { setManaged(e.target.checked); setToken(''); }} />
                     Connect with Google and renew access automatically
                 </label>}
-                <p className="text-xs text-muted-foreground">{source === 'rest' ? 'Live API access. Approval can authorize spending, deletion or account changes.' : source === 'search'
+                <p className="text-xs text-muted-foreground">{suite || source === 'rest' ? 'Live API access. Approval can authorize spending, deletion or account changes.' : source === 'search'
                     ? 'Campaign proposals go to Google for validation. A workspace admin must review and apply each change.'
                     : 'Keyword research sends seed phrases to Google.'} For manager access install one connection per client. {managed
                     ? 'Use Connect Google on the saved installation. Google grants the Ads scope.'
@@ -153,7 +211,7 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
                     <Label htmlFor="mcp-name">Name *</Label>
                     <Input
                         id="mcp-name"
-                        placeholder="PostgreSQL MCP"
+                        placeholder={suite ? 'Google Ads' : 'PostgreSQL MCP'}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         disabled={saving}
@@ -163,7 +221,7 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
                     <Label htmlFor="mcp-slug">Slug *</Label>
                     <Input
                         id="mcp-slug"
-                        placeholder="postgres-mcp"
+                        placeholder={suite ? 'google-ads' : 'postgres-mcp'}
                         value={slug}
                         onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))}
                         disabled={saving}
@@ -235,7 +293,7 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
                     <Label htmlFor="mcp-category">Category</Label>
                     <Input
                         id="mcp-category"
-                        placeholder="database"
+                        placeholder={suite ? 'Marketing' : 'database'}
                         value={category}
                         onChange={(e) => setCategory(e.target.value.toLowerCase())}
                         disabled={saving}
@@ -258,7 +316,7 @@ export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpS
                 <Label htmlFor="mcp-description">Description</Label>
                 <Textarea
                     id="mcp-description"
-                    placeholder="MCP server for PostgreSQL database queries..."
+                    placeholder={suite ? 'Describe how your agents should use Google Ads' : 'MCP server for PostgreSQL database queries...'}
                     rows={2}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -531,8 +589,7 @@ function ScopedManager({ profileSlug, hideMarketplaceLink }: Props) {
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1">
-                                {server.isActive && ((server.hasAuth && server.url.startsWith('frontbase://google-ads-search/')) || server.url.startsWith('frontbase://google-ads-rest/')) &&
-                                    <SearchReview serverId={server.id} rest={server.url.includes('google-ads-rest/')} simulated={server.url.endsWith('/simulation')} />}
+                                <AdsReview server={server} />
                                 {server.authType === 'google_oauth' && <>
                                     <Button type="button" size="sm" variant="outline" disabled={googleConnection.isPending}
                                         onClick={() => {

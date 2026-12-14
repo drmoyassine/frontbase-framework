@@ -13,7 +13,7 @@ const secret = 'fixture-session-secret-ads-0123456789';
 const scope = 'https://www.googleapis.com/auth/adwords';
 const url = 'frontbase://google-ads/0.1.0/1234567890';
 
-async function fixture(manager) {
+async function fixture(manager, target = url) {
     const db = sqliteRunner(':memory:');
     await migrateUp(db);
     const state = { exchanges: [], calls: [], account: '1234567890', expires: 3600 };
@@ -57,7 +57,7 @@ async function fixture(manager) {
         method, headers: { origin, 'content-type': 'application/json', ...headers },
         body: data ? JSON.stringify(data) : undefined,
     }));
-    const install = await call(registry, { name: 'Planner', slug: 'ads', auth_type: 'google_oauth', url:manager?url.replace('/1234567890','/mcc/'+manager+'/1234567890'):url });
+    const install = await call(registry, { name: 'Planner', slug: 'ads', auth_type: 'google_oauth', url:manager?target.replace('/1234567890','/mcc/'+manager+'/1234567890'):target });
     assert.equal(install.status, 201, await install.clone().text());
     const { id } = await install.json();
     const name = 'mcp:' + id + ':generate_keyword_ideas';
@@ -78,8 +78,8 @@ async function fixture(manager) {
         parsed[field].expires = 1;
         await db.exec('UPDATE mcp_servers SET config = ? WHERE id = ?', [await cipher.encrypt(JSON.stringify(parsed)), id]);
     };
-    const grant = async () => assert.equal((await call(profile, {
-        name: 'Demo', systemPrompt: 'Research', tools: [name], skills: [],
+    const grant = async (tools = [name]) => assert.equal((await call(profile, {
+        name: 'Demo', systemPrompt: 'Research', tools, skills: [],
     }, {}, 'PUT')).status, 204);
     const run = () => call(profile + '/tool', { name, args: {
         keywords: ['test'], languageId: '1000', locationIds: ['2414'],
@@ -127,6 +127,21 @@ test('consent binds state, actor, tenant, cookie, origin and PKCE, then refreshe
     assert.equal((await (await call(registry + '/' + id)).json()).hasAuth, false);
     assert.ok(!(await run()).ok);
     assert.equal(state.calls.length, 2);
+});
+
+test('local cleanup on a unified account skips renewal even with expired Google authorization', async () => {
+    const { start, id, grant, expire, state, call, run } = await fixture(undefined, url.replace('0.1.0', '1.0.0'));
+    await (await start()).finish();
+    const name = 'mcp:' + id + ':prepare_keywords';
+    await grant([name, 'mcp:' + id + ':generate_keyword_ideas']);
+    await expire('googleGrant');
+    const before = state.calls.length;
+    const result = await call(profile + '/tool', {name, args: {keywords:[' Red   Shoes ', 'red shoes']}});
+    assert.match(await result.text(), /duplicatesRemoved/);
+    assert.equal(state.exchanges.length, 1);
+    assert.equal(state.calls.length, before);
+    assert.equal((await run()).status, 200);
+    assert.equal(state.exchanges.length, 2);
 });
 
 test('expired and wrong-account attempts cannot activate an installation', async () => {

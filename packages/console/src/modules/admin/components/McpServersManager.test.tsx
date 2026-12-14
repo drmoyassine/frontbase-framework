@@ -43,7 +43,8 @@ async function openForm() {
 
 it('pins Keyword Planner to a normalized customer ID and supports inactive installation', async () => {
     const source = await openForm();
-    fireEvent.change(source, { target: { value: 'google' } });
+    fireEvent.change(source, { target: { value: 'suite' } });
+    fireEvent.change(screen.getByLabelText('Google Ads mode'), { target: { value: 'live' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Server' }));
     expect(api.createMcpServer).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('Google Ads customer ID'), { target: { value: '123-456-7890' } });
@@ -51,18 +52,21 @@ it('pins Keyword Planner to a normalized customer ID and supports inactive insta
     fireEvent.click(screen.getByLabelText('Active'));
     fireEvent.click(screen.getByRole('button', { name: 'Create Server' }));
     await waitFor(() => expect(api.createMcpServer).toHaveBeenCalledWith(expect.objectContaining({
-        url: 'frontbase://google-ads/0.1.0/1234567890', token: 'fixture-token', isActive: false, authType: 'bearer',
+        url: 'frontbase://google-ads/1.0.0/1234567890', token: 'fixture-token', isActive: false, authType: 'bearer',
     })));
 });
 
-it('drops credentials when switching to the offline package', async () => {
+it('drops credentials when choosing only local cleanup in simulation', async () => {
     const source = await openForm();
-    fireEvent.change(source, { target: { value: 'google' } });
+    fireEvent.change(source, { target: { value: 'suite' } });
+    fireEvent.change(screen.getByLabelText('Google Ads mode'), { target: { value: 'live' } });
     fireEvent.change(screen.getByLabelText('Google OAuth access token'), { target: { value: 'fixture-token' } });
-    fireEvent.change(source, { target: { value: 'offline' } });
+    fireEvent.change(screen.getByLabelText('Google Ads mode'), { target: { value: 'simulation' } });
+    for (const label of ['Keyword Planner', 'Reporting', 'Campaign management', 'Asset management', 'Bulk operations', 'Advanced API access'])
+        fireEvent.click(screen.getByLabelText(label));
     fireEvent.click(screen.getByRole('button', { name: 'Create Server' }));
     await waitFor(() => expect(api.createMcpServer).toHaveBeenCalledWith(expect.objectContaining({
-        url: 'frontbase://keyword-seeds/0.1.0', authType: 'none',
+        url: 'frontbase://google-ads/1.0.0/simulation', toolFilter: ['prepare_keywords'], authType: 'none',
     })));
     expect(JSON.stringify(api.createMcpServer.mock.calls)).not.toContain('fixture-token');
 });
@@ -70,14 +74,15 @@ it('drops credentials when switching to the offline package', async () => {
 it('creates a managed installation without retaining a pasted credential', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ available: true })));
     const source = await openForm();
-    fireEvent.change(source, { target: { value: 'google' } });
+    fireEvent.change(source, { target: { value: 'suite' } });
+    fireEvent.change(screen.getByLabelText('Google Ads mode'), { target: { value: 'live' } });
     fireEvent.change(screen.getByLabelText('Google Ads customer ID'), { target: { value: '1234567890' } });
     fireEvent.change(screen.getByLabelText('Google OAuth access token'), { target: { value: 'must-be-dropped' } });
     fireEvent.click(await screen.findByLabelText(/Connect with Google/));
     expect(screen.queryByLabelText('Google OAuth access token')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Create Server' }));
     await waitFor(() => expect(api.createMcpServer).toHaveBeenCalledWith(expect.objectContaining({
-        url: 'frontbase://google-ads/0.1.0/1234567890', authType: 'google_oauth',
+        url: 'frontbase://google-ads/1.0.0/1234567890', authType: 'google_oauth',
     })));
     expect(JSON.stringify(api.createMcpServer.mock.calls)).not.toContain('must-be-dropped');
 });
@@ -87,7 +92,7 @@ it('disconnects only the selected installation after confirmation', async () => 
     vi.stubGlobal('fetch', post);
     vi.stubGlobal('confirm', () => true);
     api.listMcpServers.mockResolvedValueOnce({ mcpServers: [{
-        id: 'demo', name: 'Ads', url: 'frontbase://google-ads/0.1.0/1234567890',
+        id: 'demo', name: 'Ads', url: 'frontbase://google-ads/1.0.0/1234567890',
         authType: 'google_oauth', hasAuth: true, isActive: true,
     } as never] });
     render(<QueryClientProvider client={new QueryClient()}><McpServersManager /></QueryClientProvider>);
@@ -98,16 +103,17 @@ it('disconnects only the selected installation after confirmation', async () => 
 
 it('opens a Search installation from the published catalog', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ version: 1, packages: [
-        { id: 'frontbase.google-ads-search', title: 'Google Ads Search', version: '0.1.0', tools: [] },
+        { id: 'frontbase.google-ads', title: 'Google Ads', version: '1.0.0', tools: [] },
     ] })));
     renderMarket();
-    fireEvent.click(await screen.findByRole('button',{name:'Install Google Ads Search'}));
-    expect((screen.getByLabelText('Tool source') as HTMLSelectElement).value).toBe('search');
+    fireEvent.click(await screen.findByRole('button',{name:'Install Google Ads'}));
+    expect(screen.queryByLabelText('Tool source')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Google Ads mode'), { target: { value: 'live' } });
     fireEvent.change(screen.getByLabelText('Google Ads customer ID'), { target: { value: '1234567890' } });
     fireEvent.change(screen.getByLabelText('Google OAuth access token'), { target: { value: 'example' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Server' }));
     await waitFor(() => expect(api.createMcpServer).toHaveBeenCalledWith(expect.objectContaining({
-        url: 'frontbase://google-ads-search/0.1.0/1234567890',
+        url: 'frontbase://google-ads/1.0.0/1234567890',
     })));
 });
 
@@ -130,13 +136,13 @@ it('requires explicit approval and submits only the reviewed proposal identity',
 
 it('chooses simulation without credentials for REST catalog installations', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url:string) => Response.json(url.endsWith('/edge') ? {providers:[],packages:[]} :
-        {version:1,packages:[{id:'frontbase.google-ads-rest',title:'Google Ads REST v26',version:'0.1.0',tools:[]}]})));
+        {version:1,packages:[{id:'frontbase.google-ads',title:'Google Ads',version:'1.0.0',tools:[]}]})));
     renderMarket();
-    fireEvent.click(await screen.findByRole('button',{name:'Install Google Ads REST v26'}));
+    fireEvent.click(await screen.findByRole('button',{name:'Install Google Ads'}));
     expect(screen.queryByLabelText('Google OAuth access token')).toBeNull();
     fireEvent.click(screen.getByRole('button', {name:'Create Server'}));
     await waitFor(()=>expect(api.createMcpServer).toHaveBeenCalledWith(expect.objectContaining({
-        url:'frontbase://google-ads-rest/0.1.0/simulation',authType:'none',
+        url:'frontbase://google-ads/1.0.0/simulation',authType:'none',
     })));
 });
 
@@ -162,7 +168,8 @@ it('deploys the selected catalog digest and Cloudflare account only after confir
 it('pins the manager and the client to a single installation',async()=>{
     vi.stubGlobal('fetch',vi.fn(async()=>Response.json({available:false})));
     const source=await openForm();
-    fireEvent.change(source,{target:{value:'rest'}});
+    fireEvent.change(source,{target:{value:'suite'}});
+    fireEvent.change(screen.getByLabelText('Google Ads mode'), { target: { value: 'live' } });
     fireEvent.change(screen.getByLabelText('Google Ads customer ID'),{target:{value:'123-456-7890'}});
     fireEvent.change(screen.getByLabelText('Google OAuth access token'),{target:{value:'fixture'}});
     const manager=screen.getByLabelText('Manager account ID (MCC, optional)');
@@ -172,7 +179,7 @@ it('pins the manager and the client to a single installation',async()=>{
     fireEvent.change(manager,{target:{value:'987-654-3210'}});
     fireEvent.click(screen.getByRole('button',{name:'Create Server'}));
     await waitFor(()=>expect(api.createMcpServer).toHaveBeenCalledWith(expect.objectContaining({
-        url:'frontbase://google-ads-rest/0.1.0/mcc/9876543210/1234567890',
+        url:'frontbase://google-ads/1.0.0/mcc/9876543210/1234567890',
     })));
 });
 
@@ -195,20 +202,20 @@ it('keeps the simulated upload separate from Google and requires a video disclos
 
 it('filters by type and tool name and keeps the full list behind Details', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url:string) => Response.json(url.endsWith('/edge') ? {providers:[],packages:[]} :
-        {version:1,packages:[{id:'frontbase.google-ads-rest',title:'Google Ads REST v26',version:'0.1.0',
+        {version:1,packages:[{id:'frontbase.google-ads',title:'Google Ads',version:'1.0.0',
             tools:[{name:'campaign_performance',description:'Fetch performance metrics',effect:'read'}]}]})));
     renderMarket();
     await screen.findByText('Booking for X');
-    await screen.findByText('Google Ads REST v26');
+    await screen.findByText('Google Ads');
     expect(screen.queryByText('campaign_performance')).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:'Templates'}));
-    expect(screen.queryByText('Google Ads REST v26')).toBeNull();
+    expect(screen.queryByText('Google Ads')).toBeNull();
     fireEvent.change(screen.getByRole('searchbox'),{target:{value:'campaign performance'}});
     fireEvent.click(screen.getByText('Clear filters'));
     expect(screen.getAllByRole('article')).toHaveLength(2);
     fireEvent.change(screen.getByRole('searchbox'),{target:{value:'campaign_performance'}});
     expect(screen.queryByText('Booking for X')).toBeNull();
-    fireEvent.click(screen.getByRole('button',{name:'Details for Google Ads REST v26'}));
+    fireEvent.click(screen.getByRole('button',{name:'Details for Google Ads'}));
     expect(await screen.findByText('campaign_performance')).toBeTruthy();
     expect(api.createMcpServer).not.toHaveBeenCalled();
 });

@@ -12,11 +12,11 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
-import { installationType, installedRequest, validCredential, adsTransport, managerId } from '../installed-mcp.js';
+import { installationType, installedRequest, validCredential, adsTransport, managerId, unifiedAds } from '../installed-mcp.js';
 import { readInstallation } from '../google-ads-oauth.js';
 import { marketplaceEdge } from '../marketplace-edge.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
-import type { Simulation } from '../ads-simulation.js';
+import { simulatedSearch, type Simulation } from '../ads-simulation.js';
 import { streamVideo } from '../ads-video.js';
 import { uploadProposal, maxAssetBytes } from '../ads-upload.js';
 import { adsRest } from '../ads-rest.js';
@@ -210,7 +210,7 @@ export function registerAgentRoutes(
             (!Array.isArray(config.tool_filter) || !config.tool_filter.includes(params.name))) throw Error('tool_denied');
         if (['planner','search','rest'].includes(installationType(url)) && config.auth_type === 'google_oauth') {
             if (!adsAccess || !config.googleGrant || !config.token) throw Error('reconnect_required');
-            if (method === 'tools/call') config.token = await adsAccess(row, config);
+            if (method === 'tools/call' && !(unifiedAds(url) && params.name === 'prepare_keywords')) config.token = await adsAccess(row, config);
         }
         const configuredHeaders = config.headers && typeof config.headers === 'object'
             ? config.headers as Record<string, unknown>
@@ -239,6 +239,11 @@ export function registerAgentRoutes(
         if (!response.ok) throw new Error(`mcp_http_${response.status}`);
         const payload = await response.json() as Record<string, unknown>;
         if (payload.error) throw new Error('mcp_protocol_error');
+        if (method === 'tools/list' && unifiedAds(url) && Array.isArray(config.tool_filter)) {
+            const allowed = new Set(config.tool_filter);
+            const result = payload.result as { tools: { name: string }[] };
+            result.tools = result.tools.filter(tool => allowed.has(tool.name));
+        }
         return payload.result && typeof payload.result === 'object'
             ? payload.result as Record<string, unknown>
             : {};
@@ -263,6 +268,7 @@ export function registerAgentRoutes(
             if(!row?.is_active || !['rest','simulation'].includes(kind))return c.json({detail:'Unavailable'},404);
             try {
                 const config=await readConfig(row);
+                if (unifiedAds(url) && Array.isArray(config.tool_filter) && !config.tool_filter.includes('propose_youtube_asset')) return c.json({detail:'Assets disabled'},403);
                 const token=kind==='simulation'?undefined:config.auth_type==='google_oauth'?await adsAccess?.(row,config):config.token;
                 if(kind==='rest' && (typeof token!=='string' || !token)) throw Error('reconnect');
                 return c.json(await streamVideo(c.req.raw,kind==='simulation'?'1234567890':url.split('/').pop()!,
@@ -278,6 +284,7 @@ export function registerAgentRoutes(
             const kind=installationType(String(row?.url));
             if(!row?.is_active || !['rest','simulation'].includes(kind))return c.json({detail:'Unavailable'},404);
             const config=await readConfig(row);
+            if (unifiedAds(String(row.url)) && Array.isArray(config.tool_filter) && !config.tool_filter.includes('propose_youtube_asset')) return c.json({detail:'Assets disabled'},403);
             if(kind==='rest' && !config.token)return c.json({detail:'Connect this account first'},409);
             if(Number((config.searchProposal as SearchPlan|undefined)?.expires)>Date.now())return c.json({detail:'Review the pending proposal first'},409);
             try {
@@ -310,7 +317,9 @@ export function registerAgentRoutes(
                 delete config.searchProposal;
                 if (body.action==='apply' && installationType(String(row.url))==='simulation') {
                     const state=(config.simulation??{}) as Simulation;
-                    const result=await adsRest('1234567890',undefined,externalFetch,async()=>{},state).apply(plan);
+                    const result = plan.guidedSearch
+                        ? { simulated: true, changes: await searchClient('1234567890', '', simulatedSearch(state, '1234567890')).apply(plan) }
+                        : await adsRest('1234567890',undefined,externalFetch,async()=>{},state).apply(plan);
                     await writeProposal(row,{...config,simulation:state});
                     return c.json(result);
                 }
@@ -324,7 +333,7 @@ export function registerAgentRoutes(
                 if (!current.token || current.token !== config.token) throw Error('reconnect_required');
                 const token = current.auth_type === 'google_oauth' ? await adsAccess?.(fresh, current) : current.token;
                 if (typeof token !== 'string') throw Error('unavailable');
-                if (kind === 'rest') return c.json(await adsRest(String(row.url).split('/').pop()!, token, transport, async () => {}).apply(plan));
+                if (kind === 'rest' && !plan.guidedSearch) return c.json(await adsRest(String(row.url).split('/').pop()!, token, transport, async () => {}).apply(plan));
                 const changes = await searchClient(String(row.url).split('/').pop()!, token, transport).apply(plan);
                 return c.json({ changes });
             } catch {
@@ -561,7 +570,8 @@ export function registerAgentRoutes(
         const nowStr = new Date().toISOString();
         const url = b.url ?? '';
         const managed = b.auth_type === 'google_oauth';
-        if (b.category === 'managed-cloudflare' || typeof url !== 'string' || (managed
+        if ((b.tool_filter != null && (!Array.isArray(b.tool_filter) || b.tool_filter.some(t => typeof t !== 'string'))) ||
+            b.category === 'managed-cloudflare' || typeof url !== 'string' || (managed
             ? !adsAccess || !['planner','search','rest'].includes(installationType(url)) || b.token != null
             : !validCredential(url, b.token)) ||
             (b.is_active !== undefined && typeof b.is_active !== 'boolean'))

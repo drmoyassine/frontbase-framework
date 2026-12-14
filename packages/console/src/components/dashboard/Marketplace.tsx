@@ -15,11 +15,8 @@ import { edgeAction, edgeRoute } from '@/modules/admin/components/McpCatalog';
 import { InstallTemplateDialog } from './InstallTemplateDialog';
 
 const builtins = {
-    'frontbase.keyword-seeds': { source:'offline', summary:'Clean up keyword lists and remove duplicates locally.', color:'bg-emerald-50 text-emerald-700' },
-    'frontbase.google-ads': { source:'google', summary:'Discover keyword ideas, monthly searches and bid estimates.', color:'bg-amber-50 text-amber-700' },
-    'frontbase.google-ads-search': { source:'search', summary:'Draft Search campaigns and edit responsive ads with admin review.', color:'bg-sky-50 text-sky-700' },
-    'frontbase.google-ads-rest': { source:'simulation', summary:'Plan campaigns, review performance and test bulk changes in simulation.', color:'bg-violet-50 text-violet-700' },
-} as const;
+    'frontbase.google-ads': { source:'suite', summary:'Clean keyword lists, research ideas, review performance and manage campaigns and assets.', color:'bg-violet-50 text-violet-700' },
+};
 type Tool = { name:string; effect:string; description:string };
 type Builtin = { id:keyof typeof builtins; title:string; version:string; tools:Tool[] };
 type Worker = { id:string; title:string; version:string; sha256:string };
@@ -46,19 +43,10 @@ function Artwork({card}:{card:Card}) {
                 <circle cx="108" cy="45" r="4" fill="#ffac52"/>
                 <path d="M63 47h29M63 53h18" stroke="currentColor" strokeWidth="3"/>
                 {[56,89,122].map(x=><rect key={x} x={x} y="69" width="30" height="14" rx="2" fill="currentColor" opacity=".25"/>)}
-            </> : source==='offline' ? [44,61,78].map((y,i)=><g key={y}>
-                <path d={`M60 ${y}l3 3 6-7`} stroke="currentColor" strokeWidth="2.6"/>
-                <rect x="76" y={y-3} width={[57,40,66][i]} height="6" rx="3" fill="currentColor" opacity=".35"/>
-            </g>) : source==='worker' ? <Cloud x="81" y="38" width="46" height="46" strokeWidth="1.5"/> :
-            source==='search' ? <>
-                <rect x="57" y="40" width="94" height="16" rx="8" stroke="currentColor" opacity=".6"/>
-                <Search x="62" y="42" width="12" height="12"/>
-                <path d="M80 48h42M60 65h60M60 73h80M60 81h48" stroke="currentColor" opacity=".45" strokeWidth="3"/>
-                <path d="M130 57l6 28 6-10 11-3z" fill="currentColor" stroke="white" strokeWidth="2"/>
-            </> : <>
+            </> : source==='worker' ? <Cloud x="81" y="38" width="46" height="46" strokeWidth="1.5"/> : <>
                 {[18,28,21,33,41].map((height,i)=><rect key={i} x={61+i*18} y={82-height} width="12" height={height} rx="2" fill="currentColor" opacity={.18+i*.12}/>)}
                 <path d="M61 56l23-12 18 7 22-10 16-4" stroke="currentColor" strokeWidth="2.5"/>
-                {source==='google' && <g stroke="currentColor" strokeWidth="5"><circle cx="138" cy="65" r="16" fill="white" fillOpacity=".8"/><path d="M150 77l14 14"/></g>}
+                {source==='suite' && <g stroke="currentColor" strokeWidth="5"><circle cx="138" cy="65" r="16" fill="white" fillOpacity=".8"/><path d="M150 77l14 14"/></g>}
             </>}
         </svg>
     </div>;
@@ -91,7 +79,7 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
             if(!response.ok)throw Error();
             const data=await response.json();
             if(data.version!==1 || !Array.isArray(data.packages))throw Error();
-            return (data.packages as Builtin[]).filter(p=>Object.prototype.hasOwnProperty.call(builtins,p.id) && p.version==='0.1.0');
+            return (data.packages as Builtin[]).filter(p=>Object.prototype.hasOwnProperty.call(builtins,p.id) && p.version==='1.0.0');
         },
     });
     const edge=useQuery({

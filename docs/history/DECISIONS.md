@@ -1780,3 +1780,7 @@ Use the v26 discovery document to generate versioned route and schema metadata f
 ## 2026-12-14 Google Ads manager and lifecycle boundaries
 
 Bind one manager and client to each installation. Use one encrypted, expiring review slot for campaign changes, batch submission and staged image uploads. Keep binary video transfers administrator-only, with explicit confirmation and unlisted privacy. Simulation state belongs to the tenant installation. Standard Video reporting and Demand Gen video creation follow separate API capabilities. See the [lifecycle guide](../guides/mcp-sdk.md#guided-campaigns-and-manager-accounts).
+
+## 2026-12-14 — One Google Ads installation per account and mode
+
+Publish one Google Ads 1.0.0 manifest containing local cleanup, Keyword Planner, guided Search, reporting, campaign, media, batch and generic API tools. Capability choices limit installation discovery and invocation. Agents still require individual profile grants. Keep simulation isolated from Google and store one pending review per installation. Preserve legacy handlers and IDs so existing credentials and profile grants are never combined automatically.

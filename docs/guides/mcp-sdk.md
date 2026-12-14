@@ -27,7 +27,11 @@ The last command prints a loopback endpoint and an ephemeral bearer token. Keep 
 
 Open the Workspace Agent prompt editor, expand **Tools**, select **Manage MCP integrations**, then **Add Server**. Choose a tool source, give the installation a recognizable name and save it. Select its tools in the MCP group and publish the profile. Installing alone grants no tools. Draft tests use the current published grants.
 
-| Source | Tool | Data sent outside Frontbase |
+Google Ads has one listing and one installation per account and mode. Select keyword cleanup, Keyword Planner, reporting, campaign management, asset management, bulk operations or advanced API access. You can edit capabilities later. Advanced access includes generic requests across workflows, so leave it off for narrowly scoped agents. Individual profile grants remain required.
+
+Simulation is the default. It uses USD and sample customer 1234567890. Keyword Planner returns labeled synthetic examples. Keyword cleanup runs locally in either mode and preserves the first spelling of each phrase after Unicode and whitespace normalization. For cleanup alone, keep simulation selected and clear the other capabilities.
+
+| Capability | Example tools | Data sent outside Frontbase in live mode |
 | --- | --- | --- |
 | Keyword preparation | `prepare_keywords` | None by the tool |
 | Google Ads Keyword Planner | `generate_keyword_ideas` | Seed phrases, language and location IDs, customer ID and OAuth authorization go to Google |
@@ -36,9 +40,9 @@ Open the Workspace Agent prompt editor, expand **Tools**, select **Manage MCP in
 
 ### Marketplace and Search campaign review
 
-Open **Marketplace → MCP Servers**. Built-in entries run in the workspace engine. Configured Cloudflare packages share the card grid. Filter by category or search by package or tool name. Open Details to see individual tools. Templates use the existing project review and installation dialog. Agent Tools also links to this filtered catalog in a new tab. The public manifest at `/api/mcp-marketplace` contains only built-in tool schemas. It exposes no workspace records or tool execution. Choose **Install** on the Google Ads Search card for campaign tools, separately from Keyword Planner. Its installation identifier is `frontbase://google-ads-search/0.1.0/{customerId}`. The Google sign-in instructions below apply to both packages.
+Open **Marketplace → MCP Servers**. Built-in entries run in the workspace engine. Configured Cloudflare packages share the card grid. Filter by category or search by package or tool name. Open Details to see individual tools. Templates use the existing project review and installation dialog. Agent Tools also links to this filtered catalog in a new tab. The public manifest at `/api/mcp-marketplace` contains only built-in tool schemas. It exposes no workspace records or tool execution. Choose **Install** on Google Ads. One connection covers all enabled capabilities.
 
-Publish the desired tool grants. An agent can list Search campaigns or prepare changes. A proposal sends the requested operations to Google with validation enabled. After validation, one encrypted proposal is held per installation for 15 minutes. To apply it, a workspace administrator must open **Review proposal**, check the account, currency, amounts, keywords, declarations and copy, and explicitly confirm. Discard the proposal to free the slot. An installation edit or disconnection cancels the pending proposal. Submitting the same approval twice cannot issue a second write. For an uncertain network result, check Google Ads before preparing a replacement.
+Publish the desired tool grants. An agent can list Search campaigns or prepare changes. In live mode a guided Search proposal sends the requested operations to Google with validation enabled. After validation, one encrypted proposal is held per installation for 15 minutes. To apply it, a workspace administrator must open **Review proposal**, check the account, currency, amounts, keywords, declarations and copy, and explicitly confirm. Discard the proposal to free the slot. An installation edit or disconnection cancels the pending proposal. Submitting the same approval twice cannot issue a second write. For an uncertain network result, check Google Ads before preparing a replacement.
 
 New Search campaigns use manual CPC, Google Search, exact-match keywords, one location and language, one ad group and a responsive search ad. Only campaigns explicitly declared free of EU political advertising are supported. The campaign, ad group and ad start paused. Budget and CPC inputs are positive integer strings in micros, with 1,000,000 micros per currency unit. A campaign edit can rename a paused Search campaign or move it to a dedicated daily budget. A responsive ad edit replaces the complete headline, description and destination lists, including any old pinning. The editor requires an ad exclusively linked to the specified paused campaign. Check the campaign status again in Google Ads if other operators are making concurrent edits.
 
@@ -60,9 +64,9 @@ The planner uses the [Google Ads v26 keyword ideas service](https://developers.g
 
 ### Connect Google on a self-hosted workspace
 
-1. Configure a [Google OAuth web application](https://developers.google.com/identity/protocols/oauth2/web-server) in your Ads API project. Register the exact redirect URI `https://YOUR-HOST/api/provider-oauth/google-ads/callback`. Configure consent for `https://www.googleapis.com/auth/adwords`. This scope can authorize advertising changes. The built-in planner only exposes research. The separate Search integration supports reviewed changes.
+1. Configure a [Google OAuth web application](https://developers.google.com/identity/protocols/oauth2/web-server) in your Ads API project. Register the exact redirect URI `https://YOUR-HOST/api/provider-oauth/google-ads/callback`. Configure consent for `https://www.googleapis.com/auth/adwords`. This scope can authorize advertising changes. Limit installed tools and published agent grants to the required capabilities.
 2. Set `FRONTBASE_PUBLIC_ORIGIN` to the trusted public HTTPS origin without a trailing slash. Supply `FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID` and `FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET` through the server environment. Keep the encryption key stable. Do not place client secrets or refresh tokens in browser settings, manifests or source control. Restart the installed host after configuration changes. The Compose service passes both variables through.
-3. As a workspace owner or admin, choose Google Ads Keyword Planner, enter the customer ID, check **Connect with Google and renew access automatically**, then create the installation. Save open drafts before selecting **Connect Google** on its row. Complete consent in the same browser. The console reopens at the admin home. Reopen Tools to grant the connection to your profile.
+3. As a workspace owner or admin, choose Google Ads and **Live account**, enter the customer ID, check **Connect with Google and renew access automatically**, then create the installation. Save open drafts before selecting **Connect Google** on its row. Complete consent in the same browser. The console reopens at the admin home. Reopen Tools to grant the connection to your profile.
 4. Frontbase checks the selected ID against [directly accessible Google Ads customers](https://developers.google.com/google-ads/api/docs/account-management/listing-accounts). This verifies account access. Run a keyword query separately to confirm planning access. The server stores tokens encrypted and renews access on demand within 60 seconds of expiry.
 5. Use **Reconnect Google** after an expired or revoked grant. **Disconnect** removes the local tokens and any pending consent attempt for this installation. It leaves the row and profile grants in place, so reconnecting restores their access. To withdraw app authorization at Google, manage the connection in the Google account. Other installations may depend on the same Google grant.
 
@@ -87,7 +91,7 @@ Use **Edit** to replace an expired access token or uncheck **Active** to pause d
 
 The admin-only server registry uses the existing tenant-scoped `mcp_servers` table. Built-in URLs identify reviewed, compiled-in handlers. They are never fetched as remote URLs. The encrypted configuration binds each new installation to its tenant, row ID and destination. A trusted system secret must be configured. There is no independent credential per end user on the same installation. Use a separate installation per authorized account and restrict workspace administration accordingly.
 
-The local identifiers are `frontbase://keyword-seeds/0.1.0` and `frontbase://google-ads/0.1.0/{customerId}`. Clients use existing workspace profile routes. Neither identifier is a public MCP endpoint. Updating an external URL drops its previous credentials. Changing the target of a built-in installation is rejected.
+New internal installations use `frontbase://google-ads/1.0.0/simulation` or `frontbase://google-ads/1.0.0/{customerId}` with optional `mcc/{managerId}/` before the customer ID. Previous 0.1.0 installations retain their existing IDs, tool scope and grants. To consolidate existing installations, create one replacement and republish profile grants before retiring old connections. Updating an external URL drops its previous credentials. Changing the target of a built-in installation is rejected.
 
 After building the workspace, run `node --test packages/backend/test/installed-mcp.mjs packages/backend/test/google-ads-oauth.mjs` for SQLite, consent, renewal and simulated Google tests. Check the built host with `node examples/cf-full/test/google-ads-host.mjs`. From `packages/console`, run `pnpm exec vitest run src/modules/admin/components/McpServersManager.test.tsx` for the form.
 
@@ -99,7 +103,7 @@ The standalone handler still needs host-enforced limits, scoped authentication, 
 
 ## Google Ads REST v26
 
-Choose **Install Google Ads REST v26** for a simulation using customer 1234567890. No credentials or network access are needed. Grant tools to a workspace agent separately. Try these arguments in order.
+Choose **Install Google Ads** for a simulation using customer 1234567890. No credentials or network access are needed. Grant tools to a workspace agent separately. Try these arguments in order.
 
 | Tool | Arguments |
 | --- | --- |
@@ -112,11 +116,11 @@ Use **Review proposal → Run simulation**. The guided campaign fixtures persist
 
 The adapter covers 177 method paths including 79 named mutate, from [Google REST discovery](https://developers.google.com/google-ads/api/rest/design/overview), revision 20261211. It uses three shared MCP tools and fourteen dedicated tools. Query a referenced message with `{"schema":"GoogleAdsGoogleadsV26Services__MutateCampaignsRequest"}`. Supply path and query parameters in `parameters` as strings. Customer ID is injected from the installation. Request bodies use REST JSON. The router checks method, parameter names, path patterns, account path and top-level fields. Google owns nested validation. The workspace tool request limit is 16,000 bytes. Streams are buffered as JSON. Use the file controls and job tools below for larger requests. To refresh, save the public discovery JSON and run `node scripts/google-ads-discovery.mjs <file>` from the root. Review changes and rerun `node --test packages/backend/test/mcp-edge-rest.mjs`.
 
-**Live mode is a separate installation.** Select the live REST source only when authorized. Direct or manager-routed OAuth access is required. GET, GAQL searches and selected keyword requests execute immediately with the read grant. All other methods require an administrator to approve the exact stored request within 15 minutes. Responses can contain sensitive customer data. Scope agent grants accordingly. The general REST package can activate spending, change permissions, delete resources and submit data. It has none of the paused-only restrictions of the guided Search package. Review every field. Inspect Google Ads before retrying an uncertain outcome.
+**Live mode is a separate installation.** Select **Live account** only when authorized. Direct or manager-routed OAuth access is required. GET, GAQL searches and selected keyword requests execute immediately with the read grant. All other methods require an administrator to approve the exact stored request within 15 minutes. Responses can contain sensitive customer data. Scope agent grants accordingly. The general REST package can activate spending, change permissions, delete resources and submit data. It has none of the paused-only restrictions of the guided Search package. Review every field. Inspect Google Ads before retrying an uncertain outcome.
 
 ### Guided campaigns and manager accounts
 
-In **Marketplace → MCP Servers**, choose **Install** on Google Ads REST v26 and keep simulation mode selected. Grant tools individually in the workspace profile. The following tools share the existing one-use, 15-minute admin review. Budgets and bids use integer strings in millionths of account currency. Only make the non-political declaration when accurate.
+In **Marketplace → MCP Servers**, choose **Install** on Google Ads and keep simulation mode selected. Grant tools individually in the workspace profile. The following tools share the existing one-use, 15-minute admin review. Budgets and bids use integer strings in millionths of account currency. Only make the non-political declaration when accurate.
 
 | Tool | What it prepares |
 | --- | --- |

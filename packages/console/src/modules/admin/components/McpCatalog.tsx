@@ -14,7 +14,7 @@ export async function edgeAction(body: Record<string, string>) {
 type Plan = { manager?:string; id: string; customer: string; action: string; expires: number; currency: string;
     operations: Record<string, unknown>[] };
 
-export function SearchReview({ serverId, rest, simulated }: { serverId: string; rest?: boolean; simulated?: boolean }) {
+export function SearchReview({ serverId, rest, assets = rest, simulated }: { serverId: string; rest?: boolean; assets?: boolean; simulated?: boolean }) {
     const [videoTitle,setTitle]=useState('');
     const [disclosure,setDisclosure]=useState('');
     const [receipt,setReceipt]=useState('');
@@ -81,13 +81,13 @@ export function SearchReview({ serverId, rest, simulated }: { serverId: string; 
         finally{setBusy(false);}
     }
     return <>
-        {rest && <details className="text-xs">
+        {assets && <details className="text-xs">
             <summary className="cursor-pointer">Stage image or batch</summary>
             <p>PNG, JPEG or GIF up to 5 MiB, or a JSON array of independent operations up to 240 KB.</p>
             <input type="file" aria-label="Stage Google Ads file" disabled={busy} accept="image/png,image/jpeg,image/gif,.json"
                 onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value='';}} />
         </details>}
-        {rest && <details className="text-xs">
+        {assets && <details className="text-xs">
             <summary className="cursor-pointer">{simulated?'Simulate video upload':'Upload unlisted video'}</summary>
             <div className="grid gap-2 p-2">
                 <input className="rounded border bg-background p-2" aria-label="Video title" placeholder="YouTube title" maxLength={100} value={videoTitle} onChange={e=>setTitle(e.target.value)} />
