@@ -155,7 +155,15 @@ test.describe('CF-22 Gate 4 — console acceptance', () => {
     test('14. logging out revokes access to the console', async ({ page }) => {
         await login(page);
         await page.getByRole('button', { name: 'Open account menu' }).click();
-        await page.getByRole('menuitem', { name: /log out/i }).click();
+        // The account menu can hide the sidebar before the browser receives
+        // the logout cookie. Check the completed POST before probing the session.
+        const [logout] = await Promise.all([
+            page.waitForResponse(r => r.request().method() === 'POST'
+                && r.url() === new URL('/api/auth/logout', page.url()).href),
+            page.getByRole('menuitem', { name: /log out/i }).click(),
+        ]);
+        expect(logout.status()).toBe(200);
+        expect(await logout.finished()).toBeNull();
         await expect(page.getByRole('link', { name: /^Pages$/i })).toHaveCount(0);
         // And the API refuses the cleared session rather than just hiding the UI.
         const status = await page.evaluate(async () => {

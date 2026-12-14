@@ -63,6 +63,10 @@ Use a freshly initialized single-site development Worker with a local D1 databas
 
 A separate visitor run used the real CPU Nano decoder on a local test origin with a simulated sync endpoint. It generated a reply offline, restored the note and chat on reopen, replicated them when connected and showed no history for the second identity. The model-free SDK test above uses the actual backend and exercises the browser-to-database path independently.
 
+## Rollout checks
+
+The multi-tenant console build excludes the single-site history search loader. The asset guard and regenerated server shell passed locally. In the first browser acceptance run on the regenerated shell, the account menu hid the navigation before the logout response arrived. Both recorded requests to check the account began while logout was still pending. The test now requires a completed HTTP 200 logout response, hidden navigation and an independent HTTP 401 from the account endpoint. Three consecutive runs passed against the local Worker. No session or authorization rules changed for this test.
+
 ## Remaining evidence
 
 No live provider, production account, customer content, new npm release or real hosted deployment was involved. Signed-in provider verification used a test double. Physical mobile devices, browser eviction under disk pressure, service-worker upgrades across deployed versions and actual PostgreSQL host sync remain unverified. See [the operator guide](../guides/offline.md) for automatic saving, opt-outs and restrictions.
