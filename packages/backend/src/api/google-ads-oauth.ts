@@ -3,7 +3,7 @@ import type { DbRunner } from '@frontbase/edge-infra';
 import type { SecretCipher } from '../db/secret-cipher.js';
 import { json, type OAuthActor } from '../provider-oauth.js';
 import { guardedExternalFetch, type ApiFetch } from './external-http.js';
-import { installationType, validCredential } from './installed-mcp.js';
+import { installationType, validCredential, managerId } from './installed-mcp.js';
 
 type Row = Record<string, unknown>;
 export type AdsClient = { clientId: string; clientSecret: string };
@@ -122,8 +122,16 @@ export function googleAdsOAuth(deps: {
             const accounts = await json(await guardedExternalFetch(deps.fetch,
                 'https://googleads.googleapis.com/v26/customers:listAccessibleCustomers',
                 { headers: { authorization: 'Bearer ' + grant.token } }));
-            if (!Array.isArray(accounts.resourceNames) ||
-                !accounts.resourceNames.includes('customers/' + String(row.url).split('/').pop())) return refuse();
+            const customer=String(row.url).split('/').pop()!, manager=managerId(String(row.url));
+            if (!Array.isArray(accounts.resourceNames) || !accounts.resourceNames.includes('customers/' + (manager??customer))) return refuse();
+            if (manager) {
+                const access=await json(await guardedExternalFetch(deps.fetch,
+                    'https://googleads.googleapis.com/v26/customers/'+customer+'/googleAds:search',{
+                        method:'POST',headers:{authorization:'Bearer '+grant.token,'login-customer-id':manager,'content-type':'application/json'},
+                        body:JSON.stringify({query:'SELECT customer.id FROM customer LIMIT 1'}),
+                    }));
+                if(access.results?.[0]?.customer?.id!==customer) return refuse();
+            }
             const { token, ...googleGrant } = grant;
             delete config.searchProposal;
             await save(claimed, { ...config, token, googleGrant });

@@ -1776,3 +1776,7 @@ Distribute the existing wllama browser runtime and Docker inference recipe throu
 ## 2026-12-14 Google Ads REST and independent marketplace Workers
 
 Use the v26 discovery document to generate versioned route and schema metadata for generic FrontAgent tools. Keep simulations and real installations distinct. Route writes through separate encrypted administrator review. Restrict the first independent deployment adapter to operator-pinned Cloudflare Worker bundles and connected tenant accounts. Never execute a downloaded package inside the Frontbase service. See the [SDK guide](../guides/mcp-sdk.md).
+
+## 2026-12-14 Google Ads manager and lifecycle boundaries
+
+Bind one manager and client to each installation. Use one encrypted, expiring review slot for campaign changes, batch submission and staged image uploads. Keep binary video transfers administrator-only, with explicit confirmation and unlisted privacy. Simulation state belongs to the tenant installation. Standard Video reporting and Demand Gen video creation follow separate API capabilities. See the [lifecycle guide](../guides/mcp-sdk.md#guided-campaigns-and-manager-accounts).

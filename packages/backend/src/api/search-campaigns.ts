@@ -6,7 +6,7 @@ import { json } from '../provider-oauth.js';
 type Operation = Record<string, unknown>;
 export type SearchPlan = {
     id: string; expires: number; customer: string; currency: string; action: string;
-    campaignId?: string; adId?: string; operations: Operation[];
+    campaignId?: string; adId?: string; guard?:import('./ads-campaigns.js').Guard; upload?:{sha256:string;bytes:number;mime:string}; operations: Operation[];
 };
 export type SavePlan = (plan: SearchPlan) => Promise<void>;
 const id = z.string().regex(/^[1-9]\d{0,18}$/);

@@ -153,3 +153,37 @@ it('deploys the selected catalog digest and Cloudflare account only after confir
         method:'POST',body:JSON.stringify({action:'deploy',provider:'acct',id:'fixture',sha256:'digest'}),
     })));
 });
+
+it('pins the manager and the client to a single installation',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async()=>Response.json({available:false})));
+    const source=await openForm();
+    fireEvent.change(source,{target:{value:'rest'}});
+    fireEvent.change(screen.getByLabelText('Google Ads customer ID'),{target:{value:'123-456-7890'}});
+    fireEvent.change(screen.getByLabelText('Google OAuth access token'),{target:{value:'fixture'}});
+    const manager=screen.getByLabelText('Manager account ID (MCC, optional)');
+    fireEvent.change(manager,{target:{value:'1234567890'}});
+    fireEvent.click(screen.getByRole('button',{name:'Create Server'}));
+    expect(api.createMcpServer).not.toHaveBeenCalled();
+    fireEvent.change(manager,{target:{value:'987-654-3210'}});
+    fireEvent.click(screen.getByRole('button',{name:'Create Server'}));
+    await waitFor(()=>expect(api.createMcpServer).toHaveBeenCalledWith(expect.objectContaining({
+        url:'frontbase://google-ads-rest/0.1.0/mcc/9876543210/1234567890',
+    })));
+});
+
+it('keeps the simulated upload separate from Google and requires a video disclosure',async()=>{
+    const upload=vi.fn(async()=>Response.json({simulated:true,resourceName:'customers/1234567890/youTubeVideoUploads/100'}));
+    vi.stubGlobal('fetch',upload);
+    vi.stubGlobal('confirm',()=>true);
+    render(<SearchReview serverId="example" rest simulated />);
+    const video=screen.getByLabelText('MP4 video') as HTMLInputElement;
+    expect(video.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Video title'),{target:{value:'Demo'}});
+    fireEvent.change(screen.getByLabelText('Video content disclosure'),{target:{value:'NON_GENERATIVE_CONTENT'}});
+    expect(video.disabled).toBe(false);
+    fireEvent.change(video,{target:{files:[new File(['fixture'],'demo.mp4',{type:'video/mp4'})]}});
+    await waitFor(()=>expect(upload).toHaveBeenCalledWith('/api/mcp-servers/example/ads-video',expect.objectContaining({
+        headers:expect.objectContaining({'x-video-confirm':'simulate'}),
+    })));
+    expect(await screen.findByText(/youTubeVideoUploads/)).toBeTruthy();
+});

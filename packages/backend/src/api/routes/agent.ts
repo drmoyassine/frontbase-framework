@@ -12,10 +12,13 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
-import { installationType, installedRequest, validCredential } from '../installed-mcp.js';
+import { installationType, installedRequest, validCredential, adsTransport, managerId } from '../installed-mcp.js';
 import { readInstallation } from '../google-ads-oauth.js';
 import { marketplaceEdge } from '../marketplace-edge.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
+import type { Simulation } from '../ads-simulation.js';
+import { streamVideo } from '../ads-video.js';
+import { uploadProposal, maxAssetBytes } from '../ads-upload.js';
 import { adsRest } from '../ads-rest.js';
 import { searchClient, type SearchPlan } from '../search-campaigns.js';
 import { bodyLimit } from 'hono/body-limit';
@@ -227,7 +230,7 @@ export function registerAgentRoutes(
                 if (fresh.token !== config.token || JSON.stringify(fresh.tool_filter) !== JSON.stringify(config.tool_filter) ||
                     Number((fresh.searchProposal as SearchPlan | undefined)?.expires) > Date.now()) throw Error('review_pending');
                 await writeProposal(latest, { ...fresh, searchProposal: plan });
-            })
+            }, config.simulation as Simulation | undefined)
             : await guardedExternalFetch(externalFetch, url, {
             method: 'POST',
             headers,
@@ -250,6 +253,40 @@ export function registerAgentRoutes(
 
     if (workspaceNow) {
         if (storeFor) marketplaceEdge(app, runner, storeFor, catalog, externalFetch, encryptedConfig, readConfig);
+        app.post('/api/mcp-servers/:server_id/ads-video',async c=>{
+            c.header('Cache-Control','no-store');
+            const origin=c.req.header('origin'), endpoint=new URL(c.req.url);
+            const proxied=endpoint.protocol==='http:' && c.req.header('sec-fetch-site')==='same-origin' && origin==='https://'+endpoint.host;
+            if(origin!==endpoint.origin && !proxied)return c.json({detail:'Invalid origin'},403);
+            const [row]=await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?',[c.get('tenant'),c.req.param('server_id')]);
+            const url=String(row?.url), kind=installationType(url);
+            if(!row?.is_active || !['rest','simulation'].includes(kind))return c.json({detail:'Unavailable'},404);
+            try {
+                const config=await readConfig(row);
+                const token=kind==='simulation'?undefined:config.auth_type==='google_oauth'?await adsAccess?.(row,config):config.token;
+                if(kind==='rest' && (typeof token!=='string' || !token)) throw Error('reconnect');
+                return c.json(await streamVideo(c.req.raw,kind==='simulation'?'1234567890':url.split('/').pop()!,
+                    typeof token==='string'?token:undefined,adsTransport(url,externalFetch)));
+            }catch{return c.json({detail:'Could not verify video upload. Check the account before retrying.'},409);}
+        });
+        app.post('/api/mcp-servers/:server_id/ads-upload',bodyLimit({maxSize:maxAssetBytes}),async c=>{
+            c.header('Cache-Control','no-store');
+            const origin=c.req.header('origin'), endpoint=new URL(c.req.url);
+            const proxied=endpoint.protocol==='http:' && c.req.header('sec-fetch-site')==='same-origin' && origin==='https://'+endpoint.host;
+            if(origin!==endpoint.origin && !proxied)return c.json({detail:'Invalid origin'},403);
+            const [row]=await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?',[c.get('tenant'),c.req.param('server_id')]);
+            const kind=installationType(String(row?.url));
+            if(!row?.is_active || !['rest','simulation'].includes(kind))return c.json({detail:'Unavailable'},404);
+            const config=await readConfig(row);
+            if(kind==='rest' && !config.token)return c.json({detail:'Connect this account first'},409);
+            if(Number((config.searchProposal as SearchPlan|undefined)?.expires)>Date.now())return c.json({detail:'Review the pending proposal first'},409);
+            try {
+                const plan=await uploadProposal(kind==='simulation'?'1234567890':String(row.url).split('/').pop()!,
+                    kind==='simulation',c.req.header('content-type')?.split(';')[0]??'',await c.req.arrayBuffer());
+                await writeProposal(row,{...config,searchProposal:plan});
+                return c.json({id:plan.id,expires:plan.expires},201);
+            }catch{return c.json({detail:'Invalid upload or changed installation'},400);}
+        });
         // Authenticated workspace administrators only. No execution tool is registered with the model.
         app.post('/api/mcp-servers/:server_id/search-review', bodyLimit({ maxSize: 1024 }), async c => {
             c.header('Cache-Control', 'no-store');
@@ -266,23 +303,29 @@ export function registerAgentRoutes(
             const config = await readConfig(row);
             const plan = config.searchProposal as SearchPlan | undefined;
             if (!plan || plan.expires <= Date.now()) return c.json({ detail: 'No pending proposal' }, 404);
-            if (body.action === 'review') return c.json({ plan });
+            if (body.action === 'review') return c.json({ plan: { ...plan,manager:managerId(String(row.url)),...(plan.upload && {operations:[plan.upload]}) } });
             if (body.id !== plan.id || body.customer !== plan.customer || Object.keys(body).length !== 3)
                 return c.json({ detail: 'Review the current proposal' }, 409);
             try {
                 delete config.searchProposal;
+                if (body.action==='apply' && installationType(String(row.url))==='simulation') {
+                    const state=(config.simulation??{}) as Simulation;
+                    const result=await adsRest('1234567890',undefined,externalFetch,async()=>{},state).apply(plan);
+                    await writeProposal(row,{...config,simulation:state});
+                    return c.json(result);
+                }
                 await writeProposal(row, config);
                 if (body.action === 'discard') return c.json({ discarded: true });
                 const [fresh] = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [tenant, id]);
                 if (!fresh?.is_active || fresh.url !== row.url) throw Error('unavailable');
                 const current = await readConfig(fresh);
                 const kind = installationType(String(row.url));
-                if (kind === 'simulation') return c.json(await adsRest('1234567890', undefined, externalFetch, async () => {}).apply(plan));
+                const transport=adsTransport(String(row.url),externalFetch);
                 if (!current.token || current.token !== config.token) throw Error('reconnect_required');
                 const token = current.auth_type === 'google_oauth' ? await adsAccess?.(fresh, current) : current.token;
                 if (typeof token !== 'string') throw Error('unavailable');
-                if (kind === 'rest') return c.json(await adsRest(String(row.url).split('/').pop()!, token, externalFetch, async () => {}).apply(plan));
-                const changes = await searchClient(String(row.url).split('/').pop()!, token, externalFetch).apply(plan);
+                if (kind === 'rest') return c.json(await adsRest(String(row.url).split('/').pop()!, token, transport, async () => {}).apply(plan));
+                const changes = await searchClient(String(row.url).split('/').pop()!, token, transport).apply(plan);
                 return c.json({ changes });
             } catch {
                 return c.json({ detail: 'Could not verify completion. Check Google Ads before submitting again.' }, 409);

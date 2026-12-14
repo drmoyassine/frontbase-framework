@@ -13,7 +13,7 @@ const secret = 'fixture-session-secret-ads-0123456789';
 const scope = 'https://www.googleapis.com/auth/adwords';
 const url = 'frontbase://google-ads/0.1.0/1234567890';
 
-async function fixture() {
+async function fixture(manager) {
     const db = sqliteRunner(':memory:');
     await migrateUp(db);
     const state = { exchanges: [], calls: [], account: '1234567890', expires: 3600 };
@@ -40,7 +40,12 @@ async function fixture() {
                 if (request.headers.get('authorization') !== 'Bearer private-access') throw Error('unexpected token');
                 return Response.json({ resourceNames: ['customers/' + state.account] });
             }
+            if (request.url === 'https://googleads.googleapis.com/v26/customers/1234567890/googleAds:search') {
+                state.login=request.headers.get('login-customer-id');
+                return Response.json({results:[{customer:{id:state.client??'1234567890'}}]});
+            }
             if (request.url === 'https://googleads.googleapis.com/v26/customers/1234567890:generateKeywordIdeas') {
+                state.plannerLogin=request.headers.get('login-customer-id');
                 state.calls.push(request.headers.get('authorization'));
                 return Response.json({ results: [{ text: 'example' }] });
             }
@@ -52,7 +57,7 @@ async function fixture() {
         method, headers: { origin, 'content-type': 'application/json', ...headers },
         body: data ? JSON.stringify(data) : undefined,
     }));
-    const install = await call(registry, { name: 'Planner', slug: 'ads', auth_type: 'google_oauth', url });
+    const install = await call(registry, { name: 'Planner', slug: 'ads', auth_type: 'google_oauth', url:manager?url.replace('/1234567890','/mcc/'+manager+'/1234567890'):url });
     assert.equal(install.status, 201, await install.clone().text());
     const { id } = await install.json();
     const name = 'mcp:' + id + ':generate_keyword_ideas';
@@ -156,4 +161,21 @@ test('disconnect wins against a pending refresh and provider failures stay priva
     assert.ok(!(await task).ok);
     assert.deepEqual(state.calls, []);
     assert.equal((await (await call(registry + '/' + id)).json()).hasAuth, false);
+});
+
+test('manager OAuth requires a visible manager and access to the installed client, including after token renewal',async()=>{
+    const manager='9876543210';
+    const {state,start,grant,run,expire}=await fixture(manager);
+    assert.equal((await (await start()).finish()).status,403);
+    state.account=manager;
+    state.client='7777777777';
+    assert.equal((await (await start()).finish()).status,403);
+    state.client='1234567890';
+    assert.equal((await (await start()).finish()).status,200);
+    assert.equal(state.login,manager);
+    await grant();
+    await expire('googleGrant');
+    assert.equal((await run()).status,200);
+    assert.equal(state.plannerLogin,manager);
+    assert.equal(state.calls.at(-1),'Bearer private-renewed');
 });

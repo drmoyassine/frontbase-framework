@@ -56,7 +56,7 @@ Example arguments for a simulated creation proposal
 }
 ```
 
-The planner uses the [Google Ads v26 keyword ideas service](https://developers.google.com/google-ads/api/docs/keyword-planning/generate-keyword-ideas). Use a ten-digit Google Ads customer ID with direct access. The project needs [access to planning services](https://developers.google.com/google-ads/api/docs/api-policy/access-levels). The built-in connection check only pings the installed handler. It does not contact Google.
+The planner uses the [Google Ads v26 keyword ideas service](https://developers.google.com/google-ads/api/docs/keyword-planning/generate-keyword-ideas). Use a ten-digit client customer ID. Supply a separate manager ID for manager access. The project needs [access to planning services](https://developers.google.com/google-ads/api/docs/api-policy/access-levels). The built-in connection check only pings the installed handler. It does not contact Google.
 
 ### Connect Google on a self-hosted workspace
 
@@ -79,7 +79,7 @@ Example tool arguments for English-language research in Kuwait
 }
 ```
 
-This version accepts 1–20 seed phrases, 1–10 Google location IDs and one language ID. It returns the first page of up to 20 ideas. Search counts and bid amounts retain Google's integer strings. Bid values are millionths of the account currency. Missing metrics are omitted. Advertising changes and manager-account routing are unavailable.
+This version accepts 1–20 seed phrases, 1–10 Google location IDs and one language ID. It returns the first page of up to 20 ideas. Search counts and bid amounts retain Google's integer strings. Bid values are millionths of the account currency. Missing metrics are omitted. The planner is read only.
 
 Use **Edit** to replace an expired access token or uncheck **Active** to pause discovery and new calls. Remove the grant from the profile before deleting a connection. Revocation cannot cancel requests already sent to a provider. A different Google Ads account requires a new installation.
 
@@ -108,11 +108,43 @@ Choose **Install Google Ads REST v26** for a simulation using customer 123456789
 | `ads_read` | `{"method":"googleads.customers.googleAds.search","body":{"query":"SELECT campaign.id FROM campaign LIMIT 5"}}` |
 | `ads_propose` | `{"method":"googleads.customers.campaigns.mutate","body":{"operations":[{"update":{"resourceName":"customers/1234567890/campaigns/42","name":"Example"},"updateMask":"name"}]}}` |
 
-Use **Review proposal → Run simulation**. Simulated results contain the resolved request and empty results. They do not model account state, Google validation, policy decisions or resource creation.
+Use **Review proposal → Run simulation**. The guided campaign fixtures persist up to 100 drafts and the last ten batch jobs per simulation installation. Reports use fixed USD sample metrics. The simulator models campaign creation, budget changes and bulk pauses. Other calls can return an empty result or request preview. Google validation, serving, auction behavior and policy decisions require a separate test account.
 
-The adapter covers 177 method paths including 79 named mutate, from [Google REST discovery](https://developers.google.com/google-ads/api/rest/design/overview), revision 20261211. It uses three shared MCP tools. Query a referenced message with `{"schema":"GoogleAdsGoogleadsV26Services__MutateCampaignsRequest"}`. Supply path and query parameters in `parameters` as strings. Customer ID is injected from the installation. Request bodies use REST JSON. The router checks method, parameter names, path patterns, account path and top-level fields. Google owns nested validation. The workspace tool request limit is 16,000 bytes. Streams are buffered as JSON. Large uploads, asynchronous polling and manager routing require separate handling. To refresh, save the public discovery JSON and run `node scripts/google-ads-discovery.mjs <file>` from the root. Review changes and rerun `node --test packages/backend/test/mcp-edge-rest.mjs`.
+The adapter covers 177 method paths including 79 named mutate, from [Google REST discovery](https://developers.google.com/google-ads/api/rest/design/overview), revision 20261211. It uses three shared MCP tools and fourteen dedicated tools. Query a referenced message with `{"schema":"GoogleAdsGoogleadsV26Services__MutateCampaignsRequest"}`. Supply path and query parameters in `parameters` as strings. Customer ID is injected from the installation. Request bodies use REST JSON. The router checks method, parameter names, path patterns, account path and top-level fields. Google owns nested validation. The workspace tool request limit is 16,000 bytes. Streams are buffered as JSON. Use the file controls and job tools below for larger requests. To refresh, save the public discovery JSON and run `node scripts/google-ads-discovery.mjs <file>` from the root. Review changes and rerun `node --test packages/backend/test/mcp-edge-rest.mjs`.
 
-**Live mode is a separate installation.** Select the live REST source only when authorized. Direct-access OAuth rules apply. GET, GAQL searches and selected keyword requests execute immediately with the read grant. All other methods require an administrator to approve the exact stored request within 15 minutes. Responses can contain sensitive customer data. Scope agent grants accordingly. The general REST package can activate spending, change permissions, delete resources and submit data. It has none of the paused-only restrictions of the guided Search package. Review every field. Inspect Google Ads before retrying an uncertain outcome.
+**Live mode is a separate installation.** Select the live REST source only when authorized. Direct or manager-routed OAuth access is required. GET, GAQL searches and selected keyword requests execute immediately with the read grant. All other methods require an administrator to approve the exact stored request within 15 minutes. Responses can contain sensitive customer data. Scope agent grants accordingly. The general REST package can activate spending, change permissions, delete resources and submit data. It has none of the paused-only restrictions of the guided Search package. Review every field. Inspect Google Ads before retrying an uncertain outcome.
+
+### Guided campaigns and manager accounts
+
+In **Tools → Manage MCP integrations → Browse MCP marketplace**, install Google Ads REST v26 in simulation mode. Grant tools individually in the workspace profile. The following tools share the existing one-use, 15-minute admin review. Budgets and bids use integer strings in millionths of account currency. Only make the non-political declaration when accurate.
+
+| Tool | What it prepares |
+| --- | --- |
+| `propose_performance_max` | Paused campaign with brand guidelines and an asset group. Supply existing text, image and brand asset IDs. |
+| `propose_display_campaign` | Paused manual CPC Display campaign with a responsive ad. |
+| `propose_shopping_campaign` | Standard Shopping with a linked merchant, feed label and all-products group. |
+| `propose_demand_gen` | Demand Gen image ad using existing image assets. |
+| `propose_demand_gen_video` | Demand Gen video ad using an existing YouTube asset and logo. |
+| `propose_youtube_asset` | Create a customer asset referencing a YouTube video ID. |
+| `propose_budget_optimization` | Replace a paused campaign's budget after rechecking ID, channel, paused status and observed amount. |
+
+For a simulation, call `propose_display_campaign` with the following test values.
+
+```json
+{"name":"Sample Display","dailyBudgetMicros":"15000000","locationId":"2414","languageId":"1000","euPoliticalAdvertising":"DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING","businessName":"Example","headline":"Discover our plans","longHeadline":"Explore available plans","description":"Compare plans today","finalUrl":"https://example.org/","landscapeImageId":"1","squareImageId":"2","logoId":"3","cpcBidMicros":"1000000"}
+```
+
+Approve with **Run simulation**. Call `campaign_performance` with `{"channel":"DISPLAY","period":"LAST_30_DAYS"}`. Use the returned campaign ID and amount as `campaignId` and `expectedBudgetMicros` in `propose_budget_optimization`, plus `channel` and the new `dailyBudgetMicros`. Review, then report again. Sample metrics are synthetic even for paused drafts. Reports return up to ten campaigns per request. Use `video_campaign_report` for [standard Video campaigns](https://developers.google.com/google-ads/api/docs/video/overview), which Google exposes for reporting only.
+
+For future connected accounts, set **Manager account ID (MCC, optional)** during installation of Search, Planner or REST. Use one installation per manager and client pair. The installation path ends in `/mcc/{managerId}/{customerId}`. Managed OAuth verifies that the manager is directly accessible and makes a client-scoped query before saving the grant. Requests send [login-customer-id](https://developers.google.com/google-ads/api/rest/auth) to Google Ads. Manual bearer mode relies on provider authorization at request time. Switching account pairs requires a new installation.
+
+### Bulk changes and media
+
+Use `propose_bulk_pause` with `campaignIds`, or `propose_batch_job` with independent Google MutateOperation objects in `operations`. For larger inputs use **Stage image or batch** with a JSON array of up to 1,000 operations and 240,000 bytes. No temporary resource IDs. Admin approval creates a [batch job](https://developers.google.com/google-ads/api/docs/batch-processing/best-practices), adds groups of 100 using sequence tokens, then requests execution. Save the numeric job ID from the receipt. Poll `batch_job_status` with `jobId` until DONE. Request `batch_job_results` and follow `nextPageToken` using `pageToken`. Inspect every operation, including partial failures. CHECK_JOB indicates an uncertain submission. Check the existing job before retrying. The console keeps the receipt only while mounted.
+
+Administrators can stage a PNG, JPEG or GIF up to 5 MiB. The server checks its signature and stores a single encrypted proposal. Review displays the byte count, MIME type and SHA-256 instead of raw image data. Google checks actual asset specifications. For [MP4 uploads](https://developers.google.com/google-ads/api/docs/assets/upload-videos), enter a title and disclosure and choose a file up to 512 MiB. Explicit confirmation starts the unlisted upload to a Google-managed channel. This is a direct administrator action, outside agent tools. The server forwards bounded chunks to the Google session. Host request and timeout limits still apply. Interrupted sessions require checking the account before restarting. Poll `video_upload_status` with the numeric `uploadId`, then use the processed video ID in `propose_youtube_asset`.
+
+Run `node --test packages/backend/test/ads-lifecycle.mjs packages/backend/test/google-ads-oauth.mjs` after building. These tests use fake transports only. The examples do not certify live eligibility, budget minima, linked accounts or creative approvals.
 
 ## Independent Cloudflare Workers
 

@@ -1019,3 +1019,7 @@ The [built-in marketplace](../guides/mcp-sdk.md) includes keyword preparation, K
 ## 2026-12-14 MCP REST coverage and independent Edge deployments — local verification
 
 The [SDK guide](../guides/mcp-sdk.md) covers 177 Google Ads v26 REST method routes and deployment of independent Cloudflare Workers from a pinned host catalog. Local fixtures exercised every route and Worker upload, authenticated discovery, rollback and removal. The workspace build, type checks, nine console tests, tenant matrix, security and compatibility gates passed. No Google account or live Worker was used.
+
+## 2026-12-14 Google Ads lifecycle — simulation acceptance
+
+Added guided Performance Max, Display, Standard Shopping and Demand Gen proposals, Video reporting, manager routing, bulk job submission and inspection, and media controls. The [SDK guide](../guides/mcp-sdk.md) describes the test boundary. Local workspace build and checks, 24 MCP tests, 11 console tests, host wiring, Docker staging, 16 OAuth mutations, tenant isolation and compatibility gates passed. No Google account was connected or changed.

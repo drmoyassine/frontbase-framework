@@ -5,16 +5,28 @@ import { guardedExternalFetch, type ApiFetch } from './external-http.js';
 import { searchCampaigns, type SavePlan } from './search-campaigns.js';
 
 import { adsRest } from './ads-rest.js';
-const rest = /^frontbase:\/\/google-ads-rest\/0\.1\.0\/(simulation|\d{10})$/;
+const rest = /^frontbase:\/\/google-ads-rest\/0\.1\.0\/(?:mcc\/\d{10}\/)?(simulation|\d{10})$/;
 const offline = 'frontbase://keyword-seeds/0.1.0';
-const search = /^frontbase:\/\/google-ads-search\/0\.1\.0\/(\d{10})$/;
-const planner = /^frontbase:\/\/google-ads\/0\.1\.0\/(\d{10})$/;
+const search = /^frontbase:\/\/google-ads-search\/0\.1\.0\/(?:mcc\/\d{10}\/)?(\d{10})$/;
+const planner = /^frontbase:\/\/google-ads\/0\.1\.0\/(?:mcc\/\d{10}\/)?(\d{10})$/;
 const accessToken = z.string().regex(/^[a-zA-Z0-9._~+\/-]+=*$/).max(8192);
 const numeric = z.string().regex(/^\d{1,12}$/);
 
+export const managerId=(url:string)=>/\/mcc\/(\d{10})\//.exec(url)?.[1];
+export function adsTransport(url:string,fetcher:ApiFetch):ApiFetch {
+    const manager=managerId(url);
+    if(!manager)return fetcher;
+    return (input,init,options)=>{
+        if(new URL(input instanceof Request?input.url:String(input)).origin!=='https://googleads.googleapis.com')throw Error('invalid_ads_host');
+        const headers=new Headers(init?.headers??(input instanceof Request?input.headers:undefined));
+        headers.set('login-customer-id',manager);
+        return fetcher(input,{...init,headers},options);
+    };
+}
 export function installationType(url: string) {
-    if (rest.test(url)) return url.endsWith('/simulation') ? 'simulation' : 'rest';
     if (url === offline) return 'offline';
+    if (url.startsWith('frontbase://google-ads') && managerId(url) && (url.endsWith('/simulation') || managerId(url)===url.split('/').pop())) return 'unsupported';
+    if (rest.test(url)) return url.endsWith('/simulation') ? 'simulation' : 'rest';
     if (search.test(url)) return 'search';
     if (planner.test(url)) return 'planner';
     if (/^frontbase:/i.test(url.trim())) return 'unsupported';
@@ -87,19 +99,20 @@ export function builtinCatalog() {
 
 /** Internal dispatch only, after the workspace route has resolved its grants and tenant. */
 export async function installedRequest(url: string, token: unknown, tenant: string, id: string,
-    method: string, params: Record<string, unknown>, fetcher: ApiFetch, save?: SavePlan) {
+    method: string, params: Record<string, unknown>, fetcher: ApiFetch, save?: SavePlan, state?:import('./ads-simulation.js').Simulation) {
+    fetcher=adsTransport(url,fetcher);
     if (!validCredential(url, token)) throw Error('invalid_installation');
     const match = planner.exec(url);
     const campaign = search.exec(url);
     const general = rest.exec(url);
     const integration = general && save ? adsRest(general[1] === 'simulation' ? '1234567890' : general[1]!,
-        general[1] === 'simulation' ? undefined : String(token), fetcher, save).integration : url === offline ? keywordSeeds :
+        general[1] === 'simulation' ? undefined : String(token), fetcher, save, state).integration : url === offline ? keywordSeeds :
         campaign && typeof token === 'string' && save ? searchCampaigns(campaign[1]!, token, fetcher, save) :
         match && typeof token === 'string' ? keywordPlanner(match[1]!, token, fetcher) : null;
     if (!integration) throw Error('unknown_installation');
     const handler = integration.handler({
         // Only the local proposal can be saved here. Google mutation is a separate admin action.
-        approve: general ? async ({tool}) => tool === 'ads_propose' : campaign ? async ({ tool }) => ['propose_search_campaign', 'propose_campaign_edit', 'propose_search_ad_edit'].includes(tool) : undefined,
+        approve: general ? async ({tool}) => integration.manifest.tools.some(t=>t.name===tool && t.permission==='ads.propose' && t.effect==='write') : campaign ? async ({ tool }) => ['propose_search_campaign', 'propose_campaign_edit', 'propose_search_ad_edit'].includes(tool) : undefined,
         tenant, authenticate: async () => ({
             tenant, subject: id,
             permissions: integration.manifest.tools.filter(t => t.effect === 'read' || (general && t.permission === 'ads.propose') || (campaign && t.permission === 'campaigns.propose')).map(t => t.permission),

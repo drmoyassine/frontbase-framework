@@ -56,6 +56,7 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
         server?.url.startsWith('frontbase://google-ads-search/') ? 'search' :
         server?.url.startsWith('frontbase://google-ads/') ? 'google' :
         server?.url.startsWith('frontbase://keyword-seeds/') ? 'offline' : 'remote'));
+    const [manager,setManager]=useState(server?.url.match(/\/mcc\/(\d{10})\//)?.[1]??'');
     const [customer, setCustomer] = useState(server?.url.split('/').pop() ?? '');
     const local = source !== 'remote';
     const google = source === 'rest' || source === 'google' || source === 'search';
@@ -70,6 +71,8 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
     });
 
     const handleSubmit = () => {
+        if (google && manager && (!/^\d{10}$/.test(manager) || manager===customer)) {toast.error('Enter a separate 10-digit manager ID.'); return;}
+        const account = manager ? 'mcc/'+manager+'/'+customer : customer;
         if (google && managed && !/^\d{10}$/.test(customer)) {
             toast.error('Enter the 10-digit customer ID.');
             return;
@@ -87,9 +90,9 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
             slug: slug.trim(),
             description: description.trim() || undefined,
             url: source === 'simulation' ? 'frontbase://google-ads-rest/0.1.0/simulation' :
-                source === 'rest' ? 'frontbase://google-ads-rest/0.1.0/' + customer :
-                source === 'search' ? 'frontbase://google-ads-search/0.1.0/' + customer :
-                google ? 'frontbase://google-ads/0.1.0/' + customer :
+                source === 'rest' ? 'frontbase://google-ads-rest/0.1.0/' + account :
+                source === 'search' ? 'frontbase://google-ads-search/0.1.0/' + account :
+                google ? 'frontbase://google-ads/0.1.0/' + account :
                 local ? 'frontbase://keyword-seeds/0.1.0' : url.trim(),
             transport: local ? 'streamable-http' : transport,
             authType: google ? (managed ? 'google_oauth' : 'bearer') : local ? 'none' : authType || undefined,
@@ -109,6 +112,7 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
                     onChange={e => {
                         const next = e.target.value;
                         setSource(next);
+                        setManager('');
                         setToken('');
                         setManaged(false);
                         setName(next === 'simulation' || next === 'rest' ? 'Google Ads REST v26' : next === 'search' ? 'Google Ads Search' : next === 'google' ? 'Google Ads Keyword Planner' : next === 'offline' ? 'Keyword preparation' : '');
@@ -127,6 +131,9 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
                 <Input id="mcp-customer" value={customer} disabled={saving || !!server}
                     inputMode="numeric" placeholder="1234567890"
                     onChange={e => setCustomer(e.target.value.replace(/[- ]/g, ''))} />
+                <Label htmlFor="mcp-manager">Manager account ID (MCC, optional)</Label>
+                <Input id="mcp-manager" value={manager} disabled={saving || !!server} inputMode="numeric"
+                    onChange={e=>setManager(e.target.value.replace(/[- ]/g,''))} />
                 {!server && availability.data && <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={managed} disabled={saving}
                         onChange={e => { setManaged(e.target.checked); setToken(''); }} />
@@ -134,7 +141,7 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
                 </label>}
                 <p className="text-xs text-muted-foreground">{source === 'rest' ? 'Live API access. Approval can authorize spending, deletion or account changes.' : source === 'search'
                     ? 'Campaign proposals go to Google for validation. A workspace admin must review and apply each change.'
-                    : 'Keyword research sends seed phrases to Google.'} Use an account with direct access. {managed
+                    : 'Keyword research sends seed phrases to Google.'} For manager access install one connection per client. {managed
                     ? 'Use Connect Google on the saved installation. Google grants the Ads scope.'
                     : 'Replace the access token when it expires.'}</p>
             </div>}
