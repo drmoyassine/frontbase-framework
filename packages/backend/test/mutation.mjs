@@ -324,7 +324,7 @@ await withSourceMutation(
 await withSourceMutation(
     'cloud rate limit: rateLimitGuard invocation',
     COMPAT_RATE_LIMIT,
-    'const denial = await rateLimitGuard(cfg, rlAnonPrincipal(ip));',
+    "const denial = await rateLimitGuard(cfg, rlAnonPrincipal((opts?.keyPrefix ?? '') + ip));",
     'const denial = null as Awaited<ReturnType<typeof rateLimitGuard>>;',
     async () => {
         buildPackage(PKG);

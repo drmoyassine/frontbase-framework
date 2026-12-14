@@ -83,6 +83,15 @@ jobs:
           retention-days: 1
 
   checks:
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: frontagent_test
+          POSTGRES_PASSWORD: postgres-fixture
+        ports:
+          - 5432/tcp
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=10
     needs: [plan, build]
     if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-latest
@@ -148,6 +157,20 @@ jobs:
           npm install -g wrangler@4.125.0
           pnpm --filter @frontbase/example-cf-full exec playwright install --with-deps chromium
           pnpm --filter @frontbase/example-cf-full e2e
+      - name: Offline persistence, recovery and sync
+        run: |
+          node packages/backend/test/cloud-publication-snapshot.mjs
+          node packages/backend/test/offline-sync.mjs
+          node packages/backend/test/offline-builder.mjs
+          node packages/frontagent/test/offline-replication.mjs
+          node scripts/test-frontagent-offline.mjs
+          node scripts/test-frontagent-offline-app.mjs
+      - name: Isolated PostgreSQL sync and private drafts
+        env:
+          FRONTBASE_TEST_POSTGRES_URL: postgres://postgres:postgres-fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/frontagent_test
+        run: |
+          node packages/backend/test/offline-sync.mjs
+          node packages/backend/test/offline-builder.mjs
       - name: Cloud customer journey (local providers)
         run: pnpm --filter @frontbase/example-cf-full e2e:cloud
       - name: Full-only routes, tenant administration and billing sandbox

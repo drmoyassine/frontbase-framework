@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {sqliteRunner} from '@frontbase/edge-infra';
+import {offlineDatabase} from './offline-database.mjs';
 import {createApiApp} from '../dist/api/app.js';
 import {exportStateBackup} from '../dist/api/backup-restore.js';
 import {migrateUp} from '../dist/db/migrations.js';
@@ -8,10 +8,11 @@ import {KeyValueStore} from '../dist/api/store.js';
 import {Phase2Store} from '../dist/db/phase2-store.js';
 import {AppUserSessions} from '../dist/api/app-user-sessions.js';
 
-const db = sqliteRunner(':memory:');
+const {db, reconnect, dispose} = await offlineDatabase();
+try {
 await migrateUp(db);
 const origin = 'https://workspace.test';
-const subject = crypto.randomUUID();
+let subject = crypto.randomUUID();
 const secret = 'offline-test-session-secret-only-0000';
 const cipher = await createSecretCipher(secret);
 let ms = Date.parse('2026-12-14T11:00:00Z');
@@ -118,9 +119,16 @@ const rest = await json(post(workspace, {scope, changes:[],cursor:more.cursor}))
 assert.equal(rest.more, false);
 assert.equal(rest.records[0].key, 'q');
 assert.equal((await json(post(workspace))).records.length, 16);
-const backup = await exportStateBackup(db, now(), true);
-assert.equal(backup.encCounts['offline_changes.encrypted_payload'],19); // one tombstone, 16 preferences and two memories
-assert.equal(backup.counts.offline_changes,21); // two additional receipts, payloads scrubbed
+if (db.dialect === 'postgres') {
+    // The operator export API is SQLite-specific. Check durable receipts through a fresh PG connection.
+    const receipts = await reconnect().query('SELECT encrypted_payload FROM offline_changes');
+    assert.equal(receipts.length,21);
+    assert.equal(receipts.filter(r => r.encrypted_payload?.startsWith('enc:')).length,19);
+} else {
+    const backup = await exportStateBackup(db, now(), true);
+    assert.equal(backup.encCounts['offline_changes.encrypted_payload'],19);
+    assert.equal(backup.counts.offline_changes,21);
+}
 
 await json(post(visitor, empty, {origin:'https://other.test'}), 403);
 await json(post(visitor, empty, {'x-project-id':'secondary'}), 404);
@@ -166,6 +174,37 @@ const signedRead = {scope:user.scope,changes:[]};
 const memory = change('m','PRIVATE_SIGNED_IN_MEMORY',0,'memory');
 await json(post(visitor,{scope:user.scope,changes:[memory]}, signed));
 assert.equal((await json(post(visitor, signedRead, {authorization:'Bearer PRIVATE_TEST_TOKEN'}))).records[0].value,memory.value);
+// Another authenticated session on a new app and database connection.
+const peerApp = await createApiApp({...options, makeRunner: reconnect});
+const peerSession = await sessions.create('provider','PRIVATE_TEST_TOKEN',ms);
+const peer = {cookie:'__Host-fb-app-session='+peerSession.handle};
+const initial = await json(post(visitor,empty,peer,peerApp));
+assert.equal(initial.scope, user.scope);
+assert.equal(initial.records[0].value, memory.value);
+const queued = change(memory.key,'PRIVATE_PEER_EDIT',1,'memory');
+const edited = change(memory.key,'PRIVATE_FIRST_EDIT',1,'memory');
+const conversation = change('chat-a',{body:'PRIVATE_CONVERSATION'});
+await json(post(visitor,{scope:user.scope,changes:[edited,conversation]}, signed));
+const conflict = await json(post(visitor,{scope:user.scope,changes:[queued]},peer,peerApp));
+assert.deepEqual(conflict.conflicts,[queued.op]);
+const current = conflict.records.find(row=>row.key===memory.key);
+assert.equal(current.value,edited.value);
+assert.deepEqual(conflict.records.find(row=>row.key===conversation.key).value,conversation.value);
+const reviewed = change(memory.key,queued.value,current.version,'memory');
+for (let retry=0; retry<2; retry++) {
+    const receipt = await json(post(visitor,{scope:user.scope,changes:[reviewed]},peer,peerApp));
+    assert.deepEqual(receipt.accepted,[reviewed.op]);
+}
+const fromFirst = (await json(post(visitor,signedRead,signed))).records.find(row=>row.key===memory.key);
+assert.equal(fromFirst.version,3);
+assert.equal(fromFirst.value,queued.value);
+const originalSubject = subject;
+subject = crypto.randomUUID();
+assert.deepEqual((await json(post(visitor,empty,peer,peerApp))).records,[]);
+await json(post(visitor,signedRead,peer,peerApp),409);
+subject = originalSubject;
+await sessions.revoke(peerSession.handle);
+await json(post(visitor,signedRead,peer,peerApp),401);
 await json(post(visitor, signedRead, {cookie}),409);
 assert.deepEqual((await json(post(visitor,empty,{cookie}))).records,guestData.records);
 revoked = true;
@@ -187,3 +226,4 @@ await db.exec('INSERT INTO rate_limit_counters (bucket_key, window_start, count)
     ['rl:offline-sync:'+scope, now(), 120]);
 await json(post(workspace),429);
 console.log('Offline sync passed. Atomic writes, replay, encrypted records, paging, origin, rate and size gates, isolated workspace, guest, profile, site and verified app-user sessions.');
+} finally { await dispose(); }
