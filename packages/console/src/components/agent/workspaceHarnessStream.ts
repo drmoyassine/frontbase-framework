@@ -1,6 +1,7 @@
 export async function streamWorkspaceHarnessReply(response: Response, signal: AbortSignal,
     render: (text: string) => void, status?: (text: string) => void,
-    observe?: (step: 'model' | 'result', label: string) => void) {
+    observe?: (step: 'model' | 'result', label: string) => void,
+    reviewWorkspaceWrite?: (name: string, args: unknown, signal: AbortSignal) => Promise<string>) {
     if (!response.ok || !response.body) {
         const failure = await response.json().catch(() => null);
         throw new Error(failure?.detail || failure?.error || 'The Workspace Agent could not start this reply.');
@@ -37,8 +38,7 @@ export async function streamWorkspaceHarnessReply(response: Response, signal: Ab
             }
         }
         signal.throwIfAborted();
-        if (reviews.length) {
-            const { reviewWorkspaceWrite } = await import('./workspaceWriteReview');
+        if (reviews.length && reviewWorkspaceWrite) {
             for (const {name,args} of reviews) {
                 signal.throwIfAborted();
                 const result = await reviewWorkspaceWrite(name, args, signal);

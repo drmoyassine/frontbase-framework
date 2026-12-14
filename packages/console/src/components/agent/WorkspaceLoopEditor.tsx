@@ -1,10 +1,11 @@
-import { useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import { ArrowDown, ArrowRight, Brain, CheckCheck, ListChecks, MessageSquare, ShieldCheck, Timer, Wrench, type LucideIcon } from 'lucide-react';
 import { loopPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
+const BranchEditor = lazy(() => import('./BranchEditor'));
 const steps = {
     context: { name: 'Receive message', icon: MessageSquare, help: 'The agent gets the message, conversation and prompt. Skills add guidance when enabled.' },
     model: { name: 'Model decides', icon: Brain, help: 'The model can reply, ask a question or request an available tool. It decides again after receiving a tool result.' },
@@ -39,6 +40,7 @@ export function workspaceLoopError(loop?: LoopSettings): string {
 }
 
 export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, openSettings, activeStep }: Props) {
+    const [branches, setBranches] = useState(false);
     const [selected, select] = useState<Step>('model');
     const description = useId();
     const limitsHelp = useId();
@@ -94,6 +96,12 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 : preset === 'tools' ? 'Offer all permitted tools. The model decides which to use.'
                 : 'Find relevant tools before answering. The browser uses MiniLM. Hosted models use keyword matching when you select Smart.'}</p>
         </fieldset>
+        {showTools && <details onToggle={e=>setBranches(e.currentTarget.open)}>
+            <summary className="cursor-pointer font-medium">Conditional branch{loop?.directWhen && loop.directWhen!=='never'?' · Active':''}</summary>
+            {branches && <Suspense fallback="Opening flow…">
+                <BranchEditor loop={loop} update={updateLoop} onSelect={select} />
+            </Suspense>}
+        </details>}
         <div role="group" aria-label="Agent loop steps"
             className="grid auto-rows-fr grid-cols-[9%_minmax(0,1fr)_1.25rem_33%] rounded-lg border bg-muted/40 px-2">
             {node('context', 1, 'Build context')}
@@ -118,6 +126,22 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
         <div id={description} className="space-y-1" aria-live="polite">
             <p className="font-medium">{steps[focus].name}</p>
             <p className="text-muted-foreground">{focus === 'model' && !showTools ? 'The model answers or asks a follow-up question.' : steps[focus].help}</p>
+            {focus === 'reply' && <label className="flex items-start gap-2 py-2">
+                <input type="checkbox" className="mt-1" checked={loop?.handoff === 'ask'}
+                    onChange={e=>updateLoop({handoff:e.target.checked?'ask':'off'})} />
+                <span>Offer a hosted second opinion after a browser reply
+                    <span className="block text-xs text-muted-foreground">Ask before sending one message. No tools or attachments.</span>
+                </span>
+            </label>}
+            {focus === 'model' && <label className="grid gap-1 py-2">Browser Qwen reasoning
+                <select className="h-9 rounded border bg-background px-2" value={loop?.thinking ?? 'default'}
+                    onChange={e=>updateLoop({thinking:e.target.value as LoopSettings['thinking']})}>
+                    <option value="default">Use browser settings</option>
+                    <option value="off">Off</option>
+                    <option value="adaptive">Complex requests detected by MiniLM only</option>
+                </select>
+                {loop?.thinking==='adaptive' && <span className="text-xs text-muted-foreground">Requires Smart mode and a tool catalog. With no classification, reasoning stays off.</span>}
+            </label>}
             {focus === 'context' && <div className="flex flex-wrap gap-3 py-2">
                 <label className="grid gap-1">Skill instructions
                     <select className="h-9 rounded border bg-background px-2" value={loop?.skillMode ?? 'always'}

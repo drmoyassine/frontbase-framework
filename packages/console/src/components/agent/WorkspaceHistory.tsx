@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { workspaceChange, openWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 
+const WorkspaceView=lazy(()=>import('./WorkspaceView'));
+type SavedView={raw:string;title:string};
 type Line={id:string; role:'user'|'assistant'; content:string};
 type Conversation={model:string;time:number;messages:Line[]};
 type Note={text:string;time:number};
-type Pick={category:string;name:string;description:string};
+import { searchWorkspace as search, type Pick } from './workspaceDiscovery';
 interface Props {
     model:string; messages:Line[]; busy:boolean; semantic:boolean;
     settings?:WorkspaceAgentProfile; restore:(messages:Line[])=>void;
@@ -19,59 +21,12 @@ const fail=(e:unknown)=>e instanceof Error?e.message:'Offline data unavailable.'
 const valid=(line:Line)=>line && (line.role==='user'||line.role==='assistant') &&
     typeof line.id==='string' && typeof line.content==='string';
 
-async function search(db:OfflineStore,term:string,category:string,semantic:boolean,settings?:WorkspaceAgentProfile) {
-    let options:Pick[]=[];
-    const profile=settings??await db.getLocal<WorkspaceAgentProfile>('workspace-profile');
-    if(category==='Components'){
-        const {componentCategories}=await import('../builder/ComponentPalette');
-        for(const group of Object.values(componentCategories))for(const row of group.components)
-            if(row.section!=='separator')options.push({category,name:row.name,description:row.description??''});
-    }else if(category==='Saved pages'){
-        const {preparedPages}=await import('@/lib/offline-builder/drafts');
-        options=(await preparedPages(db,false)).map(p=>({category,name:p.title||p.name,description:p.slug||''}));
-    }else if(category==='Notes'){
-        options=(await db.list<Note>('memory')).filter(r=>typeof r.value?.text==='string')
-            .map(({value},i)=>({category,name:'Note '+(i+1),description:value.text}));
-    }else if(profile?.profile){
-        const enabled=profile.profile;
-        options=[
-            ...profile.tools.filter(t=>enabled.tools.includes(t.name)).map(t=>({category:'Tool',name:t.name,description:t.description})),
-            ...profile.skills.filter(t=>enabled.skills.includes(t.id)).map(t=>({category:'Skill',name:t.name,description:t.description})),
-        ];
-    }
-    const words=term.toLowerCase().match(/[a-z0-9]+/g)??[];
-    const match=(item:Pick)=>words.filter(w=>(item.name+' '+item.description).toLowerCase().includes(w)).length;
-    const candidates=[...options].sort((a,b)=>match(b)-match(a));
-    if(!semantic||!term.trim()||!candidates.length)return candidates.filter(c=>!term.trim()||match(c)).slice(0,8);
-    // Match the device chat build gate. Vite emits worker assets before
-    // Rollup removes the unused single-site history panel in the cloud edition.
-    const encoder=import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' ? await import('./miniLM') : undefined;
-    if(!encoder)return candidates.filter(match).slice(0,8);
-    const {adviseWorkspaceTurn,catalogDigest}=encoder;
-    // The catalog is descriptive. A search cannot execute a tool or extend a grant.
-    const found:Array<{row:Pick;score:number}>=[];
-    for(let i=0;i<candidates.length;i+=32){
-        // Keep embedding IDs stable across queries and only sort when falling back to text search.
-        const rows=options.slice(i,i+32);
-        const keys=rows.map((row,j)=>({name:row.name.slice(0,150)+' '+(i+j),description:row.description.slice(0,200)}));
-        const privateText=category==='Notes'||category==='Saved pages';
-        const group=privateText?'private':'discovery';
-        const advice=await adviseWorkspaceTurn(term,keys,AbortSignal.timeout(30000),group);
-        if(!advice)return candidates.filter(match).slice(0,8);
-        if(!privateText&&advice.persisted){
-            const digests=await Promise.all(keys.map(tool=>catalogDigest(group,tool)));
-            const hits=await db.nearest(advice.persisted.query,digests,8);
-            for(const hit of hits)found.push({row:rows[digests.indexOf(hit.digest)],score:hit.similarity});
-        }else for(const hit of advice.ranking)found.push({row:rows[keys.findIndex(k=>k.name===hit.name)],score:hit.similarity});
-    }
-    return found.sort((a,b)=>b.score-a.score).slice(0,8).map(r=>r.row);
-}
-
 /** Attachments, tokens, prompts, tool responses and KV state are deliberately excluded. */
 export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,insert}:Props){
     const [db,setDb]=useState<OfflineStore>();
     const [threads,setThreads]=useState<Array<{key:string;value:Conversation}>>([]);
     const [notes,setNotes]=useState<Array<{key:string;value:Note}>>([]);
+    const [views,setViews]=useState<Array<{key:string;value:SavedView}>>([]);
     const [error,setError]=useState('');
     const [note,setNote]=useState('');
     const [term,setTerm]=useState('');
@@ -85,6 +40,9 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         const chats=(await store.list<Conversation>('conversation')).filter(({value})=>value?.model===model&&
             Array.isArray(value.messages)&&value.messages.length&&value.messages.every(valid));
         setThreads(chats.sort((x,y)=>y.value.time-x.value.time));
+        if(settings?.profile?.loop?.views) setViews((await store.listLocal<SavedView>('agent-view:')).filter(row=>
+            typeof row.value?.title==='string'&&typeof row.value.raw==='string'));
+        else setViews([]);
         setNotes((await store.list<Note>('memory')).filter(r=>typeof r.value?.text==='string'));
     };
     useEffect(()=>{
@@ -99,7 +57,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         read();
         for(const event of events)window.addEventListener(event,read);
         return ()=>{disposed=true;for(const event of events)window.removeEventListener(event,read)};
-    },[model]);
+    },[model,settings?.profile?.loop?.views]);
     useEffect(()=>{
         if(!db || busy || !messages.length || recorded.has(messages))return;
         const lines=messages.filter(line=>line.content).map(({role,id,content})=>({role,id,content}));
@@ -135,6 +93,11 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                     })}>Delete</button>
                 </div>)}
             </div>}
+            {views.map(({key,value})=><details key={key}>
+                <summary className="cursor-pointer">Saved view · {value.title}</summary>
+                <Suspense fallback="Opening view…"><WorkspaceView raw={value.raw} initialTitle={value.title} finished canSave={false}/></Suspense>
+                <button type="button" onClick={()=>void update(()=>db.removeLocal(key))}>Delete view</button>
+            </details>)}
             {notes.map(({key,value})=><div key={key} className="flex gap-2">
                 <button type="button" className="flex-1 text-left" onClick={()=>insert(value.text)}>{preview(value.text)}</button>
                 <button type="button" onClick={()=>void update(()=>db.remove('memory',key))}>Forget</button>

@@ -6,7 +6,7 @@ import { exactReadCandidate, tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
-import { WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { resolveWorkspaceBranch, compactWorkspaceHistory, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -48,7 +48,13 @@ export async function generateOnDevice(
     const latest = messages.at(-1);
     const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
     const useCutoff = selected.id !== 'qwen';
-    const loop = profile?.profile?.loop;
+    const loop = resolveWorkspaceBranch(profile?.profile?.loop, messages);
+    if (profile?.profile && loop !== profile.profile.loop) {
+        profile = {...profile,profile:{...profile.profile,loop}};
+        status('Branch matched · direct reply');
+    }
+    const adaptive = loop?.thinking === 'adaptive' && selected.id === 'qwen';
+    if (adaptive || loop?.thinking === 'off') thinking = false;
     if (loop?.turnBudgetMs)
         signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]);
     if (profile && loop?.writePolicy === 'deny') profile = { ...profile, tools: profile.tools.filter(tool => tool.write === false) };
@@ -83,7 +89,8 @@ export async function generateOnDevice(
                 offered = selectLfmTools(advice, candidates);
             } else if (advice) {
                 const plan = planQwenTurn(advice, candidates, thinking, messages.length === 1);
-                thinking = plan.thinking;
+                thinking = adaptive ? !advice.decision.blocked && !advice.decision.clarify && advice.decision.complexity === 2 : plan.thinking;
+                if (adaptive) status(thinking ? 'Reasoning enabled for complex request' : 'Reasoning skipped');
                 offered = plan.tools;
                 clarify = !!plan.clarify;
             } else if (useCutoff) {
@@ -112,6 +119,26 @@ export async function generateOnDevice(
                 };
             }
         } else status('MiniLM skipped · no tools available');
+    }
+    const live = profile?.profile?.context;
+    if (profile && !hasImage && !reference && (live?.notes || live?.pages || live?.components)) {
+        const { localReferenceTurn } = await import('./localReferenceTurn');
+        const enriched = await localReferenceTurn(messages, profile, signal, semantic).catch(() => messages);
+        signal.throwIfAborted();
+        if (enriched !== messages) {
+            messages = enriched;
+            profile = { ...profile, tools: [] };
+            status('Using local references · tools off for this reply');
+        }
+    }
+    if (live?.compact) {
+        const output = profile?.profile?.generation?.maxOutputTokens ?? (thinking ? 1024 : 256);
+        const instructions = workspaceTurnConfig(profile,tools,latest?.content);
+        const reserve = output + 128 + new TextEncoder().encode(instructions.system + instructions.available.map(t=>t.name+t.description).join('')).length
+            + instructions.available.length * 100;
+        const bounded = compactWorkspaceHistory(messages,Math.min(context, live.budget ?? 4096),reserve);
+        if (bounded !== messages) status('Shortened earlier chat for this reply');
+        messages = bounded;
     }
     const textMode = profile?.profile?.loop?.toolCalling === 'text';
     if (!textMode || hasImage) {

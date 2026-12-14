@@ -43,6 +43,9 @@ interface SSEHandlers {
     onEvent?: (event: SSEEvent) => void;
 }
 
+const WorkspaceHandoff = React.lazy(() => import('./WorkspaceHandoff').then(module=>({default:module.WorkspaceHandoff})));
+const WorkspaceView = React.lazy(() => import('./WorkspaceView'));
+
 function screenLabel() {
     const section = window.location.pathname.replace(/^\/(?:frontbase-admin\/)?/, '').split('/')[0];
     return WORKSPACE_SCREENS.find(label => label === section);
@@ -160,7 +163,8 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
 
             if (bodyPayload.harness === true) {
                 const { streamWorkspaceHarnessReply } = await import('./workspaceHarnessStream');
-                await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record);
+                const { reviewWorkspaceWrite } = await import('./workspaceWriteReview');
+                await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record, reviewWorkspaceWrite);
                 return;
             }
             if (!response.ok) {
@@ -644,7 +648,11 @@ export const WorkspaceAgentChat: React.FC<{
                                   ? 'bg-primary text-primary-foreground'
                                   : 'bg-muted/50 border border-border'
                             }`}>
-                                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</div>
+                                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                    {m.role === 'assistant' && effectiveProfile?.profile?.loop?.views && /^\s*root\s*=/.test(m.content)
+                                        ? <React.Suspense fallback={m.content}><WorkspaceView raw={m.content} finished={!isLoading || index < messages.length-1} /></React.Suspense>
+                                        : m.content}
+                                </div>
                                 {m.attachments?.map(attachment => (
                                     <div key={attachment.name} className="mt-1 truncate text-xs opacity-80">
                                         {attachment.name}{attachment.truncated ? ' · excerpt' : ''}
@@ -656,6 +664,11 @@ export const WorkspaceAgentChat: React.FC<{
                                         <Pencil className="h-3 w-3" />
                                     </button>
                                 )}
+                                {device && isOpen && !preview && !isLoading && effectiveProfile?.profile?.loop?.handoff === 'ask'
+                                    && index === messages.length-1 && m.role==='assistant' && messages[index-1]?.role==='user'
+                                    && !messages[index-1].attachments?.length && <React.Suspense fallback={null}>
+                                        <WorkspaceHandoff key={scope+'|'+m.id} scope={scope} text={messages[index-1].content} sources={sources} />
+                                    </React.Suspense>}
                                 {device && !isLoading && m.role === 'assistant' && index === messages.length - 1 && messages[index - 1]?.role === 'user' && (
                                     <button type="button" aria-label="Regenerate reply" title="Regenerate reply"
                                         className="mt-1 opacity-70 hover:opacity-100" onClick={() => {

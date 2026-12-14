@@ -49,7 +49,10 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
             };
         },
         status(value: string) {
-            if (value.startsWith('Context ')) trace.usage = value;
+            if (['Branch matched · direct reply','Direct reply · tools off','Tool loop · using granted tools',
+                'Reasoning enabled for complex request','Reasoning skipped','Using local references · tools off for this reply',
+                'Shortened earlier chat for this reply'].includes(value)) record('context',value);
+            else if (value.startsWith('Context ')) trace.usage = value;
             else if (value.startsWith('Using ') && !value.startsWith('Using the last published profile'))
                 record('tool', value);
             else if (value.startsWith('Finding relevant')) record('context', value);

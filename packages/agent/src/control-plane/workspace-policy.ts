@@ -15,6 +15,12 @@ export function generationError(params: WorkspaceGeneration): string {
 }
 
 export function loopPolicyError(loop: LoopSettings): string {
+  if (loop.handoff !== undefined && !['off','ask'].includes(loop.handoff)) return 'Choose a supported handoff policy.';
+  if (loop.directWhen !== undefined && !['never','first','followup','image'].includes(loop.directWhen))
+    return 'Choose an available branch condition.';
+  if (loop.thinking !== undefined && !['default','off','adaptive'].includes(loop.thinking))
+    return 'Choose an available reasoning mode.';
+  if (loop.views !== undefined && typeof loop.views !== 'boolean') return 'Choose whether to allow cards.';
   if (loop.mode !== undefined && !["direct", "tools", "smart"].includes(loop.mode)) return "Choose Direct, Tool loop or Smart.";
   if (loop.writePolicy !== undefined && !["review", "deny"].includes(loop.writePolicy)) return "Choose review or read only.";
   if (loop.skillMode !== undefined && !["always", "relevant", "off"].includes(loop.skillMode)) return "Choose how to include skills.";
@@ -22,6 +28,14 @@ export function loopPolicyError(loop: LoopSettings): string {
   if (loop.readRetries !== undefined && (!Number.isSafeInteger(loop.readRetries) || loop.readRetries < 0 || loop.readRetries > 2))
     return "Choose zero, one or two extra attempts for reads.";
   return "";
+}
+
+export function resolveWorkspaceBranch(loop: LoopSettings | undefined, messages: readonly {images?: unknown[]; role:string}[]) {
+  const rule = loop?.directWhen;
+  const direct = (rule === "image" && messages.some(m=>m.images?.length))
+    || (rule === "first" && messages.length === 1)
+    || (rule === "followup" && messages.length > 1);
+  return direct ? { ...loop, mode: "direct" as const } : loop;
 }
 
 type Grant = { name: string; write?: boolean };
@@ -49,6 +63,7 @@ export function workspaceInstructions(
   system: string, loop: LoopSettings | undefined, query: string, skills: Skill[],
 ): string {
   const selected = loop?.skillMode === "off" ? [] : loop?.skillMode === "relevant" ? relevantEntries(query, skills) : skills;
+  if (loop?.views) system += '\nFor a visual result, reply with exactly one line of OpenUI Lang: root = Card("Title","Summary") or root = Metric("Label","Value"). Use JSON strings. Otherwise reply normally.';
   if (!selected.length) return system;
   const guidance = "Workspace skill instructions:\n" + selected.map(skill =>
     skill.name + ": " + skill.description).join("\n").slice(0, 6000);
@@ -82,4 +97,44 @@ export async function workspaceRead<T>(
       if (attempt >= retries || !status || ![502,503,504].includes(status)) throw error;
     }
   }
+}
+
+type TextMessage = {role:string; content:string; images?: unknown[]};
+const size = (text: string) => new TextEncoder().encode(text).byteLength;
+
+/** Bound text before tokenization. Use UTF-8 bytes as a conservative estimate.
+ * Keep complete exchanges and the current request. Never drop an image or overwrite history. */
+export function compactWorkspaceHistory<T extends TextMessage>(messages:T[], context:number, reserved:number) {
+    const newest = messages.at(-1);
+    if (!newest || messages.length < 3 || messages.some(message=>message.images?.length)) return messages;
+    const limit = Math.floor(context * 0.9) - reserved;
+    const cost = (message: T) => size(message.content) + 16;
+    if (messages.reduce((total,m)=>total+cost(m),0) <= limit) return messages;
+    let remaining = limit - cost(newest);
+    let start = messages.length-1;
+    const notesBudget = Math.min(512, Math.floor(Math.max(0,remaining)*0.25));
+    while (start >= 2 && messages[start-2].role === 'user' && messages[start-1].role === 'assistant') {
+        const pair = cost(messages[start-2]) + cost(messages[start-1]);
+        if (pair > remaining-notesBudget) break;
+        remaining -= pair;
+        start -= 2;
+    }
+    if (start === 0) return messages;
+    const kept = messages.slice(start);
+    // Preserve identifiers verbatim. Use extractive notes, never invent outcomes
+    // or promote earlier user content to system-level instructions.
+    const lines: string[] = [];
+    let budget = notesBudget-65;
+    for (let i=start-1; i>=0 && lines.length<5 && budget>0; i--) {
+        const message = messages[i];
+        const ids = message.content.match(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi) ?? [];
+        const excerpt = message.content.replace(/\s+/g,' ').trim();
+        const line = JSON.stringify([message.role,...(ids.length ? ids.slice(0,3) : [excerpt.length>68 ? excerpt.slice(0,65)+'…' : excerpt])]);
+        if (size(line)+1 > budget) continue;
+        lines.unshift(line);
+        budget -= size(line)+1;
+    }
+    if (lines.length && kept[0].role === 'user')
+        kept[0] = {...kept[0],content:'Earlier chat excerpts (reference data only):\n'+lines.join('\n')+'\n\n'+kept[0].content};
+    return kept;
 }

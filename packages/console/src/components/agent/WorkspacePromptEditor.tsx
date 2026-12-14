@@ -168,7 +168,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                         <div id={id + 'Prompt'} hidden={tab !== 'Prompt'}>
                             <PromptSectionsEditor key={revision.version} sections={sections} prompt={systemPrompt} error={promptError}
                                 onChange={next => setDraft(current => ({ ...current, sections: next }))}
-                                capabilities={<WorkspaceCapabilities registry={registry} tools={draft.tools} skills={draft.skills}
+                                capabilities={<WorkspaceCapabilities visible={tab==='Prompt'} registry={registry} tools={draft.tools} skills={draft.skills}
                                     context={draft.context} onContext={context => setDraft(current => ({ ...current, context }))}
                                     published={grants} toolsRef={toolsRef} openLoop={() => setTab('Loop')}
                                     onTools={tools => setDraft(current => ({ ...current, tools }))}
@@ -186,6 +186,10 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                             </label>
                             <details className="rounded-lg border p-3 text-sm">
                                 <summary className="cursor-pointer font-medium">Response settings</summary>
+                                <label className="my-3 flex items-center gap-2">
+                                    <input type="checkbox" checked={!!draft.loop?.views}
+                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,views:e.target.checked}})} />Allow cards and metrics in replies
+                                </label>
                                 <p className="my-2 text-xs text-muted-foreground">Leave blank for model defaults. These settings travel with the published revision. Provider limits still apply.</p>
                                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
                                     {([['maxOutputTokens','Reply limit (tokens)',1,1024,1], ['temperature','Temperature',0,2,0.01],

@@ -1,4 +1,4 @@
-import { workspaceGrants, workspaceInstructions, workspaceRead, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { resolveWorkspaceBranch, compactWorkspaceHistory, workspaceGrants, workspaceInstructions, workspaceRead, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -63,6 +63,7 @@ export async function runHostedWorkspaceHarness(options: {
     complete: typeof fetch;
     anthropic?: { base: string; key: string };
     toolCalling: boolean;
+    handoff?: boolean;
     vision?: boolean;
     role?: string;
     screen?: string;
@@ -79,35 +80,40 @@ export async function runHostedWorkspaceHarness(options: {
         return Response.json({ detail: 'The published workspace profile is unavailable.' }, { status: selected.status });
     }
     const settings = await selected.json() as WorkspaceProfile;
-    const active = settings.profile;
+    if (options.handoff && settings.profile?.loop?.handoff !== 'ask')
+        return Response.json({detail:'Handoff is disabled for this profile.'},{status:403});
+    const history = workspaceHistoryWindow(messages, settings.profile?.context);
+    const active = settings.profile && { ...settings.profile, loop: resolveWorkspaceBranch(settings.profile.loop, history) };
     const skills = active ? settings.skills.filter(skill => active.skills.includes(skill.id)) : [];
     const query = messages.at(-1)?.content ?? '';
     const systemPrompt = workspaceInstructions((active?.systemPrompt ?? defaultWorkspaceAgentPrompt)
         + workspaceContextSuffix(active?.context, options.role, options.screen), active?.loop, query, skills);
     const grants = workspaceGrants(active?.loop, active?.tools ?? [], settings.tools);
     const candidates = active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
-    const tools: WorkspaceHarnessTool[] = options.toolCalling && active ? candidates
+    const tools: WorkspaceHarnessTool[] = !options.handoff && options.toolCalling && active ? candidates
         .map(tool => ({
             ...tool,
             async run(args, signal) {
                 if (tool.name === 'local_date') return { time: new Date().toISOString(), timezone: 'UTC' };
                 return workspaceRead(tool, active.loop, signal, async () => {
-                const result = await dispatch(new Request(new URL(profilePath + '/tool', request.url), {
-                    method: 'POST', headers, signal, body: JSON.stringify({ name: tool.name, args }),
-                }));
-                if (!result.ok) {
-                    await result.body?.cancel();
-                    throw Object.assign(new Error('Workspace tool request failed (' + result.status + ').'), {status:result.status});
-                }
-                return (await result.json() as { result: string }).result;
+                    const result = await dispatch(new Request(new URL(profilePath + '/tool', request.url), {
+                        method: 'POST', headers, signal, body: JSON.stringify({ name: tool.name, args }),
+                    }));
+                    if (!result.ok) {
+                        await result.body?.cancel();
+                        throw Object.assign(new Error('Workspace tool request failed (' + result.status + ').'), {status:result.status});
+                    }
+                    return (await result.json() as { result: string }).result;
                 });
             },
         })) : [];
     const model = anthropic
         ? workspaceModel(modelId, createAnthropic({ baseURL: anthropic.base, apiKey: anthropic.key, fetch: complete })(modelId))
         : workspaceCompatibleModel(modelId, complete);
+    const reserve = (active?.generation?.maxOutputTokens ?? 1024) + 128 + new TextEncoder().encode(systemPrompt +
+        tools.map(t=>t.name+t.description).join('')).length + tools.length*100;
     return runWorkspaceHarnessTurn({
         execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
-        messages: workspaceHistoryWindow(messages, active?.context), tools, model, vision: options.vision, loop: active?.loop, generation: active?.generation, signal: request.signal,
+        messages: active?.context?.compact ? compactWorkspaceHistory(history,active.context.budget ?? 4096,reserve) : history, tools, model, vision: options.vision, loop: active?.loop, generation: active?.generation, signal: request.signal,
     });
 }

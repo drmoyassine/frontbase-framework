@@ -32,7 +32,7 @@ const workspaceMessages = z.array(z.object({
     content:z.string().min(1).max(32000),
     images:z.array(z.object({name:z.string().min(1).max(200),dataUrl:jpeg})).max(2).optional(),
 })).min(1).max(100);
-const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional(), harness:z.boolean().optional(), screen:z.enum(WORKSPACE_SCREENS).optional()});
+const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional(), harness:z.boolean().optional(), handoff:z.boolean().optional(), screen:z.enum(WORKSPACE_SCREENS).optional()});
 const cfModel = '@cf/meta/llama-3.1-8b-instruct';
 const providers = new Set(['openai','openrouter','anthropic','ollama','google','openai_compatible','workers_ai','cloudflare']);
 const pref = 'workspace-chat-model-v1';
@@ -241,6 +241,8 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         const imageCount = messages.reduce((total, message) => total + (message.images?.length ?? 0), 0);
         if (imageCount > 2 || messages.some(message => message.role !== 'user' && message.images?.length))
             return c.json({detail:'Only user messages can include up to two images.'},400);
+        if (body.data.handoff && (!harness || messages.length !== 1 || imageCount || body.data.screen))
+            return c.json({detail:'Handoff requires one text-only request.'},400);
         if (harness && (body.data.system !== undefined || messages.at(-1)?.role !== 'user'))
             return c.json({detail:'A workspace agent turn requires a user message and the published profile.'},400);
         const t=c.get('tenant'), source=(await inventory(t)).find(s=>s.id===body.data.source);
@@ -274,7 +276,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 return await runHostedWorkspaceHarness({
                     request:c.req.raw, dispatch:request=>app.fetch(request),
                     role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,
-                    modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
+                    handoff:body.data.handoff, modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
                     anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
                     complete:async (input, init)=>{
                         const completion=new Request(input,init);

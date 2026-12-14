@@ -195,6 +195,10 @@ export type ToolCallingMode = "native" | "text" | "auto";
  * limit and says so.
  */
 export interface LoopSettings extends JsonObject {
+  handoff?: "off" | "ask" | undefined;
+  directWhen?: "never" | "first" | "followup" | "image" | undefined;
+  thinking?: "default" | "off" | "adaptive" | undefined;
+  views?: boolean | undefined;
   mode?: "direct" | "tools" | "smart" | undefined;
   writePolicy?: "review" | "deny" | undefined;
   readRetries?: number | undefined;
