@@ -1772,3 +1772,7 @@ Runtime deployments on Docker, Cloudflare, and Vercel may enable `FRONTBASE_OPEN
 ## 2026-12-10 portable Frontbase model runtimes and media
 
 Distribute the existing wllama browser runtime and Docker inference recipe through separate subpaths of `@drmoyassine/frontbase`. Use the shared turn harness and published revisions. Prepare documents and audio through LiteParse on the device. Load the pinned vision projector for Browser Hosted wllama when an image is used and for Docker Hosted when explicitly enabled. Preserve Zig’s experimental source. The production shared-harness release and the local Phase B4 verification have separate entries in the [release audit](PUBLIC-RELEASE-AUDIT.md).
+
+## 2026-12-14 Google Ads REST and independent marketplace Workers
+
+Use the v26 discovery document to generate versioned route and schema metadata for generic FrontAgent tools. Keep simulations and real installations distinct. Route writes through separate encrypted administrator review. Restrict the first independent deployment adapter to operator-pinned Cloudflare Worker bundles and connected tenant accounts. Never execute a downloaded package inside the Frontbase service. See the [SDK guide](../guides/mcp-sdk.md).

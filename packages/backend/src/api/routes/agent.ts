@@ -12,6 +12,13 @@ import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import type { SecretCipher } from '../../db/secret-cipher.js';
 import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
+import { installationType, installedRequest, validCredential } from '../installed-mcp.js';
+import { readInstallation } from '../google-ads-oauth.js';
+import { marketplaceEdge } from '../marketplace-edge.js';
+import type { Phase2Store } from '../../db/phase2-store.js';
+import { adsRest } from '../ads-rest.js';
+import { searchClient, type SearchPlan } from '../search-campaigns.js';
+import { bodyLimit } from 'hono/body-limit';
 import { registerWorkspaceAgentProfile } from './workspace-agent-profile.js';
 import type { RemoteAgentPersonas } from '../remote-agent-personas.js';
 
@@ -108,6 +115,8 @@ export function registerAgentRoutes(
     externalFetch: ApiFetch,
     workspaceNow?: () => string,
     personas?: RemoteAgentPersonas,
+    adsAccess?: (row: Record<string, unknown>, config: Record<string, unknown>) => Promise<string>,
+    storeFor?: (tenant:string)=>Phase2Store, catalog?:unknown,
 ): void {
     const sse = (payload: unknown) => `data: ${JSON.stringify(payload)}\n\n`;
 
@@ -131,6 +140,7 @@ export function registerAgentRoutes(
                     extracted.description = parsed.description;
                     extracted.auth_type = parsed.auth_type;
                     extracted.token = parsed.token;
+                    extracted.hasHeaders = Object.keys(parsed.headers ?? {}).length > 0;
                     extracted.tool_filter = parsed.tool_filter;
                     extracted.category = parsed.category;
                     extracted.profile_slug = parsed.profile_slug;
@@ -149,7 +159,7 @@ export function registerAgentRoutes(
             url: row.url ?? '',
             transport,
             authType: auth_type ?? extracted.auth_type ?? null,
-            hasAuth: Boolean(token || extracted.token || config),
+            hasAuth: Boolean(token || extracted.token || extracted.hasHeaders),
             toolFilter: extracted.tool_filter ?? row.tool_filter ?? null,
             category: extracted.category ?? row.category ?? null,
             isActive: Boolean(row.is_active ?? 1),
@@ -186,14 +196,18 @@ export function registerAgentRoutes(
     const profileFor = async (tenant: string, slug: string) =>
         (await profilesFor(tenant)).find((item) => item.id === slug || item.name === slug);
     const profileDetail = (slug: string) => `Agent profile '${slug}' not found`;
+    const readConfig = (row: Record<string, unknown>) => readInstallation(secretCipher, row);
+
     const mcpRequest = async (row: Record<string, unknown>, method: string, params: Record<string, unknown> = {}) => {
+        if (!row.is_active) throw Error('inactive_installation');
         const url = String(row.url ?? '');
         if (!url) throw new Error('mcp_url_missing');
-        let config: Record<string, unknown> = {};
-        if (row.config) {
-            if (!secretCipher.isEncrypted(String(row.config))) throw new Error('secret_not_encrypted');
-            const decrypted = await secretCipher.decrypt(String(row.config));
-            try { config = JSON.parse(decrypted) as Record<string, unknown>; } catch { throw new Error('invalid_mcp_config'); }
+        const config = row.config ? await readConfig(row) : {};
+        if (method === 'tools/call' && config.tool_filter != null &&
+            (!Array.isArray(config.tool_filter) || !config.tool_filter.includes(params.name))) throw Error('tool_denied');
+        if (['planner','search','rest'].includes(installationType(url)) && config.auth_type === 'google_oauth') {
+            if (!adsAccess || !config.googleGrant || !config.token) throw Error('reconnect_required');
+            if (method === 'tools/call') config.token = await adsAccess(row, config);
         }
         const configuredHeaders = config.headers && typeof config.headers === 'object'
             ? config.headers as Record<string, unknown>
@@ -205,7 +219,16 @@ export function registerAgentRoutes(
         if (typeof config.token === 'string' && !headers.authorization) {
             headers.authorization = `Bearer ${config.token}`;
         }
-        const response = await guardedExternalFetch(externalFetch, url, {
+        const response = installationType(url) !== 'remote'
+            ? await installedRequest(url, config.token, String(row.tenant_slug), String(row.id), method, params, externalFetch, async plan => {
+                const [latest] = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [row.tenant_slug, row.id]);
+                if (!latest?.is_active || latest.url !== url || !['search','rest','simulation'].includes(installationType(url))) throw Error('unavailable');
+                const fresh = await readConfig(latest);
+                if (fresh.token !== config.token || JSON.stringify(fresh.tool_filter) !== JSON.stringify(config.tool_filter) ||
+                    Number((fresh.searchProposal as SearchPlan | undefined)?.expires) > Date.now()) throw Error('review_pending');
+                await writeProposal(latest, { ...fresh, searchProposal: plan });
+            })
+            : await guardedExternalFetch(externalFetch, url, {
             method: 'POST',
             headers,
             body: JSON.stringify({ jsonrpc: '2.0', id: crypto.randomUUID(), method, params }),
@@ -218,7 +241,53 @@ export function registerAgentRoutes(
             : {};
     };
 
+    async function writeProposal(row: Record<string, unknown>, config: Record<string, unknown>) {
+        const result = await runner.query(
+            'UPDATE mcp_servers SET config = ?, updated_at = ? WHERE tenant_slug = ? AND id = ? AND config = ? AND is_active = 1 RETURNING id',
+            [await encryptedConfig(config), new Date().toISOString(), row.tenant_slug, row.id, row.config]);
+        if (result.length !== 1) throw Error('installation_changed');
+    }
+
     if (workspaceNow) {
+        if (storeFor) marketplaceEdge(app, runner, storeFor, catalog, externalFetch, encryptedConfig, readConfig);
+        // Authenticated workspace administrators only. No execution tool is registered with the model.
+        app.post('/api/mcp-servers/:server_id/search-review', bodyLimit({ maxSize: 1024 }), async c => {
+            c.header('Cache-Control', 'no-store');
+            const origin = c.req.header('origin'), endpoint = new URL(c.req.url);
+            const proxied = endpoint.protocol === 'http:' && c.req.header('sec-fetch-site') === 'same-origin' &&
+                origin === 'https://' + endpoint.host;
+            if (c.req.header('content-type')?.split(';')[0] !== 'application/json' ||
+                (origin !== endpoint.origin && !proxied)) return c.json({ detail: 'Invalid origin' }, 403);
+            const body = await c.req.json().catch(() => null);
+            if (!body || !['review','discard','apply'].includes(body.action)) return c.json({ detail: 'Invalid action' }, 400);
+            const tenant = c.get('tenant'), id = c.req.param('server_id');
+            const [row] = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [tenant, id]);
+            if (!row?.is_active || !['search','rest','simulation'].includes(installationType(String(row.url)))) return c.json({ detail: 'Unavailable' }, 404);
+            const config = await readConfig(row);
+            const plan = config.searchProposal as SearchPlan | undefined;
+            if (!plan || plan.expires <= Date.now()) return c.json({ detail: 'No pending proposal' }, 404);
+            if (body.action === 'review') return c.json({ plan });
+            if (body.id !== plan.id || body.customer !== plan.customer || Object.keys(body).length !== 3)
+                return c.json({ detail: 'Review the current proposal' }, 409);
+            try {
+                delete config.searchProposal;
+                await writeProposal(row, config);
+                if (body.action === 'discard') return c.json({ discarded: true });
+                const [fresh] = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [tenant, id]);
+                if (!fresh?.is_active || fresh.url !== row.url) throw Error('unavailable');
+                const current = await readConfig(fresh);
+                const kind = installationType(String(row.url));
+                if (kind === 'simulation') return c.json(await adsRest('1234567890', undefined, externalFetch, async () => {}).apply(plan));
+                if (!current.token || current.token !== config.token) throw Error('reconnect_required');
+                const token = current.auth_type === 'google_oauth' ? await adsAccess?.(fresh, current) : current.token;
+                if (typeof token !== 'string') throw Error('unavailable');
+                if (kind === 'rest') return c.json(await adsRest(String(row.url).split('/').pop()!, token, externalFetch, async () => {}).apply(plan));
+                const changes = await searchClient(String(row.url).split('/').pop()!, token, externalFetch).apply(plan);
+                return c.json({ changes });
+            } catch {
+                return c.json({ detail: 'Could not verify completion. Check Google Ads before submitting again.' }, 409);
+            }
+        });
         async function discoverWorkspaceTools(tenant: string, enabled?: string[]) {
             if (enabled && !enabled.some(name => name.startsWith('mcp:'))) return [];
             const rows = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? ORDER BY name', [tenant]);
@@ -248,7 +317,9 @@ export function registerAgentRoutes(
             call: async (tenant, name, args) => {
                 const [tool] = await discoverWorkspaceTools(tenant, [name]);
                 if (!tool) throw new Error('MCP tool unavailable');
-                return mcpRequest(tool.row, 'tools/call', { name: tool.remoteName, arguments: args });
+                const [current] = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [tenant, tool.row.id]);
+                if (!current || current.config !== tool.row.config || current.url !== tool.row.url) throw Error('installation_changed');
+                return mcpRequest(current, 'tools/call', { name: tool.remoteName, arguments: args });
             },
         }, personas);
     }
@@ -445,9 +516,18 @@ export function registerAgentRoutes(
         };
         const id = crypto.randomUUID();
         const nowStr = new Date().toISOString();
-        // Merge fields into config for persistence
+        const url = b.url ?? '';
+        const managed = b.auth_type === 'google_oauth';
+        if (b.category === 'managed-cloudflare' || typeof url !== 'string' || (managed
+            ? !adsAccess || !['planner','search','rest'].includes(installationType(url)) || b.token != null
+            : !validCredential(url, b.token)) ||
+            (b.is_active !== undefined && typeof b.is_active !== 'boolean'))
+            return c.json({ detail: 'Invalid MCP installation or credential' }, 400);
+        // Seal the target with the credential so it cannot be reassigned to a different account.
         const mergedConfig = {
-            ...(typeof b.config === 'object' && b.config !== null ? b.config as Record<string, unknown> : {}),
+            ...(installationType(url) === 'remote' && typeof b.config === 'object' && b.config !== null ? b.config as Record<string, unknown> : {}),
+            managedWorker: undefined,
+            binding: JSON.stringify([c.get('tenant'), id, url]),
             slug: b.slug,
             description: b.description,
             auth_type: b.auth_type,
@@ -458,7 +538,7 @@ export function registerAgentRoutes(
         };
         await runner.exec(
             'INSERT INTO mcp_servers (id, tenant_slug, name, url, transport, config, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)',
-            [id, c.get('tenant'), b.name ?? 'server', b.url ?? '', b.transport ?? 'streamable-http', await encryptedConfig(mergedConfig) ?? null, b.is_active ?? 1, nowStr, nowStr],
+            [id, c.get('tenant'), b.name ?? 'server', url, b.transport ?? 'streamable-http', await encryptedConfig(mergedConfig) ?? null, b.is_active === false ? 0 : 1, nowStr, nowStr],
         );
         return c.json({
             id,
@@ -489,26 +569,56 @@ export function registerAgentRoutes(
 
     // PUT /api/mcp-servers/{server_id}
     app.put('/api/mcp-servers/:server_id', async (c) => {
-        const b = await c.req.json().catch(() => ({})) as { name?: string; url?: string };
+        const b = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const existing = await runner.query(
-            'SELECT id FROM mcp_servers WHERE tenant_slug = ? AND id = ?',
+            'SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?',
             [c.get('tenant'), c.req.param('server_id')],
         );
         if (!existing[0]) return c.json({ detail: 'MCP server not found' }, 404);
-        await runner.exec(
-            'UPDATE mcp_servers SET name = ?, url = ? WHERE tenant_slug = ? AND id = ?',
-            [b.name ?? 'server', b.url ?? '', c.get('tenant'), c.req.param('server_id')],
+        const row = existing[0];
+        const url = b.url ?? row.url;
+        if (typeof url !== 'string' || (b.is_active !== undefined && typeof b.is_active !== 'boolean') ||
+            (b.tool_filter != null && (!Array.isArray(b.tool_filter) || b.tool_filter.some(t => typeof t !== 'string'))))
+            return c.json({ detail: 'Invalid MCP settings' }, 400);
+        const config = row.config ? await readConfig(row) : {};
+        if (b.category === 'managed-cloudflare') return c.json({detail:'Reserved category'},400);
+        if (config.managedWorker && (url !== row.url || 'token' in b || 'auth_type' in b || 'category' in b))
+            return c.json({detail:'Managed Worker credentials cannot be changed'},400);
+        const managed = config.auth_type === 'google_oauth';
+        delete config.searchProposal;
+        if ((managed && ('token' in b || ('auth_type' in b && b.auth_type !== 'google_oauth'))) ||
+            (!managed && b.auth_type === 'google_oauth'))
+            return c.json({ detail: 'Create a new installation to change OAuth mode' }, 400);
+        if (url !== row.url) {
+            if (installationType(String(row.url)) !== 'remote' || installationType(url) !== 'remote')
+                return c.json({ detail: 'Install a new integration to change the account or package' }, 400);
+            // An endpoint change never carries old credentials to the new destination.
+            delete config.token;
+            delete config.headers;
+        }
+        for (const key of ['slug','description','auth_type','token','tool_filter','category','profile_slug'])
+            if (key in b) config[key] = b[key];
+        if (config.auth_type === 'none') { delete config.token; delete config.headers; }
+        if (!managed && !validCredential(url, config.token)) return c.json({ detail: 'Invalid credential' }, 400);
+        config.binding = JSON.stringify([row.tenant_slug, row.id, url]);
+        const updated = await runner.query(
+            'UPDATE mcp_servers SET name = ?, url = ?, config = ?, is_active = ?, updated_at = ? WHERE tenant_slug = ? AND id = ? AND (config = ? OR (config IS NULL AND ? IS NULL)) RETURNING id',
+            [b.name ?? row.name, url, await encryptedConfig(config), b.is_active === undefined ? row.is_active : Number(b.is_active),
+                new Date().toISOString(), row.tenant_slug, row.id, row.config, row.config],
         );
+        if (!updated.length) return c.json({ detail: 'Installation changed, refresh and retry' }, 409);
         return c.json({ success: true });
     });
 
     // DELETE /api/mcp-servers/{server_id}
     app.delete('/api/mcp-servers/:server_id', async (c) => {
         const existing = await runner.query(
-            'SELECT id FROM mcp_servers WHERE tenant_slug = ? AND id = ?',
+            'SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?',
             [c.get('tenant'), c.req.param('server_id')],
         );
         if (!existing[0]) return c.json({ detail: 'MCP server not found' }, 404);
+        if (existing[0].config && (await readConfig(existing[0])).managedWorker)
+            return c.json({detail:'Remove this Worker from the marketplace'},409);
         await runner.exec('DELETE FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [c.get('tenant'), c.req.param('server_id')]);
         return c.body(null, 204);
     });
@@ -516,7 +626,7 @@ export function registerAgentRoutes(
     // GET /api/mcp-servers/{server_id}/tools
     app.get('/api/mcp-servers/:server_id/tools', async (c) => {
         const rows = await runner.query(
-            'SELECT id, url, transport, config FROM mcp_servers WHERE tenant_slug = ? AND id = ?',
+            'SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?',
             [c.get('tenant'), c.req.param('server_id')],
         );
         if (!rows[0]) return c.json({ detail: 'MCP server not found' }, 404);
@@ -525,7 +635,7 @@ export function registerAgentRoutes(
             const tools = Array.isArray(result.tools) ? result.tools : [];
             return c.json({ tools, total: tools.length });
         } catch (error) {
-            return c.json({ detail: `MCP discovery failed: ${(error as Error).message}` }, 502);
+            return c.json({ detail: 'MCP discovery failed' }, 502);
         }
     });
 
