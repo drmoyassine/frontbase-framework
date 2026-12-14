@@ -43,7 +43,11 @@ async function search(db:OfflineStore,term:string,category:string,semantic:boole
     const match=(item:Pick)=>words.filter(w=>(item.name+' '+item.description).toLowerCase().includes(w)).length;
     const candidates=[...options].sort((a,b)=>match(b)-match(a));
     if(!semantic||!term.trim()||!candidates.length)return candidates.filter(c=>!term.trim()||match(c)).slice(0,8);
-    const {adviseWorkspaceTurn,catalogDigest}=await import('./miniLM');
+    // Match the device chat build gate. Vite emits worker assets before
+    // Rollup removes the unused single-site history panel in the cloud edition.
+    const encoder=import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' ? await import('./miniLM') : undefined;
+    if(!encoder)return candidates.filter(match).slice(0,8);
+    const {adviseWorkspaceTurn,catalogDigest}=encoder;
     // The catalog is descriptive. A search cannot execute a tool or extend a grant.
     const found:Array<{row:Pick;score:number}>=[];
     for(let i=0;i<candidates.length;i+=32){
