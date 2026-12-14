@@ -1796,3 +1796,7 @@ Keep search_path local to the transaction that executes the application work. A 
 Reuse the existing Cloud identity and free signup. Keep local sessions independent. The owner enters a ten-minute, single-use code on the self-host. Redeem it server-side against the fixed Frontbase Cloud origin. No inbound route on a customer machine is necessary. Account records use a reserved settings partition and compare-and-swap for consumption. Store the free branding grant and device credential encrypted locally. Resolve badge preferences per render and preserve sign-out.
 
 Explicit checks reconcile remote revocations. Keep working offline in the meantime. The cached free entitlement is unsuitable for third-party verification or paid products. Do not extend it to billing, telemetry or marketplace permissions. See [the operator guide](../guides/frontbase-id.md).
+
+## 2026-12-14 — Personal Frontbase ID for Cloud operators
+
+A Cloud master administrator authenticated in the root tenant can activate self-hosted installations without a customer workspace. Scope each operator's links to the authenticated subject with a distinct issuer prefix because operator logins can be framework-local. Keep the current Supabase customer identifiers stable. Platform administration grants no visibility into other account links. Installation permissions and free license scope are unchanged.

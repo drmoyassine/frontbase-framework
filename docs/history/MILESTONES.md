@@ -1045,3 +1045,7 @@ Workspace recursive build and check, edge infrastructure tests, Cloud billing/si
 Added optional Cloud account linking, single-use activation, encrypted offline free licensing, a per-installation badge setting, explicit verification, disconnect and central revocation. See [the guide](../guides/frontbase-id.md). Cloud signup still provisions a free workspace. Self-host login and sign-out stay independent.
 
 Recursive build and check passed. Local browser proof passed with two separately authenticated dashboards and simulated Supabase Auth. The final 12 authentication, ID and compatibility tests and 13 simulated billing, signup and MCP tests passed. Tenant matrix isolated 175/175 operations. Compatibility measured 252/334 operations and the four fixture mutations were detected and restored. A Stripe sandbox test stopped at its missing test key precondition. No external billing, Google Ads, production ID exchange or deployment was performed.
+
+## 2026-12-14 — Cloud master administrator Frontbase ID
+
+Enabled personal installation management for root master administrators. Existing customer account IDs and self-host permissions are unchanged. Recursive build and check, nine local tests including the 175-operation tenant matrix, and local browser activation, branding and revocation for both operator and customer sessions passed. Production verification is tracked separately from the local fixture results.

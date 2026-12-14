@@ -75,7 +75,7 @@ export const SettingsPanel: React.FC = () => {
           <TabsTrigger value="privacy">Privacy & Tracking</TabsTrigger>
           <TabsTrigger value="frontagent">FrontAgent</TabsTrigger>
           <TabsTrigger value="edge-keys">Edge API Keys</TabsTrigger>
-          {(!CLOUD || !master) && <TabsTrigger value="frontbase-id">Frontbase ID</TabsTrigger>}
+          <TabsTrigger value="frontbase-id">Frontbase ID</TabsTrigger>
           <TabsTrigger value="accounts">Connected Accounts</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>

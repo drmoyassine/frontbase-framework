@@ -114,3 +114,32 @@ test('proxy forwarding preserves browser origin checks and local removal works o
     assert.equal((await call(app,local)).data.plan,undefined);
     assert.equal((await call(f.cloud,owner)).data.links.length,1);
 });
+
+test('Cloud master IDs can link two installations and cannot see customer or peer links', async () => {
+    const f = await setup();
+    const customer = { ...owner, id: local.id };
+    const peer = { ...local, id: 'other-operator' };
+    for (const invalid of [{ ...local, tenant: 'customer' }, { ...owner, tenant: '_root' }, { ...owner, tenant: '_default' }])
+        assert.equal((await call(f.cloud, invalid, { action: 'issue' })).status, 403);
+    const issued = await call(f.cloud, local, { action: 'issue' });
+    assert.equal(issued.status, 200);
+    assert.notEqual(issued.data.account, (await call(f.cloud, customer)).data.account);
+    const first = await f.host();
+    const second = await f.host(await f.make());
+    const activate = (host, code) => call(host, local, { action: 'activate', code });
+    const a = await activate(first, issued.data.code);
+    assert.equal(a.data.plan, 'free');
+    assert.equal((await activate(second, issued.data.code)).status, 400);
+    const b = await activate(second, (await call(f.cloud, local, { action: 'issue' })).data.code);
+    assert.equal(b.data.plan, 'free');
+    assert.notEqual(a.data.installation, b.data.installation);
+    const revoke = { action: 'revoke', installation: a.data.installation };
+    for (const other of [customer, peer]) {
+        assert.deepEqual((await call(f.cloud, other)).data.links, []);
+        await call(f.cloud, other, revoke);
+    }
+    assert.equal((await call(f.cloud, local)).data.links.length, 2);
+    await call(f.cloud, local, revoke);
+    assert.equal((await call(first, local, { action: 'sync' })).data.plan, undefined);
+    assert.equal((await call(second, local, { action: 'sync' })).data.plan, 'free');
+});

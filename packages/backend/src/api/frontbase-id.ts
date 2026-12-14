@@ -86,8 +86,10 @@ export function registerFrontbaseId(app: App, db: DbRunner, cipher: SecretCipher
         const user = c.get('principal').user as { id?: string; sub?: string; role?: string; email?: string };
         const subject = user.sub ?? user.id;
         const tenant = c.get('principal').tenant;
-        const operator = (tenant === '_root' && user.role === 'master_admin') || (tenant === '_default' && user.role === 'owner');
-        if (!subject || (cloud ? !tenant || tenant.startsWith('_') || user.role === 'master_admin' : !operator))
+        const master = tenant === '_root' && user.role === 'master_admin';
+        const customer = tenant && !tenant.startsWith('_') && user.role !== 'master_admin';
+        const owner = tenant === '_default' && user.role === 'owner';
+        if (!subject || !(master || (cloud ? customer : owner)))
             return c.json({ detail: 'Installation owner access required.' }, 403);
         const get = c.req.method === 'GET';
         const origin = c.req.header('Origin'), endpoint = new URL(c.req.url);
@@ -101,7 +103,9 @@ export function registerFrontbaseId(app: App, db: DbRunner, cipher: SecretCipher
         if (!input || typeof input !== 'object') return invalid();
         const time = now();
         if (cloud) {
-            const id = (await digest('frontbase-id:' + subject)).slice(0,32);
+            // Local operator IDs and Supabase subjects have independent issuers.
+            const issuer = master ? 'frontbase-operator-id:' : 'frontbase-id:';
+            const id = (await digest(issuer + subject)).slice(0,32);
             const row = await store.readJson<Account>(id);
             const record: Account = row?.value ?? { links: [] };
             const view = () => ({ email: user.email, account: id.slice(0,8), links: record.links.map(({ installation, activated }) => ({ installation, activated })) });

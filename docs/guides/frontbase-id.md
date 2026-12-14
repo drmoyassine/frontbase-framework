@@ -1,6 +1,6 @@
 # Frontbase ID and the free self-hosted license
 
-Frontbase ID uses the existing Frontbase Cloud account. Free signup also creates a starter workspace. The self-hosted installation keeps its own users, permissions and login. An account is optional for local use.
+Frontbase ID uses the existing Frontbase Cloud account. Cloud master administrators can use their existing operator login directly. Each operator has a personal Frontbase ID and can manage only installations linked to that ID. Free customer signup also creates a starter workspace. The self-hosted installation keeps its own users, permissions and login. An account is optional for local use.
 
 ## Link an installation
 
@@ -27,4 +27,4 @@ This free entitlement relies on HTTPS at redemption and the local operator's con
 
 ## Local verification
 
-Run `pnpm -r build` and `node --test packages/backend/test/frontbase-id.mjs`. Stage the Cloud UI alongside the community build with `pnpm --filter @frontbase/console exec vite build --mode cloud --outDir ../../examples/cf-full/console-dist/admin`. Then run `node examples/cf-full/test/frontbase-id-browser.mjs` with Playwright Chromium or set `MARKET_TEST_CHROME=1` for installed Chrome. The test intercepts browser traffic and runs both engines in process using separate SQLite databases and simulated Supabase identities.
+Run `pnpm -r build` and `node --test packages/backend/test/frontbase-id.mjs`. Stage the Cloud UI alongside the community build with `pnpm --filter @frontbase/console exec vite build --mode cloud --outDir ../../examples/cf-full/console-dist/admin`. Then run `node examples/cf-full/test/frontbase-id-browser.mjs` with Playwright Chromium or set `MARKET_TEST_CHROME=1` for installed Chrome. Set `TEST_MASTER_ID=1` to run the same test with a Cloud master administrator. The test intercepts browser traffic and runs both engines in process using separate SQLite databases and simulated Supabase identities.

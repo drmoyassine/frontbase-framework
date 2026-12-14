@@ -9,6 +9,7 @@ import { createCmsEngine } from '../dist/worker.mjs';
 const local = 'https://local.example.test', central = 'https://app.frontbase.dev';
 const admin = {email:'fixture@example.test',password:'local-password-fixture-123'};
 const account = {email:'cloud@example.test',password:'cloud-password-fixture-234'};
+const operator = {email:'operator@example.test',password:'operator-password-fixture-456'};
 const identity = {id:crypto.randomUUID(), email:account.email};
 const root = new URL('../console-dist/',import.meta.url);
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
@@ -24,7 +25,7 @@ const assets = { fetch: async req => {
 const runner=sqliteRunner(':memory:'), db=sqliteRunner(':memory:');
 let browser;
 try {
-    const cloud = await createCmsEngine({runner:db, assets, sessionSecret:'cloud-fixture-only-1234567890-abcdefgh',
+    const cloud = await createCmsEngine({runner:db, assets, admin:operator, sessionSecret:'cloud-fixture-only-1234567890-abcdefgh',
         cloud:{baseDomain:'frontbase.dev'},cloudAuth:{
             createUser:async()=>identity,signIn:async(e,p)=>e===account.email&&p===account.password?identity:null,
         },externalFetch:async()=>{throw Error('no external calls');}});
@@ -53,7 +54,7 @@ try {
         await page.getByRole('tab',{name:'Frontbase ID'}).click();
         return page;
     }
-    const dashboard=await login(central,'/admin',account);
+    const dashboard=await login(central,'/admin',process.env.TEST_MASTER_ID==='1'?operator:account);
     await dashboard.getByText('Generate activation code',{exact:true}).click();
     const code=await dashboard.getByLabel('Activation code',{exact:true}).inputValue();
     const page=await login(local,'/frontbase-admin',admin);
