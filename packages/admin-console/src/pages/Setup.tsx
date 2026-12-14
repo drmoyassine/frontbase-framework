@@ -172,7 +172,7 @@ export function Setup({ status }: { status: SetupStatus }) {
 
                 <label className="flex items-start gap-2 text-sm">
                     <input type="checkbox" checked={prepareAgent} onChange={e=>setPrepareAgent(e.target.checked)} />
-                    Prepare FrontAgent Nano in this browser (146 MiB)
+                    Prepare FrontAgent Nano with MiniLM in this browser (169 MiB)
                 </label>
                 <button
                     type="submit"

@@ -44,6 +44,22 @@ Deno.test("frontbase workspace: draft → definition → draft, field for field"
   assertEquals(bundle, { name: DRAFT.name, systemPrompt: DRAFT.systemPrompt, tools: DRAFT.tools, skills: DRAFT.skills });
 });
 
+Deno.test("workspace section boundaries survive definitions without adding titles to the runtime prompt", () => {
+  const promptSections = [{ title: "Role", length: 3 }, { title: "Rules", length: 4 }];
+  const draft = { ...DRAFT, systemPrompt: "A🌍\n\nB\n\nC", promptSections };
+  const parsed = parseFrontbaseWorkspaceDraft(draft);
+  assert(parsed.ok);
+  const definition = accepted(definitionFromFrontbaseWorkspace(parsed.value));
+  assertEquals(frontbaseWorkspaceFromDefinition(definition), draft);
+  assertEquals(compileWorkspace(definition).bundle, { ...DRAFT, systemPrompt: draft.systemPrompt });
+  definition.spec.identity.persona = "Edited externally.";
+  assertEquals(frontbaseWorkspaceFromDefinition(definition), { ...DRAFT, systemPrompt: "Edited externally." });
+  for (const bad of [[], null, [null], [{ title: "x", length: 1.5 }], [{ title: "x".repeat(81), length: 9 }],
+    [{ title: "a", length: 1 }, { title: "b", length: 6 }], Array(33).fill({ title: "a", length: 1 })]) {
+    assert(!parseFrontbaseWorkspaceDraft({ ...draft, promptSections: bad }).ok);
+  }
+});
+
 Deno.test("frontbase workspace: the definition says what frontbase's store does not", () => {
   const definition = definitionFromFrontbaseWorkspace(DRAFT, { tenant: "acme", id: null, slug: "sales-assistant" });
   assertEquals(definition.metadata, {

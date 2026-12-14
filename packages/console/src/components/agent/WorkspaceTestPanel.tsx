@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState } from 'react';
+import { SquarePen, X } from 'lucide-react';
+import { useAuthStore } from '@/stores/auth';
+import { useActiveProject } from '@/stores/useActiveProject';
+import { Button } from '@/components/ui/button';
+import { WorkspaceAgentChat } from './WorkspaceAgentChat';
+import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
+import { observeTestTurn, type LoopStep, type TestTrace, type StartTest } from './workspaceTestTrace';
+
+interface TestProps {
+    draft: WorkspaceAgentProfile;
+    published: WorkspaceAgentProfile;
+    onClose: () => void;
+    onStep: (step?: LoopStep) => void;
+}
+
+const views = ['Chat', 'Steps', 'Input', 'Stats'] as const;
+type View = typeof views[number];
+
+function duration(ms?: number) {
+    if (ms === undefined) return '—';
+    return ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(2) + ' s';
+}
+
+function TestSession({ draft, published, onClose, onStep, deviceScope }: TestProps & { deviceScope?: string }) {
+    const [source, setSource] = useState<'Draft' | 'Published'>('Draft');
+    const [session, setSession] = useState(0);
+    const [view, setView] = useState<View>('Chat');
+    const [trace, setTrace] = useState<TestTrace>();
+    const [cursor, setCursor] = useState(0);
+    const selected = source === 'Draft' ? draft : published;
+    const current = useRef(0);
+    const stepRef = useRef(onStep);
+    stepRef.current = onStep;
+    useEffect(() => () => {
+        current.current++;
+        stepRef.current();
+    }, []);
+
+    function newSession(next = source) {
+        current.current++;
+        setSource(next);
+        setTrace(undefined);
+        setSession(id => id + 1);
+        setView('Chat');
+        onStep();
+    }
+    const startTest: StartTest = (message, model, path) => {
+        const request = ++current.current;
+        return observeTestTurn(message, model, path, selected, next => {
+            if (request !== current.current) return;
+            setTrace(next);
+            setCursor(next.steps.length - 1);
+            stepRef.current(next.steps.at(-1)?.step);
+        });
+    };
+    return <aside aria-label="Agent test" className="flex h-[36rem] min-w-0 flex-col gap-3 rounded-xl border bg-muted/25 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">Test
+                <span className="rounded bg-background px-1.5 py-0.5 text-xs font-normal text-muted-foreground">Live runtime</span>
+            </h3>
+            <div className="flex items-center gap-1">
+                <Button type="button" size="icon" variant="ghost" className="size-8" aria-label="New test chat" title="New test chat"
+                    onClick={() => newSession()}><SquarePen /></Button>
+                <Button type="button" size="icon" variant="ghost" className="size-8" aria-label="Close test" onClick={onClose}><X /></Button>
+            </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Test version">
+            {(['Draft', 'Published'] as const).map(mode => <Button key={mode} type="button" size="sm"
+                className="h-8 text-xs" variant={source === mode ? 'default' : 'outline'}
+                aria-pressed={source === mode} onClick={() => { if (source !== mode) newSession(mode); }}>{mode}</Button>)}
+        </div>
+        <p className="text-xs text-muted-foreground">
+            {source === 'Draft' ? 'Draft tools are limited to published grants. Remote providers preview the prompt only.'
+                : 'Uses the published workspace agent. Tool calls can affect real data.'}
+        </p>
+        <div role="group" aria-label="Test details" className="grid grid-cols-4 gap-1 rounded-lg border bg-muted p-1">
+            {views.map(name => <button key={name} type="button" aria-pressed={view === name}
+                className="rounded-md px-1 py-1.5 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+                onClick={() => setView(name)}>{name}</button>)}
+        </div>
+        {/* Keep the conversation and the browser model alive while inspecting the latest turn. */}
+        <div className={view === 'Chat' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
+            <WorkspaceAgentChat key={session} isOpen onClose={onClose} deviceScope={deviceScope}
+                preview={source === 'Draft' ? draft : undefined} startTest={startTest} />
+        </div>
+        {view !== 'Chat' && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-sm [overflow-wrap:anywhere]">
+            {trace && <div className="text-xs text-muted-foreground">Latest turn · {trace.model} · {trace.path}</div>}
+            {view === 'Input' ? <>
+                <h4 className="font-medium">{trace?.nativeTools ? 'Model instructions' : 'Profile instructions'}</h4>
+                <pre className="whitespace-pre-wrap rounded-md border bg-background p-2 text-xs">
+                    {trace?.prompt ?? selected.profile?.systemPrompt ?? selected.defaultPrompt}
+                </pre>
+                {trace?.nativeTools && <p className="text-xs">Native tools on last pass · {trace.nativeTools.join(', ') || 'None'}</p>}
+                {trace && <><h4 className="font-medium">Message</h4><p className="whitespace-pre-wrap">{trace.message}</p></>}
+            </> : !trace ? <p className="text-muted-foreground">Send a message to inspect the latest turn.</p> :
+            view === 'Steps' ? <ol className="space-y-1.5">{trace.steps.map(({ title, step, ms }, i) =>
+                <li key={i}>
+                    <button type="button" aria-pressed={i === cursor}
+                        className="flex w-full items-center gap-2 rounded-lg border bg-background p-2 text-left text-xs aria-pressed:border-primary"
+                        onClick={() => { setCursor(i); onStep(step); }}>
+                        <span className="text-muted-foreground">{i + 1}</span>
+                        <span className="min-w-0 flex-1">{title}</span>
+                        <span className="tabular-nums text-muted-foreground">{duration(ms)}</span>
+                    </button>
+                </li>)}</ol> :
+            <dl className="space-y-3 text-sm">
+                <div className="flex flex-wrap justify-between gap-1"><dt>First reply text</dt><dd>{duration(trace.firstTextMs)}</dd></div>
+                <div className="flex flex-wrap justify-between gap-1"><dt>Total time</dt><dd>{duration(trace.totalMs)}</dd></div>
+                {trace.usage && <div><dt>Last model pass</dt><dd>{trace.usage} tokens</dd></div>}
+            </dl>}
+        </div>}
+        <p className="text-xs text-muted-foreground">{view === 'Chat' ? 'Enter to send · Shift + Enter for a new line'
+            : view === 'Steps' ? 'Reported events and elapsed time since submit.' : 'Only this session is shown.'}</p>
+    </aside>;
+}
+
+export function WorkspaceTestPanel(props: TestProps) {
+    // Match the signed-in workspace chat scope. Each mounted chat still has
+    // its own conversation ID, so only the model weights can be shared.
+    const user = useAuthStore(s => s.user);
+    const tenant = useAuthStore(s => s.tenant);
+    const impersonated = useAuthStore(s => s.isImpersonating ? s.user?.id : undefined);
+    const project = useActiveProject(s => s.activeProjectId);
+    const scope = user?.id ? JSON.stringify([tenant?.id ?? user.tenant_id ?? user.tenant_slug ?? '_root', user.id, impersonated, project]) : undefined;
+    return <TestSession key={scope} deviceScope={scope} {...props} />;
+}

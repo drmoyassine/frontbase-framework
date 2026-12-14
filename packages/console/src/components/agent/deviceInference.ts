@@ -1,9 +1,12 @@
 import { clockTool } from '../../../../frontagent/src/tools';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { runWorkspaceTurn, workspaceTurnConfig } from './workspaceInferenceTools';
+import { planQwenTurn, selectLfmTools } from './system1Policy';
+import { tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
+import { WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -35,26 +38,53 @@ export async function generateOnDevice(
     if (hasImage && (!selected.projectorPath || engine !== 'wllama'))
         throw new Error('Select a vision-capable browser model on wllama to use images.');
     thinking = selected.id === 'qwen' && thinking;
-    const tools = [clockTool];
+    let tools = [clockTool];
     if (includeInventory) tools.push({
         name: 'list_engines', description: 'Read the authenticated workspace Edge Compute inventory.',
         run: async () => (await edgeInfrastructureApi.getEngines()).map(({name,provider,is_active}) => ({name,provider,active:is_active})),
     });
     const url = new URL(selected.path, window.location.origin).href;
-    if (semantic && engine === 'wllama' && profile?.profile && messages.at(-1)?.role === 'user') {
-        const published = profile.profile;
-        const candidates = profile.tools.filter(tool => published.tools.includes(tool.name));
-        if (candidates.length >= 4) {
+    signal.throwIfAborted();
+    const latest = messages.at(-1);
+    const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
+    const useCutoff = selected.id !== 'qwen';
+    if (semantic && engine === 'wllama' && (useCutoff || profile?.profile) && latest?.role === 'user' &&
+        !hasImage && !reference) {
+        const published = profile?.profile;
+        // Routing, tool calls and generation share the published turn deadline.
+        const budget = published?.loop?.turnBudgetMs;
+        if (budget && Number.isSafeInteger(budget) && budget > 0)
+            signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(budget, WORKSPACE_MAX_TURN_MS))]);
+        const candidates = profile && published ? profile.tools.filter(tool => published.tools.includes(tool.name)) : [];
+        // An unsaved profile uses only local defaults. An explicit empty grant stays empty.
+        const catalog = published ? candidates : tools;
+        const query = latest.content;
+        const reply = profile && published ? await tryWorkspaceRead(query, profile, signal) : undefined;
+        signal.throwIfAborted();
+        if (reply !== undefined) {
+            render(reply);
+            return;
+        }
+        if (catalog.length) {
             status('Finding relevant workspace tools on this device…');
-            const query = messages.at(-1)!.content;
-            // Never post callbacks, full messages, or grants to the retrieval worker.
-            const ranked = await import('./miniLM').then(({ rankWorkspaceTools }) =>
-                rankWorkspaceTools(query, candidates.map(({ name, description }) => ({ name, description })), signal)
-            ).catch(() => []);
+            // Only the latest request and granted descriptions enter this local worker.
+            const advice = await import('./miniLM').then(({ adviseWorkspaceTurn }) =>
+                adviseWorkspaceTurn(query, catalog.map(({ name, description }) => ({ name, description })), signal)
+            ).catch(() => undefined);
             signal.throwIfAborted();
-            const shortlist = new Set(ranked.filter(name => candidates.some(tool => tool.name === name)).slice(0, 3));
-            // Preserve published order for prefix caching, and fall back to the full set on failure.
-            if (shortlist.size === 3) profile = { ...profile, tools: candidates.filter(tool => shortlist.has(tool.name)) };
+            if (advice && useCutoff) {
+                if (profile && published) profile = { ...profile, tools: selectLfmTools(advice, candidates) };
+                else tools = selectLfmTools(advice, tools);
+            } else if (advice && profile && published) {
+                const plan = planQwenTurn(advice, candidates, thinking, messages.length === 1);
+                thinking = plan.thinking;
+                profile = { ...profile, tools: plan.tools };
+                if (plan.clarify) {
+                    // Keep the published persona and ask for the missing detail with no tool access.
+                    profile.profile = { ...published, systemPrompt: published.systemPrompt +
+                        '\nIf the request is missing a required detail, ask one short clarifying question.' };
+                }
+            }
         }
     }
     const textMode = profile?.profile?.loop?.toolCalling === 'text';

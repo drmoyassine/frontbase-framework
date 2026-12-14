@@ -10,6 +10,11 @@ export const maxWorkspaceAttachments = 2;
 export const modelApi = '/api/edge-workspace-models';
 export type LocalOptions = {runtime: DeviceRuntime; context: number; thinking: boolean; inventory: boolean; semantic?: boolean};
 export const defaults: LocalOptions = {runtime:'wllama', context:4096, thinking:false, inventory:false};
+// Resolve at use time so a model's default never becomes an explicit preference on save.
+export function usesMiniLM(model: string, local: LocalOptions): boolean {
+    const profile = browserModel(model);
+    return local.runtime === 'wllama' && !!profile && (local.semantic ?? profile.id !== 'qwen');
+}
 export type ModelChoice = {source:string;model:string;local?: LocalOptions};
 export type WorkspaceSource = {id:string;provider:string;name:string;kind:'CPU'|'GPU'|'LLM Provider';model?:string;account?:string;status?:string;hosted?:boolean;vision?:boolean};
 const browser: WorkspaceSource = {id:deviceId,provider:'browser',name:'FrontAgent · Browser Hosted',kind:'CPU'};

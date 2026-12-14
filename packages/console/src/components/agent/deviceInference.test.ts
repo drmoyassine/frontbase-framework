@@ -7,7 +7,7 @@ import { workspaceTurnConfig } from './workspaceInferenceTools';
 
 vi.mock('@/hooks/useEdgeInfrastructure', () => ({ edgeInfrastructureApi: {} }));
 const rank = vi.hoisted(() => vi.fn());
-vi.mock('./miniLM', () => ({ rankWorkspaceTools: rank }));
+vi.mock('./miniLM', () => ({ adviseWorkspaceTurn: rank }));
 const message = { role: 'user' as const, content: 'List the workspace pages.' };
 const profile: WorkspaceAgentProfile = {
     profile: { name: 'Workspace', systemPrompt: 'Use the saved profile.', tools: ['pages_list'], skills: [] },
@@ -25,7 +25,11 @@ describe('Workspace Agent browser profile dispatch', () => {
         const names = ['pages_list', 'styles_list', 'engine_status', 'list_engines'];
         const active = { ...profile, profile: { ...profile.profile!, tools: names },
             tools: [...names.map(name => ({ name, label:name, description:name, write:false })), profile.tools[1]] };
-        rank.mockReset().mockResolvedValue(failed ? [] : ['list_engines', 'pages_list', 'engine_status', 'styles_list']);
+        rank.mockReset().mockResolvedValue(failed ? undefined : {
+            ranking: ['pages_list', 'list_engines', 'engine_status', 'styles_list'].map((name, i) =>
+                ({name, similarity:0.9-i/10, score:0.9-i/10})),
+            decision: {intent:'pages_list', confidence:0.9, support:0.9, ask:0, clarify:false, complexity:0, can:true, blocked:false}
+        });
         const received: string[][] = [];
         const session: DeviceSession = {
             close() {},
@@ -40,6 +44,104 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(rank).toHaveBeenCalledWith(message.content, names.map(name => ({ name, description:name })), signal);
         expect(received).toEqual([failed ? names : ['pages_list', 'engine_status', 'list_engines']]);
     });
+    it.each([nanoModel, miniModel, visionModel])('uses only local fallback tools until a profile is saved on $id', async model => {
+        const received: string[][] = [];
+        const session: DeviceSession = {
+            close() {},
+            async generate(_engine, _messages, _context, _url, _signal, _status, write, _id, completion) {
+                received.push(completion!.tools?.map(tool => tool.function.name) ?? []);
+                write(JSON.stringify({ id:'local', model:model.model, created:1, object:'chat.completion.chunk',
+                    choices:[{ index:0, delta:{ content:'Done' }, finish_reason:'stop' }] }));
+            },
+        };
+        const unsaved = { ...profile, profile:null };
+        const run = (settings: WorkspaceAgentProfile, content: string, inventory = false) =>
+            generateOnDevice(session, [{ role:'user', content }], 4096, inventory, new AbortController().signal,
+                vi.fn(), vi.fn(), 'wllama', false, settings, model.model, true);
+        const weak = { name:'local_date', similarity:0.25, score:0.45 };
+        const decision = { intent:'none', confidence:0.9, support:0.1, ask:0.8, clarify:true, complexity:1, can:false, blocked:true };
+        rank.mockReset()
+            .mockResolvedValueOnce({ ranking:[weak], decision })
+            .mockResolvedValueOnce({ ranking:[{name:'list_engines',similarity:0.57,score:0.57}, weak], decision })
+            .mockResolvedValueOnce(undefined);
+        await run(unsaved, 'How are you?');
+        await run(unsaved, 'Show available engines.', true);
+        await run(unsaved, 'The worker is down.');
+        await run({ ...profile, profile:{...profile.profile!, tools:[]} }, 'hi', true);
+        expect(rank.mock.calls.map(([, tools]) => tools.map((tool: {name:string}) => tool.name)))
+            .toEqual([['local_date'], ['local_date','list_engines'], ['local_date']]);
+        expect(received).toEqual([[], ['list_engines'], ['local_date'], []]);
+    });
+
+    it('does not inject the clock in a text-mode follow-up below the cutoff', async () => {
+        const active: WorkspaceAgentProfile = {
+            ...profile, profile:{ ...profile.profile!, tools:['local_date'], loop:{ toolCalling:'text' } },
+            tools:[{name:'local_date', label:'Date', description:'Clock', write:false}],
+        };
+        rank.mockReset().mockResolvedValue({
+            ranking:[{name:'local_date', similarity:0.3, score:0.5}],
+            decision:{intent:'none', confidence:0.9, support:0.1, ask:0.8, clarify:true, complexity:0, can:false, blocked:true},
+        });
+        const session: DeviceSession = {
+            close() {},
+            async generate(_engine, messages, _context, _url, _signal, _status, write) {
+                expect(messages[0].content).toBe(active.profile!.systemPrompt);
+                expect(messages.at(-1)?.content).toBe('Thanks!');
+                write('You are welcome.');
+            },
+        };
+        const render = vi.fn();
+        await generateOnDevice(session, [message, {role:'assistant', content:'Done'}, {role:'user', content:'Thanks!'}],
+            4096, false, new AbortController().signal, vi.fn(), render, 'wllama', false, active, miniModel.model, true);
+        expect(rank).toHaveBeenCalledOnce();
+        expect(render).toHaveBeenCalledWith('You are welcome.');
+    });
+
+    it('answers a granted exact read once before either model runs, even with one published tool', async () => {
+        const request = vi.fn(async () => Response.json({ result: JSON.stringify({
+            success:true, data:[{title:'Orchid Observatory'}], total:1
+        }) }));
+        vi.stubGlobal('fetch', request);
+        const session = { close:vi.fn(), generate:vi.fn() };
+        rank.mockReset();
+        const render = vi.fn();
+        await generateOnDevice(session, [message], 4096, false, new AbortController().signal, vi.fn(), render,
+            'wllama', false, {...profile, defaultPrompt:profile.profile!.systemPrompt}, nanoModel.model, true);
+        expect(request).toHaveBeenCalledOnce();
+        expect(render).toHaveBeenCalledWith('Orchid Observatory');
+        expect(rank).not.toHaveBeenCalled();
+        expect(session.generate).not.toHaveBeenCalled();
+    });
+
+    it.each(browserModels)('offers the same granted tools for greetings, conversation and requests on $id', async model => {
+        rank.mockReset();
+        const offered: string[][] = [];
+        const thinking: boolean[] = [];
+        const session: DeviceSession = {
+            close() {},
+            async generate(_engine, _messages, _context, _url, _signal, _status, write, _id, completion) {
+                offered.push(completion!.tools?.map(t => t.function.name) ?? []);
+                thinking.push(!!completion?.thinking);
+                write(JSON.stringify({ id:'local', model:model.model, created:1, object:'chat.completion.chunk',
+                    choices:[{index:0,delta:{content:'Hello!'},finish_reason:'stop'}] }));
+            }
+        };
+        const active = { ...profile, profile: { ...profile.profile!, tools: ['local_date', 'pages_list'] },
+            tools: [{ name: 'local_date', label: 'Date', description: 'Clock', write: false }, ...profile.tools] };
+        const queries = ['hi', 'Hey there!', 'Thanks!', 'Count to 10.', 'Hi, what time is it?'];
+        for (const content of queries) {
+            await generateOnDevice(session, [{role:'user', content}], 4096, false, new AbortController().signal,
+                vi.fn(), vi.fn(), 'wllama', false, active, model.model, false);
+        }
+        expect(offered).toEqual(queries.map(() => ['local_date', 'pages_list']));
+        expect(rank).not.toHaveBeenCalled();
+        // With routing on, an ordinary greeting goes through the same policy.
+        await generateOnDevice(session, [{ role: 'user', content: 'hi' }], 4096, false,
+            new AbortController().signal, vi.fn(), vi.fn(), 'wllama', true, active, model.model, true);
+        expect(rank).toHaveBeenCalledOnce();
+        expect(thinking.at(-1)).toBe(model.id === 'qwen');
+    });
+
     it('requires explicit approval before a proposed workspace write reaches the backend', async () => {
         const request = vi.fn(async () => Response.json({ result: 'ok' }));
         const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);

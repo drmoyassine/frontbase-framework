@@ -2,15 +2,13 @@ import { clockTool, runAgentTurn, type AgentTool } from '../../../../frontagent/
 import { streamChatCompletion } from '../../../../frontagent/src/chat-stream';
 import { modelRequest } from './workspaceModels';
 import { profileApi, type WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { WORKSPACE_DEFAULT_PROMPT, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import type { ZigTurn } from './zigTokenizer';
-
-const fallbackPrompt = 'You are the Frontbase Workspace Agent. Answer briefly.';
 
 export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[]) {
     const profile = settings?.profile;
     const skills = profile && settings?.skills.filter(skill => profile.skills.includes(skill.id));
-    const system = (profile?.systemPrompt ?? settings?.defaultPrompt ?? fallbackPrompt)
+    const system = (profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT)
         + (skills?.length ? '\nWorkspace skill instructions:\n' + skills.map(skill => skill.name + ': ' + skill.description).join('\n').slice(0, 6000) : '');
     const available: AgentTool[] = profile ? (settings?.tools ?? []).filter(tool => profile.tools.includes(tool.name)).map((tool): AgentTool => {
         if (tool.name === clockTool.name) return clockTool;
@@ -50,8 +48,10 @@ export function runWorkspaceTurn(
 export function generateHostedWorkspaceTurn(
     url: string, selection: Record<string, unknown>, messages: ZigTurn[], settings: WorkspaceAgentProfile | undefined,
     signal: AbortSignal, status: (text: string) => void, render: (text: string) => void,
+    onGenerate?: () => void,
 ) {
     return runWorkspaceTurn(messages, settings, [clockTool], signal, async ([system, ...turns], write, turnSignal) => {
+        onGenerate?.();
         const response = await fetch(url, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: turnSignal,
             body: JSON.stringify({ ...selection, messages: turns, system: system?.content }),

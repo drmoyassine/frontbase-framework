@@ -122,8 +122,7 @@ export const SettingsPanel: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="frontagent" className="space-y-6 mt-6">
-          <FrontAgentSettings />
-          <EdgeAPIKeysForm withCard purpose="frontagent" />
+          <FrontAgentSettings keys={<EdgeAPIKeysForm withCard purpose="frontagent" />} />
         </TabsContent>
 
         <TabsContent value="edge-keys" className="space-y-6 mt-6">

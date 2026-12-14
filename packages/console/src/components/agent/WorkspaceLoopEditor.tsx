@@ -1,0 +1,140 @@
+import { useId, useState } from 'react';
+import { ArrowDown, ArrowRight, Brain, CheckCheck, ListChecks, MessageSquare, ShieldCheck, Timer, Wrench, type LucideIcon } from 'lucide-react';
+import { WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+
+const steps = {
+    context: { name: 'Receive message', icon: MessageSquare, help: 'The agent gets the message, conversation and prompt. Skills add guidance when enabled.' },
+    model: { name: 'Model decides', icon: Brain, help: 'The model can reply, ask a question or request an available tool. It decides again after receiving a tool result.' },
+    access: { name: 'Check access', icon: ShieldCheck, help: 'A tool must be allowed for this agent and caller. A draft cannot grant itself access to an unpublished tool.' },
+    denied: { name: 'Withhold', icon: ShieldCheck, help: 'Denied or unapproved operations do not execute. The agent can report the limitation or ask for clarification.' },
+    tool: { name: 'Run tool', icon: Wrench, help: 'Only allowed requests run. The browser asks you to review workspace changes before making them.' },
+    result: { name: 'Review result', icon: ListChecks, help: 'The result goes back to the model as data. It can use the result to answer or request another allowed tool.' },
+    reply: { name: 'Reply or clarify', icon: CheckCheck, help: 'A final answer or a question ends this turn. Your next message starts a new turn.' },
+    stop: { name: 'At limit', icon: Timer, help: 'The call limit blocks additional tools. The model may still answer from completed results. The deadline stops the whole turn.' },
+} satisfies Record<string, { name: string; icon: LucideIcon; help: string }>;
+type Step = keyof typeof steps;
+type Props = {
+    loop: LoopSettings | undefined;
+    updateLoop: (change: LoopSettings) => void;
+    toolCount: number;
+    openTools: () => void;
+    openSettings: () => void;
+    activeStep?: Exclude<Step, 'denied'>;
+};
+
+// Validate the draft even if the editor has switched away from this tab.
+export function workspaceLoopError(loop?: LoopSettings): string {
+    const calls = loop?.maxToolSteps;
+    const deadline = loop?.turnBudgetMs;
+    if (calls != null && (!Number.isSafeInteger(calls) || calls < 1 || calls > WORKSPACE_MAX_TOOL_CALLS)) {
+        return 'Tool calls per turn must be a whole number from 1 to ' + WORKSPACE_MAX_TOOL_CALLS + '.';
+    }
+    if (deadline != null && (!Number.isSafeInteger(deadline) || deadline < 1 || deadline > WORKSPACE_MAX_TURN_MS)) {
+        return 'Turn deadline must be a whole number from 1 to ' + WORKSPACE_MAX_TURN_MS + ' ms.';
+    }
+    return '';
+}
+
+export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, openSettings, activeStep }: Props) {
+    const [selected, select] = useState<Step>('model');
+    const description = useId();
+    const limitsHelp = useId();
+    const showTools = toolCount > 0;
+    const focus = !showTools && ['access', 'denied', 'tool', 'result', 'stop'].includes(selected) ? 'model' : selected;
+    const calls = loop?.maxToolSteps ?? WORKSPACE_DEFAULT_TOOL_CALLS;
+    const toolLabel = toolCount + (toolCount === 1 ? ' tool' : ' tools');
+    const callLabel = calls + (calls === 1 ? ' call' : ' calls') + ' max';
+    const modes = { auto: 'Automatic', native: 'Native', text: 'Text' } as const;
+    const mode = loop?.toolCalling ?? 'auto';
+    const error = workspaceLoopError(loop);
+
+    function node(id: Step, row: number, subtitle: string, side = false) {
+        const { icon: Icon, name } = steps[id];
+        const current = activeStep === id;
+        return <div className="relative flex min-w-0 items-stretch py-3" style={{ gridColumn: side ? 4 : 2, gridRow: row }}>
+            {side && <ArrowRight aria-hidden className="absolute right-full top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />}
+            <button type="button" aria-pressed={focus === id} aria-current={current ? 'step' : undefined}
+                aria-controls={description} onClick={() => select(id)}
+                className={cn('flex min-h-12 w-full min-w-0 items-center gap-x-2 rounded-lg border bg-background px-2 py-1.5 text-left text-sm shadow-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    focus === id && 'border-primary bg-accent text-accent-foreground',
+                    current && 'ring-2 ring-primary ring-offset-2 ring-offset-background')}>
+                <Icon aria-hidden className={cn('size-4 shrink-0 text-muted-foreground', side && 'hidden', focus === id && 'text-primary')} />
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <span className="block font-medium">{name}</span>
+                    <span className="block text-xs text-muted-foreground">{subtitle}</span>
+                </span>
+            </button>
+            {!side && row < (showTools ? 5 : 2) && <span aria-hidden className="absolute left-1/2 top-full z-10 flex -translate-x-1/2 -translate-y-1/2 items-center text-muted-foreground">
+                <ArrowDown className="size-4" />
+                {id === 'model' && <span className="absolute left-full whitespace-nowrap text-xs">Tool call</span>}
+            </span>}
+        </div>;
+    }
+
+    return <div className="min-w-0 space-y-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-medium">Agent loop</h3>
+            <Button type="button" variant="outline" size="sm" onClick={openTools}><Wrench aria-hidden />{showTools ? toolLabel : 'Choose tools'}</Button>
+        </div>
+        <div role="group" aria-label="Agent loop steps"
+            className="grid auto-rows-fr grid-cols-[9%_minmax(0,1fr)_1.25rem_33%] rounded-lg border bg-muted/40 px-2">
+            {node('context', 1, 'Build context')}
+            {node('model', 2, showTools ? modes[mode] : 'Direct reply')}
+            {node('reply', 2, 'End turn', true)}
+            {showTools && <>
+                {node('access', 3, 'Check grants')}
+                {node('denied', 3, 'If denied', true)}
+                {node('tool', 4, 'If allowed')}
+                {node('result', 5, 'Check limits')}
+                {node('stop', 5, callLabel, true)}
+                <div className="relative col-start-1 row-start-2 row-end-6 text-primary">
+                    <div className="absolute inset-y-[12.5%] left-1/2 right-0 rounded-l-lg border-y-2 border-l-2 border-current">
+                        <ArrowRight aria-hidden className="absolute -top-px right-0 size-4 -translate-y-1/2" />
+                        <span className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 rotate-180 whitespace-nowrap rounded bg-background py-2 text-xs font-medium [writing-mode:vertical-rl]">
+                            Return result to model
+                        </span>
+                    </div>
+                </div>
+            </>}
+        </div>
+        <div id={description} className="space-y-1" aria-live="polite">
+            <p className="font-medium">{steps[focus].name}</p>
+            <p className="text-muted-foreground">{steps[focus].help}</p>
+            {focus === 'tool' || focus === 'access' || focus === 'denied'
+                ? <Button type="button" variant="link" className="h-auto p-0" onClick={openTools}>Edit available tools</Button>
+                : ['context', 'model', 'reply'].includes(focus) &&
+                    <Button type="button" variant="link" className="h-auto p-0" onClick={openSettings}>Model settings</Button>}
+        </div>
+        <fieldset className="min-w-0 space-y-3 rounded-lg border p-3" aria-describedby={limitsHelp}>
+            <legend className="px-1 font-medium">Turn limits and tool calling</legend>
+            <fieldset className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
+                <legend className="mb-1">Preferred tool mode</legend>
+                {(['auto', 'native', 'text'] as const).map(key => <label key={key} className="flex min-h-8 items-center gap-2">
+                    <input type="radio" name="toolCalling" value={key} checked={mode === key}
+                        onChange={() => updateLoop({ toolCalling: key })} />
+                    {modes[key]}
+                </label>)}
+            </fieldset>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
+                <label className="grid min-w-0 gap-1">Tool calls per turn
+                    <Input type="number" name="maxToolSteps" min={1} max={WORKSPACE_MAX_TOOL_CALLS} step={1}
+                        value={loop?.maxToolSteps ?? ''} placeholder={String(WORKSPACE_DEFAULT_TOOL_CALLS)}
+                        onChange={event => updateLoop({ maxToolSteps: event.target.value ? event.target.valueAsNumber : null })} />
+                </label>
+                <label className="grid min-w-0 gap-1">Turn deadline (ms)
+                    <Input type="number" name="turnBudgetMs" min={1} max={WORKSPACE_MAX_TURN_MS} step={1}
+                        value={loop?.turnBudgetMs ?? ''} placeholder="Runtime default"
+                        onChange={event => updateLoop({ turnBudgetMs: event.target.value ? event.target.valueAsNumber : null })} />
+                </label>
+            </div>
+            {error && <p role="alert" className="text-destructive">{error}</p>}
+            <p id={limitsHelp} className="text-xs text-muted-foreground">
+                Blank limits use runtime defaults. Hosted runtimes may shorten the deadline.
+                Text mode works with Zig and text-only wllama turns. Hosted models and image turns use native calls when available.
+            </p>
+        </fieldset>
+    </div>;
+}

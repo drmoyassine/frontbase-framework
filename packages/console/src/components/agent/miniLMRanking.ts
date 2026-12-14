@@ -1,4 +1,10 @@
 import type { ToolCandidate } from './miniLM';
+import { classifyEnglish, type EnglishDecision } from './system1Classifier';
+
+export type WorkspaceAdvice = {
+    ranking: { name: string; similarity: number; score: number }[];
+    decision: EnglishDecision;
+};
 
 const dimensions = 384;
 
@@ -18,8 +24,9 @@ const words = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLower
 /** Cache vectors for one visible catalog only. Queries never enter the cache. */
 export function createToolRanker(embed: (text: string) => Promise<Float32Array>) {
     let catalog = new Map<string, Float32Array>();
-    return async (query: string, tools: ToolCandidate[]) => {
+    return async (query: string, tools: ToolCandidate[]): Promise<WorkspaceAdvice> => {
         const vector = await embed(query);
+        const decision = classifyEnglish(vector, query);
         const terms = new Set(words(query));
         const current = new Map<string, Float32Array>();
         const result = [];
@@ -31,9 +38,9 @@ export function createToolRanker(embed: (text: string) => Promise<Float32Array>)
             const similarity = candidate.reduce((sum, value, i) => sum + value * vector[i], 0);
             // Prefer a literal tool name in a close semantic match.
             const matches = [...tokens].filter(word => terms.has(word)).length;
-            result.push({ name, score: similarity + 0.1 * Math.min(2, matches) });
+            result.push({ name, similarity, score: similarity + 0.1 * Math.min(2, matches) });
         }
         catalog = current;
-        return result.sort((a, b) => b.score - a.score).map(item => item.name);
+        return { ranking: result.sort((a, b) => b.score - a.score), decision };
     };
 }

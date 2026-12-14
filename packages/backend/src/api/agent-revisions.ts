@@ -75,8 +75,11 @@ function checked(definition: AgentDefinition) {
     return parsed.ok ? parsed.value : null;
 }
 
+export const workspaceEditorProfile = frontbaseWorkspaceFromDefinition;
+
 export function workspaceProfile(definition: AgentDefinition) {
-    return frontbaseWorkspaceFromDefinition(definition);
+    const { promptSections: _layout, ...profile } = workspaceEditorProfile(definition);
+    return profile;
 }
 
 export function visitorProfile(definition: AgentDefinition) {

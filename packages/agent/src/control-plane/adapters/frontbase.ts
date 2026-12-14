@@ -53,6 +53,10 @@ function invalid(issues: ValidationIssue[]): ValidationResult<never> {
 export interface FrontbaseWorkspaceDraft {
   name: string;
   systemPrompt: string;
+  /** Dynamic context is opt-in and separate from the stored prompt. */
+  context?: WorkspaceContext;
+  /** Optional editor layout. Lengths use the same UTF-16 units as systemPrompt. */
+  promptSections?: { title: string; length: number }[];
   /** Tool names as frontbase knows them: its built-ins, or `mcp:<serverId>:<tool>`. */
   tools: string[];
   /** Ids of frontbase's own `agent_skills` rows. */
@@ -62,6 +66,68 @@ export interface FrontbaseWorkspaceDraft {
 
 /** frontbase's own limits on a draft, as its server validates a save. */
 export const FRONTBASE_DRAFT_LIMITS = { name: 100, systemPrompt: 4000, toolName: 180, tools: 80, skills: 30 } as const;
+
+export const PROMPT_SECTION_LIMIT = 32;
+export const PROMPT_SECTION_TITLE_MAX = 80;
+export const PROMPT_SECTION_BREAK = "\n\n";
+
+// Keep both runtimes and the editable starter blocks in sync without sending labels to the model.
+export const WORKSPACE_PROMPT_STARTERS = [
+  { title: "Persona", text: "You are the Frontbase Workspace Agent." },
+  { title: "Objectives", text: "Help users manage their workspace. Answer briefly." },
+  { title: "Guardrails", text: "Answer greetings and ordinary conversation directly. Use a tool only when the request needs its data or action. Ask for missing details and confirm changes before writing." },
+] as const;
+export const WORKSPACE_DEFAULT_PROMPT = WORKSPACE_PROMPT_STARTERS.map(section => section.text).join(PROMPT_SECTION_BREAK);
+
+// Never split on blank lines alone. Bodies may contain paragraphs, examples or code.
+export function readPromptSections(prompt: string, layout: unknown) {
+  if (!Array.isArray(layout) || !layout.length || layout.length > PROMPT_SECTION_LIMIT) return null;
+  const sections: { title: string; text: string }[] = [];
+  let start = 0;
+  for (const entry of layout) {
+    if (!isJsonObject(entry)) return null;
+    const { title, length } = entry;
+    if (typeof title !== "string" || !title.trim() || title.length > PROMPT_SECTION_TITLE_MAX || /[\r\n]/.test(title)) return null;
+    if (typeof length !== "number" || !Number.isInteger(length) || length < 1) return null;
+    if (start) {
+      if (!prompt.startsWith(PROMPT_SECTION_BREAK, start)) return null;
+      start += PROMPT_SECTION_BREAK.length;
+    }
+    const text = prompt.slice(start, start + length);
+    if (text.length !== length || !text.trim()) return null;
+    sections.push({ title: title.trim(), text });
+    start += length;
+  }
+  return start === prompt.length ? sections : null;
+}
+
+export type WorkspaceContext = { role?: boolean; screen?: boolean; historyTurns?: number };
+
+function readWorkspaceContext(value: unknown): WorkspaceContext | undefined {
+  if (!isJsonObject(value) || Object.keys(value).some(k => !["role", "screen", "historyTurns"].includes(k))) return undefined;
+  const { role, screen, historyTurns } = value;
+  if (role !== undefined && typeof role !== "boolean") return undefined;
+  if (screen !== undefined && typeof screen !== "boolean") return undefined;
+  if (historyTurns !== undefined && (typeof historyTurns !== "number" || !Number.isInteger(historyTurns) || historyTurns < 0 || historyTurns > 49)) return undefined;
+  return { ...(typeof role === "boolean" && { role }), ...(typeof screen === "boolean" && { screen }),
+    ...(typeof historyTurns === "number" && { historyTurns }) };
+}
+
+// Only fixed labels may enter the system instructions. Never insert URLs, query strings,
+// user-provided labels, credentials or record contents. This text grants no permissions.
+export const WORKSPACE_SCREENS = ["settings", "edge", "pages", "builder", "data-studio", "dashboard", "workflows", "storage"] as const;
+export function workspaceContextSuffix(context?: WorkspaceContext, role?: string, screen?: string): string {
+  const fields: string[] = [];
+  if (context?.role && role && ["master", "master_admin", "owner", "tenant_admin", "admin", "editor", "viewer", "member"].includes(role))
+    fields.push("Workspace role: " + role);
+  if (context?.screen && screen && WORKSPACE_SCREENS.some(value => value === screen)) fields.push("Current screen: " + screen);
+  return fields.length ? "\n\n" + fields.join("\n") : "";
+}
+
+export function workspaceHistoryWindow<T>(messages: T[], context?: WorkspaceContext): T[] {
+  const turns = context?.historyTurns;
+  return turns == null ? messages : messages.slice(-(turns * 2 + 1));
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -111,6 +177,12 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
   if (systemPrompt.length > FRONTBASE_DRAFT_LIMITS.systemPrompt) {
     issues.push({ path: "systemPrompt", message: `must be at most ${FRONTBASE_DRAFT_LIMITS.systemPrompt} characters` });
   }
+  const context = readWorkspaceContext(input.context);
+  if (input.context !== undefined && !context) issues.push({ path: "context", message: "invalid workspace context" });
+  const sections = readPromptSections(systemPrompt, input.promptSections);
+  if (input.promptSections !== undefined && !sections) {
+    issues.push({ path: "promptSections", message: "must describe the complete system prompt in order" });
+  }
   const tools = listOf(input, "tools", (item) => item.length > 0, FRONTBASE_DRAFT_LIMITS.tools, "tools", issues);
   if (tools.some((tool) => tool.length > FRONTBASE_DRAFT_LIMITS.toolName)) {
     issues.push({ path: "tools", message: `every tool name must be at most ${FRONTBASE_DRAFT_LIMITS.toolName} characters` });
@@ -133,7 +205,10 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
     }
   }
   if (issues.length) return invalid(issues);
-  return { ok: true, value: { name, systemPrompt, tools, skills, ...(Object.keys(loop).length && { loop }) }, warnings: [] };
+  const value: FrontbaseWorkspaceDraft = { name, systemPrompt, tools, skills, ...(Object.keys(loop).length && { loop }) };
+  if (context) value.context = context;
+  if (sections) value.promptSections = sections.map(({ title, text }) => ({ title, length: text.length }));
+  return { ok: true, value, warnings: [] };
 }
 
 /** Keep first occurrences, in order. */
@@ -167,19 +242,27 @@ export function definitionFromFrontbaseWorkspace(
   if (draft.loop) def.spec.loop = { ...draft.loop };
   def.spec.tools = unique(draft.tools).map((ref) => ({ ref, enabled: true, activeWhen: null, approvalMode: null }));
   def.spec.skills = unique(draft.skills).map((id) => ({ ref: { id, slug: null }, enabled: true, activeWhen: null }));
-  def.spec.bindings = [{ kind: WORKSPACE_BINDING_KIND, key: "", enabled: true, config: {} }];
+  const config: JsonObject = {};
+  if (draft.context) config.context = { ...draft.context };
+  if (draft.promptSections) config.promptSections = draft.promptSections.map(({ title, length }) => ({ title, length }));
+  def.spec.bindings = [{ kind: WORKSPACE_BINDING_KIND, key: "", enabled: true, config }];
   return def;
 }
 
 /**
- * The workspace draft a definition compiles to: what frontbase's profile
- * endpoint would hand its browser loop. The name and the prompt come trimmed,
- * as frontbase's own save leaves them, so the draft is one its parser takes
- * back unchanged.
+ * Restore the editor layout only when it still matches the compiled persona.
+ * Older definitions and edited imports remain usable as a single plain prompt.
  */
 export function frontbaseWorkspaceFromDefinition(def: AgentDefinition): FrontbaseWorkspaceDraft {
   const { bundle } = compileWorkspace(def);
-  return { ...bundle, name: bundle.name.trim(), systemPrompt: bundle.systemPrompt.trim() };
+  const draft: FrontbaseWorkspaceDraft = { ...bundle, name: bundle.name.trim(), systemPrompt: bundle.systemPrompt.trim() };
+  const config = def.spec.bindings.find(binding => binding.kind === WORKSPACE_BINDING_KIND)?.config;
+  const context = readWorkspaceContext(config?.context);
+  if (context) draft.context = context;
+  const layout = config?.promptSections;
+  const sections = readPromptSections(draft.systemPrompt, layout);
+  if (sections) draft.promptSections = sections.map(({ title, text }) => ({ title, length: text.length }));
+  return draft;
 }
 
 // ── Visitor profile ────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { browserModels, miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import { FrontAgentSettings } from './FrontAgentSettings';
 import { WorkspacePromptEditor } from './WorkspacePromptEditor';
 import { useAuthStore } from '@/stores/auth';
@@ -11,7 +12,9 @@ vi.mock('@/lib/edition', async importOriginal => ({
     ...await importOriginal<typeof import('@/lib/edition')>(),
     isCloud: () => false,
 }));
-vi.mock('./BrowserModelInstall', () => ({ BrowserModelInstall: ({profile}) => <p>Browser model download · {profile.id}</p> }));
+vi.mock('./BrowserModelInstall', () => ({
+    BrowserModelInstall: ({profile, semantic}) => <p data-semantic={String(semantic)}>Browser model download · {profile.id}</p>,
+}));
 vi.mock('@/services/agentSettingsApi', () => ({
     agentSettingsApi: { get: async () => ({
         settings: {
@@ -73,6 +76,69 @@ it('saves a workspace draft without changing chat, then publishes it', async () 
     });
 });
 
+it('edits, splits and reorders a legacy prompt while keeping titles out of previews and chat', async () => {
+    useAuthStore.setState({ user: { id: 'editor', role: 'owner', email: 'editor@example.test', created_at: '', updated_at: '' } });
+    const active = { name: 'Editor', systemPrompt: 'First.\n\nSecond.\n\nThird.', tools: [], skills: [] };
+    const revisions = { activeRevision: 1, version: 1, active, hasDraft: false, draft: null, revisions: [] };
+    let saved;
+    vi.stubGlobal('fetch', vi.fn(async (_url, options) => {
+        if (options?.method === 'PUT') {
+            saved = JSON.parse(options.body).profile;
+            return Response.json({ ...revisions, version: 2, draft: saved, hasDraft: true });
+        }
+        if (options?.method === 'POST') return Response.json({ ...revisions, version: 3, active: saved });
+        return Response.json({ profile: active, revisions, defaultPrompt: 'Default.', tools: [], skills: [] });
+    }));
+    const client = new QueryClient();
+    render(<QueryClientProvider client={client}><WorkspacePromptEditor /></QueryClientProvider>);
+    fireEvent.keyDown(window, { key: '+', code: 'Equal', ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: '_', code: 'Minus', ctrlKey: true, shiftKey: true });
+    const field = (name: string) => screen.getByLabelText(name);
+    const button = (name: string) => screen.getByRole('button', { name });
+    const initial = await screen.findByLabelText('System prompt') as HTMLTextAreaElement;
+    expect(initial.value).toBe(active.systemPrompt);
+    initial.setSelectionRange(6, 6);
+    fireEvent.click(button('Split at cursor'));
+    expect(field('System prompt')).toHaveValue('Second.\n\nThird.');
+    fireEvent.change(field('Section title'), { target: { value: 'Rules' } });
+    fireEvent.click(button('Move section up'));
+    expect(field('Section title')).toHaveValue('Rules');
+    fireEvent.click(button('Add block'));
+    fireEvent.click(button('Custom Instructions'));
+    expect(button('Save draft')).toBeDisabled();
+    fireEvent.change(field('System prompt'), { target: { value: 'A'.repeat(4000) } });
+    expect(button('Save draft')).toBeDisabled();
+    fireEvent.change(field('System prompt'), { target: { value: 'Last.' } });
+    fireEvent.click(button('Preview prompt'));
+    const systemPrompt = 'Second.\n\nThird.\n\nFirst.\n\nLast.';
+    expect(field('Assembled system prompt')).toHaveValue(systemPrompt);
+    fireEvent.click(button('Save draft'));
+    await screen.findByText('Draft saved.');
+    expect(saved).toMatchObject({ systemPrompt, promptSections: [
+        { title: 'Rules', length: 15 }, { title: 'Instructions', length: 6 }, { title: 'Custom Instructions', length: 5 },
+    ] });
+    expect(field('Section title')).toHaveValue('Rules');
+    fireEvent.click(button('Instructions'));
+    expect(field('System prompt')).toHaveValue('First.');
+    fireEvent.click(button('Publish draft'));
+    await screen.findByText('Published for Workspace Agent chats.');
+    const runtime = client.getQueryData(['workspace-frontagent-profile', undefined, 'editor', false]);
+    expect(runtime).toMatchObject({ profile: { ...active, systemPrompt } });
+    expect(runtime).not.toHaveProperty('profile.promptSections');
+});
+
+it('reopens a saved reset as the default prompt even when an older profile is still live', async () => {
+    useAuthStore.setState({ user: { id: 'editor', role: 'owner', email: 'editor@example.test', created_at: '', updated_at: '' } });
+    const profile = { name: 'Live', systemPrompt: 'Old.', tools: [], skills: [] };
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ profile, defaultPrompt: 'Default.', tools: [], skills: [],
+        revisions: { activeRevision: 1, version: 2, active: profile, hasDraft: true, draft: null, revisions: [] } })));
+    render(<QueryClientProvider client={new QueryClient()}><WorkspacePromptEditor /></QueryClientProvider>);
+    fireEvent.keyDown(window, { key: '+', code: 'Equal', ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: '_', code: 'Minus', ctrlKey: true, shiftKey: true });
+    expect(await screen.findByLabelText('System prompt')).toHaveValue('Default.');
+    expect(screen.getByRole('button', { name: 'Publish draft' })).toBeEnabled();
+});
+
 it('shows the two FrontAgent hosts and keeps browser runtime controls local to the browser selection', async () => {
     vi.stubGlobal('ResizeObserver', class {
         observe() {}
@@ -92,12 +158,20 @@ it('shows the two FrontAgent hosts and keeps browser runtime controls local to t
     for (const profile of browserModels) expect(screen.getByRole('option', {name:profile.label})).toHaveValue(profile.model);
     expect(screen.getByText('Browser model download · nano')).toBeVisible();
     fireEvent.click(screen.getByText('Browser inference settings'));
-    expect(screen.getByLabelText(/Use MiniLM/)).not.toBeChecked();
+    expect(screen.getByLabelText(/Use MiniLM/)).toBeChecked();
+    expect(screen.getByText('Browser model download · nano')).toHaveAttribute('data-semantic','true');
+    expect(screen.getByText(/similarity score of 0.45 or higher/)).toBeVisible();
     expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
     expect(screen.queryByLabelText('Reason before answering')).toBeNull();
     fireEvent.change(selector, {target:{value:qwenModel.model}});
     expect(screen.getByLabelText('Browser CPU runtime')).toBeVisible();
     expect(screen.getByText('Browser model download · qwen')).toBeVisible();
+    expect(screen.getByLabelText(/Use MiniLM/)).not.toBeChecked();
+    expect(screen.getByText('Browser model download · qwen')).toHaveAttribute('data-semantic','false');
+    fireEvent.click(screen.getByLabelText(/Use MiniLM/));
+    expect(screen.getByText('Browser model download · qwen')).toHaveAttribute('data-semantic','true');
+    fireEvent.change(screen.getByLabelText('Browser CPU runtime'), {target:{value:'zig'}});
+    expect(screen.getByText('Browser model download · qwen')).toHaveAttribute('data-semantic','false');
     fireEvent.change(screen.getByLabelText('Run the workspace agent on'), { target: { value: docker.id } });
     expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
     expect(screen.queryByLabelText('Browser model')).toBeNull();
@@ -124,16 +198,100 @@ it('honors a saved Qwen profile and saves only compatible controls when switchin
     expect(await screen.findByLabelText('Browser CPU runtime')).toHaveValue('zig');
     expect(screen.getByLabelText('Reason before answering')).toBeChecked();
     expect(screen.queryByLabelText(/Use MiniLM/)).toBeNull();
+    expect(screen.getByText('Browser model download · qwen')).toHaveAttribute('data-semantic','false');
     for (const profile of [miniModel, visionModel, nanoModel]) {
         fireEvent.change(screen.getByLabelText('Browser model'), {target:{value:profile.model}});
-        if (profile.id==='mini') fireEvent.click(screen.getByLabelText(/Use MiniLM/));
+        expect(screen.getByText('Browser model download · '+profile.id)).toHaveAttribute('data-semantic','true');
         expect(screen.getByLabelText(/Use MiniLM/)).toBeChecked();
         expect(screen.queryByLabelText('Reason before answering')).toBeNull();
         expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
         expect(screen.getByText('Browser model download · '+profile.id)).toBeVisible();
         fireEvent.click(screen.getByRole('button',{name:'Save model settings'}));
         await screen.findByText('Workspace settings saved.');
-        expect(requests.at(-1)).toEqual({source:deviceId, model:profile.model,local:{...local,runtime:'wllama',thinking:false,semantic:true}});
+        expect(requests.at(-1)).toStrictEqual({source:deviceId, model:profile.model,local:{...local,runtime:'wllama',thinking:false}});
     }
+    // Saving a Liquid model must not turn its implicit default into a Qwen opt-in.
+    fireEvent.change(screen.getByLabelText('Browser model'), {target:{value:qwenModel.model}});
+    expect(screen.getByLabelText(/Use MiniLM/)).not.toBeChecked();
     expect(fetcher.mock.calls.some(([url])=>url.endsWith('/models'))).toBe(false);
+});
+
+it('keeps a saved MiniLM opt-out for Liquid inference and model preparation after reload', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    const local = { runtime:'wllama', inventory:false, thinking:false, context:4096 };
+    let selection = { source:deviceId, model:miniModel.model, local };
+    vi.stubGlobal('fetch',vi.fn(async (_url:string, init?:RequestInit) => {
+        if (init?.method==='PUT') {
+            selection = JSON.parse(String(init.body));
+            return new Response(null,{status:204});
+        }
+        return Response.json({sources:[],selection});
+    }));
+    const mount = () => {
+        const client = new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity}}});
+        return render(<QueryClientProvider client={client}><FrontAgentSettings /></QueryClientProvider>);
+    };
+    const first = mount();
+    const installer = 'Browser model download · mini';
+    expect(await screen.findByText(installer)).toHaveAttribute('data-semantic','true');
+    fireEvent.click(screen.getByText('Browser inference settings'));
+    fireEvent.click(screen.getByLabelText(/Use MiniLM/));
+    expect(screen.getByText(installer)).toHaveAttribute('data-semantic','false');
+    fireEvent.click(screen.getByRole('button',{name:'Save model settings'}));
+    await screen.findByText('Workspace settings saved.');
+    expect(selection.local).toStrictEqual({...local,semantic:false});
+    first.unmount();
+    mount();
+    expect(await screen.findByText(installer)).toHaveAttribute('data-semantic','false');
+    expect(screen.getByLabelText(/Use MiniLM/)).not.toBeChecked();
+});
+
+it('opens the editor for admins, carries limits across tabs and publishes only the saved instructions', async () => {
+    const open = () => {
+        fireEvent.keyDown(window, { key: '+', code: 'Equal', ctrlKey: true, shiftKey: true });
+        fireEvent.keyDown(window, { key: '_', code: 'Minus', ctrlKey: true, shiftKey: true });
+    };
+    const revisions = { activeRevision: 1, version: 0, active: null, hasDraft: false, draft: null, revisions: [] };
+    const profile = { profile: null, revisions, defaultPrompt: WORKSPACE_DEFAULT_PROMPT, skills: [],
+        tools: [{ name: 'local_date', label: 'Clock', write: false, description: 'Read device time' },
+            { name: 'pages_update', label: 'Edit page', description: 'Edit metadata', write: true }] };
+    const fetcher = vi.fn(async (_url, init) => {
+        if (!init?.body) return Response.json(profile);
+        return Response.json({ ...revisions, draft: JSON.parse(init.body).profile, version: 1, hasDraft: true });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const user = { id: 'member', role: 'viewer', email: 'member@example.test', created_at: '', updated_at: '' };
+    useAuthStore.setState({ user });
+    const client = new QueryClient();
+    const mount = () => render(<QueryClientProvider client={client}><WorkspacePromptEditor /></QueryClientProvider>);
+    const viewer = mount();
+    open();
+    expect(fetcher).not.toHaveBeenCalled();
+    viewer.unmount();
+    useAuthStore.setState({ user: { ...user, id: 'owner', role: 'owner' } });
+    mount();
+    open();
+    const button = (name: string) => screen.getByRole('button', { name });
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardrails' }));
+    expect((screen.getByLabelText('System prompt') as HTMLTextAreaElement).value).toContain('greetings');
+    expect(screen.queryByRole('button', { name: /greeting/i })).toBeNull();
+    fireEvent.change(screen.getByLabelText('System prompt'), { target: { value: 'Use tools only when needed.' } });
+    fireEvent.click(button('Loop'));
+    expect(screen.getByText('Return result to model')).toBeVisible();
+    const calls = screen.getByLabelText('Tool calls per turn');
+    fireEvent.change(calls, { target: { value: '50' } });
+    fireEvent.click(button('Settings'));
+    expect(button('Save draft')).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Profile name'), { target: { value: 'My editor' } });
+    fireEvent.click(button('Loop'));
+    fireEvent.change(calls, { target: { value: '3' } });
+    fireEvent.click(button('Prompt'));
+    fireEvent.click(button('Save draft'));
+    await screen.findByText('Draft saved.');
+    const body = JSON.parse(fetcher.mock.calls.find(([, init]) => init?.method === 'PUT')![1].body);
+    expect(body.profile.name).toBe('My editor');
+    expect(body.profile.loop.maxToolSteps).toBe(3);
+    expect(body.profile.systemPrompt).toMatch(/Use tools only when needed\.$/);
+    expect(body.profile.promptSections.map(row => row.title)).toEqual(['Persona', 'Objectives', 'Guardrails']);
+    expect(client.getQueryData(['workspace-frontagent-profile', undefined, 'owner', false])).toBeUndefined();
 });

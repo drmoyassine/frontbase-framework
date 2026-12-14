@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { rankWorkspaceTools, disposeMiniLM } from './miniLM';
+import { adviseWorkspaceTurn, rankWorkspaceTools, disposeMiniLM } from './miniLM';
 import { revokeDeviceScope } from './deviceScope';
 import { loadMiniLMAsset } from './miniLMAssets';
 import { createToolRanker, pooledEmbedding } from './miniLMRanking';
@@ -12,17 +12,21 @@ const tools = [
 const rank = (signal = new AbortController().signal) => rankWorkspaceTools('Show me the pages', tools, signal);
 const terminate = vi.fn();
 const post = vi.fn();
+const vote = {intent:'pages_list', confidence:0.91, support:0.96, ask:0.02, can:true, clarify:false, complexity:0, blocked:false};
 let reply: string[] | null;
+let score = 0.7;
 class FakeWorker {
     terminate = terminate;
-    onmessage?: (event: {data: string[]}) => void;
+    onmessage?: (event: {data: unknown}) => void;
     postMessage(input: unknown, transfer: unknown[]) {
         post(input, transfer);
-        if (reply) this.onmessage?.({data: reply});
+        if (reply) this.onmessage?.({data: {decision:vote,
+            ranking: reply.map((name,i) => ({name, similarity:score-i*0.1, score:score-i*0.1}))}});
     }
 }
 describe('optional on-device tool ranking', () => {
     beforeEach(() => {
+        score = 0.7;
         vi.useFakeTimers();
         vi.stubGlobal('Worker', FakeWorker);
         reply = ['pages_list', 'styles_list'];
@@ -56,6 +60,15 @@ describe('optional on-device tool ranking', () => {
             expect(await rank()).toEqual([]);
             expect(terminate).toHaveBeenCalledOnce();
         });
+
+    it('supports a single candidate for advice and rejects malformed worker scores', async () => {
+        reply = ['pages_list'];
+        const advise = () => adviseWorkspaceTurn('Display pages', [tools[1]], new AbortController().signal);
+        expect((await advise())?.decision).toEqual(vote);
+        score = NaN;
+        expect(await advise()).toBeUndefined();
+        expect(terminate).toHaveBeenCalledOnce();
+    });
 
     it('retains the original catalog on download failure and retries on the next turn', async () => {
         vi.mocked(loadMiniLMAsset).mockRejectedValueOnce(new Error('blocked'));
@@ -107,8 +120,13 @@ describe('MiniLM retrieval', () => {
     });
 
     it('reuses only the current candidate vectors and recomputes each query', async () => {
-        const embed = vi.fn(async (text: string) => new Float32Array(/pages|site map/i.test(text) ? [1,0] : [0,1]));
-        const retrieve = createToolRanker(embed);
+        const embed = vi.fn(async (text: string) => {
+            const vector = new Float32Array(384);
+            vector[/pages|site map/i.test(text) ? 0 : 1] = 1;
+            return vector;
+        });
+        const ranker = createToolRanker(embed);
+        const retrieve = async (...args: Parameters<typeof ranker>) => (await ranker(...args)).ranking.map(row => row.name);
         expect(await retrieve('site map', tools)).toEqual(['pages_list','styles_list']);
         expect(await retrieve('color scheme', tools)).toEqual(['styles_list','pages_list']);
         expect(embed).toHaveBeenCalledTimes(4);

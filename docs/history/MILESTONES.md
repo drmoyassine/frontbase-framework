@@ -1,4 +1,8 @@
-2026-12-13 · All 11 archives for the local 0.6.0 Developer Preview candidate passed [clean installs and host qualification](../evidence/frontagent-browser-profiles.md#local-npm-candidate). Public npm publication remains pending.
+2026-12-14 · [Workspace Agent routing](../guides/frontagent-browser.md) is enabled by default for the three Liquid browser profiles in source. The release targets Study in USA and the self-hosted VPS. The npm 0.6.0 archives remain unchanged.
+
+2026-12-13 · The [System 1 prototype](../evidence/frontagent-system1.md) passed local browser tests. Keep browser routing separate from package 0.6.0 and the deployed sites.
+
+2026-12-13 · [Frontbase 0.6.0 Developer Preview](../evidence/frontagent-browser-profiles.md#public-npm-release) published under latest across all 11 packages following PR #60. Package scope and host support remain unchanged.
 
 2026-12-13 · [Stock FrontAgent browser profiles](../guides/frontagent-browser.md) deployed to Study in USA and the self-hosted VPS. [Local and hosted checks](../evidence/frontagent-browser-profiles.md) include a Nano tool-selection limitation. [Training](../plans/frontagent-training.md) remains deferred across all model families.
 

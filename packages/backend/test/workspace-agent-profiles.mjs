@@ -6,7 +6,7 @@ import { migrateUp } from '../dist/db/migrations.js';
 const db = sqliteRunner(':memory:');
 await migrateUp(db);
 const calls = [];
-const stream = 'data: {"choices":[{"delta":{"content":"hello"}}]}\n\ndata: [DONE]\n\n';
+const stream = 'data: {"choices":[{"index":0,"delta":{"content":"hello"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
 const app = await createApiApp({
     makeRunner: async () => db,
     sessionSecret: 'workspace-profile-fixture-01234567890123456789',
@@ -103,12 +103,26 @@ await db.exec('INSERT INTO settings (tenant_slug, key, value, updated_at) VALUES
 const legacy = await (await call(api + '/profile?catalogue=1', 'GET', undefined, 'legacy-owner')).json();
 assert.deepEqual(legacy.profile, legacyProfile);
 assert.equal(legacy.revisions.activeRevision, 1);
-const revisedProfile = { ...legacyProfile, systemPrompt: 'Draft-only system prompt.', tools: ['pages_update'], loop: { toolCalling: 'native', maxToolSteps: 1, turnBudgetMs: 30000 } };
+const parts = ['First paragraph.\n\nSecond paragraph.', 'Respond briefly. 🌍'];
+const layout = [{ title: 'Role', length: parts[0].length }, { title: 'Style', length: parts[1].length }];
+const revisedProfile = { ...legacyProfile, systemPrompt: parts.join('\n\n'), promptSections: layout, context: { screen: true, role: true, historyTurns: 0 }, tools: ['pages_update'], loop: { toolCalling: 'native', maxToolSteps: 1, turnBudgetMs: 30000 } };
 const draftPath = api + '/profile/revisions';
+for (const promptSections of [[], layout.slice(0, 1), [...layout].reverse(), [{ title: ' ', length: revisedProfile.systemPrompt.length }],
+    [{ title: 'Extra', length: revisedProfile.systemPrompt.length + 1 }]]) {
+    assert.equal((await call(draftPath, 'PUT', { version: 0, profile: { ...revisedProfile, promptSections } }, 'legacy-owner')).status, 400);
+}
+for (const context of [{ screen: 'private' }, { email: true }, { historyTurns: -1 }, { historyTurns: 50 }, { historyTurns: 2.5 }]) {
+    assert.equal((await call(draftPath, 'PUT', { version: 0, profile: { ...revisedProfile, context } }, 'legacy-owner')).status, 400);
+}
+const oversized = await call(draftPath, 'PUT', { version: 0, profile: { ...revisedProfile, systemPrompt: 'x'.repeat(24000) } }, 'legacy-owner');
+assert.equal(oversized.status, 413);
+assert.match((await oversized.json()).detail, /Shorten section titles/);
 const revised = await call(draftPath, 'PUT', { version: 0, profile: revisedProfile }, 'legacy-owner');
 assert.equal(revised.status, 200, await revised.clone().text());
 const savedDraft = await revised.json();
-assert.equal(savedDraft.draft.systemPrompt, revisedProfile.systemPrompt);
+assert.deepEqual(savedDraft.draft, revisedProfile);
+const catalogue = async () => (await call(api + '/profile?catalogue=1', 'GET', undefined, 'legacy-owner')).json();
+assert.deepEqual((await catalogue()).revisions.draft, revisedProfile);
 assert.equal(savedDraft.active.systemPrompt, legacyProfile.systemPrompt);
 assert.deepEqual(savedDraft.draft.loop, revisedProfile.loop);
 assert.equal(savedDraft.active.loop, undefined);
@@ -120,7 +134,22 @@ assert.equal(published.status, 200, await published.clone().text());
 const active = await published.json();
 assert.equal(active.activeRevision, 2);
 assert.equal(active.hasDraft, false);
-assert.deepEqual(active.active.loop, revisedProfile.loop);
+assert.deepEqual(active.active, revisedProfile);
+const runtime = await (await call(api + '/profile', 'GET', undefined, 'legacy-owner')).json();
+assert.equal(runtime.profile.systemPrompt, revisedProfile.systemPrompt);
+assert.equal('promptSections' in runtime.profile, false);
+assert.deepEqual(runtime.profile.context, revisedProfile.context);
+const contextual = { source: 'binding:local-edge', model: 'qwen3.5-0.8b', harness: true,
+    messages: [{ role:'user', content:'Earlier' }, { role:'assistant', content:'Past' }, { role:'user', content:'Current' }] };
+assert.equal((await call(api + '/chat', 'POST', { ...contextual, screen: 'settings?token=private' }, 'legacy-owner')).status, 400);
+const responseWithContext = await call(api + '/chat', 'POST', { ...contextual, screen: 'settings' }, 'legacy-owner');
+const contextualStream = await responseWithContext.text();
+assert.match(contextualStream, /"text-delta"/);
+assert.doesNotMatch(contextualStream, /"type":"error"/);
+assert.equal(responseWithContext.status, 200);
+assert.match(calls.at(-1).messages[0].content, /Workspace role: owner\nCurrent screen: settings/);
+assert.deepEqual(calls.at(-1).messages.slice(1).map(message => message.content), ['Current']);
+assert.deepEqual((await catalogue()).revisions.active.promptSections, layout);
 const otherLoop = { toolCalling: "text", maxToolSteps: 4 };
 assert.equal((await call(api + "/profile", "PUT", { ...draft, loop: otherLoop }, "other-owner")).status, 204);
 assert.deepEqual((await (await call(api + "/profile", "GET", undefined, "other-owner")).json()).profile.loop, otherLoop);
@@ -131,6 +160,11 @@ const rollback = await rolledBack.json();
 assert.equal(rollback.activeRevision, 3);
 assert.equal(rollback.revisions[0].restoredFrom, 1);
 assert.deepEqual(rollback.active, legacyProfile);
+const sectionRollback = await call(draftPath, 'POST', { version: rollback.version, action: 'rollback', revision: 2 }, 'legacy-owner');
+assert.deepEqual((await sectionRollback.json()).active, revisedProfile);
+assert.deepEqual((await catalogue()).revisions.active, revisedProfile);
+const restoreLegacy = await call(draftPath, 'POST', { version: rollback.version + 1, action: 'rollback', revision: 1 }, 'legacy-owner');
+assert.deepEqual((await restoreLegacy.json()).active, legacyProfile);
 assert.equal((await call(api + '/profile/tool', 'POST', update, 'legacy-owner')).status, 403);
 assert.equal((await call(draftPath, 'POST', { version: rollback.version, action: 'rollback', revision: 1 }, null)).status, 401);
 

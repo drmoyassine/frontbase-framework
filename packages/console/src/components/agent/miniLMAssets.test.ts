@@ -43,6 +43,15 @@ describe('MiniLM asset verification', () => {
         expect(write).not.toHaveBeenCalled();
     });
 
+    it('does not report a completed installation if persistence is unavailable', async () => {
+        const signal = new AbortController().signal;
+        write.mockRejectedValueOnce(new Error('full'));
+        await expect(loadMiniLMAsset(file, signal, true)).rejects.toThrow('Could not save MiniLM');
+        vi.stubGlobal('navigator', {});
+        await expect(loadMiniLMAsset(file, signal, true)).rejects.toThrow('storage is unavailable');
+        expect(download).toHaveBeenCalledOnce();
+    });
+
     it('permits verified memory-only use without OPFS', async () => {
         vi.stubGlobal('navigator', {});
         expect(new TextDecoder().decode(await load())).toBe('abc');

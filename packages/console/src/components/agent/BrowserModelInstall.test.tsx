@@ -1,7 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
+import { miniLMAssets, miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 import { BrowserModelInstall } from './BrowserModelInstall';
+
+const cache = vi.hoisted(() => ({ readMiniLMCache: vi.fn(), loadMiniLMAsset: vi.fn() }));
+vi.mock('./miniLMAssets', () => cache);
 
 const manager = vi.hoisted(() => ({
     getModels: vi.fn(async (): Promise<{url:string;size:number;mmprojUrl?:string}[]> => []),
@@ -27,12 +30,14 @@ it('recognizes only the selected decoder by URL and exact byte count', async () 
         {url:location.origin+visionModel.path,size:miniModel.bytes},
     ]);
     manager.getModelOrDownload.mockResolvedValueOnce({size:visionModel.bytes});
-    render(<BrowserModelInstall profile={visionModel}/>);
+    render(<BrowserModelInstall profile={visionModel} semantic={false}/>);
     expect(await screen.findByText(/219 MiB/)).toBeVisible();
     expect(screen.getByText(/additional 98 MiB/)).toBeVisible();
     expect(manager.getModelOrDownload).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button',{name:'Download model'}));
     expect(await screen.findByText('Model ready in this browser.')).toBeVisible();
+    expect(cache.loadMiniLMAsset).not.toHaveBeenCalled();
+    expect(cache.readMiniLMCache).not.toHaveBeenCalled();
     expect(manager.getModelOrDownload).toHaveBeenCalledTimes(1);
     expect(manager.getModelOrDownload).toHaveBeenCalledWith({url:location.origin+visionModel.path},expect.objectContaining({connections:1}));
 });
@@ -40,19 +45,44 @@ it('recognizes only the selected decoder by URL and exact byte count', async () 
 it('uses the Nano setup request only once and never downloads another profile on its behalf', async () => {
     sessionStorage.setItem('frontbase:prepare-model-after-setup','nano');
     manager.getModelOrDownload.mockResolvedValueOnce({size:nanoModel.bytes});
-    const {rerender}=render(<BrowserModelInstall key="mini" profile={miniModel}/>);
+    const {rerender}=render(<BrowserModelInstall key="mini" profile={miniModel} semantic={false}/>);
     expect(await screen.findByRole('button',{name:'Download model'})).toBeVisible();
     expect(manager.getModelOrDownload).not.toHaveBeenCalled();
-    rerender(<BrowserModelInstall key="nano" profile={nanoModel}/>);
-    expect(await screen.findByText('Model ready in this browser.')).toBeVisible();
+    rerender(<BrowserModelInstall key="nano" profile={nanoModel} semantic/>);
+    expect(await screen.findByText('Model and MiniLM ready in this browser.')).toBeVisible();
+    expect(cache.loadMiniLMAsset.mock.calls.map(([asset]) => asset)).toEqual([miniLMAssets.tokenizer,miniLMAssets.encoder]);
+    expect(cache.loadMiniLMAsset.mock.calls[0][2]).toBe(true);
     expect(manager.getModelOrDownload).toHaveBeenCalledWith({url:location.origin+nanoModel.path},expect.anything());
     expect(sessionStorage.getItem('frontbase:prepare-model-after-setup')).toBeNull();
+});
+
+it('prepares only the missing encoder for an existing decoder and retries without resetting the model', async () => {
+    const saved = [{url:location.origin+miniModel.path,size:miniModel.bytes}];
+    manager.getModels.mockResolvedValueOnce(saved).mockResolvedValueOnce(saved).mockResolvedValueOnce(saved);
+    for (let i=0; i<3; i++) cache.readMiniLMCache.mockResolvedValueOnce(new ArrayBuffer(1)).mockResolvedValueOnce(undefined);
+    cache.loadMiniLMAsset.mockRejectedValueOnce(new Error('Storage unavailable'));
+    render(<BrowserModelInstall profile={miniModel} semantic/>);
+    fireEvent.click(await screen.findByRole('button',{name:'Download MiniLM'}));
+    expect(await screen.findByText('Storage unavailable')).toBeVisible();
+    fireEvent.click(await screen.findByRole('button',{name:'Download MiniLM'}));
+    expect(await screen.findByText('Model and MiniLM ready in this browser.')).toBeVisible();
+    expect(cache.loadMiniLMAsset.mock.calls.map(([asset])=>asset)).toEqual([miniLMAssets.encoder,miniLMAssets.encoder]);
+    expect(manager.getModelOrDownload).not.toHaveBeenCalled();
+});
+
+it('reuses both verified assets on another profile', async () => {
+    cache.readMiniLMCache.mockResolvedValueOnce(new ArrayBuffer(1)).mockResolvedValueOnce(new ArrayBuffer(1));
+    manager.getModels.mockResolvedValueOnce([{url:location.origin+visionModel.path,size:visionModel.bytes}]);
+    render(<BrowserModelInstall profile={visionModel} semantic/>);
+    expect(await screen.findByText('Model and MiniLM ready in this browser.')).toBeVisible();
+    expect(cache.loadMiniLMAsset).not.toHaveBeenCalled();
+    expect(manager.getModelOrDownload).not.toHaveBeenCalled();
 });
 
 it('retains cached Qwen weights and consumes the former setup intent', async () => {
     sessionStorage.setItem('frontbase:prepare-qwen-after-setup','yes');
     manager.getModels.mockResolvedValueOnce([{url:location.origin+qwenModel.path,size:qwenModel.bytes}]);
-    render(<BrowserModelInstall profile={qwenModel}/>);
+    render(<BrowserModelInstall profile={qwenModel} semantic={false}/>);
     expect(await screen.findByText('Model ready in this browser.')).toBeVisible();
     expect(sessionStorage.getItem('frontbase:prepare-qwen-after-setup')).toBeNull();
     expect(manager.getModelOrDownload).not.toHaveBeenCalled();
@@ -63,18 +93,18 @@ it('recognizes Qwen after wllama groups the projector with its decoder', async (
         url:location.origin+qwenModel.path, mmprojUrl:location.origin+qwenModel.projectorPath,
         size:qwenModel.bytes+qwenModel.projectorBytes,
     }]);
-    render(<BrowserModelInstall profile={qwenModel}/>);
+    render(<BrowserModelInstall profile={qwenModel} semantic={false}/>);
     expect(await screen.findByText('Model ready in this browser.')).toBeVisible();
     expect(manager.getModelOrDownload).not.toHaveBeenCalled();
 });
 
 it('cancels a pending download on profile change and never auto-starts the next model', async () => {
     manager.getModelOrDownload.mockImplementationOnce(() => new Promise(() => {}));
-    const {rerender}=render(<BrowserModelInstall key="nano" profile={nanoModel}/>);
+    const {rerender}=render(<BrowserModelInstall key="nano" profile={nanoModel} semantic/>);
     fireEvent.click(await screen.findByRole('button',{name:'Download model'}));
     await screen.findByRole('button',{name:'Cancel download'});
     const signal=manager.getModelOrDownload.mock.calls[0][1].signal;
-    rerender(<BrowserModelInstall key="mini" profile={miniModel}/>);
+    rerender(<BrowserModelInstall key="mini" profile={miniModel} semantic={false}/>);
     expect(signal.aborted).toBe(true);
     expect(await screen.findByRole('button',{name:'Download model'})).toBeVisible();
     expect(manager.getModelOrDownload).toHaveBeenCalledTimes(1);

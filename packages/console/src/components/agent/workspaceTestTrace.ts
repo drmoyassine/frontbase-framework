@@ -1,0 +1,69 @@
+import type { DeviceSession } from './deviceRuntimeSessions';
+import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
+
+export type LoopStep = 'context' | 'model' | 'access' | 'tool' | 'result' | 'reply' | 'stop';
+export type TurnObservation = { step: LoopStep; title: string; ms: number };
+export type TestTrace = {
+    message: string;
+    model: string;
+    path: 'Browser' | 'Docker preview' | 'Prompt only' | 'Published harness';
+    prompt: string;
+    steps: TurnObservation[];
+    usage?: string;
+    nativeTools?: string[];
+    firstTextMs?: number;
+    totalMs?: number;
+};
+
+export type StartTest = (message: string, model: string, path: TestTrace['path']) => ReturnType<typeof observeTestTurn>;
+
+// Keep the latest test in React state only. Never copy file bodies, tool arguments,
+// tool results, credentials or hidden reasoning into the inspector.
+export function observeTestTurn(message: string, model: string, path: TestTrace['path'], profile: WorkspaceAgentProfile,
+    emit: (trace: TestTrace) => void) {
+    const started = performance.now();
+    const elapsed = () => Math.round(performance.now() - started);
+    const trace: TestTrace = {
+        message, model, path, prompt: profile.profile?.systemPrompt ?? profile.defaultPrompt, steps: [],
+    };
+    function record(step: LoopStep, title: string) {
+        trace.steps = [...trace.steps, { step, title, ms: elapsed() }];
+        emit({ ...trace });
+    }
+    record('context', 'Message submitted');
+    if (path === 'Prompt only') record('model', 'Provider request');
+    return {
+        device(session: DeviceSession): DeviceSession {
+            return {
+                close: () => session.close(),
+                generate(...args) {
+                    const [, turns, , , , , , , completion] = args;
+                    if (completion) trace.nativeTools = completion.tools?.map(tool => tool.function.name) ?? [];
+                    const system = completion?.messages.find(m => m.role === 'system') ?? turns.find(m => m.role === 'system');
+                    if (typeof system?.content === 'string') trace.prompt = system.content;
+                    if (completion?.messages.at(-1)?.role === 'tool' || trace.steps.at(-1)?.step === 'tool')
+                        record('result', 'Result passed back to the model');
+                    record('model', 'Browser generation requested');
+                    return session.generate(...args);
+                },
+            };
+        },
+        status(value: string) {
+            if (value.startsWith('Context ')) trace.usage = value;
+            else if (value.startsWith('Using ') && !value.startsWith('Using the last published profile'))
+                record('tool', value);
+            else if (value.startsWith('Finding relevant')) record('context', value);
+        },
+        record,
+        text() {
+            if (trace.firstTextMs !== undefined) return;
+            trace.firstTextMs = elapsed();
+            record('reply', 'First reply text');
+        },
+        finish(outcome: 'complete' | 'failed' | 'cancelled') {
+            trace.totalMs = elapsed();
+            if (outcome === 'complete') record('reply', 'Turn finished');
+            else record('stop', outcome === 'failed' ? 'Turn failed' : 'Turn cancelled');
+        },
+    };
+}
