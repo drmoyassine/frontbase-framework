@@ -37,3 +37,19 @@ export function createFrontagent(options: { model?: BrowserModel['id']; engine?:
         close: () => session.close(),
     };
 }
+
+import { enableVisitorSaving, visitorStore } from './visitor-offline';
+import { offlineCollection } from './offline/records';
+export { queueOfflineSubmission, disconnectOfflineApp, visitorSavingEnabled } from './visitor-offline';
+
+/** Explicitly re-enable saving and refresh the shell without downloading a model. */
+export async function prepareOfflineApp(profileId: string, page?: string) {
+    enableVisitorSaving(profileId);
+    await visitorStore(profileId,{manual:true,page});
+    await navigator.storage?.persist?.().catch(()=>false);
+}
+
+export async function openOfflineCollection(profileId: string, collection: string) {
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(collection)) throw Error('Invalid offline collection.');
+    return offlineCollection(await visitorStore(profileId), collection);
+}

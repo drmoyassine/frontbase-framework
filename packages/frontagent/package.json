@@ -4,8 +4,26 @@
   "type": "module",
   "description": "CPU-only browser chat with Liquid or Qwen, streaming and host-provided tools",
   "license": "Apache-2.0",
-  "exports": { ".": { "types": "./index.d.ts", "import": "./dist/frontagent.js" } },
-  "files": ["dist", "index.d.ts", "LICENSE", "THIRD-PARTY-NOTICES.txt"],
-  "devDependencies": { "@frontbase/agent": "workspace:*" },
-  "scripts": { "build": "node build.mjs", "prepack": "node build.mjs" }
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/frontagent.js"
+    }
+  },
+  "files": [
+    "dist",
+    "index.d.ts",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.txt"
+  ],
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-pgvector": "0.1.3",
+    "@frontbase/agent": "workspace:*"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs",
+    "test:offline": "node test/offline-replication.mjs"
+  }
 }

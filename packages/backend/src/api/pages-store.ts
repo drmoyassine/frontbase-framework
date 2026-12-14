@@ -74,23 +74,25 @@ export class PagesStore {
         return (rows[0] as unknown as StoredPageRow) ?? null;
     }
 
-    async create(input: { name: string; slug: string; title?: string | null; description?: string | null; layout_data?: unknown }, id: string, now: string): Promise<StoredPageRow> {
+    async create(input: { name: string; slug: string; title?: string | null; description?: string | null; isPublic?: boolean; layout_data?: unknown }, id: string, now: string): Promise<StoredPageRow> {
         // Strip enrich-on-read artifacts (console reads bake proxy dataRequests
         // for the canvas; a client round-trip would otherwise persist them,
         // where a stale queryConfig could shadow later binding edits).
         const layout = JSON.stringify(stripLayoutEnrichment(input.layout_data ?? { content: [], root: {} }));
         const ch = await hash(layout);
+        const visibility = input.isPublic === false ? 0 : 1;
         const changed=await this.runner.exec(
             `INSERT INTO compat_pages (id,tenant_slug,name,slug,title,description,keywords,is_public,is_homepage,layout_data,seo_data,deleted_at,content_hash,created_at,updated_at,namespace_key) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${installFree} AND NOT EXISTS(SELECT 1 FROM compat_pages WHERE tenant_slug=? AND LOWER(RTRIM(LTRIM(slug,'/'),'/'))=?)`,
-            [id,this.tenant,input.name,input.slug,input.title??null,input.description??null,null,1,0,layout,null,null,ch,now,now,routeKey(input.slug),this.tenant,this.tenant,routeKey(input.slug)],
+            [id,this.tenant,input.name,input.slug,input.title??null,input.description??null,null,visibility,0,layout,null,null,ch,now,now,routeKey(input.slug),this.tenant,this.tenant,routeKey(input.slug)],
         );
         if(changed!==1)throw new PageNamespaceConflict('Page route is reserved or template installation is in progress.');
-        return { id, name: input.name, slug: input.slug, title: input.title ?? null, description: input.description ?? null, keywords: null, is_public: 1, is_homepage: 0, is_published: 0, layout_data: layout, seo_data: null, deleted_at: null, content_hash: ch, created_at: now, updated_at: now };
+        return { id, name: input.name, slug: input.slug, title: input.title ?? null, description: input.description ?? null, keywords: null, is_public: visibility, is_homepage: 0, is_published: 0, layout_data: layout, seo_data: null, deleted_at: null, content_hash: ch, created_at: now, updated_at: now };
     }
 
-    async update(id: string, patch: { name?: string; title?: string | null; description?: string | null; slug?: string; keywords?: string | null; isPublic?: boolean; isHomepage?: boolean; layoutData?: unknown; layout_data?: unknown }, now: string, expectedHash?: string): Promise<StoredPageRow | null> {
+    async update(id: string, patch: { name?: string; title?: string | null; description?: string | null; slug?: string; keywords?: string | null; isPublic?: boolean; isHomepage?: boolean; layoutData?: unknown; layout_data?: unknown }, now: string, expectedHash?: string, expectedUpdatedAt?: string): Promise<StoredPageRow | null> {
         const existing = await this.get(id);
-        if (!existing || (expectedHash !== undefined && existing.content_hash !== expectedHash)) return null;
+        if (!existing || (expectedHash !== undefined && existing.content_hash !== expectedHash) ||
+            (expectedUpdatedAt !== undefined && existing.updated_at !== expectedUpdatedAt)) return null;
         const merged = {
             name: patch.name ?? existing.name, slug: patch.slug ?? existing.slug,
             title: patch.title !== undefined ? patch.title : existing.title,
@@ -114,8 +116,9 @@ export class PagesStore {
             content_hash = await hash(layout_data);
         }
         const changed = await this.runner.exec(
-            'UPDATE compat_pages SET name=?, slug=?, title=?, description=?, keywords=?, is_public=?, is_homepage=?, layout_data=?, content_hash=?, updated_at=?,namespace_key=CASE WHEN slug=? THEN namespace_key ELSE ? END WHERE tenant_slug=? AND id=? AND (? = 0 OR is_published = 0) AND '+installFree+" AND (slug=? OR NOT EXISTS(SELECT 1 FROM compat_pages other WHERE other.tenant_slug=? AND other.id<>? AND LOWER(RTRIM(LTRIM(other.slug,'/'),'/'))=?))" + (expectedHash === undefined ? '' : ' AND deleted_at IS NULL AND content_hash=?'),
-            [merged.name, merged.slug, merged.title, merged.description, merged.keywords, merged.is_public, merged.is_homepage, layout_data,content_hash,now,merged.slug,routeKey(merged.slug),this.tenant,id,hasSitePageReference(layout_data)?1:0,this.tenant,merged.slug,this.tenant,id,routeKey(merged.slug), ...(expectedHash === undefined ? [] : [expectedHash])],
+            'UPDATE compat_pages SET name=?, slug=?, title=?, description=?, keywords=?, is_public=?, is_homepage=?, layout_data=?, content_hash=?, updated_at=?,namespace_key=CASE WHEN slug=? THEN namespace_key ELSE ? END WHERE tenant_slug=? AND id=? AND (? = 0 OR is_published = 0) AND '+installFree+" AND (slug=? OR NOT EXISTS(SELECT 1 FROM compat_pages other WHERE other.tenant_slug=? AND other.id<>? AND LOWER(RTRIM(LTRIM(other.slug,'/'),'/'))=?))" + (expectedHash === undefined ? '' : ' AND deleted_at IS NULL AND content_hash=?') +
+                (expectedUpdatedAt === undefined ? '' : ' AND updated_at=?'),
+            [merged.name, merged.slug, merged.title, merged.description, merged.keywords, merged.is_public, merged.is_homepage, layout_data,content_hash,now,merged.slug,routeKey(merged.slug),this.tenant,id,hasSitePageReference(layout_data)?1:0,this.tenant,merged.slug,this.tenant,id,routeKey(merged.slug), ...(expectedHash === undefined ? [] : [expectedHash]), ...(expectedUpdatedAt === undefined ? [] : [expectedUpdatedAt])],
         );
         if (changed !== 1) return null;
         return { ...existing, ...merged, layout_data, content_hash, updated_at: now } as StoredPageRow;

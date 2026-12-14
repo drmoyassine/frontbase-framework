@@ -12,6 +12,17 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
         + (skills?.length ? '\nWorkspace skill instructions:\n' + skills.map(skill => skill.name + ': ' + skill.description).join('\n').slice(0, 6000) : '');
     const available: AgentTool[] = profile ? (settings?.tools ?? []).filter(tool => profile.tools.includes(tool.name)).map((tool): AgentTool => {
         if (tool.name === clockTool.name) return clockTool;
+        if(settings?.devicePages) return {...tool,run:async(args,signal)=>{
+            if(tool.name!=='pages_list' || tool.write!==false || !args || Object.keys(args).length)
+                throw Error('Only page names are available offline.');
+            const {openWorkspaceOffline}=await import('../../../../frontagent/src/offline/client');
+            const {preparedPages}=await import('@/lib/offline-builder/drafts');
+            const db=await openWorkspaceOffline();
+            if(!db)throw Error('Unlock your offline workspace first.');
+            const pages=await preparedPages(db,false);
+            signal.throwIfAborted();
+            return JSON.stringify({success:true,total:pages.length,data:pages.slice(0,10).map(p=>({title:p.title||p.name}))});
+        }};
         return { ...tool, run: async (args, signal) => {
             signal.throwIfAborted();
             // A published tool grant makes a write available. The user still reviews each proposed mutation.

@@ -7,7 +7,8 @@
  *
  * Static routes (/homepage/, /public/{slug}/) registered before /{page_id}/.
  */
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
+import { workspaceManager } from '../../db/cloud-projects.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import { PagesStore, serializePage, type StoredPageRow, type StoredPageVersionRow } from '../pages-store.js';
@@ -21,6 +22,17 @@ import {
 } from '../plans/gates.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
+
+// For prepared-device traffic only. The server still authorizes the request normally.
+// A stale tab must not send a queued draft after another login replaced its cookie.
+function matchesDraftAccount(c: Context<{ Variables: ConsoleAuthVars }>) {
+    const expected = c.req.header('X-Frontbase-Draft-Account');
+    if (expected === undefined) return true;
+    const user = c.get('principal').user as { id?: string; sub?: string; role?: string } | null;
+    const id = user?.id ?? user?.sub;
+    return !!id && workspaceManager(user?.role) &&
+        expected === encodeURIComponent(JSON.stringify([c.get('tenant'), id]));
+}
 
 const serializeVersion = (v: StoredPageVersionRow, withLayout = false): Record<string, unknown> => {
     const out: Record<string, unknown> = {
@@ -165,6 +177,7 @@ export function registerPagesRoutes(
 
     // GET /api/pages/
     app.get('/api/pages/', async (c) => {
+        if (!matchesDraftAccount(c)) return c.json({ detail: 'Verify your workspace before syncing drafts.' }, 403);
         const store = storeFor(c.get('tenant'));
         const includeDeleted = c.req.query('includeDeleted') === 'true';
         const rows = await store.list(includeDeleted);
@@ -175,12 +188,12 @@ export function registerPagesRoutes(
     });
     // POST /api/pages/
     app.post('/api/pages/', async (c) => {
+        if (!matchesDraftAccount(c)) return c.json({ detail: 'Verify your workspace before syncing drafts.' }, 403);
         const body = await c.req.json().catch(() => null) as { name?: string; slug?: string; title?: string; description?: string; isPublic?: unknown; is_public?: unknown; layoutData?: unknown; layout_data?: unknown } | null;
         if (!body?.name || !body.slug) return c.json({ success: false, error: 'name and slug are required' }, 422);
-        // A-25 WA5 plan gate: `private_pages`. The store's create path cannot
-        // make a private page, so a request asking for one is refused honestly
-        // rather than silently returning a public page.
-        if (body.isPublic === false || body.is_public === false) {
+        // Enforce the existing plan gate before inserting a private draft.
+        const privateDraft = body.isPublic === false || body.is_public === false;
+        if (privateDraft) {
             if (privatePagesBlocked(await callerLimits(c))) {
                 return c.json({ detail: 'Private pages are not available on your current plan' }, 403);
             }
@@ -192,7 +205,7 @@ export function registerPagesRoutes(
         const existing = await store.getBySlug(body.slug);
         if (existing) return c.json({ success: false, error: 'A page with this slug already exists' }, 400);
         const row = await store.create(
-            { name: body.name, slug: body.slug, title: body.title, description: body.description, layout_data: body.layoutData ?? body.layout_data },
+            { name: body.name, slug: body.slug, title: body.title, description: body.description, isPublic: !privateDraft, layout_data: body.layoutData ?? body.layout_data },
             crypto.randomUUID(), now(),
         );
         return c.json({ success: true, data: serializePage(row), message: null, error: null }, 201);
@@ -233,8 +246,12 @@ export function registerPagesRoutes(
     });
     // PUT /api/pages/{page_id}/
     app.put('/api/pages/:page_id/', async (c) => {
+        if (!matchesDraftAccount(c)) return c.json({ detail: 'Verify your workspace before syncing drafts.' }, 403);
         const body = await c.req.json().catch(() => ({}));
         const match = c.req.header('If-Match');
+        const base = c.req.header('X-Frontbase-Draft-Updated');
+        if (c.req.header('X-Frontbase-Draft-Account') !== undefined && (!match || !base))
+            return c.json({ detail: 'Draft revision required.' }, 409);
         if (match && !/^"[a-f0-9]{64}"$/.test(match)) return c.json({ detail: 'Invalid draft revision' }, 400);
         const prior = await storeFor(c.get('tenant')).get(c.req.param('page_id'));
         if (prior?.is_published && hasSitePageReference(body.layoutData ?? body.layout_data ?? prior.layout_data)) return c.json({ detail: 'Unpublish this page before linking shared settings' }, 409);
@@ -249,7 +266,7 @@ export function registerPagesRoutes(
         }
         const directoryError = await validateDirectoryLayout(body.layoutData ?? body.layout_data, c.get('tenant'), runner);
         if (directoryError) return c.json(directoryError.body, directoryError.status);
-        const row = await storeFor(c.get('tenant')).update(c.req.param('page_id'), body, now(), match?.slice(1, -1));
+        const row = await storeFor(c.get('tenant')).update(c.req.param('page_id'), body, now(), match?.slice(1, -1), base);
         if (!row && match && prior) return c.json({ detail: 'The layout draft changed. Reload before saving.' }, 409);
         if (!row) return c.json({ success: false, error: 'Page not found' }, 404);
         return c.json({ success: true, data: serializePage(row), message: null, error: null });

@@ -24,7 +24,7 @@ export { createEngine, renderResolvedPageDocument, type EngineOptions, type Envi
 export { directProvider, proxyProvider, type DataProvider } from './data.js';
 export type { SiteManifest, PageEntry, RegisteredQuery, QueryContext } from './manifest.js';
 export { renderDocument, type ShellOptions } from './shell.js';
-export { attachServiceWorker } from './sw.js';
+export { attachServiceWorker, offlineFallback } from './sw.js';
 export { startBehaviors, type VarScope } from './behaviors.js';
 export { publicFormDraftSchema, createPublicFormDraft, createInquiryForm, createApplicationForm, createConsultationForm, readInquiryFields, formWorkflowFields, type PublicFormDraft, type FormChoiceOptions, type FormValues } from './forms/public-form.js';
 export { appointmentSlots, appointmentScheduleSchema, isAppointmentZone, defaultAppointmentSchedule, type AppointmentSchedule, type AppointmentSlot } from './forms/appointment.js';

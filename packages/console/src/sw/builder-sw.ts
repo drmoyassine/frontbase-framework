@@ -16,9 +16,8 @@
  *     ONLY when the SW is the active controller, runs
  *     renderDocument(renderPage(layout, ctx)), and responds
  *     200 application/json { html: <string> }.
- *  3. EVERY OTHER request passes through unchanged. The published-page SW is a
- *     SEPARATE SW (served by the framework worker to visitors) and stays
- *     non-intercepting — this file does not touch it.
+ *  3. Share the published worker's network-first GET fallback for explicitly
+ *     installed offline assets. All other writes go to the server unchanged.
  *  4. FALLBACK (client-side): on any failure here the client retries the SAME
  *     body via POST /builder/api/reRender and uses its { html } — handled in
  *     iframeBridge, not in this file.
@@ -84,11 +83,12 @@ interface ServiceWorkerGlobalScopeLike {
     readonly clients: SwClientsLike;
     addEventListener(type: 'install' | 'activate', listener: (event: ExtendableEventLike) => void): void;
     addEventListener(type: 'fetch', listener: (event: FetchEventLike) => void): void;
+    addEventListener(type: 'message', listener: (event: MessageEvent & ExtendableEventLike) => void): void;
 }
 
 declare const self: ServiceWorkerGlobalScopeLike;
 
-import { renderPage, renderDocument } from '@frontbase/edge-core';
+import { renderPage, renderDocument, offlineFallback } from '@frontbase/edge-core';
 import type { PageLayoutData } from '@frontbase/edge-core';
 
 /** Reserved virtual path SUFFIX the client POSTs to. The full path is
@@ -234,6 +234,22 @@ async function handleRender(request: Request): Promise<Response> {
 }
 
 // ---------------------------------------------------------------------------
+// SPA navigation from /pages retains the original document's controller. Allow
+// that same-origin page to request the exact same local render via MessagePort.
+self.addEventListener('message', event => {
+    const port = event.ports[0];
+    if (event.origin !== self.location.origin || event.data?.kind !== 'frontbase:render-draft' || !port) return;
+    event.waitUntil((async () => {
+        try {
+            const request = new Request(self.location.origin + RENDER_PATH, {
+                method: 'POST', body: JSON.stringify(event.data.body),
+            });
+            port.postMessage(await (await handleRender(request)).json());
+        } catch { port.postMessage({ error: 'render_failed' }); }
+        finally { port.close(); }
+    })());
+});
+
 // Lifecycle: take control ASAP so the registering page is served locally on
 // the FIRST navigation (without these, the SW would only control clients
 // opened AFTER activation, and the builder would fall back to the network on
@@ -252,16 +268,19 @@ self.addEventListener('activate', (event: ExtendableEventLike) => {
 });
 
 // ---------------------------------------------------------------------------
-// Fetch: intercept ONLY POST /__fb_builder_render__. Pass through everything
-// else untouched (including /builder/api/reRender, which is the client's
-// fallback when this SW is not yet active or render threw).
+// The render POST is the only local mutation-shaped request. GETs share
+// the root service worker's offline path for installed shells and assets.
 // ---------------------------------------------------------------------------
 
 self.addEventListener('fetch', (event: FetchEventLike) => {
     const req = event.request;
 
     // Cheap pre-filters before any async work: method + same-origin + path.
-    if (req.method !== 'POST') return;
+    if (req.method !== 'POST') {
+        const offline = offlineFallback(req, self.location.origin);
+        if (offline) event.respondWith(offline);
+        return;
+    }
 
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;

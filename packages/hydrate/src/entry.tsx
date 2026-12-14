@@ -1,3 +1,4 @@
+import {prepareVisitedPage} from '../../frontagent/src/offline/prepare';
 import {initializeDependentChoices} from './form-choices';
 import {initializeFormSteps} from './form-steps';
 import {initializeSimpleFormProtection} from './form-protection';
@@ -32,6 +33,8 @@ import {startPageActions, updateLocalTabs, scrollAfterAction} from '@frontbase/e
 startHeroSlides();
 startImageFallbacks();
 startPageActions();
+// The CMS marks eligible pages only. Snapshot failure must not block hydration.
+if (!isBuilderCanvas()) void prepareVisitedPage().catch(() => undefined);
 
 // Create QueryClient with sensible defaults for SSR hydration
 const queryClient = new QueryClient({

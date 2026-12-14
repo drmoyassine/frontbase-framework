@@ -571,8 +571,10 @@ if(preferred)await setEditing(true);
 })().catch(()=>{});`;
 
 /** Host opt-in, public page HTML only. APIs/admin, preview frames and non-HTML stay untouched. */
-export async function withFrontendEditor(response:Response,request:Request):Promise<Response>{
+export async function withFrontendEditor(response:Response,request:Request,publicSnapshotHint=false):Promise<Response>{
     if(request.method!=='GET'||response.status!==200||!response.headers.get('content-type')?.includes('text/html')||/^\/(?:api|frontbase-admin|frontbase-setup|builder)(?:\/|$)/.test(new URL(request.url).pathname))return response;
     const html=await response.text(),headers=new Headers(response.headers);headers.delete('content-length');headers.delete('etag');headers.set('Cache-Control','no-store');
-    return new Response(html.replace('</body>','<script src="/api/frontend-edit/script.js" defer></script></body>'),{status:response.status,headers});
+    // A hint for hydration only. The host separately authorizes anonymous snapshots.
+    const page=publicSnapshotHint?html.replace('</head>','<meta name="frontbase-offline" content="public-v1"></head>'):html;
+    return new Response(page.replace('</body>','<script src="/api/frontend-edit/script.js" defer></script></body>'),{status:response.status,headers});
 }

@@ -274,7 +274,9 @@ async function driveMatrix(label: string, handle: (req: Request) => Promise<Resp
         const r = await req('/sw.js');
         const script = await textOf(r);
         return r.status === 200 && r.headers.get('content-type') === 'text/javascript'
-            && script.includes('skipWaiting') && script.includes('clients.claim') && !script.includes('respondWith(');
+            && script.includes('skipWaiting') && script.includes('clients.claim') && script.includes('respondWith(')
+            && script.includes('frontbase-offline-index-v1') && script.includes('X-Frontbase-Offline')
+            && script.includes('public-v1') && !script.includes('renderDocument(');
     });
     await check('GET /builder/client.js unauthenticated → 302', async () =>
         (await req('/builder/client.js')).status === 302);

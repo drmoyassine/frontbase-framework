@@ -49,6 +49,7 @@ const ENC_COLUMNS: { table: string; column: string; where?: string }[] = [
     { table: 'edge_resources', column: 'config' },
     { table: 'storage_buckets', column: 'config' },
     { table: 'edge_api_key_secrets', column: 'ciphertext' },
+    { table: 'offline_changes', column: 'encrypted_payload' },
     { table: 'settings', column: 'value', where: "substr(key,1,17)='app_user_session:'" },
 ];
 

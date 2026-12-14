@@ -49,6 +49,9 @@ import AcceptInvitePage from "./pages/auth/AcceptInvitePage";
 
 // Other Pages
 import BuilderPage from "./pages/BuilderPage";
+import { AutomaticWorkspace } from '@/lib/offline-builder/automatic';
+import { OfflineAccess } from '@/lib/offline-builder/OfflineAccess';
+import { BuilderDraftSync } from '@/lib/offline-builder/BuilderDraftSync';
 import ActionsPage from "./pages/ActionsPage";
 import VariablesPage from "./pages/VariablesPage";
 import EmbedAuthPage from "./pages/EmbedAuthPage";
@@ -191,6 +194,8 @@ const AdminApp = () => {
             {isAuthenticated && enrollment === 'ready' && (
               <>
                 <GlobalAgentChat key={deviceScope} deviceScope={deviceScope} />
+                {!isCloud() && !impersonated && user?.id && <AutomaticWorkspace key={'auto-'+deviceScope} userId={user.id} />}
+                {!isCloud() && !impersonated && <BuilderDraftSync key={'drafts-' + deviceScope} />}
                 <MasterAdminImpersonator />
               </>
             )}
@@ -260,6 +265,6 @@ const AdminApp = () => {
 
 const App=()=>window.location.pathname.startsWith(`${BASE_PATH}/embed/auth/`)
   ? <BrowserRouter basename={BASE_PATH}><Routes><Route path="/embed/auth/:formId" element={<EmbedAuthPage/>}/></Routes></BrowserRouter>
-  : <AdminApp/>;
+  : isCloud() ? <AdminApp/> : <OfflineAccess><AdminApp/></OfflineAccess>;
 export default App;
 

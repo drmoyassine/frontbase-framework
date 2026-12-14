@@ -352,6 +352,17 @@ export const MIGRATIONS: Migration[] = [
             tenant_slug TEXT PRIMARY KEY, settings TEXT NOT NULL)`,
     ],down:['DROP TABLE IF EXISTS cloud_tenant_profiles','DROP TABLE IF EXISTS cloud_project_grants',
         'DROP TABLE IF EXISTS cloud_project_members','DROP TABLE IF EXISTS cloud_projects']},
+    // Per-identity commit sequence. Unique constraints arbitrate races even on
+    // HTTP adapters without interactive transactions. Only live records keep a payload.
+    {version:33,name:'offline_changes',up:[
+        `CREATE TABLE IF NOT EXISTS offline_changes (
+            tenant_slug TEXT NOT NULL, scope_hash TEXT NOT NULL, seq BIGINT NOT NULL,
+            op TEXT NOT NULL, request_hash TEXT NOT NULL, item_hash TEXT NOT NULL,
+            item_version BIGINT NOT NULL, encrypted_payload TEXT, created_at TEXT NOT NULL,
+            PRIMARY KEY (tenant_slug,scope_hash,seq),
+            UNIQUE (tenant_slug,scope_hash,op),
+            UNIQUE (tenant_slug,scope_hash,item_hash,item_version))`,
+    ],down:['DROP TABLE offline_changes']},
 ];
 
 const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS _migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)`;

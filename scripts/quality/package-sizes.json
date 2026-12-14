@@ -1,7 +1,7 @@
 {
   "@frontbase-framework/frontbase": {
-    "packed": 29207623,
-    "unpacked": 113848576
+    "packed": 32456747,
+    "unpacked": 121994506
   },
   "@frontbase-framework/agent": {
     "packed": 4252106,
@@ -40,7 +40,7 @@
     "unpacked": 373230
   },
   "@frontbase-framework/console": {
-    "packed": 16527997,
-    "unpacked": 57280741
+    "packed": 19700702,
+    "unpacked": 65090146
   }
 }

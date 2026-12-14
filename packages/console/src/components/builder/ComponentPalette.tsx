@@ -38,7 +38,7 @@ import {
   Repeat
 } from 'lucide-react';
 
-const componentCategories = {
+export const componentCategories = {
   basic: {
     icon: Layout,
     label: 'Basic',

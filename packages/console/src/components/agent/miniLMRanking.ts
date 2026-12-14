@@ -4,6 +4,7 @@ import { classifyEnglish, type EnglishDecision } from './system1Classifier';
 export type WorkspaceAdvice = {
     ranking: { name: string; similarity: number; score: number }[];
     decision: EnglishDecision;
+    persisted?: {query:Float32Array; entries:Float32Array[]};
 };
 
 const dimensions = 384;
@@ -24,16 +25,19 @@ const words = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLower
 /** Cache vectors for one visible catalog only. Queries never enter the cache. */
 export function createToolRanker(embed: (text: string) => Promise<Float32Array>) {
     let catalog = new Map<string, Float32Array>();
-    return async (query: string, tools: ToolCandidate[]): Promise<WorkspaceAdvice> => {
+    return async (query: string, tools: ToolCandidate[], stored?:(Float32Array|null)[]): Promise<WorkspaceAdvice> => {
         const vector = await embed(query);
         const decision = classifyEnglish(vector, query);
         const terms = new Set(words(query));
         const current = new Map<string, Float32Array>();
         const result = [];
+        const entries:Float32Array[]=[];
         for (const {name, description} of tools) {
             const tokens = new Set(words(name));
             const text = [...tokens].join(' ') + '. ' + description;
-            const candidate = catalog.get(text) ?? await embed(text);
+            const cached=stored?.[result.length];
+            const candidate = catalog.get(text) ?? (cached?.length===384 && cached.every(Number.isFinite) ? cached : await embed(text));
+            if(stored)entries.push(candidate);
             current.set(text, candidate);
             const similarity = candidate.reduce((sum, value, i) => sum + value * vector[i], 0);
             // Prefer a literal tool name in a close semantic match.
@@ -41,6 +45,7 @@ export function createToolRanker(embed: (text: string) => Promise<Float32Array>)
             result.push({ name, similarity, score: similarity + 0.1 * Math.min(2, matches) });
         }
         catalog = current;
-        return { ranking: result.sort((a, b) => b.score - a.score), decision };
+        return { ranking: result.sort((a, b) => b.score - a.score), decision,
+            ...(stored && {persisted:{query:vector,entries}}) };
     };
 }

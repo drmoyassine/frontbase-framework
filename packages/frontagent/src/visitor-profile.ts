@@ -11,23 +11,32 @@ function isVisitorProfile(input: unknown): input is VisitorProfile {
         typeof profile.clock === 'boolean' && (profile.runtime === 'browser' || profile.runtime === 'docker');
 }
 
-export async function resolveVisitorProfile(endpoint: URL) {
+export async function resolveVisitorProfile(endpoint: URL, device?: import('./offline/client').OfflineStore | null) {
     const key = 'frontagent:published-visitor:v1:' + endpoint.pathname + endpoint.search;
-    const { value, fromCache } = await resolvePublishedProfile(endpoint, {
-        credentials: 'omit',
-        validate: isVisitorProfile,
-        cached: () => {
-            try {
-                const profile: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-                return isVisitorProfile(profile) && profile.runtime === 'browser' ? profile : undefined;
-            } catch { return undefined; }
-        },
-        store: profile => {
-            try {
-                if (profile?.runtime === 'browser') sessionStorage.setItem(key, JSON.stringify(profile));
-                else sessionStorage.removeItem(key);
-            } catch { /* Some embed contexts deny storage. The live profile still works. */ }
-        },
-    });
-    return { value, fromCache };
+    const storedKey = 'published:' + endpoint.href;
+    const durable = await device?.getLocal<unknown>(storedKey).catch(() => undefined);
+    let saving: Promise<void> | undefined;
+    try {
+        return await resolvePublishedProfile(endpoint, {
+            credentials: 'omit',
+            validate: isVisitorProfile,
+            cached: () => {
+                if (isVisitorProfile(durable) && durable.runtime === 'browser') return durable;
+                try {
+                    const profile: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+                    return isVisitorProfile(profile) && profile.runtime === 'browser' ? profile : undefined;
+                } catch { return undefined; }
+            },
+            store: profile => {
+                try {
+                    if (profile?.runtime === 'browser') sessionStorage.setItem(key, JSON.stringify(profile));
+                    else sessionStorage.removeItem(key);
+                } catch { /* Some embed contexts deny storage. The live profile still works. */ }
+                if (device) saving = profile?.runtime === 'browser'
+                    ? device.putLocal(storedKey, profile) : device.removeLocal(storedKey);
+            },
+        });
+    } finally {
+        await saving;
+    }
 }

@@ -644,6 +644,9 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         }),
     );
 
+    // Only explicitly public CMS pages can be prepared for offline use.
+    // Live publications, demo fallbacks and private previews never enter this set.
+    const publicDocuments = new WeakSet<Request>();
     const engine = createEngine({
         manifest,
         data: directProvider(manifest),
@@ -682,6 +685,10 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
                 cloud ? {} : { crossTenantFallback: true },
             );
             if (!page) return null;
+            if (req && page.isPublic === true && page.owner === (tenant ?? '_root')
+                && !page.primaryAuthForm && !(page.layout as {root?:{appMenus?:unknown}}).root?.appMenus) {
+                publicDocuments.add(req);
+            }
             let pageLayout=page.layout;
             if((pageLayout as {root?:{appMenus?:unknown}})?.root?.appMenus!==undefined){
                 if(!req||!page.pageId||!page.owner)throw Error('menu_reference_invalid');
@@ -712,7 +719,25 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     const app = new Hono();
     app.use('*', async (c, next) => {
         await next();
-        if (!liveDocuments.has(c.req.raw)) c.res = await withFrontendEditor(c.res, c.req.raw);
+        const request = c.req.raw;
+        const eligible = publicDocuments.has(request) && !liveDocuments.has(request) && request.method === 'GET'
+            && c.res.status === 200 && c.res.headers.get('Content-Type')?.startsWith('text/html')
+            && !c.res.headers.has('Set-Cookie') && !new URL(request.url).search;
+        if (!liveDocuments.has(request)) {
+            // Only a normal visit can initiate automatic preparation. Anonymous snapshots
+            // and previews never emit the hint, including during offline playback.
+            const hint = eligible && !['X-Frontbase-Offline','Authorization','X-Frontbase-List','X-Project-Id','Range']
+                .some(name => request.headers.has(name));
+            c.res = await withFrontendEditor(c.res, request, hint);
+        }
+        if (!eligible) return;
+        c.header('X-Frontbase-Published-Page', 'public');
+        if (request.headers.get('X-Frontbase-Offline') === 'snapshot-v1' &&
+            !['Cookie','Authorization','X-Frontbase-List','X-Project-Id','Range'].some(name => request.headers.has(name))) {
+            c.header('X-Frontbase-Offline', 'public-v1');
+            c.header('Cache-Control','no-cache, must-revalidate');
+            c.header('Vary','X-Frontbase-Offline', { append: true });
+        }
     });
 
     // engineConfig() state is MODULE-GLOBAL, and edge-core render paths read it

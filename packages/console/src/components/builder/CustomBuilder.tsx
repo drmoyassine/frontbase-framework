@@ -1,3 +1,4 @@
+import { offlineBuilderActive } from '@/lib/offline-builder/mode';
 import {builderCollisionDetection} from '@/lib/builder/collisionDetection';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -64,7 +65,7 @@ export const CustomBuilder: React.FC<{ onTranslate?(): void }> = ({ onTranslate 
       if (currentPageId) {
         try {
           await savePageToDatabase(currentPageId);
-          toast.success('Page saved successfully!');
+          // The store reports whether the draft was saved locally, remotely or failed.
         } catch (error) {
           toast.error('Failed to save page');
         }
@@ -387,7 +388,7 @@ export const CustomBuilder: React.FC<{ onTranslate?(): void }> = ({ onTranslate 
       onDragCancel={() => setActiveItem(null)}
     >
       <div className="builder-shell h-screen flex flex-col bg-background">
-        {onTranslate && <button type="button" className="self-end border rounded px-3 py-1 text-sm" onClick={onTranslate}>Translate saved page</button>}
+        {onTranslate && !offlineBuilderActive() && <button type="button" className="self-end border rounded px-3 py-1 text-sm" onClick={onTranslate}>Translate saved page</button>}
         <BuilderHeader
           isMobile={isMobile}
           onToggleLeftSidebar={() => setLeftSidebarOpen(!leftSidebarOpen)}

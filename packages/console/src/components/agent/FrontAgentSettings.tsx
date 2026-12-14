@@ -1,3 +1,5 @@
+import { rememberChoice } from '@/lib/offline-builder/automatic';
+import { OfflineWorkspacePanel } from './OfflineWorkspacePanel';
 import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { browserModel } from '@frontbase/agent/browser-models';
@@ -34,6 +36,7 @@ function ModelSettings() {
             await modelRequest(modelApi+'/selection',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(next)});
             client.setQueryData<typeof catalog.data>(queryKey,old=>old && {...old,selection:next});
             setDraft(undefined);setMessage('Workspace settings saved.');
+            void rememberChoice(next).catch(()=>setMessage('Settings saved. Refresh offline access before disconnecting.'));
         } catch (e) {setMessage(e instanceof Error ? e.message : 'Could not save settings.');}
         finally {setBusy(false);}
     }
@@ -77,6 +80,7 @@ function ModelSettings() {
                 <p className="text-muted-foreground">Switching browser models starts a new chat. Your previous downloads stay on this device.</p>}
             <Button onClick={()=>void save()} disabled={!draft || !model || !source || !!catalog.error}>Save model settings</Button>
         </fieldset>
+        <OfflineWorkspacePanel key={profile?.id??'remote'} model={profile} local={local} semantic={semantic} disabled={!!draft||catalog.isLoading||!!catalog.error}/>
         {(catalog.error || discovered.error) && <p role="alert">{String(catalog.error || discovered.error)}</p>}
         {message && <p role="status">{message}</p>}
     </div>;
