@@ -1786,3 +1786,7 @@ Bind one manager and client to each installation. Use one encrypted, expiring re
 ## 2026-12-14 — One Google Ads installation per account and mode
 
 Publish one Google Ads 1.0.0 manifest containing local cleanup, Keyword Planner, guided Search, reporting, campaign, media, batch and generic API tools. Capability choices limit installation discovery and invocation. Agents still require individual profile grants. Keep simulation isolated from Google and store one pending review per installation. Preserve legacy handlers and IDs so existing credentials and profile grants are never combined automatically.
+
+## 2026-12-14 — PostgreSQL application schema selection through a pool
+
+Keep search_path local to the transaction that executes the application work. A session-level setting in an earlier statement can be lost between statements on a transaction pool. Use one transaction for a scoped standalone query or write and reuse the caller's transaction for grouped work. Preserve the direct path for unscoped standalone operations.

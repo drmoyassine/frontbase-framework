@@ -1033,3 +1033,9 @@ Added the Marketplace above Settings with searchable cards from the MCP and temp
 ## 2026-12-14 Google Ads consolidation — local verification
 
 The Marketplace now offers one Google Ads installation with 23 tools across seven selectable capability groups. Existing 0.1.0 installations keep their IDs and grants. Verified with pnpm -r build, pnpm -r check, 28 SDK and backend tests, 18 console tests, scoped console type checks, workspace profile, tenant, compatibility, 16 OAuth mutation checks, staged Docker assets, host wiring and a local Chromium installation. Google responses were simulated. No live account, production deployment or Cloudflare changes.
+
+## 2026-12-14 Cloud dashboard refresh and schema scope
+
+Cloud dashboard promoted from the main 254b042 baseline with a transaction-scoped PostgreSQL adapter and a deployment-only billing freeze. Application state upgraded from v22 to v33 after a verified in-database snapshot. The isolated Worker candidate confirmed Supabase signup, separate logins, a builder canvas edit, saved and published content, and denial of cross-tenant read, edit and publish. One background edge listing returned 500. All 16 repeated reads across the two sessions passed. Removed the fixture identities and schema. Live browser checks confirmed login and signup forms, anonymous pricing and refusal of anonymous page access. Payments remain disabled and lifecycle evidence uses the local simulator. No live Stripe or Google Ads actions, customer-domain changes or npm release.
+
+Workspace recursive build and check, edge infrastructure tests, Cloud billing/signup/serving/plan checks, compatibility security, tenant matrix and conformance checks passed. The first hosted candidate exposed intermittent missing relations after session-level schema selection. The adapter now scopes schema selection to the transaction, with tests for concurrent queries and rollback.

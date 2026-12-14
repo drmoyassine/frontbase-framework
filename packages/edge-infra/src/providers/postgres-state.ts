@@ -51,43 +51,38 @@ export function postgresStateRunner(options: PostgresStateOptions): DbRunner {
                     await client.query(`CREATE SCHEMA IF NOT EXISTS "${options.schema}"`);
                     schemaReady = true;
                 }
-                // Hyperdrive does not reliably forward startup `options`, so
-                // select the dedicated schema on this connection before work.
-                await client.query('SELECT set_config($1, $2, false)', ['search_path', options.schema]);
             }
             return await work(client);
         } finally {
             await client.end().catch(() => undefined);
         }
     }
+    // A pool may return the connection between statements. Scope the search
+    // path to the same transaction as the work, including single statements.
+    async function transaction<T>(work: (tx: DbRunner) => Promise<T>): Promise<T> {
+        return withClient(async (client) => {
+            await client.query('BEGIN');
+            try {
+                if (options.schema) {
+                    await client.query('SELECT set_config($1, $2, true)', ['search_path', options.schema]);
+                }
+                const result = await work(clientRunner(client));
+                await client.query('COMMIT');
+                return result;
+            } catch (error) {
+                await client.query('ROLLBACK').catch(() => undefined);
+                throw error;
+            }
+        });
+    }
+    function run<T>(work: (tx: DbRunner) => Promise<T>) {
+        return options.schema ? transaction(work) : withClient(client => work(clientRunner(client)));
+    }
     const runner: DbRunner = {
         dialect: 'postgres',
-        async query(sql, params = []) {
-            return withClient(async (client) => {
-                const result = await client.query(postgresPlaceholders(sql), params);
-                return result.rows as Record<string, unknown>[];
-            });
-        },
-        async exec(sql, params = []) {
-            return withClient(async (client) => {
-                const result = await client.query(postgresPlaceholders(sql), params);
-                return result.rowCount ?? 0;
-            });
-        },
-        async transaction(work) {
-            return withClient(async (client) => {
-                await client.query('BEGIN');
-                let committed = false;
-                try {
-                    const value = await work(clientRunner(client));
-                    await client.query('COMMIT');
-                    committed = true;
-                    return value;
-                } finally {
-                    if (!committed) await client.query('ROLLBACK').catch(() => undefined);
-                }
-            });
-        },
+        query: (sql, params) => run(tx => tx.query(sql, params)),
+        exec: (sql, params) => run(tx => tx.exec(sql, params)),
+        transaction,
     };
     runner.atomicWrite=async statements=>{await runner.transaction!(async transaction=>{for(const statement of statements)await transaction.exec(statement.sql,statement.params);});};
     return runner;
