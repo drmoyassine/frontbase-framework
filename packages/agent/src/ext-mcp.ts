@@ -51,6 +51,8 @@ async function listToolsCached(
   server: AgentMcpServerRef,
   client: ReturnType<typeof createMcpClient>,
 ): Promise<McpToolDescriptor[]> {
+  // A caller-specific roster must never populate or reuse the shared cache.
+  if (server.auth_mode === "caller_jwt") return client.listTools();
   const key = `${server.id}:${configHash(server)}`;
   const hit = listCache.get(key);
   // Empty roster doubles as the negative marker (down server) — short TTL.

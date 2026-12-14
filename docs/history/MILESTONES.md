@@ -997,3 +997,31 @@ The owner deprecated all content-snapshot serving. The snapshot export/publicati
 ## 2026-12-07 opt-in browser first-admin enrollment
 
 Enrollment passed locally on Node and on the built Cloudflare and Vercel handlers. The first successful enrollment closes setup. [Docker guide](../guides/self-host-docker.md#run-with-docker) · [Cloudflare and Vercel guide](../guides/console-and-deploy.md).
+
+## 2026-12-14 MCP integration SDK — local prototype verified
+
+The [agent package prototype](../guides/mcp-sdk.md) generates tool metadata and serves trusted integrations. On codex/mcp-sdk, 33 agent acceptance checks, three SDK tests and two Deno MCP client tests passed. The workspace build passed. All 12 check targets passed across runs after building dependencies, including a separate rerun of the education example after backend emission. No live provider, browser visitor, remote deployment or public release was tested. Next, bind a trusted installation to the tenant store and a reviewed Edge Engine executor.
+
+## 2026-12-14 Tenant MCP installation registry — verified locally
+
+The [Workspace Agent editor](../guides/mcp-sdk.md) can install keyword preparation and Google Ads keyword ideas using the existing tenant registry. The planner uses a manually supplied access token. Provider calls were simulated. No remote engine, marketplace distribution, OAuth renewal, paid campaign writes or live credentials were tested.
+
+On codex/mcp-sdk, pnpm -r build and pnpm -r check passed, as did the subsequent console rebuild, 8 SDK and installation tests, 18 console tests (60-second timeout on rerun), workspace profile, cipher, security and conformance tests, tenant isolation across 175 operations and all 24 backend mutation gates. The staged full-package SDK and seed imports resolved. Next, add managed OAuth renewal and verify an authorized test-account connection before enabling broader distribution.
+
+## 2026-12-14 Google Ads MCP OAuth — verified locally
+
+The [self-hosted planner](../guides/mcp-sdk.md) supports an optional operator-configured web client, one-use consent with PKCE, direct customer verification, encrypted refresh credentials and local disconnect. A separate manual-token installation remains available. The OAuth scope permits writes at Google. Only keyword research is exposed by this connector.
+
+On codex/mcp-sdk the recursive checks and build, Docker Compose configuration, 11 SDK/registry/OAuth tests, 5 console tests, built host callback check and existing provider OAuth suite with 16 mutation checks passed. The new Google-specific tests used simulated upstream responses. No live grant, cloud-mode support, remote provisioning or publication is claimed. Next, verify a direct test account on a configured self-hosted origin.
+
+## 2026-12-14 MCP distribution and Search campaigns — local acceptance
+
+The [built-in marketplace](../guides/mcp-sdk.md) includes keyword preparation, Keyword Planner and Search campaign proposals. Fourteen SDK, registry and simulated provider checks and seven console tests passed. Approval is an independent workspace admin action. Verified simulated validation, scoped editing, paused creation, one-use approval and rejection of active campaigns. No authorization or campaign change on Google is claimed. The deployment target is an existing self-hosted engine. Dynamic provisioning of arbitrary third-party engines is outside this delivery.
+
+## 2026-12-14 MCP REST coverage and independent Edge deployments — local verification
+
+The [SDK guide](../guides/mcp-sdk.md) covers 177 Google Ads v26 REST method routes and deployment of independent Cloudflare Workers from a pinned host catalog. Local fixtures exercised every route and Worker upload, authenticated discovery, rollback and removal. The workspace build, type checks, nine console tests, tenant matrix, security and compatibility gates passed. No Google account or live Worker was used.
+
+## 2026-12-14 Google Ads lifecycle — simulation acceptance
+
+Added guided Performance Max, Display, Standard Shopping and Demand Gen proposals, Video reporting, manager routing, bulk job submission and inspection, and media controls. The [SDK guide](../guides/mcp-sdk.md) describes the test boundary. Local workspace build and checks, 24 MCP tests, 11 console tests, host wiring, Docker staging, 16 OAuth mutations, tenant isolation and compatibility gates passed. No Google account was connected or changed.

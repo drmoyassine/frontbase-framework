@@ -13,6 +13,14 @@
     "directory": "packages/agent"
   },
   "exports": {
+    "./keyword-seeds": {
+      "types": "./dist/keyword-seeds.d.ts",
+      "import": "./dist/keyword-seeds.js"
+    },
+    "./mcp-sdk": {
+      "types": "./dist/mcp-sdk.d.ts",
+      "import": "./dist/mcp-sdk.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -94,7 +102,7 @@
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
-    "test": "node src/acceptance/run.mjs .",
+    "test": "node src/acceptance/run.mjs . && node --test src/acceptance/mcp-sdk.test.mjs",
     "test:source": "deno test --no-lock --node-modules-dir=manual --allow-all --no-check src"
   },
   "dependencies": {

@@ -476,11 +476,20 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         ? async (req: Request) => scopePrincipalToHost(await rawResolvePrincipal(req),hostTenantFor(req))
         : rawResolvePrincipal;
     const apiApp = await createApiApp({
+        mcpEdgeCatalog: opts.providerOAuthEnv?.FRONTBASE_MCP_EDGE_CATALOG,
         adminPasskeyOrigin: opts.publicOrigin,
         adminMfa:mfa,
         requireAdminMfa:requireMfa,
         resolvePrincipalChecksSessionVersion:true,
-        ...(opts.publicOrigin?{providerOAuth:{origin:opts.publicOrigin,clients:providerOAuthClients(opts.providerOAuthEnv??{},opts.publicOrigin),relay:providerOAuthRelay(opts.providerOAuthEnv??{},opts.publicOrigin)}}:{}),
+        ...(opts.publicOrigin?{providerOAuth:{
+            origin:opts.publicOrigin, clients:providerOAuthClients(opts.providerOAuthEnv??{},opts.publicOrigin),
+            relay:providerOAuthRelay(opts.providerOAuthEnv??{},opts.publicOrigin),
+            ...(typeof opts.providerOAuthEnv?.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID === 'string' &&
+                typeof opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET === 'string' &&
+                opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID && opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET
+                ? { googleAds: { clientId: opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_ID,
+                    clientSecret: opts.providerOAuthEnv.FRONTBASE_GOOGLE_ADS_OAUTH_CLIENT_SECRET } } : {}),
+        }}:{}),
         makeRunner: () => opts.runner,
         translationExecutionEnabled: opts.translationExecutionEnabled===true,
         resolvePrincipal: scopedResolvePrincipal as (req: Request) => Promise<any>,
