@@ -1,4 +1,4 @@
-2026-12-14 · The working source uses wllama for browser generation and defaults to MiniLM for tool selection. Keep the retired runtime out of new bundles. Check old profile compatibility, the offline shell and package sizes separately before release. This change has no effect on existing deployments or npm archives.
+2026-12-14 · The working source uses wllama for browser generation and defaults to MiniLM for tool selection. Keep the retired runtime out of new bundles. Check old profile compatibility, the offline shell and package sizes separately before release. Roll out the application separately from any npm publication.
 
 2026-12-14 · [Default offline saving and sync](../guides/offline.md) is a single-site source preview. [Hosted testing](../evidence/frontagent-offline.md#hosted-rollout) verified guest chat and personal data replay on Study in USA and the VPS. Retain separate gates for disconnected builder use, signed-in app sync, public page eligibility, browser coverage and protected data-source adapters. The published 0.6.0 archives remain unchanged.
 
