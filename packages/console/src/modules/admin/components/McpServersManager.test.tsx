@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { McpServersManager } from './McpServersManager';
+import { MemoryRouter } from 'react-router-dom';
+import { Marketplace } from '@/components/dashboard/Marketplace';
 import { SearchReview } from './McpCatalog';
 import { WorkspaceCapabilities } from '@/components/agent/WorkspaceCapabilities';
 
@@ -10,7 +12,8 @@ const api = vi.hoisted(() => ({
     createMcpServer: vi.fn(async () => ({})),
 }));
 vi.mock('@/services/agentIntegrationsApi', () => ({ agentIntegrationsApi: api }));
-vi.mock('@/stores/auth', () => ({ useAuthStore: (selector: Function) => selector({ user: { id: 'owner', tenant_id: 'one' } }) }));
+vi.mock('@/client/client.gen',()=>({client:{instance:{get:async()=>({data:{templates:[{id:'booking-for-x',name:'Booking for X',description:'Education directory',roles:['home','article'],version:1}],atomicInstallAvailable:true}})}}}));
+vi.mock('@/stores/auth', () => ({ useAuthStore: (selector: Function) => selector({ user: { id: 'owner', role:'owner', tenant_id: 'one' } }) }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
 it('opens the registry from Tools without changing profile grants', async () => {
@@ -25,6 +28,10 @@ it('opens the registry from Tools without changing profile grants', async () => 
     expect(await screen.findByText('Add Server', {}, { timeout: 10000 })).toBeTruthy();
     expect(onTools).not.toHaveBeenCalled();
 });
+
+function renderMarket() {
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><Marketplace /></QueryClientProvider></MemoryRouter>);
+}
 
 async function openForm() {
     render(<QueryClientProvider client={new QueryClient()}>
@@ -93,9 +100,8 @@ it('opens a Search installation from the published catalog', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ version: 1, packages: [
         { id: 'frontbase.google-ads-search', title: 'Google Ads Search', version: '0.1.0', tools: [] },
     ] })));
-    render(<QueryClientProvider client={new QueryClient()}><McpServersManager /></QueryClientProvider>);
-    fireEvent.click(await screen.findByText('Browse MCP marketplace'));
-    fireEvent.click(await screen.findByText('Install Google Ads Search'));
+    renderMarket();
+    fireEvent.click(await screen.findByRole('button',{name:'Install Google Ads Search'}));
     expect((screen.getByLabelText('Tool source') as HTMLSelectElement).value).toBe('search');
     fireEvent.change(screen.getByLabelText('Google Ads customer ID'), { target: { value: '1234567890' } });
     fireEvent.change(screen.getByLabelText('Google OAuth access token'), { target: { value: 'example' } });
@@ -125,9 +131,8 @@ it('requires explicit approval and submits only the reviewed proposal identity',
 it('chooses simulation without credentials for REST catalog installations', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url:string) => Response.json(url.endsWith('/edge') ? {providers:[],packages:[]} :
         {version:1,packages:[{id:'frontbase.google-ads-rest',title:'Google Ads REST v26',version:'0.1.0',tools:[]}]})));
-    render(<QueryClientProvider client={new QueryClient()}><McpServersManager /></QueryClientProvider>);
-    fireEvent.click(await screen.findByText('Browse MCP marketplace'));
-    fireEvent.click(await screen.findByText('Install Google Ads REST v26'));
+    renderMarket();
+    fireEvent.click(await screen.findByRole('button',{name:'Install Google Ads REST v26'}));
     expect(screen.queryByLabelText('Google OAuth access token')).toBeNull();
     fireEvent.click(screen.getByRole('button', {name:'Create Server'}));
     await waitFor(()=>expect(api.createMcpServer).toHaveBeenCalledWith(expect.objectContaining({
@@ -141,8 +146,8 @@ it('deploys the selected catalog digest and Cloudflare account only after confir
         {version:1,packages:[]}));
     vi.stubGlobal('fetch',post);
     vi.stubGlobal('confirm',vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true));
-    render(<QueryClientProvider client={new QueryClient()}><McpServersManager /></QueryClientProvider>);
-    fireEvent.click(await screen.findByText('Browse MCP marketplace'));
+    renderMarket();
+    fireEvent.click(await screen.findByRole('button',{name:'Deploy Demo'}));
     const deploy = await screen.findByText('Deploy Worker');
     expect((deploy as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Cloudflare account'),{target:{value:'acct'}});
@@ -186,4 +191,34 @@ it('keeps the simulated upload separate from Google and requires a video disclos
         headers:expect.objectContaining({'x-video-confirm':'simulate'}),
     })));
     expect(await screen.findByText(/youTubeVideoUploads/)).toBeTruthy();
+});
+
+it('filters by type and tool name and keeps the full list behind Details', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url:string) => Response.json(url.endsWith('/edge') ? {providers:[],packages:[]} :
+        {version:1,packages:[{id:'frontbase.google-ads-rest',title:'Google Ads REST v26',version:'0.1.0',
+            tools:[{name:'campaign_performance',description:'Fetch performance metrics',effect:'read'}]}]})));
+    renderMarket();
+    await screen.findByText('Booking for X');
+    await screen.findByText('Google Ads REST v26');
+    expect(screen.queryByText('campaign_performance')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Templates'}));
+    expect(screen.queryByText('Google Ads REST v26')).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox'),{target:{value:'campaign performance'}});
+    fireEvent.click(screen.getByText('Clear filters'));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    fireEvent.change(screen.getByRole('searchbox'),{target:{value:'campaign_performance'}});
+    expect(screen.queryByText('Booking for X')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Details for Google Ads REST v26'}));
+    expect(await screen.findByText('campaign_performance')).toBeTruthy();
+    expect(api.createMcpServer).not.toHaveBeenCalled();
+});
+
+it('links to Marketplace from Agent Tools without expanding the catalog in the editor', async () => {
+    const fetcher=vi.fn();
+    vi.stubGlobal('fetch',fetcher);
+    render(<QueryClientProvider client={new QueryClient()}><McpServersManager /></QueryClientProvider>);
+    const link=await screen.findByRole('link',{name:'Browse MCP marketplace'});
+    expect(link.getAttribute('href')).toMatch(/\/marketplace\?type=mcp$/);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(fetcher).not.toHaveBeenCalled();
 });

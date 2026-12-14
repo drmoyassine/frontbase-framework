@@ -17,9 +17,10 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/stores/auth';
-import { edgeAction, McpCatalog, SearchReview } from './McpCatalog';
+import { BASE_PATH } from '@/lib/edition';
+import { edgeAction, SearchReview } from './McpCatalog';
 
-function useMcpScope() {
+export function useMcpScope() {
     const tenant = useAuthStore(s => s.tenant?.id ?? s.user?.tenant_id ?? s.user?.tenant_slug);
     const user = useAuthStore(s => s.user?.id);
     return [tenant, user] as const;
@@ -35,12 +36,12 @@ const CATEGORY_COLORS: Record<string, string> = {
 interface McpServerFormProps {
     preset?: { source: string; title: string };
     server?: McpServer;
-    onSave: (data: McpServerCreate | McpServerUpdate) => void;
+    onSave: (data: McpServerCreate) => void;
     onCancel: () => void;
     saving?: boolean;
 }
 
-function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFormProps) {
+export function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFormProps) {
     const scope = useMcpScope();
     const [managed, setManaged] = useState(server?.authType === 'google_oauth');
     const [name, setName] = useState(server?.name || preset?.title || '');
@@ -85,7 +86,7 @@ function McpServerForm({ server, preset, onSave, onCancel, saving }: McpServerFo
             toast.error('Name, slug, and URL are required');
             return;
         }
-        const data: McpServerCreate | McpServerUpdate = {
+        const data: McpServerCreate = {
             name: name.trim(),
             slug: slug.trim(),
             description: description.trim() || undefined,
@@ -344,20 +345,20 @@ function ToolsDialog({ server, open, onClose }: ToolsDialogProps) {
 }
 
 interface Props {
+    hideMarketplaceLink?: boolean;
     profileId?: string;
     profileSlug?: string;
 }
 
-export function McpServersManager({ profileId, profileSlug }: Props) {
+export function McpServersManager({ profileId, profileSlug, hideMarketplaceLink }: Props) {
     const scope = useMcpScope();
-    return <ScopedManager key={JSON.stringify(scope)} profileId={profileId} profileSlug={profileSlug} />;
+    return <ScopedManager hideMarketplaceLink={hideMarketplaceLink} key={JSON.stringify(scope)} profileId={profileId} profileSlug={profileSlug} />;
 }
 
-function ScopedManager({ profileSlug }: Props) {
+function ScopedManager({ profileSlug, hideMarketplaceLink }: Props) {
     const scope = useMcpScope();
     const queryClient = useQueryClient();
     const [showForm, setShowForm] = useState(false);
-    const [preset, setPreset] = useState<{ source: string; title: string }>();
     const [editingServer, setEditingServer] = useState<McpServer | null>(null);
     const [toolsServer, setToolsServer] = useState<McpServer | null>(null);
 
@@ -435,7 +436,7 @@ function ScopedManager({ profileSlug }: Props) {
         onError: (e: any) => toast.error(e.response?.data?.detail || 'Connection test failed'),
     });
 
-    const handleSave = (data: McpServerCreate | McpServerUpdate) => {
+    const handleSave = (data: McpServerCreate) => {
         if (editingServer) {
             updateMutation.mutate({ id: editingServer.id, data });
         } else {
@@ -478,12 +479,15 @@ function ScopedManager({ profileSlug }: Props) {
                         Install built-in tools or connect external MCP servers, then grant tools to your agent.
                     </p>
                 </div>
-                <Button type="button" size="sm" onClick={() => { setPreset(undefined); setShowForm(true); }} className="bg-purple-600 hover:bg-purple-700">
+                <Button type="button" size="sm" onClick={() => { setShowForm(true); }} className="bg-purple-600 hover:bg-purple-700">
                     <Plus className="w-4 h-4 mr-1" /> Add Server
                 </Button>
             </div>
 
-            <McpCatalog scope={scope} refresh={invalidate} install={(source, title) => { setPreset({ source, title }); setShowForm(true); }} />
+            {!hideMarketplaceLink && <a href={BASE_PATH+'/marketplace?type=mcp'} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+                Browse MCP marketplace <ExternalLink aria-hidden="true" className="size-4" />
+            </a>}
             {servers.length === 0 ? (
                 <div className="text-center py-8 border border-dashed border-slate-300 rounded-lg">
                     <Server className="w-8 h-8 mx-auto text-slate-400 mb-2" />
@@ -600,7 +604,6 @@ function ScopedManager({ profileSlug }: Props) {
                         </DialogDescription>
                     </DialogHeader>
                     <McpServerForm
-                        preset={editingServer ? undefined : preset}
                         server={editingServer || undefined}
                         onSave={handleSave}
                         onCancel={() => {

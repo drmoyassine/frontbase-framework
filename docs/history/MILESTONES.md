@@ -1023,3 +1023,7 @@ The [SDK guide](../guides/mcp-sdk.md) covers 177 Google Ads v26 REST method rout
 ## 2026-12-14 Google Ads lifecycle — simulation acceptance
 
 Added guided Performance Max, Display, Standard Shopping and Demand Gen proposals, Video reporting, manager routing, bulk job submission and inspection, and media controls. The [SDK guide](../guides/mcp-sdk.md) describes the test boundary. Local workspace build and checks, 24 MCP tests, 11 console tests, host wiring, Docker staging, 16 OAuth mutations, tenant isolation and compatibility gates passed. No Google account was connected or changed.
+
+## 2026-12-14 Workspace Marketplace — local verification
+
+Added the Marketplace above Settings with searchable cards from the MCP and template catalogs. The workspace build and check, Docker staging, 18 UI tests and targeted TypeScript checks passed. The separate whole-console TypeScript scan has unrelated errors. The local Chromium fixture in examples/cf-full/test/marketplace-browser.mjs verified desktop and mobile layouts, server installation in simulation and opening template review. No external provider was used.

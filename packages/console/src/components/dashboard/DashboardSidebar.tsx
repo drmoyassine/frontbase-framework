@@ -6,6 +6,7 @@ import {
   Users,
   HardDrive,
   Settings,
+  Store,
   Palette,
   Server,
   Menu,
@@ -32,6 +33,7 @@ const menuItems = [
   { title: 'File Storage', url: '/storage', icon: HardDrive },
   { title: 'Automations', url: '/automations', icon: Workflow },
   { title: 'Edge Resources', url: '/edge', icon: Server },
+  { title: 'Marketplace', url: '/marketplace', icon: Store },
   { title: 'Settings', url: '/settings', icon: Settings },
 ];
 

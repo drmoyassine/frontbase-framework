@@ -1,100 +1,14 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 
-const packages = {
-    'frontbase.keyword-seeds': 'offline',
-    'frontbase.google-ads': 'google',
-    'frontbase.google-ads-rest': 'simulation',
-    'frontbase.google-ads-search': 'search',
-} as const;
-type Listing = { id: keyof typeof packages; title: string; version: string;
-    tools: { name: string; effect: string; description: string }[] };
-
-export function McpCatalog({ install, scope, refresh }: { scope: readonly unknown[]; refresh: () => void; install: (source: string, title: string) => void }) {
-    const [open, setOpen] = useState(false);
-    const listing = useQuery({
-        queryKey: ['mcp-marketplace'], enabled: open, retry: false,
-        queryFn: async () => {
-            const response = await fetch('/api/mcp-marketplace');
-            if (!response.ok) throw Error();
-            const result = await response.json();
-            if (result.version !== 1 || !Array.isArray(result.packages)) throw Error();
-            return (result.packages as Listing[]).filter(p => Object.hasOwn(packages, p.id) && p.version === '0.1.0');
-        },
-    });
-    return <details onToggle={e => setOpen(e.currentTarget.open)} className="rounded-md border p-3">
-        <summary className="cursor-pointer text-sm font-medium">Browse MCP marketplace</summary>
-        {open && <div className="mt-3 space-y-3">
-            <p className="text-xs text-muted-foreground">Built into this workspace engine. Installation and agent access are separate.</p>
-            {listing.isLoading && <p role="status">Loading catalog…</p>}
-            {listing.isError && <p role="alert">Catalog unavailable.</p>}
-            <EdgePackages scope={scope} refresh={refresh} />
-            {listing.data?.map(p => <section key={p.id} className="border-t pt-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <strong className="text-sm">{p.title} · {p.version}</strong>
-                    <Button type="button" size="sm" variant="outline" onClick={() => install(packages[p.id], p.title)}>Install {p.title}</Button>
-                </div>
-                {p.tools.map(t => <p key={t.name} className="mt-2 text-xs break-words">
-                    <code>{t.name}</code> · {t.effect === 'write' ? 'Proposal only' : 'Read'} — {t.description}
-                </p>)}
-            </section>)}
-        </div>}
-    </details>;
-}
-
-const edgeRoute = '/api/mcp-servers/marketplace/edge';
+export const edgeRoute = '/api/mcp-servers/marketplace/edge';
 export async function edgeAction(body: Record<string, string>) {
     const response = await fetch(edgeRoute, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
     const result = await response.json();
     if (!response.ok) throw Error(result.detail || 'Cloudflare request failed');
     return result;
-}
-
-function EdgePackages({ scope, refresh }: { scope: readonly unknown[]; refresh: () => void }) {
-    const [provider, select] = useState('');
-    const [busy, setBusy] = useState(false);
-    const {data,isError} = useQuery({
-        queryKey: ['edge-mcp-packages', ...scope], retry:false,
-        queryFn: async () => {
-            const response = await fetch(edgeRoute,{cache:'no-store'});
-            if (!response.ok) throw Error();
-            const catalog = await response.json();
-            if (!Array.isArray(catalog.providers) || !Array.isArray(catalog.packages)) throw Error();
-            return catalog as {providers:{id:string;name:string}[]; packages:{id:string;sha256:string;title:string;version:string}[]};
-        },
-    });
-    return <section className="space-y-2 border-t pt-3 text-sm">
-        <strong>Independent Cloudflare Workers</strong>
-        {isError && <p role="alert">Edge catalog unavailable.</p>}
-        {data && !data.packages?.length && <p>Ask the host operator to add reviewed packages to FRONTBASE_MCP_EDGE_CATALOG.</p>}
-        {!!data?.packages?.length && <>
-            <p>Each deployment creates a separate Edge Engine. Grant tools to an agent after deployment.</p>
-            {!data.providers.length && <p>Connect a Cloudflare account in Connected Accounts first.</p>}
-            <select aria-label="Cloudflare account" value={provider} onChange={e=>select(e.target.value)}
-                className="w-full rounded border bg-background p-2" disabled={busy}>
-                <option value="">Choose Cloudflare account</option>
-                {data.providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            {data.packages.map(p=><div key={p.id+p.sha256} className="rounded border p-3">
-                <p>{p.title} · {p.version}</p>
-                <p className="my-2 break-all font-mono text-xs">SHA-256 {p.sha256}</p>
-                <Button type="button" size="sm" disabled={busy || !data.providers.some(a=>a.id===provider)} onClick={async()=>{
-                    const account = data.providers.find(a=>a.id===provider);
-                    if (!account || !confirm('Deploy '+p.title+' '+p.version+' to '+account.name+'? This runs third-party code and may incur Cloudflare charges.')) return;
-                    setBusy(true);
-                    try {
-                        const result = await edgeAction({action:'deploy',provider,id:p.id,sha256:p.sha256});
-                        refresh();
-                        toast.success('Worker ready at '+result.url);
-                    } catch (e) { toast.error(e instanceof Error ? e.message : 'Deployment failed'); }
-                    finally { setBusy(false); }
-                }}>Deploy Worker</Button>
-            </div>)}
-        </>}
-    </section>;
 }
 
 type Plan = { manager?:string; id: string; customer: string; action: string; expires: number; currency: string;
