@@ -461,7 +461,7 @@ function ScopedManager({ profileSlug, hideMarketplaceLink }: Props) {
 
     const googleConnection = useMutation({
         mutationFn: async ({ id, action }: { id: string; action: 'start' | 'disconnect' }) => {
-            const response = await fetch('/api/provider-oauth/google-ads/' + action, {
+            const response = await fetch(`/api/provider-oauth/google-ads/${action}`, {
                 method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id }),
             });
