@@ -48,9 +48,12 @@ export function compare(records, baseline) {
     const errors = [];
     const seen = new Set();
     const lines = ['Package | Packed bytes | Limit | Unpacked bytes | Limit', '---|---:|---:|---:|---:'];
-    for (const { name, size, unpackedSize } of records) {
+    for (const { name, size, unpackedSize, files = [] } of records) {
         if (seen.has(name)) errors.push('Duplicate archive ' + name);
         seen.add(name);
+        if (files.some(file => /^(?:app\/)?console-dist\/admin\//.test(file.path))) {
+            errors.push(name + ' includes the Cloud admin console');
+        }
         const ref = baseline[name];
         if (!ref) {
             errors.push('Missing reviewed budget for ' + name);

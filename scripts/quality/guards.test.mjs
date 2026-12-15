@@ -59,6 +59,14 @@ test('independent limits for download and extraction, including small archives',
     assert.deepEqual(compare([{ name: 'pkg', size: 1074, unpackedSize: 4246 }], small).errors, []);
 });
 
+test('both public console archives exclude the platform admin even within budget', () => {
+    for (const root of ['app/console-dist/', 'console-dist/']) {
+        const check = path => compare([{ ...entry, files: [{ path: root + path }] }], ref).errors;
+        assert.deepEqual(check('frontbase-admin/index.html'), []);
+        assert.match(check('admin/assets/chunk.js')[0], /Cloud admin console/);
+    }
+});
+
 test('missing, renamed, duplicate and malformed archive results fail', () => {
     assert.ok(compare([], ref).errors.length);
     assert.ok(compare([{ ...entry, name: 'new' }], ref).errors.length);
