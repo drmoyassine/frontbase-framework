@@ -109,4 +109,27 @@ for (const [file,asset,size] of [['onnx/model_int8.onnx',miniLMAssets.encoder,22
     assert.equal(res.headers.get('content-range'),'bytes 0-3/'+size);
     assert.deepEqual(methods,['HEAD','GET']);
 }
+// Some edge transports omit content-length for compressed JSON or reject HEAD.
+// Exercise the full GET contract without depending on an external download.
+{
+    const {verifiedTokenizer}=await import('../dist/api/routes/workspace-models.js');
+    const bytes = new TextEncoder().encode('short tokenizer fixture');
+    const pin = {bytes:bytes.length, sha256: (await import('node:crypto')).createHash('sha256').update(bytes).digest('hex')};
+    assert.deepEqual(await verifiedTokenizer(new Response(bytes),pin),bytes);
+    await assert.rejects(verifiedTokenizer(new Response(bytes.slice(1)),pin),/incomplete/);
+    await assert.rejects(verifiedTokenizer(new Response(new Uint8Array(bytes.length)),pin),/mismatch/);
+    let cancelled=false;
+    const excess=new ReadableStream({start(c){c.enqueue(bytes);c.enqueue(bytes);},cancel(){cancelled=true;}});
+    await assert.rejects(verifiedTokenizer(new Response(excess),pin),/too_large/);
+    assert.equal(cancelled,true);
+    const retrieval=new Hono(),calls=[];
+    registerWorkspaceModels(retrieval,untouched,untouched,async (url,init)=>{
+        const req=new Request(url,init);
+        calls.push([req.method,req.headers.has('cookie'),req.headers.has('authorization')]);
+        return new Response(new Uint8Array(miniLMAssets.tokenizer.bytes));
+    },()=>new Date().toISOString());
+    const res=await retrieval.request(miniLMAssets.tokenizer.path,{headers:{cookie:'private',authorization:'Bearer fixture'}});
+    assert.equal(res.status,502,'corrupt same-sized tokenizer refused');
+    assert.deepEqual(calls,[['GET',false,false]]);
+}
 console.log('Pinned workspace weights HEAD, partial GET, range validation and credential isolation passed');
