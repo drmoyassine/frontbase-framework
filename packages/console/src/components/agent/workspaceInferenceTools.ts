@@ -2,7 +2,7 @@ import { reviewWorkspaceWrite } from './workspaceWriteReview';
 import { clockTool, runAgentTurn, type AgentTool } from '../../../../frontagent/src/tools';
 import { modelRequest } from './workspaceModels';
 import { profileApi, type WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { browserTuning, workspaceGrants, workspaceInstructions, workspaceRead, WORKSPACE_DEFAULT_PROMPT, workspaceLimits, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { browserTuning, workspaceGrants, workspaceInstructions, workspaceReadResult, WORKSPACE_DEFAULT_PROMPT, workspaceLimits, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import type { DeviceTurn } from './deviceRuntimeSessions';
 
 export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], query = '') {
@@ -25,10 +25,10 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
             signal.throwIfAborted();
             // A published tool grant makes a write available. The user still reviews each proposed mutation.
             if (tool.write !== false) return reviewWorkspaceWrite(tool.name, args, signal, tool.label);
-            return (await workspaceRead(tool, profile.loop, signal, () => modelRequest<{ result: string }>(profileApi + '/tool', {
+            return workspaceReadResult(tool, profile.loop, signal, async () => (await modelRequest<{ result: string }>(profileApi + '/tool', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: tool.name, args }), signal,
-            }))).result;
+            })).result);
         }};
     }) : fallbackTools;
     const system = workspaceInstructions(profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT,

@@ -150,6 +150,7 @@ export function OfflineAccess({children}: {children: ReactNode}) {
     if (!hasOfflinePassphrase()) return <main className="mx-auto max-w-md space-y-4 px-5 py-20">
         <h1 className="text-2xl font-semibold">Reconnect to unlock this workspace</h1>
         <p>Your offline data is encrypted. Sign in online to resume. To reopen without a connection later, set an offline passphrase in Settings → FrontAgent → Offline access.</p>
+        <p className="text-sm text-muted-foreground">If your browser cleared this site’s storage, signing in restores synced records only. Unsynced edits can’t be recovered from the server.</p>
         <Button onClick={()=>location.reload()}>Retry connection</Button>
     </main>;
     return <main className="mx-auto max-w-md px-5 py-20">

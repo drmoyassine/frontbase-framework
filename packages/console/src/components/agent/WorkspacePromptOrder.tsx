@@ -25,6 +25,8 @@ export function WorkspacePromptOrder({profile, registry, updateLoop}: {
     const hasTools = workspaceGrants(loop, profile.tools, registry.tools).length > 0;
     const context = workspaceContextSuffix(profile.context, 'owner', 'settings');
     const preview = workspaceInstructions(profile.systemPrompt, loop, sample, selected, { context, hasTools });
+    const refs = profile.context;
+    const retrieval = refs?.notes || refs?.pages || refs?.savedViews || refs?.components;
     const enabled = {
         instructions: true, tools: hasTools && !!loop?.toolGuidance?.trim(), context: !!context,
         views: loop?.views, skills: selected.length > 0 && loop?.skillMode !== 'off',
@@ -88,6 +90,15 @@ export function WorkspacePromptOrder({profile, registry, updateLoop}: {
                     <Input value={sample} onChange={event=>setSample(event.target.value)} />
                 </label>}
                 <pre aria-label="Sample system prompt" className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/40 p-3 font-sans text-sm">{preview}</pre>
+                <details className="text-xs">
+                    <summary className="cursor-pointer">What follows the instructions?</summary>
+                    <ol className="list-decimal space-y-1 py-2 pl-5">
+                        <li>{refs?.historyTurns === 0 ? 'No chat history' : refs?.historyTurns ? 'Up to '+refs.historyTurns+' previous turns' : 'Chat history within the runtime limit'}</li>
+                        <li>{sample || 'Your message'}{retrieval && <span className="block text-muted-foreground">In this browser, up to {refs?.referenceLimit ?? 8} local matches appear {refs?.referencePosition ?? 'after'} the question as data.</span>}</li>
+                        <li>Assistant reply{hasTools && !retrieval ? ' with '+(loop?.toolCalling ?? 'auto')+' tool calling' : ''}</li>
+                    </ol>
+                    <p>The model controls role markers and the assistant prefix. Custom templates are unavailable for these runtimes.</p>
+                </details>
             </div>
         </div>
     </details>;

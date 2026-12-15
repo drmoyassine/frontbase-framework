@@ -3,10 +3,12 @@ import { Button } from '@/components/ui/button';
 import { modelApi, sourceLabel, useSourceModels, type WorkspaceSource } from './workspaceModels';
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
 
-type Props = { text:string; sources:WorkspaceSource[]; scope:string };
+import type { LoopSettings } from '@frontbase/agent/control-plane';
+
+type Props = { fallbackModels?:LoopSettings['fallbackModels']; text:string; sources:WorkspaceSource[]; scope:string };
 
 /** No automatic handoff on a failed turn. Expose the exact payload before opening the stream. */
-export function WorkspaceHandoff({text,sources,scope}:Props) {
+export function WorkspaceHandoff({text,sources,scope,fallbackModels}:Props) {
     const [open,setOpen] = useState(false);
     const [source,setSource] = useState('');
     const [model,setModel] = useState('');
@@ -17,10 +19,13 @@ export function WorkspaceHandoff({text,sources,scope}:Props) {
     const [error,setError] = useState('');
     const [busy,setBusy] = useState(false);
     const controller=useRef<AbortController | null>(null);
-    const available=sources.filter(s=>s.provider!=='browser' && (s.kind!=='GPU'||s.status==='ready'));
+    const ready=sources.filter(s=>s.provider!=='browser' && (s.kind!=='GPU'||s.status==='ready'));
+    const order=fallbackModels?.length ? fallbackModels : undefined;
+    const available=order ? [...new Set(order.flatMap(pair=>ready.filter(s=>s.id===pair.source && (!s.model || s.model===pair.model))))] : ready;
     const selected=available.find(s=>s.id===source);
     const {availableModels,discovered}=useSourceModels(selected,scope,open && !!selected);
-    const target=selected?.model ?? (availableModels.includes(model)?model:'');
+    const models=order ? order.filter(p=>p.source===source && availableModels.includes(p.model)).map(p=>p.model) : availableModels;
+    const target=selected?.model ?? (models.includes(model)?model:'');
     useEffect(()=>()=>controller.current?.abort(),[scope]);
     const reviewer=selected?.hosted ? reviewers.find(r=>r.id===reviewerId) : undefined;
     useEffect(()=>{
@@ -66,7 +71,7 @@ export function WorkspaceHandoff({text,sources,scope}:Props) {
             {selected && <select className={field} aria-label="Hosted model" value={target}
                 onChange={e=>{setModel(e.target.value);setReply('');setError('')}}>
                 <option value="">{discovered.isLoading?'Loading…':'Select a model'}</option>
-                {availableModels.map(id=><option key={id} value={id}>{id}</option>)}
+                {models.map(id=><option key={id} value={id}>{id}</option>)}
             </select>}
             {selected?.hosted && reviewers.length>0 && <label className="block">Who should answer?
                 <select className={field} value={reviewerId} onChange={e=>{setReviewerId(e.target.value);setReply('');setError('')}}>

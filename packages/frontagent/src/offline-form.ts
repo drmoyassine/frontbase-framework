@@ -35,7 +35,34 @@ export async function openOfflineForm(profileId: string, formId: string, fields:
         check();
         return ordinaryFields(Object.fromEntries(controls(form,names).map(el=>[el.name,el.value])));
     }
+    // Store only the current receipt ID in the scoped device store. A crash
+    // between saving this ID and enqueueing can safely retry the same ID.
+    const slot = 'inbox-receipt:' + formId;
     return {
+        async inbox(form:HTMLFormElement, action:'inbox'|'receipt'|'next') {
+            if (!['inbox','receipt','next'].includes(action)) throw Error('Invalid inbox action.');
+            check();
+            return navigator.locks.request('frontbase:'+slot,async()=>{
+                check();
+                let id=await store.getLocal<string>(slot);
+                check();
+                const status = id ? await store.submissionStatus(submissionKey(formId,id)) : 'missing';
+                check();
+                if (action==='receipt') return status;
+                if (action==='next') {
+                    if (status!=='synced') return status;
+                    await store.removeLocal(slot);
+                    return 'ready' as const;
+                }
+                if (!id) {
+                    id=crypto.randomUUID();
+                    await store.putLocal(slot,id);
+                }
+                check();
+                await this.queue(form,id);
+                return this.receipt(id);
+            });
+        },
         async save(form:HTMLFormElement) {
             await drafts.put(formId,read(form));
         },

@@ -91,7 +91,11 @@ const inquiryPage = {...listPage,pageId:'00000000-0000-4000-8000-000000000011',o
             {name:'consent',label:'Consent',type:'consent',required:true}]
     }}}
 ]}};
-const plan=liveLayoutPublicationSchema.parse({schemaVersion:3,runtimeVersion:'live-layout-v1',configuration,templates,staticPages:[listPage,offlineArticle,inquiryPage],locales:['en','ar']});
+const personal=structuredClone(inquiryPage);
+personal.pageId='00000000-0000-4000-8000-000000000012';
+personal.originalPath='/personal/';
+personal.layout.content[0].props.publicFormDraft.offlineDraft.inboxOnly=true;
+const plan=liveLayoutPublicationSchema.parse({schemaVersion:3,runtimeVersion:'live-layout-v1',configuration,templates,staticPages:[listPage,offlineArticle,inquiryPage,personal],locales:['en','ar']});
 const store=new LiveLayoutPublicationStore(db,'one');
 const withoutIds=await store.prepare(plan,'2026-11-15T00:00:00Z');
 await db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?)',['one','translation_storage:v1','malformed','2026-11-15T00:00:00Z']);
@@ -155,6 +159,14 @@ const preparedHtml=await response.text();assert.match(preparedHtml,/First title/
     const marker={'X-Frontbase-Offline':'snapshot-v1'};
     let issued=0;
     const issue={inquiry:async()=>{issued++;return 'signed-secret';}};
+    for (const mode of [{},marker]) {
+        const inbox=await read(mode,'/personal/',issue);
+        const html=await inbox.text();
+        assert.match(html,/data-draft-action="inbox"/);
+        assert.match(html,/data-draft-action="receipt"/);
+        assert.doesNotMatch(html,/_ticket|private-default|name="consent"|type="submit"|\saction\s*=|\/api\/public\/inquiries/);
+        assert.equal(issued,0);
+    }
     const inquiry=await read(marker,'/inquiry/',issue);
     assert.equal(inquiry.headers.get('X-Frontbase-Offline'),'public-v1');
     assert.equal(inquiry.headers.get('X-Frontbase-Published-Page'),'public');

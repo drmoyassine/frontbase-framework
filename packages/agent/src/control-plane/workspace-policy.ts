@@ -38,6 +38,13 @@ export function loopPolicyError(loop: LoopSettings): string {
   if (loop.browserRetentionMinutes !== undefined && (!Number.isInteger(loop.browserRetentionMinutes) ||
       loop.browserRetentionMinutes < 0 || loop.browserRetentionMinutes > 15))
     return 'Choose a whole number from 0 to 15 for browser cache retention.';
+  if (loop.readFailure !== undefined && !["error","explain"].includes(loop.readFailure)) return "Choose how to handle unavailable reads.";
+  const chain = loop.fallbackModels;
+  if (chain !== undefined && (!Array.isArray(chain) || chain.length > 4 || chain.some(target =>
+      !target || typeof target !== "object" || Object.keys(target).some(k => k!=="source" && k!=="model") ||
+      [target.source,target.model].some(id => typeof id!=="string" || !id.trim() || id.trim()!==id || id.length>200 || /[\x00-\x1f]/.test(id))) ||
+      new Set(chain.map(t=>JSON.stringify([t.source,t.model]))).size!==chain.length))
+    return "Choose up to four different fallback models.";
   const order = loop.promptOrder;
   if (order !== undefined && (!Array.isArray(order) || order.length !== WORKSPACE_PROMPT_BLOCKS.length ||
     !WORKSPACE_PROMPT_BLOCKS.every(block => order.includes(block)))) return "Include each instruction block exactly once.";
@@ -165,12 +172,32 @@ export async function workspaceRead<T>(
   const retries = tool.write === false ? Math.min(loop?.readRetries ?? 0, 2) : 0;
   for (let attempt = 0; ; attempt++) {
     signal.throwIfAborted();
-    try { return await run(); }
+    try {
+      const result=await run();
+      signal.throwIfAborted();
+      return result;
+    }
     catch (error) {
       signal.throwIfAborted();
       const status = (error as {status?: number} | null)?.status;
       if (attempt >= retries || !status || ![502,503,504].includes(status)) throw error;
     }
+  }
+}
+
+/** A reviewed handoff may target only an explicitly permitted pair when the profile has a list. */
+export function workspaceHandoffAllowed(loop: LoopSettings | undefined, source:string, model:string) {
+  return loop?.handoff === 'ask' && (!loop.fallbackModels?.length ||
+      loop.fallbackModels.some(row=>row.source===source && row.model===model));
+}
+
+export async function workspaceReadResult(tool: Grant, loop: LoopSettings | undefined, signal: AbortSignal, run: () => Promise<string>) {
+  try { return await workspaceRead(tool, loop, signal, run); }
+  catch (error) {
+    signal.throwIfAborted();
+    if (tool.write === false && loop?.readFailure === 'explain' && [502,503,504].includes((error as {status?:number})?.status ?? 0))
+      return 'This read is temporarily unavailable. Explain the limitation. Do not infer missing data or repeat this request.';
+    throw error;
   }
 }
 

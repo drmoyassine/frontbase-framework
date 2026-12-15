@@ -66,11 +66,12 @@ const server=createServer((req,res)=>{
             return reply(await result.text(),result.status,Object.fromEntries(result.headers));
         }
         if(path==='/static/react/hydrate.js')return reply(await readFile(resolve('packages/hydrate/dist/hydrate.js')),200,{'content-type':'text/javascript'});
-        if(path==='/inquiry/'){
+        if(path==='/inquiry/'||path==='/personal/'){
             if(revoked)return reply('No longer public',403,{'content-type':'text/plain','cache-control':'no-store'});
             const snapshot=req.headers['x-frontbase-offline']==='snapshot-v1';
             const draft={...createInquiryForm(),offlineDraft:{profileId:id,fields:['message']}};
-            const markup=snapshot ? renderOfflineInquiry('contact',draft,'en') : renderPublicFormDraft('contact',draft,'online-only');
+            if(path==='/personal/')draft.offlineDraft.inboxOnly=true;
+            const markup=snapshot || draft.offlineDraft.inboxOnly ? renderOfflineInquiry('contact',draft,'en') : renderPublicFormDraft('contact',draft,'online-only');
             return reply('<!doctype html><body>'+markup+'<script type="module" src="/static/react/hydrate.js?v=1"></script></body>',200,{
                 'content-type':'text/html','X-Frontbase-Published-Page':'public',
                 ...(snapshot ? {'X-Frontbase-Offline':'public-v1','content-security-policy':"form-action 'none'; base-uri 'none'"} : {'cache-control':'no-store'}),
@@ -256,6 +257,30 @@ try {
     await act('clear',/deleted and synced/);
     await mount('last-ticket');
     await act('restore',/No draft/);
+    // Inbox delivery never submits to the inquiry endpoint, even online.
+    await page.goto(origin+'/personal/');
+    const inboxField='#contact [name="message"]';
+    assert.equal(await page.locator('[name="_ticket"],[type=submit],form[action]').count(),0);
+    await page.fill(inboxField,'One personal copy');
+    await act('save',/saved and synced.*Reopen/);
+    await ctx.setOffline(true);
+    await page.reload();
+    await act('restore',/Draft restored/);
+    await act('inbox',/Sync pending/);
+    await act('inbox',/Sync pending/);
+    await page.reload();
+    await act('receipt',/Sync pending/);
+    await ctx.setOffline(false);
+    await act('receipt',/Synced to your personal inbox/);
+    await page.fill(inboxField,'One personal copy');
+    await act('inbox',/Synced to your personal inbox/);
+    await page.fill(inboxField,'Different answers');
+    await act('inbox',/Could not confirm/);
+    const copies=async()=> (await pull(page)).filter(r=>r.value?.fields?.message==='One personal copy');
+    assert.equal((await copies()).length,1);
+    assert.equal(inquiryPosts,0);
+    console.log('PASS personal inbox offline retries, reload, receipt, changed answers and no workflow submission');
+
     // A new offline tab must open a blank editor with no submission power.
     await page.goto(origin+'/inquiry/');
     await page.fill('#contact [name="message"]','Draft survives closing this tab');

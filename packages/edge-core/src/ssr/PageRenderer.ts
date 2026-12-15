@@ -30,8 +30,8 @@ import { renderStaticComponent } from './components/static.js';
 import { renderInteractiveComponent } from './components/interactive.js';
 import { renderDataComponent } from './components/data.js';
 import { nativeFormDisplayCopy, localizedPublicForm, publicFormDraftSchema, type PublicFormDraft, type FormChoiceOptions } from '../forms/public-form.js';
-import { renderPublicFormDraft } from './components/publicForm.js';
-export type InquiryTicketIssuer = (id: string, form: PublicFormDraft) => Promise<string | undefined | {ticket?:string; choices:FormChoiceOptions}>;
+import { renderOfflineInquiry, renderPublicFormDraft } from './components/publicForm.js';
+export type InquiryTicketIssuer = (id: string, form: PublicFormDraft) => Promise<string | undefined | {ticket?:string; choices:FormChoiceOptions; inboxOnly?:true}>;
 import { buildResponsiveCSS, buildVisibilityCSS, isFrozenPlainData } from './styleHelpers.js';
 import type { TemplateContext } from './lib/context.js';
 import { engineConfig } from '../config.js';
@@ -236,6 +236,10 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
                                 const formContext=budget.formRecord&&form.steps?.some(step=>step.summary?.length)?{...context,record:budget.formRecord()}:context;
                                 return Promise.resolve(resolvePropsValue(display,formContext,budget.interpolations,budget.recordScopes,undefined,publishedLiquidPrograms(budget.renderPlan))).then(async copy=>{
                                     const result=await budget.issueInquiry!(id, localizedPublicForm(form,copy));
+                                    if (form.offlineDraft?.inboxOnly && typeof result==='object' && result.inboxOnly) {
+                                        const editor = renderOfflineInquiry(id, localizedPublicForm(form,copy),locale);
+                                        if (editor) return combinedCSS + editor;
+                                    }
                                     return combinedCSS + renderPublicFormDraft(id,form,typeof result==='object'?result.ticket:result,copy,typeof result==='object'?result.choices:undefined,locale,resolvedProps);
                                 });
                             }

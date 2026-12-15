@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
+const FallbackModels = lazy(() => import('./WorkspaceFallbackModels'));
 const BranchEditor = lazy(() => import('./BranchEditor'));
 const steps = {
     context: { name: 'Receive message', icon: MessageSquare, help: 'The agent gets the message, conversation and prompt. Skills add guidance when enabled.' },
@@ -131,10 +132,13 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             {focus === 'reply' && <label className="flex items-start gap-2 py-2">
                 <input type="checkbox" className="mt-1" checked={loop?.handoff === 'ask'}
                     onChange={e=>updateLoop({handoff:e.target.checked?'ask':'off'})} />
-                <span>Offer a hosted second opinion after a browser reply
+                <span>Offer a hosted second opinion after a reply
                     <span className="block text-xs text-muted-foreground">Ask before sending one message. No tools or attachments.</span>
                 </span>
             </label>}
+            {focus === 'reply' && loop?.handoff === 'ask' && <Suspense fallback={<p>Loading destinations…</p>}>
+                <FallbackModels value={loop.fallbackModels ?? []} onChange={fallbackModels=>updateLoop({ fallbackModels })}/>
+            </Suspense>}
             {focus === 'model' && <label className="grid gap-1 py-2">Browser Qwen reasoning
                 <select className="h-9 rounded border bg-background px-2" value={loop?.thinking ?? 'default'}
                     onChange={e=>updateLoop({thinking:e.target.value as LoopSettings['thinking']})}>
@@ -163,6 +167,14 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                     onChange={e=>updateLoop({readRetries:Number(e.target.value)})}>
                     <option value={0}>None</option><option value={1}>Once</option><option value={2}>Twice</option>
                 </select>
+            </label>}
+            {focus === 'tool' && <label className="grid gap-1 py-2">If a read is still unavailable
+                <select className="h-9 rounded border bg-background px-2" value={loop?.readFailure ?? 'error'}
+                    onChange={e=>updateLoop({readFailure:e.target.value==='explain'?'explain':'error'})}>
+                    <option value="error">Report the error</option>
+                    <option value="explain">Let the agent explain what it couldn’t read</option>
+                </select>
+                <span className="text-xs text-muted-foreground">Applies to temporary service errors only. Changes are never retried.</span>
             </label>}
             {focus === 'tool' && <label className="flex items-start gap-2 py-2">
                 <input type="checkbox" className="mt-1" checked={loop?.parallelReads === true}

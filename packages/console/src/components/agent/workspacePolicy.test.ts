@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { resolveWorkspaceBranch, compactWorkspaceHistory, workspaceRead, workspaceGrants, workspaceInstructions,
+import { resolveWorkspaceBranch, compactWorkspaceHistory, workspaceRead, workspaceReadResult, workspaceGrants, workspaceInstructions,
     parseFrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 
 it('resolves conditional branches without mutating the saved policy',()=>{
@@ -42,6 +42,22 @@ it('keeps tool grants while narrowing a turn and places matching skills before t
     const prompt=workspaceInstructions('Help',{skillMode:'relevant',skillPosition:'before'},'themes',
         [{name:'themes',description:'Appearance',id:'1'},{name:'data',description:'Records',id:'2'}]);
     expect(prompt).toBe('Workspace skill instructions:\nthemes: Appearance\nHelp');
+});
+
+it('explains exhausted read failures without leaking details or swallowing cancellations',async()=>{
+    const ctl=new AbortController();
+    const loop={readRetries:1,readFailure:'explain'} as const;
+    const run=vi.fn().mockRejectedValue({status:503,detail:'secret'});
+    const tool={name:'read',write:false};
+    const result=await workspaceReadResult(tool,loop,ctl.signal,run);
+    expect(result).toContain('unavailable');
+    expect(result).not.toContain('secret');
+    expect(run).toHaveBeenCalledTimes(2);
+    await expect(workspaceReadResult({...tool,write:true},loop,ctl.signal,run)).rejects.toMatchObject({status:503});
+    run.mockRejectedValue({status:403});
+    await expect(workspaceReadResult(tool,loop,ctl.signal,run)).rejects.toMatchObject({status:403});
+    expect(run).toHaveBeenCalledTimes(4);
+    await expect(workspaceReadResult(tool,loop,ctl.signal,async()=>{ctl.abort();return 'late'})).rejects.toThrow();
 });
 
 it('retries transient reads only, respecting cancellation and rejection',async()=>{

@@ -343,7 +343,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 return await runHostedWorkspaceHarness({
                     request:c.req.raw, dispatch:request=>app.fetch(request),
                     role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,
-                    preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, reviewer, modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
+                    preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, sourceId:source.id, reviewer, modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
                     anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
                     complete:async (input, init)=>{
                         const completion=new Request(input,init);

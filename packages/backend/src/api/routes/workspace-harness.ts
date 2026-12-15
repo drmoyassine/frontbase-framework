@@ -1,4 +1,4 @@
-import { resolveWorkspaceBranch, compactWorkspaceHistory, workspaceGrants, workspaceInstructions, workspaceRead, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { resolveWorkspaceBranch, compactWorkspaceHistory, workspaceGrants, workspaceInstructions, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -65,6 +65,7 @@ export async function runHostedWorkspaceHarness(options: {
     toolCalling: boolean;
     preview?: FrontbaseWorkspaceDraft;
     handoff?: boolean;
+    sourceId?: string;
     reviewer?: {name:string;instructions:string};
     vision?: boolean;
     role?: string;
@@ -82,7 +83,7 @@ export async function runHostedWorkspaceHarness(options: {
         return Response.json({ detail: 'The published workspace profile is unavailable.' }, { status: selected.status });
     }
     const settings = await selected.json() as WorkspaceProfile;
-    if (options.handoff && settings.profile?.loop?.handoff !== 'ask')
+    if (options.handoff && !workspaceHandoffAllowed(settings.profile?.loop, options.sourceId ?? '', modelId))
         return Response.json({detail:'Handoff is disabled for this profile.'},{status:403});
     // Child runs use the public persona alone. No parent role, memory, tool grants
     // or nested handoff survive. The parent's generation and time limits still apply.
@@ -117,7 +118,7 @@ export async function runHostedWorkspaceHarness(options: {
             ...tool,
             async run(args, signal) {
                 if (tool.name === 'local_date') return { time: new Date().toISOString(), timezone: 'UTC' };
-                return workspaceRead(tool, active.loop, signal, async () => {
+                return workspaceReadResult(tool, active.loop, signal, async () => {
                     const result = await dispatch(new Request(new URL(profilePath + '/tool', request.url), {
                         method: 'POST', headers, signal, body: JSON.stringify({ name: tool.name, args }),
                     }));

@@ -1,5 +1,13 @@
 # FrontAgent Studio verification
 
+## Offline reliability and Module 0
+
+- The [published app exercise](../../scripts/test-frontagent-offline-app.mjs) queued a personal copy twice across a reload, received one synced receipt and made zero inquiry submissions. The [live renderer fixture](../../packages/backend/test/live-layout-serving.mjs) checks that private inbox forms do not carry a workflow ticket.
+- The [published profile fixture](../../packages/backend/test/workspace-agent-profiles.mjs) passed with an aborted review, a revoked grant during connected tool discovery, unlisted source and model pairs, and a permitted, streamed, tool-free handoff. This fixture uses isolated SQLite and a simulated model. The [model tests](../../packages/backend/test/workspace-models.mjs) also passed.
+- 212 console tests passed across 27 files. They include bounded local references before the question, revalidation of deleted records and exhausted read failures. The agent may explain a transient service error only for an explicitly read-only operation. Permissions, cancellation and ambiguous writes still fail closed.
+- Use **Prompt → Live context** for device lookups and **Loop → Run tool** for unavailable reads. **Loop → Reply or clarify** controls reviewed transfers. An empty list permits any ready hosted destination when handoff is enabled. A list restricts it to exact provider and model pairs. Only the reviewed question is sent. No automatic switching, local notes, history or attachments.
+- These are local integration checks. Production verification, real devices and connected models require separate evidence.
+
 ## Inquiry rollout and offline reopening
 
 [PR #67](https://github.com/drmoyassine/frontbase-framework/pull/67) passed 13 checks. [Main contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49496731930) passed at `26d92371b29af6eb312cfca1fe54a7185d2edd3b`. This revision includes selected-field saving and conflict controls on an open inquiry page.

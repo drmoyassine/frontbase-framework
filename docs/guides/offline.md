@@ -56,6 +56,10 @@ Call `disconnectOfflineApp(profileId)` to opt out. Call `prepareOfflineApp(profi
 
 For a single-step inquiry, open **General** in the form properties and expand **Save for later**. Choose a published visitor profile from Local Edge, then check the fields visitors may save. Leave sensitive information out. Selecting a profile by itself does not enable saving. To disable new drafts, choose **Off** and republish. Existing copies are retained until deleted.
 
+Choose **Delivery** after selecting fields. **Send inquiry online** keeps the normal form. **Personal inbox only** shows just those fields and saves a private copy for the visitor. Remove any attached workflow before choosing this mode. Switching off drafts restores normal online delivery.
+
+For a personal copy, use **Check receipt** after reconnecting. Retrying in the same browser uses the same receipt across reloads. A pending copy has not yet synced. After sync, choose **Start another copy** to save different answers. The site team receives no inquiry. Clearing browser storage before sync can permanently lose unsent changes.
+
 After publication, use **Save draft** once while online. Check the message beside the buttons before closing the tab.
 
 - If it says you can reopen offline, visit the same address in the same browser and choose **Restore draft**. The offline editor starts blank and shows only the fields selected for saving. Save again after editing.
@@ -65,7 +69,7 @@ Reopening requires a simple public page with one eligible inquiry, literal label
 
 Sync resumes when connected. If two devices changed a draft, choose the device or synced copy and then restore it. Drafts are scoped to the visitor, profile, page path and form ID. Changing a path or replacing a component can make the old draft unavailable.
 
-**Submit** requires a connection. If the signed ticket expires, reopen the published page online and restore the draft before submitting. Saving never queues a workflow or stores the ticket. Only the blank editor is eligible for public caching. Reopen the live page online and restore your draft to get the full form and a fresh ticket. Uploads, appointments, record forms, consent, hidden and conditional controls are excluded. Use the SDK below for a separate inbox.
+**Submit** requires a connection. If the signed ticket expires, reopen the published page online and restore the draft before submitting. Saving never queues a workflow or stores the ticket. Only the blank editor is eligible for public caching. Reopen the live page online and restore your draft to get the full form and a fresh ticket. Uploads, appointments, record forms, consent, hidden and conditional controls are excluded. The separate inbox is also available through the SDK below.
 
 An app can use the browser SDK to save an explicit selection of ordinary fields as a personal draft. Tell the visitor which fields are saved on the device and synced. Give them separate **Save draft**, **Restore** and **Clear draft** buttons. Keep the final submission under their control.
 

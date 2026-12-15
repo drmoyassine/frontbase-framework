@@ -31,6 +31,7 @@ const fileOptions = z.object({
 export const publicFormDraftSchema = z.object({
     version: z.literal(1),
     offlineDraft: z.object({
+        inboxOnly: z.literal(true).optional(),
         profileId: z.string().uuid(),
         fields: z.array(fieldKey).min(1).max(64),
     }).strict().optional(),

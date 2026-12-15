@@ -104,12 +104,22 @@ export function readPromptSections(prompt: string, layout: unknown) {
   return start === prompt.length ? sections : null;
 }
 
-export type WorkspaceContext = { role?: boolean; screen?: boolean; historyTurns?: number; compact?: boolean; budget?: number; notes?: boolean; pages?: boolean; savedViews?: boolean; components?: boolean };
+export type WorkspaceContext = {
+  referenceLimit?: number; referencePosition?: "before" | "after";
+  role?: boolean; screen?: boolean; historyTurns?: number; compact?: boolean; budget?: number; notes?: boolean; pages?: boolean; savedViews?: boolean; components?: boolean };
 
 function readWorkspaceContext(value: unknown): WorkspaceContext | undefined {
-  if (!isJsonObject(value) || Object.keys(value).some(k => !["role", "screen", "historyTurns", "budget", "compact", "notes", "pages", "savedViews", "components"].includes(k))) return undefined;
+  if (!isJsonObject(value) || Object.keys(value).some(k => !["role", "screen", "historyTurns", "referenceLimit", "referencePosition", "budget", "compact", "notes", "pages", "savedViews", "components"].includes(k))) return undefined;
   const { role, screen, historyTurns } = value;
   const extras: WorkspaceContext = {};
+  if (value.referenceLimit !== undefined) {
+    if (typeof value.referenceLimit !== "number" || !Number.isInteger(value.referenceLimit) || value.referenceLimit < 1 || value.referenceLimit > 8) return undefined;
+    extras.referenceLimit = value.referenceLimit;
+  }
+  if (value.referencePosition !== undefined) {
+    if (value.referencePosition !== "before" && value.referencePosition !== "after") return undefined;
+    extras.referencePosition = value.referencePosition;
+  }
   if (value.budget !== undefined) {
     if (typeof value.budget !== "number" || ![4096,8192,16384,32768].includes(value.budget)) return undefined;
     extras.budget = value.budget;
@@ -211,7 +221,7 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
       for (const field of [
         "browserRepetitionPenalty", "stopSequences", "browserRetentionMinutes", "browserThreads",
         "browserMinP", "browserTopK", "reusePrefix", "handoff", "directWhen", "thinking", "views",
-        "mode", "writePolicy", "skillMode", "skillPosition", "readRetries", "promptOrder",
+        "mode", "writePolicy", "skillMode", "skillPosition", "readRetries", "readFailure", "fallbackModels", "promptOrder",
         "toolGuidance", "maxModelPasses", "parallelReads",
       ]) {
         if (input.loop[field] !== undefined) loop[field] = input.loop[field];

@@ -18,7 +18,7 @@ export { escapeHtml };
 // Cache-busting version - update this when hydration scripts change.
 // Exported so shell.ts (the canvas/published-page shell) references the SAME
 // version instead of a drifting copy.
-export const HYDRATE_VERSION = '20261215-inquiry-reopen';
+export const HYDRATE_VERSION = '20261215-inbox';
 
 // Default favicon path constant
 const DEFAULT_FAVICON = '/static/icon.png';
