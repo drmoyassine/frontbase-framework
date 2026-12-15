@@ -6,6 +6,18 @@ The current browser work adds [stock Nano, Mini and Vision](../guides/frontagent
 
 This is Frontbase’s delivery plan for the agent control-plane handoff. The Studygram proposal and Agent Runtime handoff remain the downstream references. Frontbase owns the shared runtime and contract, and each consumer owns its editor and data. [Decisions](../history/DECISIONS.md)
 
+## December 15 delivery checkpoint
+
+**Next action.** Review [#68](https://github.com/drmoyassine/frontbase-framework/pull/68) and [#69](https://github.com/drmoyassine/frontbase-framework/pull/69), merge them in sequence and verify the combined revision before deployment. Both branches passed individually. Git found no merge conflicts. The combined application has yet to be built and exercised.
+
+| Revision | Verified scope | Outstanding |
+| --- | --- | --- |
+| [#67](https://github.com/drmoyassine/frontbase-framework/pull/67) · `26d92371` | [Main passed contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49496731930). The [deployment record](https://github.com/drmoyassine/frontbase-framework/blob/25b019480b0ea986eb3ddc1b49b24a1eab9509a5/docs/evidence/frontagent-studio.md#inquiry-rollout-and-offline-reopening) covers Study in USA, Frontbase Cloud and the VPS. All 203 asset requests passed after retry. Visitors can save selected inquiry fields and resolve draft conflicts on an open page. | Verify the actual signed form with a disposable visitor on each host. |
+| #68 · `25b01948` | Draft, [13 checks passed](https://github.com/drmoyassine/frontbase-framework/actions/runs/49503652656). A fresh offline tab can reopen a blank editor for one eligible inquiry. Explicit restore, loss of a cached script, reconnect, denial and zero submissions passed locally. Public archives exclude the Cloud console. | Deploy and check the save message, fresh ticket, selected fields and revocation. Submitting a signed inquiry still requires connectivity. |
+| #69 · `8eebd235` | Draft, [13 checks passed](https://github.com/drmoyassine/frontbase-framework/actions/runs/49505953445). All 210 local FrontAgent tests passed. Prompt construction rechecks notes and saved views. Manual note insertion also checks for deletion. | Deploy and test deletion across two devices after sync. A disconnected device cannot observe a remote deletion until it reconnects. Existing messages are unchanged. |
+
+**Live offline check.** At #67 a fresh offline tab reopened the VPS homepage through the deployed service worker. The sampled Study in USA university page returned `no-store`, declined saving and stayed unavailable offline. Neither result establishes offline editing of private builder pages. The two draft rows describe candidates awaiting deployment.
+
 ## Where we are
 
 | Phase | Status | Evidence and remaining work |
@@ -39,6 +51,10 @@ This is Frontbase’s delivery plan for the agent control-plane handoff. The Stu
 
 ### Immediate open tasks
 
+After the two drafts land, verify the combined console and Vercel asset paths, repeat the workspace and host checks and deploy the same revision to all three hosts. Confirm first-admin setup stays closed and anonymous requests cannot read protected models. Then run the P1 exercises below. Use disposable records and preserve published pages and existing user data. The table tracks work through production verification. Use #68 for offline reopening and #69 for stale note and view checks.
+
+**P1 · Runtime parity.** On Study in USA and the VPS, test the same published profile on each available runtime, including a live connected provider. Capture a streamed turn, a permitted read, a denied operation and the effective settings. Test cancellation and permission changes during a run. Record unavailable providers separately. Reproduce the browser Qwen tool delay with warm weights at 4K and six threads, timing prefill, tool I/O and decode separately.
+
 The archive size issue at `e8e9045c` is closed. [PR #63 passed contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49330878757) after the [archive review](../../scripts/quality/README.md#integrated-backend-archive-2026-12-14). The later Marketplace URL, cloud publication smoke and principal-key mutation failures are closed on [PR #64](https://github.com/drmoyassine/frontbase-framework/pull/64). [All 13 checks passed at 37d3240b](https://github.com/drmoyassine/frontbase-framework/actions/runs/49453538323). Every later commit still needs its own checks.
 
 | Priority | Open task | Acceptance criteria |
@@ -51,7 +67,7 @@ The archive size issue at `e8e9045c` is closed. [PR #63 passed contracts](https:
 
 ### Agent capability status
 
-The following reflects [the Studio branch and its verification limits](../evidence/frontagent-studio.md). See Current rollout for deployed behavior.
+The [Studio verification table](../evidence/frontagent-studio.md#what-to-exercise) records the starting behavior. The four rows below highlight partial features. The [delivery checkpoint](#december-15-delivery-checkpoint) distinguishes draft fixes from production.
 
 | Capability | Status | Available now | Remaining work |
 | --- | --- | --- | --- |
@@ -66,6 +82,8 @@ Use the approved interactive FrontAgent Studio mock (frontagent-studio.html, Dir
 
 The [current verification table](../evidence/frontagent-studio.md#what-to-exercise) distinguishes implemented behavior from acceptance work. Use the [Studio test](../../scripts/test-frontagent-studio.mjs) to check draft isolation, ordering, independent limits and published behavior before qualifying a provider. For native calls, compare the final model pass, tool permissions and reported token counts across runtimes. Keep message roles and tool schemas under the runtime adapter.
 
+**Remaining validation for 0A–0E.** The shared runner, prompt editor, three loop modes, runtime settings and write reviews exist. Verify profile parity on real providers and visitor paths (0A), remaining block placement and effective prompt inspection (0B), failure and handoff behavior (0C), sampler support and fallback settings (0D), and cancellation, revocation and replay protection with real installations (0E).
+
 | Module | Acceptance criteria |
 | --- | --- |
 | 0A · One profile per agent | Use the same validated, versioned settings contract and harness across browser, Docker and connected providers. Preserve old revisions and defaults. Resolve runtime limits explicitly. Verify equivalent effective settings, permissions and events with the same published profile on all three paths. |
@@ -78,7 +96,18 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 
 ### Next agent features
 
-These eight modules describe the remaining work in order. Existing search, routing and loop controls provide the starting point.
+All eight modules have some implementation. Use the following [verified starting points](../evidence/frontagent-studio.md#what-to-exercise) to sequence the work. Completion requires the acceptance exercises below.
+
+| Modules | Starting point | Next proof |
+| --- | --- | --- |
+| 1–2 · Discovery and memory | Authorized search, optional local references, synced chats and notes, basic text compaction. | Test catalog revocation and post-sync deletion, then measure tokenizer budgets, retained IDs and prefix reuse. |
+| 3 · Reasoning | Smart can use a complexity signal on browser Qwen. | Measure ambiguity, clarification and enforced reasoning limits per supported model. |
+| 4–5 · UI and loop | Card and Metric output, saved title edits, a conditional branch and turn traces. | Bind approved live data, preserve edits and execute an editable graph with per-node costs. |
+| 6 · Browser | A revocable, read-only WebMCP screen tool is available by opt-in. | Test scoped actions, denial and visual verification through browser integrations. |
+| 7 · Hybrid | A reviewed message can go to a hosted model for a second opinion. | Exercise opt-in fallback, queue recovery, cancellation and safe retries after interruption. |
+| 8 · Delegation | A user can send one reviewed message to a published Docker visitor persona. | Verify scoped child runs and permission inheritance before collaboration, scheduling and autonomous management. |
+
+#### Acceptance exercises
 
 1. **Semantic discovery.** Reuse the authorized [workspace search catalog](../../packages/console/src/components/agent/WorkspaceHistory.tsx). On each turn, use MiniLM and PGlite to retrieve relevant tools, skills, memories, UI components, pages and saved views. Preserve a stable prompt prefix. Compare first-token latency, prefix reuse, exact calls and unwanted calls with the [93-turn baseline](../evidence/frontagent-catalog-policies.md) at 4K and six threads, one model at a time.
 2. **Context management.** Budget four tiers of memory covering workspace preferences, relevant facts, a rolling session summary and recent messages with searchable history. Reserve tokens for answers and tool results before automatic compaction. Preserve exact resource IDs and compare quality and prefix reuse against full history.
