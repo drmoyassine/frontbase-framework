@@ -62,6 +62,8 @@ The following reflects [the Studio branch and its verification limits](../eviden
 
 Use the approved interactive FrontAgent Studio mock (frontagent-studio.html, Direct / Tool loop / Smart revision) as the interaction and acceptance reference. Keep the mock local. Preserve Prompt, Loop, Settings and a free-form Test panel. Show the common path first, progressively disclose advanced settings, and explain unavailable options. Check keyboard access, mobile widths, saved drafts, rollback and a real run. A visible control alone does not pass.
 
+The [current verification table](../evidence/frontagent-studio.md#what-to-exercise) distinguishes implemented behavior from acceptance work. Use the [Studio test](../../scripts/test-frontagent-studio.mjs) to check draft isolation, ordering, independent limits and published behavior before qualifying a provider. For native calls, compare the final model pass, tool permissions and reported token counts across runtimes. Keep message roles and tool schemas under the runtime adapter.
+
 | Module | Acceptance criteria |
 | --- | --- |
 | 0A · One profile per agent | Use the same validated, versioned settings contract and harness across browser, Docker and connected providers. Preserve old revisions and defaults. Resolve runtime limits explicitly. Verify equivalent effective settings, permissions and events with the same published profile on all three paths. |

@@ -55,18 +55,19 @@ function contextualProfile(settings: WorkspaceAgentProfile | undefined) {
     const profile = settings?.profile;
     if (!profile?.context) return settings;
     const suffix = workspaceContextSuffix(profile.context, useAuthStore.getState().user?.role, screenLabel());
-    return suffix ? { ...settings, profile: { ...profile, systemPrompt: profile.systemPrompt + suffix } } : settings;
+    return suffix ? { ...settings, liveSuffix: suffix } : settings;
 }
 
 function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handlers?: SSEHandlers,
     device?: LocalOptions & {model:string;scope?:string;visible:boolean},
-    loadProfile?: (signal: AbortSignal) => Promise<WorkspaceTurnProfile>, hostedPreview = false,
+    loadProfile?: (signal: AbortSignal) => Promise<WorkspaceTurnProfile>,
     acceptsAttachments = false, acceptsImages = false, context?: WorkspaceContext) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [usage, setUsage] = useState('');
     const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
+    const retentionMinutes = useRef<number | undefined>(undefined);
     const [deviceSession] = useState(createDeviceSessionRetention);
     const semantic = !!device && usesMiniLM(device.model, device);
     const usedSemantic = useRef(false);
@@ -97,7 +98,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         const controller = new AbortController();
         abortRef.current = controller;
         const observer = testRef.current?.(userMsg.content, String(bodyPayload.model ?? ''),
-            device ? 'Browser' : hostedPreview ? 'Docker preview' : bodyPayload.harness ? 'Published harness' : 'Prompt only');
+            device ? 'Browser' : bodyPayload.preview ? 'Draft harness' : bodyPayload.harness ? 'Published harness' : 'Prompt only');
         let failed = false;
         const progress = (status: string) => {
             if (controller.signal.aborted) return;
@@ -136,21 +137,13 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 ]);
                 if (turn?.localOnly) setProgress('Using the last published profile on this device.');
                 controller.signal.throwIfAborted();
+                retentionMinutes.current = turn?.settings.profile?.loop?.browserRetentionMinutes;
                 const session = await deviceSession.get(() => createWorkspaceDeviceSession(device.scope));
                 controller.signal.throwIfAborted();
                 setUsage('');
                 if (semantic) usedSemantic.current = true;
                 await generateOnDevice(observer?.device(session) ?? session, workspaceHistoryWindow(allMessages, turn?.settings.profile?.context), device.context, device.inventory && !turn?.localOnly,
                     controller.signal, progress, render, device.runtime, device.thinking, contextualProfile(turn?.settings), device.model, semantic);
-                return;
-            }
-            if (import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' && hostedPreview) {
-                const [{ generateHostedWorkspaceTurn }, turn] = await Promise.all([
-                    import('./workspaceInferenceTools'), loadProfile?.(controller.signal),
-                ]);
-                controller.signal.throwIfAborted();
-                await generateHostedWorkspaceTurn(apiUrl, bodyPayload, workspaceHistoryWindow(allMessages, turn?.settings.profile?.context), contextualProfile(turn?.settings), controller.signal, progress, render,
-                    () => observer?.record('model', 'Docker generation requested'));
                 return;
             }
             const response = await fetch(apiUrl, {
@@ -164,7 +157,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (bodyPayload.harness === true) {
                 const { streamWorkspaceHarnessReply } = await import('./workspaceHarnessStream');
                 const { reviewWorkspaceWrite } = await import('./workspaceWriteReview');
-                await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record, reviewWorkspaceWrite);
+                await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record, reviewWorkspaceWrite, observer?.passUsage);
                 return;
             }
             if (!response.ok) {
@@ -276,7 +269,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 setProgress('');
             }
         }
-    }, [apiUrl, bodyPayload, messages, device, deviceSession, loadProfile, hostedPreview, acceptsAttachments, acceptsImages, semantic, context]);
+    }, [apiUrl, bodyPayload, messages, device, deviceSession, loadProfile, acceptsAttachments, acceptsImages, semantic, context]);
 
     const reset = useCallback(() => {
         abortRef.current?.abort();
@@ -312,7 +305,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         if (device?.visible) deviceSession.resume();
         else if (deviceRuntime) {
             abortRef.current?.abort();
-            deviceSession.pause();
+            deviceSession.pause(retentionMinutes.current);
         }
     }, [device?.visible, deviceRuntime, deviceSession]);
     return { messages, append, isLoading, reset, restore:(lines:ChatMessage[])=>{reset();setMessages(lines)}, progress, usage, cancel: () => abortRef.current?.abort() };
@@ -378,7 +371,7 @@ export const WorkspaceAgentChat: React.FC<{
     },[cloud,isOpen]);
     const agentUrl = cloud ? '/api/agent/chat' : modelApi+'/chat';
     const chatBody = useMemo(()=> cloud ? {profile_slug:profileSlug,use_type:mode} :
-        {source:active?.id,model:selectedModelId,...(preview ? (preview.profile && {system:contextualProfile(preview)?.profile?.systemPrompt}) : {harness:true})},[active?.id,cloud,selectedModelId,profileSlug,mode,preview]);
+        {source:active?.id,model:selectedModelId,harness:true, ...(preview?.profile && {preview:preview.profile})},[active?.id,cloud,selectedModelId,profileSlug,mode,preview]);
 
     // SSE event routing for quota / balance events.
     const handleSSEEvent = useCallback((event: SSEEvent) => {
@@ -435,8 +428,8 @@ export const WorkspaceAgentChat: React.FC<{
     }, [preview, queryClient, tenant, user, device]);
     const profileLoading = device && workspaceProfile.isFetching;
     const localChat = useSSEChat(agentUrl, chatBody, { startTest }, cloud ? undefined :
-        {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, false, acceptsAttachments, acceptsImages);
-    const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent, startTest }, undefined, loadProfile, hosted && !!preview, acceptsAttachments, acceptsImages, effectiveProfile?.profile?.context);
+        {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, acceptsAttachments, acceptsImages);
+    const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent, startTest }, undefined, loadProfile, acceptsAttachments, acceptsImages, effectiveProfile?.profile?.context);
     const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
     useLayoutEffect(() => {
         if (lastBrowser.current.scope !== scope || lastBrowser.current.model !== localModel) localChat.reset();

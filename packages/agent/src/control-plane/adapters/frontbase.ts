@@ -208,7 +208,12 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
     } else {
       const policyError = loopPolicyError(input.loop);
       if (policyError) issues.push({ path: "loop", message: policyError });
-      for (const field of ["browserThreads", "browserMinP", "browserTopK", "reusePrefix", "handoff", "directWhen", "thinking", "views", "mode", "writePolicy", "skillMode", "skillPosition", "readRetries"]) {
+      for (const field of [
+        "browserRepetitionPenalty", "stopSequences", "browserRetentionMinutes", "browserThreads",
+        "browserMinP", "browserTopK", "reusePrefix", "handoff", "directWhen", "thinking", "views",
+        "mode", "writePolicy", "skillMode", "skillPosition", "readRetries", "promptOrder",
+        "toolGuidance", "maxModelPasses", "parallelReads",
+      ]) {
         if (input.loop[field] !== undefined) loop[field] = input.loop[field];
       }
       const mode = input.loop.toolCalling;

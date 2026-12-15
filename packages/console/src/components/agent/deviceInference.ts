@@ -58,7 +58,7 @@ export async function generateOnDevice(
     if (loop?.turnBudgetMs)
         signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]);
     if (profile && loop?.writePolicy === 'deny') profile = { ...profile, tools: profile.tools.filter(tool => tool.write === false) };
-    if (loop?.mode === 'direct') status('Direct reply · tools off');
+    if (loop?.mode === 'direct' || loop?.maxModelPasses === 1) status('Direct reply · tools off');
     else if (loop?.mode === 'tools') status('Tool loop · using granted tools');
     else if (!semantic) status('MiniLM off');
     else if (hasImage || reference) status('MiniLM skipped for attachments');

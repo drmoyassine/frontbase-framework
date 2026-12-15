@@ -63,6 +63,7 @@ export async function runHostedWorkspaceHarness(options: {
     complete: typeof fetch;
     anthropic?: { base: string; key: string };
     toolCalling: boolean;
+    preview?: FrontbaseWorkspaceDraft;
     handoff?: boolean;
     reviewer?: {name:string;instructions:string};
     vision?: boolean;
@@ -95,12 +96,20 @@ export async function runHostedWorkspaceHarness(options: {
             generation:settings.profile?.generation, signal:request.signal,
         });
     }
+    if (options.preview) {
+        // The client supplies draft settings only. Resolve tool implementations, grants
+        // and skill text from this principal's current workspace on every test turn.
+        const published = settings.profile;
+        const allowed = workspaceGrants(published?.loop, published?.tools ?? [], settings.tools);
+        settings.profile = {
+            ...options.preview,
+            tools: allowed.filter(t => options.preview!.tools.includes(t.name)).map(t => t.name),
+        };
+    }
     const history = workspaceHistoryWindow(messages, settings.profile?.context);
     const active = settings.profile && { ...settings.profile, loop: resolveWorkspaceBranch(settings.profile.loop, history) };
     const skills = active ? settings.skills.filter(skill => active.skills.includes(skill.id)) : [];
     const query = messages.at(-1)?.content ?? '';
-    const systemPrompt = workspaceInstructions((active?.systemPrompt ?? defaultWorkspaceAgentPrompt)
-        + workspaceContextSuffix(active?.context, options.role, options.screen), active?.loop, query, skills);
     const grants = workspaceGrants(active?.loop, active?.tools ?? [], settings.tools);
     const candidates = active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
     const tools: WorkspaceHarnessTool[] = !options.handoff && options.toolCalling && active ? candidates
@@ -120,6 +129,9 @@ export async function runHostedWorkspaceHarness(options: {
                 });
             },
         })) : [];
+    const systemPrompt = workspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, skills, {
+        context: workspaceContextSuffix(active?.context, options.role, options.screen), hasTools: tools.length > 0,
+    });
     const model = anthropic
         ? workspaceModel(modelId, createAnthropic({ baseURL: anthropic.base, apiKey: anthropic.key, fetch: complete })(modelId))
         : workspaceCompatibleModel(modelId, complete);

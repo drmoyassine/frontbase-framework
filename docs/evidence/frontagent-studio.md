@@ -8,16 +8,16 @@ Open the editor with the existing administrator shortcut in Settings → FrontAg
 
 | Module | Current behavior | Remaining acceptance work |
 | --- | --- | --- |
-| 0A | Workspace browser, Docker and provider paths read a common published definition. Native browser and hosted calls share the turn runner. | Recheck provider-specific protocol support, text paths, visitors and effective sampling on live providers. |
-| 0B | Sort and format instruction sections. Control role, screen, history, skills and local references. | Dynamic block order, model-aware framing, effective preview, supported template overrides and reset. |
-| 0C | Direct, Tool loop and Smart control offerings without removing grants. Select steps to adjust policy. | Independent pass limits, parallel reads and broader failure policy. Browser Smart can use MiniLM. Hosted Smart currently uses keywords. |
-| 0D | Shared temperature, output and supported Top P. Browser tuning covers Top K, Min P, CPU cap and prefix reuse. | Stop sequences, repetition controls, retention duration, fallback chain and runtime-specific validation. |
+| 0A | Native browser, Docker and remote drafts and published turns share the runner. Hosted drafts require an administrator. The server rebuilds the available catalog and intersects draft requests with published grants. | Verify provider-specific controls on live accounts, text-only paths and visitor parity. |
+| 0B | Reorder instruction groups with a pointer or keyboard. Preview an example, edit tool guidance and reset order. Role and screen use approved labels. Tool guidance is omitted when no tool is offered. | Broader retrieval and history placement, supported template overrides and exact hosted input inspection. |
+| 0C | Direct, Tool loop and Smart preserve grants. Model pass and tool call limits are independent. Reads serialize by default. Opt in to native batches of up to four reads. Writes and unknown operations run alone. | Broader failure policy and comparable discovery quality. Hosted Smart uses keywords. Browser Smart can use MiniLM. |
+| 0D | Shared temperature, output limit, Top P and up to four stop phrases where supported. wllama adds Top K, Min P, repetition penalty, threads, prefix reuse and 0–15 minutes of parked session retention. | Fallback chain, provider-specific validation and empirical sampler verification. |
 | 0E | Short-lived single-use review binds the principal, tenant, revision, operation, arguments and connected installation. All connected MCP tools require review, regardless of remote hints. Only explicit transient reads retry. | Recheck cancellation and in-flight permission changes against real installations. |
 | 1 | Published grants constrain semantic selection. Device-only opt-ins cover notes, saved page names, view titles and component descriptions. Local references disable tools for that turn. | Quality, deletion and cross-account tests on actual personal catalogs. |
 | 2 | Compact text using a conservative UTF-8 estimate and output reserve. Retain recent exchanges, excerpts and identifiers. | Tokenizer measurements, image budgeting and durable tiered memory. |
 | 3 | Browser Qwen can use the existing Smart complexity signal. | Independent complexity classification, ambiguity testing and enforceable thinking budgets. |
 | 4 | Restricted OpenUI statements render Card or Metric. Title edits persist locally. | Reactive bindings and safe additional components. |
-| 5 | A visual condition can select a direct reply for a first turn, follow-up or image. Steps expose timings. | Editable general graph, timing and token attribution per node. |
+| 5 | A visual condition can select a direct reply for a first turn, follow-up or image. Steps show event times. Stats shows browser context use or hosted token counts per pass when reported. | Editable general graph, timing and token attribution per node. |
 | 6 | A temporary read-only WebMCP screen tool is opt-in and revocable. | Native browser integration, scoped DevTools commands and visual verification. |
 | 7 | Opt-in second opinion sends one explicitly reviewed text message to a selected hosted model. | Authorized automatic fallback, durable queue, cancellation and restart. |
 | 8 | A human can delegate one reviewed message to a published Docker visitor persona using its public instructions. No inherited history, skills, tools or nested calls. Server rechecks the selected revision. | General agent delegation, child-run tracing, collaboration, scheduling and management. |
@@ -28,6 +28,13 @@ Open the editor with the existing administrator shortcut in Settings → FrontAg
 - Local Chrome with synthetic workspace accounts exercised draft publication, direct branching, responsive layout at 375 CSS pixels and real wllama Nano generation at 4K. One run recorded the branch at 23 ms, first visible text at 4.44 s and completion at 4.77 s with zero tool calls. This is a smoke check with semantic selection disabled. It does not establish general latency or routing quality.
 - Backend tests use controlled model streams, real application routes and test databases. They check native tool execution, one-shot approvals and stale reviewer rejection. The live VPS check used its existing deployment for a Nano greeting and a time request. The branch has not been deployed to the VPS or Study in USA.
 - Offline browser tests inject a quota failure during promotion, simulate cache loss and exercise a narrow Chromium viewport. Physical phones, actual disk pressure, disconnected live builder edits on both hosts, two signed-in devices and offline live-layout submissions remain open.
+
+## Studio follow-up
+
+- [Browser harness](../../packages/agent/src/browser-turn_test.ts) checks the last pass against a provider that disregards the request to stop using tools. [Dispatch tests](../../packages/console/src/components/agent/workspaceDispatch.test.ts) cover the read limit, write barriers, cancellation and malformed settings.
+- [Docker binding fixture](../../packages/backend/test/workspace-agent-profiles.mjs) and [provider fixture](../../packages/backend/test/workspace-models.mjs) check draft permissions, publication and rollback, instruction order, stop parameters and a native read against a workspace page. Provider responses are simulated. A draft cannot add a tool, override a published Direct policy or use the handoff route.
+- [Studio acceptance](../../scripts/test-frontagent-studio.mjs) uses Vite, Chromium, a disposable SQLite database and a synthetic owner. It checks ordering, 375-pixel and desktop layouts, draft isolation, published limits and settings. An optional local Nano file adds a 4K turn with no external downloads. A branch on the first message is part of this fixture only.
+- A separate local Worker and disposable D1 exercise checked wrong and correct passphrases after an offline restart. A private draft and note survived a browser restart and reached the server after review. When another client changed the server page, the operator created a distinct private copy. Both pages remained private and the original retained the other client's edit. Inference was excluded from this recovery run.
 
 ## Signed-in sync
 
@@ -59,6 +66,9 @@ pnpm -r --workspace-concurrency=1 check
 pnpm -r --workspace-concurrency=1 build
 pnpm console:build -- --skip-build
 pnpm console:check
+node scripts/test-frontagent-studio.mjs
+# Optional real Nano inference with the pinned GGUF
+node scripts/test-frontagent-studio.mjs /path/to/lfm230.gguf
 pnpm --filter @frontbase/console exec vitest run --maxWorkers=1 src/components/agent --testTimeout=15000
 node packages/backend/test/workspace-agent-profiles.mjs
 node packages/backend/test/workspace-models.mjs

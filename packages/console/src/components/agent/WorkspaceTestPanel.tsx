@@ -71,7 +71,7 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
                 aria-pressed={source === mode} onClick={() => { if (source !== mode) newSession(mode); }}>{mode}</Button>)}
         </div>
         <p className="text-xs text-muted-foreground">
-            {source === 'Draft' ? 'Draft tools are limited to published grants. Remote providers preview the prompt only.'
+            {source === 'Draft' ? 'Tests use your draft with published tool permissions. Review any proposed changes.'
                 : 'Uses the published workspace agent. Tool calls can affect real data.'}
         </p>
         <div role="group" aria-label="Test details" className="grid grid-cols-4 gap-1 rounded-lg border bg-muted p-1">
@@ -107,7 +107,14 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
             <dl className="space-y-3 text-sm">
                 <div className="flex flex-wrap justify-between gap-1"><dt>First reply text</dt><dd>{duration(trace.firstTextMs)}</dd></div>
                 <div className="flex flex-wrap justify-between gap-1"><dt>Total time</dt><dd>{duration(trace.totalMs)}</dd></div>
-                {trace.usage && <div><dt>Last model pass</dt><dd>{trace.usage} tokens</dd></div>}
+                {trace.passes?.map((pass,i) => <div key={i} className="flex flex-wrap justify-between gap-1 border-t pt-2">
+                    <dt>Pass {i+1}</dt><dd className="tabular-nums">{pass.tokens ?? 'Usage unavailable'}
+                        {pass.elapsed != null && ' · ' + duration(pass.elapsed)}</dd>
+                </div>)}
+                {trace.passes?.length ? <div className="text-xs text-muted-foreground"><dt className="sr-only">Pass timing</dt>
+                    <dd>{trace.path === 'Browser' ? 'Context includes the prompt, reused tokens and reply.' :
+                        'Input and output are token counts when reported. Hosted times can include tool execution.'}</dd></div> : null}
+                {trace.usage && !trace.passes?.length && <div><dt>Last model pass</dt><dd>{trace.usage} tokens</dd></div>}
             </dl>}
         </div>}
         <p className="text-xs text-muted-foreground">{view === 'Chat' ? 'Enter to send · Shift + Enter for a new line'

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { workspaceTurnConfig } from './workspaceInferenceTools';
 import { WorkspaceTestPanel } from './WorkspaceTestPanel';
 import { deviceId, deviceModel } from './workspaceModels';
 import { useAuthStore } from '@/stores/auth';
@@ -17,7 +18,7 @@ vi.mock('./deviceInference', () => ({
     }),
     async generateOnDevice(...args: Parameters<typeof import('./deviceInference')['generateOnDevice']>) {
         const [session, messages, context, , signal, status, write, runtime] = args;
-        await session.generate(runtime, [{ role: 'system', content: args[9]?.profile?.systemPrompt ?? '' }, ...messages],
+        await session.generate(runtime, [{ role: 'system', content: workspaceTurnConfig(args[9], [], messages.at(-1)?.content).system }, ...messages],
             context, 'local', signal, status, write);
     },
 }));
@@ -62,7 +63,7 @@ it('tests arbitrary messages, shows actual input and context, and clears the con
     click('Input');
     expect(screen.getByText('Draft prompt')).toBeVisible();
     click('Stats');
-    expect(screen.getByText('Context 39/4096 tokens')).toBeVisible();
+    expect(screen.getByText(/39\/4096 context/)).toBeVisible();
     click('Published');
     expect(screen.queryByText('Browser reply')).toBeNull();
     await send('Next');
@@ -72,7 +73,7 @@ it('tests arbitrary messages, shows actual input and context, and clears the con
     expect(screen.queryByText('Browser reply')).toBeNull();
 });
 
-it('keeps published server harness selection separate from draft prompt preview and traces only status labels', async () => {
+it('uses the same hosted harness for drafts and published turns and traces only status labels', async () => {
     const source = { id:'gpu:a', provider:'kaggle', kind:'GPU', name:'Sample', model:'test-model', status:'ready' };
     const requests: Record<string, unknown>[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -80,15 +81,17 @@ it('keeps published server harness selection separate from draft prompt preview 
         if (!url.endsWith('/chat')) return Response.json({ sources:[source], selection:{source:source.id,model:source.model} });
         const body = JSON.parse(String(init?.body));
         requests.push(body);
-        const events = body.harness ? [{type:'start-step'}, {type:'tool-input-available',toolName:'pages_list'},
-            {type:'tool-output-available',output:'Private raw output'}, {type:'text-delta',delta:'Live reply'}] :
-            [{choices:[{delta:{content:'Preview reply'}}]}];
+        const events = !body.preview ? [{type:'start-step'}, {type:'tool-input-available',toolName:'pages_list'},
+            {type:'tool-output-available',output:'Private raw output'},
+            {type:'message-metadata',messageMetadata:{passUsage:{input:50,output:10},private:'Private raw output'}}, {type:'text-delta',delta:'Live reply'}] :
+            [{type:'start-step'}, {type:'text-delta',delta:'Preview reply'}];
         return new Response(events.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join(''));
     }));
     const step = mount();
     await send('Draft message');
     expect(await screen.findByText('Preview reply')).toBeVisible();
-    expect(requests[0].system).toBe('Draft prompt');
+    expect(requests[0]).toMatchObject({harness:true,preview:{systemPrompt:'Draft prompt'}});
+    expect(requests[0].system).toBeUndefined();
     click('Published');
     await send('Actual message');
     expect(await screen.findByText('Live reply')).toBeVisible();
@@ -96,6 +99,9 @@ it('keeps published server harness selection separate from draft prompt preview 
     expect(step).toHaveBeenCalledWith('result');
     click('Steps');
     expect(screen.getByText('Using pages_list…')).toBeVisible();
+    expect(screen.queryByText('Private raw output')).toBeNull();
+    click('Stats');
+    expect(screen.getByText(/50 in · 10 out/)).toBeVisible();
     expect(screen.queryByText('Private raw output')).toBeNull();
 });
 

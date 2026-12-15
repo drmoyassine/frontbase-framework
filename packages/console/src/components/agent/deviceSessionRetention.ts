@@ -27,10 +27,12 @@ export function createDeviceSessionRetention() {
     }
 
     return {
-        pause() {
+        pause(minutes = 15) {
             if (!session || expiresAt !== undefined) return;
-            expiresAt = Date.now() + localSessionRetentionMs;
-            timer = setTimeout(close, localSessionRetentionMs);
+            if (!Number.isInteger(minutes) || minutes <= 0) return close();
+            const keep = Math.min(minutes * 60_000, localSessionRetentionMs);
+            expiresAt = Date.now() + keep;
+            timer = setTimeout(close, keep);
         },
         resume,
         get(create: () => Promise<DeviceSession>) {

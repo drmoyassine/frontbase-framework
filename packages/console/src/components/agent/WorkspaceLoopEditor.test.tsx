@@ -38,6 +38,13 @@ it('keeps grants when switching modes and edits the selected node', () => {
     fireEvent.click(screen.getByRole('button',{name:/Check access/}));
     fireEvent.click(screen.getByLabelText('Use read-only tools only'));
     fireEvent.click(screen.getByRole('button',{name:/Run tool/}));
+    fireEvent.click(screen.getByLabelText(/Run independent reads together/));
+    expect(screen.getByLabelText(/Run independent reads together/)).toBeChecked();
+    const passes = screen.getByLabelText('Model passes per turn');
+    fireEvent.change(passes,{target:{value:'1'}});
+    expect(screen.queryByRole('button',{name:/Run tool/})).toBeNull();
+    expect(screen.getByLabelText('Tool calls per turn')).toBeDisabled();
+    fireEvent.change(passes,{target:{value:'3'}});
     fireEvent.change(screen.getByLabelText('Extra attempts for unavailable reads'),{target:{value:'1'}});
     fireEvent.click(screen.getByLabelText('Smart'));
     expect(screen.getByLabelText('Extra attempts for unavailable reads')).toHaveValue('1');

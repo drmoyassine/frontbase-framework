@@ -1,7 +1,8 @@
 export async function streamWorkspaceHarnessReply(response: Response, signal: AbortSignal,
     render: (text: string) => void, status?: (text: string) => void,
     observe?: (step: 'model' | 'result', label: string) => void,
-    reviewWorkspaceWrite?: (name: string, args: unknown, signal: AbortSignal) => Promise<string>) {
+    reviewWorkspaceWrite?: (name: string, args: unknown, signal: AbortSignal) => Promise<string>,
+    observeUsage?: (tokens: string) => void) {
     if (!response.ok || !response.body) {
         const failure = await response.json().catch(() => null);
         throw new Error(failure?.detail || failure?.error || 'The Workspace Agent could not start this reply.');
@@ -22,6 +23,12 @@ export async function streamWorkspaceHarnessReply(response: Response, signal: Ab
                 if (!line.startsWith('data: ') || line.trimEnd() === 'data: [DONE]') continue;
                 const event = JSON.parse(line.slice(6));
                 if (event.type === 'error') throw new Error(event.errorText);
+                if (event.type === 'message-metadata' && observeUsage) {
+                    const counts = event.messageMetadata?.passUsage;
+                    if (Number.isSafeInteger(counts?.input) && counts.input >= 0 &&
+                        Number.isSafeInteger(counts?.output) && counts.output >= 0)
+                        observeUsage(counts.input + ' in · ' + counts.output + ' out');
+                }
                 if (event.type === 'start-step') observe?.('model', 'Harness step started');
                 if (event.type === 'tool-output-available') {
                     observe?.('result', 'Tool output received');

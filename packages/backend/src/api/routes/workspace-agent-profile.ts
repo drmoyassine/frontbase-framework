@@ -74,6 +74,10 @@ function profileKey(principal: Principal) {
     return subject ? workspaceProfilePrefix + subject : null;
 }
 
+export function canPreviewWorkspaceDraft(principal: Principal) {
+    return profileKey(principal) !== null;
+}
+
 async function effectiveProfile(saved: ReturnType<typeof workspaceProfile> | null, key: string | null,
     tenant: string, store: KeyValueStore, personas?: RemoteAgentPersonas) {
     if (!saved || !key || !personas) return saved;
@@ -199,7 +203,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const input = toolInput.safeParse(await c.req.json().catch(() => null));
         if (!input.success) return c.json({ detail: 'Invalid tool input' }, 400);
         const { name, args, review, approval } = input.data;
-        if (!saved?.tools.includes(name) || saved.loop?.mode === 'direct') return c.json({ detail: 'Tool is disabled' }, 403);
+        if (!saved?.tools.includes(name) || saved.loop?.mode === 'direct' || saved.loop?.maxModelPasses === 1) return c.json({ detail: 'Tool is disabled' }, 403);
         const tool = toolList.find(t => t.name === name);
         const external = !tool && (await connected.discover(tenant, [name]).catch(() => [])).find(t => t.name === name);
         if (!tool && !external) return c.json({ detail: 'Connected tool is unavailable' }, 422);

@@ -6,10 +6,11 @@ export type TurnObservation = { step: LoopStep; title: string; ms: number };
 export type TestTrace = {
     message: string;
     model: string;
-    path: 'Browser' | 'Docker preview' | 'Prompt only' | 'Published harness';
+    path: 'Browser' | 'Draft harness' | 'Prompt only' | 'Published harness';
     prompt: string;
     steps: TurnObservation[];
     usage?: string;
+    passes?: { started: number; elapsed?: number; tokens?: string }[];
     nativeTools?: string[];
     firstTextMs?: number;
     totalMs?: number;
@@ -27,12 +28,21 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
         message, model, path, prompt: profile.profile?.systemPrompt ?? profile.defaultPrompt, steps: [],
     };
     function record(step: LoopStep, title: string) {
-        trace.steps = [...trace.steps, { step, title, ms: elapsed() }];
+        const ms = elapsed();
+        if (step === 'model') trace.passes = [...(trace.passes ?? []), { started: ms }];
+        trace.steps = [...trace.steps, { step, title, ms }];
+        emit({ ...trace });
+    }
+    function passUsage(tokens: string) {
+        const last = trace.passes?.at(-1);
+        if (!last || !trace.passes) return;
+        trace.passes = [...trace.passes.slice(0,-1), { ...last, tokens, elapsed: elapsed() - last.started }];
         emit({ ...trace });
     }
     record('context', 'Message submitted');
     if (path === 'Prompt only') record('model', 'Provider request');
     return {
+        passUsage,
         device(session: DeviceSession): DeviceSession {
             return {
                 close: () => session.close(),
@@ -52,7 +62,10 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
             if (['Branch matched · direct reply','Direct reply · tools off','Tool loop · using granted tools',
                 'Reasoning enabled for complex request','Reasoning skipped','Using local references · tools off for this reply',
                 'Shortened earlier chat for this reply'].includes(value)) record('context',value);
-            else if (value.startsWith('Context ')) trace.usage = value;
+            else if (/^Context \d+\/\d+$/.test(value)) {
+                trace.usage = value;
+                passUsage(value.slice('Context '.length) + ' context');
+            }
             else if (value.startsWith('Using ') && !value.startsWith('Using the last published profile'))
                 record('tool', value);
             else if (value.startsWith('Finding relevant')) record('context', value);

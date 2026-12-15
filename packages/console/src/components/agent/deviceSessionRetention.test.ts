@@ -30,3 +30,16 @@ it('resuming cancels the old deadline and closing the chat releases its lease', 
     await Promise.resolve();
     expect(session.close).toHaveBeenCalledTimes(1);
 });
+
+it.each([0, 3, 15, 90])('honors a %i minute park within the device ceiling', async minutes => {
+    const lease = createDeviceSessionRetention();
+    const close = vi.fn();
+    await lease.get(async () => ({close,generate:vi.fn()}));
+    lease.pause(minutes);
+    if (minutes) {
+        await vi.advanceTimersByTimeAsync(Math.min(minutes,15) * 60000 - 1);
+        expect(close).not.toHaveBeenCalled();
+    }
+    await vi.advanceTimersByTimeAsync(1);
+    expect(close).toHaveBeenCalledOnce();
+});

@@ -5,9 +5,10 @@ import { AgentRevisionControls, type AgentRevisionState } from './AgentRevisionC
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { WorkspacePromptOrder } from './WorkspacePromptOrder';
 import { PromptSectionsEditor } from './PromptSectionsEditor';
 import { WorkspaceCapabilities } from './WorkspaceCapabilities';
-import { generationError, defaultGeneration } from '@frontbase/agent/control-plane';
+import { workspaceGrants, generationError, defaultGeneration } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
 import { assemblePrompt, defaultWorkspaceDraft, editProfile, runtimeProfile } from './promptSections';
 import { useAuthStore } from '@/stores/auth';
@@ -84,7 +85,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
     const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
     const published = { ...publicFields, profile: runtimeProfile(revision.active) };
     // A draft can narrow current permissions, never expand them. The API rechecks each call.
-    const candidate = { ...publicFields, profile: { ...fields, systemPrompt, tools: fields.tools.filter(t => grants.includes(t)) } };
+    const candidate = { ...publicFields, profile: { ...fields, systemPrompt, tools: workspaceGrants(revision.active?.loop, grants, registry.tools).filter(t => fields.tools.includes(t.name)).map(t => t.name) } };
     const previous = revision.revisions.filter(item => item.revision !== revision.activeRevision).length;
     function showTools() {
         setTab('Prompt');
@@ -172,11 +173,14 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                         <div id={id + 'Prompt'} hidden={tab !== 'Prompt'}>
                             <PromptSectionsEditor key={revision.version} sections={sections} prompt={systemPrompt} error={promptError}
                                 onChange={next => setDraft(current => ({ ...current, sections: next }))}
-                                capabilities={<WorkspaceCapabilities visible={tab==='Prompt'} registry={registry} tools={draft.tools} skills={draft.skills}
+                                capabilities={<><WorkspaceCapabilities visible={tab==='Prompt'} registry={registry} tools={draft.tools} skills={draft.skills}
                                     context={draft.context} onContext={context => setDraft(current => ({ ...current, context }))}
                                     published={grants} toolsRef={toolsRef} openLoop={() => setTab('Loop')}
                                     onTools={tools => setDraft(current => ({ ...current, tools }))}
-                                    onSkills={skills => setDraft(current => ({ ...current, skills }))} />} />
+                                    onSkills={skills => setDraft(current => ({ ...current, skills }))} />
+                                    <WorkspacePromptOrder profile={{...fields, systemPrompt}} registry={registry}
+                                        updateLoop={loop => setDraft(current => ({...current, loop}))} />
+                                </>} />
                         </div>
                         <div id={id + 'Loop'} hidden={tab !== 'Loop'}>
                             <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep}
@@ -206,13 +210,28 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                                 }} />
                                         </label>)}
                                 </div>
+                                <label className="mt-3 grid gap-1">Stop phrases
+                                    <textarea rows={2} className="rounded-md border bg-background p-2"
+                                        placeholder="One phrase per line, up to four" defaultValue={draft.loop?.stopSequences?.join('\n') ?? ''}
+                                        key={revision.version}
+                                        onChange={event=>{
+                                            const next = {...draft.loop};
+                                            const stops = event.target.value.split('\n').filter(line=>line.trim());
+                                            if (stops.length) next.stopSequences=stops;
+                                            else delete next.stopSequences;
+                                            setDraft({...draft,loop:next});
+                                        }}/>
+                                </label>
+                                <p className="mt-1 text-xs text-muted-foreground">Stop generation before a matching phrase. Use only with models that support custom stops.</p>
                             </details>
                             <details className="rounded-lg border p-3 text-sm">
                                 <summary className="cursor-pointer font-medium">Browser performance</summary>
                                 <p className="my-2 text-xs text-muted-foreground">These settings apply only to wllama. Available cores and browser isolation can reduce the thread count. Sampling filters need a temperature above zero.</p>
                                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
                                     {([['browserThreads','CPU threads',1,12,1,6],['browserTopK','Top K',1,200,1,null],
-                                       ['browserMinP','Min P',0,1,0.01,null]] as const).map(([key,label,min,max,step,hint])=>
+                                       ['browserMinP','Min P',0,1,0.01,null],
+                                       ['browserRepetitionPenalty','Repetition penalty',1,2,0.01,null],
+                                       ['browserRetentionMinutes','Keep session (minutes)',0,15,1,15]] as const).map(([key,label,min,max,step,hint])=>
                                         <label key={key} className="grid gap-1">{label}
                                             <Input type="number" name={key} min={min} max={max} step={step}
                                                 placeholder={hint ? String(hint) : 'Runtime default'} value={draft.loop?.[key] ?? ''}
@@ -228,6 +247,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                         onChange={e=>setDraft({...draft,loop:{...draft.loop,reusePrefix:e.target.checked}})}/>
                                     Reuse matching prompt tokens
                                 </label>
+                                <p className="mt-1 text-xs text-muted-foreground">After switching to a hosted model, keep this chat’s session in RAM for up to 15 minutes. Set 0 to release it immediately. Downloaded weights stay on this device.</p>
                             </details>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs text-muted-foreground">Reset creates a draft. Publish to apply it.</span>

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useId, useState } from 'react';
 import { ArrowDown, ArrowRight, Brain, CheckCheck, ListChecks, MessageSquare, ShieldCheck, Timer, Wrench, type LucideIcon } from 'lucide-react';
-import { loopPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
+import { KERNEL_MAX_TOOL_STEPS, loopPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -45,7 +45,8 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
     const description = useId();
     const limitsHelp = useId();
     const preset = loop?.mode ?? 'smart';
-    const showTools = toolCount > 0 && preset !== 'direct';
+    const onePass = preset === 'direct' || loop?.maxModelPasses === 1;
+    const showTools = toolCount > 0 && !onePass;
     const focus = !showTools && ['access', 'denied', 'tool', 'result', 'stop'].includes(selected) ? 'model' : selected;
     const calls = loop?.maxToolSteps ?? WORKSPACE_DEFAULT_TOOL_CALLS;
     const toolLabel = toolCount + (toolCount === 1 ? ' tool' : ' tools');
@@ -93,6 +94,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                     </label>)}
             </div>
             <p className="text-xs text-muted-foreground">{preset === 'direct' ? 'Reply without tools. Your tool selection stays saved.'
+                : onePass ? 'One model pass leaves no room for tools. Increase Model passes per turn to use them.'
                 : preset === 'tools' ? 'Offer all permitted tools. The model decides which to use.'
                 : 'Find relevant tools before answering. The browser uses MiniLM. Hosted models use keyword matching when you select Smart.'}</p>
         </fieldset>
@@ -150,12 +152,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                     </select>
                 </label>
                 {loop?.skillMode === 'relevant' && <p className="text-xs text-muted-foreground">MiniLM matches up to three skills on this device. Hosted agents and browsers without MiniLM use keywords.</p>}
-                {loop?.skillMode !== 'off' && <label className="grid gap-1">Placement
-                    <select className="h-9 rounded border bg-background px-2" value={loop?.skillPosition ?? 'after'}
-                        onChange={e=>updateLoop({skillPosition:e.target.value as LoopSettings['skillPosition']})}>
-                        <option value="after">After instructions</option><option value="before">Before instructions</option>
-                    </select>
-                </label>}
+                <p className="text-xs text-muted-foreground">Move skills in Prompt under Instruction order.</p>
             </div>}
             {focus === 'access' && <label className="flex items-center gap-2 py-2">
                 <input type="checkbox" checked={loop?.writePolicy === 'deny'}
@@ -167,6 +164,13 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                     <option value={0}>None</option><option value={1}>Once</option><option value={2}>Twice</option>
                 </select>
             </label>}
+            {focus === 'tool' && <label className="flex items-start gap-2 py-2">
+                <input type="checkbox" className="mt-1" checked={loop?.parallelReads === true}
+                    onChange={event=>updateLoop({parallelReads:event.target.checked})} />
+                <span>Run independent reads together
+                    <span className="block text-xs text-muted-foreground">Up to four in the same native request. Writes and text calls run one at a time.</span>
+                </span>
+            </label>}
             {focus === 'tool' || focus === 'access' || focus === 'denied'
                 ? <Button type="button" variant="link" className="h-auto p-0" onClick={openTools}>Edit available tools</Button>
                 : ['context', 'model', 'reply'].includes(focus) &&
@@ -174,7 +178,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
         </div>
         <fieldset className="min-w-0 space-y-3 rounded-lg border p-3" aria-describedby={limitsHelp}>
             <legend className="px-1 font-medium">Turn limits and tool calling</legend>
-            <fieldset disabled={preset === 'direct'} className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 disabled:opacity-50">
+            <fieldset disabled={onePass} className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 disabled:opacity-50">
                 <legend className="mb-1">Preferred tool mode</legend>
                 {(['auto', 'native', 'text'] as const).map(key => <label key={key} className="flex min-h-8 items-center gap-2">
                     <input type="radio" name="toolCalling" value={key} checked={mode === key}
@@ -183,8 +187,13 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 </label>)}
             </fieldset>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
+                <label className="grid min-w-0 gap-1">Model passes per turn
+                    <Input type="number" name="maxModelPasses" disabled={preset === 'direct'} min={1} max={KERNEL_MAX_TOOL_STEPS}
+                        value={preset === 'direct' ? 1 : loop?.maxModelPasses ?? ''} placeholder={String(calls + 1)}
+                        onChange={event => updateLoop({maxModelPasses: event.target.value ? event.target.valueAsNumber : null})} />
+                </label>
                 <label className="grid min-w-0 gap-1">Tool calls per turn
-                    <Input type="number" name="maxToolSteps" disabled={preset === 'direct'} min={1} max={WORKSPACE_MAX_TOOL_CALLS} step={1}
+                    <Input type="number" name="maxToolSteps" disabled={onePass} min={1} max={WORKSPACE_MAX_TOOL_CALLS} step={1}
                         value={loop?.maxToolSteps ?? ''} placeholder={String(WORKSPACE_DEFAULT_TOOL_CALLS)}
                         onChange={event => updateLoop({ maxToolSteps: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>
@@ -196,7 +205,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             </div>
             {error && <p role="alert" className="text-destructive">{error}</p>}
             <p id={limitsHelp} className="text-xs text-muted-foreground">
-                Blank limits use runtime defaults. Hosted runtimes may shorten the deadline.
+                The last pass is for the answer. Leave passes blank for one per tool call plus the answer. Hosted runtimes may shorten the deadline.
                 Text mode works with text-only browser turns. Hosted models and image turns use native calls when available.
             </p>
         </fieldset>

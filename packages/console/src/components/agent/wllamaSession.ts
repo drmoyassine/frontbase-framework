@@ -170,6 +170,8 @@ export class WllamaSession {
                 messages: options.messages, temperature: sampling.temperature ?? 0,
                 ...(tuning.browserTopK != null && { top_k: tuning.browserTopK }),
                 ...(tuning.browserMinP != null && { min_p: tuning.browserMinP }),
+                ...(tuning.stopSequences?.length && {stop: tuning.stopSequences}),
+                ...(tuning.browserRepetitionPenalty != null && { repeat_penalty: tuning.browserRepetitionPenalty }),
                 ...(sampling.topP != null && {top_p:sampling.topP}),
                 max_tokens: sampling.maxOutputTokens ?? options.maxTokens ?? 256,
                 tools: options.completion?.tools, tool_choice: options.completion?.tool_choice,

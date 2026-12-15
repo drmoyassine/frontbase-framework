@@ -63,7 +63,7 @@ assert.equal((await toolRequest({...update,approval:expired})).status,409);
 const stale = await challenge(update);
 assert.equal((await call(api+'/profile','PUT',draft)).status,204);
 assert.equal((await toolRequest({...update,approval:stale})).status,409);
-for (const loop of [{mode:'direct'}, {writePolicy:'deny'}]) {
+for (const loop of [{mode:'direct'}, {maxModelPasses:1}, {writePolicy:'deny'}]) {
     assert.equal((await call(api+'/profile','PUT',{...draft,loop})).status,204);
     assert.equal((await toolRequest({...update,review:true})).status,403);
 }
@@ -138,7 +138,7 @@ assert.deepEqual(legacy.profile, legacyProfile);
 assert.equal(legacy.revisions.activeRevision, 1);
 const parts = ['First paragraph.\n\nSecond paragraph.', 'Respond briefly. 🌍'];
 const layout = [{ title: 'Role', length: parts[0].length }, { title: 'Style', length: parts[1].length }];
-const revisedProfile = { ...legacyProfile, systemPrompt: parts.join('\n\n'), promptSections: layout, context: { screen: true, role: true, historyTurns: 0 }, tools: ['pages_update'], generation: { temperature:0.4, topP:0.8, maxOutputTokens:147 }, loop: { mode:'direct', readRetries:1, skillPosition:'before', writePolicy:'deny', toolCalling: 'native', maxToolSteps: 1, turnBudgetMs: 30000 } };
+const revisedProfile = { ...legacyProfile, systemPrompt: parts.join('\n\n'), promptSections: layout, context: { screen: true, role: true, historyTurns: 0 }, tools: ['pages_update'], generation: { temperature:0.4, topP:0.8, maxOutputTokens:147 }, loop: { mode:'direct', maxModelPasses:2, parallelReads:true, stopSequences:['END'], browserRepetitionPenalty:1.12, browserRetentionMinutes:5, toolGuidance:'Only if offered.', promptOrder:['context','tools','instructions','skills','views'], readRetries:1, skillPosition:'before', writePolicy:'deny', toolCalling: 'native', maxToolSteps: 1, turnBudgetMs: 30000 } };
 const draftPath = api + '/profile/revisions';
 for (const promptSections of [[], layout.slice(0, 1), [...layout].reverse(), [{ title: ' ', length: revisedProfile.systemPrompt.length }],
     [{ title: 'Extra', length: revisedProfile.systemPrompt.length + 1 }]]) {
@@ -186,10 +186,29 @@ assert.equal(responseWithContext.status, 200);
 assert.equal(calls.at(-1).tools?.length ?? 0,0);
 assert.equal(calls.at(-1).temperature,0.4);
 assert.equal(calls.at(-1).top_p,0.8);
+assert.deepEqual(calls.at(-1).stop,['END']);
+assert.equal(calls.at(-1).repeat_penalty,undefined);
 assert.equal(calls.at(-1).max_tokens,147);
 assert.match(calls.at(-1).messages[0].content, /Workspace role: owner\nCurrent screen: settings/);
+assert.equal(calls.at(-1).messages[0].content, 'Workspace role: owner\nCurrent screen: settings\n'+revisedProfile.systemPrompt);
 assert.deepEqual(calls.at(-1).messages.slice(1).map(message => message.content), ['Current']);
 assert.deepEqual((await catalogue()).revisions.active.promptSections, layout);
+const preview={...draft,systemPrompt:'Draft only',tools:['pages_list','pages_update','local_date'],loop:{mode:'tools',toolGuidance:'Use a page tool.'},generation:{maxOutputTokens:77}};
+const previewTurn={...contextual,preview};
+assert.equal((await call(api+'/chat','POST',previewTurn,'member')).status,403);
+for (const extra of [{harness:false},{handoff:true},{system:'override'},{preview:{...preview,loop:{parallelReads:'yes'}}}])
+    assert.equal((await call(api+'/chat','POST',{...previewTurn,...extra},'legacy-owner')).status,400);
+const testDraft=async user=>{
+    const result=await call(api+'/chat','POST',previewTurn,user);
+    assert.equal(result.status,200);
+    assert.match(await result.text(),/text-delta/);
+    assert.equal(calls.at(-1).max_tokens,77);
+    return calls.at(-1);
+};
+const narrowed=await testDraft('legacy-owner');
+assert.equal(narrowed.tools?.length??0,0);
+assert.equal(narrowed.messages[0].content,'Draft only');
+assert.deepEqual((await catalogue()).revisions.active,revisedProfile);
 const transfer={...contextual,handoff:true,messages:contextual.messages.slice(-1)};
 assert.equal((await call(api+'/chat','POST',transfer,'legacy-owner')).status,403);
 assert.equal((await call(api+'/profile','PUT',{...draft,loop:{mode:'tools',handoff:'ask'}},'peer')).status,204);
@@ -199,6 +218,9 @@ assert.equal(transferResponse.status,200);
 assert.match(await transferResponse.text(),/text-delta/);
 assert.equal(calls.at(-1).tools?.length ?? 0,0);
 assert.equal(calls.at(-1).messages.length,2);
+const tested=await testDraft('peer');
+assert.deepEqual(tested.tools.map(t=>t.function.name).sort(),['pages_list','pages_update']);
+assert.equal(tested.messages[0].content,'Draft only\nUse a page tool.');
 const otherLoop = { toolCalling: "text", maxToolSteps: 4 };
 assert.equal((await call(api + "/profile", "PUT", { ...draft, loop: otherLoop }, "other-owner")).status, 204);
 assert.deepEqual((await (await call(api + "/profile", "GET", undefined, "other-owner")).json()).profile.loop, otherLoop);
