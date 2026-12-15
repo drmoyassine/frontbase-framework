@@ -1,5 +1,7 @@
 // Run after the workspace build with Playwright Chromium installed. No external services or weights.
 import assert from 'node:assert/strict';
+import {createInquiryForm} from '../packages/edge-core/dist/forms/public-form.js';
+import {renderPublicFormDraft} from '../packages/edge-core/dist/ssr/components/publicForm.js';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
@@ -203,6 +205,48 @@ try {
     assert.equal(guestRows[0].value.fields.message,'different guest');
     assert.deepEqual((await pull(page)).map(r=>r.key).sort(),rows.map(r=>r.key).sort());
     await other.close();
+    // Render a real inquiry and exercise its progressively enhanced buttons.
+    // No ticket, consent or unselected field may enter the personal draft.
+    const draftPage = { ...createInquiryForm(), offlineDraft:{profileId:id,fields:['message']} };
+    const render = (draft,ticket) => renderPublicFormDraft('contact',draft,ticket);
+    assert.doesNotMatch(render(draftPage),/data-draft-profile/);
+    for (const name of ['consent','phone','password','unknown']) {
+        assert.doesNotMatch(render({...draftPage,offlineDraft:{profileId:id,fields:['message',name]}},'test'),/data-draft-profile/);
+    }
+    const hydrate = buildSync({stdin:{contents:"import {initializeSimpleFormProtection} from './packages/hydrate/src/form-protection.ts';initializeSimpleFormProtection(document);",
+        resolveDir:process.cwd()},format:'iife',write:false,bundle:true,platform:'browser',target:'es2022'}).outputFiles[0].text;
+    const mount = async (ticket,target=page) => {
+        await target.evaluate(markup=>{
+            document.querySelector('#contact')?.remove();
+            document.body.insertAdjacentHTML('beforeend',markup);
+        },render(draftPage,ticket));
+        await target.addScriptTag({content:hydrate});
+    };
+    const act=async(action,match,target=page)=>{
+        await target.locator('[data-draft-action="'+action+'"]').click();
+        await target.waitForFunction(()=>!document.querySelector('fieldset[data-draft-profile]').disabled);
+        assert.match(await target.locator('[data-draft-status]').innerText(),match);
+    };
+    await mount('first-ticket');
+    await ctx.setOffline(true);
+    await page.fill('#contact [name="message"]','Only the selected value');
+    await page.fill('#contact [name="email"]','not-in-the-draft@example.com');
+    await act('save',/Saved on this device/);
+    await mount('fresh-ticket');
+    await act('restore',/Draft restored/);
+    assert.equal(await page.inputValue('#contact [name="message"]'),'Only the selected value');
+    assert.equal(await page.inputValue('#contact [name="email"]'),'');
+    assert.equal(await page.inputValue('#contact [name="_ticket"]'),'fresh-ticket');
+    await ctx.setOffline(false);
+    await act('save',/saved and synced/);
+    assert.deepEqual((await pull(page)).find(r=>r.key.startsWith('form-drafts:inquiry-')).value,{message:'Only the selected value'});
+    page.once('dialog',d=>d.accept());
+    await act('clear',/deleted and synced/);
+    await mount('last-ticket');
+    await act('restore',/No draft/);
+    await page.evaluate(()=>localStorage.setItem('fb.offline.v1.visitorSession','other'));
+    await act('save',/Draft unavailable/);
+    console.log('PASS native draft buttons, selected field sync, fresh ticket, deletion and identity change');
     await page.close();
 
     const hosted=await browser.newPage();
@@ -293,6 +337,32 @@ try {
     },pending[0].op);
     await a.tab.evaluate(()=>window.lessons.sync());
     assert.deepEqual(await a.tab.evaluate(()=>window.lessons.get('chapter')),{status:'offline edit'});
+    // The same two signed-in devices now edit an inquiry concurrently.
+    const message = '#contact [name="message"]';
+    await mount('device-a',a.tab);
+    await mount('device-b',b.tab);
+    await a.tab.fill(message,'Shared starting point');
+    await act('save',/saved and synced/,a.tab);
+    await act('restore',/Draft restored/,b.tab);
+    assert.equal(await b.tab.inputValue(message),'Shared starting point');
+    for (const choice of ['keep-local','keep-server']) {
+        await b.client.setOffline(true);
+        await b.tab.fill(message,'B '+choice);
+        await act('save',/Sync pending/,b.tab);
+        await a.tab.fill(message,'A '+choice);
+        await act('save',/saved and synced/,a.tab);
+        await b.client.setOffline(false);
+        await act('restore',/Another device/,b.tab);
+        assert.equal(await b.tab.inputValue(message),'B '+choice);
+        await act(choice,/Choice saved/,b.tab);
+        for (const tab of [a.tab,b.tab]) {
+            await tab.fill(message,'');
+            await act('restore',/Draft restored/,tab);
+            assert.equal(await tab.inputValue(message),(choice==='keep-local'?'B ':'A ')+choice);
+        }
+    }
+    assert.equal(await b.tab.inputValue('#contact [name="_ticket"]'),'device-b');
+    console.log('PASS signed-in native form conflicts on two devices, both resolution choices');
     const chatUrl=origin+prefix+'visitor.html#profile='+id;
     await a.tab.goto(chatUrl);
     await a.tab.locator('#prompt').fill('Signed-in question');

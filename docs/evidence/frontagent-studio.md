@@ -1,5 +1,25 @@
 # FrontAgent Studio verification
 
+## December 15 rollout
+
+[PR #65](https://github.com/drmoyassine/frontbase-framework/pull/65) and [PR #66](https://github.com/drmoyassine/frontbase-framework/pull/66) each passed 13 checks before merge. [Contracts on the merged revision](https://github.com/drmoyassine/frontbase-framework/actions/runs/49478623054) passed at `c37ef32b879d4d87dfae6d16b6d16be1f91500c2`.
+
+| Host | Evidence |
+| --- | --- |
+| Study in USA | Cloudflare version `4132df52-275f-413e-9844-51ae78eaaa95` at 100%. The admin entry matched the build. A published university page responded successfully. |
+| Frontbase Cloud | Cloudflare version `4c4e528b-c7ec-4d38-b50e-66af66bee294` at 100%. A zero-traffic probe caught a missing live Stripe acknowledgment. The operator approved keeping live billing. The original 16 bindings were retained and the acknowledgment was added. Both admin entry hashes matched before and after promotion. No payment was attempted. |
+| Self-hosted VPS | EasyPanel reported success for the #66 Compose deployment on main at 06:31:34 UTC. The console changed to `index-EoU7Flit-116003304770538.js`. |
+
+All three returned HTTP 200 for health, closed setup and HTTP 401 for the unauthenticated workspace model catalog. The FrontAgent entry and its imported implementation matched the build byte for byte, including the form draft and receipt APIs. These probes do not qualify signed-in inference, new builder controls or a payment.
+
+## Native inquiry draft controls
+
+On `codex/offline-forms-recovery`, [form properties](../../packages/console/src/components/builder/form/OfflineDraftSettings.tsx) offer published profiles and explicit field selection. The [renderer](../../packages/edge-core/src/ssr/components/publicForm.ts) rechecks eligibility. [Hydration](../../packages/hydrate/src/form-drafts.ts) keeps save and restore independent from the normal server submission.
+
+On Windows the serial workspace check and build passed. The form suite passed 12 tests. The [browser fixture](../../scripts/test-frontagent-offline-app.mjs) uses the real native inquiry markup, hydration source, built visitor SDK, PGlite, local API, SQLite and disposable app sessions with a simulated identity provider. It verifies field selection, preserving a fresh ticket, offline edits, reconnect, deletion, identity changes and both conflict choices across two Chromium contexts. The native intake fixture separately covers tenant checks, retry and stale publications. These checks use synthetic records on loopback. They do not prove independent physical devices, production identity providers or offline reopening of signed pages. See [operating constraints](../guides/offline.md#saving-a-form-for-later).
+
+## Studio baseline
+
 Updated 2026-12-15. [PR #64](https://github.com/drmoyassine/frontbase-framework/pull/64) merged the first Studio implementation. [The plan](../plans/frontbase-agent-consolidation.md#module-0--unified-frontagent-configuration) is the acceptance checklist. The local interactive Studio mock is the UX reference. It was neither embedded nor published as part of this work.
 
 ## Production rollout on December 15

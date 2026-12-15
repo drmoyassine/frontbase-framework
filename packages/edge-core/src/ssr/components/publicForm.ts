@@ -1,4 +1,4 @@
-import { publicFormDraftSchema, localizedPublicForm, formDisplayText, type FormChoiceOptions } from '../../forms/public-form.js';
+import { offlineDraftFields, publicFormDraftSchema, localizedPublicForm, formDisplayText, type FormChoiceOptions, type PublicFormDraft } from '../../forms/public-form.js';
 import { phoneCountries } from '../../forms/international-phone.js';
 import { escapeHtml } from './lib/utils.js';
 import { resolvePropsStyles } from './lib/attrs.js';
@@ -91,6 +91,24 @@ const nativeStyle = `<style>
 
 const uploadIcon='<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>';
 const removeIcon='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
+
+function draftControls(form: PublicFormDraft, ar: boolean) {
+    const draft = form.offlineDraft;
+    if (!draft) return '';
+    const allowed = offlineDraftFields(form);
+    const selected = allowed.filter(f => draft.fields.includes(f.name));
+    if (selected.length !== draft.fields.length) return '';
+    const labels = selected.map(f => escapeHtml(f.label)).join(ar ? '، ' : ', ');
+    const button = (action: string, label: string) =>
+        `<button type="button" data-draft-action="${action}" style="padding:.75rem;min-height:3rem;text-decoration:underline">${label}</button>`;
+    return `<fieldset hidden data-draft-profile="${escapeHtml(draft.profileId)}" data-draft-fields="${draft.fields.join(',')}" lang="${ar?'ar':'en'}">
+        <legend>${ar?'حفظ لوقت لاحق':'Save for later'}</legend>
+        <p>${ar?'تُحفظ هذه الحقول على الجهاز وتُزامن عند الاتصال. الحفظ لا يرسل الطلب.':'These fields save on this device and sync when online. Saving does not submit your inquiry.'} ${labels}</p>
+        ${button('save',ar?'حفظ المسودة':'Save draft')}${button('restore',ar?'استعادة المسودة':'Restore draft')}${button('clear',ar?'حذف المسودة':'Delete draft')}
+        <div data-draft-conflict hidden>${button('keep-local',ar?'استخدام هذه النسخة':'Keep device draft')}${button('keep-server',ar?'استخدام النسخة المتزامنة':'Keep synced draft')}</div>
+        <p role="status" data-draft-status></p>
+    </fieldset>`;
+}
 
 /** The shared preview stays inert unless the published host supplies its sealed ticket. */
 export function renderPublicFormDraft(id: string, value: unknown, ticket?: string, copy: Record<string,unknown> = {}, options:FormChoiceOptions = {}, locale = 'en', appearance = copy): string {
@@ -227,7 +245,7 @@ export function renderPublicFormDraft(id: string, value: unknown, ticket?: strin
         ${form.submission?.spamTrap===false?'':'<div aria-hidden="true" style="position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden"><label>Leave empty<input name="_fb_optional" tabindex="-1" autocomplete="off"></label></div>'}
         ${multiStep?`<noscript>${ar?'فعّل JavaScript للمتابعة إلى الخطوة التالية.':'Enable JavaScript to continue to the next step.'}</noscript>`:''}
         <p data-form-progress role="status">${multiStep?(ar?`الخطوة 1 من ${form.steps!.length}`:`Step 1 of ${form.steps!.length}`):''}</p>
-        ${grid}${navigation}<p data-form-status role="status"></p>
+        ${grid}${navigation}${draftControls(form, ar)}<p data-form-status role="status"></p>
         <div ${alignment} data-form-submit${multiStep?' hidden':''}><button type="submit"${multiStep?' disabled':''} class="rounded-md bg-primary px-4 py-2 text-primary-foreground">${escapeHtml(form.submitLabel)}</button></div>
     </form>`;
     // Deliberately no <form>, action, hydration marker or enabled submit: draft

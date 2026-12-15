@@ -34,6 +34,7 @@ export function offlineCollection(db: OfflineStore, name: string) {
         async put(id: string, fields: Fields) {
             await db.put('record', key(id), ordinaryFields(fields));
         },
+        async pending(id: string) { return db.recordPending(key(id)); },
         async remove(id: string) { await db.remove('record', key(id)); },
         async sync() { await db.sync(); },
         async conflicts() {
