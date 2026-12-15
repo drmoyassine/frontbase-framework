@@ -1,3 +1,4 @@
+import { OfflineDraftSettings } from './OfflineDraftSettings';
 import {FormUploadSettings} from './FormUploadSettings';
 import {FormViewPicker} from './FormViewPicker';
 import React, { useEffect, useRef, useState } from 'react';
@@ -104,6 +105,7 @@ export function PublicFormDraftProperties({value,formId,onChange}:{value:unknown
     return <div className="space-y-3">
         <label>Form title<Input value={form.title} maxLength={160} onChange={e=>change({...form,title:e.target.value})}/></label>
         <label>Button label<Input value={form.submitLabel} maxLength={80} onChange={e=>change({...form,submitLabel:e.target.value})}/></label>
+        <OfflineDraftSettings key={formId} form={form} change={change}/>
         <label>Button alignment<select className="block w-full" value={form.submitAlign??'start'} onChange={e=>change({...form,submitAlign:e.target.value as PublicFormDraft['submitAlign']})}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option></select></label>
         {!parsed.success && <p role="status">Complete all labels before previewing this form.</p>}
         <FormStepSettings form={form} change={change}/>

@@ -89,6 +89,13 @@ export class OfflineStore {
         const {rows}=await this.db.query<Row>('SELECT id,payload FROM replicated WHERE kind=$1 AND NOT deleted ORDER BY id',[kind]);
         return Promise.all(rows.map(async r=>({key:r.id,value:await this.codec.unseal(channel(kind,r.id),r.payload) as T})));
     }
+    async recordPending(key:string) {
+        this.guard();
+        const { rows } = await this.db.query<{dirty:boolean}>(
+            "SELECT dirty FROM replicated WHERE kind='record' AND id=$1", [key]);
+        this.guard();
+        return rows[0]?.dirty === true;
+    }
     async submissionStatus(key: string) {
         this.guard();
         const {rows} = await this.db.query<{dirty:boolean;deleted:boolean;conflict:boolean}>(

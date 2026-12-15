@@ -1,3 +1,5 @@
+import { initializeFormDraft } from './form-drafts';
+
 interface Turnstile {
     render(container: HTMLElement, options: Record<string, unknown>): string;
     remove(id: string): void;
@@ -84,6 +86,7 @@ export function initializeSimpleFormProtection(root: ParentNode) {
     for (const form of root.querySelectorAll<HTMLFormElement>('form.fb-form-shell:not(:has([data-form-step]))')) {
         if (form.dataset.formProtectionReady) continue;
         form.dataset.formProtectionReady = 'true';
+        initializeFormDraft(form);
         const status = form.querySelector<HTMLElement>('[data-form-status]')!;
         const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
         form.addEventListener('submit', async event => {
@@ -102,7 +105,7 @@ export function initializeSimpleFormProtection(root: ParentNode) {
                 status.textContent = await response.text();
                 recorded = response.ok;
                 if (recorded) {
-                    for (const section of form.querySelectorAll<HTMLElement>('.fb-form-grid,[data-form-submit]')) section.hidden = true;
+                    for (const section of form.querySelectorAll<HTMLElement>('.fb-form-grid,[data-form-submit],[data-draft-profile]')) section.hidden = true;
                     status.tabIndex = -1;
                     status.focus();
                 }

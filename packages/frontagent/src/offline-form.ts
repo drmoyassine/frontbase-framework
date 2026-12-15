@@ -58,6 +58,7 @@ export async function openOfflineForm(profileId: string, formId: string, fields:
         },
         async clear() { check(); await drafts.remove(formId); },
         async sync() { check(); await store.sync(); check(); },
+        async pending() { check(); return drafts.pending(formId); },
         async conflicts() { check(); return (await drafts.conflicts()).filter(c=>c.id===formId); },
         async resolve(op:string,choice:'keep-local'|'keep-server') {
             check();

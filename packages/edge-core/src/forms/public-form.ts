@@ -30,6 +30,10 @@ const fileOptions = z.object({
 /** Authored form settings. Only the serving host can enable a public submission. */
 export const publicFormDraftSchema = z.object({
     version: z.literal(1),
+    offlineDraft: z.object({
+        profileId: z.string().uuid(),
+        fields: z.array(fieldKey).min(1).max(64),
+    }).strict().optional(),
     submission: z.object({
         kind: z.enum(['inquiry','application','appointment']),
         spamTrap:z.boolean().optional(),
@@ -166,6 +170,17 @@ export const publicFormDraftSchema = z.object({
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Field names must be unique', path: ['fields'] });
 });
 export type PublicFormDraft = z.infer<typeof publicFormDraftSchema>;
+
+/** An editor choice is never sufficient. Recheck the current published shape before rendering. */
+export function offlineDraftFields(form: PublicFormDraft) {
+    if (form.submission?.kind !== 'inquiry' || form.steps || form.recordTarget ||
+        form.fields.some(f => f.upload || f.appointment)) return [];
+    return form.fields.filter(f => f.included !== false &&
+        ['text','textarea','email','number','tel','date'].includes(f.type) &&
+        !f.step && !f.showWhen && !f.price && !f.internationalPhone && !f.recordChoices &&
+        !f.multiple && !f.other && !f.listId && !f.savedView && !f.presentation &&
+        f.defaultValue === undefined && !/pass(word|code)?|token|cookie|secret|authorization|csrf|api[-_]?key|credential|card(number)?|cvv|otp|constructor|prototype/i.test(f.name));
+}
 
 /** Display slots share the field's workflow name so reordering fields preserves translations. */
 export function publicFormDisplayCopy(value: unknown): Record<string, string> {
