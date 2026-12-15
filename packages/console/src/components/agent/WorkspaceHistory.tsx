@@ -7,7 +7,7 @@ type SavedView={raw:string;title:string};
 type Line={id:string; role:'user'|'assistant'; content:string};
 type Conversation={model:string;time:number;messages:Line[]};
 type Note={text:string;time:number};
-import { searchWorkspace as search, type Pick } from './workspaceDiscovery';
+import { currentPicks, searchWorkspace as search, type Pick } from './workspaceDiscovery';
 interface Props {
     model:string; messages:Line[]; busy:boolean; semantic:boolean;
     settings?:WorkspaceAgentProfile; restore:(messages:Line[])=>void;
@@ -78,6 +78,17 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         if(!db)return;
         try{setError('');await task();await refresh(db)}catch(e){setError(fail(e))}
     }
+    const insertPick = async (item:Pick) => {
+        try {
+            const [live] = await currentPicks(db,[item]);
+            if (live) insert(live.category==='Notes'?live.description:live.name);
+            else {
+                setResults(undefined);
+                setError('This item changed or was deleted. Search again.');
+                await refresh(db);
+            }
+        } catch (error) { setError(fail(error)); }
+    };
     return <div className="text-xs">
         <details className="space-y-2">
             <summary className="cursor-pointer font-medium">Saved chats, notes and search</summary>
@@ -99,8 +110,11 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                 <button type="button" onClick={()=>void update(()=>db.removeLocal(key))}>Delete view</button>
             </details>)}
             {notes.map(({key,value})=><div key={key} className="flex gap-2">
-                <button type="button" className="flex-1 text-left" onClick={()=>insert(value.text)}>{preview(value.text)}</button>
-                <button type="button" onClick={()=>void update(()=>db.remove('memory',key))}>Forget</button>
+                <button type="button" className="flex-1 text-left" onClick={()=>void insertPick({category:'Notes',name:'Note',description:value.text,localKey:key})}>{preview(value.text)}</button>
+                <button type="button" onClick={()=>void update(async()=>{
+                    await db.remove('memory',key);
+                    setResults(rows=>rows?.filter(item=>item.category!=='Notes' || item.localKey!==key));
+                })}>Forget</button>
             </div>)}
             <form className="flex gap-2" onSubmit={e=>{e.preventDefault();if(note.trim())void update(async()=>{
                 await db.put('memory',crypto.randomUUID(),{text:note.trim(),time:Date.now()});setNote('');
@@ -110,7 +124,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
             </form>
             <form className="space-y-2" onSubmit={e=>{
                 e.preventDefault();setSearching(true);setError('');
-                void search(db,term,category,semantic,settings).then(setResults).catch(e=>setError(fail(e))).finally(()=>setSearching(false));
+                void search(db,term,category,semantic,settings).then(rows=>currentPicks(db,rows)).then(setResults).catch(e=>setError(fail(e))).finally(()=>setSearching(false));
             }}>
                 <select aria-label="Search in" className="rounded border bg-background p-1" value={category} onChange={e=>{setCategory(e.target.value);setResults(undefined)}}>
                     {['Tools and skills','Components','Saved pages','Notes'].map(label=><option key={label}>{label}</option>)}
@@ -121,7 +135,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                 </div>
             </form>
             {results?.map((item,i)=><button className="block text-left" type="button" key={i}
-                title="Insert into your message" onClick={()=>insert(item.category==='Notes'?item.description:item.name)}>
+                title="Insert into your message" onClick={()=>void insertPick(item)}>
                 <strong>{item.name}</strong> · {preview(item.description)}
             </button>)}
             {results?.length===0&&<p>No matches.</p>}
