@@ -1,6 +1,28 @@
-import type { OfflineStore } from '../../../../frontagent/src/offline/client';
+import { currentWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
-export type Pick={category:string;name:string;description:string};
+export type Pick={category:string;name:string;description:string;localKey?:string};
+
+// Ranking can span several awaits. Recheck only selected private records at
+// the point of use. Never substitute newly edited, unranked text.
+export async function currentPicks(db: OfflineStore, items: Pick[], signal?: AbortSignal) {
+    signal?.throwIfAborted();
+    const valid = await Promise.all(items.map(async item => {
+        if (item.category === 'Notes') {
+            if (!item.localKey) return false;
+            const note = await db.get<{text:string}>('memory', item.localKey);
+            return note?.text === item.description;
+        }
+        if (item.category === 'Saved views') {
+            if (!item.localKey?.startsWith('agent-view:')) return false;
+            const view = await db.getLocal<{title:string}>(item.localKey);
+            return typeof view?.title === 'string' && view.title.slice(0,150) === item.name;
+        }
+        return true;
+    }));
+    signal?.throwIfAborted();
+    if (currentWorkspaceOffline() !== db) throw new Error('Workspace changed during retrieval.');
+    return items.filter((_,i) => valid[i]);
+}
 
 export async function searchWorkspace(db:OfflineStore,term:string,category:string,semantic:boolean,settings?:WorkspaceAgentProfile,signal?:AbortSignal) {
     let options:Pick[]=[];
@@ -14,10 +36,10 @@ export async function searchWorkspace(db:OfflineStore,term:string,category:strin
         options=(await preparedPages(db,false)).map(p=>({category,name:p.title||p.name,description:p.slug||''}));
     }else if(category==='Saved views'){
         options=(await db.listLocal<{title:string}>('agent-view:')).filter(r=>typeof r.value?.title==='string')
-            .map(({value})=>({category,name:value.title.slice(0,150),description:'Saved view'}));
+            .map(({key,value})=>({category,localKey:key,name:value.title.slice(0,150),description:'Saved view'}));
     }else if(category==='Notes'){
         options=(await db.list<{text:string}>('memory')).filter(r=>typeof r.value?.text==='string')
-            .map(({value},i)=>({category,name:'Note '+(i+1),description:value.text}));
+            .map(({key,value},i)=>({category,localKey:key,name:'Note '+(i+1),description:value.text}));
     }else if(profile?.profile){
         const enabled=profile.profile;
         options=[

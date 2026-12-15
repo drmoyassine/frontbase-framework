@@ -153,3 +153,12 @@ For real inference, run the following command once per profile with matching fil
 ```sh
 node scripts/test-offline-visitor-model.mjs nano /path/to/decoder.gguf /path/to/model_int8.onnx /path/to/tokenizer.json
 ```
+
+## Rechecking private context before use
+
+On December 15, a controlled ranking test reproduced a forgotten note appearing in the assembled browser prompt at `26d92371`. The note was removed while a second source was being read. The follow-up checks the selected records by local key after ranking. Only unchanged excerpts enter the prompt. The same check protects search and note insertion. Storage keys stay out of the ranking request and prompt.
+
+- [Retrieval tests](../../packages/console/src/components/agent/localReferenceTurn.test.ts) exercise a simulated semantic ranking and the keyword path, including a deleted note, changed note, deleted view, cancellation, workspace switch and unchanged transcript.
+- [History tests](../../packages/console/src/components/agent/WorkspaceHistory.test.tsx) cover insertion, Forget, and stale clicks on both the note and a search result.
+
+All nine cases passed locally. These checks apply after a change reaches the current device and before insertion. A disconnected device cannot observe a deletion elsewhere until sync. Removing a note does not rewrite messages or recall an already-dispatched prompt. No inference benchmark or production identity was used for this fixture.
