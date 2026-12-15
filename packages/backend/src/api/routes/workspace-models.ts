@@ -62,7 +62,7 @@ const workspaceMessages = z.array(z.object({
     images:z.array(z.object({name:z.string().min(1).max(200),dataUrl:jpeg})).max(2).optional(),
 })).min(1).max(100);
 const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional(), harness:z.boolean().optional(),preview:z.unknown().optional(),handoff:z.boolean().optional(),reviewer:z.object({id:z.string().uuid(),revision:z.number().int().positive()}).strict().optional(), screen:z.enum(WORKSPACE_SCREENS).optional()});
-const cfModel = '@cf/meta/llama-3.1-8b-instruct';
+const cfModel = '@cf/google/gemma-4-26b-a4b-it';
 const providers = new Set(['openai','openrouter','anthropic','ollama','google','openai_compatible','workers_ai','cloudflare']);
 const pref = 'workspace-chat-model-v1';
 
@@ -262,7 +262,10 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         const saved=await kv(tenant).getJson<Record<string,unknown> | null>(pref,null);
         // Normalize retired engines on read. Preserve the model, context and explicit preferences.
         const selection=saved?.local && typeof saved.local==='object'
-            ? {...saved,local:{...saved.local,runtime:'wllama'}} : saved;
+            ? {...saved,local:{...saved.local,runtime:'wllama'}}
+            : binding && !binding.hosted && !binding.model && tenant==='_root' &&
+                saved?.source==='binding:local-edge' && saved.model==='@cf/meta/llama-3.1-8b-instruct'
+                ? {...saved,model:cfModel} : saved;
         return c.json({sources:await inventory(tenant),selection});
     });
     app.get(list+'/:id/models',async c=>{
@@ -330,8 +333,17 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 }
                 if(source!.provider==='huggingface')
                     return spaceChat(stores(t),source!.account!,source!.id.slice(6),payload.messages,request,signal);
-                if(source!.provider==='binding')
-                    return new Response(await binding!.run(model,payload,signal),{headers:{'content-type':'text/event-stream'}});
+                if(source!.provider==='binding') {
+                    signal.throwIfAborted();
+                    // Docker accepts a signal. Workers AI's third parameter is a
+                    // binding options object and does not accept an AbortSignal.
+                    const body = binding!.hosted ? await binding!.run(model,payload,signal) : await binding!.run(model,payload);
+                    if (signal.aborted) {
+                        await body.cancel().catch(()=>{});
+                        signal.throwIfAborted();
+                    }
+                    return new Response(body,{headers:{'content-type':'text/event-stream'}});
+                }
                 return guardedExternalFetch(request,endpoint!.base+(anthropic?'/messages':'/chat/completions'),{
                     method:'POST',headers:endpoint!.headers,body:JSON.stringify({...payload,model}),signal,
                 },{streamingInference:true});

@@ -42,7 +42,7 @@ export function loopPolicyError(loop: LoopSettings): string {
   const chain = loop.fallbackModels;
   if (chain !== undefined && (!Array.isArray(chain) || chain.length > 4 || chain.some(target =>
       !target || typeof target !== "object" || Object.keys(target).some(k => k!=="source" && k!=="model") ||
-      [target.source,target.model].some(id => typeof id!=="string" || !id.trim() || id.trim()!==id || id.length>200 || /[\x00-\x1f]/.test(id))) ||
+      [target.source,target.model].some((id,index) => typeof id!=="string" || !id.trim() || id.trim()!==id || id.length>(index===0?400:200) || /[\x00-\x1f]/.test(id))) ||
       new Set(chain.map(t=>JSON.stringify([t.source,t.model]))).size!==chain.length))
     return "Choose up to four different fallback models.";
   const order = loop.promptOrder;

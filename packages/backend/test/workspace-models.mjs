@@ -36,7 +36,8 @@ const deps = {
     sessionSecret: 'workspace-fixture-012345678901234567890',
     resolvePrincipal: async r => ({ user: { role: 'owner', id: 'operator' }, tenant: r.headers.get('tenant') }),
     workspaceAI: { async run(model, input) {
-        assert.match(model, /^@cf\//);
+        assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');
+        assert.equal(arguments.length,2);
         assert.equal(input.stream, true);
         return events().body;
     } },
@@ -111,6 +112,7 @@ const provider=await (await call('/api/edge-providers/','POST',{name:'Connected 
     config:{base_url:'https://inference.example.org/v1',api_key:'fixture-key'}})).json();
 const sources=(await (await call(api)).json()).sources;
 const cpu=sources.find(s=>s.kind==='CPU');
+assert.equal(cpu.model,'@cf/google/gemma-4-26b-a4b-it');
 const llm=sources.find(s=>s.id==='account:'+provider.id);
 assert.equal(llm.kind,'LLM Provider');
 const imageTurn={source:llm.id,model:'fixture-chat',harness:true,messages:[{
