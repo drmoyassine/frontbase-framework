@@ -23,6 +23,8 @@ export type { UserContext, IAuthProvider } from './ssr/lib/IAuthProvider.js';
 export { createEngine, renderResolvedPageDocument, type EngineOptions, type Environment } from './engine.js';
 export { directProvider, proxyProvider, type DataProvider } from './data.js';
 export type { SiteManifest, PageEntry, RegisteredQuery, QueryContext } from './manifest.js';
+export { renderOfflineInquiry } from './ssr/components/publicForm.js';
+export { HYDRATE_VERSION } from './ssr/htmlDocument.js';
 export { renderDocument, type ShellOptions } from './shell.js';
 export { attachServiceWorker, offlineFallback } from './sw.js';
 export { startBehaviors, type VarScope } from './behaviors.js';

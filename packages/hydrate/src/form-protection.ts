@@ -86,6 +86,11 @@ export function initializeSimpleFormProtection(root: ParentNode) {
     for (const form of root.querySelectorAll<HTMLFormElement>('form.fb-form-shell:not(:has([data-form-step]))')) {
         if (form.dataset.formProtectionReady) continue;
         form.dataset.formProtectionReady = 'true';
+        if (form.hasAttribute('data-offline-inquiry')) {
+            form.addEventListener('submit', event => event.preventDefault());
+            initializeFormDraft(form);
+            continue;
+        }
         initializeFormDraft(form);
         const status = form.querySelector<HTMLElement>('[data-form-status]')!;
         const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;

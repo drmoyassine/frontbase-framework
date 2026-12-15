@@ -193,8 +193,12 @@ for (const path of [
 const { env: nativeSetup, ...vercel } = JSON.parse(readFileSync(resolve(host, 'vercel.json'), 'utf8'));
 templates['vercel.json'] = JSON.stringify({ ...vercel, buildCommand: '', installCommand: '' }, null, 2) + '\n';
 writeFileSync(resolve(output, 'compiler/dist/cli/full-project.json'), JSON.stringify(templates));
-cpSync(resolve(host, 'console-dist'), resolve(output, 'app/console-dist'), {
-    recursive: true, filter: path => !path.endsWith('.tgz'),
+// A Cloud deployment can leave a second, platform-only console beside
+// frontbase-admin. Neither self-host package should ship that tree.
+const consoleAssets = resolve(host, 'console-dist');
+const cloudConsole = resolve(consoleAssets, 'admin');
+cpSync(consoleAssets, resolve(output, 'app/console-dist'), {
+    recursive: true, filter: path => path !== cloudConsole && !path.endsWith('.tgz'),
 });
 assert(existsSync(resolve(output, exports['./agent/browser-runtime'].import)), 'Missing console browser SDK');
 assetExport('console', 'console', { assetsDirectory: '../app/console-dist/' });
