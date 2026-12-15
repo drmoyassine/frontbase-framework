@@ -110,12 +110,36 @@ function draftControls(form: PublicFormDraft, ar: boolean) {
     </fieldset>`;
 }
 
+/** Offline pages get a new, empty editor built from eligible public labels.
+ * No submission URL, ticket, workflow configuration, defaults or visitor values. */
+export function renderOfflineInquiry(id: string, value: unknown, locale: string): string | undefined {
+    const result = publicFormDraftSchema.safeParse(value);
+    if (!result.success || !/^[\w-]{1,128}$/.test(id)) return;
+    const form = result.data;
+    const ar = locale.startsWith('ar');
+    const controls = draftControls(form,ar);
+    if (!controls || !form.offlineDraft) return;
+    const selected = offlineDraftFields(form).filter(f=>form.offlineDraft!.fields.includes(f.name));
+    // Reject interpolations. Never evaluate a variable in a public snapshot.
+    if ([form.title,...selected.flatMap(f=>[f.label,...(f.choices??[])])].some(s=>/[<>{}]/.test(s))) return;
+    const fields = selected.map(({name,label,type,choices,maxLength})=>({
+        name,label,type,required:false,choices,maxLength,
+    }));
+    const draft = {version:1 as const,title:form.title,fields,offlineDraft:form.offlineDraft,submitLabel:form.submitLabel,
+        submission:{kind:'inquiry' as const}};
+    return renderForm(id,draft,undefined,{}, {},locale,{},true);
+}
+
 /** The shared preview stays inert unless the published host supplies its sealed ticket. */
 export function renderPublicFormDraft(id: string, value: unknown, ticket?: string, copy: Record<string,unknown> = {}, options:FormChoiceOptions = {}, locale = 'en', appearance = copy): string {
     const result = publicFormDraftSchema.safeParse(value);
     if (!result.success) return '<div role="status">Application form configuration needs review.</div>';
-    const form = localizedPublicForm(result.data,copy);
-    const live = Boolean(form.submission && ticket);
+    return renderForm(id,localizedPublicForm(result.data,copy),ticket,copy,options,locale,appearance,false);
+}
+
+function renderForm(id:string, form:PublicFormDraft, ticket:string|undefined, copy:Record<string,unknown>,
+    options:FormChoiceOptions, locale:string, appearance:Record<string,unknown>, offline:boolean):string {
+    const live = offline || Boolean(form.submission && ticket);
     const native = form.submission?.kind==='application' || form.submission?.kind==='appointment';
     const formStyle = native ? style+nativeStyle : style;
     const ar=locale.startsWith('ar');
@@ -239,6 +263,11 @@ export function renderPublicFormDraft(id: string, value: unknown, ticket?: strin
     const authoredStyle=appearance.style as StylesData|undefined;
     const inlineStyle=authoredStyle?.stylingMode==='css' && authoredStyle.rawCSS ? stylesDataToCSS(authoredStyle) : styleString;
     const attrs=`id="${escapeHtml(id)}" class="${escapeHtml(className)}"${inlineStyle?' style="'+escapeHtml(inlineStyle)+'"':''}${clientVisibilityAttributes(appearance)}`;
+    if (offline) return `<form ${attrs} method="dialog" data-offline-inquiry aria-labelledby="${id}-title">
+        ${formStyle}<h2 id="${id}-title">${escapeHtml(form.title)}</h2>
+        <p>${ar?'مسودة فقط. احفظ تعديلاتك ثم أعد فتح الصفحة عند الاتصال لاستعادة المسودة وإرسالها.':'Draft only. Save your changes here. When online, reopen this page and restore the draft to submit it.'}</p>
+        ${grid}${draftControls(form,ar)}
+    </form>`;
     if (live) return `<form ${attrs} method="post"${form.recordTarget?.mode==='edit'?' data-record-edit=""':''}${form.fields.some(f=>f.included!==false && f.upload)?' enctype="multipart/form-data"':''} action="/api/public/inquiries" aria-labelledby="${escapeHtml(id)}-title">
         ${formStyle}<h2 id="${escapeHtml(id)}-title" class="text-xl font-semibold">${escapeHtml(form.title)}</h2>
         <input type="hidden" name="_ticket" value="${escapeHtml(ticket!)}">

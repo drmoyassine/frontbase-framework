@@ -1,5 +1,25 @@
 # FrontAgent Studio verification
 
+## Inquiry rollout and offline reopening
+
+[PR #67](https://github.com/drmoyassine/frontbase-framework/pull/67) passed 13 checks. [Main contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49496731930) passed at `26d92371b29af6eb312cfca1fe54a7185d2edd3b`. This revision includes selected-field saving and conflict controls on an open inquiry page.
+
+| Host | Deployed revision evidence | Offline assets fetched |
+| --- | --- | ---: |
+| Study in USA | Worker `436afeff-0df3-4147-bfc2-7de379ddaebc` at 100%. The published Dominican University page also responded successfully. | 74/74 |
+| Frontbase Cloud | Worker `d4c86a31-eec5-464c-bad8-4d24cd1afb05` at 100%. Both admin entries matched. Existing billing configuration stayed in place. No transactions were initiated. | 55/55 |
+| Self-hosted VPS | EasyPanel completed the main Compose deployment at 08:42:57 UTC. The console changed to `index-HK-KHAL0-217389902595878.js`. Nine transient fetch failures cleared on a full second pass. | 74/74 |
+
+Each host returned 200 for the admin entry, reported closed first-admin setup, denied anonymous model access with 401 and served matching visitor SDK, implementation and hydration assets with the draft controls. An anonymous snapshot request qualified on the VPS home page. Both sampled Study in USA pages returned `no-store`. These probes did not exercise personal accounts, submit inquiries or change published content.
+
+### Local follow-up
+
+The [renderer tests](../../packages/backend/test/live-layout-serving.mjs) check the anonymous editor against the separate signed response, including zero ticket issuance for the editor. The [Chromium exercise](../../scripts/test-frontagent-offline-app.mjs) uses the form renderer, hydration bundle, visitor SDK and service worker in a local fixture. It saves online, closes the tab, opens a blank offline editor, explicitly restores and edits, then recovers online with a fresh ticket. The test observes zero submission requests. Removing the cached hydration script changes the save message to advise keeping the tab open. An online 403 removes the cached editor. A separate pair of signed-in contexts resolves draft conflicts in both directions.
+
+Cold reopening requires a suitable public page and a prepared browser. This follow-up still needs production qualification, including cross-device recovery with real identities. Workflow submission stays online.
+
+A dual-console build also exposed an npm staging problem. With the platform console staged alongside the community console, the framework archive measured 41,389,299 bytes and the console archive 31,622,648 bytes. Reproducing that build with the [staging exclusion](../../packages/frontbase/stage.mjs) preserved the original Cloud tree and reduced the public archives to 26,632,711 and 16,862,898 bytes respectively. All 11 archives passed the original [size checks](../../scripts/quality/package-sizes.mjs). No packages were published.
+
 ## December 15 rollout
 
 [PR #65](https://github.com/drmoyassine/frontbase-framework/pull/65) and [PR #66](https://github.com/drmoyassine/frontbase-framework/pull/66) each passed 13 checks before merge. [Contracts on the merged revision](https://github.com/drmoyassine/frontbase-framework/actions/runs/49478623054) passed at `c37ef32b879d4d87dfae6d16b6d16be1f91500c2`.

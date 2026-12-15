@@ -1,3 +1,5 @@
+import { cachedOfflineResource } from '@frontbase/edge-core/browser/service-worker';
+
 // The normal submit handler remains the sole owner of the signed workflow.
 // The visitor SDK is same-origin and loaded only after an explicit draft action.
 const sdkURL = '/frontbase-admin/frontagent/frontagent.js';
@@ -10,6 +12,25 @@ type Draft = {
     conflicts(): Promise<{op:string}[]>;
     resolve(id:string, choice:'keep-local'|'keep-server'): Promise<void>;
 };
+
+// Saving private data succeeds independently of public offline eligibility.
+async function canReopen(formId: string, profile: string, fields: string[]) {
+    try {
+        if (location.search || location.hash || window !== window.top ||
+            (await navigator.serviceWorker.getRegistration('/'))?.active?.state !== 'activated') return false;
+        const snapshot = await cachedOfflineResource(new URL(location.href), 'navigate');
+        if (!snapshot) return false;
+        const template = document.createElement('template');
+        template.innerHTML = await snapshot.text();
+        const editor = template.content.querySelector('form[data-offline-inquiry]');
+        const saved = editor?.querySelector<HTMLElement>('fieldset[data-draft-profile]');
+        const script = template.content.querySelector('script[type="module"][src]')?.getAttribute('src');
+        if (editor?.getAttribute('id') !== formId || saved?.dataset.draftProfile !== profile ||
+            saved.dataset.draftFields !== fields.join(',') || !script?.startsWith('/static/react/hydrate.js?')) return false;
+        return !!(await cachedOfflineResource(new URL(script, location.origin), 'cors')) &&
+            !!(await cachedOfflineResource(new URL(sdkURL, location.origin), 'cors'));
+    } catch { return false; }
+}
 
 export function initializeFormDraft(form: HTMLFormElement) {
     const box = form.querySelector<HTMLFieldSetElement>('fieldset[data-draft-profile]');
@@ -46,6 +67,7 @@ export function initializeFormDraft(form: HTMLFormElement) {
         pending = true;
         box.disabled = true;
         status.textContent = say('Opening draft…','جارٍ فتح المسودة…');
+        let guidance = '';
         try {
             current();
             const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([page,formId])));
@@ -76,11 +98,16 @@ export function initializeFormDraft(form: HTMLFormElement) {
                         : say('No draft on this device.', 'لا توجد مسودة على هذا الجهاز.');
                     return;
                 }
-                if (action === 'save') await draft.save(form);
-                else if (action === 'clear') await draft.clear();
+                if (action === 'save') {
+                    await draft.save(form);
+                    guidance = await canReopen(formId, profile, names)
+                        ? say(' Reopen this page offline and choose Restore draft.', ' أعد فتح الصفحة دون اتصال واختر استعادة المسودة.')
+                        : say(' Keep this tab open to edit offline.', ' أبقِ علامة التبويب مفتوحة للتعديل دون اتصال.');
+                    current();
+                } else if (action === 'clear') await draft.clear();
                 else return;
                 status.textContent = action === 'save'
-                    ? say('Saved on this device. Sync pending.', 'حُفظت على الجهاز. المزامنة معلقة.')
+                    ? say('Saved on this device. Sync pending.', 'حُفظت على الجهاز. المزامنة معلقة.') + guidance
                     : say('Deleted on this device. Sync pending.', 'حُذفت على الجهاز. المزامنة معلقة.');
             }
             if (!navigator.onLine) return;
@@ -89,7 +116,7 @@ export function initializeFormDraft(form: HTMLFormElement) {
             if (await draft.pending()) return;
             current();
             if (!action.startsWith('keep-')) status.textContent = action === 'save'
-                ? say('Draft saved and synced.', 'حُفظت المسودة وتمت مزامنتها.')
+                ? say('Draft saved and synced.', 'حُفظت المسودة وتمت مزامنتها.') + guidance
                 : say('Draft deleted and synced.', 'حُذفت المسودة وتمت المزامنة.');
         } catch {
             status.textContent = say('Draft unavailable. Check your connection, profile and device saving settings. Your inquiry was not submitted.', 'المسودة غير متاحة. تحقق من الاتصال وإعدادات الحفظ. لم يُرسل الطلب.');
