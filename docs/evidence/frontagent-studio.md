@@ -1,6 +1,26 @@
 # FrontAgent Studio verification
 
-Updated 2026-12-15. [Draft PR #64](https://github.com/drmoyassine/frontbase-framework/pull/64) tracks an implementation in progress. [The plan](../plans/frontbase-agent-consolidation.md#module-0--unified-frontagent-configuration) is the acceptance checklist. The local interactive Studio mock is the UX reference. It was neither embedded nor published as part of this work.
+Updated 2026-12-15. [PR #64](https://github.com/drmoyassine/frontbase-framework/pull/64) merged the first Studio implementation. [The plan](../plans/frontbase-agent-consolidation.md#module-0--unified-frontagent-configuration) is the acceptance checklist. The local interactive Studio mock is the UX reference. It was neither embedded nor published as part of this work.
+
+## Production rollout on December 15
+
+[PR #64](https://github.com/drmoyassine/frontbase-framework/pull/64) merged as `c7edaacf` with the same tree as the passing review head. Study in USA served Cloudflare version `0414732b-ef0c-4a6e-b33c-2b106fca70b5` at 100% after a zero-traffic probe with 23 unchanged bindings. EasyPanel completed the main deployment for #64 at 03:58:17 UTC after the management call timed out. Both hosts returned health 200, setup closed and anonymous model discovery 401. Both shells contained the new instruction ordering controls. The two builds have different entry assets.
+
+Signed-in Studio tests used Published and a read-only tool. Times come from the Steps panel and include start-up. Do not compare them as warm inference benchmarks.
+
+| Host | Profile | Task | First text | Complete |
+| --- | --- | --- | --- | --- |
+| Study in USA | Revision 1, browser Qwen 4K | Ask for date and time, explicitly request local_date | 31.84 s | 38.43 s |
+| Study in USA | Same | Ask for time without naming a tool | 41.59 s | 48.54 s |
+| VPS | Revision 4, Docker Qwen | Ask for date and time, explicitly request local_date | 4.88 s | 6.77 s |
+| VPS | Same | Count to ten, no tools | 1.04 s | 3.10 s |
+| VPS | Revision 4, browser Nano 8K | Ask for time without naming a tool | 7.51 s | 8.50 s |
+
+All four time turns showed one local_date call, a result and a second model pass. Nano reported MiniLM ready. Study in USA fell back to granted tools both times. Settings reproduced HTTP 502 on its MiniLM tokenizer, including after Retry. The three static worker and runtime assets matched local bytes. The tokenizer itself matched its public pin when fetched from the development machine. Edge response metadata was not observed directly. The [isolated tokenizer repair and signed-in retest](frontagent-tokenizer-recovery.md) subsequently restored MiniLM on Study in USA.
+
+Study in USA had no ready remote source. Lightning endpoints were blocked or rejected. The Kaggle API reported QUEUED for over ten minutes. Frontbase recorded a stop request. The latest visible version on Kaggle was dated December 5, so neither a new execution nor its cancellation could be verified. Both original browser selections were restored. No profile revision was published.
+
+A separate run with a disposable local workspace and live Workers AI GLM 4.7 Flash returned two HTTP 200 responses, called pages_list once, streamed the synthetic title in 19 updates and returned 403 for pages_update. This exercise used an in-memory SQLite workspace, a temporary provider connection and an adapter limiting output to 512 tokens. It does not establish a remote turn through either production host.
 
 ## What to exercise
 

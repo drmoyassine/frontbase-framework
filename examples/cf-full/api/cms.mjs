@@ -6358,7 +6358,7 @@ a{color:var(--accent)}
     <meta name="twitter:title" content="Frontbase - Build Apps Visually" />
     <meta name="twitter:description" content="The no-code platform for designers and developers." />
     <meta name="twitter:image" content="/frontbase-admin/logo.png" />
-    <script type="module" crossorigin src="/frontbase-admin/assets/index-SiU7bk1x-115215490736149.js"></script>
+    <script type="module" crossorigin src="/frontbase-admin/assets/index-DCFIgfVc-115215490736149.js"></script>
     <link rel="modulepreload" crossorigin href="/frontbase-admin/assets/frontbase-B84q9scy-115215490736149.js">
     <link rel="stylesheet" crossorigin href="/frontbase-admin/assets/index-BaDCMPOd-115215490736149.css">
   </head>

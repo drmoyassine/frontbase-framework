@@ -105,13 +105,46 @@ try {
         const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
         const lessons=await sdk.openOfflineCollection(id,'progress');
         await lessons.put('chapter',{status:'complete'});
+        const drafts=await sdk.openOfflineForm(id,'lesson',['message','rating']);
+        const form=document.createElement('form');
+        document.body.appendChild(form);
+        form.innerHTML='<input name="message" required><select name="rating"><option>ok</option></select>'+
+            '<input type="hidden" name="_ticket" value="do-not-copy"><input type="password" name="pin">';
+        form.action='/api/public/inquiries';
+        form.elements.message.value='Good lesson';
+        const denied=async run=>{
+            const ok=await run().then(()=>true,()=>false);
+            if(ok) throw Error('Unsafe form accepted');
+        };
+        for (const name of ['pin','_ticket','notPresent']) {
+            await denied(async()=> (await sdk.openOfflineForm(id,'lesson',[name])).save(form));
+        }
+        await drafts.save(form);
+        await denied(()=>drafts.queue(form,'response-1'));
+        if(await drafts.receipt('response-1')!=='missing')throw Error('A native workflow was queued');
+        const inbox=await sdk.openOfflineForm(id,'feedback',['message']);
+        const feedback=document.createElement('form');
+        feedback.innerHTML='<textarea required name="message">Good lesson</textarea>';
+        await Promise.all([inbox.queue(feedback,'response-1'),inbox.queue(feedback,'response-1')]);
         await sdk.queueOfflineSubmission(id,'feedback',{message:'Good lesson'},'response-1');
-        await sdk.queueOfflineSubmission(id,'feedback',{message:'Good lesson'},'response-1');
+        feedback.elements.message.value='different';
+        await denied(()=>inbox.queue(feedback,'response-1'));
+        if(await inbox.receipt('response-1')!=='pending')throw Error('Offline inbox receipt missing');
     },id);
     await page.reload();
     assert.equal(await page.evaluate(async id=>{
         const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
         const lessons=await sdk.openOfflineCollection(id,'progress');
+        const drafts=await sdk.openOfflineForm(id,'lesson',['message','rating']);
+        const form=document.createElement('form');
+        form.innerHTML='<input name="message"><select name="rating"><option>other</option></select>'+
+            '<input type="hidden" name="_ticket" value="new-ticket">';
+        if(await drafts.restore(form).then(()=>true,()=>false) || form.elements.message.value)
+            throw Error('Changed form partially restored');
+        form.elements.rating.add(new Option('ok'));
+        if(!await drafts.restore(form) || form.elements.message.value!=='Good lesson'
+            || form.elements.rating.value!=='ok' || form.elements._ticket.value!=='new-ticket')
+            throw Error('Offline draft not restored');
         return (await lessons.get('chapter')).status;
     },id),'complete');
     assert.equal((await db.query('SELECT seq FROM offline_changes',[])).length,0);
@@ -127,10 +160,16 @@ try {
         return (await res.json()).records;
     },api);
     const rows=await pull(page);
-    assert.deepEqual(rows.map(r=>r.kind).sort(),['record','submission']);
-    assert.equal(rows.find(r=>r.kind==='record').value.status,'complete');
+    assert.deepEqual(rows.map(r=>r.kind).sort(),['record','record','submission']);
+    assert.equal(rows.find(r=>r.key==='progress:chapter').value.status,'complete');
+    assert.deepEqual(rows.find(r=>r.key==='form-drafts:lesson').value,{message:'Good lesson',rating:'ok'});
+    assert.deepEqual(rows.find(r=>r.kind==='submission').value.fields,{message:'Good lesson'});
+    assert.equal(await page.evaluate(async id=>{
+        const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
+        return (await sdk.openOfflineForm(id,'feedback',['message'])).receipt('response-1');
+    },id),'synced');
     const stored=await db.query('SELECT encrypted_payload FROM offline_changes',[]);
-    assert.equal(stored.length,2);
+    assert.equal(stored.length,3);
     assert.doesNotMatch(JSON.stringify(stored),/Good lesson|complete/);
     await page.evaluate(async id=>{
         const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
@@ -162,7 +201,7 @@ try {
     const guestRows=await pull(other);
     assert.equal(guestRows.length,1);
     assert.equal(guestRows[0].value.fields.message,'different guest');
-    assert.equal((await pull(page)).length,2);
+    assert.deepEqual((await pull(page)).map(r=>r.key).sort(),rows.map(r=>r.key).sort());
     await other.close();
     await page.close();
 

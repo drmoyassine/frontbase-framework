@@ -44,6 +44,7 @@ export function createFrontagent(options: { model?: BrowserModel['id']; semantic
 
 import { enableVisitorSaving, visitorStore } from './visitor-offline';
 import { offlineCollection } from './offline/records';
+export { openOfflineForm } from './offline-form';
 export { queueOfflineSubmission, disconnectOfflineApp, visitorSavingEnabled } from './visitor-offline';
 
 /** Explicitly re-enable saving and refresh the shell without downloading a model. */
