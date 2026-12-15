@@ -15,6 +15,34 @@ import { canPreviewWorkspaceDraft, defaultWorkspaceAgentPrompt, workspaceAgentPr
 import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
 
+/** Small pinned JSON can be recompressed by an edge proxy. Check the actual
+ * decoded bytes before serving any of them. Never buffer model weights. */
+export async function verifiedTokenizer(response: Response, pin: {bytes:number;sha256:string} = miniLMAssets.tokenizer) {
+    if (response.status !== 200 || !response.body) {
+        await response.body?.cancel();
+        throw Error('tokenizer_unavailable');
+    }
+    const data = new Uint8Array(pin.bytes);
+    const reader = response.body.getReader();
+    let offset = 0;
+    try {
+        for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value.length > data.length - offset) throw Error('tokenizer_too_large');
+            data.set(value, offset);
+            offset += value.length;
+        }
+    } finally {
+        await reader.cancel().catch(()=>{});
+    }
+    if (offset !== pin.bytes) throw Error('tokenizer_incomplete');
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+    if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== pin.sha256)
+        throw Error('tokenizer_pin_mismatch');
+    return data;
+}
+
 type App = Hono<{Variables:ConsoleAuthVars}>;
 type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
 export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; system?: string; tools?: unknown[]; tool_choice?: unknown };
@@ -202,10 +230,17 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             return request(url, init);
         };
         try {
-            const metadata = await guardedExternalFetch(fetchMetadata, hub, {method:'HEAD',headers:assetHeaders,signal}, {followRedirects:true});
-            if (!metadata.ok || Number(metadata.headers.get('content-length')) !== bytes) return c.body(null,502);
             const headers = new Headers({'Content-Type':'application/octet-stream','Content-Length':String(bytes),
                 'Accept-Ranges':'bytes','Cache-Control':'private, max-age=31536000, immutable','ETag':'"'+id+'"'});
+            // Worker subrequests can negotiate compression even with identity.
+            // For a whole tokenizer skip HEAD and verify the decoded representation.
+            if (path === miniLMAssets.tokenizer.path && !range) {
+                const response = await guardedExternalFetch(fetchMetadata, hub, {headers:assetHeaders,signal}, {followRedirects:true});
+                const data = await verifiedTokenizer(response);
+                return new Response(c.req.method === 'HEAD' ? null : data,{headers});
+            }
+            const metadata = await guardedExternalFetch(fetchMetadata, hub, {method:'HEAD',headers:assetHeaders,signal}, {followRedirects:true});
+            if (!metadata.ok || Number(metadata.headers.get('content-length')) !== bytes) return c.body(null,502);
             if (c.req.method === 'HEAD') return new Response(null,{headers});
             if (range) assetHeaders.set('Range',range);
             const weights = await guardedExternalFetch(request,target,{headers:assetHeaders,signal},{streamingDownload:true});
