@@ -33,6 +33,14 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
     const [category,setCategory]=useState('Tools and skills');
     const [results,setResults]=useState<Pick[]>();
     const [searching,setSearching]=useState(false);
+    const searchRequest=useRef(0);
+    useEffect(()=>{
+        // Results belong to one catalog and query. Discard in-flight replies
+        // after switching workspaces, categories, grants or search terms.
+        ++searchRequest.current;
+        setResults(undefined);
+        setSearching(false);
+    },[db,category,term,settings]);
     const current=useRef<{key:string;first:string}|undefined>(undefined);
     const previous=useRef('');
     const saving=useRef(Promise.resolve());
@@ -124,10 +132,14 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
             </form>
             <form className="space-y-2" onSubmit={e=>{
                 e.preventDefault();setSearching(true);setError('');
-                void search(db,term,category,semantic,settings).then(rows=>currentPicks(db,rows)).then(setResults).catch(e=>setError(fail(e))).finally(()=>setSearching(false));
+                const request=++searchRequest.current;
+                void search(db,term,category,semantic,settings).then(rows=>currentPicks(db,rows))
+                    .then(rows=>{if(request===searchRequest.current)setResults(rows)})
+                    .catch(e=>{if(request===searchRequest.current)setError(fail(e))})
+                    .finally(()=>{if(request===searchRequest.current)setSearching(false)});
             }}>
                 <select aria-label="Search in" className="rounded border bg-background p-1" value={category} onChange={e=>{setCategory(e.target.value);setResults(undefined)}}>
-                    {['Tools and skills','Components','Saved pages','Notes'].map(label=><option key={label}>{label}</option>)}
+                    {['Tools and skills','Components','Saved pages','Saved views','Notes'].map(label=><option key={label}>{label}</option>)}
                 </select>
                 <div className="flex gap-2">
                     <input aria-label="Search this device" className="min-w-0 flex-1 rounded border bg-background p-2" value={term} onChange={e=>setTerm(e.target.value)} placeholder="Search this device…"/>

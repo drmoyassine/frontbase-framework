@@ -62,7 +62,7 @@ describe('Workspace Agent browser profile dispatch', () => {
         };
         const signal = new AbortController().signal;
         await generateOnDevice(session, [message], 4096, false, signal, vi.fn(), vi.fn(), 'wllama', false, active, nanoModel.model, true);
-        expect(rank).toHaveBeenCalledWith(message.content, names.map(name => ({ name, description:name })), signal, 'tool', expect.any(Function));
+        expect(rank).toHaveBeenCalledWith(message.content, names.map(name => ({ name, description:name })), signal, 'tool', expect.any(Function), {text:message.content});
         expect(received).toEqual([failed ? ['pages_list'] : ['pages_list', 'engine_status', 'list_engines']]);
     });
     it.each([nanoModel, miniModel, visionModel])('uses only local fallback tools until a profile is saved on $id', async model => {

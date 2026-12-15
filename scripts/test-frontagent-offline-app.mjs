@@ -36,6 +36,7 @@ await new KeyValueStore(db,'_root').setJson('agent_profiles',[{id,name:'Offline'
 const api='/api/offline/visitor/'+id;
 const prefix='/frontbase-admin/frontagent/';
 const assets=resolve('packages/console/dist/frontagent');
+let visitorRuntime='docker';
 let browser,origin,external=0,inquiryPosts=0,revoked=false;
 const server=createServer((req,res)=>{
     const reply=(data,status=200,headers={})=>res.writeHead(status,headers).end(data);
@@ -52,7 +53,7 @@ const server=createServer((req,res)=>{
         // client, offline API, current database schema and session cookie are real.
         if(path==='/api/frontagent/visitor/'+id){
             if(req.method==='GET')return reply(JSON.stringify({
-                name:'Hosted test',instructions:'',clock:false,runtime:'docker',
+                name:'Hosted test',instructions:'',clock:false,runtime:visitorRuntime,
             }),200,{'content-type':'application/json'});
             req.resume();
             const stream=['Hello',' from the server'].map(content=>
@@ -451,6 +452,53 @@ try {
     await b.tab.goto(chatUrl);
     await b.tab.locator('section').getByText('Signed-in question',{exact:true}).waitFor();
     await b.tab.locator('section').getByText('Hello from the server',{exact:true}).waitFor();
+    // Model weights are unnecessary for the browser memory editor. Switch the test
+    // profile in place so the same two signed-in devices exercise both runtimes.
+    visitorRuntime='browser';
+    const sync=tab=>tab.evaluate(async id=>{
+        const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
+        await (await sdk.openOfflineCollection(id,'progress')).sync();
+    },id);
+    async function saveNote(tab,text) {
+        if (!await tab.locator('#offline[open]').count()) await tab.locator('#offline > summary').click();
+        await tab.locator('#memory').fill(text);
+        await tab.locator('#save-memory').click();
+        await tab.locator('#offline-status').filter({hasText:'Note saved'}).waitFor();
+        await sync(tab);
+    }
+    async function checkNote(tab,text) {
+        await sync(tab);
+        await tab.reload();
+        await tab.locator('#offline > summary').click();
+        await tab.locator('#memory').waitFor();
+        assert.equal(await tab.inputValue('#memory'),text);
+    }
+    await a.tab.reload();
+    await saveNote(a.tab,'Signed-in memory');
+    await checkNote(b.tab,'Signed-in memory');
+    await b.client.setOffline(true);
+    await a.tab.reload();
+    await saveNote(a.tab,'');
+    assert.equal(await b.tab.inputValue('#memory'),'Signed-in memory');
+    await b.client.setOffline(false);
+    await sync(b.tab);
+    await b.tab.waitForFunction(()=>document.querySelector('#memory').value==='');
+    await a.tab.reload();
+    await saveNote(a.tab,'Recover this memory');
+    // A clean profile models complete eviction. Only acknowledged data can recover.
+    const recovered=await device(user);
+    assert.deepEqual(await recovered.tab.evaluate(()=>window.lessons.get('chapter')),{status:'offline edit'});
+    await recovered.tab.goto(chatUrl);
+    await recovered.tab.locator('#offline > summary').click();
+    await recovered.tab.locator('#memory').waitFor();
+    assert.equal(await recovered.tab.inputValue('#memory'),'Recover this memory');
+    visitorRuntime='docker';
+    await recovered.tab.reload();
+    await recovered.tab.locator('section').getByText('Signed-in question',{exact:true}).waitFor();
+    await recovered.tab.locator('#offline > summary').click();
+    assert.equal(await recovered.tab.locator('#memory').isVisible(),false);
+    await recovered.client.close();
+    console.log('PASS signed-in memory deletion after reconnect and chat, note and record recovery on a clean client');
     await sessions.revoke(b.handle);
     await assert.rejects(pull(b.tab),/401/);
     await b.client.close();

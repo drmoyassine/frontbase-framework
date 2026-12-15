@@ -1,5 +1,51 @@
 # FrontAgent Studio verification
 
+## Signed-in recovery
+
+The [application acceptance test](../../scripts/test-frontagent-offline-app.mjs) ran on SQLite and a fresh PostgreSQL 17 schema. Two Chromium contexts shared a test identity. A saved note reached the second browser. It went offline while the first browser cleared the note. On reconnect and sync the open editor cleared without a reload. A clean third profile recovered a replacement note, the prior signed-in conversation and a personal app record. Both inquiry conflict choices, a revoked session, an unrelated user and guest isolation passed. The test uses real storage, sessions and sync, with simulated identity and inference endpoints. The database was shut down after the test.
+
+One PostgreSQL run returned “Draft unavailable” during conflict recovery while the console build was changing files served by the test. The full run passed with stable assets. The exact cause is unconfirmed. Avoid rebuilding the console during this fixture. The separate [shell test](../../scripts/test-frontagent-offline.mjs) passed interrupted upgrade and mobile-sized Chromium checks. A new empty profile models complete client loss. It does not recover unsynced data or exercise operating-system eviction.
+
+The [workspace profile suite](../../packages/backend/test/workspace-agent-profiles.mjs) and [workspace model suite](../../packages/backend/test/workspace-models.mjs) passed, including separate serving and editing instances. Live cancellation and grant changes across all providers still need a controlled provider environment. Device qualification requires prepared browsers on physical devices and distinct authorized production identities. No production identity or device settings were changed for these tests.
+
+### Verification on the discovery branch
+
+The serial workspace check and build passed, along with the console pin, package budgets, per-host smoke tests and offline replication. The console and offline builder suite passed 248 tests across 30 files with `--maxWorkers=1 --testTimeout=30000`. Two larger editor cases timed out at Vitest's five-second default. They finished in 5.08 s and 4.86 s in the diagnostic run. No assertions or repository timeout defaults were changed for that rerun.
+
+## Module 1 discovery
+
+The console uses the same [authorized catalog](../../packages/console/src/components/agent/workspaceDiscovery.ts) for search and browser-turn references. Manual search includes saved views. The browser retains each agent's tool and skill policy, the English MiniLM cutoff of 0.45, the order of granted tools and the explicit source switches. A direct authorized read can complete without generation. Attachments bypass local retrieval. Hosted agents use their server catalog and do not query the device's private store.
+
+Per turn, reuse one query embedding. Only enabled private sources join the ephemeral batch. PGlite stores encrypted private records and caches vectors for catalog descriptions. Query vectors and automatic private excerpts are excluded from the persistent index. Rank matches across sources, recheck page metadata, note content and saved view titles before insertion, then apply the profile limit. A failed lookup cannot widen grants. These are bounded candidates, so large collections can have false negatives. Manual search can scan additional batches.
+
+Run the [benchmark](../../scripts/test-frontagent-profiles.mjs) with `node --expose-gc scripts/test-frontagent-profiles.mjs <model-directory> --catalog --system1 --discovery` after the console build. It boots the real PGlite worker on a disposable origin with a simulated sync service. Each model receives the same 31 requests plus separate positive probes for notes, pages, views, Gallery, removing a grant and forgetting a note. This is a test of text turns, including the Vision profile. Do not infer visual grounding from it.
+
+### 93-turn comparison
+
+The reference is [policy B](frontagent-catalog-policies.md) on the same machine. All runs used 4K and six decoder threads with one active model at a time. Discovery used all four local reference switches, three unrelated private records and the builder catalog. The first measured discovery run overlapped integration checks and a build. The repeat ran by itself. Historical machine load differed, so these timings do not isolate the cost of a single feature.
+
+| Profile | Exact reads | Unwanted tool calls with grants | Warm median to text, historical → loaded → isolated | Median reused tokens, historical → discovery |
+| --- | ---: | ---: | ---: | ---: |
+| Nano | 6/7 | 0/12 | 0.70 → 2.91 → 1.94 s | 38.5 → 38.5 |
+| Mini | 7/7 | 0/12 | 1.01 → 3.05 → 1.96 s | 38.5 → 38.5 |
+| Vision | 7/7 | 0/12 | 1.09 → 4.88 → 2.25 s | 38.5 → 38.5 |
+
+Warm medians use 14 generated turns per full-grant profile, excluding the first and four deterministic reads. Cache reuse uses the first generation pass. All 90 non-date replies matched the baseline. Three date answers changed. Nano was offered only the correct engine status tool but asked for confirmation instead of using it. There were no unexpected reference injections. Each profile passed the separate positive probes with 384-dimensional vectors, including removal of the skill grant and note. The synthetic service acknowledges writes for the benchmark only. Use the separate signed-in sync fixture to assess durability.
+
+In the isolated repeat, median first-pass prompt processing took 232, 419 and 414 ms respectively. Median tool ranking took 315, 302 and 310 ms. Model input processing was faster than the historical run, but first text was slower. Profile database and worker calls before expanding automatic lookup. Unchecked sources remain off. Free system RAM sampled at turn boundaries never went below 5,352 MiB in that repeat.
+
+## Production at 2324c198
+
+[#70](https://github.com/drmoyassine/frontbase-framework/pull/70) followed #68 and #69. All passed 13 pull request checks. [Main contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49524837882) passed. The following observations apply to that revision only.
+
+| Deployment | Evidence | Offline asset requests |
+| --- | --- | ---: |
+| Study in USA | Worker `a9c71120-0ac4-47fb-ac33-32713006401b`, 23 bindings. Published revision 1 on browser Qwen used the date tool once in two passes and made zero calls for a page lookup without a page grant. | 75/75 |
+| Frontbase Cloud | Worker `4d304b47-7474-4807-98d3-efd556881f1d`, 17 bindings. Both admin paths checked. No billing operations. | 130/130 |
+| VPS | Compose finished at 11:09:41 UTC. Published revision 4 answered the same date request with Nano and Docker Qwen. Docker showed first text at 4.26 s and finished at 5.50 s. Per-pass usage was unavailable. Nano, 8K and both original options were restored and verified after reload. | 75/75 |
+
+All three served the admin entry, kept first-admin setup closed, rejected anonymous model discovery with 401 and matched the SDK and hydration assets. Both signed-in chats showed zero pending changes. A disconnected fresh tab opened the VPS home page. Study's sampled university page refused saving as intended. Isolated Node tests also exercised wrong-passphrase denial, private draft recovery across restarts, competing edits, preservation of the server version and opt-out. No production passphrase was set. Cross-device identity, physical storage pressure, private production builder recovery and held-out signed production forms still need device and account evidence.
+
 ## Offline reliability and Module 0
 
 - The [published app exercise](../../scripts/test-frontagent-offline-app.mjs) queued a personal copy twice across a reload, received one synced receipt and made zero inquiry submissions. The [live renderer fixture](../../packages/backend/test/live-layout-serving.mjs) checks that private inbox forms do not carry a workflow ticket.

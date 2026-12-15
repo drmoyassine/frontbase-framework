@@ -184,7 +184,8 @@ async function run({ model, registry, q, system1 }) {
         if (s.startsWith('Finding relevant')) routingStart = elapsed();
         const match = s.match(/Reading prompt on CPU · (\d+) thread/);
         if (match) row.threads = Number(match[1]);
-        if (s.startsWith('Using ')) row.calls.push(s.slice(6).replace(/…$/, ''));
+        if (s.startsWith('Using local references')) row.references = true;
+        else if (s.startsWith('Using ')) row.calls.push(s.slice(6).replace(/…$/, ''));
         if (s.startsWith('Context ')) row.context = s;
     };
     try {

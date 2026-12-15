@@ -14,7 +14,12 @@ import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 
 export type ToolCandidate = { name: string; description: string };
+// One object per dispatch. Reuse one query embedding across the granted
+// catalog, skills and device references, never between users or turns.
+export type TurnQuery = {text:string; vector?:Float32Array};
 export type MiniLMJob = {
+    queryVector?:Float32Array;
+    ephemeral?:boolean;
     query: string;
     tools: ToolCandidate[];
     vectors?:(Float32Array|null)[];
@@ -57,7 +62,7 @@ export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], 
 }
 
 /** No execution here. Undefined means advice is unavailable. The caller chooses a fallback. */
-export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal, category='tool', status?: (text: string) => void): Promise<WorkspaceAdvice | undefined> {
+export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal, category='tool', status?: (text: string) => void, turn?:TurnQuery): Promise<WorkspaceAdvice | undefined> {
     // Avoid a second session, queueing another prompt, or partial input truncation.
     if (active || signal.aborted || typeof Worker === 'undefined' || !query.trim() || query.length > 2048 ||
         !tools.length || tools.length > 80 || tools.some(t => !t.name || t.name.length > 180 ||
@@ -66,6 +71,8 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
     if (names.size !== tools.length) return;
 
     const job: MiniLMJob = { query, tools: tools.map(({name, description}) => ({name, description})) };
+    if (turn?.text===query && turn.vector) job.queryVector=turn.vector;
+    if (category==='private') job.ephemeral=true;
     clearTimeout(idle);
     const operation = active = new AbortController();
     const visitor = category === 'visitor';
@@ -120,6 +127,9 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
             }
             void run().catch(reject);
         });
+        if (db && db !== activeStore()) return;
+        if (turn?.text===query && advice?.queryVector?.length===384 && advice.queryVector.every(Number.isFinite))
+            turn.vector=advice.queryVector;
         const persisted=advice?.persisted;
         if(db && saved && persisted && persisted.entries.length===keys.length){
             const fresh=keys.flatMap((digest,i)=>saved[digest]?[]:[{digest,category,value:persisted.entries[i]}]);

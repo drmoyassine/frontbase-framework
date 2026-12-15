@@ -46,6 +46,7 @@ export async function generateOnDevice(
     const url = new URL(selected.path, window.location.origin).href;
     signal.throwIfAborted();
     const latest = messages.at(-1);
+    const turnQuery = latest?.role==='user' ? {text:latest.content} : undefined;
     const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
     const useCutoff = selected.id !== 'qwen';
     const loop = resolveWorkspaceBranch(profile?.profile?.loop, messages);
@@ -80,7 +81,7 @@ export async function generateOnDevice(
             status('Finding relevant workspace tools on this device…');
             // Only the latest request and granted descriptions enter this local worker.
             const advice = await import('./miniLM').then(({ adviseWorkspaceTurn }) =>
-                adviseWorkspaceTurn(query, catalog.map(({ name, description }) => ({ name, description })), signal, 'tool', status)
+                adviseWorkspaceTurn(query, catalog.map(({ name, description }) => ({ name, description })), signal, 'tool', status, turnQuery)
             ).catch(() => undefined);
             signal.throwIfAborted();
             let offered = candidates;
@@ -126,7 +127,7 @@ export async function generateOnDevice(
         if (granted.length) {
             const keys = granted.map((s,i)=>({name:s.name.slice(0,150)+' '+i,description:s.description.slice(0,600)}));
             const advice = await import('./miniLM').then(({adviseWorkspaceTurn}) =>
-                adviseWorkspaceTurn(latest.content,keys,AbortSignal.any([signal,AbortSignal.timeout(4000)]),'discovery')
+                adviseWorkspaceTurn(latest.content,keys,AbortSignal.any([signal,AbortSignal.timeout(4000)]),'discovery',undefined,turnQuery)
             ).catch(()=>undefined);
             signal.throwIfAborted();
             // Only this turn receives the narrowed list. Fall back to shared keyword matching if unavailable.
@@ -141,7 +142,7 @@ export async function generateOnDevice(
     const live = profile?.profile?.context;
     if (profile && !hasImage && !reference && (live?.notes || live?.pages || live?.savedViews || live?.components)) {
         const { localReferenceTurn } = await import('./localReferenceTurn');
-        const enriched = await localReferenceTurn(messages, profile, signal, semantic).catch(() => messages);
+        const enriched = await localReferenceTurn(messages, profile, signal, semantic, turnQuery).catch(() => messages);
         signal.throwIfAborted();
         if (enriched !== messages) {
             messages = enriched;

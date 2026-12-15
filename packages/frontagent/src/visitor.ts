@@ -144,6 +144,23 @@ async function start() {
                 (event.key === 'fb.offline.v1.visitor/' + profileId && event.oldValue !== null)))) invalidate();
     });
     window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+    // Sync can replace or delete a note while the tab stays open. Refresh
+    // the saved value without overwriting an unsaved edit in the textarea.
+    let noteVersion = 0;
+    async function refreshNote() {
+        const db = storage;
+        if (!db || invalidated || dockerProfile || !save.checked) return '';
+        const version = ++noteVersion;
+        const stored = await db.get<unknown>('memory', 'visitor-note');
+        if (version !== noteVersion || invalidated || storage !== db || !save.checked) return '';
+        const latest = typeof stored === 'string' ? stored.slice(0,500) : '';
+        if (memory.value === note) memory.value = latest;
+        note = latest;
+        return latest;
+    }
+    window.addEventListener('frontbase:offline-sync', () => {
+        void refreshNote().catch(() => { /* Never use a failed lookup for inference. */ });
+    });
     const enableDevice = async (db: OfflineStore, restore: boolean) => {
         const stored = dockerProfile ? undefined : await db.get<unknown>('memory', 'visitor-note');
         if (invalidated || storage !== db) return;
@@ -252,7 +269,8 @@ async function start() {
                 if (value) await storage.put('memory', 'visitor-note', value);
                 else await storage.remove('memory', 'visitor-note');
                 if (invalidated) return;
-                note = value;
+                ++noteVersion;
+                note = memory.value = value;
                 deviceStatus.textContent = 'Note saved. Changes sync when connected.';
             } catch { deviceStatus.textContent = 'Could not save the note.'; }
         };
@@ -294,7 +312,10 @@ async function start() {
                 await streamChatCompletion(response, active.signal, render);
             } else {
                 const turns = history.length > 31 ? [history[0], ...history.slice(-29)] : [...history];
-                if (note) turns[turns.length - 1] = {role:'user', content:'Saved visitor note: ' + note + '\n' + question};
+                const savedNote = await refreshNote().catch(() => '');
+                active.signal.throwIfAborted();
+                if (invalidated) return;
+                if (savedNote) turns[turns.length - 1] = {role:'user', content:'Saved visitor note: ' + savedNote + '\n' + question};
                 await agent!.generate(turns, active.signal, render, text => { status.textContent = text; }, question);
             }
             status.textContent = '';

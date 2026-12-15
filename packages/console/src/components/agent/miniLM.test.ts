@@ -157,3 +157,16 @@ describe('MiniLM retrieval', () => {
         expect(embed).toHaveBeenCalledTimes(7);
     });
 });
+
+it('shares a query only within a turn and does not retain private candidates',async()=>{
+    const embed=vi.fn(async (_text:string)=>Float32Array.from({length:384},(_,i)=>i===0?1:0));
+    const ranker=createToolRanker(embed);
+    const privateOptions=[{name:'Note',description:'Sensitive color preference'}];
+    const first=await ranker('color',tools);
+    await ranker('color',privateOptions,undefined,first.queryVector,true);
+    await ranker('color',privateOptions,undefined,first.queryVector,true);
+    await ranker('color',tools,undefined,first.queryVector);
+    expect(embed.mock.calls.filter(([text])=>text==='color')).toHaveLength(1);
+    expect(embed.mock.calls.filter(([text])=>text.includes('Sensitive'))).toHaveLength(2);
+    expect(embed).toHaveBeenCalledTimes(5);
+});
