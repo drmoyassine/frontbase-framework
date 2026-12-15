@@ -21,7 +21,7 @@ const reserved = /^\/(?:api|admin|frontbase-admin|frontbase-setup|setup|builder|
 const staticFile = /^\/(?:admin|frontbase-admin)\/(?:[\w.-]+\/)*[\w.-]+\.(?:js|mjs|wasm|css|data|tar\.gz|json|png|ico|svg|webp|avif|jpe?g|gif|woff2?|ttf|otf)$/i;
 
 /** Exact keys only. Never treat an unknown API or resource as an SPA route. */
-function target(req: Request, url: URL) {
+function target(req: Pick<Request, 'mode'>, url: URL) {
     const path = url.pathname;
     if (path.startsWith('//') || /%2f|%5c|%00/i.test(path) || url.username || url.password) return;
     const admin = /^\/(frontbase-admin|admin)(?:\/|$)/.exec(path);
@@ -60,6 +60,13 @@ async function lookup(origin: string, match: NonNullable<ReturnType<typeof targe
             if (asset) return asset;
         }
     }
+}
+
+/** Check the same entries as the worker without making a network request. */
+export async function cachedOfflineResource(url: URL, mode: RequestMode) {
+    if (typeof caches === 'undefined' || url.origin !== location.origin) return;
+    const match = target({mode}, url);
+    if (match) return lookup(url.origin, match);
 }
 
 /** Shared with the builder-scoped worker which supersedes /sw.js on deep links. */

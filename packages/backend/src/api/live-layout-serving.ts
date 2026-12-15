@@ -2,7 +2,7 @@ import {savedFormChoices} from './form-view-choices.js';
 import {routeBindings} from './published-route-bindings.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
 import type {DbRunner} from '@frontbase/edge-infra';
-import {renderResolvedPageDocument,audienceConditionUser,type PageLayoutData} from '@frontbase/edge-core';
+import {HYDRATE_VERSION,renderOfflineInquiry,renderResolvedPageDocument,audienceConditionUser,type PageLayoutData} from '@frontbase/edge-core';
 import type {VerifiedMenuAudience} from '@frontbase/edge-core/menus';
 import {LiveLayoutPublicationStore,liveDisplayPlan} from './live-layout-publication.js';
 import type {LiveLayoutIndex,LoadLiveLayout,LiveLayoutPointer} from './live-layout-publication.js';
@@ -60,7 +60,7 @@ export async function resolveLiveLayoutSurface(db:DbRunner,owner:string,request:
  * callers must not fall back to a historical capture or pre-rendered record HTML. */
 // The live renderer also owns ordinary, static publication pages. Be conservative:
 // only a positive list of inert content can produce an offline representation.
-function offlineArticle(layout: PageLayoutData, url?: URL) {
+function offlineArticle(layout: PageLayoutData, url?: URL, inquiry?: (id:string, value:unknown)=>boolean) {
     // Presentation adds public site metadata to otherwise empty authored roots.
     const root=layout.root ?? {};
     if (Object.keys(root).length) {
@@ -73,8 +73,10 @@ function offlineArticle(layout: PageLayoutData, url?: URL) {
             Object.keys(context).some(key=>!['path','locale','siteName','settings'].includes(key))) return false;
     }
     const blocks = (nodes: PageLayoutData['content']): boolean => nodes.every(node => {
-        if (!['Heading','Text','Paragraph','Section','Container','Columns','Column','Divider','Spacer'].includes(node.type)) return false;
         if (Object.keys(node).some(k=>!['id','type','props','styles','children'].includes(k))) return false;
+        if (node.type==='Form') return !!inquiry && !node.children?.length &&
+            Object.keys(node.props??{}).every(key=>key==='publicFormDraft') && inquiry(node.id,node.props?.publicFormDraft);
+        if (!['Heading','Text','Paragraph','Section','Container','Columns','Column','Divider','Spacer'].includes(node.type)) return false;
         if (Object.entries(node.props ?? {}).some(([key,value])=>
             !['text','level','tag','align'].includes(key) || !['number','string'].includes(typeof value) ||
             (typeof value==='string' && /[<>{}]/.test(value)))) return false;
@@ -82,6 +84,29 @@ function offlineArticle(layout: PageLayoutData, url?: URL) {
     });
     return layout.content.length>0 &&
         !Object.keys(layout).some(key=>!['root','content'].includes(key)) && blocks(layout.content);
+}
+
+// Only identical, literal, public editors can cross the snapshot boundary.
+function offlineInquiryPage(authored:PageLayoutData, layout:PageLayoutData, url:URL, locale:string) {
+    function project(source:PageLayoutData, presentation?:URL) {
+        let editor:string|undefined;
+        const allowed=offlineArticle(source,presentation,(id,value)=>{
+            if (editor) return false;
+            editor=renderOfflineInquiry(id,value,locale);
+            return !!editor;
+        });
+        return allowed ? editor : undefined;
+    }
+    const editor=project(authored);
+    if (!editor || editor!==project(layout,url)) return;
+    const ar=locale.startsWith('ar');
+    return `<!doctype html><html lang="${ar?'ar':'en'}" dir="${ar?'rtl':'ltr'}"><head>
+        <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>${ar?'مسودة الاستفسار':'Inquiry draft'}</title>
+        <style>body{font:1rem/1.5 system-ui;max-width:38rem;margin:2rem auto;padding-inline:1rem;color-scheme:light dark}
+        label{display:block;margin-block:1rem .25rem}input,textarea,select,button{font:inherit;min-height:3rem}
+        input,textarea,select{box-sizing:border-box;width:100%;padding:.5rem}fieldset{margin:1rem 0;min-width:0}button{cursor:pointer}</style>
+        </head><body><main>${editor}</main><script type="module" src="/static/react/hydrate.js?v=${HYDRATE_VERSION}"></script></body></html>`;
 }
 
 export async function renderLiveLayoutPublication(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions):Promise<Response|null>{
@@ -198,13 +223,29 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const manifest = { version: active.pointer.hash, pages: {}, queries: {} };
         const branding=await readProjectSettings(settings,owner);
         const offlineHeader=request.headers.get('X-Frontbase-Offline');
-        const anonymousArticle=request.method==='GET' && !url.search && !options.prepared && !options.previewDraft &&
+        const anonymousPage=request.method==='GET' && !url.search && !options.prepared && !options.previewDraft &&
             !options.bindingEditor && !options.previewPalette && !options.indexingOnly && !options.previewSeoIdentity &&
             !audience.authenticated && !audience.userId && !audience.contactType && !audience.permissionLevel &&
             !['Cookie','Authorization','X-Frontbase-List','X-Project-Id','Range','X-Preview-Token'].some(h=>request.headers.has(h)) &&
             (offlineHeader===null || offlineHeader==='snapshot-v1') &&
-            publication.staticPages.some(p=>p.pageId===resolved.sourcePageId && p.originalPath===sourceUrl.pathname) &&
-            offlineArticle(resolved.authored) && offlineArticle(layout,sourceUrl);
+            publication.staticPages.some(p=>p.pageId===resolved.sourcePageId && p.originalPath===sourceUrl.pathname);
+        const anonymousArticle=anonymousPage && offlineArticle(resolved.authored) && offlineArticle(layout,sourceUrl);
+        if (anonymousPage && !anonymousArticle && options.inquiry) {
+            const editor = offlineInquiryPage(resolved.authored,layout,sourceUrl,locale);
+            if (editor) {
+                headers.set('X-Frontbase-Published-Page','public');
+                if (offlineHeader==='snapshot-v1') {
+                    // Return before ticket issuance or ordinary layout rendering.
+                    headers.set('Content-Type','text/html; charset=UTF-8');
+                    headers.set('X-Frontbase-Offline','public-v1');
+                    headers.set('X-Robots-Tag','noindex, nofollow');
+                    headers.set('Content-Security-Policy',"form-action 'none'; base-uri 'none'");
+                    headers.set('Vary','X-Frontbase-Offline, Cookie, Authorization');
+                    headers.set('Cache-Control','no-cache, must-revalidate');
+                    return new Response(editor,{headers});
+                }
+            }
+        }
         const snapshot=anonymousArticle && offlineHeader==='snapshot-v1';
         const document={...resolved.document,frontendEditing:snapshot ? false : options.frontendEditing,faviconUrl:typeof branding.faviconUrl==='string'&&branding.faviconUrl?branding.faviconUrl:'/static/icon.png'};
         const optionLists=new Map<string,Promise<{value:string;label:string}[]>>();

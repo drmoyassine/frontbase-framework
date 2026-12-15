@@ -56,9 +56,16 @@ Call `disconnectOfflineApp(profileId)` to opt out. Call `prepareOfflineApp(profi
 
 For a single-step inquiry, open **General** in the form properties and expand **Save for later**. Choose a published visitor profile from Local Edge, then check the fields visitors may save. Leave sensitive information out. Selecting a profile by itself does not enable saving. To disable new drafts, choose **Off** and republish. Existing copies are retained until deleted.
 
-After publication, use **Save draft** while online once to prepare the browser. Keep the page open to continue editing while disconnected. A visitor can restore a saved draft or delete it. Sync resumes when connected. If two devices changed a draft, choose the device or synced copy and then restore it. Drafts are scoped to the visitor, profile, page path and form ID. Changing a path or replacing a component can make the old draft unavailable.
+After publication, use **Save draft** once while online. Check the message beside the buttons before closing the tab.
 
-**Submit** requires a connection. If the signed ticket expires, reopen the published page online and restore the draft before submitting. Saving never queues a workflow or stores the ticket. Pages with signed forms remain ineligible for public offline caching. Uploads, appointments, record forms, consent, hidden and conditional controls are excluded. Use the SDK below for a separate inbox.
+- If it says you can reopen offline, visit the same address in the same browser and choose **Restore draft**. The offline editor starts blank and shows only the fields selected for saving. Save again after editing.
+- If it says to keep the tab open, you can still save your work and sync later. Leave the page open for disconnected editing.
+
+Reopening requires a simple public page with one eligible inquiry, literal labels and no personalized content. Use the direct page address without a query or fragment. The browser needs to retain the editor, its scripts and the visitor data. Clearing site storage can erase unsynced changes.
+
+Sync resumes when connected. If two devices changed a draft, choose the device or synced copy and then restore it. Drafts are scoped to the visitor, profile, page path and form ID. Changing a path or replacing a component can make the old draft unavailable.
+
+**Submit** requires a connection. If the signed ticket expires, reopen the published page online and restore the draft before submitting. Saving never queues a workflow or stores the ticket. Only the blank editor is eligible for public caching. Reopen the live page online and restore your draft to get the full form and a fresh ticket. Uploads, appointments, record forms, consent, hidden and conditional controls are excluded. Use the SDK below for a separate inbox.
 
 An app can use the browser SDK to save an explicit selection of ordinary fields as a personal draft. Tell the visitor which fields are saved on the device and synced. Give them separate **Save draft**, **Restore** and **Clear draft** buttons. Keep the final submission under their control.
 

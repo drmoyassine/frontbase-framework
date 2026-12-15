@@ -81,7 +81,17 @@ listPage.layout.content.push({id:'publication-form',type:'Form',props:{publicFor
  version:1,title:'Fixture inquiry',submitLabel:'Send',fields:[{name:'name',label:'Name',type:'text',required:true}]
 }}});
 const offlineArticle={...listPage,pageId:'00000000-0000-4000-8000-000000000010',originalPath:'/guide/',layout:{root:{},content:[{id:'offline-heading',type:'Heading',props:{text:'Offline guide'}}]}};
-const plan=liveLayoutPublicationSchema.parse({schemaVersion:3,runtimeVersion:'live-layout-v1',configuration,templates,staticPages:[listPage,offlineArticle],locales:['en','ar']});
+const draftProfile = '30cb2982-2c3f-4b5c-9bbd-45859e066df1';
+const inquiryPage = {...listPage,pageId:'00000000-0000-4000-8000-000000000011',originalPath:'/inquiry/',layout:{root:{},content:[
+    {id:'contact',type:'Form',props:{publicFormDraft:{
+        version:1,title:'Write to us',submitLabel:'Send',submission:{kind:'inquiry'},
+        offlineDraft:{profileId:draftProfile,fields:['message']},
+        fields:[{name:'message',label:'Your request',type:'textarea',required:true},
+            {name:'first_name',label:'Unselected',type:'text',required:false,defaultValue:'private-default'},
+            {name:'consent',label:'Consent',type:'consent',required:true}]
+    }}}
+]}};
+const plan=liveLayoutPublicationSchema.parse({schemaVersion:3,runtimeVersion:'live-layout-v1',configuration,templates,staticPages:[listPage,offlineArticle,inquiryPage],locales:['en','ar']});
 const store=new LiveLayoutPublicationStore(db,'one');
 const withoutIds=await store.prepare(plan,'2026-11-15T00:00:00Z');
 await db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?)',['one','translation_storage:v1','malformed','2026-11-15T00:00:00Z']);
@@ -143,6 +153,33 @@ const preparedHtml=await response.text();assert.match(preparedHtml,/First title/
     const read=(headers={},path='/guide/',extra={})=>renderLiveLayoutPublication(db,'one',
         new Request('https://live.example'+path,{headers}),{...options,frontendEditing:true,...extra});
     const marker={'X-Frontbase-Offline':'snapshot-v1'};
+    let issued=0;
+    const issue={inquiry:async()=>{issued++;return 'signed-secret';}};
+    const inquiry=await read(marker,'/inquiry/',issue);
+    assert.equal(inquiry.headers.get('X-Frontbase-Offline'),'public-v1');
+    assert.equal(inquiry.headers.get('X-Frontbase-Published-Page'),'public');
+    assert.match(inquiry.headers.get('content-security-policy'),/form-action 'none'/);
+    const editor=await inquiry.text();
+    assert.match(editor,/method="dialog" data-offline-inquiry/);
+    assert.match(editor,/name="message"/);
+    assert.doesNotMatch(editor,/_ticket|signed-secret|private-default|first_name|consent|frontend-edit|type="submit"|\s(?:form)?action\s*=|\/api\/public\/inquiries/i);
+    assert.equal(issued,0);
+    const actual=await read({},'/inquiry/',issue);
+    assert.equal(actual.headers.get('cache-control'),'no-store');
+    assert.match(await actual.text(),/name="_ticket" value="signed-secret"/);
+    assert.equal(issued,1);
+    for (const unsafe of [
+        read(marker,'/inquiry/'),read(marker,'/inquiry/?edit=1',issue),
+        read({...marker,Cookie:'account=1'},'/inquiry/',issue),
+        read({...marker,Authorization:'Bearer test'},'/inquiry/',issue),
+        read(marker,'/inquiry/',{...issue,resolveAudience:async()=>({authenticated:true,userId:'visitor'})}),
+        read(marker,'/inquiry/',{...issue,prepared:{pointer,layout:open.layout,loadLayout:open.loadLayout}}),
+    ]) {
+        const result=await unsafe;
+        assert.equal(result.headers.get('X-Frontbase-Offline'),null);
+        assert.equal(result.headers.get('Cache-Control'),'no-store');
+        assert.doesNotMatch(await result.text(),/data-offline-inquiry/);
+    }
     const guide=await resolveLiveLayoutSurface(db,'one',new Request('https://live.example/guide/'),options);
     assert.deepEqual(guide.layout.content,offlineArticle.layout.content);
     const visit=await read();

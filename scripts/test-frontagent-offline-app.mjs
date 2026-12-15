@@ -1,7 +1,7 @@
 // Run after the workspace build with Playwright Chromium installed. No external services or weights.
 import assert from 'node:assert/strict';
 import {createInquiryForm} from '../packages/edge-core/dist/forms/public-form.js';
-import {renderPublicFormDraft} from '../packages/edge-core/dist/ssr/components/publicForm.js';
+import {renderOfflineInquiry,renderPublicFormDraft} from '../packages/edge-core/dist/ssr/components/publicForm.js';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
@@ -36,7 +36,7 @@ await new KeyValueStore(db,'_root').setJson('agent_profiles',[{id,name:'Offline'
 const api='/api/offline/visitor/'+id;
 const prefix='/frontbase-admin/frontagent/';
 const assets=resolve('packages/console/dist/frontagent');
-let browser,origin,external=0;
+let browser,origin,external=0,inquiryPosts=0,revoked=false;
 const server=createServer((req,res)=>{
     const reply=(data,status=200,headers={})=>res.writeHead(status,headers).end(data);
     async function serve() {
@@ -65,6 +65,18 @@ const server=createServer((req,res)=>{
             const result=await app.fetch(new Request(origin+path,{method:'POST',headers:req.headers,body}));
             return reply(await result.text(),result.status,Object.fromEntries(result.headers));
         }
+        if(path==='/static/react/hydrate.js')return reply(await readFile(resolve('packages/hydrate/dist/hydrate.js')),200,{'content-type':'text/javascript'});
+        if(path==='/inquiry/'){
+            if(revoked)return reply('No longer public',403,{'content-type':'text/plain','cache-control':'no-store'});
+            const snapshot=req.headers['x-frontbase-offline']==='snapshot-v1';
+            const draft={...createInquiryForm(),offlineDraft:{profileId:id,fields:['message']}};
+            const markup=snapshot ? renderOfflineInquiry('contact',draft,'en') : renderPublicFormDraft('contact',draft,'online-only');
+            return reply('<!doctype html><body>'+markup+'<script type="module" src="/static/react/hydrate.js?v=1"></script></body>',200,{
+                'content-type':'text/html','X-Frontbase-Published-Page':'public',
+                ...(snapshot ? {'X-Frontbase-Offline':'public-v1','content-security-policy':"form-action 'none'; base-uri 'none'"} : {'cache-control':'no-store'}),
+            });
+        }
+        if(path==='/api/public/inquiries'){inquiryPosts++;return reply('',403);}
         if(path==='/sw.js')return reply(sw,200,{'content-type':'text/javascript'});
         if(path==='/course')return reply('<!doctype html><body>Course</body>',200,{
             'content-type':'text/html','X-Frontbase-Offline':'public-v1','X-Frontbase-Published-Page':'public',
@@ -231,7 +243,7 @@ try {
     await ctx.setOffline(true);
     await page.fill('#contact [name="message"]','Only the selected value');
     await page.fill('#contact [name="email"]','not-in-the-draft@example.com');
-    await act('save',/Saved on this device/);
+    await act('save',/Saved on this device.*Keep this tab open/);
     await mount('fresh-ticket');
     await act('restore',/Draft restored/);
     assert.equal(await page.inputValue('#contact [name="message"]'),'Only the selected value');
@@ -244,10 +256,49 @@ try {
     await act('clear',/deleted and synced/);
     await mount('last-ticket');
     await act('restore',/No draft/);
-    await page.evaluate(()=>localStorage.setItem('fb.offline.v1.visitorSession','other'));
-    await act('save',/Draft unavailable/);
-    console.log('PASS native draft buttons, selected field sync, fresh ticket, deletion and identity change');
+    // A new offline tab must open a blank editor with no submission power.
+    await page.goto(origin+'/inquiry/');
+    await page.fill('#contact [name="message"]','Draft survives closing this tab');
+    await act('save',/saved and synced.*Reopen this page offline/);
+    const cached=await page.evaluate(async()=>{
+        const response=await (await caches.open('frontbase-offline-public-v1')).match('/inquiry/');
+        return response?.text();
+    });
+    assert.match(cached,/data-offline-inquiry/);
+    assert.doesNotMatch(cached,/_ticket|online-only|Draft survives|first_name|consent|type="submit"/);
     await page.close();
+    await ctx.setOffline(true);
+    const reopened=await ctx.newPage();
+    const offline=await reopened.goto(origin+'/inquiry/');
+    assert.ok(offline.fromServiceWorker());
+    const field='#contact [name="message"]';
+    assert.equal(await reopened.inputValue(field),'');
+    await act('restore',/Draft restored/,reopened);
+    assert.equal(await reopened.inputValue(field),'Draft survives closing this tab');
+    await reopened.fill(field,'Edited without a connection');
+    await act('save',/Sync pending.*Reopen this page offline/,reopened);
+    assert.equal(await reopened.locator('[name="_ticket"],button[type=submit]').count(),0);
+    // The visitor store is independent of the public assets. Saving still
+    // works after an asset is evicted, but must no longer promise reopening.
+    assert.equal(await reopened.evaluate(async()=> (await caches.open('frontbase-offline-public-v1'))
+        .delete('/static/react/hydrate.js?v=1')),true);
+    await act('save',/Sync pending.*Keep this tab open/,reopened);
+    await ctx.setOffline(false);
+    await reopened.reload();
+    await act('restore',/Draft restored/,reopened);
+    assert.equal(await reopened.inputValue(field),'Edited without a connection');
+    assert.equal(await reopened.inputValue('[name="_ticket"]'),'online-only');
+    assert.equal(inquiryPosts,0);
+    console.log('PASS ticket-free offline editor, new tab restore, offline edit and online recovery');
+    await reopened.evaluate(()=>localStorage.setItem('fb.offline.v1.visitorSession','other'));
+    await act('save',/Draft unavailable/,reopened);
+    console.log('PASS native draft buttons, selected field sync, fresh ticket, deletion and identity change');
+    assert.equal(await reopened.evaluate(async()=>!!await (await caches.open('frontbase-offline-public-v1')).match('/inquiry/')),true);
+    revoked=true;
+    assert.equal((await reopened.reload()).status(),403);
+    assert.equal(await reopened.evaluate(async()=>!!await (await caches.open('frontbase-offline-public-v1')).match('/inquiry/')),false);
+    console.log('PASS online denial removes the cached editor');
+    await reopened.close();
 
     const hosted=await browser.newPage();
     await hosted.goto(origin+prefix+'visitor.html#profile='+id);
