@@ -4,7 +4,10 @@ import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
-import {sqliteRunner} from '../packages/edge-infra/dist/index.js';
+import {offlineDatabase} from '../packages/backend/test/offline-database.mjs';
+import {createSecretCipher} from '../packages/backend/dist/db/secret-cipher.js';
+import {Phase2Store} from '../packages/backend/dist/db/phase2-store.js';
+import {AppUserSessions} from '../packages/backend/dist/api/app-user-sessions.js';
 import {createApiApp} from '../packages/backend/dist/api/app.js';
 import {migrateUp} from '../packages/backend/dist/db/migrations.js';
 import {KeyValueStore} from '../packages/backend/dist/api/store.js';
@@ -13,10 +16,17 @@ const {chromium}=createRequire(resolve('examples/cf-full/package.json'))('@playw
 const {buildSync}=createRequire(resolve('packages/console/package.json'))('esbuild');
 const sw=buildSync({stdin:{contents:"import {attachServiceWorker} from './packages/edge-core/src/sw.ts';attachServiceWorker(self);",
     resolveDir:process.cwd()},format:'esm',write:false,bundle:true,platform:'browser',target:'es2022'}).outputFiles[0].text;
-const db=sqliteRunner(':memory:');
+const {db,dispose}=await offlineDatabase();
+const secret='local-only-'+crypto.randomUUID();
+const accounts=new Map(), logins=new Map();
 await migrateUp(db);
 const app=await createApiApp({
-    makeRunner:()=>db,sessionSecret:'local-only-'+crypto.randomUUID(),
+    makeRunner:()=>db,sessionSecret:secret,
+    externalFetch:async (url,init)=>{
+        assert.equal(String(url),'https://id.test/auth/v1/user');
+        const subject=accounts.get(new Headers(init.headers).get('Authorization'));
+        return subject ? Response.json({id:subject}) : Response.json({}, {status:401});
+    },
     resolvePrincipal:async()=>({tenant:'_root',user:null}),
 });
 const id=crypto.randomUUID();
@@ -30,7 +40,13 @@ const server=createServer((req,res)=>{
     async function serve() {
         if(!origin||'http://'+req.headers.host!==origin)return reply('',403);
         const path=new URL(req.url,origin).pathname;
-        // Only the hosted inference endpoint is a fixture. The visitor browser
+        if(logins.has(path)){
+            const handle=logins.get(path);
+            logins.delete(path);
+            return reply('',303,{location:'/course','set-cookie':
+                '__Host-fb-app-session='+handle+'; Path=/; HttpOnly; Secure; SameSite=Lax'});
+        }
+        // The hosted inference and upstream identity endpoints are fixtures. The visitor browser
         // client, offline API, current database schema and session cookie are real.
         if(path==='/api/frontagent/visitor/'+id){
             if(req.method==='GET')return reply(JSON.stringify({
@@ -183,11 +199,88 @@ try {
     assert.equal(await hosted.locator('section').innerText(),'');
     await send('Unsaved question');
     assert.deepEqual(await pull(hosted),history);
+    await hosted.close();
+    await ctx.close();
+    // Real app sessions with only the upstream identity provider simulated.
+    const cipher=await createSecretCipher(secret);
+    const now=new Date().toISOString();
+    await new KeyValueStore(db,'_root').setJson('project',{usersConfig:{enabled:true,authDataSourceId:'provider'}},now);
+    await new Phase2Store(db,'_root',cipher).upsertEdgeResource({
+        id:'provider',kind:'provider',provider:'supabase',name:'Offline test',
+        config:JSON.stringify({api_url:'https://id.test',anon_key:'sb_publishable_PUBLIC'}),
+    },now);
+    const sessions=new AppUserSessions(db,'_root',cipher);
+    async function device(user) {
+        const token=crypto.randomUUID();
+        accounts.set('Bearer '+token,user);
+        const {handle}=await sessions.create('provider',token,Date.now());
+        const client=await browser.newContext();
+        const start='/test-login/'+crypto.randomUUID();
+        logins.set(start,handle);
+        const tab=await client.newPage();
+        await tab.goto(origin+start);
+        assert((await client.cookies()).some(c=>c.name==='__Host-fb-app-session' && c.secure && c.httpOnly));
+        await tab.evaluate(async id=>{
+            const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
+            window.lessons=await sdk.openOfflineCollection(id,'progress');
+            await window.lessons.sync();
+        },id);
+        return {client,tab,handle};
+    }
+    const user=crypto.randomUUID();
+    const a=await device(user);
+    await a.tab.evaluate(async()=>{
+        await window.lessons.put('chapter',{status:'started'});
+        await window.lessons.sync();
+    });
+    const b=await device(user);
+    assert.deepEqual(await b.tab.evaluate(()=>window.lessons.get('chapter')),{status:'started'});
+    await b.client.setOffline(true);
+    await b.tab.evaluate(()=>window.lessons.put('chapter',{status:'offline edit'}));
+    await a.tab.evaluate(async()=>{
+        await window.lessons.put('chapter',{status:'other edit'});
+        await window.lessons.sync();
+    });
+    await b.client.setOffline(false);
+    const pending=await b.tab.evaluate(async()=>{
+        await window.lessons.sync();
+        return window.lessons.conflicts();
+    });
+    assert.equal(pending.length,1);
+    assert.deepEqual(pending[0].local,{status:'offline edit'});
+    await b.tab.evaluate(async op=>{
+        await window.lessons.resolve(op,'keep-local');
+        await window.lessons.sync();
+    },pending[0].op);
+    await a.tab.evaluate(()=>window.lessons.sync());
+    assert.deepEqual(await a.tab.evaluate(()=>window.lessons.get('chapter')),{status:'offline edit'});
+    const chatUrl=origin+prefix+'visitor.html#profile='+id;
+    await a.tab.goto(chatUrl);
+    await a.tab.locator('#prompt').fill('Signed-in question');
+    await a.tab.getByRole('button',{name:'Send',exact:true}).click();
+    await a.tab.waitForFunction(()=>document.querySelector('#offline-status').textContent.includes('Conversation saved'));
+    await a.tab.evaluate(async id=>{
+        const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
+        await (await sdk.openOfflineCollection(id,'progress')).sync();
+    },id);
+    await b.tab.goto(chatUrl);
+    await b.tab.locator('section').getByText('Signed-in question',{exact:true}).waitFor();
+    await b.tab.locator('section').getByText('Hello from the server',{exact:true}).waitFor();
+    await sessions.revoke(b.handle);
+    await assert.rejects(pull(b.tab),/401/);
+    await b.client.close();
+    await a.client.close();
+    const unrelated=await device(crypto.randomUUID());
+    assert.deepEqual(await unrelated.tab.evaluate(()=>window.lessons.list()),[]);
+    assert.deepEqual(await pull(unrelated.tab),[]);
+    await unrelated.client.close();
+    console.log('PASS authenticated browser peers, offline conflicts, resolution, revocation and account isolation');
     assert.equal(external,0);
     console.log('PASS First-use SDK collections, hosted visitor history, opt-out, re-enable, PGlite offline reopen, idempotent encrypted sync and isolated guest identities.');
 } finally {
     await browser?.close();
     server.closeAllConnections();
     server.close();
-    db.close();
+    await db.close?.();
+    await dispose();
 }

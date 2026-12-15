@@ -24,10 +24,31 @@ Open the editor with the existing administrator shortcut in Settings → FrontAg
 
 ## Verification boundaries
 
-- [GitHub contracts at 77622f31](https://github.com/drmoyassine/frontbase-framework/actions/runs/49417729095) passed including the mutation jobs. [The workflow](../../.github/workflows/contracts.yml) uses an isolated PostgreSQL service. Local SQLite and loopback PostgreSQL tests cover workspace drafts and personal sync. Test principals stand in for a live identity provider.
+- [GitHub contracts at 0e7b08a9](https://github.com/drmoyassine/frontbase-framework/actions/runs/49420896192) passed including the mutation jobs. [The workflow](../../.github/workflows/contracts.yml) uses an isolated PostgreSQL service. Local SQLite and loopback PostgreSQL tests cover workspace drafts and personal sync. Test principals stand in for a live identity provider.
 - Local Chrome with synthetic workspace accounts exercised draft publication, direct branching, responsive layout at 375 CSS pixels and real wllama Nano generation at 4K. One run recorded the branch at 23 ms, first visible text at 4.44 s and completion at 4.77 s with zero tool calls. This is a smoke check with semantic selection disabled. It does not establish general latency or routing quality.
 - Backend tests use controlled model streams, real application routes and test databases. They check native tool execution, one-shot approvals and stale reviewer rejection. The live VPS check used its existing deployment for a Nano greeting and a time request. The branch has not been deployed to the VPS or Study in USA.
 - Offline browser tests inject a quota failure during promotion, simulate cache loss and exercise a narrow Chromium viewport. Physical phones, actual disk pressure, disconnected live builder edits on both hosts, two signed-in devices and offline live-layout submissions remain open.
+
+## Signed-in sync
+
+[The application test](../../scripts/test-frontagent-offline-app.mjs) passed against in-memory SQLite and isolated PostgreSQL 16. Two Chromium contexts got separate opaque HttpOnly session cookies for the same app principal through loopback sign-in. The first wrote a record. The second read it, went offline and edited it. The first made a conflicting change. The second reconnected, selected its local version and the first retrieved it. Both saw the same saved conversation. Revocation returned 401. A new principal saw neither the record nor the conversation. The real Frontbase app session and API paths were used with a simulated upstream identity service and hosted model. No external account was modified.
+
+Local checks passed for 194 console agent tests, all 11 package budgets, the per-host smoke suite, workspace check and build, staged asset validation and the live layout, native form, workflow and translation suites. The GitHub workflow reruns the app test on both database engines.
+
+## Serial offline browser runs
+
+The [visitor model test](../../scripts/test-offline-visitor-model.mjs) serves pinned decoder files on loopback and runs one profile in an isolated Chrome context. The server fixture simulates a lost acknowledgement, keeps its operation ledger and changes the guest identity. Each passing test installs the decoder once, closes the page, reopens offline, saves a note, generates another reply without downloading again, reopens while disconnected, reconnects and confirms two distinct turns and one note after retries. The new identity sees no saved records. Opting out survives reload.
+
+| Browser profile | Starting available RAM | Lowest sampled available RAM | Result |
+| --- | --- | --- | --- |
+| Nano | 2,940 MiB | 1,685 MiB | Passed |
+| Mini | 3,035 MiB | 1,684 MiB | Passed |
+| Vision | 2,906 MiB | 1,677 MiB | Passed with text |
+| Qwen | 3,005 MiB | Below 1,400 MiB | Stopped before completing the initial reply |
+
+The figures show free memory across the machine. They do not measure each model’s allocation. The separate Qwen prefetch run started with 3,266 MiB free and completed installation. The browser closed at the 1,400 MiB guard when the sample reached 1,389 MiB during inference. The test now asks for 3,840 MiB available before starting Qwen. This is a test precaution, not a measured minimum for the product. Image inference, a physical mobile device, a live identity provider and the production sync backend are outside this test. The backend replay and isolation checks run separately.
+
+The [live renderer fixture](../../packages/backend/test/live-layout-serving.mjs) checks the published guide, cookie and authorization exclusions, audience state, list, preview, form and record-backed routes. The ordinary visit stays on the existing no-store policy. Only the explicitly requested anonymous representation can be stored for offline reading.
 
 ## Repeatable checks
 
@@ -46,4 +67,11 @@ node packages/backend/test/offline-builder.mjs
 node scripts/test-frontagent-offline.mjs
 node scripts/test-frontagent-offline-app.mjs
 node scripts/quality/package-sizes.mjs
+pnpm --filter @frontbase/backend test:live-layout
+```
+
+For real inference, run the following command once per profile with matching files. Use the local Chrome executable via `CHROME_EXE` or install the Playwright browser. The test uses local files only. Replace `nano` with `mini`, `vision` or `qwen` and change the decoder accordingly.
+
+```sh
+node scripts/test-offline-visitor-model.mjs nano /path/to/decoder.gguf /path/to/model_int8.onnx /path/to/tokenizer.json
 ```

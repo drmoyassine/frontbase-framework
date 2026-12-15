@@ -171,6 +171,7 @@ jobs:
         run: |
           node packages/backend/test/offline-sync.mjs
           node packages/backend/test/offline-builder.mjs
+          node scripts/test-frontagent-offline-app.mjs
       - name: Cloud customer journey (local providers)
         run: pnpm --filter @frontbase/example-cf-full e2e:cloud
       - name: Full-only routes, tenant administration and billing sandbox
