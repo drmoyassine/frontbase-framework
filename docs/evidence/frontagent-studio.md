@@ -16,7 +16,7 @@ Signed-in Studio tests used Published and a read-only tool. Times come from the 
 | VPS | Same | Count to ten, no tools | 1.04 s | 3.10 s |
 | VPS | Revision 4, browser Nano 8K | Ask for time without naming a tool | 7.51 s | 8.50 s |
 
-All four time turns showed one local_date call, a result and a second model pass. Nano reported MiniLM ready. Study in USA fell back to granted tools both times. Settings reproduced HTTP 502 on its MiniLM tokenizer, including after Retry. The three static worker and runtime assets matched local bytes. The tokenizer itself matched its public pin when fetched from the development machine. Edge response metadata was not observed directly.
+All four time turns showed one local_date call, a result and a second model pass. Nano reported MiniLM ready. Study in USA fell back to granted tools both times. Settings reproduced HTTP 502 on its MiniLM tokenizer, including after Retry. The three static worker and runtime assets matched local bytes. The tokenizer itself matched its public pin when fetched from the development machine. Edge response metadata was not observed directly. The [isolated tokenizer repair and signed-in retest](frontagent-tokenizer-recovery.md) subsequently restored MiniLM on Study in USA.
 
 Study in USA had no ready remote source. Lightning endpoints were blocked or rejected. The Kaggle API reported QUEUED for over ten minutes. Frontbase recorded a stop request. The latest visible version on Kaggle was dated December 5, so neither a new execution nor its cancellation could be verified. Both original browser selections were restored. No profile revision was published.
 

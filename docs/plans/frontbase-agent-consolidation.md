@@ -33,7 +33,7 @@ This is Frontbase’s delivery plan for the agent control-plane handoff. The Stu
 
 [Contracts passed at 254b042d](https://github.com/drmoyassine/frontbase-framework/actions/runs/49330878757), including the previous package size blocker. Both hosts passed 71 asset checks at rollout. Each hosted visitor SDK started MiniLM and answered “Hi” in local Chromium with local Nano weights. On December 15 both public health checks returned 200 and both newer admin bundles retained the editor, four browser profiles, search and the same visitor SDK manifest version. This check did not establish the exact deployed Git revisions or exercise authenticated chat.
 
-[PR #64 deployed on December 15](../evidence/frontagent-studio.md#production-rollout-on-december-15). Published browser and Docker turns used real tools. Study in USA's MiniLM tokenizer returned 502. A remote provider passed separately with an isolated local backend. A live production remote turn and the combined production offline builder exercise remain open.
+[PR #64 deployed on December 15](../evidence/frontagent-studio.md#production-rollout-on-december-15). Published browser and Docker turns used real tools. [Study in USA’s tokenizer repair](../evidence/frontagent-tokenizer-recovery.md) restored MiniLM after an initial 502. The six-thread browser Qwen tool turn took 50.97 seconds to first text. Profile this before further routing changes. A remote provider passed separately with an isolated local backend. A live production remote turn and the combined production offline builder exercise remain open.
 
 ## Next in Frontbase
 
