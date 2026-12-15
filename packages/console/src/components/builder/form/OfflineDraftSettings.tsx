@@ -30,19 +30,31 @@ function DraftFields({form, change}: Props) {
     const profileId = form.offlineDraft?.profileId ?? choice;
     const options = offlineDraftFields(form);
     const selected = form.offlineDraft?.fields ?? [];
+    const inbox = form.offlineDraft?.inboxOnly === true;
     const available = data?.profiles.some(p=>p.id===profileId);
     const invalid = selected.some(name=>!options.some(field=>field.name===name));
     function configure(fields:string[]) {
-        change({...form, offlineDraft:fields.length ? {profileId,fields} : undefined});
+        change({...form, offlineDraft:fields.length ? {profileId,fields,...(inbox && {inboxOnly:true as const})} : undefined});
     }
     return <div className="space-y-2 py-2">
-        <p>Visitors can save selected fields on this device and sync them through a published FrontAgent. Choose ordinary fields only. Submission still requires a connection.</p>
+        <p>Visitors can save selected fields on this device and sync them through a published FrontAgent. Choose ordinary fields only. Sending a signed inquiry requires a connection.</p>
         <label>Visitor profile<select className="block w-full" value={profileId}
             onChange={e=>{setProfile(e.target.value);if(selected.length)configure([]);}}>
             <option value="">Off</option>
             {profileId && !available && <option value={profileId} disabled>Check saved profile</option>}
             {data?.profiles.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
         </select></label>
+        {form.offlineDraft && <label className="block">Delivery
+            <select className="block w-full" value={inbox?'inbox':'online'}
+                onChange={e=>change({...form,offlineDraft:{profileId,fields:selected,
+                    ...(e.target.value==='inbox' && {inboxOnly:true as const})}})}>
+                <option value="online">Send inquiry online</option>
+                <option value="inbox" disabled={!!form.submission?.workflow}>Personal inbox only</option>
+            </select>
+            <span className="block text-xs text-muted-foreground">{inbox
+                ? 'Only the selected fields appear. A copy syncs to the visitor’s private inbox. Your team receives nothing. Switching off drafts restores online delivery.'
+                : form.submission?.workflow ? 'Remove the connected workflow before choosing a personal inbox.' : 'Visitors can save a draft offline and send the full inquiry online.'}</span>
+        </label>}
         {!engine && <p>Connect to Local Edge to choose a published profile.</p>}
         {isError ? <p role="status">Could not load profiles. Reconnect and reopen this section.</p> :
             data && !data.profiles.length ? <p>Publish a visitor profile on Local Edge first.</p> : null}

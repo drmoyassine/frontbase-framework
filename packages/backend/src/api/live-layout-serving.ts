@@ -288,6 +288,10 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             lists: resolved.lists,
             issueInquiry: options.inquiry || options.prepared || options.previewDraft
                 ? async (formId, form) => {
+                    if (form.offlineDraft?.inboxOnly) {
+                        if (options.prepared || options.previewDraft || !options.inquiry || form.submission?.workflow) return;
+                        return {inboxOnly:true as const,choices:{}};
+                    }
                     const fields=form.fields.filter(field=>field.included!==false && (field.listId || field.savedView || field.recordChoices));
                     const choices:import('@frontbase/edge-core').FormChoiceOptions=Object.create(null);
                     try{

@@ -216,6 +216,8 @@ export interface LoopSettings extends JsonObject {
   mode?: "direct" | "tools" | "smart" | undefined;
   writePolicy?: "review" | "deny" | undefined;
   readRetries?: number | undefined;
+  readFailure?: "error" | "explain" | undefined;
+  fallbackModels?: {source:string;model:string}[] | undefined;
   skillMode?: "always" | "relevant" | "off" | undefined;
   skillPosition?: "before" | "after" | undefined;
   toolCalling?: ToolCallingMode | undefined;

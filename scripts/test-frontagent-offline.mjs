@@ -141,6 +141,25 @@ try {
     assert.equal(shellLoads(),4,'an evicted asset forces repair');
     await install();
     assert.equal(shellLoads(),5,'explicit refresh remains available');
+    // A hanging asset request must not leave the workspace preparing forever.
+    await page.evaluate(async base=>{
+        const {prepareOfflineShell}=await import(base+'assets/prepare.js');
+        const pointer=async()=>(await caches.match(base+'.offline-workspace',{cacheName:'frontbase-offline-index-v1'})).text();
+        const old=await pointer(), original=window.fetch, timeout=AbortSignal.timeout;
+        let timedOut=false;
+        try {
+            AbortSignal.timeout=()=>timeout(150);
+            window.fetch=(url,options)=>String(url).endsWith('prepare.js') ?
+                new Promise((_,reject)=>{
+                    if (!options?.signal) return reject(Error('Missing download deadline'));
+                    options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});
+                }) : original(url,options);
+            await prepareOfflineShell({surface:'workspace',assets:[]});
+        } catch(e) { if(e.name!=='TimeoutError')throw e; timedOut=true; }
+        finally { window.fetch=original; AbortSignal.timeout=timeout; }
+        if(!timedOut || old!==await pointer() || !await caches.match(base+'assets/prepare.js',{cacheName:old}))
+            throw Error('Timed out upgrade damaged prior installation');
+    },base);
     // Fail the final pointer swap after all assets have been written. A quota
     // interruption must leave both the old version and its cached files intact.
     await page.evaluate(async base=>{

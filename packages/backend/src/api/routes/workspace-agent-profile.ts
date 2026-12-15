@@ -94,7 +94,7 @@ export async function workspaceAgentProfile(principal: Principal, store: KeyValu
 
 type ConnectedTools = {
     discover(tenant: string, enabled?: string[]): Promise<{ name: string; label: string; description: string; write: boolean; binding: string }[]>;
-    call(tenant: string, name: string, args: Record<string, unknown>, binding: string): Promise<unknown>;
+    call(tenant: string, name: string, args: Record<string, unknown>, binding: string, canDispatch: () => Promise<boolean>): Promise<unknown>;
 };
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas) {
     const path = '/api/edge-workspace-models/profile';
@@ -218,6 +218,14 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
             if (!parsed.success) return c.json({ detail: 'Invalid tool arguments' }, 400);
         }
         const write = tool ? tool.method !== 'GET' && !tool.readOnly : !external || external.write !== false;
+        // Draft edits do not change a published grant. Publishing a revision
+        // during discovery or review invalidates this in-flight operation.
+        const canDispatch = async () => {
+            if (c.req.raw.signal.aborted) return false;
+            const current = (await workspaceHistory(store, key, tenant)).value;
+            return !c.req.raw.signal.aborted && current.revisions.at(-1)?.revision === history.revisions.at(-1)?.revision;
+        };
+        const cancelled = () => c.json({detail:'Request cancelled or profile changed. Check the current permissions.'},409);
         if (write) {
             if (saved.loop?.writePolicy === 'deny') return c.json({ detail: 'Read-only agent' }, 403);
             // Keep a single short-lived review per principal. A newer proposal supersedes it.
@@ -228,6 +236,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
                 return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))).join('.');
             };
             if (review && !approval) {
+                if (!await canDispatch()) return cancelled();
                 const token = crypto.randomUUID();
                 await store.setJson(slot, { hash: await fingerprint(token), expires: Date.parse(now()) + 120000 }, now());
                 return c.json({ token });
@@ -238,9 +247,10 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
                 !await store.compareJson(slot, pending.raw, null, now()))
                 return c.json({ detail: 'Review the exact change again before continuing.' }, 409);
         } else if (review || approval) return c.json({ detail: 'Tool permissions changed. Review the request again.' }, 409);
+        if (!await canDispatch()) return cancelled();
         if (!tool && external) {
             try {
-                const result = await connected.call(tenant, name, args, external.binding);
+                const result = await connected.call(tenant, name, args, external.binding, canDispatch);
                 return c.json({ result: JSON.stringify(result).slice(0, 10000) });
             } catch { return c.json({ detail: 'Connected tool is unavailable' }, 422); }
         }

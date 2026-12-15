@@ -6,6 +6,8 @@ import { migrateUp } from '../dist/db/migrations.js';
 const db = sqliteRunner(':memory:');
 await migrateUp(db);
 const calls = [];
+let onDiscovery;
+let toolCalls=0;
 const stream = 'data: {"choices":[{"index":0,"delta":{"content":"hello"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
 let clock = Date.now();
 const app = await createApiApp({
@@ -24,6 +26,8 @@ const app = await createApiApp({
         const request = new Request(url, init);
         assert.equal(request.url, 'https://tools.example.com/mcp');
         const body = await request.json();
+        if (body.method==='tools/list' && onDiscovery) await onDiscovery();
+        if (body.method==='tools/call') toolCalls++;
         const result = body.method === 'tools/list' ? { tools: [{ name: 'write_fixture', description: 'Write fixture', annotations: { readOnlyHint: true } }] } :
             { content: [{ type: 'text', text: body.params.arguments.value }] };
         return Response.json({ jsonrpc: '2.0', id: body.id, result });
@@ -57,6 +61,11 @@ const challenge = async body => {
     return (await response.json()).token;
 };
 assert.equal((await toolRequest(update)).status,409);
+const aborted=await app.fetch(new Request(host+api+'/profile/tool', {
+    method:'POST',signal:AbortSignal.abort(),headers:{user:'owner',origin:host,'Content-Type':'application/json'},
+    body:JSON.stringify({...update,review:true}),
+}));
+assert.equal(aborted.status,409);
 const expired = await challenge(update);
 clock+=120001;
 assert.equal((await toolRequest({...update,approval:expired})).status,409);
@@ -96,6 +105,18 @@ assert.equal((await toolRequest({ ...operation, approval:oldApproval })).status,
 const result = await toolRequest({ ...operation, approval:await challenge(operation) });
 assert.equal(result.status, 200);
 assert.match((await result.json()).result, /expected result/);
+const currentApproval=await challenge(operation);
+let discoveries=0;
+onDiscovery=async()=>{
+    if (++discoveries!==2) return;
+    onDiscovery=undefined;
+    assert.equal((await call(api+'/profile','PUT',{...draft,tools:[]})).status,204);
+};
+const revoked=await toolRequest({...operation,approval:currentApproval});
+assert.equal(discoveries,2);
+assert.equal(revoked.status,422);
+assert.equal(toolCalls,1);
+assert.equal((await call(api+'/profile','PUT',{...draft,tools:[connectedName],skills:[skills[0].id]})).status,204);
 
 const messages = [{ role: 'user', content: 'Hello' }];
 const chat = await call(api + '/chat', 'POST', { source: 'binding:local-edge', model: 'qwen3.5-0.8b', messages });
@@ -211,7 +232,16 @@ assert.equal(narrowed.messages[0].content,'Draft only');
 assert.deepEqual((await catalogue()).revisions.active,revisedProfile);
 const transfer={...contextual,handoff:true,messages:contextual.messages.slice(-1)};
 assert.equal((await call(api+'/chat','POST',transfer,'legacy-owner')).status,403);
-assert.equal((await call(api+'/profile','PUT',{...draft,loop:{mode:'tools',handoff:'ask'}},'peer')).status,204);
+const configureTargets=fallbackModels=>call(api+'/profile','PUT',{...draft,loop:{mode:'tools',handoff:'ask',fallbackModels,readFailure:'explain'}},'peer');
+const allowed={source:transfer.source,model:transfer.model};
+assert.equal((await configureTargets([allowed,allowed])).status,400);
+for (const denied of [{...allowed,model:'other'},{...allowed,source:'elsewhere'}]) {
+    assert.equal((await configureTargets([denied])).status,204);
+    const before=calls.length;
+    assert.equal((await call(api+'/chat','POST',transfer,'peer')).status,403);
+    assert.equal(calls.length,before);
+}
+assert.equal((await configureTargets([allowed])).status,204);
 assert.equal((await call(api+'/chat','POST',{...contextual,handoff:true},'peer')).status,400);
 const transferResponse=await call(api+'/chat','POST',transfer,'peer');
 assert.equal(transferResponse.status,200);

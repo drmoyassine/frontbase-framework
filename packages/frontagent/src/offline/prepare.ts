@@ -39,7 +39,10 @@ async function activate() {
 }
 
 async function readPublic(path: string, snapshot?: Cache): Promise<Response> {
+    // Bound stalled bodies as well as headers. A timeout does not revoke
+    // the last complete snapshot. The workspace retries with backoff.
     const res = await fetch(path, {
+        signal: AbortSignal.timeout(90000),
         credentials: 'omit', redirect: 'manual', mode: 'same-origin', cache: 'no-store', referrerPolicy: 'no-referrer',
         headers: { 'X-Frontbase-Offline': snapshot ? 'snapshot-v1' : 'asset-v1' },
     });
@@ -141,7 +144,7 @@ async function installShell(surface: Surface, base: string, pointer: string, ext
         workspace = surface === 'workspace' ? await buildFiles(base) : undefined;
     } catch (error) {
         // A LAN can remain connected while the origin is unreachable.
-        if (error instanceof TypeError && complete()) return;
+        if ((error instanceof TypeError || (error instanceof DOMException && error.name === 'TimeoutError')) && complete()) return;
         throw error;
     }
     const version = JSON.stringify([agent.version, workspace?.version]);
@@ -155,7 +158,12 @@ async function installShell(surface: Surface, base: string, pointer: string, ext
         const remaining = [...files];
         async function download() {
             let path;
-            while ((path = remaining.pop())) await stage(cache, path);
+            try {
+                while ((path = remaining.pop())) await stage(cache, path);
+            } catch (error) {
+                remaining.length = 0;
+                throw error;
+            }
         }
         const results = await Promise.allSettled([download(), download()]);
         for (const result of results) if (result.status === 'rejected') throw result.reason;

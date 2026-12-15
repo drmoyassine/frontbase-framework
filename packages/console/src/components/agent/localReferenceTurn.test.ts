@@ -37,6 +37,16 @@ it('adds only current text to the latest prompt and leaves chat history untouche
     expect(messages[0].content).toBe('What are my travel plans?');
 });
 
+it('keeps bounded references inside the user message, before the question when requested',async()=>{
+    const profile={context:{...settings.profile?.context,referencePosition:'before',referenceLimit:1}};
+    const result=await localReferenceTurn(messages,{profile} as WorkspaceAgentProfile,new AbortController().signal,true);
+    expect(result).toHaveLength(1);
+    expect(result[0].role).toBe('user');
+    expect(result[0].content).toContain(note.text);
+    expect(result[0].content).not.toContain(view.title);
+    expect(result[0].content.endsWith(messages[0].content)).toBe(true);
+});
+
 it('drops a forgotten note even if the other source was still ranking',async()=>{
     db.listLocal.mockImplementation(async()=>{
         db.get.mockResolvedValue(undefined);

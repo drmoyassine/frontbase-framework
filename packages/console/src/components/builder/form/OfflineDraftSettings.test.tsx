@@ -28,6 +28,8 @@ it('requires explicit fields and clears the selection on opt-out',async()=>{
     expect(screen.queryByText('I agree to be contacted about this inquiry.')).toBeNull();
     fireEvent.click(screen.getByLabelText('How can we help?'));
     expect(change.mock.lastCall![0].offlineDraft).toEqual({profileId:id,fields:['message']});
+    fireEvent.change(screen.getByLabelText(/Delivery/),{target:{value:'inbox'}});
+    expect(change.mock.lastCall![0].offlineDraft).toEqual({profileId:id,fields:['message'],inboxOnly:true});
     fireEvent.change(profile,{target:{value:''}});
     expect(change.mock.lastCall![0].offlineDraft).toBeUndefined();
     expect(screen.queryByLabelText('How can we help?')).toBeNull();

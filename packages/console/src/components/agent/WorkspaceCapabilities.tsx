@@ -81,6 +81,22 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
                     {([['notes','My notes'],['pages','Saved page names'],['savedViews','Saved view titles'],['components','Builder components']] as const).map(([key,label]) =>
                         <label key={key} className={item}><input type="checkbox" checked={!!context?.[key]}
                             onChange={e=>onContext({...context,[key]:e.target.checked})} />{label}</label>)}
+                    {(context?.notes || context?.pages || context?.savedViews || context?.components) &&
+                        <div className="flex flex-wrap gap-3 py-2 text-sm">
+                            <label className="grid gap-1">Maximum matches
+                                <select className="rounded border bg-background p-2" value={context.referenceLimit ?? 8}
+                                    onChange={e=>onContext({...context,referenceLimit:Number(e.target.value)})}>
+                                    {[1,2,3,4,5,6,7,8].map(n=><option key={n}>{n}</option>)}
+                                </select>
+                            </label>
+                            <label className="grid gap-1">Place references
+                                <select className="rounded border bg-background p-2" value={context.referencePosition ?? 'after'}
+                                    onChange={e=>onContext({...context,referencePosition:e.target.value==='before'?'before':'after'})}>
+                                    <option value="before">Before the question</option>
+                                    <option value="after">After the question</option>
+                                </select>
+                            </label>
+                        </div>}
                     <p className="text-xs text-muted-foreground">Browser agents can read relevant matches from the offline workspace. Turns with local references run without tools. These lookups stay off for hosted models.</p>
                 </fieldset>
             </div>

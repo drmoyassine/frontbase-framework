@@ -657,10 +657,11 @@ export const WorkspaceAgentChat: React.FC<{
                                         <Pencil className="h-3 w-3" />
                                     </button>
                                 )}
-                                {device && isOpen && !preview && !isLoading && effectiveProfile?.profile?.loop?.handoff === 'ask'
+                                {!cloud && active && isOpen && !preview && !isLoading && effectiveProfile?.profile?.loop?.handoff === 'ask'
                                     && index === messages.length-1 && m.role==='assistant' && messages[index-1]?.role==='user'
                                     && !messages[index-1].attachments?.length && <React.Suspense fallback={null}>
-                                        <WorkspaceHandoff key={scope+'|'+m.id} scope={scope} text={messages[index-1].content} sources={sources} />
+                                        <WorkspaceHandoff key={scope+'|'+m.id} scope={scope} text={messages[index-1].content}
+                                            fallbackModels={effectiveProfile.profile.loop.fallbackModels} sources={sources.filter(s=>s.id!==active.id)} />
                                     </React.Suspense>}
                                 {device && !isLoading && m.role === 'assistant' && index === messages.length - 1 && messages[index - 1]?.role === 'user' && (
                                     <button type="button" aria-label="Regenerate reply" title="Regenerate reply"

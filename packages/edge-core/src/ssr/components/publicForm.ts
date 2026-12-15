@@ -105,6 +105,7 @@ function draftControls(form: PublicFormDraft, ar: boolean) {
         <legend>${ar?'حفظ لوقت لاحق':'Save for later'}</legend>
         <p>${ar?'تُحفظ هذه الحقول على الجهاز وتُزامن عند الاتصال. الحفظ لا يرسل الطلب.':'These fields save on this device and sync when online. Saving does not submit your inquiry.'} ${labels}</p>
         ${button('save',ar?'حفظ المسودة':'Save draft')}${button('restore',ar?'استعادة المسودة':'Restore draft')}${button('clear',ar?'حذف المسودة':'Delete draft')}
+        ${draft.inboxOnly ? button('inbox',ar?'حفظ في صندوقي':'Save to my inbox') + button('receipt',ar?'حالة المزامنة':'Check receipt') + button('next',ar?'بدء نسخة جديدة':'Start another copy') : ''}
         <div data-draft-conflict hidden>${button('keep-local',ar?'استخدام هذه النسخة':'Keep device draft')}${button('keep-server',ar?'استخدام النسخة المتزامنة':'Keep synced draft')}</div>
         <p role="status" data-draft-status></p>
     </fieldset>`;
@@ -118,12 +119,13 @@ export function renderOfflineInquiry(id: string, value: unknown, locale: string)
     const form = result.data;
     const ar = locale.startsWith('ar');
     const controls = draftControls(form,ar);
-    if (!controls || !form.offlineDraft) return;
+    if (!controls || !form.offlineDraft || (form.offlineDraft.inboxOnly && form.submission?.workflow)) return;
     const selected = offlineDraftFields(form).filter(f=>form.offlineDraft!.fields.includes(f.name));
     // Reject interpolations. Never evaluate a variable in a public snapshot.
     if ([form.title,...selected.flatMap(f=>[f.label,...(f.choices??[])])].some(s=>/[<>{}]/.test(s))) return;
-    const fields = selected.map(({name,label,type,choices,maxLength})=>({
-        name,label,type,required:false,choices,maxLength,
+    const fields = selected.map(({name,label,type,choices,maxLength,required,minLength,pattern})=>({
+        name,label,type,required:form.offlineDraft?.inboxOnly ? required : false,choices,maxLength,
+        ...(form.offlineDraft?.inboxOnly && {minLength,pattern}),
     }));
     const draft = {version:1 as const,title:form.title,fields,offlineDraft:form.offlineDraft,submitLabel:form.submitLabel,
         submission:{kind:'inquiry' as const}};
@@ -134,7 +136,7 @@ export function renderOfflineInquiry(id: string, value: unknown, locale: string)
 export function renderPublicFormDraft(id: string, value: unknown, ticket?: string, copy: Record<string,unknown> = {}, options:FormChoiceOptions = {}, locale = 'en', appearance = copy): string {
     const result = publicFormDraftSchema.safeParse(value);
     if (!result.success) return '<div role="status">Application form configuration needs review.</div>';
-    return renderForm(id,localizedPublicForm(result.data,copy),ticket,copy,options,locale,appearance,false);
+    return renderForm(id,localizedPublicForm(result.data,copy),result.data.offlineDraft?.inboxOnly ? undefined : ticket,copy,options,locale,appearance,false);
 }
 
 function renderForm(id:string, form:PublicFormDraft, ticket:string|undefined, copy:Record<string,unknown>,
@@ -265,7 +267,9 @@ function renderForm(id:string, form:PublicFormDraft, ticket:string|undefined, co
     const attrs=`id="${escapeHtml(id)}" class="${escapeHtml(className)}"${inlineStyle?' style="'+escapeHtml(inlineStyle)+'"':''}${clientVisibilityAttributes(appearance)}`;
     if (offline) return `<form ${attrs} method="dialog" data-offline-inquiry aria-labelledby="${id}-title">
         ${formStyle}<h2 id="${id}-title">${escapeHtml(form.title)}</h2>
-        <p>${ar?'مسودة فقط. احفظ تعديلاتك ثم أعد فتح الصفحة عند الاتصال لاستعادة المسودة وإرسالها.':'Draft only. Save your changes here. When online, reopen this page and restore the draft to submit it.'}</p>
+        <p>${form.offlineDraft?.inboxOnly
+            ? (ar?'نسخة خاصة بك فقط. لن يتم إرسال طلب إلى فريق الموقع.':'Only you receive this copy. Your personal inbox syncs when connected. The site team receives nothing.')
+            : ar?'مسودة فقط. احفظ تعديلاتك ثم أعد فتح الصفحة عند الاتصال لاستعادة المسودة وإرسالها.':'Draft only. Save your changes here. When online, reopen this page and restore the draft to submit it.'}</p>
         ${grid}${draftControls(form,ar)}
     </form>`;
     if (live) return `<form ${attrs} method="post"${form.recordTarget?.mode==='edit'?' data-record-edit=""':''}${form.fields.some(f=>f.included!==false && f.upload)?' enctype="multipart/form-data"':''} action="/api/public/inquiries" aria-labelledby="${escapeHtml(id)}-title">
