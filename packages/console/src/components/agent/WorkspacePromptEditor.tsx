@@ -5,8 +5,10 @@ import { AgentRevisionControls, type AgentRevisionState } from './AgentRevisionC
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { WorkspacePromptOrder } from './WorkspacePromptOrder';
 import { PromptSectionsEditor } from './PromptSectionsEditor';
 import { WorkspaceCapabilities } from './WorkspaceCapabilities';
+import { workspaceGrants, generationError, defaultGeneration } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
 import { assemblePrompt, defaultWorkspaceDraft, editProfile, runtimeProfile } from './promptSections';
 import { useAuthStore } from '@/stores/auth';
@@ -18,7 +20,7 @@ const TestPanel = lazy(() => import('./WorkspaceTestPanel').then(module => ({ de
 const tabs = [['Prompt', PanelsTopLeft], ['Loop', Workflow], ['Settings', Settings2]] as const;
 type Tab = typeof tabs[number][0];
 
-export function WorkspacePromptEditor({ settings }: { settings?: ReactNode }) {
+export function WorkspacePromptEditor({ settings, accountSettings }: { settings?: ReactNode; accountSettings?: ReactNode }) {
     const role = useAuthStore(s => s.user?.role);
     const allowed = !!role && ['master', 'master_admin', 'owner', 'tenant_admin', 'admin'].includes(role);
     const [open, setOpen] = useState(false);
@@ -42,7 +44,11 @@ export function WorkspacePromptEditor({ settings }: { settings?: ReactNode }) {
         return () => window.removeEventListener('keydown', keydown);
     }, [allowed]);
     useEffect(() => { if (open) title.current?.focus(); }, [open]);
-    if (!allowed || !open) return <>{settings}</>;
+    if (!allowed || !open) return <>{settings}{accountSettings && <details className="rounded-md border p-3">
+        <summary className="cursor-pointer text-sm font-medium">Account defaults for other agents</summary>
+        <p className="my-2 text-sm text-muted-foreground">Workspace Agent uses its own published prompt, response settings and tool grants.</p>
+        {accountSettings}
+    </details>}</>;
     return <section className="min-w-0 rounded-xl border bg-card text-card-foreground" aria-label="FrontAgent editor">
         <h2 tabIndex={-1} ref={title} className="sr-only">Workspace Agent Prompt Editor</h2>
         {registry.data ? <Editor key={JSON.stringify(registry.queryKey)} registry={registry.data}
@@ -74,12 +80,12 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
     const dirty = JSON.stringify(draft) !== JSON.stringify(savedForm(revision));
     const { sections, ...fields } = draft;
     const { systemPrompt, promptSections, error: promptError } = assemblePrompt(sections);
-    const error = promptError || workspaceLoopError(draft.loop) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
+    const error = promptError || workspaceLoopError(draft.loop) || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
     const grants = revision.active?.tools ?? defaultDraft.tools;
     const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
     const published = { ...publicFields, profile: runtimeProfile(revision.active) };
     // A draft can narrow current permissions, never expand them. The API rechecks each call.
-    const candidate = { ...publicFields, profile: { ...fields, systemPrompt, tools: fields.tools.filter(t => grants.includes(t)) } };
+    const candidate = { ...publicFields, profile: { ...fields, systemPrompt, tools: workspaceGrants(revision.active?.loop, grants, registry.tools).filter(t => fields.tools.includes(t.name)).map(t => t.name) } };
     const previous = revision.revisions.filter(item => item.revision !== revision.activeRevision).length;
     function showTools() {
         setTab('Prompt');
@@ -167,11 +173,14 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                         <div id={id + 'Prompt'} hidden={tab !== 'Prompt'}>
                             <PromptSectionsEditor key={revision.version} sections={sections} prompt={systemPrompt} error={promptError}
                                 onChange={next => setDraft(current => ({ ...current, sections: next }))}
-                                capabilities={<WorkspaceCapabilities registry={registry} tools={draft.tools} skills={draft.skills}
+                                capabilities={<><WorkspaceCapabilities visible={tab==='Prompt'} registry={registry} tools={draft.tools} skills={draft.skills}
                                     context={draft.context} onContext={context => setDraft(current => ({ ...current, context }))}
                                     published={grants} toolsRef={toolsRef} openLoop={() => setTab('Loop')}
                                     onTools={tools => setDraft(current => ({ ...current, tools }))}
-                                    onSkills={skills => setDraft(current => ({ ...current, skills }))} />} />
+                                    onSkills={skills => setDraft(current => ({ ...current, skills }))} />
+                                    <WorkspacePromptOrder profile={{...fields, systemPrompt}} registry={registry}
+                                        updateLoop={loop => setDraft(current => ({...current, loop}))} />
+                                </>} />
                         </div>
                         <div id={id + 'Loop'} hidden={tab !== 'Loop'}>
                             <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep}
@@ -183,6 +192,63 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                 <Input name="name" required value={draft.name} maxLength={100}
                                     onChange={e => setDraft({ ...draft, name: e.target.value })} />
                             </label>
+                            <details className="rounded-lg border p-3 text-sm">
+                                <summary className="cursor-pointer font-medium">Response settings</summary>
+                                <label className="my-3 flex items-center gap-2">
+                                    <input type="checkbox" checked={!!draft.loop?.views}
+                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,views:e.target.checked}})} />Allow cards and metrics in replies
+                                </label>
+                                <p className="my-2 text-xs text-muted-foreground">Leave blank for model defaults. These settings travel with the published revision. Provider limits still apply.</p>
+                                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+                                    {([['maxOutputTokens','Reply limit (tokens)',1,1024,1], ['temperature','Temperature',0,2,0.01],
+                                       ['topP','Top P',0.01,1,0.01]] as const).map(([key,label,min,max,step]) =>
+                                        <label key={key} className="grid gap-1">{label}
+                                            <Input type="number" name={key} min={min} max={max} step={step} placeholder="Model default"
+                                                value={draft.generation?.[key] ?? ''} onChange={e=>{
+                                                    const value=e.target.value ? e.target.valueAsNumber : null;
+                                                    setDraft(current=>({...current,generation:{...defaultGeneration,...current.generation,[key]:value}}));
+                                                }} />
+                                        </label>)}
+                                </div>
+                                <label className="mt-3 grid gap-1">Stop phrases
+                                    <textarea rows={2} className="rounded-md border bg-background p-2"
+                                        placeholder="One phrase per line, up to four" defaultValue={draft.loop?.stopSequences?.join('\n') ?? ''}
+                                        key={revision.version}
+                                        onChange={event=>{
+                                            const next = {...draft.loop};
+                                            const stops = event.target.value.split('\n').filter(line=>line.trim());
+                                            if (stops.length) next.stopSequences=stops;
+                                            else delete next.stopSequences;
+                                            setDraft({...draft,loop:next});
+                                        }}/>
+                                </label>
+                                <p className="mt-1 text-xs text-muted-foreground">Stop generation before a matching phrase. Use only with models that support custom stops.</p>
+                            </details>
+                            <details className="rounded-lg border p-3 text-sm">
+                                <summary className="cursor-pointer font-medium">Browser performance</summary>
+                                <p className="my-2 text-xs text-muted-foreground">These settings apply only to wllama. Available cores and browser isolation can reduce the thread count. Sampling filters need a temperature above zero.</p>
+                                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+                                    {([['browserThreads','CPU threads',1,12,1,6],['browserTopK','Top K',1,200,1,null],
+                                       ['browserMinP','Min P',0,1,0.01,null],
+                                       ['browserRepetitionPenalty','Repetition penalty',1,2,0.01,null],
+                                       ['browserRetentionMinutes','Keep session (minutes)',0,15,1,15]] as const).map(([key,label,min,max,step,hint])=>
+                                        <label key={key} className="grid gap-1">{label}
+                                            <Input type="number" name={key} min={min} max={max} step={step}
+                                                placeholder={hint ? String(hint) : 'Runtime default'} value={draft.loop?.[key] ?? ''}
+                                                onChange={e=>{
+                                                    const next={...draft.loop};
+                                                    if(e.target.value)next[key]=e.target.valueAsNumber;else delete next[key];
+                                                    setDraft({...draft,loop:next});
+                                                }}/>
+                                        </label>)}
+                                </div>
+                                <label className="mt-3 flex items-center gap-2">
+                                    <input type="checkbox" checked={draft.loop?.reusePrefix!==false}
+                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,reusePrefix:e.target.checked}})}/>
+                                    Reuse matching prompt tokens
+                                </label>
+                                <p className="mt-1 text-xs text-muted-foreground">After switching to a hosted model, keep this chat’s session in RAM for up to 15 minutes. Set 0 to release it immediately. Downloaded weights stay on this device.</p>
+                            </details>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs text-muted-foreground">Reset creates a draft. Publish to apply it.</span>
                                 <Button type="button" size="sm" variant="outline" disabled={dirty}
@@ -194,7 +260,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                     </fieldset>
                 </form>
                 <div hidden={tab !== 'Settings'} className="mt-4 space-y-4">
-                    <p className="text-xs text-muted-foreground">Runtime and account settings below save separately from prompt revisions.</p>
+                    <p className="text-xs text-muted-foreground">Model and key settings below save separately from prompt revisions.</p>
                     {settings}
                 </div>
             </div>

@@ -1,8 +1,8 @@
 import type { DeviceTurn } from '../../console/src/components/agent/deviceRuntimeSessions';
 
-export type AgentTool = { name: string; description: string; run: (args: unknown, signal: AbortSignal) => unknown };
+export type AgentTool = { write?: boolean; name: string; description: string; run: (args: unknown, signal: AbortSignal) => unknown };
 export const clockTool: AgentTool = {
-    name: 'local_date', description: 'Read the current date, time and timezone on this device.',
+    write: false, name: 'local_date', description: 'Read the current date, time and timezone on this device.',
     run: () => ({ time: new Date().toString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
 };
 

@@ -58,6 +58,32 @@ export async function resolveLiveLayoutSurface(db:DbRunner,owner:string,request:
 
 /** null means no live layout has been published. Once selected, failures are terminal:
  * callers must not fall back to a historical capture or pre-rendered record HTML. */
+// The live renderer also owns ordinary, static publication pages. Be conservative:
+// only a positive list of inert content can produce an offline representation.
+function offlineArticle(layout: PageLayoutData, url?: URL) {
+    // Presentation adds public site metadata to otherwise empty authored roots.
+    const root=layout.root ?? {};
+    if (Object.keys(root).length) {
+        if (!url || Object.keys(root).some(key=>key!=='publicationRecordContext' && key!=='siteNavigationOrigin')) return false;
+        const metadata=root as {siteNavigationOrigin?:unknown;publicationRecordContext?:Record<string,unknown>};
+        const context=metadata.publicationRecordContext;
+        if (metadata.siteNavigationOrigin!==url.origin || !context || context.path!==url.pathname ||
+            typeof context.locale!=='string' || typeof context.siteName!=='string' ||
+            !context.settings || typeof context.settings!=='object' || Object.keys(context.settings).length ||
+            Object.keys(context).some(key=>!['path','locale','siteName','settings'].includes(key))) return false;
+    }
+    const blocks = (nodes: PageLayoutData['content']): boolean => nodes.every(node => {
+        if (!['Heading','Text','Paragraph','Section','Container','Columns','Column','Divider','Spacer'].includes(node.type)) return false;
+        if (Object.keys(node).some(k=>!['id','type','props','styles','children'].includes(k))) return false;
+        if (Object.entries(node.props ?? {}).some(([key,value])=>
+            !['text','level','tag','align'].includes(key) || !['number','string'].includes(typeof value) ||
+            (typeof value==='string' && /[<>{}]/.test(value)))) return false;
+        return !node.children || blocks(node.children);
+    });
+    return layout.content.length>0 &&
+        !Object.keys(layout).some(key=>!['root','content'].includes(key)) && blocks(layout.content);
+}
+
 export async function renderLiveLayoutPublication(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions):Promise<Response|null>{
     return serveLiveLayout(db,owner,request,options);
 }
@@ -79,7 +105,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         if(listHeader){try{if(listHeader.length>8192)throw Error();list=liveListRequestSchema.parse(JSON.parse(decodeURIComponent(listHeader)));}catch{throw new LivePageRequestError('invalid_list_request');}}
         const [reader,audience]=await Promise.all([
             liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout),
-            options.resolveAudience?.(owner,request)??Promise.resolve({authenticated:false}),
+            options.resolveAudience?.(owner,request)??Promise.resolve<VerifiedMenuAudience>({authenticated:false}),
         ]);
         close=reader.close;
         let storageRead:ReturnType<typeof configuredTranslationStorage>|undefined;
@@ -171,7 +197,16 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const page = { ...resolved.page, layout };
         const manifest = { version: active.pointer.hash, pages: {}, queries: {} };
         const branding=await readProjectSettings(settings,owner);
-        const document={...resolved.document,frontendEditing:options.frontendEditing,faviconUrl:typeof branding.faviconUrl==='string'&&branding.faviconUrl?branding.faviconUrl:'/static/icon.png'};
+        const offlineHeader=request.headers.get('X-Frontbase-Offline');
+        const anonymousArticle=request.method==='GET' && !url.search && !options.prepared && !options.previewDraft &&
+            !options.bindingEditor && !options.previewPalette && !options.indexingOnly && !options.previewSeoIdentity &&
+            !audience.authenticated && !audience.userId && !audience.contactType && !audience.permissionLevel &&
+            !['Cookie','Authorization','X-Frontbase-List','X-Project-Id','Range','X-Preview-Token'].some(h=>request.headers.has(h)) &&
+            (offlineHeader===null || offlineHeader==='snapshot-v1') &&
+            publication.staticPages.some(p=>p.pageId===resolved.sourcePageId && p.originalPath===sourceUrl.pathname) &&
+            offlineArticle(resolved.authored) && offlineArticle(layout,sourceUrl);
+        const snapshot=anonymousArticle && offlineHeader==='snapshot-v1';
+        const document={...resolved.document,frontendEditing:snapshot ? false : options.frontendEditing,faviconUrl:typeof branding.faviconUrl==='string'&&branding.faviconUrl?branding.faviconUrl:'/static/icon.png'};
         const optionLists=new Map<string,Promise<{value:string;label:string}[]>>();
         let formRecord:Record<string,unknown>|undefined;
         function readFormRecord(){
@@ -268,6 +303,17 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         headers.set('x-rendered-by', 'edge');
         headers.set('Pragma', 'no-cache');
         headers.set('Expires', '0');
+        if (anonymousArticle && !/<(?:form|input|textarea|iframe|object|embed)\b/i.test(html)) {
+            headers.set('X-Frontbase-Published-Page','public');
+            if (snapshot) {
+                headers.set('X-Frontbase-Offline','public-v1');
+                headers.set('Vary','X-Frontbase-Offline, Cookie, Authorization');
+                headers.set('Cache-Control','no-cache, must-revalidate');
+            } else {
+                const hint='<meta name="frontbase-offline" content="public-v1">';
+                return new Response(html.replace('</head>',hint+'</head>'),{headers});
+            }
+        }
         return new Response(request.method === 'HEAD' ? null : html, { headers });
     }catch(error){
         const invalid=error instanceof LivePageRequestError;

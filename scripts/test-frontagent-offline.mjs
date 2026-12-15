@@ -141,6 +141,25 @@ try {
     assert.equal(shellLoads(),4,'an evicted asset forces repair');
     await install();
     assert.equal(shellLoads(),5,'explicit refresh remains available');
+    // Fail the final pointer swap after all assets have been written. A quota
+    // interruption must leave both the old version and its cached files intact.
+    await page.evaluate(async base=>{
+        const {prepareOfflineShell}=await import(base+'assets/prepare.js');
+        const pointer=async()=>(await caches.match(base+'.offline-workspace',{cacheName:'frontbase-offline-index-v1'})).text();
+        const old=await pointer(), names=(await caches.keys()).sort().join(',');
+        const put=Cache.prototype.put;
+        let failed=false;
+        try {
+            Cache.prototype.put=function(key,value){
+                if(String(key).endsWith('.offline-workspace'))throw new DOMException('Full','QuotaExceededError');
+                return put.call(this,key,value);
+            };
+            await prepareOfflineShell({surface:'workspace',assets:[]});
+        } catch(e){ if(e.name!=='QuotaExceededError')throw e; failed=true; }
+        finally { Cache.prototype.put=put; }
+        if(!failed || old!==await pointer() || (await caches.keys()).sort().join(',')!==names ||
+            !await caches.match(base+'assets/prepare.js',{cacheName:old}))throw Error('Interrupted upgrade lost the last usable shell or left staged files');
+    },base);
     await page.goto(origin+'/first');
     await page.evaluate(async base=>{
         const {prepareOfflineShell}=await import(base+'assets/prepare.js');
@@ -170,5 +189,20 @@ try {
     assert.equal((await page.goto(origin+'/second')).status(),403);
     await context.setOffline(true);
     await assert.rejects(page.goto(origin+'/second',{timeout:5000}));
+    await context.close();
+    bad=false;
+    const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const phone=await mobile.newPage();
+    await phone.goto(origin+base);
+    await phone.evaluate(async base=>{
+        const {prepareOfflineShell}=await import(base+'assets/prepare.js');
+        await prepareOfflineShell({surface:'workspace',assets:[]});
+        await navigator.serviceWorker.ready;
+    },base);
+    await mobile.setOffline(true);
+    await phone.goto(origin+base+'dashboard');
+    assert.equal(await phone.locator('h1').innerText(),'Workspace');
+    await mobile.close();
+    console.log('PASS Interrupted quota-limited upgrade and mobile Chromium offline restart.');
     console.log('PASS Anonymous public visits, opt-outs, private exclusions, shell deduplication and updates, offline reload, visitor bundle, public links, revocation and fresh online navigation.');
 } finally { await browser?.close(); server.closeAllConnections(); server.close(); }

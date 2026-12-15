@@ -6,7 +6,7 @@ import { exactReadCandidate, tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
-import { WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { resolveWorkspaceBranch, compactWorkspaceHistory, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -48,14 +48,22 @@ export async function generateOnDevice(
     const latest = messages.at(-1);
     const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
     const useCutoff = selected.id !== 'qwen';
-    if (!semantic) status('MiniLM off');
+    const loop = resolveWorkspaceBranch(profile?.profile?.loop, messages);
+    if (profile?.profile && loop !== profile.profile.loop) {
+        profile = {...profile,profile:{...profile.profile,loop}};
+        status('Branch matched · direct reply');
+    }
+    const adaptive = loop?.thinking === 'adaptive' && selected.id === 'qwen';
+    if (adaptive || loop?.thinking === 'off') thinking = false;
+    if (loop?.turnBudgetMs)
+        signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]);
+    if (profile && loop?.writePolicy === 'deny') profile = { ...profile, tools: profile.tools.filter(tool => tool.write === false) };
+    if (loop?.mode === 'direct' || loop?.maxModelPasses === 1) status('Direct reply · tools off');
+    else if (loop?.mode === 'tools') status('Tool loop · using granted tools');
+    else if (!semantic) status('MiniLM off');
     else if (hasImage || reference) status('MiniLM skipped for attachments');
     else if (latest?.role === 'user') {
         const published = profile?.profile;
-        // Routing, tool calls and generation share the published turn deadline.
-        const budget = published?.loop?.turnBudgetMs;
-        if (budget && Number.isSafeInteger(budget) && budget > 0)
-            signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(budget, WORKSPACE_MAX_TURN_MS))]);
         // Classify only authorized metadata. Keep local implementations separate, including the clock identity.
         const candidates = profile && published ? profile.tools.filter(tool => published.tools.includes(tool.name))
             : tools.map(({ name, description }) => ({ name, label: name, description, write: false }));
@@ -81,7 +89,8 @@ export async function generateOnDevice(
                 offered = selectLfmTools(advice, candidates);
             } else if (advice) {
                 const plan = planQwenTurn(advice, candidates, thinking, messages.length === 1);
-                thinking = plan.thinking;
+                thinking = adaptive ? !advice.decision.blocked && !advice.decision.clarify && advice.decision.complexity === 2 : plan.thinking;
+                if (adaptive) status(thinking ? 'Reasoning enabled for complex request' : 'Reasoning skipped');
                 offered = plan.tools;
                 clarify = !!plan.clarify;
             } else if (useCutoff) {
@@ -111,12 +120,50 @@ export async function generateOnDevice(
             }
         } else status('MiniLM skipped · no tools available');
     }
+    if (semantic && !reference && !hasImage && latest?.role==='user' && profile?.profile?.loop?.skillMode==='relevant') {
+        const saved = profile.profile;
+        const granted = profile.skills.filter(s=>saved.skills.includes(s.id));
+        if (granted.length) {
+            const keys = granted.map((s,i)=>({name:s.name.slice(0,150)+' '+i,description:s.description.slice(0,600)}));
+            const advice = await import('./miniLM').then(({adviseWorkspaceTurn}) =>
+                adviseWorkspaceTurn(latest.content,keys,AbortSignal.any([signal,AbortSignal.timeout(4000)]),'discovery')
+            ).catch(()=>undefined);
+            signal.throwIfAborted();
+            // Only this turn receives the narrowed list. Fall back to shared keyword matching if unavailable.
+            if (advice) {
+                const selected = new Set(advice.ranking.filter(r=>r.similarity>=0.45).slice(0,3).map(r=>r.name));
+                const skills = granted.filter((_,i)=>selected.has(keys[i].name));
+                profile = {...profile,skills,profile:{...saved,loop:{...saved.loop,skillMode:'always'}}};
+                status('Matching skills · '+skills.length);
+            }
+        }
+    }
+    const live = profile?.profile?.context;
+    if (profile && !hasImage && !reference && (live?.notes || live?.pages || live?.savedViews || live?.components)) {
+        const { localReferenceTurn } = await import('./localReferenceTurn');
+        const enriched = await localReferenceTurn(messages, profile, signal, semantic).catch(() => messages);
+        signal.throwIfAborted();
+        if (enriched !== messages) {
+            messages = enriched;
+            profile = { ...profile, tools: [] };
+            status('Using local references · tools off for this reply');
+        }
+    }
+    if (live?.compact) {
+        const output = profile?.profile?.generation?.maxOutputTokens ?? (thinking ? 1024 : 256);
+        const instructions = workspaceTurnConfig(profile,tools,latest?.content);
+        const reserve = output + 128 + new TextEncoder().encode(instructions.system + instructions.available.map(t=>t.name+t.description).join('')).length
+            + instructions.available.length * 100;
+        const bounded = compactWorkspaceHistory(messages,Math.min(context, live.budget ?? 4096),reserve);
+        if (bounded !== messages) status('Shortened earlier chat for this reply');
+        messages = bounded;
+    }
     const textMode = profile?.profile?.loop?.toolCalling === 'text';
     if (!textMode || hasImage) {
         const { generateWllamaWorkspaceTurn } = await import('./wllamaWorkspaceTurn');
-        const { system, available } = workspaceTurnConfig(profile, tools);
+        const { system, available } = workspaceTurnConfig(profile, tools, latest?.content);
         return generateWllamaWorkspaceTurn({ session, messages, context, url, signal, status, render, thinking, model,
-            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available, loop: profile?.profile?.loop,
+            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available, generation: profile?.profile?.generation, loop: profile?.profile?.loop,
             projectorUrl: selected.projectorPath && new URL(selected.projectorPath, url).href });
     }
     await runWorkspaceTurn(messages, profile, tools, signal,

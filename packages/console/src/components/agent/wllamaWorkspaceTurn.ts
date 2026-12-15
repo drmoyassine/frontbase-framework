@@ -1,5 +1,5 @@
 import { runBrowserAgentTurn, type BrowserAgentMessage, type DeviceAgentTool } from '@frontbase/agent/browser-turn';
-import type { LoopSettings } from '@frontbase/agent/control-plane';
+import { browserTuning, type LoopSettings } from '@frontbase/agent/control-plane';
 import { browserModel } from '@frontbase/agent/browser-models';
 import type { DeviceSession } from './deviceRuntimeSessions';
 import { readWllamaCompletion } from './wllamaCompletion';
@@ -20,6 +20,7 @@ type TurnOptions = {
     system: string;
     tools: DeviceAgentTool[];
     loop?: LoopSettings;
+    generation?: import('@frontbase/agent/control-plane').WorkspaceGeneration;
 };
 
 export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
@@ -31,7 +32,7 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
     if (!vision && messages.some(message => message.images?.length))
         throw new Error('This browser model has no vision projector.');
     const response = await runBrowserAgentTurn({
-        name, systemPrompt: system, messages, tools, signal, loop: options.loop, vision, modelId: model,
+        name, systemPrompt: system, messages, tools, signal, loop: options.loop, generation: options.generation, vision, modelId: model,
         onTool: name => status('Using ' + name + '…'),
         async complete(input, init) {
             const request = new Request(input, init);
@@ -45,7 +46,7 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
                         if (!producer.signal.aborted) controller.enqueue(encoder.encode('data: ' + event + '\n\n'));
                     };
                     void session.generate('wllama', [], context, url, active, status, send, undefined,
-                        { ...completion, model, thinking, projectorUrl: vision ? projectorUrl : undefined })
+                        { ...completion, tuning: browserTuning(options.loop), generation: options.generation, model, thinking, projectorUrl: vision ? projectorUrl : undefined })
                         .then(() => {
                             if (producer.signal.aborted) return;
                             send('[DONE]');

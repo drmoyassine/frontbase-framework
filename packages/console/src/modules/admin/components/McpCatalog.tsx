@@ -22,7 +22,7 @@ export function SearchReview({ serverId }: { serverId: string }) {
     async function act(action:'review'|'apply'|'discard'){
         setBusy(true);
         try {
-            const response=await fetch('/api/mcp-servers/'+encodeURIComponent(serverId)+'/proposal',{
+            const response=await fetch(`/api/mcp-servers/${encodeURIComponent(serverId)}/proposal`,{
                 method:'POST',headers:{'Content-Type':'application/json'},
                 body:JSON.stringify({action,id:plan?.id,customer:plan?.customer}),
             });

@@ -60,12 +60,12 @@ Deno.test("device turn keeps the local transcript and executes a native tool thr
 });
 
 Deno.test("workspace profile limit bounds tool execution and leaves a final answer step", async () => {
-  for (const cap of [1, 3]) {
+  for (const [cap, passesAllowed] of [[1,2], [3,4], [3,2]]) {
     let executed = 0;
     let passes = 0;
     const result = await runBrowserAgentTurn({
       name: "Capped agent", systemPrompt: "Use the supplied tool.", signal: new AbortController().signal,
-      messages: [{ role: "user", content: "Check the engine." }], loop: { maxToolSteps: cap },
+      messages: [{ role: "user", content: "Check the engine." }], loop: { maxToolSteps: cap, maxModelPasses: passesAllowed },
       tools: [{ name: "engine_status", description: "Check engine health.", run() { return ++executed; } }],
       async complete(input, init) {
         const request = await new Request(input, init).json();
@@ -79,9 +79,31 @@ Deno.test("workspace profile limit bounds tool execution and leaves a final answ
       },
     });
     assert.match(await result.text(), /Healthy/);
-    assert.equal(executed, cap);
-    assert.equal(passes, cap + 1);
+    assert.equal(executed, passesAllowed - 1);
+    assert.equal(passes, passesAllowed);
   }
+});
+
+Deno.test("the last model pass cannot dispatch a tool even if the model ignores tool_choice", async () => {
+  let passes = 0, executed = 0;
+  const result = await runBrowserAgentTurn({
+    name: "Strict agent", systemPrompt: "Read.", signal: new AbortController().signal,
+    messages: [{role:"user",content:"Read."}], loop:{maxToolSteps:4,maxModelPasses:2,parallelReads:true},
+    tools: [{name:"read",write:false,description:"Read.",run(){ return ++executed; }}],
+    async complete(input,init) {
+      const request = await new Request(input,init).json();
+      ++passes;
+      if (passes === 2) assert.equal(request.tool_choice,"none");
+      const tool_calls = [0,1].map(index=>({
+        index, id: "read_" + passes + "_" + index, type:"function", function:{name:"read",arguments:"{}"},
+      }));
+      const chunk = {id:"test",model:"test",created:1,choices:[{index:0,delta:{tool_calls},finish_reason:"tool_calls"}]};
+      return new Response("data: " + JSON.stringify(chunk) + "\n\ndata: [DONE]\n\n", {headers:{"Content-Type":"text/event-stream"}});
+    },
+  });
+  await result.text();
+  assert.equal(passes,2);
+  assert.equal(executed,2);
 });
 
 Deno.test("explicit browser turn deadline aborts the provider signal", async () => {

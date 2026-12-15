@@ -79,13 +79,12 @@ function ModelSettings() {
 }
 export function FrontAgentSettings({ keys }: { keys?: ReactNode }) {
     if (isCloud()) return <><WorkspaceAgentProfileSettings />{keys}</>;
-    return <WorkspacePromptEditor settings={
+    return <WorkspacePromptEditor accountSettings={<WorkspaceAgentProfileSettings />} settings={
         <>
             <Card>
                 <CardHeader><CardTitle>Workspace model</CardTitle></CardHeader>
                 <CardContent><ModelSettings /></CardContent>
             </Card>
-            <WorkspaceAgentProfileSettings />
             {keys}
         </>
     } />;

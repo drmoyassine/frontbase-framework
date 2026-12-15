@@ -313,7 +313,10 @@ export function registerAgentRoutes(
                             name: 'mcp:' + row.id + ':' + tool.name,
                             label: String(row.name) + ' · ' + tool.name,
                             description: String(tool.description ?? tool.name).slice(0, 400),
-                            write: tool.annotations?.readOnlyHint !== true,
+                            // The remote server controls its annotations. A hint cannot authorize unattended actions.
+                            write: true,
+                            binding: JSON.stringify([row.id, row.url, row.transport, row.config, row.updated_at, row.name,
+                                tool.name, tool.description, tool.inputSchema]),
                             row, remoteName: tool.name as string,
                         })).filter(tool => !enabled || enabled.includes(tool.name)).slice(0, 50);
                 } catch { return []; }
@@ -321,12 +324,12 @@ export function registerAgentRoutes(
         }
         registerWorkspaceAgentProfile(app, kvFor, workspaceNow, runner, {
             discover: async (tenant, enabled) => (await discoverWorkspaceTools(tenant, enabled))
-                .map(({ name,label,description,write }) => ({ name,label,description,write })),
-            call: async (tenant, name, args) => {
+                .map(({ name,label,description,write,binding }) => ({ name,label,description,write,binding })),
+            call: async (tenant, name, args, binding) => {
                 const [tool] = await discoverWorkspaceTools(tenant, [name]);
-                if (!tool) throw new Error('MCP tool unavailable');
+                if (!tool || tool.binding !== binding) throw new Error('MCP tool unavailable');
                 const [current] = await runner.query('SELECT * FROM mcp_servers WHERE tenant_slug = ? AND id = ?', [tenant, tool.row.id]);
-                if (!current || current.config !== tool.row.config || current.url !== tool.row.url) throw Error('installation_changed');
+                if (!current || !current.is_active || current.updated_at !== tool.row.updated_at || current.transport !== tool.row.transport || current.config !== tool.row.config || current.url !== tool.row.url) throw Error('installation_changed');
                 return mcpRequest(current, 'tools/call', { name: tool.remoteName, arguments: args });
             },
         }, personas);

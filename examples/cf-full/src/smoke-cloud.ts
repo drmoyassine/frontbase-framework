@@ -70,12 +70,13 @@ const req = (host: string, path: string, init?: RequestInit) =>
 
 const text = async (r: Response) => await r.text();
 
-/** Publish a page row directly (the smoke serves rows; the publish ROUTE is
- *  compat-tested elsewhere) and optionally flip is_public. */
-const publishRow = (tenant: string, pageId: string, isPublic = true) => runner.exec(
-    'UPDATE compat_pages SET is_published = 1, is_public = ? WHERE tenant_slug = ? AND id = ?',
-    [isPublic ? 1 : 0, tenant, pageId],
-);
+// A Cloud tenant serves immutable snapshots. Set visibility before publishing.
+const publishRow = async (tenant: string, pageId: string, isPublic = true) => {
+    await runner.exec('UPDATE compat_pages SET is_public = ? WHERE tenant_slug = ? AND id = ?',
+        [isPublic ? 1 : 0, tenant, pageId]);
+    const result = await new PagesStore(runner, tenant, true).publish(pageId, 'local', NOW);
+    if ('error' in result) throw new Error(result.error);
+};
 
 console.log('── cloud smoke: seeding ──');
 
@@ -208,21 +209,18 @@ await check('SAME session is ANONYMOUS on another tenant\'s host (scoped → 401
     const r = await req(`globex.${ZONE}`, '/api/auth/me', { headers: { cookie: acmeCookie } });
     return r.status === 401;
 });
-await check('scoped session gets the GATED document for globex\'s private page (no auth bypass)', async () => {
-    // A private page to an unauthenticated visitor renders the
-    // blurred-preview gated document (content stays in the body BY DESIGN —
-    // the overlay is the API gate; data fetches are skipped). The
-    // assertion is the GATE: the blur/overlay wrapper is present, i.e. the
-    // scoped session was treated as anonymous rather than let through.
-    const body = await text(await req(`globex.${ZONE}`, '/letter', { headers: { cookie: acmeCookie } }));
-    return body.includes('user-select:none') && body.includes('Globex Private Letter');
-});
-await check('normal pages never carry the gate (contrast — wrapper is private-only)', async () => {
-    // Guards the probe above against a false positive: if EVERY document
-    // carried the blur wrapper, the gated assertion would prove nothing. A
-    // public page must render normally.
+// The Cloud serving plane only resolves public snapshots. Private content
+// must never reach the client, even under a different tenant's valid login.
+for (const cookie of [undefined, acmeCookie]) {
+    await check('private publication is absent for ' + (cookie ? 'a foreign session' : 'an anonymous visitor'), async () => {
+        const response = await req(`globex.${ZONE}`, '/letter', cookie ? { headers: { cookie } } : {});
+        const body = await text(response);
+        return response.status === 404 && !body.includes('Globex Private Letter');
+    });
+}
+await check('public snapshot renders without a gate', async () => {
     const normal = await text(await req(`globex.${ZONE}`, '/globex-only'));
-    return !normal.includes('user-select:none');
+    return normal.includes('All about Globex') && !normal.includes('user-select:none');
 });
 
 console.log('── app host ──');

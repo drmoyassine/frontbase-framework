@@ -198,7 +198,7 @@ export interface RunAgentTurnDeps {
    */
   turnStore?: TurnStore;
   /** Optional device-hosted inference. These dependencies are supplied by the host, never by the request body. */
-  workspaceInference?: { execution: 'browser' | 'server'; vision?: boolean; profile: AgentProfile; model: BuiltModel; tools: ToolSet; systemPrompt: string };
+  workspaceInference?: { allowToolsForStep?: (finalPass: boolean) => boolean; sampling?: {stopSequences?:string[]; temperature?:number; topP?:number; maxOutputTokens?:number}; execution: 'browser' | 'server'; vision?: boolean; profile: AgentProfile; model: BuiltModel; tools: ToolSet; systemPrompt: string };
   /**
    * Client for history replay reads. App chat: userClient (RLS as caller).
    * DEC-085 headless no-auth case: admin — a thread-scoped infrastructure
@@ -1906,7 +1906,8 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
       : { tools: tools as Record<string, never> }),
     stopWhen: stepCountIs(maxToolSteps),
     ...(deps.workspaceInference && { prepareStep: ({ stepNumber }) =>
-      stepNumber === maxToolSteps - 1 ? { toolChoice: 'none' as const } : undefined }),
+      (deps.workspaceInference?.allowToolsForStep?.(stepNumber >= maxToolSteps - 1) ?? stepNumber < maxToolSteps - 1)
+        ? undefined : { toolChoice: 'none' as const } }),
     // TASK-231: capture in-flight tool calls for the pre-deadline checkpoint.
     onChunk: (chunkEvent: unknown) => {
       // deno-lint-ignore no-explicit-any
@@ -1942,6 +1943,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     // TASK-205 fallback (which itself retries once) instead. The deadline
     // guarantees a hung stream can't hang the turn past the edge wall clock.
     ...(deps.workspaceInference?.execution === 'server' && { maxOutputTokens: 1024 }),
+    ...deps.workspaceInference?.sampling,
     maxRetries: deps.workspaceInference ? 0 : 1,
     abortSignal: turnSignal,
     ...(confirmWritesApproval ? { toolApproval: toolApprovalFn } : {}),
@@ -2033,7 +2035,13 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
   // Fallback armed: pipe the UI stream through composeWithFallback, which swaps
   // in a fallback turn ONLY when the provider died before any content part —
   // mid-answer failures surface honestly instead of stitching two half-replies.
-  const messageMetadata = ({ part }: { part: { type: string } }): Record<string, unknown> | undefined => {
+  const messageMetadata = ({ part }: { part: { type: string; usage?: unknown } }): Record<string, unknown> | undefined => {
+    // Forward counts only. Raw provider metadata can include request details.
+    if (deps.workspaceInference && part.type === "finish-step") {
+      const usage = part.usage as {inputTokens?:number; outputTokens?:number} | undefined;
+      if (usage && Number.isSafeInteger(usage.inputTokens) && Number.isSafeInteger(usage.outputTokens))
+        return { passUsage: { input: usage.inputTokens, output: usage.outputTokens } };
+    }
     if (part.type === "start") {
       const meta: Record<string, unknown> = {
         showToolCalls: profile.show_tool_calls !== false,

@@ -187,6 +187,9 @@ export interface FrontbaseWorkflowNodeConfig extends JsonObject {
  */
 export type ToolCallingMode = "native" | "text" | "auto";
 
+export const WORKSPACE_PROMPT_BLOCKS = ["instructions", "context", "tools", "views", "skills"] as const;
+export type WorkspacePromptBlock = typeof WORKSPACE_PROMPT_BLOCKS[number];
+
 /**
  * How an agent's turn loop behaves where its runtime lets it choose
  * (DEC-010). The same shape as the agent table's `loop_config`, key for key:
@@ -195,6 +198,26 @@ export type ToolCallingMode = "native" | "text" | "auto";
  * limit and says so.
  */
 export interface LoopSettings extends JsonObject {
+  promptOrder?: WorkspacePromptBlock[] | undefined;
+  toolGuidance?: string | undefined;
+  maxModelPasses?: number | null | undefined;
+  parallelReads?: boolean | undefined;
+  stopSequences?: string[] | undefined;
+  browserRepetitionPenalty?: number | undefined;
+  browserRetentionMinutes?: number | undefined;
+  browserThreads?: number | undefined;
+  browserMinP?: number | undefined;
+  browserTopK?: number | undefined;
+  reusePrefix?: boolean | undefined;
+  handoff?: "off" | "ask" | undefined;
+  directWhen?: "never" | "first" | "followup" | "image" | undefined;
+  thinking?: "default" | "off" | "adaptive" | undefined;
+  views?: boolean | undefined;
+  mode?: "direct" | "tools" | "smart" | undefined;
+  writePolicy?: "review" | "deny" | undefined;
+  readRetries?: number | undefined;
+  skillMode?: "always" | "relevant" | "off" | undefined;
+  skillPosition?: "before" | "after" | undefined;
   toolCalling?: ToolCallingMode | undefined;
   /** Tool steps one main turn may take. */
   maxToolSteps?: number | null | undefined;
@@ -562,6 +585,7 @@ export const WORKSPACE_MAX_TOOL_CALLS = KERNEL_MAX_TOOL_STEPS - 1;
 export const WORKSPACE_MAX_TURN_MS = 600_000;
 
 export interface WorkspaceBundle {
+  generation?: import("./workspace-policy.ts").WorkspaceGeneration;
   name: string;
   systemPrompt: string;
   tools: string[];

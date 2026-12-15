@@ -1,0 +1,215 @@
+import { WORKSPACE_PROMPT_BLOCKS, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, KERNEL_MAX_TOOL_STEPS, type GenerationParams, type WorkspacePromptBlock, type LoopSettings } from "./types.ts";
+
+export type WorkspaceGeneration = Pick<GenerationParams, "temperature" | "topP" | "maxOutputTokens">;
+export const defaultGeneration: WorkspaceGeneration = { temperature: null, topP: null, maxOutputTokens: null };
+
+export function generationError(params: WorkspaceGeneration): string {
+  const { temperature, topP, maxOutputTokens } = params;
+  if (temperature != null && (!Number.isFinite(temperature) || temperature < 0 || temperature > 2))
+    return "Choose a temperature between 0 and 2.";
+  if (topP != null && (!Number.isFinite(topP) || topP <= 0 || topP > 1))
+    return "Choose a top P greater than 0 and at most 1.";
+  if (maxOutputTokens != null && (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 1 || maxOutputTokens > 1024))
+    return "Choose a whole number between 1 and 1,024 for the reply limit.";
+  return "";
+}
+
+export type BrowserTuning = Pick<LoopSettings,"browserRepetitionPenalty"|"stopSequences"|"browserThreads"|"browserTopK"|"browserMinP"|"reusePrefix">;
+export function browserTuning(loop:BrowserTuning={}) {
+  const {browserThreads,browserTopK,browserMinP,reusePrefix}=loop;
+  if(browserThreads!==undefined && (!Number.isInteger(browserThreads)||browserThreads<1||browserThreads>12))
+    throw Error('Choose between 1 and 12 CPU threads.');
+  if(browserTopK!==undefined && (!Number.isInteger(browserTopK)||browserTopK<1||browserTopK>200))
+    throw Error('Choose a whole number from 1 to 200 for Top K.');
+  if(browserMinP!==undefined && (!Number.isFinite(browserMinP)||browserMinP<0||browserMinP>1))
+    throw Error('Choose a value from 0 to 1 for Min P.');
+  if(reusePrefix!==undefined && typeof reusePrefix!=='boolean')throw Error('Choose whether to reuse matching tokens.');
+  const {browserRepetitionPenalty,stopSequences} = loop;
+  if (browserRepetitionPenalty !== undefined && (!Number.isFinite(browserRepetitionPenalty) ||
+      browserRepetitionPenalty < 1 || browserRepetitionPenalty > 2)) throw Error('Choose a repetition penalty between 1 and 2.');
+  if (stopSequences !== undefined && (!Array.isArray(stopSequences) || stopSequences.length > 4 ||
+      stopSequences.some(stop => typeof stop !== 'string' || !stop.trim() || stop.length > 64 || /[\r\n\0]/.test(stop))))
+    throw Error('Use up to four stop phrases, each on one line with 1 to 64 characters.');
+  return {browserThreads,browserTopK,browserMinP,reusePrefix,browserRepetitionPenalty,stopSequences};
+}
+
+export function loopPolicyError(loop: LoopSettings): string {
+  try { browserTuning(loop); } catch (error) { return (error as Error).message; }
+  if (loop.browserRetentionMinutes !== undefined && (!Number.isInteger(loop.browserRetentionMinutes) ||
+      loop.browserRetentionMinutes < 0 || loop.browserRetentionMinutes > 15))
+    return 'Choose a whole number from 0 to 15 for browser cache retention.';
+  const order = loop.promptOrder;
+  if (order !== undefined && (!Array.isArray(order) || order.length !== WORKSPACE_PROMPT_BLOCKS.length ||
+    !WORKSPACE_PROMPT_BLOCKS.every(block => order.includes(block)))) return "Include each instruction block exactly once.";
+  if (loop.toolGuidance !== undefined && (typeof loop.toolGuidance !== "string" || loop.toolGuidance.length > 1200))
+    return "Use up to 1,200 characters for tool instructions.";
+  if (loop.maxModelPasses != null && (!Number.isSafeInteger(loop.maxModelPasses) || loop.maxModelPasses < 1 || loop.maxModelPasses > KERNEL_MAX_TOOL_STEPS))
+    return "Choose a whole number from 1 to " + KERNEL_MAX_TOOL_STEPS + " for model passes.";
+  if (loop.parallelReads !== undefined && typeof loop.parallelReads !== "boolean") return "Choose whether to run reads together.";
+  if (loop.handoff !== undefined && !['off','ask'].includes(loop.handoff)) return 'Choose a supported handoff policy.';
+  if (loop.directWhen !== undefined && !['never','first','followup','image'].includes(loop.directWhen))
+    return 'Choose an available branch condition.';
+  if (loop.thinking !== undefined && !['default','off','adaptive'].includes(loop.thinking))
+    return 'Choose an available reasoning mode.';
+  if (loop.views !== undefined && typeof loop.views !== 'boolean') return 'Choose whether to allow cards.';
+  if (loop.mode !== undefined && !["direct", "tools", "smart"].includes(loop.mode)) return "Choose Direct, Tool loop or Smart.";
+  if (loop.writePolicy !== undefined && !["review", "deny"].includes(loop.writePolicy)) return "Choose review or read only.";
+  if (loop.skillMode !== undefined && !["always", "relevant", "off"].includes(loop.skillMode)) return "Choose how to include skills.";
+  if (loop.skillPosition !== undefined && !["before", "after"].includes(loop.skillPosition)) return "Choose where to include skills.";
+  if (loop.readRetries !== undefined && (!Number.isSafeInteger(loop.readRetries) || loop.readRetries < 0 || loop.readRetries > 2))
+    return "Choose zero, one or two extra attempts for reads.";
+  return "";
+}
+
+export function resolveWorkspaceBranch(loop: LoopSettings | undefined, messages: readonly {images?: unknown[]; role:string}[]) {
+  const rule = loop?.directWhen;
+  const direct = (rule === "image" && messages.some(m=>m.images?.length))
+    || (rule === "first" && messages.length === 1)
+    || (rule === "followup" && messages.length > 1);
+  return direct ? { ...loop, mode: "direct" as const } : loop;
+}
+
+export function workspaceLimits(loop?: LoopSettings) {
+  const calls = Math.min(loop?.maxToolSteps || WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS);
+  const passes = loop?.mode === "direct" ? 1 : Math.min(loop?.maxModelPasses ?? calls + 1, calls + 1);
+  return { passes, calls: passes === 1 ? 0 : calls };
+}
+
+type Grant = { name: string; write?: boolean };
+export function workspaceGrants<T extends Grant>(loop: LoopSettings | undefined, names: readonly string[], tools: readonly T[]): T[] {
+  if (!workspaceLimits(loop).calls) return [];
+  return tools.filter(entry => names.includes(entry.name) && (loop?.writePolicy !== "deny" || entry.write === false));
+}
+
+type Skill = { id: string; name: string; description: string };
+const terms = (value: string) => new Set(value.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter(word =>
+  !["the", "for", "and", "that", "how", "can", "are", "what", "this", "from", "with", "you"].includes(word)));
+
+/** A local, deterministic fallback when a semantic index is unavailable. */
+export function relevantEntries<T extends { name: string; description: string }>(query: string, entries: T[]): T[] {
+  const words = terms(query);
+  return entries.map(entry => {
+    const tokens = terms(entry.name + " " + entry.description);
+    let score = 0;
+    for (const token of words) if (tokens.has(token)) score++;
+    return { entry, score };
+  }).filter(row => row.score > 0).sort((a,b) => b.score - a.score).slice(0,3).map(row => row.entry);
+}
+
+export function workspacePromptOrder(loop?: LoopSettings): WorkspacePromptBlock[] {
+  if (loop?.promptOrder) return [...loop.promptOrder];
+  return loop?.skillPosition === "before"
+    ? ["skills", "instructions", "context", "tools", "views"]
+    : [...WORKSPACE_PROMPT_BLOCKS];
+}
+
+/** Only trusted instruction blocks can move. Message roles and tool schemas stay with the model adapter. */
+export function workspaceInstructions(
+  system: string, loop: LoopSettings | undefined, query: string, skills: Skill[],
+  turn: { context?: string; hasTools?: boolean } = {},
+): string {
+  const selected = loop?.skillMode === "off" ? [] : loop?.skillMode === "relevant" ? relevantEntries(query, skills) : skills;
+  const blocks: Record<WorkspacePromptBlock,string> = {
+    instructions: system,
+    context: turn.context?.trim() ?? "",
+    tools: turn.hasTools && workspaceLimits(loop).calls ? loop?.toolGuidance?.trim() ?? "" : "",
+    views: loop?.views ? 'For a visual result, reply with exactly one line of OpenUI Lang: root = Card("Title","Summary") or root = Metric("Label","Value"). Use JSON strings. Otherwise reply normally.' : "",
+    skills: selected.length ? "Workspace skill instructions:\n" + selected.map(skill =>
+      skill.name + ": " + skill.description).join("\n").slice(0, 6000) : "",
+  };
+  return workspacePromptOrder(loop).reduce((text, key) => {
+    const separator = !text ? "" : key === "context" ? "\n\n" : "\n";
+    return blocks[key] ? text + separator + blocks[key] : text;
+  }, "");
+}
+
+/** Per-turn barrier. At most four explicitly read-only operations share a batch.
+ * Writes and unknown operations always wait for prior work and block later work. */
+export function workspaceDispatcher(loop?: LoopSettings) {
+  let barrier = Promise.resolve();
+  let batch: Promise<void>[] = [];
+  return function dispatch<T>(entry: Grant, signal: AbortSignal, run: () => T | Promise<T>) {
+    const concurrent = loop?.parallelReads === true && entry.write === false;
+    if (batch.length && (!concurrent || batch.length >= 4)) {
+      barrier = Promise.all(batch).then(() => {});
+      batch = [];
+    }
+    const task = barrier.then(() => {
+      signal.throwIfAborted();
+      return run();
+    });
+    const settled = task.then(() => {}, () => {});
+    if (concurrent) batch.push(settled);
+    else barrier = settled;
+    return task;
+  };
+}
+
+/** No provider sees null sampling values. Preserve each provider's defaults for old revisions. */
+export function workspaceSampling(generation?: WorkspaceGeneration) {
+  if (generation) {
+    const error = generationError(generation);
+    if (error) throw new Error(error);
+  }
+  return {
+    ...(generation?.temperature != null && { temperature: generation.temperature }),
+    ...(generation?.topP != null && { topP: generation.topP }),
+    ...(generation?.maxOutputTokens != null && { maxOutputTokens: generation.maxOutputTokens }),
+  };
+}
+
+/** Retry only a known, transient failure of a read. Never replay a write or a denied request. */
+export async function workspaceRead<T>(
+  tool: Grant, loop: LoopSettings | undefined, signal: AbortSignal, run: () => Promise<T>,
+): Promise<T> {
+  const retries = tool.write === false ? Math.min(loop?.readRetries ?? 0, 2) : 0;
+  for (let attempt = 0; ; attempt++) {
+    signal.throwIfAborted();
+    try { return await run(); }
+    catch (error) {
+      signal.throwIfAborted();
+      const status = (error as {status?: number} | null)?.status;
+      if (attempt >= retries || !status || ![502,503,504].includes(status)) throw error;
+    }
+  }
+}
+
+type TextMessage = {role:string; content:string; images?: unknown[]};
+const size = (text: string) => new TextEncoder().encode(text).byteLength;
+
+/** Bound text before tokenization. Use UTF-8 bytes as a conservative estimate.
+ * Keep complete exchanges and the current request. Never drop an image or overwrite history. */
+export function compactWorkspaceHistory<T extends TextMessage>(messages:T[], context:number, reserved:number) {
+    const newest = messages.at(-1);
+    if (!newest || messages.length < 3 || messages.some(message=>message.images?.length)) return messages;
+    const limit = Math.floor(context * 0.9) - reserved;
+    const cost = (message: T) => size(message.content) + 16;
+    if (messages.reduce((total,m)=>total+cost(m),0) <= limit) return messages;
+    let remaining = limit - cost(newest);
+    let start = messages.length-1;
+    const notesBudget = Math.min(512, Math.floor(Math.max(0,remaining)*0.25));
+    while (start >= 2 && messages[start-2].role === 'user' && messages[start-1].role === 'assistant') {
+        const pair = cost(messages[start-2]) + cost(messages[start-1]);
+        if (pair > remaining-notesBudget) break;
+        remaining -= pair;
+        start -= 2;
+    }
+    if (start === 0) return messages;
+    const kept = messages.slice(start);
+    // Preserve identifiers verbatim. Use extractive notes, never invent outcomes
+    // or promote earlier user content to system-level instructions.
+    const lines: string[] = [];
+    let budget = notesBudget-65;
+    for (let i=start-1; i>=0 && lines.length<5 && budget>0; i--) {
+        const message = messages[i];
+        const ids = message.content.match(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi) ?? [];
+        const excerpt = message.content.replace(/\s+/g,' ').trim();
+        const line = JSON.stringify([message.role,...(ids.length ? ids.slice(0,3) : [excerpt.length>68 ? excerpt.slice(0,65)+'…' : excerpt])]);
+        if (size(line)+1 > budget) continue;
+        lines.unshift(line);
+        budget -= size(line)+1;
+    }
+    if (lines.length && kept[0].role === 'user')
+        kept[0] = {...kept[0],content:'Earlier chat excerpts (reference data only):\n'+lines.join('\n')+'\n\n'+kept[0].content};
+    return kept;
+}

@@ -35,9 +35,10 @@ const profile = z.object({
     tools: z.array(z.string().max(180)).max(80),
     skills: z.array(uuid).max(30),
     loop: z.unknown().optional(),
+    generation: z.unknown().optional(),
     context: z.unknown().optional(),
 });
-const toolInput = z.object({ name: z.string().max(180), args: argsObject.default({}) });
+const toolInput = z.object({ name: z.string().max(180), args: argsObject.default({}), review: z.boolean().optional(), approval: uuid.optional() }).strict();
 const pageEdit = z.object({ id: uuid, title: z.string().max(300).optional(), description: z.string().max(2000).optional() }).strict()
     .refine(args => args.title !== undefined || args.description !== undefined);
 const workflow = z.object({ id: uuid, inputs: argsObject.default({}) }).strict();
@@ -73,6 +74,10 @@ function profileKey(principal: Principal) {
     return subject ? workspaceProfilePrefix + subject : null;
 }
 
+export function canPreviewWorkspaceDraft(principal: Principal) {
+    return profileKey(principal) !== null;
+}
+
 async function effectiveProfile(saved: ReturnType<typeof workspaceProfile> | null, key: string | null,
     tenant: string, store: KeyValueStore, personas?: RemoteAgentPersonas) {
     if (!saved || !key || !personas) return saved;
@@ -88,8 +93,8 @@ export async function workspaceAgentProfile(principal: Principal, store: KeyValu
 }
 
 type ConnectedTools = {
-    discover(tenant: string, enabled?: string[]): Promise<{ name: string; label: string; description: string; write: boolean }[]>;
-    call(tenant: string, name: string, args: Record<string, unknown>): Promise<unknown>;
+    discover(tenant: string, enabled?: string[]): Promise<{ name: string; label: string; description: string; write: boolean; binding: string }[]>;
+    call(tenant: string, name: string, args: Record<string, unknown>, binding: string): Promise<unknown>;
 };
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas) {
     const path = '/api/edge-workspace-models/profile';
@@ -113,7 +118,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const discovered = await connected.discover(tenant, catalogue ? undefined : saved?.tools ?? []);
         return c.json({ profile: saved, ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
             ...toolList.map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
-            ...discovered,
+            ...discovered.map(({ name,label,description,write }) => ({ name,label,description,write })),
         ] });
     });
     async function validateGrants(tenant: string, draft: z.infer<typeof profile> | null) {
@@ -189,26 +194,57 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
     });
 
     app.post(path + '/tool', bodyLimit({ maxSize: 16000 }), async c => {
-        const saved = await workspaceAgentProfile(c.get('principal'), kv(c.get('tenant')), c.get('tenant'));
+        const tenant = c.get('tenant'), key = profileKey(c.get('principal'));
+        if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
+        const store = kv(tenant);
+        const { value: history } = await workspaceHistory(store, key, tenant);
+        const definition = activeDefinition(history);
+        const saved = definition && workspaceProfile(definition);
         const input = toolInput.safeParse(await c.req.json().catch(() => null));
         if (!input.success) return c.json({ detail: 'Invalid tool input' }, 400);
-        if (!saved?.tools.includes(input.data.name)) return c.json({ detail: 'Tool is disabled' }, 403);
-        const tool = toolList.find(t => t.name === input.data.name);
-        if (!tool) {
+        const { name, args, review, approval } = input.data;
+        if (!saved?.tools.includes(name) || saved.loop?.mode === 'direct' || saved.loop?.maxModelPasses === 1) return c.json({ detail: 'Tool is disabled' }, 403);
+        const tool = toolList.find(t => t.name === name);
+        const external = !tool && (await connected.discover(tenant, [name]).catch(() => [])).find(t => t.name === name);
+        if (!tool && !external) return c.json({ detail: 'Connected tool is unavailable' }, 422);
+        if (tool) {
+            if (!tool.path) return c.json({ detail: 'This tool runs in the caller’s browser' }, 400);
+            const parsed = tool.name === 'pages_update' ? pageEdit.safeParse(args) :
+                tool.name === 'triggerWorkflow' ? workflow.safeParse(args) :
+                tool.name === 'styles_create' ? theme.safeParse(args) :
+                tool.name === 'styles_update' ? themeEdit.safeParse(args) :
+                tool.name === 'queryDatasource' ? datasource.safeParse(args) :
+                tool.path.includes(':id') ? idOnly.safeParse(args) : noArgs.safeParse(args);
+            if (!parsed.success) return c.json({ detail: 'Invalid tool arguments' }, 400);
+        }
+        const write = tool ? tool.method !== 'GET' && !tool.readOnly : !external || external.write !== false;
+        if (write) {
+            if (saved.loop?.writePolicy === 'deny') return c.json({ detail: 'Read-only agent' }, 403);
+            // Keep a single short-lived review per principal. A newer proposal supersedes it.
+            // Store neither the authority token nor the arguments in the database.
+            const slot = 'agent-review:' + key;
+            const fingerprint = async (token: string) => {
+                const value = JSON.stringify([tenant, key, history.revisions.at(-1)?.revision, name, args, token, external && external.binding]);
+                return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))).join('.');
+            };
+            if (review && !approval) {
+                const token = crypto.randomUUID();
+                await store.setJson(slot, { hash: await fingerprint(token), expires: Date.parse(now()) + 120000 }, now());
+                return c.json({ token });
+            }
+            const pending = await store.readJson<{ hash: string; expires: number }>(slot);
+            if (!approval || review || !pending?.value || !(pending.value.expires > Date.parse(now())) ||
+                pending.value.hash !== await fingerprint(approval) ||
+                !await store.compareJson(slot, pending.raw, null, now()))
+                return c.json({ detail: 'Review the exact change again before continuing.' }, 409);
+        } else if (review || approval) return c.json({ detail: 'Tool permissions changed. Review the request again.' }, 409);
+        if (!tool && external) {
             try {
-                const result = await connected.call(c.get('tenant'), input.data.name, input.data.args);
+                const result = await connected.call(tenant, name, args, external.binding);
                 return c.json({ result: JSON.stringify(result).slice(0, 10000) });
             } catch { return c.json({ detail: 'Connected tool is unavailable' }, 422); }
         }
-        if (!tool.path) return c.json({ detail: 'This tool runs in the caller’s browser' }, 400);
-        const args = input.data.args;
-        const parsed = tool.name === 'pages_update' ? pageEdit.safeParse(args) :
-            tool.name === 'triggerWorkflow' ? workflow.safeParse(args) :
-            tool.name === 'styles_create' ? theme.safeParse(args) :
-            tool.name === 'styles_update' ? themeEdit.safeParse(args) :
-            tool.name === 'queryDatasource' ? datasource.safeParse(args) :
-            tool.path.includes(':id') ? idOnly.safeParse(args) : noArgs.safeParse(args);
-        if (!parsed.success) return c.json({ detail: 'Invalid tool arguments' }, 400);
+        if (!tool?.path) return c.json({ detail: 'Unsupported tool' }, 400);
         const { id, ...payload } = args;
         const outbound = tool.name === 'queryDatasource'
             ? { fetchStrategy: 'proxy', datasourceId: payload.datasourceId, body: { table_name: payload.table, page_size: 25 } }
@@ -221,7 +257,8 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         }));
         if (!response.ok) {
             await response.body?.cancel();
-            return c.json({ detail: 'Tool request failed', status: response.status }, 422);
+            return c.json({ detail: 'Tool request failed', status: response.status },
+                !write && (response.status === 502 || response.status === 503 || response.status === 504) ? response.status : 422);
         }
         const result = await response.text();
         return c.json({ result: tool.name === 'pages_list' ? summarizePages(result) : result.slice(0, 10000) });

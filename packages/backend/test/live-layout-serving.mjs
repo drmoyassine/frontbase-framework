@@ -80,7 +80,8 @@ listPage.layout.content.push({id:'compiled-liquid',type:'Text',props:{text:fullL
 listPage.layout.content.push({id:'publication-form',type:'Form',props:{publicFormDraft:{
  version:1,title:'Fixture inquiry',submitLabel:'Send',fields:[{name:'name',label:'Name',type:'text',required:true}]
 }}});
-const plan=liveLayoutPublicationSchema.parse({schemaVersion:3,runtimeVersion:'live-layout-v1',configuration,templates,staticPages:[listPage],locales:['en','ar']});
+const offlineArticle={...listPage,pageId:'00000000-0000-4000-8000-000000000010',originalPath:'/guide/',layout:{root:{},content:[{id:'offline-heading',type:'Heading',props:{text:'Offline guide'}}]}};
+const plan=liveLayoutPublicationSchema.parse({schemaVersion:3,runtimeVersion:'live-layout-v1',configuration,templates,staticPages:[listPage,offlineArticle],locales:['en','ar']});
 const store=new LiveLayoutPublicationStore(db,'one');
 const withoutIds=await store.prepare(plan,'2026-11-15T00:00:00Z');
 await db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?)',['one','translation_storage:v1','malformed','2026-11-15T00:00:00Z']);
@@ -138,6 +139,36 @@ await (await import('./native-forms.fixture.mjs')).verifyNativeForms({plan,optio
 let response=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),options);
 assert.equal(response.status,200);assert.equal(response.headers.get('X-Frontbase-Data'),'live');
 const preparedHtml=await response.text();assert.match(preparedHtml,/First title/);
+{
+    const read=(headers={},path='/guide/',extra={})=>renderLiveLayoutPublication(db,'one',
+        new Request('https://live.example'+path,{headers}),{...options,frontendEditing:true,...extra});
+    const marker={'X-Frontbase-Offline':'snapshot-v1'};
+    const guide=await resolveLiveLayoutSurface(db,'one',new Request('https://live.example/guide/'),options);
+    assert.deepEqual(guide.layout.content,offlineArticle.layout.content);
+    const visit=await read();
+    assert.equal(visit.status,200);
+    assert.equal(visit.headers.get('Cache-Control'),'no-store');
+    assert.equal(visit.headers.get('X-Frontbase-Offline'),null);
+    assert.match(await visit.text(),/<meta name="frontbase-offline" content="public-v1">/);
+    const snapshot=await read(marker);
+    assert.equal(snapshot.headers.get('X-Frontbase-Offline'),'public-v1');
+    assert.equal(snapshot.headers.get('X-Frontbase-Published-Page'),'public');
+    assert.equal(snapshot.headers.get('Cache-Control'),'no-cache, must-revalidate');
+    const html=await snapshot.text();
+    assert.match(html,/Offline guide/);
+    assert.doesNotMatch(html,/frontbase-offline|frontend-edit\/script|<form\b/);
+    for (const denied of [
+        ...['Cookie','Authorization','Range','X-Project-Id','X-Preview-Token','X-Frontbase-List'].map(h=>read({...marker,[h]:'1'})),
+        read(marker,'/browse/'),read(marker,'/schools/first/'),read(marker,'/guide/?source=visitor'),
+        read(marker,'/guide/',{resolveAudience:async()=>({authenticated:true,userId:'visitor'})}),
+        read(marker,'/guide/',{prepared:{pointer,layout:open.layout,loadLayout:open.loadLayout}}),
+    ]) {
+        const result=await denied;
+        assert.equal(result.headers.get('X-Frontbase-Offline'),null);
+        assert.equal(result.headers.get('Cache-Control'),'no-store');
+        assert.doesNotMatch(await result.text(),/<meta name="frontbase-offline" content="public-v1">/);
+    }
+}
 // The private review renders the same public document, with only the supplied draft substituted.
 const seoLayout=structuredClone(templates[2].layout);
 seoLayout.root.templatePolicy={schemaVersion:1,defaults:{values:{

@@ -175,6 +175,7 @@ it('shows the two FrontAgent hosts and keeps browser runtime controls local to t
     expect(screen.queryByLabelText('Browser CPU runtime')).toBeNull();
     expect(screen.queryByLabelText('Browser model')).toBeNull();
     expect(screen.queryByText(/Browser model download/)).toBeNull();
+    fireEvent.click(screen.getByText('Account defaults for other agents'));
     expect(await screen.findByRole('tab', { name: 'Tools and integrations' })).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
 });

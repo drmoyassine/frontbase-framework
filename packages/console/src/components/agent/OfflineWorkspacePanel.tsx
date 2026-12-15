@@ -15,6 +15,11 @@ export function OfflineWorkspacePanel({model,local,semantic,disabled}:{
     const [message,setMessage]=useState('');
     const [enabled,setEnabled]=useState(workspaceOfflineEnabled);
     const [wrapped,setWrapped]=useState(hasOfflinePassphrase);
+    const [persistent,setPersistent]=useState<boolean>();
+    useEffect(()=>{
+        if(enabled && typeof navigator.storage?.persisted === 'function' && typeof navigator.storage.persist === 'function')
+            void navigator.storage.persisted().then(setPersistent).catch(()=>setPersistent(undefined));
+    },[enabled]);
     const [pending,setPending]=useState<number>();
     const [conflicts,setConflicts]=useState<Awaited<ReturnType<OfflineStore['conflicts']>>>([]);
     async function refresh(){
@@ -34,7 +39,9 @@ export function OfflineWorkspacePanel({model,local,semantic,disabled}:{
     async function run(work:()=>Promise<void>){
         setBusy(true);setMessage('');
         try{await work();await refresh()}
-        catch(e){setMessage(e instanceof Error?e.message:'Could not complete offline preparation.')}
+        catch(e){setMessage(e instanceof DOMException && e.name==='QuotaExceededError'
+            ?'Device storage is full. Sync pending changes before clearing any site data, then free space and retry.'
+            :e instanceof Error?e.message:'Could not complete offline preparation.')}
         finally{setBusy(false)}
     }
     async function secure(){
@@ -80,6 +87,15 @@ export function OfflineWorkspacePanel({model,local,semantic,disabled}:{
         </label>
         {enabled&&<>
             <p className="text-muted-foreground">Page drafts, text chats and notes save here and sync to this workspace when connected. New pages and conflicting edits require review.</p>
+            {persistent!==undefined && <p className="text-xs text-muted-foreground">
+                {persistent ? 'This browser granted persistent storage. Clearing site data still removes offline copies.' :
+                    <>The browser may remove offline copies when space is low. <button type="button" className="underline" disabled={busy}
+                        onClick={()=>void run(async()=>{
+                            const granted=await navigator.storage.persist();
+                            setPersistent(granted);
+                            setMessage(granted?'Persistent storage granted.':'Permission unavailable. Keep changes synced before leaving this device.');
+                        })}>Request persistent storage</button></>}
+            </p>}
             <div className="flex flex-wrap items-center gap-3">
                 {pending!==undefined&&<>
                     <span>{pending} personal changes waiting</span>

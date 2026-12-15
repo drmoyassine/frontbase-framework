@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, type Ref } from 'react';
+import { ScreenCheck } from './ScreenCheckControl';
 import type { WorkspaceContext } from '@frontbase/agent/control-plane';
 import { PanelsTopLeft, BookOpen, ChevronDown, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ const McpServersManager = lazy(async () => ({
 }));
 
 type Props = {
+    visible?: boolean;
     registry: WorkspaceAgentProfile;
     context?: WorkspaceContext;
     onContext: (context: WorkspaceContext) => void;
@@ -26,7 +28,8 @@ const summary = 'flex min-h-12 cursor-pointer items-center gap-2 px-3 py-2 text-
 const item = 'flex min-h-10 cursor-pointer items-start gap-2 border-t py-2 text-sm hover:bg-muted/30';
 const toggle = (items: string[], id: string) => items.includes(id) ? items.filter(x => x !== id) : [...items, id];
 
-export function WorkspaceCapabilities({ registry, context, onContext, tools, skills, published, onTools, onSkills, toolsRef, openLoop }: Props) {
+export function WorkspaceCapabilities({ visible = true, registry, context, onContext, tools, skills, published, onTools, onSkills, toolsRef, openLoop }: Props) {
+    const [showContext,setShowContext]=useState(false);
     const [query, setQuery] = useState('');
     const [manage, setManage] = useState(false);
     const groups = [
@@ -38,7 +41,7 @@ export function WorkspaceCapabilities({ registry, context, onContext, tools, ski
     const missing = tools.filter(id => !registry.tools.some(t => t.name === id));
     const missingSkills = skills.filter(id => !registry.skills.some(s => s.id === id));
     return <>
-        <details className="group rounded-lg border bg-background">
+        <details className="group rounded-lg border bg-background" onToggle={e=>setShowContext(e.currentTarget.open)}>
             <summary className={summary}><PanelsTopLeft className="size-4" />Live context
                 <span className="ml-auto text-xs font-normal text-muted-foreground">{context?.historyTurns === undefined ? 'Chat history' : context.historyTurns + ' prior turns'}</span>
                 <ChevronDown className="size-4 group-open:rotate-180" />
@@ -49,6 +52,7 @@ export function WorkspaceCapabilities({ registry, context, onContext, tools, ski
                 <label className={item}><input type="checkbox" className="mt-1" checked={!!context?.screen}
                     onChange={e => onContext({ ...context, screen: e.target.checked })} />Current screen name</label>
                 <p className="text-xs text-muted-foreground">Only the selected labels go to the model. No URLs or identifying account details are included.</p>
+                {visible && showContext && context?.screen && <ScreenCheck />}
                 <label className="grid gap-1 text-sm">Conversation history
                     <select className="rounded-md border bg-background p-2" value={context?.historyTurns ?? ''}
                         onChange={e => {
@@ -63,6 +67,22 @@ export function WorkspaceCapabilities({ registry, context, onContext, tools, ski
                     </select>
                 </label>
                 <p className="text-xs text-muted-foreground">This limits the history sent with each request. Your chat stays on screen.</p>
+                <label className={item}><input type="checkbox" className="mt-1" checked={!!context?.compact}
+                    onChange={e=>onContext({...context,compact:e.target.checked})} />Shorten long text chats to reserve room for the reply</label>
+                {context?.compact && <label className="grid gap-1 text-sm">Text budget before shortening
+                    <select className="rounded-md border bg-background p-2" value={context.budget ?? 4096}
+                        onChange={e=>onContext({...context,budget:Number(e.target.value)})}>
+                        {[4,8,16,32].map(n=><option key={n} value={n*1024}>{n}K</option>)}
+                    </select>
+                    <span className="text-xs text-muted-foreground">Estimated conservatively from UTF-8 size. Keep within the model window. Image turns retain full context.</span>
+                </label>}
+                <fieldset className="space-y-2 rounded-md border p-3">
+                    <legend className="px-1 text-sm font-medium">Look up on this device</legend>
+                    {([['notes','My notes'],['pages','Saved page names'],['savedViews','Saved view titles'],['components','Builder components']] as const).map(([key,label]) =>
+                        <label key={key} className={item}><input type="checkbox" checked={!!context?.[key]}
+                            onChange={e=>onContext({...context,[key]:e.target.checked})} />{label}</label>)}
+                    <p className="text-xs text-muted-foreground">Browser agents can read relevant matches from the offline workspace. Turns with local references run without tools. These lookups stay off for hosted models.</p>
+                </fieldset>
             </div>
         </details>
         <details ref={toolsRef} className="group rounded-lg border bg-background">

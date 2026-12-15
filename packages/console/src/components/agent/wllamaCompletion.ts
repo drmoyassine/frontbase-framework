@@ -1,6 +1,8 @@
 import type { ChatCompletionParams } from '@wllama/wllama';
 
 export type WllamaCompletion = Pick<ChatCompletionParams, 'messages' | 'tools' | 'tool_choice'> & {
+    tuning?: import('@frontbase/agent/control-plane').BrowserTuning;
+    generation?: import('@frontbase/agent/control-plane').WorkspaceGeneration;
     model?: string;
     thinking?: boolean;
     projectorUrl?: string;

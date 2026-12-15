@@ -1,12 +1,14 @@
+import { workspaceDispatcher, workspaceLimits, workspaceGrants, workspaceSampling, type WorkspaceGeneration } from './control-plane/workspace-policy.ts';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { jsonSchema, tool, type ToolSet, type UIMessage } from 'ai';
 import { getFallbackProfile, type AgentProfile, type BuiltModel, type ModelGateway } from './agent-profile.ts';
 import type { TurnStore } from './backends/turn-store.ts';
 import { runAgentTurn } from './run-agent-turn.ts';
-import { WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from './control-plane/types.ts';
+import { WORKSPACE_MAX_TURN_MS, type LoopSettings } from './control-plane/types.ts';
 
 export interface WorkspaceHarnessTool {
     name: string;
+    write?: boolean;
     description: string;
     run(args: Record<string, unknown>, signal: AbortSignal): unknown;
 }
@@ -68,21 +70,25 @@ export function runWorkspaceHarnessTurn(options: {
     execution: 'browser' | 'server';
     vision?: boolean;
     loop?: LoopSettings;
+    generation?: WorkspaceGeneration;
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {
-    const maxToolCalls = Math.min(options.loop?.maxToolSteps || WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS);
+    const { calls: maxToolCalls, passes } = workspaceLimits(options.loop);
+    const dispatch = workspaceDispatcher(options.loop);
+    let allowTools = false;
     const budget = options.loop?.turnBudgetMs;
     const profile: AgentProfile = {
         ...getFallbackProfile(workspaceBranding),
         name: options.name,
         persona: options.systemPrompt,
         guardrails: '',
-        loop_config: { toolCalling: "native", maxToolSteps: maxToolCalls + 1,
+        loop_config: { toolCalling: "native", maxToolSteps: passes,
             ...(budget && { turnBudgetMs: Math.min(budget, WORKSPACE_MAX_TURN_MS) }) },
     };
     let calls = 0;
-    const tools: ToolSet = Object.fromEntries(options.tools.map((entry, index) => [
+    const available = workspaceGrants(options.loop, options.tools.map(t => t.name), options.tools);
+    const tools: ToolSet = Object.fromEntries(available.map((entry, index) => [
         /^[A-Za-z0-9_-]{1,64}$/.test(entry.name) && !entry.name.startsWith('frontbase_connected_')
             ? entry.name : 'frontbase_connected_' + index,
         tool({
@@ -91,12 +97,17 @@ export function runWorkspaceHarnessTurn(options: {
             execute: async (args, { abortSignal }) => {
                 const signal = abortSignal ? AbortSignal.any([options.signal, abortSignal]) : options.signal;
                 signal.throwIfAborted();
-                if (calls >= maxToolCalls) return 'Tool call limit reached. Answer using the completed results.';
+                if (!allowTools || calls >= maxToolCalls) return 'Tool call limit reached. Answer using the completed results.';
                 calls++;
-                options.onTool?.(entry.name);
-                const result = await entry.run(args, signal);
-                signal.throwIfAborted();
-                return (typeof result === 'string' ? result : JSON.stringify(result) ?? 'null').slice(0, 12000);
+                return dispatch(entry, signal, async () => {
+                    options.onTool?.(entry.name);
+                    if (options.execution === "server" && entry.write !== false) {
+                        return { reviewChange: { name: entry.name, args }, status: "Awaiting user review. No change has been made. Do not retry." };
+                    }
+                    const result = await entry.run(args, signal);
+                    signal.throwIfAborted();
+                    return (typeof result === 'string' ? result : JSON.stringify(result) ?? 'null').slice(0, 12000);
+                });
             },
         }),
     ]));
@@ -112,7 +123,14 @@ export function runWorkspaceHarnessTurn(options: {
     return runAgentTurn({
         req: request, turnStore: conversationStore(options.name),
         workspaceInference: {
-            execution: options.execution, profile, systemPrompt: options.systemPrompt, tools, model: options.model, vision: options.vision,
+            allowToolsForStep(finalPass) {
+                allowTools = !finalPass && calls < maxToolCalls;
+                return allowTools;
+            },
+            sampling: {
+                ...workspaceSampling(options.generation),
+                ...(options.loop?.stopSequences?.length && {stopSequences: options.loop.stopSequences}),
+            }, execution: options.execution, profile, systemPrompt: options.systemPrompt, tools, model: options.model, vision: options.vision,
         },
         token: '', authUserId: 'frontbase-workspace', contactId: 1, contactRow: {},
         callerAccess: {}, isInternalAdmin: false, agentContactId: null, channel: 'app_chat',

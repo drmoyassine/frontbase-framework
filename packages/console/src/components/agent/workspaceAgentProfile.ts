@@ -15,6 +15,8 @@ export type WorkspaceAgentProfile = {
     revisions?: AgentRevisionState<WorkspaceAgentDraft>;
     defaultPrompt: string;
     devicePages?: boolean;
+    /** Validated role and screen labels, computed for this turn only. */
+    liveSuffix?: string;
     tools: { name: string; label: string; description: string; write: boolean }[];
     skills: { id: string; name: string; description: string }[];
 };

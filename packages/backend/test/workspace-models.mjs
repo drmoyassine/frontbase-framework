@@ -199,20 +199,35 @@ assert.equal(completions.at(-1).input.system, profile.systemPrompt);
 const page = await call('/api/pages/','POST',{ name:'Albireo Observatory', title:'Albireo Observatory', slug:'albireo-observatory' });
 assert.equal(page.status,201);
 const pageId = (await page.json()).data.id;
-assert.equal((await edit(readPath,'PUT',{...profile,tools:['pages_list']})).status,204);
+assert.equal((await edit(readPath,'PUT',{...profile,tools:['pages_list'],loop:{mode:'tools',maxModelPasses:2,parallelReads:true,
+    stopSequences:['END'],toolGuidance:'Check page names.',promptOrder:['tools','instructions','context','views','skills']},generation:{temperature:0.4,topP:null,maxOutputTokens:147}})).status,204);
 const modelRequestCount = completions.length;
-const native = await call(api+'/chat','POST',{ ...anthropicTurn,harness:true });
+// The SDK deliberately drops sampling options for unknown provider models.
+const unknown = await call(api+'/chat','POST',{ ...anthropicTurn,harness:true });
+await unknown.text();
+assert.equal(completions.at(-1).input.temperature,undefined);
+assert.equal(completions.at(-1).input.max_tokens,147);
+const native = await call(api+'/chat','POST',{ ...anthropicTurn,model:'claude-sonnet-4-5-20250929',harness:true });
 assert.equal(native.status,200,await native.clone().text());
 const nativeEvents = await native.text();
 assert.match(nativeEvents, /"type":"tool-input-available"/);
+assert.equal(nativeEvents.match(/"passUsage":\{"input":50,"output":10\}/g)?.length,2);
 assert.match(nativeEvents, /"delta":"The page title is Albireo Observatory\."/);
-const steps = completions.slice(modelRequestCount);
+const steps = completions.slice(modelRequestCount+2);
 assert.equal(steps.length,2);
 for (const step of steps) {
     assert.equal(step.provider,'anthropic');
+    assert.equal(step.input.max_tokens,147);
+    assert.equal(step.input.temperature,0.4);
+    assert.deepEqual(step.input.stop_sequences,['END']);
     assert.deepEqual(step.input.tools.map(tool=>tool.name),['pages_list']);
-    assert.ok(step.input.system.some(block=>block.text===profile.systemPrompt));
+    assert.ok(step.input.system.some(block=>block.text==='Check page names.\n'+profile.systemPrompt));
 }
+const draftNative = await call(api+'/chat','POST',{ ...anthropicTurn,model:'claude-sonnet-4-5-20250929',harness:true,
+    preview:{...profile,systemPrompt:'Test revision',tools:['pages_list','pages_update'],loop:{mode:'tools',maxModelPasses:2}} });
+assert.match(await draftNative.text(),/Albireo Observatory/);
+assert.ok(completions.at(-1).input.system.some(block=>block.text==='Test revision'));
+assert.deepEqual(completions.at(-1).input.tools.map(tool=>tool.name),['pages_list']);
 const nativeResult = steps[1].input.messages.at(-1).content.find(part=>part.type==='tool_result');
 assert.match(JSON.stringify(nativeResult), /Albireo Observatory/);
 assert.doesNotMatch(JSON.stringify(nativeResult), /layoutData|createdAt|deployments/);

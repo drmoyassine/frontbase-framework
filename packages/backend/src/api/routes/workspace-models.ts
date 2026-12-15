@@ -1,4 +1,5 @@
-import { WORKSPACE_SCREENS } from '@frontbase/agent/control-plane';
+import { visitorHistories } from '../agent-revisions.js';
+import { WORKSPACE_SCREENS, parseFrontbaseWorkspaceDraft, compileVisitor } from '@frontbase/agent/control-plane';
 import type { Hono } from 'hono';
 import { browserModel, browserModels, miniLMAssets } from '@frontbase/agent/browser-models';
 import { z } from 'zod';
@@ -9,7 +10,7 @@ import type { KeyValueStore } from '../store.js';
 import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
-import { defaultWorkspaceAgentPrompt, workspaceAgentProfile } from './workspace-agent-profile.js';
+import { canPreviewWorkspaceDraft, defaultWorkspaceAgentPrompt, workspaceAgentProfile } from './workspace-agent-profile.js';
 
 import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
@@ -32,7 +33,7 @@ const workspaceMessages = z.array(z.object({
     content:z.string().min(1).max(32000),
     images:z.array(z.object({name:z.string().min(1).max(200),dataUrl:jpeg})).max(2).optional(),
 })).min(1).max(100);
-const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional(), harness:z.boolean().optional(), screen:z.enum(WORKSPACE_SCREENS).optional()});
+const chat = selection.extend({messages:workspaceMessages, system:z.string().min(1).max(16000).optional(), harness:z.boolean().optional(),preview:z.unknown().optional(),handoff:z.boolean().optional(),reviewer:z.object({id:z.string().uuid(),revision:z.number().int().positive()}).strict().optional(), screen:z.enum(WORKSPACE_SCREENS).optional()});
 const cfModel = '@cf/meta/llama-3.1-8b-instruct';
 const providers = new Set(['openai','openrouter','anthropic','ollama','google','openai_compatible','workers_ai','cloudflare']);
 const pref = 'workspace-chat-model-v1';
@@ -144,6 +145,26 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         return data.data.map(m=>m.id).filter(id=>typeof id==='string' && id.length<=200).slice(0,3000);
     }
     const list='/api/edge-workspace-models';
+    // Only published Docker personas may review a message. Resolve the revision and
+    // public prompt from one tenant snapshot and never include private profile fields.
+    async function reviewers(tenant: string) {
+        if (tenant !== '_root' || !binding?.hosted) return [];
+        const {value} = await visitorHistories(kv(tenant),tenant);
+        return Object.entries(value).flatMap(([id,history]) => {
+            const current = history.revisions.at(-1);
+            if (!current?.definition || !z.string().uuid().safeParse(id).success) return [];
+            const {bundle} = compileVisitor(current.definition,id);
+            if (bundle.runtime !== 'docker' || !bundle.instructions.trim()) return [];
+            return [{id,revision:current.revision,name:bundle.name,instructions:bundle.instructions}];
+        });
+    }
+    app.get(list+'/reviewers',async c=>{
+        c.header('Cache-Control','no-store');
+        const tenant=c.get('tenant');
+        const parent=await workspaceAgentProfile(c.get('principal'),kv(tenant),tenant,personas);
+        if (parent?.loop?.handoff!=='ask') return c.json({detail:'Handoff is disabled.'},403);
+        return c.json((await reviewers(tenant)).map(({id,name,revision})=>({id,name,revision})));
+    });
     // Serve only pinned model assets to browsers that cannot
     // follow Hub CDN redirects. Incoming credentials stay at Frontbase.
     const modelFiles = browserModels.flatMap(model => {
@@ -238,13 +259,26 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         if(!body.success || body.data.messages.reduce((n,m)=>n+m.content.length,0)>100000)
             return c.json({detail:'Conversation is too large or invalid'},400);
         const {model, messages, harness} = body.data;
+        const preview = body.data.preview === undefined ? undefined : parseFrontbaseWorkspaceDraft(body.data.preview);
+        if (preview) {
+            if (!canPreviewWorkspaceDraft(c.get('principal'))) return c.json({detail:'Admin access required.'},403);
+            if (!preview.ok || !harness || body.data.handoff || body.data.reviewer)
+                return c.json({detail:'Invalid workspace preview.'},400);
+        }
         const imageCount = messages.reduce((total, message) => total + (message.images?.length ?? 0), 0);
         if (imageCount > 2 || messages.some(message => message.role !== 'user' && message.images?.length))
             return c.json({detail:'Only user messages can include up to two images.'},400);
+        if (body.data.handoff && (!harness || messages.length !== 1 || imageCount || body.data.screen))
+            return c.json({detail:'Handoff requires one text-only request.'},400);
         if (harness && (body.data.system !== undefined || messages.at(-1)?.role !== 'user'))
             return c.json({detail:'A workspace agent turn requires a user message and the published profile.'},400);
         const t=c.get('tenant'), source=(await inventory(t)).find(s=>s.id===body.data.source);
         if(!source || (source.model && source.model!==model))return c.json({detail:'Model source unavailable'},404);
+        const target = body.data.reviewer;
+        if (target && (!body.data.handoff || source.provider!=='binding' || !source.hosted))
+            return c.json({detail:'A reviewer requires a Docker handoff.'},400);
+        const reviewer = target && (await reviewers(t)).find(row=>row.id===target.id && row.revision===target.revision);
+        if (target && !reviewer) return c.json({detail:'Reviewer changed. Select a published agent again.'},409);
         if (imageCount && !(harness && source.provider==='binding' && source.hosted && source.vision))
             return c.json({detail:'Image attachments require a Docker Hosted model with vision enabled.'},400);
         if ((source.provider==='kaggle'||source.provider==='huggingface') && source.status!=='ready')
@@ -274,7 +308,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 return await runHostedWorkspaceHarness({
                     request:c.req.raw, dispatch:request=>app.fetch(request),
                     role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,
-                    modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
+                    preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, reviewer, modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
                     anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
                     complete:async (input, init)=>{
                         const completion=new Request(input,init);

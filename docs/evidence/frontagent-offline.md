@@ -87,6 +87,6 @@ The temporary Nano profiles and their revisions were removed with approval. Thei
 ## Remaining evidence
 
 - The production workspace check used the online sync UI. Passphrase unlock, disconnected builder edits, review and private creation were exercised on a local Worker. Test these on both hosts with disposable pages.
-- The VPS browser Qwen test stopped at 1,171 MiB free RAM under a 1,300 MiB guard. No offline Qwen reply was verified. Mini and Vision need separate disconnected runs.
-- Signed-in app provider tests used a test double. Verify two real clients and record the database adapter for each run, including PostgreSQL. Test physical mobile devices, eviction under disk pressure and upgrades with unsent changes.
-- The SDK tests establish personal storage and replay within Frontbase. Native form delivery, arbitrary external data sources and live-layout offline rendering remain separate work. See [operating limits](../guides/offline.md) and the [ordered backlog](../plans/frontbase-agent-consolidation.md#next-in-frontbase).
+- The VPS browser Qwen test stopped at 1,171 MiB free RAM under a 1,300 MiB guard. No offline Qwen reply was verified. The [later Studio exercise](frontagent-studio.md#serial-offline-browser-runs) covers local Nano, Mini and Vision text replies.
+- Two Chrome contexts with real app sessions and a simulated identity provider passed on [SQLite and PostgreSQL](frontagent-studio.md#signed-in-sync). Repeat with a live provider on separate devices. Test physical mobile devices, eviction under disk pressure and upgrades with unsent changes.
+- The SDK tests establish personal storage and replay within Frontbase. The Studio branch adds an anonymous static article path to the live renderer. Native form delivery offline, permissioned external data sources and dynamic live-layout support remain open. See [operating limits](../guides/offline.md) and the [ordered backlog](../plans/frontbase-agent-consolidation.md#next-in-frontbase).

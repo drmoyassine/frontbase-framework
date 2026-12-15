@@ -26,7 +26,7 @@ export function browserOptions(model: string, local: LocalOptions = defaults): L
 }
 export async function modelRequest<T>(url:string, init?:RequestInit):Promise<T> {
     const response=await fetch(url,init);
-    if(!response.ok) throw new Error((await response.json().catch(()=>({}))).detail || 'Model request failed.');
+    if(!response.ok) throw Object.assign(new Error((await response.json().catch(()=>({}))).detail || 'Model request failed.'), {status: response.status});
     return response.status===204 ? undefined as T : response.json();
 }
 export function sourceLabel(s:WorkspaceSource, model?: string) {

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { sqliteRunner } from '@frontbase/edge-infra';
+import {offlineDatabase} from './offline-database.mjs';
 import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
 
-const db = sqliteRunner(':memory:');
+const {db, dispose} = await offlineDatabase();
+try {
 await migrateUp(db);
 let when = Date.parse('2026-12-14T08:00:00Z');
 let identity = { user: { id:'owner-a', role:'owner' }, tenant:'_root' };
@@ -55,3 +56,4 @@ assert.deepEqual(saved.layoutData,local);
 assert.equal(saved.title,'Online title');
 await send('PUT',id,fresh,{title:'Duplicate'},409);
 console.log('Offline builder API passed account, role, tenant, login, metadata and layout revision checks.');
+} finally { await dispose(); }
