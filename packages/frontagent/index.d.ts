@@ -20,6 +20,17 @@ export declare function prepareOfflineApp(profileId:string, page?:string):Promis
 /** Keep saving off for this browser and profile until explicitly enabled. Does not delete server data. */
 export declare function disconnectOfflineApp(profileId:string):Promise<void>;
 export type OfflineFields = Record<string,string>;
+/** Explicit draft capture for ordinary form fields. Never submits a workflow. */
+export declare function openOfflineForm(profileId:string, formId:string, fields:readonly string[]):Promise<{
+    save(form:HTMLFormElement):Promise<void>;
+    restore(form:HTMLFormElement):Promise<boolean>;
+    clear():Promise<void>;
+    sync():Promise<void>;
+    conflicts():Promise<{id:string;op:string;local:OfflineFields|null}[]>;
+    resolve(op:string,choice:'keep-local'|'keep-server'):Promise<void>;
+    queue(form:HTMLFormElement,submissionId:string):Promise<string>;
+    receipt(submissionId:string):Promise<'pending'|'synced'|'missing'|'conflict'>;
+}>;
 export declare function openOfflineCollection(profileId:string, collection:string):Promise<{
     get(id:string):Promise<OfflineFields|undefined>;
     list():Promise<{id:string;fields:OfflineFields}[]>;

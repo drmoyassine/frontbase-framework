@@ -89,19 +89,40 @@ export class OfflineStore {
         const {rows}=await this.db.query<Row>('SELECT id,payload FROM replicated WHERE kind=$1 AND NOT deleted ORDER BY id',[kind]);
         return Promise.all(rows.map(async r=>({key:r.id,value:await this.codec.unseal(channel(kind,r.id),r.payload) as T})));
     }
-    private async change(kind:OfflineKind,key:string,value:unknown,deleted:boolean) {
+    async submissionStatus(key: string) {
+        this.guard();
+        const {rows} = await this.db.query<{dirty:boolean;deleted:boolean;conflict:boolean}>(
+            `SELECT dirty,deleted,EXISTS(SELECT 1 FROM conflicts WHERE kind='submission' AND id=$1) AS conflict
+             FROM replicated WHERE kind='submission' AND id=$1`,[key]);
+        this.guard();
+        const row = rows[0];
+        if (row?.conflict) return 'conflict' as const;
+        if (!row || row.deleted) return 'missing' as const;
+        return row.dirty ? 'pending' as const : 'synced' as const;
+    }
+    async insertSubmission(key:string, value:unknown) {
+        return this.change('submission',key,value,false,true);
+    }
+    private async change(kind:OfflineKind,key:string,value:unknown,deleted:boolean,insertOnly=false) {
         this.guard();
         if (!keyPattern.test(key)) throw Error('Invalid offline record identifier.');
         if(value===undefined || !safeJson(JSON.parse(JSON.stringify(value))))throw Error('Invalid record for synchronization.');
         if(size(JSON.stringify(value))>120*1024)throw Error('Record exceeds 120 KiB. Start a new conversation.');
         const payload = await this.codec.seal(channel(kind,key),value);
-        await this.db.query(`INSERT INTO replicated VALUES($1,$2,$3,$4,0,$5,true)
-          ON CONFLICT(kind,id) DO UPDATE SET payload=EXCLUDED.payload,op=EXCLUDED.op,deleted=EXCLUDED.deleted,dirty=true`,
+        this.guard();
+        // Two tabs can submit the same form before either reads the other.
+        // Only the first insertion may allocate a pending operation for an ID.
+        const collision = insertOnly ? 'DO NOTHING' :
+            'DO UPDATE SET payload=EXCLUDED.payload,op=EXCLUDED.op,deleted=EXCLUDED.deleted,dirty=true';
+        const result = await this.db.query(`INSERT INTO replicated VALUES($1,$2,$3,$4,0,$5,true)
+          ON CONFLICT(kind,id) ${collision} RETURNING id`,
           [kind,key,payload,crypto.randomUUID(),deleted]);
+        if (!result.rows.length) return false;
         this.schedule();
+        return true;
     }
-    put(kind:OfflineKind,key:string,value:unknown) { return this.change(kind,key,value,false); }
-    remove(kind:OfflineKind,key:string) { return this.change(kind,key,null,true); }
+    async put(kind:OfflineKind,key:string,value:unknown) { await this.change(kind,key,value,false); }
+    async remove(kind:OfflineKind,key:string) { await this.change(kind,key,null,true); }
 
     /** Keep the first in-flight mutation intact across dropped replies and edits made during sync. */
     private async batch() {

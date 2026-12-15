@@ -52,6 +52,28 @@ const conflicts = await progress.conflicts()
 
 Call `disconnectOfflineApp(profileId)` to opt out. Call `prepareOfflineApp(profileId, "/courses")` to explicitly re-enable and preload. Both are exported by the same SDK. Collections are personal to one site, profile and principal. Collection names, IDs and form IDs allow 1–80 letters, digits, underscores or hyphens. Store 1–64 ordinary named string fields, each up to 8,192 characters within the record size limit. The queue records explicit submissions in Frontbase's database. It does not send emails, invoke arbitrary APIs or write to external application tables. No forms are automatically intercepted. An app that needs a separate data source must provide a permission-checked mapping and idempotent delivery for that source.
 
+### Saving a form for later
+
+An app can use the browser SDK to save an explicit selection of ordinary fields as a personal draft. Tell the visitor which fields are saved on the device and synced. Give them separate **Save draft**, **Restore** and **Clear draft** buttons. Keep the final submission under their control.
+
+```js
+import { openOfflineForm } from '/frontbase-admin/frontagent/frontagent.js'
+
+const draft = await openOfflineForm(profileId, 'feedback', ['message', 'rating'])
+// In the Save draft handler
+await draft.save(form)
+// In the Restore handler after reopening the page
+const restored = await draft.restore(form)
+// Only when the user chooses Clear draft
+await draft.clear()
+```
+
+Each form ID has one draft per profile and user in the personal `form-drafts` collection. Reserve that collection for these records. Use the same field names when reopening a draft. Restore validates all selected fields before changing any values. A changed choice list, missing control or incompatible input can stop restoration. Show a review message and keep the draft. Read `draft.conflicts()` and pass a reviewed conflict's operation ID to `draft.resolve(op, 'keep-local')` or `draft.resolve(op, 'keep-server')`. Clearing a draft syncs a deletion marker. Older encrypted change records can still exist on the server.
+
+Native forms with an action or signed ticket must be reopened online for a fresh ticket, current permissions, validation and normal submission. Private form pages remain excluded from offline caching. Never include credentials, hidden fields, uploads, consent or payment data in the selected fields.
+
+For a separate **inbox-only** form without an action, call `await draft.queue(form, submissionId)` from an explicit submit handler that prevents normal navigation. Use the same stable submission ID for retries. `await draft.receipt(submissionId)` returns `missing`, `pending`, `synced` or `conflict`. Show **Saved locally** until sync is confirmed. Retry with `await draft.sync()` after reconnecting. A failed sync must remain visible to the user. A synced receipt confirms storage in the personal inbox only. Business workflows and external writes require a separate authorized submission.
+
 ### Storage, sync and recovery
 
 - The service worker uses installed assets only after transport failure. PGlite runs in a worker with IndexedDB storage and pgvector. Optional MiniLM catalog vectors are reusable on that device. Query vectors and private notes or page embeddings are excluded from the persistent index. Model weights stay in the browser model cache.

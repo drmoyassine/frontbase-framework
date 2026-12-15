@@ -129,19 +129,24 @@ export async function saveTurn(store: OfflineStore, question: string, answer: st
  * inbox record, never executable workflow or arbitrary HTTP replay. */
 export async function queueOfflineSubmission(profileId: string, formId: string,
     fields: Record<string,string>, submissionId: string = crypto.randomUUID()): Promise<string> {
-    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(formId) || !/^[a-zA-Z0-9_-]{1,80}$/.test(submissionId)
-        || !fields || typeof fields !== 'object' || Array.isArray(fields))
-        throw Error('Invalid form identifier or fields.');
+    submissionKey(formId,submissionId);
     const ordered = ordinaryFields(fields);
-    const entries = Object.entries(ordered);
-    const store = await visitorStore(profileId);
-    const key = 'form:' + formId + ':' + submissionId;
-    const existing = await store.get<{fields:Record<string,string>}>('submission', key);
-    if (existing) {
-        if (!existing.fields || Object.keys(existing.fields).length !== entries.length
-            || entries.some(([name, value]) => existing.fields[name] !== value)) throw Error('Submission ID already in use.');
-        return submissionId;
-    }
-    await store.put('submission', key, {formId, submissionId, fields:ordered, time:Date.now()});
+    return enqueueSubmission(await visitorStore(profileId),formId,ordered,submissionId);
+}
+
+export function submissionKey(formId:string,submissionId:string) {
+    if (![formId,submissionId].every(id=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id)))
+        throw Error('Invalid form identifier or fields.');
+    return 'form:' + formId + ':' + submissionId;
+}
+
+export async function enqueueSubmission(store:OfflineStore,formId:string,fields:Record<string,string>,submissionId:string) {
+    const key = submissionKey(formId,submissionId);
+    if (await store.insertSubmission(key,{formId,submissionId,fields,time:Date.now()})) return submissionId;
+    const existing = await store.get<{fields:Record<string,string>}>('submission',key);
+    const entries = Object.entries(fields);
+    if (!existing?.fields || Object.keys(existing.fields).length !== entries.length
+        || entries.some(([name,value]) => existing.fields[name] !== value)
+        || await store.submissionStatus(key) === 'conflict') throw Error('Submission ID already in use.');
     return submissionId;
 }
