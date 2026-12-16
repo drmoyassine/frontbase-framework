@@ -1,7 +1,10 @@
 // Run after building @frontbase/backend. One in-memory PGlite worker-compatible
 // connection, one SQLite deployment and a second writer using the server API.
+import {createHash} from 'node:crypto';
+import {miniLMAssets,noteSourceDigest,noteVectorFormat} from '../../agent/dist/browser-models.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
@@ -11,9 +14,9 @@ import { createSecretCipher } from '../../backend/dist/db/secret-cipher.js';
 import { OfflineStore as Server, offlineSigner, offlineRequest, maxBatchBytes } from '../../backend/dist/api/offline-store.js';
 
 // Compile the real browser store in memory, including its constructor properties.
-const {transformSync} = createRequire(new URL('../../console/package.json', import.meta.url))('esbuild');
-const {code} = transformSync(await readFile(new URL('../src/offline/store.ts', import.meta.url), 'utf8'),
-    {loader:'ts',format:'esm',target:'es2022'});
+const {buildSync,transformSync} = createRequire(new URL('../../console/package.json', import.meta.url))('esbuild');
+const code = buildSync({entryPoints:[fileURLToPath(new URL('../src/offline/store.ts',import.meta.url))],
+    bundle:true, platform:'browser',format:'esm',target:'es2022',write:false}).outputFiles[0].text;
 const {OfflineStore, tables} = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 const db = sqliteRunner(':memory:');
@@ -208,9 +211,142 @@ try {
     assert.equal(await client.get('memory','bad'),undefined);
     assert.equal(await client.pending(),0);
     assert.equal(exchanges.length,count);
+    // Intentional test codec above is plaintext to allow exact corruption and
+    // model-change probes. The browser test uses the actual workspace AES key.
+    assert.throws(()=>client.enableNoteVectors(),/Protected workspace/);
+    const key='revision:vector';
+    let enabled=false,drop=false,hook,requests=0;
+    const device=new OfflineStore(scope,{...connection,close:async()=>{}},codec,async(changes,cursor,noteVectors)=>{
+        if(!noteVectors){
+            const page=await serverPage(changes,cursor);
+            return enabled?{...page,noteVectorFormat}:page;
+        }
+        requests++;
+        assert(enabled);
+        const page=await server.sync(offlineRequest.parse({scope,changes,cursor,noteVectors}),new Date().toISOString());
+        if(hook)await hook(page);
+        if(drop)throw Error('simulated lost vector acknowledgement');
+        return page;
+    },undefined,true);
+    try{
+        device.enableNoteVectors();
+        const text='Device A only';
+        const digest=await noteSourceDigest(text);
+        // A storage protocol bump must not reorder the partially filled index.
+        assert.equal(digest,createHash('sha256').update(JSON.stringify(['v1',miniLMAssets.encoder.sha256,
+            miniLMAssets.tokenizer.sha256,'private-note','',text])).digest('hex'));
+        await device.put('memory',key,{text});
+        await device.saveNoteVectors([{key,digest,vector:query}]);
+        await device.sync();
+        assert.equal(requests,0,'old server must receive only notes');
+        const cursor=async()=> (await pg.query('SELECT position FROM checkpoints')).rows[0].position;
+        const before=await cursor();
+        const count=await serverRows();
+        enabled=true;
+        drop=true;
+        await device.sync();
+        assert(device.verified);
+        assert.equal(await device.pending(),0);
+        drop=false;
+        await device.sync();
+        assert.equal(await serverRows(),count);
+        assert.equal(await cursor(),before);
+        assert.deepEqual((await device.readNoteVectors([key])).get(key).vector,query);
+        const saved=async()=> (await pg.query("SELECT note_vector,vector_dirty FROM replicated WHERE kind='memory' AND id=$1",[key])).rows[0];
+        assert.equal((await saved()).vector_dirty,false);
+        assert.equal((await device.vectors([digest]))[digest],undefined);
+        const stale=JSON.parse((await saved()).note_vector);
+        stale.format='retired-tokenizer';
+        await pg.query('UPDATE replicated SET note_vector=$1 WHERE id=$2',[JSON.stringify(stale),key]);
+        assert.equal((await device.readNoteVectors([key])).size,0);
+        await pg.query('UPDATE replicated SET note_vector=NULL WHERE id=$1',[key]);
+        // Ensure a read of the correct server revision races a local edit.
+        await pg.query("UPDATE replicated SET vector_dirty=false WHERE kind='memory'");
+        let raced=false;
+        hook=async page=>{
+            if(!page.noteVectors?.length)return;
+            raced=true;
+            hook=undefined;
+            await device.put('memory',key,{text:'Changed before delivery'});
+        };
+        await device.syncNoteVectors(64);
+        assert(raced);
+        assert.equal((await saved()).note_vector,null);
+        await device.saveNoteVectors([{key,digest,vector:query}]);
+        assert.equal((await saved()).note_vector,null);
+        const next=await noteSourceDigest('Changed before delivery');
+        await device.saveNoteVectors([{key,digest:next,vector:query}]);
+        await device.sync();
+        assert.equal((await saved()).vector_dirty,false);
+        await device.remove('memory',key);
+        assert.equal((await saved()).note_vector,null);
+        await device.sync();
+        assert.equal((await device.readNoteVectors([key])).size,0);
+        console.log('Vector replication passed. Opt-in, legacy server, dropped ACK, cursor stability, model changes and racing edits.');
+    }finally{device.close();}
+    // All devices share the test process's one PGlite instance. Finish the
+    // original fixture before changing schema for the independent devices.
+    clearTimeout(client.syncTimer);
+    await client.sync();
+    for(const size of [64,1000])await bulkNoteVectors(size);
     console.log('Offline replication passed: PGlite/pgvector + SQLite, lost ACK with edits, replay, conflict choices, tombstones, cursor paging, count and byte limits, authorized nearest vectors and JSON rejection.');
 } finally {
     client.close();
     await closed;
     db.close();
+}
+
+// Bulk transport check. Use generated unit vectors to test paging
+// independently of encoder speed. No HTTP or rate-limit assumptions here.
+async function bulkNoteVectors(size){
+    const partition=await sign('offline-scope-v1',tenant,'workspace','scale-'+size);
+    const remote=new Server(db,await createSecretCipher(secret),sign,tenant,partition);
+    let uploads=0,downloads=0;
+    const exchange=async(changes,cursor,noteVectors)=>{
+        const request={scope:partition,changes,cursor,noteVectors};
+        assert(Buffer.byteLength(JSON.stringify(request))<=maxBatchBytes);
+        const response=await remote.sync(offlineRequest.parse(request),new Date().toISOString());
+        for(const item of noteVectors?.items??[])item.embedding?uploads++:downloads++;
+        assert(Buffer.byteLength(JSON.stringify(response))<=maxBatchBytes);
+        return {...response,noteVectorFormat};
+    };
+    const entries=await Promise.all(Array.from({length:size},async(_,i)=>{
+        const key='scale-'+i, text='Note '+i;
+        const vector=new Float32Array(384);
+        vector[i%384]=1;
+        return {key,text,vector,digest:await noteSourceDigest(text)};
+    }));
+    for(let n=0;n<size;n+=16){
+        await exchange(entries.slice(n,n+16).map(({key,text})=>edit('memory',key,{text})),'');
+    }
+    for(const name of ['sender','receiver']){
+        const schema=name+size;
+        await pg.exec('CREATE SCHEMA '+schema+'; SET search_path TO '+schema+',public;'+tables);
+        const device=new OfflineStore(partition,{...connection,close:async()=>{}},codec,exchange,undefined,true);
+        try{
+            for(let n=0;n<3;n++){
+                await device.sync();
+                if((await device.list('memory')).length===size)break;
+            }
+            assert.equal((await device.list('memory')).length,size);
+            device.enableNoteVectors();
+            if(name==='sender')for(let n=0;n<size;n+=16)await device.saveNoteVectors(entries.slice(n,n+16));
+            // Drive sync explicitly on this single shared test connection.
+            clearTimeout(device.syncTimer);
+            await device.syncNoteVectors(64);
+            for(let n=0;n<size;n+=64){
+                const subset=entries.slice(n,n+64);
+                const actual=await device.readNoteVectors(subset.map(e=>e.key));
+                for(const {key,digest,vector} of subset)assert.deepEqual(actual.get(key),{digest,vector});
+            }
+            assert.equal(await device.pending(),0);
+            assert.equal((await device.conflicts()).length,0);
+        }finally{
+            device.close();
+            await pg.exec('SET search_path TO public');
+        }
+    }
+    assert.equal(uploads,size);
+    assert.equal(downloads,size);
+    console.log('Bulk vector transport passed',{size,uploads,downloads});
 }

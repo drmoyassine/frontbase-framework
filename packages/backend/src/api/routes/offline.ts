@@ -1,3 +1,4 @@
+import {noteVectorFormat} from '@frontbase/agent/browser-models';
 import type {Context} from 'hono';
 import {z} from 'zod';
 import {rateLimitGuard, type DbRunner} from '@frontbase/edge-infra';
@@ -154,11 +155,12 @@ export function createOfflineRoutes(
             const parsed = offlineRequest.safeParse(raw);
             if (!parsed.success) return c.json({detail:'Invalid sync request'}, 400);
             const input = parsed.data;
+            if (input.noteVectors && !identity.workspace) return c.json({detail:'Workspace required'}, 403);
             if ((input.scope !== undefined || input.changes.length || input.cursor) && input.scope !== scope)
                 return c.json({detail:'Verify this account before syncing'}, 409);
             const result = await new OfflineStore(db, cipher, sign, tenant, scope).sync(input, now());
             return c.json(identity.workspace
-                ? {...result, storageKey:await sign('offline-storage-v1', tenant, ...parts)}
+                ? {...result, noteVectorFormat, storageKey:await sign('offline-storage-v1', tenant, ...parts)}
                 : result);
         } catch {
             return c.json({detail:'Sync unavailable'}, 503);

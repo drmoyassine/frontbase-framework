@@ -1,3 +1,4 @@
+import {noteSourceDigest, noteVectorFormat, unpackNoteVector, type NoteVectorBatch, type NoteVectorItem} from '@frontbase/agent/browser-models';
 import { z } from 'zod';
 import { stableStringify } from '@frontbase/compiler/manifest';
 import type { DbRunner } from '@frontbase/edge-infra';
@@ -25,11 +26,22 @@ const changeSchema = z.object({
 }).strict().refine(entry => entry.deleted ? entry.value === null :
     safeJson(entry.value) && bytes.encode(JSON.stringify(entry.value)).length <= 128 * 1024);
 
+const vectorBatch=z.object({
+    format:z.string().min(1).max(240),
+    items:z.array(z.object({
+        op:z.string().uuid(),
+        embedding:z.object({digest:z.string().length(64),data:z.string().length(2048)}).strict()
+            .refine(e=>!!unpackNoteVector(e)).optional(),
+    }).strict()).min(1).max(maxPageRecords),
+}).strict().refine(b=>new Set(b.items.map(i=>i.op)).size===b.items.length);
+
 export const offlineRequest = z.object({
     scope: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     changes: z.array(changeSchema).max(16),
+    noteVectors: vectorBatch.optional(),
     cursor: z.string().regex(/^(?:0|[1-9][0-9]{0,14})?$/).optional(),
-}).strict().refine(input => new Set(input.changes.map(change => change.op)).size === input.changes.length);
+}).strict().refine(input => !input.noteVectors || (!!input.scope && !input.changes.length && !input.cursor))
+.refine(input => new Set(input.changes.map(change => change.op)).size === input.changes.length);
 
 type Change = z.infer<typeof changeSchema>;
 type RecordValue = Omit<Change, 'base'> & {version: number};
@@ -54,6 +66,7 @@ export class OfflineStore {
         private db: DbRunner, private cipher: SecretCipher,
         private sign: ReturnType<typeof offlineSigner>,
         private tenant: string, private scope: string,
+        private readonly beforeCommit?: () => Promise<void>,
     ) {}
 
     private async apply(change: Change, now: string) {
@@ -66,6 +79,8 @@ export class OfflineStore {
         if (!this.cipher.isEncrypted(payload)) throw Error('offline_encryption_required');
 
         for (let attempt = 0; attempt < 4; attempt++) {
+            // Shared stores recheck both assignments after encryption and on each retry.
+            if (this.beforeCommit) await this.beforeCommit();
             const inserted = await db.query(
                 `INSERT INTO offline_changes
                    (tenant_slug,scope_hash,seq,op,request_hash,item_hash,item_version,encrypted_payload,created_at)
@@ -94,9 +109,66 @@ export class OfflineStore {
         throw Error('offline_concurrent_commit');
     }
 
+    // An embedding is disposable metadata on a live, authenticated note revision.
+    // No change sequence, conflict, or new readable record is created here.
+    private async noteVectors(batch:NoteVectorBatch) {
+        const {tenant,scope,db,cipher}=this;
+        const result:NoteVectorItem[]=[];
+        if(batch.format!==noteVectorFormat)return result;
+        const requested=new Map(batch.items.map(item=>[item.op,item.embedding]));
+        const rows=await db.query(
+            `SELECT op,request_hash,encrypted_payload,encrypted_embedding FROM offline_changes old
+             WHERE tenant_slug=? AND scope_hash=? AND op IN (${batch.items.map(()=>'?').join(',')})
+               AND encrypted_payload IS NOT NULL AND NOT EXISTS (SELECT 1 FROM offline_changes newer
+                 WHERE newer.tenant_slug=old.tenant_slug AND newer.scope_hash=old.scope_hash
+                   AND newer.item_hash=old.item_hash AND newer.item_version>old.item_version)`,
+            [tenant,scope,...requested.keys()]);
+        for(const row of rows){
+            const op=String(row.op);
+            const source=String(row.encrypted_payload);
+            if(!cipher.isEncrypted(source))throw Error('offline_invalid_payload');
+            const record=JSON.parse(await cipher.decrypt(source)) as RecordValue;
+            if(record.op!==op || await this.sign('offline-request-v1',scope,record)!==row.request_hash)
+                throw Error('offline_invalid_record');
+            const text=(record.value as {text?:unknown}|null)?.text;
+            if(record.kind!=='memory'||record.deleted||typeof text!=='string'||!text.trim())continue;
+            const digest=await noteSourceDigest(text);
+            const saved=String(row.encrypted_embedding??'');
+            if(cipher.isEncrypted(saved)){
+                try{
+                    const data=JSON.parse(await cipher.decrypt(saved));
+                    if(data.scope===scope && data.op===op && data.format===noteVectorFormat &&
+                        data.embedding?.digest===digest && unpackNoteVector(data.embedding)){
+                        result.push({op,embedding:{digest,data:data.embedding.data}});
+                        continue;
+                    }
+                }catch{ /* A damaged cache may be replaced from a valid source. */ }
+            }
+            const embedding=requested.get(op);
+            if(!embedding || embedding.digest!==digest || !unpackNoteVector(embedding))continue;
+            const packed=await cipher.encrypt(JSON.stringify({scope,op,format:noteVectorFormat,embedding}));
+            if(!cipher.isEncrypted(packed))throw Error('offline_encryption_required');
+            const updated=await db.query(
+                `UPDATE offline_changes SET encrypted_embedding=?
+                 WHERE tenant_slug=? AND scope_hash=? AND op=? AND encrypted_payload IS NOT NULL
+                   AND COALESCE(encrypted_embedding,'')=?
+                   AND NOT EXISTS (SELECT 1 FROM offline_changes newer
+                     WHERE newer.tenant_slug=offline_changes.tenant_slug AND newer.scope_hash=offline_changes.scope_hash
+                       AND newer.item_hash=offline_changes.item_hash AND newer.item_version>offline_changes.item_version)
+                 RETURNING op`,[packed,tenant,scope,op,saved]);
+            if(updated.length)result.push({op,embedding});
+        }
+        return result;
+    }
+
     async sync(input: z.infer<typeof offlineRequest>, now: string) {
         const {tenant, scope, db} = this;
         const accepted: string[] = [], conflicts: string[] = [];
+        if(input.noteVectors){
+            if(input.scope!==scope)throw Error('offline_scope_mismatch');
+            return {scope,accepted,conflicts,records:[] as RecordValue[],cursor:'',more:false,
+                noteVectorFormat,noteVectors:await this.noteVectors(input.noteVectors)};
+        }
         for (const change of input.changes) {
             (await this.apply(change, now) ? accepted : conflicts).push(change.op);
         }
@@ -104,7 +176,7 @@ export class OfflineStore {
             // Retain the small receipt, never old message bodies. A retried
             // write also completes cleanup after an interrupted response.
             await db.exec(
-                `UPDATE offline_changes SET encrypted_payload=NULL
+                `UPDATE offline_changes SET encrypted_payload=NULL,encrypted_embedding=NULL
                  WHERE tenant_slug=? AND scope_hash=? AND encrypted_payload IS NOT NULL
                    AND EXISTS (SELECT 1 FROM offline_changes newer
                        WHERE newer.tenant_slug=offline_changes.tenant_slug AND newer.scope_hash=offline_changes.scope_hash

@@ -363,6 +363,9 @@ export const MIGRATIONS: Migration[] = [
             UNIQUE (tenant_slug,scope_hash,op),
             UNIQUE (tenant_slug,scope_hash,item_hash,item_version))`,
     ],down:['DROP TABLE offline_changes']},
+    {version:34,name:'private_note_vectors',up:[
+        'ALTER TABLE offline_changes ADD COLUMN encrypted_embedding TEXT',
+    ],down:['ALTER TABLE offline_changes DROP COLUMN encrypted_embedding']},
 ];
 
 const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS _migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)`;
