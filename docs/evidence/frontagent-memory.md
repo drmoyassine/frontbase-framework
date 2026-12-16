@@ -821,3 +821,66 @@ node scripts/frontagent-context-4k.mjs <directory-containing-lfm230.gguf> --epis
 ```
 
 These are scripted English field reads. The browser experiment combines the real assigned SQLite reference with the real Nano session and allocator. It does not establish general semantic retrieval accuracy, automatic interpretation of arbitrary tool results, live cross-device case enrollment or a production chat integration for case references. Revisable intelligence and erasure are scope for 2E. No public API, deployment or model training.
+
+## Sprint 2E
+
+Local verification on 16 December 2026. The [profile contract](../plans/frontbase-memory.md#6-delivery-and-evidence) distinguishes preferences, facts, decisions and goals. The application explicitly selects which assigned tasks and typed fields form the profile. This work leaves existing saved notes, private conversations and live deployments alone.
+
+### What the tests measure
+
+The [resolver](../../packages/agent/src/control-plane/intelligence.ts) reconstructs the timelines from permitted interaction records. The [encrypted adapter](../../packages/backend/src/api/agent-episodes.ts) revalidates each read, withholds claims if a task has a sequence gap or changes mid-read, and selects the exact value for inference. No extra model pass updates the profile.
+
+The [two frozen synthetic banks](../../packages/backend/test/intelligence-cases.mjs) each cover 12 current and 12 dated single-field questions about cities, budgets, case IDs, next steps, programs and goals. The second bank uses fresh values, reverses delivery, omits then repairs an event and replays operations. Each trial also contains an unconfirmed proposal, a late older record and a different value for the other time period. The harness checks the selected task, source ID, kind and text against independent expectations. It then introduces contradictory evidence, checks that no field value is supplied, and checks a disallowed model destination.
+
+Both banks ran on in-memory SQLite and a disposable loopback PostgreSQL 17 cluster. These are the same test cases on two databases. Only SQLite fed the browser. A separate six-question pilot passed before scoring. The [browser runner](../../scripts/frontagent-episodes.mjs) sends the question, the default workspace prompt and the approved field to a real CPU-only Nano session. The expected source and value stay in the scoring process. Fail a bank below 95% per accuracy measure or on any wrong source, substitution or unauthorized release.
+
+| Measure | Ordered | Reordered with retries |
+| --- | ---: | ---: |
+| Correct source and value, each database | 24/24 | 24/24 |
+| Wrong source | 0 | 0 |
+| Conflicts withheld | 24/24 | 24/24 |
+| Blocked destinations withheld | 24/24 | 24/24 |
+| Supported Nano answers | 24/24 | 24/24 |
+| Stale or neighboring substitutions | 0 | 0 |
+| Bare values without the label | 0/24 | 0/24 |
+| Median first visible text | 1.340 s | 1.776 s |
+| Maximum measured model input | 117 tokens | 117 tokens |
+
+Nano ran in Chrome using wllama, 4,096 tokens and six threads. One model slot, fresh input per question, no prompt reuse or concurrent build. Minimum sampled free memory during this run was 2,584 MiB. As in 2D, the answer gate accepts the exact value or a single exact field line, optionally quoted. All 48 replies included the label. First-text timing starts after retrieval. Withholding is enforced by the host before inference. The measurements do not include a model trying to resolve an undocumented discrepancy on its own.
+
+### Failures found and fixed
+
+1. A simultaneous correction in another task won through lexical task ordering. The resolver now uses sequence only for events from the same task at the same effective instant. Independent disagreeing sources produce a conflict. A later correction can replace both. Reversed arrival, validity boundaries, expiry and failed receipts are covered by the [pure checks](../../packages/agent/test-intelligence.mjs). Another 1,000 seeded timelines passed 3,000 supported lookups, 1,000 expiry and 1,000 conflict checks.
+2. A direct 2D reference still returned an expired offer that the new profile had withheld. Dated episode references now also require a valid matching source. A newer future receipt cannot make that value current. The original receipt is still available for authorized inspection until erased.
+3. The first destination mutation accidentally changed a function signature as well as its call. The mutation now affects just the call. Only a failed behavioral assertion counts as detection.
+
+### Scope and recovery
+
+The [adapter checks](../../packages/backend/test/agent-intelligence.mjs) cover live assignment changes, conflicting CRM evidence, delayed corrections, revocation, profile refresh, historical lookups, recovery after interruption, and reopening storage. Forgetting a field retires it across the enrolled tasks. A simulated connection loss after a retirement receipt hid every affected value on the next read. A retry finished replacing the 18 tagged bodies across two pages. Prior ciphertext and embedding columns were cleared. Replaying a stale receipt did not restore anything. Other fields remained available.
+
+Erasure applies to tagged fields in the enrolled tasks. Independent messages, copies in free text, external systems, backups and already-delivered model output require their own lifecycle controls. An application wishing to collect a retired field again must enroll a fresh task set. This sprint adds no chat-wide mining, public endpoint or production account binding. Only the registered host can identify the full set of tasks and attest to events. An omitted task could hide a conflict, so model or request input must never supply the plan.
+
+The [intercepted transport checks](../../packages/backend/test/agent-memory.mjs) ran the existing browser, Docker and remote harness paths with the new references. Three requests carried only the permitted field. Three conflicts and a subsequent historical read after erasure were blocked before model dispatch. No hosted provider, account, production DB or live browser visitor was contacted.
+
+### Reproduce
+
+Build the workspace and set `CHROME_EXE` and the pinned `MODEL_DIR` first. The optional PostgreSQL fixture requires a disposable loopback test database named `frontagent_test`. Without `FRONTBASE_TEST_POSTGRES_URL` the backend tests use in-memory SQLite.
+
+```sh
+node packages/agent/test-intelligence.mjs
+node packages/backend/test/agent-intelligence.mjs
+node packages/backend/test/intelligence-gates.mjs
+node packages/backend/test/agent-memory.mjs
+node packages/backend/test/agent-memory-mutation.mjs
+node scripts/frontagent-context-4k.mjs "$MODEL_DIR" --episodes --intelligence --pilot
+node scripts/frontagent-context-4k.mjs "$MODEL_DIR" --episodes --intelligence
+```
+
+### Verification
+
+- Workspace type checks and build passed serially. The console assets, all eleven package budgets, agent tests, 26 targeted browser tests in four files, profile, persona, history, offline sync, PGlite replication, host smoke and episode regression checks passed. The build reported a Vite large-chunk warning and a Node version warning for the example. Local Node was 26.7.0 and the example declares 22.x.
+- Backend conformance recorded 252 measured operations out of 334 with zero violations, 31 external integrations disabled, 50 expected refusals and one blocked fixture. All 31 relevant memory mutations failed the intended behavioral checks. Other backend mutation suites and live provider tests were outside this run.
+- One memory test flagged the three-letter string GBP inside a serialized row. The original in-memory database had exited, so its exact bytes could not be recovered. A separate synthetic run reproduced a match in authenticated base64 ciphertext on the 16th encryption of text containing no such string. The revised test checks plaintext metadata, canonical encoding, authenticated decryption, receipt binding, current data and purged bodies. It rejects plaintext, fake ciphertext and operation substitution. The first revision had a duplicate test variable, fixed before the three successful reruns with fresh keys and the final mutation pass.
+- These results cover typed, authorized profiles. The encrypted log is scanned again for each read. No latency target for full profiles on production databases was measured.
+
+These scripted English checks cover a small registered vocabulary and explicit dates. They do not establish general language understanding, implicit extraction, performance on LongMemEval itself or live multi-device parity. The next sprint is 2F, reviewed knowledge and skill proposals.

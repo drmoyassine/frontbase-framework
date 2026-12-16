@@ -27,6 +27,7 @@ export * from "./memory.ts";
 export * from "./context-budget.ts";
 export * from "./working-state.ts";
 export * from "./episodes.ts";
+export * from "./intelligence.ts";
 export * from "./workspace-policy.ts";
 export * from "./active-when.ts";
 export * from "./validate.ts";

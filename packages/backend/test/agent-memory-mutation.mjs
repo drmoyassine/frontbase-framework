@@ -8,7 +8,18 @@ const policy='/agent/dist/control-plane/memory.js';
 const service='/backend/dist/api/agent-memory.js';
 const episodes='/backend/dist/api/agent-episodes.js';
 const episodeSuite='./agent-episodes.mjs';
+const intelligenceSuite='./agent-intelligence.mjs';
+const intelligence='/agent/dist/control-plane/intelligence.js';
 const mutations=[
+    ['legacy expiry',episodes,'if (page.evidence.some','if (false && page.evidence.some',intelligenceSuite],
+    ['intelligence recipient',episodes,'memoryBinding(recipient)','binding',intelligenceSuite],
+    ['intelligence destination',episodes,'await state(name, asOf, destination)','await state(name, asOf, undefined)',intelligenceSuite],
+    ['profile revision',episodes,'if (!await check())','if (false)',intelligenceSuite],
+    ['verified conflict',intelligence,'active.map(e => e.text)','active.map(e => 1)',intelligenceSuite],
+    ['effective date',intelligence,'event.validFrom ?? event.time','event.time',intelligenceSuite],
+    ['proposal cannot establish fact',intelligence,"basis === 'inferred' ? 'proposed'","false ? 'proposed'",intelligenceSuite],
+    ['retired field write barrier','/backend/dist/api/offline-store.js','unlessRetired && await this.sign','false && await this.sign',intelligenceSuite],
+    ['interrupted erase',episodes,'retired.has(event.field)','false',intelligenceSuite],
     ['episode partition',service,"'agent-episode-v1', initial.partition, task","'agent-episode-v1', task",episodeSuite],
     ['episode recipient',episodes,'memoryBinding(recipient)','binding',episodeSuite],
     ['episode destination',episodes,'permitted(false, destination)','permitted(false)',episodeSuite],

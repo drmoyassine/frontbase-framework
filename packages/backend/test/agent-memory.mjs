@@ -1,6 +1,7 @@
 // Synthetic application. Only this trusted fixture constructs the verified
 // actor, the published revision and their independently resolved assignments.
 import assert from 'node:assert/strict';
+import { createSecretCipher } from '../dist/db/secret-cipher.js';
 import { createAgentMemory } from '../dist/api/agent-memory.js';
 import { migrateUp } from '../dist/db/migrations.js';
 import { offlineDatabase } from './offline-database.mjs';
@@ -136,8 +137,31 @@ try {
     }
     const sql=await db.query("SELECT * FROM offline_changes");
     assert(sql.length>0);
-    assert(!/GBP|advisor-3|student-123|student-agent|student-cases|counsellors/.test(JSON.stringify(sql)));
-    assert(sql.every(r=>!r.encrypted_payload||r.encrypted_payload.startsWith('enc:')));
+    // A three-letter currency code occurs by chance in valid base64.
+    // Reject it everywhere except authenticated ciphertext. Verify every
+    // live envelope and its binding instead of trusting an enc: prefix.
+    const cipher=await createSecretCipher(secret);
+    const privateMetadata=/GBP|advisor-3|student-123|student-agent|student-cases|counsellors/;
+    const checkStored=async({encrypted_payload:payload,...metadata})=>{
+        assert(!privateMetadata.test(JSON.stringify(metadata)));
+        if(payload===null)return;
+        assert(cipher.isEncrypted(payload));
+        assert.equal('enc:'+Buffer.from(payload.slice(4),'base64').toString('base64'),payload);
+        const envelope=JSON.parse(await cipher.decrypt(payload));
+        assert.equal(envelope.op,metadata.op);
+        assert.equal(envelope.kind,'memory');
+        assert.equal(envelope.version,Number(metadata.item_version));
+        return envelope.value?.text;
+    };
+    const values=new Set();
+    for(const row of sql)values.add(await checkStored(row));
+    assert(values.has(otherText)&&values.has('GBP private preference')&&values.has('GBP reference guide'));
+    assert(!values.has(budget)&&!values.has(corrected),'Superseded and deleted bodies must be purged');
+    const sampleRow=sql.find(row=>row.encrypted_payload);
+    await assert.rejects(checkStored({...sampleRow,extra:'GBP'}));
+    await assert.rejects(checkStored({...sampleRow,encrypted_payload:'GBP private preference'}));
+    await assert.rejects(checkStored({...sampleRow,encrypted_payload:'enc:'+Buffer.from('GBP private preference').toString('base64')}));
+    await assert.rejects(checkStored({...sampleRow,op:crypto.randomUUID()}));
     console.log('Personal ownership, audience, malformed grants and ciphertext checks passed.');
 
 
@@ -323,4 +347,34 @@ async function checkTurns(host) {
     assert(!(await denied.text()).includes(corrected));
     assert.equal(requests.length,3);
     console.log('Browser, hosted and remote model-boundary checks passed. Three approved streams, twelve blocked calls.');
+    const captureSession=await grant(host,origin);
+    const recordPlan={tasks:['consider'],fields:[{field:'budget',kind:'fact'}]};
+    const capture=async(order,kind,text)=>assert.equal(await captureSession.episodes.capture('consider',{
+        kind,order,text,time:100*order,id:crypto.randomUUID(),field:'budget',
+    }),'accepted');
+    await capture(1,'user','GBP 13100');
+    await capture(2,'user','GBP 15200');
+    await capture(3,'proposal','GBP 76000');
+    const open=await grant(host,advisor),external=await grant(host,approved);
+    const profile=open.intelligence(recordPlan);
+    const latest=profile.reference('budget');
+    const past=profile.reference('budget',150);
+    const remote=external.intelligence(recordPlan).reference('budget');
+    for(const [dest,recipient,ref,correct,excluded] of [
+        ['browser',advisor,latest,'15200','13100'],['docker',advisor,past,'13100','15200'],
+        ['remote',approved,remote,'15200','13100']]){
+        assert.match(await run(dest,recipient,ref),/"delta":"response"/);
+        const payload=JSON.stringify(requests.at(-1));
+        assert(payload.includes(correct));
+        assert(!payload.includes(excluded)&&!/76000|student-123|advisor-3|student-cases/.test(payload));
+    }
+    assert.equal(requests.length,6);
+    await capture(4,'application','GBP 18500');
+    for(const [dest,recipient,ref] of [['docker',advisor,latest],['browser',advisor,latest],['remote',approved,remote]]){
+        assert.match(await run(dest,recipient,ref),/Memory turn unavailable/);
+    }
+    assert.equal(await captureSession.intelligence(recordPlan).forget('budget'),'erased');
+    assert.match(await run('docker',advisor,past),/Memory turn unavailable/);
+    assert.equal(requests.length,6);
+    console.log('Intelligence references on three intercepted transports passed. Three conflicts and one erasure blocked before inference.');
 }

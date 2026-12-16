@@ -7,11 +7,14 @@ export type Interaction = {
     order: number;
     time: number;
     text: string;
+    validFrom?:number;
+    validUntil?:number;
 } & (
     | {kind:'user'; field?:string; retryOf?:string}
     | {kind:'application'; field?:string}
     | {kind:'assistant'; replyTo:string; outcome:'ok'|'failed'|'cancelled'}
     | {kind:'tool'; replyTo:string; outcome:'ok'|'failed'; field?:string}
+    | {kind:'proposal';field:string}
     | {kind:'finish'}
 );
 export type CapturedInteraction = Interaction & {author:string};
@@ -74,6 +77,7 @@ export function assembleEpisode(task:string, input: readonly CapturedInteraction
             if(n===last && observed && !open.size && !failed.size)completion=event.id;
             continue;
         }
+        if(event.kind==='proposal')continue;
         observed=true;
         if(event.kind==='user'){
             if(event.retryOf && (open.has(event.retryOf)||!failed.delete(event.retryOf)))return null;

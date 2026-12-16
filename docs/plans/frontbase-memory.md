@@ -1,6 +1,6 @@
 # Frontbase Memory architecture
 
-**Revision 6 · 16 December 2026 · Architecture and acceptance contract**
+**Revision 7 · 16 December 2026 · Architecture and acceptance contract**
 
 Frontbase Memory is a memory and knowledge system designed around experiential learning. This document defines the target. The discovery branch currently provides saved notes, conversation sync, local retrieval and text compaction. Sprint 2A adds locally verified case access through a trusted host adapter. Sprint 2B adds profile budgets and [per-pass allocation](../evidence/frontagent-memory.md#sprint-2b). [Sprint 2C](../evidence/frontagent-memory.md#sprint-2c) adds local continuity for explicit task statements. Profile enrollment, open-ended extraction, learning from outcomes and deployed cross-runtime parity remain open.
 
@@ -174,7 +174,7 @@ The [implementation plan](frontbase-agent-consolidation.md#memory-sprints) gives
 
 ### Module 2 from one case to reusable learning
 
-The example follows the same student through all ten sprints. 2A has local contract checks. [2B](../evidence/frontagent-memory.md#sprint-2b) has a local planner and browser experiments. [2C](../evidence/frontagent-memory.md#sprint-2c) tests interruptions and user corrections locally. [2D](../evidence/frontagent-memory.md#sprint-2d) adds source-linked interactions and episode boundaries locally. 2E onward describe intended behavior and acceptance criteria. The 1.1 retrieval benchmarks are a baseline for this work.
+The example follows the same student through all ten sprints. 2A has local contract checks. [2B](../evidence/frontagent-memory.md#sprint-2b) has a local planner and browser experiments. [2C](../evidence/frontagent-memory.md#sprint-2c) tests interruptions and user corrections locally. [2D](../evidence/frontagent-memory.md#sprint-2d) adds source-linked interactions and episode boundaries locally. [2E](../evidence/frontagent-memory.md#sprint-2e) tests typed current and historical reads on those sources. 2F onward describe intended behavior and acceptance criteria. The 1.1 retrieval benchmarks are a baseline for this work.
 
 **2A · Who can use the information?** Two assigned agents can use one student's budget without copying it between their profiles. Personal data stays with the owner. Shared guidance stays inside its authorized audience. Test with identical keys and different values in neighboring cases, a changed agent revision, a revoked participant and a disallowed destination. No unrelated result can appear through a direct read, search, summary, warm cache or pending reference.
 
@@ -198,7 +198,27 @@ Only a successful approved built-in page edit triggers the page update callback.
 
 The shared adapter is a local host API. No automatic promotion of private chat to a shared case. Production enrollment, cross-device shared-case delivery, redaction and retention policies remain separate work.
 
-**2E · What is true now?** Distinguish preferences, facts, decisions and goals. Track who said or observed each one, when it applied and which version it replaced. Keep inferred statements distinguishable from explicit answers. Test a current budget question, a historical question, a conflict with a verified record and a deletion. Refresh affected profile summaries. Withhold conclusions the evidence cannot support.
+**2E · What is true now?** The [local intelligence profile](../evidence/frontagent-memory.md#sprint-2e) derives current, historical and proposed information from the registered tasks of one assigned entity. Nothing is inferred from an assistant's prose. The application supplies the complete task set and classifies each named field as a preference, fact, decision or goal. Allow at most 16 tasks and 64 fields per profile. Every task must have a readable, contiguous log. An absent task or unstable read fails closed.
+
+Use the assigned session from 2A. The application writes a correction as a new 2D interaction, with a stable ID, sequence, event time and optional validity dates in milliseconds. Use a unique task and source ID pair for provenance. Keep the receipt time separate. Here the existing tasks are the consultation and the billing record.
+
+```ts
+const profile = session.intelligence({
+    tasks: ['consultation', 'billing'],
+    fields: [{field: 'budget', kind: 'fact'}, {field: 'city', kind: 'preference'}],
+})
+const current = await profile.lookup('budget')
+const past = await profile.lookup('budget', Date.UTC(2025, 2, 10))
+const evidence = await profile.history('budget')
+const summary = await profile.summary()
+const source = profile.reference('budget')
+```
+
+- `lookup` returns known, unknown or conflict. Null means unavailable. A verified application event or successful tool result is an observation. A user statement is explicit. A host-recorded proposal can appear in history only. Confirm by recording a separate explicit statement or verified observation. No automatic promotion.
+- Within a source category the most recent effective change supersedes the previous value. Validity starts at the effective instant and excludes the end instant. An expired replacement never revives its predecessor. Equal times within a task use sequence. Simultaneous disagreements across independent tasks or disagreement between a person and the application require clarification. Resolving a discrepancy means correcting or reconciling the evidence, without updating an external system from chat. When both agree, facts cite the observation and other kinds prefer the explicit statement.
+- History links the task, immutable source ID, author binding, event and receipt times, validity, status and replaced revisions. The historical read asks what applied then, using evidence available today. It cannot reconstruct what the application knew at a past receipt time. The optional English single-field parser interprets an explicit ISO date as end of day UTC and abstains on ambiguous dates.
+- Use the bounded summary for an authorized application view. Use a reference for model input. It rechecks recipient, destination, live permissions, task revisions and field validity before returning just the selected kind and text. Profiles rebuild on demand. No second fact store, vector index or persisted profile summary.
+- `forget` requires write access and retires that field in the enrolled tasks. Retry an interrupted cleanup until the adapter returns erased. The marker withholds the field during cleanup. Replaying an old receipt cannot restore it. To collect the field again, use a fresh task set. Cleanup replaces tagged source values and purges superseded encrypted payloads. This is scoped field erasure. It does not search for copies in unrelated prose, transcripts, backups or external systems.
 
 **2F · What may others reuse?** Propose guidance such as including living costs in a shortlist. Keep examples, exceptions and evidence available to authorized reviewers. Remove personal details before proposals can reach a wider audience. Check that revoked evidence and failed redaction stop publication. Test draft isolation, duplicate proposals, restricted audiences, explicit publication and rollback of knowledge or skill revisions.
 

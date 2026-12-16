@@ -4,7 +4,8 @@ import {WORKSPACE_DEFAULT_PROMPT} from '../packages/agent/dist/control-plane/ind
 
 export async function runEpisodes({chromium,origin,path,free}){
     const banks=process.argv.includes('--pilot')?['pilot']:['first','replay'];
-    const collect=cases;
+    const collect=process.argv.includes('--intelligence')?
+        (await import('../packages/backend/test/intelligence-cases.mjs')).intelligenceCases:cases;
     const inputs=[];
     for(const name of banks)inputs.push([name,await collect(name)]);
     assert(free()>=2300,'Low physical memory before Chrome');

@@ -71,11 +71,12 @@ export class OfflineStore {
 
     /** Append an immutable server observation. Use the same validator,
      * encryption, grants and replay receipt as sync without reading a page. */
-    async appendRecord(key:string,op:string,value:unknown,now:string) {
-        return this.apply(changeSchema.parse({kind:'record',key,op,base:0,deleted:false,value}),now);
+    async appendRecord(key:string,op:string,value:unknown,now:string,unlessRetired?:string) {
+        const barrier=unlessRetired && await this.sign('offline-item-v1',this.scope,'record',unlessRetired);
+        return this.apply(changeSchema.parse({kind:'record',key,op,base:0,deleted:false,value}),now,barrier);
     }
 
-    private async apply(change: Change, now: string) {
+    private async apply(change: Change, now: string, barrier?:string) {
         const {base, ...entry} = change;
         const record = {...entry, version: base + 1};
         const {tenant, scope, db} = this;
@@ -94,9 +95,10 @@ export class OfflineStore {
                         ?,?,?,?,?,?
                  WHERE ?=(SELECT COALESCE(MAX(item_version),0) FROM offline_changes
                           WHERE tenant_slug=? AND scope_hash=? AND item_hash=?)
+                 ${barrier?'AND NOT EXISTS (SELECT 1 FROM offline_changes WHERE tenant_slug=? AND scope_hash=? AND item_hash=?)':''}
                  ON CONFLICT DO NOTHING RETURNING seq`,
                 [tenant, scope, tenant, scope, change.op, request, item, record.version, payload, now,
-                    base, tenant, scope, item],
+                    base, tenant, scope, item,...(barrier?[tenant,scope,barrier]:[])],
             );
             if (inserted.length === 1) return true;
 
@@ -111,6 +113,9 @@ export class OfflineStore {
             if (!state) throw Error('offline_state_unavailable');
             if (state.receipt != null) return state.receipt === request;
             if (Number(state.current_version) !== base) return false;
+            if (barrier && (await db.query(
+                'SELECT 1 FROM offline_changes WHERE tenant_slug=? AND scope_hash=? AND item_hash=? LIMIT 1',
+                [tenant,scope,barrier])).length) return false;
         }
         throw Error('offline_concurrent_commit');
     }
@@ -167,7 +172,8 @@ export class OfflineStore {
         return result;
     }
 
-    async sync(input: z.infer<typeof offlineRequest>, now: string) {
+    async sync(input: z.infer<typeof offlineRequest>, now: string,
+        onReceipt?:(op:string,createdAt:number)=>void) {
         const {tenant, scope, db} = this;
         const accepted: string[] = [], conflicts: string[] = [];
         if(input.noteVectors){
@@ -195,7 +201,7 @@ export class OfflineStore {
         // Every concurrent update takes a new sequence above the delivered page.
         let cursor = Number(input.cursor || '0');
         const rows = await db.query(
-            `SELECT seq,request_hash,encrypted_payload FROM offline_changes old
+            `SELECT seq,request_hash,encrypted_payload,created_at FROM offline_changes old
              WHERE tenant_slug=? AND scope_hash=? AND seq>? AND encrypted_payload IS NOT NULL
                AND NOT EXISTS (SELECT 1 FROM offline_changes newer
                    WHERE newer.tenant_slug=old.tenant_slug AND newer.scope_hash=old.scope_hash
@@ -214,6 +220,7 @@ export class OfflineStore {
             if (pageBytes + size > maxBatchBytes) break;
             const record = JSON.parse(plain) as RecordValue;
             if (await this.sign('offline-request-v1', scope, record) !== row.request_hash) throw Error('offline_invalid_record');
+            onReceipt?.(record.op,Date.parse(String(row.created_at)));
             records.push(record);
             pageBytes += size;
             cursor = Number(row.seq);
