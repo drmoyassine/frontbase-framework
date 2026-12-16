@@ -1,0 +1,74 @@
+# Framework cleanup and optimization
+
+Updated 2026-12-17 against main `2324c198`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
+
+## Resume here
+
+**A/B.3 is complete. Phases 9–12 are open.** The next task, when authorized, is to measure the current full CI run and map the dependencies of the `checks` job before changing its scheduling. Start Phase 12 documentation alongside Phase 9. Follow with Phase 10 measurements and Phase 11 integration tests. Reconcile the records again at closeout.
+
+The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
+
+1. Read [AGENTS.md](../../../AGENTS.md), the audit, milestones, decisions and release strategy. Inspect Git status, the latest main commit and any work in progress. Preserve unrelated changes. Check merged PRs for changes since this snapshot.
+2. Pick the first open item in the authorized scope. Claim it in the audit or milestones with the date, branch and base commit. Keep changes independently reversible. Record the previous behavior and the rollback step.
+3. At handoff, update this checklist, the audit and milestones. Include the tested revision, PR, commands or CI run, before/after measurements, failures, skipped checks, blockers and exact next action. Keep an item open when evidence is missing. Record implementation, merge, npm publication and production rollout separately.
+4. Preserve the original evidence. Compare results to the current baseline and explain differences. Close the plan only after the four phases have evidence or an explicit owner decision on remaining items. Keep the holds below separate.
+
+## Completed work
+
+| Status | Scope | Evidence |
+| --- | --- | --- |
+| Done | Dependency cleanup 1–6, generated client comparison, three-host qualification | [PR #47](https://github.com/drmoyassine/frontbase-framework/pull/47) · [Staging follow-up](../../evidence/dependency-staging-followup.json) · [0.5.0 reference](../../evidence/release-050-baseline.json) |
+| Done | 0. Frozen API, upgrade and rendering baseline | [Baseline](../../evidence/independence-baseline.md) |
+| Done | 1. Parallel mutation tests and documentation routing | [Initial timings](../../evidence/ci-phase1.md) |
+| Done | 2. Framework-owned tests without a legacy product checkout | [Gates and controls](../../evidence/independence-phase2.md) |
+| Done | 3. Runtime names, public aliases and persisted compatibility | [Consumer migration](../../evidence/independence-phase3.md) |
+| Done | 4. Historical fixtures, current demo snapshots and documentation | [Independence record](../../evidence/framework-independence.md) · [PR #49](https://github.com/drmoyassine/frontbase-framework/pull/49) merged 0–4 at `052ba799` |
+| Done | 5. Shared build, isolated jobs, verified merge reuse | [CI evidence](../../evidence/ci-phase5.md) · [PR #50](https://github.com/drmoyassine/frontbase-framework/pull/50) |
+| Done | 6. Backend API layout and contract consistency | [PR #52](https://github.com/drmoyassine/frontbase-framework/pull/52) |
+| Done | 7. Dependency and npm size checks | [Package checks](../../../scripts/quality/README.md) · [PR #54](https://github.com/drmoyassine/frontbase-framework/pull/54) |
+| Done | 8. Behavior checks and inventory of missing Cloud operations | [PR #55](https://github.com/drmoyassine/frontbase-framework/pull/55) · [Historical inventory](../../evidence/full-api-inventory.md) |
+| Done | Cloud console, plan picker, team roles and invitation lifecycle | [PR #57](https://github.com/drmoyassine/frontbase-framework/pull/57) · [Console tests](../../evidence/cloud-team-console.md) |
+| Done | A. Workspace profiles, usage, tenant administration and plan limits | [Workspace evidence](../../evidence/cloud-scope-ab.md) |
+| Done | B and A/B.2. Draft projects, roles, grants, project isolation and migration 32 | [Scope and limits](../../evidence/cloud-scope-ab.md) |
+| Done | A/B.3. Exact revision tested on Docker, Cloudflare and Vercel staging | [PR #58](https://github.com/drmoyassine/frontbase-framework/pull/58) · tested `4bd7134a`, merged as `b4a9077d` with matching tree |
+
+## Phase 9 · CI optimization
+
+The [reference PR run](https://github.com/drmoyassine/frontbase-framework/actions/runs/49521960655) took 15m 54s. The `checks` job took 12m 20s. The longest mutation group took 5m 43s. [Main verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/49524837882) took 32s. Compare full runs separately from reused results.
+
+- [ ] Capture a fresh inventory, elapsed time, queue delay and summed runner time. Inspect the [workflow](../../../.github/workflows/contracts.yml), [routing](../../../scripts/ci/contracts.mjs) and [merge verifier](../../../scripts/ci/verified-merge.mjs).
+- [ ] Evaluate independent jobs for offline recovery and sync (3m 12s), PostgreSQL private drafts and sync (3m 24s), browser acceptance (1m 23s), bootstrap security (1m 18s) and Cloud smoke (1m 03s). Share the verified build. Isolate mutable artifacts, databases, browsers and fixtures. Keep dependent steps ordered.
+- [ ] Update required results and merge verification together. Test missing jobs, failed jobs, documentation routing, changed bases, manual runs and identical-tree merges. Run `node --test scripts/ci/*.test.mjs` and compare the full test and mutation inventories.
+- [ ] Record comparable GitHub run links and elapsed and runner times. Aim for 9–11 minutes per full PR. Report actual savings and runner cost. Preserve every gate even if the estimate is missed.
+
+## Phase 10 · Dependency review
+
+- [ ] Measure a frozen clean install, all 11 npm archives, generated API client hashes and delivered browser assets before changes. Follow the [package guide](../../../scripts/quality/README.md) and [dependency policy](../../../scripts/quality/dependency-policy.json).
+- [ ] Review `c8` for coverage, `@tailwindcss/typography` for prose CSS and `immer` for state middleware. Keep `@mcp-ui/client` during active FrontAgent development. Check configuration, dynamic references and actual consumers.
+- [ ] Evaluate the six version splits individually across `esbuild`, `jsdom`, `typescript`, `vitest`, `@supabase/supabase-js` and `@supabase/postgrest-js`. Verify builds, browser tests, LiteParse, authentication, WebAuthn types and database adapters where affected.
+- [ ] Record a keep, align or remove recommendation for each, with evidence. Measure compressed, extracted and installed bytes separately. Make any authorized changes in isolated commits. Require a clean install, byte comparison of generated clients, `pnpm quality:packages` and affected flow tests. A documented reason to retain a dependency is a valid outcome.
+
+## Phase 11 · Integration reliability
+
+[Phase 8](../../evidence/independence-phase8.md) supplemented 229 inconclusive observations with 187 local, 31 simulated provider and 11 protocol checks. Preserve those distinctions.
+
+- [ ] Repeat invitation creation, acceptance, revocation and two-tab project selection after reload. Collect sanitized request IDs, timings and server errors for the single HTTP 500 and selector timeout in A/B.3. Record recurrence, cause if known, and regression tests for confirmed fixes.
+- [ ] On isolated staging, verify signed storage downloads, cross-project access denial, real queue delivery and archive handling, connected-account and datasource grants, and agent binding isolation. Include pooled PostgreSQL schema selection after `40a2984e`. Test revocation with existing sessions.
+- [ ] Map simulated cases to available provider sandboxes. Record which interactions were live, simulated or blocked. Verify both intended effects and denied actions. Use synthetic tenants, keep secrets out of evidence and clean up temporary resources.
+- [ ] Test affected flows on the same candidate on Docker, Cloudflare and Vercel in supported modes. Record revision, artifact hashes, host configuration, failures and retests. Retain open gaps for any unavailable live checks.
+
+## Phase 12 · Documentation and closeout
+
+- [x] Record A/B.3 completion, scope, limitations and links in the audit, milestones and Cloud evidence.
+- [ ] Reconcile older API inventories with current coverage while preserving historical counts. Refresh CI timings and archive measurements after the other phases. Explain changes from offline and FrontAgent development.
+- [ ] Check links and reconcile open items with the audit and milestones. Record final evidence, unresolved risks and the next owner action. Keep release claims within the [release strategy](../PUBLIC-RELEASE-STRATEGY.md).
+
+## Guardrails and holds
+
+Preserve public exports and aliases, stored data, existing UI, SDK contracts, tenant isolation, authentication, SSRF and secret protections, mutation controls and frozen fixtures. Run `pnpm -r check`, `pnpm -r build` and relevant regression suites after code changes. Protect the 334 community probes, 389 full contracts, two-tenant upgrade and 15 render comparisons. Confirm current counts before interpreting any intentional contract evolution.
+
+The [A/B inventory](../../evidence/cloud-scope-ab.md#hold-until-active-development-consolidates) accounts for 33 positively tested Cloud-only operations and 22 held operations. Keep **C** platform FrontAgent administration (6), **D** credits and analytics (5), **E** managed infrastructure and add-ons (8), **F** vector search and ingestion (2) and **G** alternate signup slug validation (1) on hold. Preserve their contracts and recoverable UI. No feature removal or implementation is authorized by this plan.
+
+Two owner decisions remain open. Keep the default site on the tenant hostname and secondary projects draft-only until publication routing is chosen. Keep refusing invitations for existing accounts until a verified cross-tenant joining process is chosen. Do not infer membership from matching email.
+
+Leave separate API behavior questions about GPU readiness, Redis TTL reads and synchronous storage moves in the [Phase 8 follow-ups](../../evidence/independence-phase8.md#follow-up-decisions). No deployment, publication or change to active FrontAgent features is implied by this checklist.
