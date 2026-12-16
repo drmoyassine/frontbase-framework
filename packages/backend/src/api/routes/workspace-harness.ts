@@ -71,6 +71,7 @@ export async function runHostedWorkspaceHarness(options: {
     inferenceDestination?: 'docker' | 'remote';
     modelWindow?: number;
     /** Only an application-provided binding for a published agent may supply a note. */
+    knowledge?: import('@frontbase/agent/control-plane').KnowledgeDiscovery;
     memory?: import('@frontbase/agent/workspace-turn').WorkspaceMemory;
     vision?: boolean;
     role?: string;
@@ -90,8 +91,9 @@ export async function runHostedWorkspaceHarness(options: {
     const settings = await selected.json() as WorkspaceProfile;
     // Never silently fall back to a different audience, or run a different
     // profile without its required evidence. Preview and handoff are separate turns.
-    if (options.memory && (!settings.profile || options.handoff || options.preview || options.reviewer ||
-        !options.inferenceDestination || options.memory.destination !== options.inferenceDestination))
+    const binding=options.knowledge ?? options.memory;
+    if (binding && (!settings.profile || (options.knowledge && options.memory) || options.handoff || options.preview || options.reviewer ||
+        !options.inferenceDestination || binding.destination !== options.inferenceDestination))
         return Response.json({detail:'Memory turn unavailable.'},{status:403});
     if (options.handoff && !workspaceHandoffAllowed(settings.profile?.loop, options.sourceId ?? '', modelId))
         return Response.json({detail:'Handoff is disabled for this profile.'},{status:403});
@@ -118,7 +120,7 @@ export async function runHostedWorkspaceHarness(options: {
         };
     }
     const allowedHistory = workspaceHistoryWindow(messages, settings.profile?.context);
-    const {messages:history,fragments} = options.memory || options.handoff
+    const {messages:history,fragments} = binding || options.handoff
         ? {messages:allowedHistory,fragments:[]}
         : workingTurn(allowedHistory,settings.profile?.context);
     const active = settings.profile && { ...settings.profile, loop: resolveWorkspaceBranch(settings.profile.loop, allowedHistory) };
@@ -126,7 +128,7 @@ export async function runHostedWorkspaceHarness(options: {
     const query = messages.at(-1)?.content ?? '';
     const grants = workspaceGrants(active?.loop, active?.tools ?? [], settings.tools);
     const candidates = active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
-    const tools: WorkspaceHarnessTool[] = !options.memory && !options.handoff && options.toolCalling && active ? candidates
+    const tools: WorkspaceHarnessTool[] = !binding && !options.handoff && options.toolCalling && active ? candidates
         .map(tool => ({
             ...tool,
             async run(args, signal) {
@@ -143,13 +145,15 @@ export async function runHostedWorkspaceHarness(options: {
                 });
             },
         })) : [];
-    const systemPrompt = workspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, skills, {
+    const systemPrompt = workspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, options.knowledge ? [] : skills, {
         context: workspaceContextSuffix(active?.context, options.role, options.screen), hasTools: tools.length > 0,
     });
     const model = anthropic
         ? workspaceModel(modelId, createAnthropic({ baseURL: anthropic.base, apiKey: anthropic.key, fetch: complete })(modelId))
         : workspaceCompatibleModel(modelId, complete);
     return runWorkspaceHarnessTurn({
+        ...(options.knowledge && {knowledge:{...options.knowledge,
+            skills:skills.filter(s=>options.knowledge!.skills.includes(s.id)).map(s=>s.id)}}),
         ...(options.memory && {memory:options.memory}),
         execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
         context: { ...active?.context, fragments, window: options.modelWindow ?? active?.context?.budget ?? 4096 },

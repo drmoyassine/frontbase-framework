@@ -157,3 +157,12 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
         }
     }
 }
+
+/** Use the private, ephemeral path. Never persist audience-specific search text. */
+export const rankKnowledge:import('@frontbase/agent/control-plane').KnowledgeRanker=async(query,labels,signal)=>{
+    const choices=labels.map((description,i)=>({name:String(i),description,contentOnly:true}));
+    const result=await adviseWorkspaceTurn(query,choices,signal,'private');
+    if (!result) return undefined;
+    const scores=new Map(result.ranking.map(row=>[row.name,row.similarity]));
+    return choices.map(row=>scores.get(row.name)??NaN);
+};

@@ -40,6 +40,34 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(changed).toHaveBeenCalledTimes(1);
     });
 
+    it('selects only a published skill, in a read-only browser request, without leaking its receipt',async()=>{
+        const recipient={scope:{tenant:'_root',workspace:'west',preset:'shared',space:'lessons',audience:'staff'},
+            actor:{kind:'user',issuer:'local',id:'staff'},agent:{id:'workspace',revision:'3'}} as const;
+        const onUse=vi.fn();
+        const knowledge:import('@frontbase/agent/control-plane').KnowledgeDiscovery={
+            destination:'browser',recipient,skills:['rent'],onUse,catalog:async()=>[{
+                stamp:'fixture',matches:()=>true,qualifiers:[],topic:'reviewed-private',revision:9,kind:'skill',
+                skillId:'rent',appliesWhen:'Student rent',
+                source:{read:async()=>({kind:'fact',text:'Action: Check deposit\nWhen: Student rent'})},
+            }]};
+        const requests:string[]=[];
+        const session:DeviceSession={close(){},async generate(_runtime,_messages,_context,_url,_signal,_status,send,_id,completion){
+            requests.push(JSON.stringify(completion));
+            send(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
+                choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
+        }};
+        const run=(skills:string[])=>generateOnDevice(session,[{role:'user',content:'Student rent?'}],4096,false,
+            new AbortController().signal,vi.fn(),vi.fn(),'wllama',false,
+            {...profile,profile:{...profile.profile!,skills},skills:[{id:'rent',name:'Rent',description:'Static content'}]},
+            nanoModel.model,false,knowledge);
+        await expect(run([])).rejects.toThrow('No verified guidance');
+        await run(['rent']);
+        expect(requests).toHaveLength(1);
+        expect(requests[0]).toContain('Check deposit');
+        expect(requests[0]).not.toMatch(/pages_list|reviewed-private|Static content/);
+        expect(onUse).toHaveBeenCalledWith(expect.objectContaining({revision:9,topic:'reviewed-private'}));
+    });
+
     it('passes the latest stated limit to the browser allocator only within allowed history', async () => {
         const run=async(historyTurns?:number)=>{
             let payload = '';

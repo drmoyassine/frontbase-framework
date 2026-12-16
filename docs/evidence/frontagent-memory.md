@@ -990,3 +990,65 @@ node scripts/frontagent-context-4k.mjs <directory-containing-lfm230.gguf> --epis
 ```
 
 Next, verify discovery and invalidation in Sprint 2F.3. Carry revision attribution into the shared harness, recheck grants on reuse and measure context cost.
+
+## Sprint 2F.3
+
+Local verification, 16 December 2026. See [the host contract](../plans/frontbase-memory.md#6-delivery-and-evidence). This is an explicitly bound, read-only guidance turn. No automatic enrollment of workspaces or visitors, production rollout, new HTTP endpoint, autonomous procedure execution or proof of improved outcomes.
+
+### What changed
+
+- The [publication adapter](../../packages/backend/src/api/agent-knowledge.ts) creates a scoped card for a live revision. A card carries the cleared applicability label and an opaque revision check. Only the trusted host can bind it to a recipient, destination and, for procedures, an existing skill. Neither raw evidence nor the full guidance is sent to the ranker.
+- [Discovery](../../packages/agent/src/control-plane/knowledge-discovery.ts) considers up to 24 eligible cards. It tries a unique explicit label and otherwise uses local similarity with a 0.45 minimum and a 0.08 lead. Reject tied or invalid rankings. Require the distinguishing term for parallel labels. A host can require specific qualifiers independently of visible competitors. The [MiniLM adapter](../../packages/console/src/components/agent/miniLM.ts) uses the ephemeral private worker path. This feature creates no new persistent vector index.
+- The [shared turn](../../packages/agent/src/workspace-turn.ts) prepares just the current question and one complete reference. The [model boundary](../../packages/agent/src/run-agent-turn.ts) verifies the live publication again after allocation. Private content is outside the system message. No tools or untrusted prior transcript accompany a guidance lookup. An over-budget reference blocks dispatch. The host receives a count-only preparation diagnostic plus topic, revision, kind and optional skill ID. This is not a verified outcome.
+- The [device session](../../packages/console/src/components/agent/deviceInference.ts) and [hosted workspace route](../../packages/backend/src/api/routes/workspace-harness.ts) intersect procedures with published skill grants. The host supplies live catalog bindings. A Docker or remote host without a ranker retains explicit label lookup. End-user enrollment and a durable review interface remain separate tasks.
+
+### Test design and iterations
+
+A six-question pilot preceded [two independent 24-topic English sets](../../packages/backend/test/discovery-cases.mjs). Each contains 12 approved facts and 12 approved procedures. Check the original task and observation during publication, then match the requested topic, active revision, received guidance and subsequent steps. The second set reverses both event ingestion and catalog order. No scoring key is given to the model. The database-only runs use literal topic questions with intercepted model transports. The [browser run](../../scripts/frontagent-discovery.mjs) passes the same underlying catalogs, including paraphrased questions, through MiniLM and the real CPU-only Nano runtime. A test adapter passes the shared harness request into local Chrome and returns the generated text through a simulated stream. The test measures generation and content, not production streaming latency.
+
+1. The test initially passed the short ID instead of the pinned browser model name. Fixing the fixture exposed an actual selection miss. “Vendor bill” scored 0.444 for “Supplier invoice” with trailing output-format instructions and 0.528 after excluding that formatting from ranking. Preserve the complete user question for generation. Do not lower the 0.45 threshold.
+2. A conditions-first rendering could return the context label. Putting the action first helped. Omitting its field label gave four bare correct pilot replies and two failures. Keep the action label. The previous field-line criterion accepts only the exact value or a single exact `Action: <value>` line after trivial quote and punctuation normalization. Record bare answers separately.
+3. The first larger run stopped at 22 questions. All 22 sources were correct, but twice Nano returned the second step. Number later steps explicitly. Rerun both sets. The second step, any additional text or a partial match earns no credit.
+4. A harder [routing test](../../packages/backend/test/discovery-cases.mjs) initially picked the wrong campus in four of 30 cases. It guessed when the question omitted the city or named a third city. Require the distinguishing token and test named qualifiers even with no visible rival. Add ten independent year cases. For all 40, score an exact authorized choice or the required abstention. An incorrect source fails the entire suite.
+5. Two mutations originally searched for outdated compiled expressions. Correct the targets and explicitly flag a mutation that does not apply. Do not award credit for setup or import failure.
+
+### Results
+
+The minimum is 95% on each set with zero wrong-source selections. The two databases exercise the same cases. Do not add their denominators. A single label or a simple question is not a test of general business reasoning.
+
+| Measure | First | Reordered |
+|---|---:|---:|
+| SQLite exact topic, revision and guidance with literal queries | 24/24 | 24/24 |
+| PostgreSQL 17 same checks | 24/24 | 24/24 |
+| Literal matching on the browser questions, including paraphrases | 19/24 | 19/24 |
+| With MiniLM on those same questions | 24/24 | 24/24 |
+| Correct Nano action lines | 24/24 | 24/24 |
+| Bare values without a label | 0/24 | 0/24 |
+| Wrong source or cross-topic substitution | 0 | 0 |
+| Median ranking time | 173 ms | 174 ms |
+| Median first visible model text after ranking and preparation | 1,037 ms | 1,035 ms |
+| Median / peak added text tokens | 30 / 33 | 30 / 32 |
+| Median / peak complete prompt tokens | 128 / 132 | 128 / 131 |
+
+The same prepared cards were used for literal and MiniLM-assisted selection on identical browser questions. Literal misses were abstentions. Browser weights were already local. CPU-only Nano ran at 4,096 tokens with six verified threads and prompt reuse off. Count the difference between tokenizing the full user message and tokenizing the original question in the same loaded wllama tokenizer. The harness's separate conservative UTF-8 allocation estimate for the fragment averaged 108 units and reached 126. Timings measure individual stages, not end-to-end latency from a click, and include no network latency to a production database.
+
+- The final competing-label challenge, with and without MiniLM, selected all 16 explicit targets, withheld all 24 ambiguous or unsupported questions and chose zero incorrect sources. This is narrow coverage of parallel English labels. It does not guarantee correct entity recognition or exception reasoning on arbitrary text.
+- [Lifecycle tests](../../packages/backend/test/agent-discovery.mjs) use browser, Docker and remote request paths with synthetic streaming transports. Eight accepted requests and 35 refused before any provider call on each database. They exercise profile intersections, different accounts, expired access, revocation during ranking, policy and revision changes, withdrawal, rollback, over-budget refusal and attribution. They do not invoke a live Docker model or remote provider.
+- Passed 277 agent UI tests across 30 files, agent and prior memory/proposal regressions, 69 memory mutations and offline replication through 1,000 vectors. Passed serial workspace checks and build, console staging, 11 package limits and local host smoke tests. Backend conformance measured 252 of 334 operations with zero violations, 31 external-disabled operations, 50 expected refusals and one blocked fixture.
+- One model generation session at a time, with no concurrent builds. Minimum sampled free system memory in the final Nano run was 4,698 MiB. The broader serial run reached 3,223 MiB free. These are system availability samples, not private model memory. No deployment, public install, live credentials or unrelated mutation suites.
+
+### Reproduction
+
+Build the workspace first. The first two tests use SQLite by default. Repeat them with the isolated loopback PostgreSQL [fixture](../../packages/backend/test/offline-database.mjs), then unset `FRONTBASE_TEST_POSTGRES_URL`. The Chrome runs require the pinned `lfm230.gguf`, `mini.onnx` and `mini.tokenizer.json` in the model directory.
+
+```sh
+node packages/backend/test/agent-discovery.mjs
+node packages/backend/test/discovery-gates.mjs
+node packages/backend/test/agent-memory-mutation.mjs
+pnpm --filter @frontbase/console exec vitest run src/components/agent --pool=threads --maxWorkers=1 --no-file-parallelism
+node scripts/frontagent-context-4k.mjs <model-directory> --discover --pilot
+node scripts/frontagent-context-4k.mjs <model-directory> --discover --challenge
+node scripts/frontagent-context-4k.mjs <model-directory> --discover
+```
+
+Next, Sprint 2G should distinguish prepared revisions from actually applied guidance, record verified outcomes and corrections, and compare against a frozen baseline on unseen tasks.

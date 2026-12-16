@@ -1,4 +1,4 @@
-import type {MemoryDestination, MemoryScope, ResolveMemory} from './memory.ts';
+import type {MemoryDestination, MemoryRecipient, MemoryScope, ResolveMemory} from './memory.ts';
 import type {ProposalPlan, ProposedAdvice, ProposalSheet} from './proposals.ts';
 
 /** Only these fields can leave the private case. No prompt, grants or executable code. */
@@ -55,6 +55,8 @@ export interface KnowledgeLibrary {
     preview(selection:KnowledgeSelection):Promise<KnowledgePreview|null>;
     decide(command:KnowledgeCommand):Promise<'saved'|'duplicate'|'conflict'|'denied'>;
     current(destination:MemoryDestination):Promise<PublishedKnowledge|null>;
+    /** Materialize from live, authorized content. Private evidence stays in the host. */
+    card(recipient:MemoryRecipient,destination:MemoryDestination,skillId?:string,qualifiers?:readonly string[]):Promise<import('./knowledge-discovery.ts').KnowledgeCard|null>;
     history():Promise<{
         version:number;
         decision?:{action:'approve'|'reject'; op:string; expiresAt:number; selection:KnowledgeSelection};

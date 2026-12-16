@@ -1,0 +1,109 @@
+import {memoryBinding, type MemoryDestination, type MemoryRecipient, type MemoryReference} from './memory.ts';
+import type {PublishedKnowledge} from './knowledge.ts';
+
+export type KnowledgeUse = {
+    topic:string; revision:number; kind:'knowledge'|'skill'; skillId?:string;
+};
+/** Host-only reference. A ranker sees only the cleared applicability text. */
+export type KnowledgeCard = KnowledgeUse & {
+    /** Signed identity of the authorized revision, never sent to the model. */
+    stamp:string;
+    /** Explicit host qualifiers remain mandatory even when a rival is hidden. */
+    qualifiers:readonly string[];
+    matches:(recipient:MemoryRecipient,destination:MemoryDestination)=>boolean;
+    appliesWhen:string;
+    source:MemoryReference;
+};
+export type KnowledgeRanker = (query:string,labels:readonly string[],signal:AbortSignal)=>
+    Promise<readonly number[]|undefined>;
+export type KnowledgeDiscovery = {
+    recipient:MemoryRecipient;
+    destination:MemoryDestination;
+    /** Resolve only the topics assigned to this published profile and case. */
+    catalog:(signal:AbortSignal)=>Promise<readonly KnowledgeCard[]>;
+    /** Approved skill IDs from this profile, again restricted by the host. */
+    skills:readonly string[];
+    /** Local similarity scores in input order. Never send this input to a provider. */
+    rank?:KnowledgeRanker;
+    onUse?:(receipt:KnowledgeUse & {cost:number;measurement:string})=>void;
+};
+
+/** Keep conditions, exceptions, polarity and step order inseparable. */
+export function guidanceText(entry:PublishedKnowledge) {
+    const {advice}=entry;
+    const steps=advice.kind==='skill'?advice.steps:[advice.guidance];
+    return [ ...steps.map((line,i)=>(advice.stance==='avoid'?'Avoid: ':i?'Step '+(i+1)+': ':'Action: ')+line),
+        'When: '+entry.appliesWhen,
+        ...entry.exceptions.map(e=>'Except: '+e)].join('\n');
+}
+
+const terms=(text:string)=>new Set((text.toLowerCase().match(/[a-z0-9]+/g)??[])
+    .filter(w=>!['a','an','the','what','how','when','which','should','i','we','do','is','it','please','for','to','of','in','and','on','my','our','next','step'].includes(w)));
+
+/** Select at most one whole revision. Ambiguity is not a reason to guess. */
+export function chooseGuidance(query:string,labels:readonly string[],scores?:readonly number[]) {
+    if (!query.trim() || !labels.length || labels.length>24 || (scores && (scores.length!==labels.length ||
+        Array.from(scores).some(n=>!Number.isFinite(n)||Math.abs(n)>1.00001)))) return -1;
+    const words=terms(query);
+    if (!words.size) return -1;
+    const candidates=labels.map((label,index)=>{
+        const tokens=terms(label);
+        const matches=[...tokens].filter(t=>words.has(t)).length;
+        const exact=!!matches && matches===tokens.size;
+        return {index,exact,tokens:[...tokens],score:scores?.[index]??0};
+    });
+    const exact=candidates.filter(c=>c.exact);
+    if(exact.length>1)return -1;
+    const [first,second]=candidates.sort((a,b)=>b.score-a.score);
+    const best=exact[0]??first;
+    if(!best.exact && (best.score<0.45 || (second && best.score-second.score<0.08)))return -1;
+    // A semantic score cannot choose a city, year or other differing value
+    // between parallel labels. Require the distinguishing term explicitly.
+    if(best.tokens.length>=2)for(const rival of candidates){
+        if(rival.index===best.index || rival.tokens.length!==best.tokens.length)continue;
+        const changed=best.tokens.flatMap((t,i)=>rival.tokens[i]===t?[]:[i]);
+        if(!changed.length)return -1;
+        if(changed.length===1 && (!words.has(best.tokens[changed[0]]) || words.has(rival.tokens[changed[0]])))return -1;
+    }
+    return best.index;
+}
+
+export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,skillsOff:boolean,signal:AbortSignal) {
+    const {recipient,destination,catalog,rank,onUse}=input;
+    const binding=memoryBinding(recipient);
+    if (!binding || recipient.scope.preset!=='shared' || !query.trim() || query.length>2048) return null;
+    const eligible=(card:KnowledgeCard)=>card.matches(recipient,destination) &&
+        (card.kind==='knowledge' || (!skillsOff && !!card.skillId && input.skills.includes(card.skillId)));
+    signal.throwIfAborted();
+    const cards=(await catalog(signal)).filter(eligible);
+    if (!cards.length || cards.length>24 || new Set(cards.map(c=>c.topic)).size!==cards.length) return null;
+    const labels=cards.map(c=>c.appliesWhen);
+    signal.throwIfAborted();
+    // A trailing format request can drown out a short subject in MiniLM.
+    // Preserve the full message at the model boundary.
+    const subject=query.replace(/\?\s*(?:copy|reply|respond|answer|return|format|output)\b[^?]*$/i,'').trim();
+    const scores=await rank?.(subject||query,labels,signal);
+    signal.throwIfAborted();
+    const picked=cards[chooseGuidance(subject||query,labels,scores)];
+    const words=terms(subject||query);
+    if (!picked || !picked.qualifiers.every(t=>words.has(t))) return null;
+    const {topic,revision,kind,skillId}=picked;
+    const receipt:KnowledgeUse={topic,revision,kind,...(skillId && {skillId})};
+    const source:MemoryReference={
+        async read(who,where,abort) {
+            abort.throwIfAborted();
+            if (where!==destination || memoryBinding(who)!==binding || !eligible(picked)) return null;
+            const current=(await catalog(abort)).filter(eligible);
+            // Do not reuse a result from a different candidate pool, or
+            // silently try a lower-ranked topic on revocation or replacement.
+            if(current.length!==cards.length || cards.some(old=>!current.some(row=>
+                old.topic===row.topic && old.stamp===row.stamp && old.revision===row.revision && old.kind===row.kind &&
+                old.skillId===row.skillId && old.appliesWhen===row.appliesWhen))) return null;
+            const winner=current.find(row=>row.topic===topic)!;
+            const value=await winner.source.read(who,where,abort);
+            abort.throwIfAborted();
+            return value && memoryBinding(who)===binding && eligible(picked)?value:null;
+        },
+    };
+    return {recipient,destination,source,guidance:{receipt,onUse}};
+}

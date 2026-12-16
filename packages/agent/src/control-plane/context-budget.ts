@@ -319,5 +319,5 @@ export async function fitChatContext<T extends Message>(messages:T[], options:Ch
     });
     if (current<0 && fragments.length) throw new ContextBudgetError('exchange');
     options.signal?.throwIfAborted();
-    return {messages:next,plan,measurement:options.countText ? 'tokenized text + estimated framing' : 'UTF-8 estimate'};
+    return {messages:next,plan,fragmentCosts:items.slice(first).map((item,i)=>plan.kept[first+i]?item.tokens:0),measurement:options.countText ? 'tokenized text + estimated framing' : 'UTF-8 estimate'};
 }

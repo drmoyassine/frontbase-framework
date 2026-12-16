@@ -6,6 +6,7 @@ import {freemem} from 'node:os';
 import {statSync,createReadStream} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+const discovery=process.argv.includes('--discover');
 const continuity=process.argv.includes('--continuity');
 import {miniLMAssets,nanoModel} from '../packages/agent/dist/browser-models.js';
 
@@ -23,6 +24,11 @@ const out=await build({root,configFile:false,publicDir:false,logLevel:'error',wo
         load(id){ if(id.endsWith('/context4k.ts')) return [
             'import {WllamaSession} from "./src/components/agent/wllamaSession";',
             'window.session=new WllamaSession();',
+            ...(discovery?[
+                'import {rankKnowledge} from "./src/components/agent/miniLM";',
+                'import {readWllamaCompletion} from "./src/components/agent/wllamaCompletion";',
+                'window.rankKnowledge=rankKnowledge;window.readCompletion=readWllamaCompletion;',
+            ]:[]),
             ...(continuity?[
                 'import {adviseWorkspaceTurn,disposeMiniLM} from "./src/components/agent/miniLM";',
                 'import {encryptedCodec,OfflineStore} from "../frontagent/src/offline/client";',
@@ -40,7 +46,7 @@ const server=createServer((req,res)=>{
     res.setHeader('Cross-Origin-Embedder-Policy','require-corp');
     if(p==='/')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><script type="module" src="/run.js"></script>');
     if(bundle.has(p)) return res.writeHead(200,{'content-type':p.endsWith('.wasm')?'application/wasm':'text/javascript'}).end(bundle.get(p));
-    if(continuity){
+    if(continuity||discovery){
         const file=p===miniLMAssets.encoder.path?'mini.onnx':p===miniLMAssets.tokenizer.path?'mini.tokenizer.json':'';
         if(file){
             const asset=resolve(process.argv[2],file);
@@ -67,7 +73,10 @@ let browser;
 let minimum=free();
 const sample=setInterval(()=>{minimum=Math.min(minimum,free());},500);
 try{
-    if(process.argv.includes('--episodes')){
+    if(discovery){
+        const {runDiscovery}=await import('./frontagent-discovery.mjs');
+        await runDiscovery({chromium,origin:'http://127.0.0.1:'+server.address().port,path:nanoModel.path,free});
+    }else if(process.argv.includes('--episodes')){
         const {runEpisodes}=await import('./frontagent-episodes.mjs');
         await runEpisodes({chromium,origin:'http://127.0.0.1:'+server.address().port,path:nanoModel.path,free});
     }else if(continuity){

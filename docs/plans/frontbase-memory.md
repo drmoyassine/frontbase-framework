@@ -1,6 +1,6 @@
 # Frontbase Memory architecture
 
-**Revision 9 · 16 December 2026 · Architecture and acceptance contract**
+**Revision 10 · 16 December 2026 · Architecture and acceptance contract**
 
 Frontbase Memory is a memory and knowledge system designed around experiential learning. This document defines the target. The discovery branch currently provides saved notes, conversation sync, local retrieval and text compaction. Sprint 2A adds locally verified case access through a trusted host adapter. Sprint 2B adds profile budgets and [per-pass allocation](../evidence/frontagent-memory.md#sprint-2b). [Sprint 2C](../evidence/frontagent-memory.md#sprint-2c) adds local continuity for explicit task statements. Profile enrollment, open-ended extraction, learning from outcomes and deployed cross-runtime parity remain open.
 
@@ -174,7 +174,7 @@ The [implementation plan](frontbase-agent-consolidation.md#memory-sprints) gives
 
 ### Module 2 from one case to reusable learning
 
-The example follows the same student through all ten sprints. 2A has local contract checks. [2B](../evidence/frontagent-memory.md#sprint-2b) has a local planner and browser experiments. [2C](../evidence/frontagent-memory.md#sprint-2c) tests interruptions and user corrections locally. [2D](../evidence/frontagent-memory.md#sprint-2d) adds source-linked interactions and episode boundaries locally. [2E](../evidence/frontagent-memory.md#sprint-2e) tests typed current and historical reads on those sources. [2F.1](../evidence/frontagent-memory.md#sprint-2f1) stores private proposals. [2F.2](../evidence/frontagent-memory.md#sprint-2f2) adds a local review and publication adapter. 2F.3 onward describe intended behavior and acceptance criteria. The 1.1 retrieval benchmarks are a baseline for this work.
+The example follows the same student through all ten sprints. 2A has local contract checks. [2B](../evidence/frontagent-memory.md#sprint-2b) has a local planner and browser experiments. [2C](../evidence/frontagent-memory.md#sprint-2c) tests interruptions and user corrections locally. [2D](../evidence/frontagent-memory.md#sprint-2d) adds source-linked interactions and episode boundaries locally. [2E](../evidence/frontagent-memory.md#sprint-2e) tests typed current and historical reads on those sources. [2F.1](../evidence/frontagent-memory.md#sprint-2f1) stores private proposals. [2F.2](../evidence/frontagent-memory.md#sprint-2f2) adds a local review and publication adapter. [2F.3](../evidence/frontagent-memory.md#sprint-2f3) adds restricted discovery. 2G onward describe intended behavior and acceptance criteria. The 1.1 retrieval benchmarks are a baseline for this work.
 
 **2A · Who can use the information?** Two assigned agents can use one student's budget without copying it between their profiles. Personal data stays with the owner. Shared guidance stays inside its authorized audience. Test with identical keys and different values in neighboring cases, a changed agent revision, a revoked participant and a disallowed destination. No unrelated result can appear through a direct read, search, summary, warm cache or pending reference.
 
@@ -258,7 +258,30 @@ if (sheet && sheet.suggestions.length === 1) {
 4. **Read.** `current(destination)` returns cleared content and revision timing only when both recipient grants cover the destination. Recheck source evidence, permissions, active revision and expiry on each read. Do not fall back to an older version. Reviewers use `history()` to inspect permitted revisions. There is no public HTTP route.
 5. **Retire.** Store signed references and timestamps in an encrypted journal, with one pending decision and a host limit of 1–32 live revisions. Expiry starts with the approval. A rollback creates a new revision with the original expiry. Withdrawal hides the current version. `prune()` and later writes remove expired or excess receipts from the journal. The host schedules cleanup. To retire the entire private draft snapshot, retain the author’s basis and draft version and call `book.discard` as that author. Retirement invalidates dependent revisions. This is separate from deleting the underlying task or database backups.
 
-**2F.3** will connect approved revisions to discovery and existing skills. Until then, publishing to this library does not change conversations, grant tools or execute procedures.
+**2F.3 · How does a turn find a reviewed rule?** The [local discovery adapter](../evidence/frontagent-memory.md#sprint-2f3) is for an explicitly requested guidance lookup. The application chooses the user's case, the matching scope and the permitted topics. It supplies live capabilities for the shared harness. Do not deserialize a catalog, recipients, destinations or skill grants from an HTTP body.
+
+```ts
+// The host has already resolved the recipient, assignments and applicable rules.
+// Each published skill must also be enabled on the active profile.
+const card = await costs.card(recipient, 'browser', 'compare-costs', ['york'])
+if (!card) throw Error('No current guidance')
+const knowledge = {
+    recipient,
+    destination: 'browser' as const,
+    skills: ['compare-costs'],
+    catalog: async () => [card], // use the current profile's local registry in an application
+    rank: rankKnowledge,         // optional, private MiniLM worker in the console
+    onUse: recordPreparedRevision,
+}
+await runBrowserAgentTurn({ ...turn, knowledge })
+```
+
+- Build cards from active revisions in the recipient's shared audience. A knowledge card omits the skill ID. A procedure requires the host's skill mapping and profile permission. Skill mode Off excludes procedures. An existing grant cannot be extended by a procedure. There are no tool calls, executable steps, parent transcript, preview or automatic handoff on a dedicated guidance turn.
+- Use up to 24 eligible cards for the case. Keep them in memory and rebuild on publication, withdrawal, rollback, assignment or profile change. Clear them on logout. Model input contains only one verified reference in the user message. No journal IDs, author data, private proposal or raw case evidence are used to rank. The browser sends only cleared applicability labels and the question to its ephemeral MiniLM path. A host without a ranker can match a unique explicit label. Ambiguous matches fail closed.
+- For semantic fallback require at least 0.45 similarity and a lead of at least 0.08. If parallel labels differ at one token, the question must identify the distinguishing term. For sensitive one-word qualifiers such as a site, city or year, require them on the card even if no competing card is visible. Host eligibility must account for the actual case and exceptions. The matcher is English-oriented and cannot infer arbitrary business conditions.
+- Before dispatch, verify the signed card against the live publication and resolve it again after fitting the context. The current topic, revision, qualifiers, recipient, audience, skill and destination must still match. Do not silently substitute another item. The full guidance, stance, ordered steps, conditions and exceptions must fit in the retrieved section. `onUse` reports the topic, revision, kind, optional skill ID, cost and measurement basis. Treat this as a preparation diagnostic. It does not establish execution or success.
+
+No automatic enrollment, persisted shared catalog, new network routes or deployed release. The trusted host supplies the bridge to its existing access policy. The browser benchmark uses a local adapter. A browser must not receive the server's database credentials or signing key.
 
 **2G · Did the change help?** Compare an unchanged rule with a candidate on unseen cases, including free housing and scholarships. Track what the agent actually used, the expected result, the verified outcome and any correction. A retrieved rule alone earns no credit. Keep missing outcomes unknown. Count retried receipts once, record harms and roll back regressions. Learning here revises external guidance without changing model weights.
 

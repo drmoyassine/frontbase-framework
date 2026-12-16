@@ -13,7 +13,7 @@ export async function libraryFixture() {
         topic,audience:async()=>as,origin:async key=>sources.get(key)??null,
         retentionMs:86400000,keepRevisions:3,...extra,
     });
-    async function submit(topic,task,phrase,skill=false,reverse=false,plain=false) {
+    async function submit(topic,task,phrase,skill=false,reverse=false,plain=false,scenario) {
         const advice=line=>skill?{kind:'skill',stance:'require',steps:[line,'Confirm totals']}:
             {kind:'knowledge',stance:'require',guidance:line};
         const text=advice(plain?phrase:phrase+' for Mira');
@@ -22,6 +22,10 @@ export async function libraryFixture() {
         const plan={topic,tasks:[task],appliesWhen:'Comparing options for MIRA',
             exceptions:['Ask mira@example.org','Call +1 202 555 0153'],requires:[],outcomeField:'outcome',
             outcomes:[{code:'missing',advice:text}]};
+        if(scenario) {
+            clear.appliesWhen=plan.appliesWhen=scenario.appliesWhen;
+            clear.exceptions=plan.exceptions=scenario.exceptions;
+        }
         const events=[make(1,'application','outcome','previous',1),
             make(2,'application','outcome','missing',3),make(3,'proposal','outcome','fiction',4),
             make(4,'application','outcome','overwritten',2),make(5,'finish',null,'Host closed',5)];

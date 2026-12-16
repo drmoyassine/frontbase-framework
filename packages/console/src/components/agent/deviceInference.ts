@@ -29,7 +29,7 @@ export async function createWorkspaceDeviceSession(scope?: string): Promise<Devi
 export async function generateOnDevice(
     session: DeviceSession, messages: Turn[], context: number, includeInventory: boolean, signal: AbortSignal,
     status: (value: string) => void, render: (value: string) => void, engine: DeviceRuntime, thinking = false,
-    profile?: WorkspaceAgentProfile, model: string = qwenModel.model, semantic = false, source?: 'notes-only',
+    profile?: WorkspaceAgentProfile, model: string = qwenModel.model, semantic = false, source?: 'notes-only' | import('@frontbase/agent/control-plane').KnowledgeDiscovery,
 ) {
     const selected = browserModel(model);
     if (!selected)
@@ -48,6 +48,20 @@ export async function generateOnDevice(
     const latest = messages.at(-1);
     const turnQuery = latest?.role==='user' ? {text:latest.content} : undefined;
     const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
+    if(source && typeof source!=='string') {
+        const saved=profile?.profile;
+        if(!saved || !profile || hasImage || reference || latest?.role!=='user' || source.destination!=='browser')
+            throw Error('Guidance lookup is unavailable.');
+        const {generateWllamaWorkspaceTurn}=await import('./wllamaWorkspaceTurn');
+        const loop=resolveWorkspaceBranch(saved.loop,messages);
+        const granted=profile.skills.filter(s=>saved.skills.includes(s.id) && source.skills.includes(s.id));
+        const rank=source.rank ?? (semantic && import.meta.env.VITE_DEPLOYMENT_MODE!=='cloud'
+            ? (await import('./miniLM')).rankKnowledge : undefined);
+        const {system}=workspaceTurnConfig({...profile,profile:{...saved,loop,tools:[],skills:[]}},[],latest.content);
+        return generateWllamaWorkspaceTurn({session,messages:[latest],context,url,signal,status,render,thinking,model,
+            name:saved.name,system,tools:[],loop,generation:saved.generation,contextLimits:saved.context,
+            knowledge:{...source,skills:granted.map(s=>s.id),rank}});
+    }
     const notesOnly=source==='notes-only';
     if(notesOnly){
         // An explicit single-source read must never fall through to general

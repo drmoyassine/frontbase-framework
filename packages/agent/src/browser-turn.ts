@@ -6,6 +6,7 @@ export type DeviceAgentTool = WorkspaceHarnessTool;
 export type BrowserAgentMessage = WorkspaceHarnessMessage;
 
 export function runBrowserAgentTurn(options: {
+    knowledge?:import('./control-plane/knowledge-discovery.ts').KnowledgeDiscovery;
     memory?: import('./workspace-turn.ts').WorkspaceMemory;
     context?: import('./workspace-turn.ts').WorkspaceBudget;
     nativeBudget?: boolean;

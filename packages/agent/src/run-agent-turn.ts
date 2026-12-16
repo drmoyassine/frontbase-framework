@@ -1930,6 +1930,14 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
           ...inference.budget, fragments, system: systemPrompt, signal: turnSignal,
           toolsActive: toolsActive && !!inference.budget.tools?.length,
         });
+        if (inference.memory?.guidance) {
+          const {source,recipient,destination,guidance}=inference.memory;
+          const current=await source.read(recipient,destination,turnSignal).catch(()=>null);
+          turnSignal.throwIfAborted();
+          const cost=result.fragmentCosts.at(-1);
+          if (!cost || !current || current.text!==fragments?.at(-1)?.text) throw Error('Memory unavailable.');
+          guidance.onUse?.({...guidance.receipt,cost,measurement:result.measurement});
+        }
         prepared=result.messages;
       }
       return { messages:prepared, ...(!toolsActive && { toolChoice:'none' as const }) };

@@ -1,3 +1,4 @@
+import {discoverKnowledge, type KnowledgeDiscovery, type KnowledgeUse} from './control-plane/knowledge-discovery.ts';
 import { ContextBudgetError, type ContextLimits, type ContextFragment } from './control-plane/context-budget.ts';
 import { workspaceDispatcher, workspaceLimits, workspaceGrants, workspaceSampling, type WorkspaceGeneration } from './control-plane/workspace-policy.ts';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
@@ -69,12 +70,15 @@ export type WorkspaceBudget = ContextLimits & {
 };
 
 export type WorkspaceMemory = {
+    guidance?: {receipt:KnowledgeUse; onUse?:KnowledgeDiscovery['onUse']};
     recipient: import('./control-plane/memory.ts').MemoryRecipient;
     source: import('./control-plane/memory.ts').MemoryReference;
     destination: import('./control-plane/memory.ts').MemoryDestination;
 };
 
-export function runWorkspaceHarnessTurn(options: {
+export async function runWorkspaceHarnessTurn(options: {
+    /** Dedicated host-bound lookup. Missing or ambiguous evidence must not fall through. */
+    knowledge?:KnowledgeDiscovery;
     /** Host-bound, read-only evidence for this turn. Never copy a request body here. */
     memory?: WorkspaceMemory;
     context?: WorkspaceBudget;
@@ -92,6 +96,19 @@ export function runWorkspaceHarnessTurn(options: {
     signal: AbortSignal;
     onTool?: (name: string) => void;
 }): Promise<Response> {
+    if (options.knowledge) {
+        const last=options.messages.at(-1);
+        const unavailable=()=>Response.json({detail:'No verified guidance for this request.'},{status:403});
+        if (options.memory || last?.role!=='user' || last.images?.length ||
+            (options.execution==='browser')!==(options.knowledge.destination==='browser')) return unavailable();
+        const signal=AbortSignal.any([options.signal,AbortSignal.timeout(Math.min(
+            options.loop?.turnBudgetMs ?? WORKSPACE_MAX_TURN_MS, WORKSPACE_MAX_TURN_MS))]);
+        const memory=await discoverKnowledge(options.knowledge,last.content,options.loop?.skillMode==='off',signal)
+            .catch(()=>null);
+        if (!memory || signal.aborted) return unavailable();
+        options={...options,memory,signal,messages:[last],tools:[],
+            systemPrompt:options.systemPrompt+'\nUse only applicable guidance. Respect exceptions and never recommend prohibited steps.'};
+    }
     const { calls: maxToolCalls, passes } = workspaceLimits(options.loop);
     const dispatch = workspaceDispatcher(options.loop);
     let allowTools = false;

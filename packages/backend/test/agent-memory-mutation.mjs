@@ -15,7 +15,20 @@ const proposals='/backend/dist/api/agent-proposals.js';
 const match='/agent/dist/control-plane/proposals.js';
 const library='/backend/dist/api/agent-knowledge.js';
 const reviewSuite='./agent-knowledge.mjs';
+const discovery='/agent/dist/control-plane/knowledge-discovery.js';
+const discoverySuite='./agent-discovery.mjs';
 const mutations=[
+    ['catalog change',discovery,'current.length !== cards.length || cards.some','false && cards.some',discoverySuite],
+    ['revision stamp',discovery,'old.stamp === row.stamp','true',discoverySuite],
+    ['required qualifier',discovery,'!picked.qualifiers.every(t => words.has(t))','false',discoverySuite],
+    ['close ranks',discovery,'best.score - second.score < 0.08','false',discoverySuite],
+    ['discovery threshold',discovery,'best.score < 0.45','false',discoverySuite],
+    ['distinguishing token',discovery,'changed.length === 1 &&','false &&',discoverySuite],
+    ['disabled skills',discovery,'!skillsOff &&','true &&',discoverySuite],
+    ['granted skills',discovery,'input.skills.includes(card.skillId)','true',discoverySuite],
+    ['published profile skills','/backend/dist/api/routes/workspace-harness.js','skills: skills.filter(s => options.knowledge.skills.includes(s.id)).map(s => s.id)','skills: options.knowledge.skills',discoverySuite],
+    ['host destination','/backend/dist/api/routes/workspace-harness.js','binding.destination !== options.inferenceDestination','false',discoverySuite],
+    ['final approval read','/agent/dist/run-agent-turn.js','const current = await source.read(recipient, destination, turnSignal).catch(() => null);','const current = {text:fragments.at(-1).text};',discoverySuite],
     ['history permission recheck',library,'for (const check of guards)','for (const check of [])',reviewSuite],
     ['nominated proposal',library,'source.nominated.draft !== ref.draft','false',reviewSuite],
     ['restricted destination',library,'!resolveMemoryAccess(await access(), destination)','false',reviewSuite],
@@ -68,7 +81,7 @@ const mutations=[
     ['audience key',policy,'...prefix, scope.audience','...prefix'],
     ['recipient',service,'memoryBinding(recipient)','binding'],
     ['model boundary',policy,'!grant.destinations.includes(destination)','false'],
-    ['selected transport','/backend/dist/api/routes/workspace-harness.js','options.memory.destination !== options.inferenceDestination','false'],
+    ['selected transport','/backend/dist/api/routes/workspace-harness.js','binding.destination !== options.inferenceDestination','false'],
     ['authority change',service,'now.binding !== binding','false'],
     ['write grants',service,'!write || now.writable','true'],
     ['pre-commit revocation','/backend/dist/api/offline-store.js','await this.beforeCommit();','void 0;'],
@@ -94,7 +107,7 @@ for(const [label,path,find,replacement,suite='./agent-memory.mjs'] of mutations)
             if(modified!==source)applied=true;
             return {...out,source:modified};
         }});
-        try { await import(${JSON.stringify(suite)}); }
+        try { await import(${JSON.stringify(suite)}); if(!applied)throw Error('Mutation did not match compiled guard'); }
         catch(e){if(!applied||e.code!=='ERR_ASSERTION')throw e;process.exitCode=17;}
     `);
     assert.equal(job.status,17,label+' must fail its check. '+job.stderr.slice(-500));
