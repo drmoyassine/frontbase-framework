@@ -1,3 +1,4 @@
+import { validContextAllocation, type ContextAllocation } from '../context-budget.ts';
 /**
  * control-plane/adapters/frontbase — frontbase's FrontAgent stores, as
  * definitions.
@@ -105,13 +106,18 @@ export function readPromptSections(prompt: string, layout: unknown) {
 }
 
 export type WorkspaceContext = {
+  allocation?: ContextAllocation;
   referenceLimit?: number; referencePosition?: "before" | "after";
   role?: boolean; screen?: boolean; historyTurns?: number; compact?: boolean; budget?: number; notes?: boolean; pages?: boolean; savedViews?: boolean; components?: boolean };
 
 function readWorkspaceContext(value: unknown): WorkspaceContext | undefined {
-  if (!isJsonObject(value) || Object.keys(value).some(k => !["role", "screen", "historyTurns", "referenceLimit", "referencePosition", "budget", "compact", "notes", "pages", "savedViews", "components"].includes(k))) return undefined;
+  if (!isJsonObject(value) || Object.keys(value).some(k => !["role", "screen", "historyTurns", "referenceLimit", "referencePosition", "budget", "allocation", "compact", "notes", "pages", "savedViews", "components"].includes(k))) return undefined;
   const { role, screen, historyTurns } = value;
   const extras: WorkspaceContext = {};
+  if (value.allocation !== undefined) {
+    if (!validContextAllocation(value.allocation)) return undefined;
+    extras.allocation = value.allocation;
+  }
   if (value.referenceLimit !== undefined) {
     if (typeof value.referenceLimit !== "number" || !Number.isInteger(value.referenceLimit) || value.referenceLimit < 1 || value.referenceLimit > 8) return undefined;
     extras.referenceLimit = value.referenceLimit;

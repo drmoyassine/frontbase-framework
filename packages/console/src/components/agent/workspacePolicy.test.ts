@@ -24,7 +24,11 @@ it('keeps the newest complete exchange and identifiers without changing stored m
     expect(input[2].content).toBe('Hi');
     expect(compactWorkspaceHistory(input,32768,1024)).toBe(input);
     const image=[{role:'user',content:'Image',images:[{}]},...input];
-    expect(compactWorkspaceHistory(image,4096,1024)).toBe(image);
+    const fitted=compactWorkspaceHistory(image,4096,1024);
+    expect(fitted[0]).toBe(image[0]);
+    expect(fitted.at(-1)).toBe(current);
+    expect(fitted.length).toBeLessThan(image.length);
+    expect(()=>compactWorkspaceHistory([{role:'user',content:'x'.repeat(3100)}],4096,1024)).toThrow('context budget');
 });
 
 it('restricts automatic references to supported flags and window sizes',()=>{

@@ -1,3 +1,4 @@
+import { ContextBudgetError, type ContextLimits, type ContextFragment } from './control-plane/context-budget.ts';
 import { workspaceDispatcher, workspaceLimits, workspaceGrants, workspaceSampling, type WorkspaceGeneration } from './control-plane/workspace-policy.ts';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { jsonSchema, tool, type ToolSet, type UIMessage } from 'ai';
@@ -61,7 +62,24 @@ export function workspaceCompatibleModel(modelId: string, complete: typeof fetch
     return workspaceModel(modelId, provider.chatModel(modelId));
 }
 
+export type WorkspaceBudget = ContextLimits & {
+    /** Trusted adapter limit, distinct from the profile's preferred budget. */
+    window?: number;
+    fragments?: readonly ContextFragment[];
+};
+
+export type WorkspaceMemory = {
+    recipient: import('./control-plane/memory.ts').MemoryRecipient;
+    source: import('./control-plane/memory.ts').MemoryReference;
+    destination: import('./control-plane/memory.ts').MemoryDestination;
+};
+
 export function runWorkspaceHarnessTurn(options: {
+    /** Host-bound, read-only evidence for this turn. Never copy a request body here. */
+    memory?: WorkspaceMemory;
+    context?: WorkspaceBudget;
+    /** Only the wllama adapter measures at the native tokenization boundary. */
+    nativeBudget?: boolean;
     name: string;
     systemPrompt: string;
     messages: WorkspaceHarnessMessage[];
@@ -77,6 +95,7 @@ export function runWorkspaceHarnessTurn(options: {
     const { calls: maxToolCalls, passes } = workspaceLimits(options.loop);
     const dispatch = workspaceDispatcher(options.loop);
     let allowTools = false;
+    let oversizedResult = false;
     const budget = options.loop?.turnBudgetMs;
     const profile: AgentProfile = {
         ...getFallbackProfile(workspaceBranding),
@@ -87,7 +106,7 @@ export function runWorkspaceHarnessTurn(options: {
             ...(budget && { turnBudgetMs: Math.min(budget, WORKSPACE_MAX_TURN_MS) }) },
     };
     let calls = 0;
-    const available = workspaceGrants(options.loop, options.tools.map(t => t.name), options.tools);
+    const available = options.memory ? [] : workspaceGrants(options.loop, options.tools.map(t => t.name), options.tools);
     const tools: ToolSet = Object.fromEntries(available.map((entry, index) => [
         /^[A-Za-z0-9_-]{1,64}$/.test(entry.name) && !entry.name.startsWith('frontbase_connected_')
             ? entry.name : 'frontbase_connected_' + index,
@@ -106,7 +125,14 @@ export function runWorkspaceHarnessTurn(options: {
                     }
                     const result = await entry.run(args, signal);
                     signal.throwIfAborted();
-                    return (typeof result === 'string' ? result : JSON.stringify(result) ?? 'null').slice(0, 12000);
+                    const text=typeof result === 'string' ? result : JSON.stringify(result) ?? 'null';
+                    if (text.length > 12000) {
+                        // Keep the oversized payload out of the UI stream. Stop
+                        // before the next pass instead of answering from a stub.
+                        oversizedResult = true;
+                        return 'The tool result is too large. Narrow the request.';
+                    }
+                    return text;
                 });
             },
         }),
@@ -123,7 +149,17 @@ export function runWorkspaceHarnessTurn(options: {
     return runAgentTurn({
         req: request, turnStore: conversationStore(options.name),
         workspaceInference: {
+            ...(options.memory && { memory: options.memory }),
+            ...(!(options.execution==='browser' && options.nativeBudget && !options.memory) && { budget: {
+                ...options.context,
+                window:options.context?.window ?? options.context?.budget ?? 4096,
+                output:options.generation?.maxOutputTokens ?? 1024,
+                tools:Object.entries(tools).map(([name,tool])=>({type:'function',function:{
+                    name,description:tool.description,parameters:{type:'object',properties:{},additionalProperties:true},
+                }})),
+            }}),
             allowToolsForStep(finalPass) {
+                if (oversizedResult) throw new ContextBudgetError();
                 allowTools = !finalPass && calls < maxToolCalls;
                 return allowTools;
             },
