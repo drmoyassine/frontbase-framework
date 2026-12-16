@@ -3,6 +3,8 @@ import { workspaceGrants } from '@frontbase/agent/control-plane';
 import type { TurnQuery } from './miniLM';
 import { LFM_TOOL_CUTOFF } from './system1Policy';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
+// Experiments opt in through the benchmark. Keep the deployed policy as the default.
+export type NotePolicy = { onConflict?:()=>void; format?:'before'|'brief'|'extract'; contentOnly?: boolean; candidates?: number; minimum?: number; index?:'index'|'hybrid'|'evidence'|'grounded'; observe?:(info:{pool:string[]})=>void };
 export type Pick={category:string;name:string;description:string;localKey?:string;relevance?:number};
 
 // Ranking can span several awaits. Recheck only selected private records at
@@ -67,29 +69,36 @@ export async function searchWorkspace(db:OfflineStore,term:string,category:strin
     return rankCatalog(db,term,options,semantic,signal);
 }
 
-// Combine enabled private sources in one ephemeral MiniLM pass. Only the
-// public component catalog may be indexed. Never persist queries or note vectors.
-export async function discoverReferences(db:OfflineStore,term:string,sections:string[],semantic:boolean,signal:AbortSignal,turn:TurnQuery={text:term}) {
+// Private inputs stay on this device. Only the public component catalog uses
+// catalog vectors. A prepared private index has a separate encrypted cache.
+export async function discoverReferences(db:OfflineStore,term:string,sections:string[],semantic:boolean,signal:AbortSignal,turn:TurnQuery={text:term},notes?:NotePolicy) {
+    const ranked:Pick[]=[];
     const privateRows:Pick[]=[];
     const publicRows:Pick[]=[];
     for (const section of sections) {
         signal.throwIfAborted();
         const rows=await loadCatalog(db,section).catch(()=>[]);
         if(currentWorkspaceOffline()!==db)throw Error('Workspace changed during retrieval.');
-        (section==='Components'?publicRows:privateRows).push(...rows);
+        if(section==='Notes' && notes?.index && semantic && import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud'){
+            const {lookupNotes}=await import('./privateNoteIndex');
+            const hits=await lookupNotes(db,term,rows,signal,turn,notes.index,notes.observe,false,notes.onConflict);
+            ranked.push(...(hits??await rankCatalog(db,term,rows,false,signal,turn,{contentOnly:true})));
+        }else (section==='Components'?publicRows:privateRows).push(...rows);
     }
-    const ranked:Pick[]=[];
     for (const rows of [privateRows,publicRows]) {
         signal.throwIfAborted();
-        if(rows.length)ranked.push(...await rankCatalog(db,term,rows,semantic,signal,turn));
+        if(rows.length)ranked.push(...await rankCatalog(db,term,rows,semantic,signal,turn,notes));
     }
     const live=await currentPicks(db,ranked.sort((a,b)=>(b.relevance??0)-(a.relevance??0)),signal);
     return live.filter((row,i)=>live.slice(0,i).filter(r=>r.category===row.category).length<2);
 }
 
-async function rankCatalog(db:OfflineStore,term:string,options:Pick[],semantic:boolean,signal?:AbortSignal,turn:TurnQuery={text:term}):Promise<Pick[]> {
+async function rankCatalog(db:OfflineStore,term:string,options:Pick[],semantic:boolean,signal?:AbortSignal,turn:TurnQuery={text:term},notes?:NotePolicy):Promise<Pick[]> {
     const words=(term.toLowerCase().match(/[a-z0-9]+/g)??[]).filter(word=>!signal || (word.length>2 && !["the","and","how","you","for","can","from","are","this","that"].includes(word)));
-    const match=(item:Pick)=>words.filter(w=>(item.name+' '+item.description).toLowerCase().includes(w)).length;
+    const match=(item:Pick)=>{
+        const text=(notes?.contentOnly && item.category==='Notes' ? item.description : item.name+' '+item.description).toLowerCase();
+        return words.filter(w=>text.includes(w)).length;
+    };
     if(signal && !words.length)return [];
     // Assign deterministic keys before preselection. A different question or
     // catalog order must not invalidate a matching component's stored vector.
@@ -98,7 +107,8 @@ async function rankCatalog(db:OfflineStore,term:string,options:Pick[],semantic:b
         const base=row.name.slice(0,150);
         const index=occurrences.get(base)??0;
         occurrences.set(base,index+1);
-        const key={name:base+' '+index,description:row.description.slice(0,200)};
+        const key={name:base+' '+index,description:row.description.slice(0,200),
+            ...(notes?.contentOnly && row.category==='Notes' ? {contentOnly:true} : {})};
         return {row,key,hits:match(row)};
     });
     const candidates=[...all].sort((a,b)=>b.hits-a.hits);
@@ -111,13 +121,19 @@ async function rankCatalog(db:OfflineStore,term:string,options:Pick[],semantic:b
     if(!encoder)return lexical();
     const found:Pick[]=[];
     // Bound work on the chat path, leaving exhaustive search to the manual panel.
-    // Reserve space for each enabled category even when notes dominate by count.
+    // Notes can use spare room in the same private batch. Keep 24 slots per
+    // other populated source and cap the entire worker request at 80.
+    const reserved = (category:string) => Math.min(24,options.filter(row=>row.category===category).length);
+    const noteLimit = notes?.candidates === undefined ? 24
+        : Math.min(notes.candidates, 80 - reserved('Saved pages') - reserved('Saved views'));
     const seen=new Map<string,number>();
     const pool=signal ? candidates.filter(({row})=>{
         const count=seen.get(row.category)??0;
         seen.set(row.category,count+1);
+        if (row.category==='Notes') return count<noteLimit;
         return count<(privateText?24:80);
     }).slice(0,80) : all;
+    if(privateText) notes?.observe?.({pool:pool.map(c=>c.row.localKey??'')});
     for(let i=0;i<pool.length;i+=80){
         signal?.throwIfAborted();
         if(currentWorkspaceOffline()!==db)throw Error('Workspace changed during retrieval.');
@@ -140,7 +156,8 @@ async function rankCatalog(db:OfflineStore,term:string,options:Pick[],semantic:b
         scores??=new Map(advice.ranking.map(hit=>[hit.name,hit.similarity]));
         for(const {row,key} of batch){
             const relevance=scores.get(key.name);
-            if(relevance!==undefined && Number.isFinite(relevance) && (!signal||relevance>=LFM_TOOL_CUTOFF))
+            const cutoff=row.category==='Notes' ? (notes?.minimum ?? 0.45) : LFM_TOOL_CUTOFF;
+            if(relevance!==undefined && Number.isFinite(relevance) && (!signal||relevance>=cutoff))
                 found.push({...row,relevance});
         }
     }

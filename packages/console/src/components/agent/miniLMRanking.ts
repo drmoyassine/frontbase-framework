@@ -34,9 +34,11 @@ export function createToolRanker(embed: (text: string) => Promise<Float32Array>)
         const current = new Map<string, Float32Array>();
         const result = [];
         const entries:Float32Array[]=[];
-        for (const {name, description} of tools) {
-            const tokens = new Set(words(name));
-            const text = [...tokens].join(' ') + '. ' + description;
+        for (const {name, description, contentOnly} of tools) {
+            // Note numbers identify results within a batch. They carry no semantic information.
+            const onlyBody = ephemeral && contentOnly;
+            const tokens = new Set(onlyBody ? [] : words(name));
+            const text = onlyBody ? description : [...tokens].join(' ') + '. ' + description;
             const cached=stored?.[result.length];
             const candidate = (ephemeral ? undefined : catalog.get(text)) ?? (cached?.length===384 && cached.every(Number.isFinite) ? cached : await embed(text));
             if(stored)entries.push(candidate);
