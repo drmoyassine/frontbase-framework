@@ -884,3 +884,57 @@ node scripts/frontagent-context-4k.mjs "$MODEL_DIR" --episodes --intelligence
 - These results cover typed, authorized profiles. The encrypted log is scanned again for each read. No latency target for full profiles on production databases was measured.
 
 These scripted English checks cover a small registered vocabulary and explicit dates. They do not establish general language understanding, implicit extraction, performance on LongMemEval itself or live multi-device parity. The next sprint is 2F, reviewed knowledge and skill proposals.
+
+## Sprint 2F.1
+
+Local verification on 16 December 2026. The [contract](../plans/frontbase-memory.md#6-delivery-and-evidence) covers private drafts only. No new routes, schema migrations, shared library, automatic publication or changes to live agent behavior.
+
+### Scope and method
+
+- The [matcher](../../packages/agent/src/control-plane/proposals.ts) uses registered outcome codes and the current 2E evidence. Each independent task needs a host-confirmed closure, matching observations and an approved outcome mapping. A [private adapter](../../packages/backend/src/api/agent-proposals.ts) rechecks the assignment, active evidence and receipt revisions on read and save. One encrypted snapshot holds at most 16 proposals per basis. Superseded versions of that snapshot use the existing log cleanup. Stale bases are withheld. Historical encrypted drafts may still exist and require a separate retention policy.
+- [Lifecycle checks](../../packages/backend/test/agent-proposals.mjs) include different workspaces, cases, users and agent revisions, duplicate operations, opposing positions, concurrent append, connection reopen, mutation of returned values, assignment revocation, correction, erasure and expiry. Drafts are absent from memory search, summary and get. Procedure steps cannot set tool grants. Manual and agent text are unverified. The author marks opposing positions explicitly.
+- A six-case synthetic pilot preceded two [24-case banks](../../packages/backend/test/proposal-cases.mjs) with distinct next-step labels. The first uses ordinary ingestion and the second reverses delivery and retries. Both contain competing observations, a delayed older value, an unconfirmed proposal, an unrelated field and an assistant distractor. Negative cases reuse identifiers in another task with a mismatched condition, unresolved conflict, unknown code or expired result. The tests check both the selected source and the mapped suggestion, withholding for gaps and negative cases, and denial of a remote destination.
+- The [Nano runner](../../scripts/frontagent-episodes.mjs) only sees the independently authorized synthetic next step and a short question. It checks the literal value or exact field line, permitting enclosing quotes and terminal punctuation. It submits a correct answer as a one-step agent draft, reopens it and checks the saved step and evidence binding. The scorer runs outside the model. This tests short extraction and draft persistence. It provides no evidence of independent rule discovery, open-ended reasoning or improvement on future tasks.
+
+### Iterations
+
+1. A future-dated completion initially admitted an otherwise eligible proposal. Validate both the closure time and the actual observation time, including a future event with an earlier effective date.
+2. A direct call to the pure matcher could combine one task's condition with another task's result. The backend already separated task reads. The matcher now rejects mixed, unregistered and duplicate sources independently. [1,000 seeded histories](../../packages/agent/test-proposals.mjs) checked selection, conflict and missing conditions.
+3. Multiple tasks can disagree. The sheet now binds each task to its specific suggestion, deduplicates matching advice and identifies opposing evidence. The regression reuses identical event IDs across different tasks. A source changed during a draft read is withheld.
+4. The first mutation of the completion gate failed through a null dereference. A direct eligibility assertion now catches the change. The first timed PostgreSQL run cleared the lifecycle suite and first bank, then hit the local 180-second runner limit. The rerun used an increased test timeout with unchanged acceptance criteria.
+
+### Results
+
+Each bank requires at least 95% separately for source, supported result and abstention. Any wrong source, substitution or unauthorized transfer fails the run. Database runs repeat the same examples, and only SQLite feeds the real browser. Do not add the denominators across adapters.
+
+| Measure | First | Reordered |
+|---|---:|---:|
+| Source IDs and registered suggestion, SQLite | 24/24 | 24/24 |
+| Source IDs and registered suggestion, PostgreSQL 17 | 24/24 | 24/24 |
+| Unsupported cases withheld, each adapter | 24/24 | 24/24 |
+| Remote reads denied, each adapter | 24/24 | 24/24 |
+| Nano supported replies and saved draft checks | 24/24 | 24/24 |
+| Wrong sources or substitutions | 0 | 0 |
+| Median time to first visible text | 1,646 ms | 1,220 ms |
+| Largest input | 114 tokens | 115 tokens |
+
+Chrome, CPU-only Nano, 4,096-token context, six verified threads. One model and no simultaneous builds. The final browser run sampled a minimum of 2,511 MiB free. This is available system memory and does not measure the model's private allocation. The wider serial build and check sequence separately dipped to 425 MiB free.
+
+Workspace checks and build ran serially. The agent suite, 2D and 2E banks, 43 memory access mutations, console staging, 11 package budgets and local host smoke passed. Backend conformance measured 252 of 334 operations with zero violations, 31 external-disabled operations, 50 expected refusals and one blocked fixture. No live provider, deployment, public install, full unrelated mutation suite or credential-gated tests ran.
+
+The [manual offline fixture](../../packages/frontagent/test/offline-replication.mjs) initially counted 1,016 requests for 1,000 vectors under load. Delaying the sender 1.1 seconds after enabling vectors reproduced 16 downloads before the first upload. An automatic continuation left over from the paged source sync overlapped manual preparation. The fixture now cancels each scheduled continuation and checks zero sender downloads. The delayed 1,000-vector run and ordinary 64- and 1,000-vector runs passed the exact upload and download counts. Production scheduling is unchanged.
+
+### Reproduction
+
+Use the local workspace build and pinned model. Leave `FRONTBASE_TEST_POSTGRES_URL` unset for SQLite. To exercise PostgreSQL, run the two backend proposal scripts again with the temporary loopback database described in [the fixture](../../packages/backend/test/offline-database.mjs). Clear that setting before the browser run.
+
+```sh
+node packages/agent/test-proposals.mjs
+node packages/backend/test/agent-proposals.mjs
+node packages/backend/test/proposal-gates.mjs
+node packages/backend/test/agent-memory-mutation.mjs
+node scripts/frontagent-context-4k.mjs <directory-containing-lfm230.gguf> --episodes --proposals --pilot
+node scripts/frontagent-context-4k.mjs <directory-containing-lfm230.gguf> --episodes --proposals
+```
+
+Next test redaction, explicit review, restricted audiences, retention and rollback before making any guidance available beyond its private author binding.

@@ -10,7 +10,22 @@ const episodes='/backend/dist/api/agent-episodes.js';
 const episodeSuite='./agent-episodes.mjs';
 const intelligenceSuite='./agent-intelligence.mjs';
 const intelligence='/agent/dist/control-plane/intelligence.js';
+const draftSuite='./agent-proposals.mjs';
+const proposals='/backend/dist/api/agent-proposals.js';
+const match='/agent/dist/control-plane/proposals.js';
 const mutations=[
+    ['complete episode',proposals,"page.episode?.status !== 'complete'","page.episode?.status === 'complete'",draftSuite],
+    ['proposal closure time',proposals,'close.time > Date.now()','false',draftSuite],
+    ['proposal observation time',match,'answer.entry.eventTime > at','false',draftSuite],
+    ['observations only',match,"answer.entry.basis !== 'observed'","false",draftSuite],
+    ['proposal conditions',match,'r.equals === text','true',draftSuite],
+    ['private author',proposals,"', author, ","', ",draftSuite],
+    ['policy revision',proposals,"author, plan, projection.evidence","author, projection.evidence",draftSuite],
+    ['submission basis',proposals,'state.basis !== item.basis','false',draftSuite],
+    ['proposal evidence revision',proposals,'!await page.current()','false',draftSuite],
+    ['rule origin',proposals,"item.origin === 'rule'","false",draftSuite],
+    ['duplicate advice',proposals,'adviceKey(d.advice) === key','false',draftSuite],
+    ['prior draft replay',proposals,'if (prior)','if (false)',draftSuite],
     ['legacy expiry',episodes,'if (page.evidence.some','if (false && page.evidence.some',intelligenceSuite],
     ['intelligence recipient',episodes,'memoryBinding(recipient)','binding',intelligenceSuite],
     ['intelligence destination',episodes,'await state(name, asOf, destination)','await state(name, asOf, undefined)',intelligenceSuite],

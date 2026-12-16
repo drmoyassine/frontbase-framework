@@ -2,6 +2,7 @@ import type { DbRunner } from '@frontbase/edge-infra';
 import { assembleEpisode, maxEpisodeEvents, memoryBinding, resolveIntelligence, type AgentMemorySession,
     type CapturedInteraction, type IntelligenceEvent, type IntelligencePlan, type IntelligenceProfile,
     type MemoryDestination } from '@frontbase/agent/control-plane';
+import { proposalBook, type ProposalStorage } from './agent-proposals.js';
 import { z } from 'zod';
 import {offlineRequest,type OfflineStore} from './offline-store.js';
 
@@ -35,7 +36,8 @@ type Source={event:z.infer<typeof eventSchema>;author:string;recordedAt:number;v
  * numbers and explicit closure must originate at the trusted host. */
 export function episodeSession(db:DbRunner,tenant:string,binding:string,author:string,
     permitted:(write?:boolean,destination?:MemoryDestination)=>Promise<boolean>,
-    forTask:(task:string)=>Promise<{store:OfflineStore;scope:string}>):Pick<AgentMemorySession,'episodes'|'intelligence'> {
+    forTask:(task:string)=>Promise<{store:OfflineStore;scope:string}>,
+    storage:ProposalStorage):Pick<AgentMemorySession,'episodes'|'intelligence'|'proposals'> {
     async function scan(task:string,destination?:MemoryDestination){
         if(!key.safeParse(task).success||!await permitted(false,destination))return null;
         try{
@@ -93,7 +95,7 @@ export function episodeSession(db:DbRunner,tenant:string,binding:string,author:s
             }
             const episode=assembleEpisode(task,causal);
             if(before!==await revision()||!await permitted(false,destination))return null;
-            return {episode,events,records,retired,evidence,scope,store,current:async()=>before===await revision()};
+            return {episode,events,records,retired,evidence,scope,store,revision:before,current:async()=>before===await revision()};
         }catch{return null;}
     }
 
@@ -233,5 +235,5 @@ export function episodeSession(db:DbRunner,tenant:string,binding:string,author:s
             }};
         },
     };
-    return {episodes,intelligence};
+    return {episodes,intelligence,proposals:plan=>proposalBook(plan,author,storage,scan,permitted)};
 }

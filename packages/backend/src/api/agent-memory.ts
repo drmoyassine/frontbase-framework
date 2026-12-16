@@ -119,6 +119,11 @@ export async function createAgentMemory(db: DbRunner, secret: string) {
                 return {scope:taskScope,store:new OfflineStore(db,cipher,sign,tenant,taskScope,async()=>{
                     if(!await permitted(true))throw denied;
                 })};
+            }, {
+                sign,
+                store: (scope, recheck) => new OfflineStore(db,cipher,sign,tenant,scope,async()=>{
+                    if (!await recheck()) throw denied;
+                }),
             }),
             async get(id) {
                 if (!key.safeParse(id).success) return null;

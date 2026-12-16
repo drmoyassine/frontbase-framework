@@ -332,14 +332,20 @@ async function bulkNoteVectors(size){
         try{
             for(let n=0;n<3;n++){
                 await device.sync();
+                // This fixture drives each page explicitly. A 24-page flush
+                // schedules a continuation which can otherwise download 16
+                // missing vectors before the sender has encoded its first page.
+                clearTimeout(device.syncTimer);
                 if((await device.list('memory')).length===size)break;
             }
             assert.equal((await device.list('memory')).length,size);
             device.enableNoteVectors();
-            if(name==='sender')for(let n=0;n<size;n+=16)await device.saveNoteVectors(entries.slice(n,n+16));
-            // Drive sync explicitly on this single shared test connection.
-            clearTimeout(device.syncTimer);
+            if(name==='sender')for(let n=0;n<size;n+=16){
+                await device.saveNoteVectors(entries.slice(n,n+16));
+                clearTimeout(device.syncTimer);
+            }
             await device.syncNoteVectors(64);
+            if(name==='sender')assert.equal(downloads,0,'Sender unexpectedly requested missing vectors');
             for(let n=0;n<size;n+=64){
                 const subset=entries.slice(n,n+64);
                 const actual=await device.readNoteVectors(subset.map(e=>e.key));

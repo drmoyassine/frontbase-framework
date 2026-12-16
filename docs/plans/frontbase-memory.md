@@ -1,6 +1,6 @@
 # Frontbase Memory architecture
 
-**Revision 7 · 16 December 2026 · Architecture and acceptance contract**
+**Revision 8 · 16 December 2026 · Architecture and acceptance contract**
 
 Frontbase Memory is a memory and knowledge system designed around experiential learning. This document defines the target. The discovery branch currently provides saved notes, conversation sync, local retrieval and text compaction. Sprint 2A adds locally verified case access through a trusted host adapter. Sprint 2B adds profile budgets and [per-pass allocation](../evidence/frontagent-memory.md#sprint-2b). [Sprint 2C](../evidence/frontagent-memory.md#sprint-2c) adds local continuity for explicit task statements. Profile enrollment, open-ended extraction, learning from outcomes and deployed cross-runtime parity remain open.
 
@@ -174,7 +174,7 @@ The [implementation plan](frontbase-agent-consolidation.md#memory-sprints) gives
 
 ### Module 2 from one case to reusable learning
 
-The example follows the same student through all ten sprints. 2A has local contract checks. [2B](../evidence/frontagent-memory.md#sprint-2b) has a local planner and browser experiments. [2C](../evidence/frontagent-memory.md#sprint-2c) tests interruptions and user corrections locally. [2D](../evidence/frontagent-memory.md#sprint-2d) adds source-linked interactions and episode boundaries locally. [2E](../evidence/frontagent-memory.md#sprint-2e) tests typed current and historical reads on those sources. 2F onward describe intended behavior and acceptance criteria. The 1.1 retrieval benchmarks are a baseline for this work.
+The example follows the same student through all ten sprints. 2A has local contract checks. [2B](../evidence/frontagent-memory.md#sprint-2b) has a local planner and browser experiments. [2C](../evidence/frontagent-memory.md#sprint-2c) tests interruptions and user corrections locally. [2D](../evidence/frontagent-memory.md#sprint-2d) adds source-linked interactions and episode boundaries locally. [2E](../evidence/frontagent-memory.md#sprint-2e) tests typed current and historical reads on those sources. [2F.1](../evidence/frontagent-memory.md#sprint-2f1) stores private proposals. 2F.2 onward describe intended behavior and acceptance criteria. The 1.1 retrieval benchmarks are a baseline for this work.
 
 **2A · Who can use the information?** Two assigned agents can use one student's budget without copying it between their profiles. Personal data stays with the owner. Shared guidance stays inside its authorized audience. Test with identical keys and different values in neighboring cases, a changed agent revision, a revoked participant and a disallowed destination. No unrelated result can appear through a direct read, search, summary, warm cache or pending reference.
 
@@ -221,6 +221,35 @@ const source = profile.reference('budget')
 - `forget` requires write access and retires that field in the enrolled tasks. Retry an interrupted cleanup until the adapter returns erased. The marker withholds the field during cleanup. Replaying an old receipt cannot restore it. To collect the field again, use a fresh task set. Cleanup replaces tagged source values and purges superseded encrypted payloads. This is scoped field erasure. It does not search for copies in unrelated prose, transcripts, backups or external systems.
 
 **2F · What may others reuse?** Propose guidance such as including living costs in a shortlist. Keep examples, exceptions and evidence available to authorized reviewers. Remove personal details before proposals can reach a wider audience. Check that revoked evidence and failed redaction stop publication. Test draft isolation, duplicate proposals, restricted audiences, explicit publication and rollback of knowledge or skill revisions.
+
+**2F.1 · How do we capture a possible lesson?** Use the [local proposal book](../evidence/frontagent-memory.md#sprint-2f1) in an assigned memory session. The trusted application defines one decision, its context, exception labels and the observations required to support a suggestion. Each task must independently be complete, meet every required condition and have a recognized outcome. Use coded application events or successful verified tool results. Withhold the entire set on missing, expired, contradictory or unverified evidence.
+
+```ts
+const book = session.proposals({
+    tasks: ['shortlist'],
+    topic: 'include-housing',
+    appliesWhen: 'Comparing total annual costs',
+    exceptions: ['Guaranteed accommodation', 'Tuition-only comparison'],
+    requires: [{field: 'comparison', equals: 'annual'}],
+    outcomeField: 'reason',
+    outcomes: [{
+        code: 'rent-omitted',
+        advice: {kind: 'knowledge', stance: 'require', guidance: 'Include housing costs.'},
+    }],
+})
+const sheet = await book.inspect()
+if (sheet && sheet.suggestions.length === 1) {
+    await book.submit({
+        basis: sheet.basis, op: crypto.randomUUID(), origin: 'rule',
+        advice: sheet.suggestions[0]!,
+    })
+}
+```
+
+- The host chooses the topic, task set, provenance and policy. Never accept a policy or assignments from model output. Keep one operation ID when retrying a submission. A manual or agent suggestion can contain a short recommendation or up to six ordered, inert steps. A rule suggestion must match the registered advice.
+- Each evidence row points to the suggestion it produced. Match the task, revision, completion receipt, author and source ID together. The same ID can occur in another task. Keep supporting and opposing tasks separate. A novel draft has no exact supporting match by default. Require and avoid express opposite positions on the same topic. The adapter does not infer contradictions between arbitrary sentences.
+- Up to eight tasks and 16 private drafts per evidence snapshot. Conditions are exact checks. Exception labels inform future review. The same actor and published agent revision can reopen encrypted drafts in their assigned space. A changed source, task set or policy requires a fresh basis. Invalidation withholds stale drafts. It does not erase arbitrary copied text in independent drafts.
+- **2F.2** adds review, redaction, retention, restricted audiences, explicit publication and rollback. **2F.3** connects approved revisions to discovery and existing skills. No live behavior changes in 2F.1.
 
 **2G · Did the change help?** Compare an unchanged rule with a candidate on unseen cases, including free housing and scholarships. Track what the agent actually used, the expected result, the verified outcome and any correction. A retrieved rule alone earns no credit. Keep missing outcomes unknown. Count retried receipts once, record harms and roll back regressions. Learning here revises external guidance without changing model weights.
 

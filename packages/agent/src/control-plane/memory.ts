@@ -40,6 +40,7 @@ export interface MemoryReference {
     read(recipient: MemoryRecipient, destination: MemoryDestination, signal: AbortSignal): Promise<MemoryFact | null>;
 }
 export interface AgentMemorySession {
+    proposals(plan: import('./proposals.ts').ProposalPlan): import('./proposals.ts').ProposalBook;
     intelligence(plan:import('./intelligence.ts').IntelligencePlan):import('./intelligence.ts').IntelligenceProfile;
     readonly episodes: import('./episodes.ts').EpisodeSession;
     get(key: string): Promise<MemoryEntry | null>;

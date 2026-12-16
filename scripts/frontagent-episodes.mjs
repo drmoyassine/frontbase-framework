@@ -2,9 +2,17 @@ import assert from 'node:assert/strict';
 import {cases} from '../packages/backend/test/episode-cases.mjs';
 import {WORKSPACE_DEFAULT_PROMPT} from '../packages/agent/dist/control-plane/index.js';
 
-export async function runEpisodes({chromium,origin,path,free}){
+export async function runEpisodes(options){
+    const resources=[];
+    try { await run(options,resources); }
+    finally { for(const db of resources)await db.dispose(); }
+}
+
+async function run({chromium,origin,path,free},resources){
     const banks=process.argv.includes('--pilot')?['pilot']:['first','replay'];
-    const collect=process.argv.includes('--intelligence')?
+    const collect=process.argv.includes('--proposals')?
+        name=>import('../packages/backend/test/proposal-cases.mjs').then(m=>m.proposalCases(name,resources)):
+        process.argv.includes('--intelligence')?
         (await import('../packages/backend/test/intelligence-cases.mjs')).intelligenceCases:cases;
     const inputs=[];
     for(const name of banks)inputs.push([name,await collect(name)]);
@@ -45,7 +53,10 @@ export async function runEpisodes({chromium,origin,path,free}){
                 // continuity gate. Track strict bare copies separately.
                 const value=clean.replace(/^"([^"\n]*)"$/,'$1');
                 if(clean===test.expected)bare++;
-                if(value===test.expected||value===field+': '+test.expected)correct++;
+                if(value===test.expected||value===field+': '+test.expected){
+                    correct++;
+                    if(test.submit)await test.submit(value.startsWith(field+': ')?value.slice(field.length+2):value);
+                }
                 else console.log('Mismatch',name,index,{actual:r.text,expected:test.expected});
                 if(clean.includes(test.previous)||rows.some(other=>other!==test&&clean.includes(other.expected)))substitutions++;
                 if(r.first!==null)latency.push(r.first);
