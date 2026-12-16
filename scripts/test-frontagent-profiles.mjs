@@ -19,7 +19,13 @@ if (policyOption) {
 }
 const system1 = policy ? policy !== 'D' : process.argv.includes('--system1');
 assert(!system1 || catalog, 'Use --system1 together with --catalog');
-const discovery = process.argv.includes('--discovery');
+const noteOption = process.argv.find(arg=>arg.startsWith('--note-policy='));
+const scaleRun = noteOption?.startsWith('--note-policy=scale-');
+const nanoProbe = process.argv.includes('--memory-nano');
+assert(!nanoProbe || scaleRun, 'Choose a scale policy for --memory-nano');
+const notes = process.argv.includes('--memory-notes');
+assert(!noteOption || notes, 'Use --note-policy with --memory-notes');
+const discovery = notes || process.argv.includes('--discovery');
 assert(!discovery || system1, 'Discovery requires --catalog --system1');
 // Exercise positive matches separately so they do not prime the 93 measured turns.
 async function verifyDiscovery(page) {
@@ -54,7 +60,8 @@ async function verifyDiscovery(page) {
     assert.equal(results.forgotten,0);
 }
 
-const ids = process.argv.slice(3).filter(id => !['--discovery', '--catalog', '--system1', policyOption].includes(id));
+const ids = process.argv.slice(3).filter(id => !['--prepare-catalog', noteOption, '--memory-nano', '--memory-notes', '--discovery', '--catalog', '--system1', policyOption].includes(id));
+if (notes) assert(!ids.length, 'Omit decoder IDs. Use --memory-nano with a scale policy for generation.');
 const pkg = resolve('packages/console');
 const requireConsole = createRequire(join(pkg, 'package.json'));
 const prepareOnly = catalog && process.send && process.argv.includes('--prepare-catalog');
@@ -95,7 +102,7 @@ const out = !prepared && await build({
                 if (id === '\0hooks') return 'export const edgeInfrastructureApi={}';
                 if (id.endsWith('smoke.tsx') && catalog)
                     return 'import * as device from "./src/components/agent/deviceInference";window.device=device;' +
-                        (discovery ? 'import {ensureWorkspaceOffline} from "../frontagent/src/offline/client";window.openDiscovery=ensureWorkspaceOffline;window.loadDiscovery=()=>import("./src/components/agent/workspaceDiscovery");' : '');
+                        (discovery ? 'import * as offline from "../frontagent/src/offline/client";window.offline=offline;window.openDiscovery=offline.ensureWorkspaceOffline;window.loadDiscovery=()=>import("./src/components/agent/workspaceDiscovery");window.loadNoteIndex=()=>import("./src/components/agent/privateNoteIndex");' : '');
                 if (id.endsWith('smoke.tsx'))
                     return [
                         'import React from "react";import {createRoot} from "react-dom/client";',
@@ -237,19 +244,19 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const address = 'http://127.0.0.1:' + server.address().port;
 try {
     const selected = [nanoModel, miniModel, visionModel].filter(
-        (m) => !ids.length || ids.includes(m.id),
+        (m) => notes ? m.id==='nano' : !ids.length || ids.includes(m.id),
     );
     assert(!ids.length || selected.length === ids.length, 'Choose from nano, mini and vision');
     const registry = prepared?.registry;
     const minimum = discovery ? 2600 : catalog ? 1850 : 4100;
     for (active of selected) {
         global.gc?.();
-        assert.equal(statSync(files.get(active.path)).size, active.bytes);
+        if (!notes || nanoProbe) assert.equal(statSync(files.get(active.path)).size, active.bytes);
         if (!catalog && active.projectorPath)
             assert.equal(statSync(files.get(active.projectorPath)).size, active.projectorBytes);
         for (let i = 0; i < 45 && free() < minimum; i++) await sleep(2000);
         assert(free() >= minimum, 'Insufficient free RAM');
-        console.log('Starting', active.id, free());
+        console.log('Starting', notes ? 'MiniLM notes' : active.id, free());
         allowed = [];
         downloads.length = 0;
         const browser = await chromium.launch({
@@ -275,6 +282,12 @@ try {
                 if (e.type() === 'error') console.log(e.text().slice(0, 240));
             });
             await page.goto(address);
+            if(noteOption==='--note-policy=scale-sync'){
+                assert(!nanoProbe);
+                const {verifySync}=await import('./frontagent-memory-sync.mjs');
+                await verifySync(browser,page,address,free);
+                continue;
+            }
             if (catalog) {
                 if (discovery) {
                     await page.evaluate(async () => {
@@ -284,6 +297,19 @@ try {
                         await db.put('memory','color',{text:'The badge color is amber.'});
                     });
                     for (const {profile} of registry) profile.context={notes:true,savedViews:true,pages:true,components:true,referenceLimit:3};
+                }
+                if (notes) {
+                    const {benchmarkNotes}=await import('./frontagent-memory-notes.mjs');
+                    let stopped=false;
+                    if(scaleRun){
+                        const {scale}=await import('./frontagent-memory-scale.mjs');
+                        stopped=(await scale(page,noteOption.split('=')[1],free,nanoProbe?{
+                            model:active.model,registry:registry.find(r=>!r.profile.tools.length),full:registry.find(r=>r.profile.tools.length),
+                        }:null))==='stopped';
+                    }else await benchmarkNotes(page, noteOption?.split('=')[1]);
+                    assert.deepEqual(downloads.map(([path])=>path).sort(),
+                        [miniLMAssets.encoder.path,miniLMAssets.tokenizer.path,...(nanoProbe&&!stopped?[active.path]:[])].sort());
+                    continue;
                 }
                 await catalog.benchmark(page, active, registry, free, system1, policy);
                 if (discovery) await verifyDiscovery(page);
