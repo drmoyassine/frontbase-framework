@@ -12,6 +12,7 @@ const advice = z.discriminatedUnion('kind', [
     z.object({kind:z.literal('knowledge'), stance, guidance:text}).strict(),
     z.object({kind:z.literal('skill'), stance, steps:z.array(text).min(1).max(6)}).strict(),
 ]);
+export { advice as proposalAdvice };
 const policy = z.object({
     tasks:z.array(key).min(1).max(8),
     topic:key, appliesWhen:text, exceptions:z.array(text).max(8),
@@ -104,7 +105,7 @@ export function proposalBook(input: ProposalPlan, author: string, storage: Propo
             const positions = [...projection.suggestions, ...drafts.map(d=>d.advice)];
             return {
                 topic:plan.topic, appliesWhen:plan.appliesWhen, exceptions:[...plan.exceptions],
-                ...structuredClone(projection), basis,
+                ...structuredClone(projection), basis, draftVersion:state.version,
                 conflict:new Set(positions.map(p => p.stance)).size > 1,
                 drafts:drafts.map(d => ({...d, status:'draft',
                     matchingTasks:tasksFor(s => adviceKey(s) === adviceKey(d.advice)),
@@ -138,5 +139,22 @@ export function proposalBook(input: ProposalPlan, author: string, storage: Propo
             return 'conflict';
         } catch { return 'denied'; }
     }
-    return {inspect, submit};
+    async function discard(input:Parameters<ProposalBook['discard']>[0]):ReturnType<ProposalBook['discard']> {
+        try {
+            const {basis,version,op}=z.object({
+                basis:z.string().regex(/^[a-f0-9]{64}$/), version:z.number().int().positive(),
+                op:z.string().uuid().transform(value=>value.toLowerCase()),
+            }).strict().parse(input);
+            if (!await permitted(true)) return 'denied';
+            // A revoked or corrected source may no longer be projectable. The
+            // owner can still erase by retained receipt in this author partition.
+            const scope=await storage.sign('private-proposals-v1', author, basis);
+            const store=storage.store(scope,()=>permitted(true));
+            const change={key:'drafts',kind:'record',op,base:version,deleted:true,value:null};
+            const result=await store.sync(offlineRequest.parse({scope,changes:[change]}),new Date().toISOString());
+            if (!await permitted(true)) return 'denied';
+            return result.accepted.includes(op)?'erased':'conflict';
+        } catch { return 'denied'; }
+    }
+    return {inspect, submit, discard};
 }

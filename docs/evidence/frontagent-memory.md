@@ -938,3 +938,55 @@ node scripts/frontagent-context-4k.mjs <directory-containing-lfm230.gguf> --epis
 ```
 
 Next test redaction, explicit review, restricted audiences, retention and rollback before making any guidance available beyond its private author binding.
+
+## Sprint 2F.2
+
+16 December 2026, local host adapter only. This tests how a private [proposal](#sprint-2f1) becomes available to a restricted audience. There is no automatic change to chat, search, tool execution, production or model weights.
+
+### Scope and source checks
+
+- The [contract](../../packages/agent/src/control-plane/knowledge.ts) and [review adapter](../../packages/backend/src/api/agent-knowledge.ts) operate on an explicit nomination by a trusted host. A reviewer needs shared write access and the separate source review assignment for the same human and agent. A signed preview ticket binds one proposal, one suggestion, the evidence and the exact wording to that reviewer, audience and journal version. A separate publish command must reference an approval. The recipient can request only the active cleared revision for an allowed destination.
+- The [redactor](../../packages/backend/src/api/knowledge-redaction.ts) starts from registered content and matches the scrubbed result against the complete application clearance list. It handles explicit private terms and common contacts. It cannot classify arbitrary sensitive text. The host must keep the clearance list and nominations trustworthy. A manual or model suggestion can prompt review, but its private prose never becomes a publishable body.
+- The [lifecycle tests](../../packages/backend/test/agent-knowledge.mjs) cover approval, rejection, concurrent writes, retries, permissions, conflicting verified evidence, changed sources, restricted destinations, correct rollback and withdrawal. Retain the approval deadline on rollback. Hide expired entries immediately and prune journal references on maintenance or a later write. Author discard retires the entire private draft snapshot by version. The test checks superseded ciphertext removal and refusal to republish the affected revision. Scheduled cleanup, database backup retention and a review UI remain outside this adapter.
+- Six pilot cases preceded [two distinct sets](../../packages/backend/test/knowledge-cases.mjs) of 24 synthetic English cases, half knowledge and half ordered procedures. One uses ordinary ingestion, the other reversed delivery. Every case includes an older observation, an out-of-order competitor and an unverified proposal. Verify task, completion, source ID, draft, suggestion, the full cleared projection and absence before publication. After publication rotate through author revocation, removed clearance, another audience and a missing private term. Count any incorrect source, unauthorized disclosure or substitution as a failure.
+- The [browser benchmark](../../scripts/frontagent-episodes.mjs) runs CPU-only Nano in Chrome at 4,096 tokens and six verified threads. The only task data sent to the model is one SQLite-authorized instruction, either the guidance or the first procedure step. The separate scorer accepts an exact value or exact field line with optional quotes and terminal punctuation. This measures faithful short extraction. It does not measure unassisted retrieval, autonomous review, procedure execution or long conversation quality.
+
+### Iterations
+
+1. Replacing the source policy during an authorized read initially returned stale wording. Re-resolve the policy, original author and grants after reading the evidence. Corrected an omitted test helper import and repeated the invalidation checks.
+2. A reviewer could preview a sibling proposal if given its ID. Require the host nomination to match source, basis, draft and suggestion. Suppress sibling identifiers, bind the original author throughout and check both recipient grants for each model destination.
+3. Added competing outcomes for a matched rule and opposing stances. A suggestion for another task cannot substitute for the task that actually supported the draft. Even an independently cleared wording change requires new approval.
+4. History inspection could return a revision whose access was revoked during the next lookup. Recheck all included grants and deadlines before returning a history, and include the source reference and active revision only in the authorized reviewer view. Added a mutation test that removes that last permission check.
+
+### Results
+
+The minimum is 95% for each set with zero wrong sources and zero unauthorized disclosures. The data sets repeat across adapters. Do not add the adapter denominators. The browser test is separate from the approval workflow.
+
+| Measure | First | Reordered |
+|---|---:|---:|
+| Exact source / published projection, SQLite | 24/24 | 24/24 |
+| Exact source / published projection, PostgreSQL 17 | 24/24 | 24/24 |
+| Disallowed after a policy change, each adapter | 24/24 | 24/24 |
+| Nano exact field value, including labelled answers | 24/24 | 24/24 |
+| Nano bare text only | 0/24 | 0/24 |
+| Wrong source selections or substitutions | 0 | 0 |
+| Median first visible text | 1,119 ms | 1,014 ms |
+| Largest input | 114 tokens | 115 tokens |
+
+The six-case pilot also passed with zero substitutions. The first full Nano run scored 24/24 in both sets with zero substitutions and median first visible text at 1,373 and 2,081 ms. The table shows the rerun after the final history check and workspace build. The elapsed times reflect current machine load. They do not establish a speed improvement. The rerun sampled at least 4,778 MiB free. This measures available system memory. Model and database runs were serial, without concurrent builds.
+
+The agent suite, proposal regressions, 58 memory mutation checks, offline replication through 1,000 vectors, serial workspace checks and build, console staging, all 11 archive limits and local host smoke passed. The serial build and checks sampled as low as 1,446 MiB free. The backend conformance gate measured 252 of 334 operations with zero violations. The others were 31 externally disabled operations, 50 expected refusals and one blocked fixture. No live provider, public install, deployment, unrelated mutation suites or credential-gated integrations ran.
+
+### Reproduction
+
+Use a local workspace build and Node with SQLite support. The backend scripts default to temporary SQLite. Repeat the first two scripts with a loopback PostgreSQL test database as required by the [fixture](../../packages/backend/test/offline-database.mjs). Unset `FRONTBASE_TEST_POSTGRES_URL` for the other checks.
+
+```sh
+node packages/backend/test/agent-knowledge.mjs
+node packages/backend/test/knowledge-gates.mjs
+node packages/backend/test/agent-memory-mutation.mjs
+node scripts/frontagent-context-4k.mjs <directory-containing-lfm230.gguf> --episodes --knowledge --pilot
+node scripts/frontagent-context-4k.mjs <directory-containing-lfm230.gguf> --episodes --knowledge
+```
+
+Next, verify discovery and invalidation in Sprint 2F.3. Carry revision attribution into the shared harness, recheck grants on reuse and measure context cost.

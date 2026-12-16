@@ -36,6 +36,7 @@ export type DraftInput = {
 export type ProposalSheet = Pick<ProposalPlan, 'topic' | 'appliesWhen' | 'exceptions'> & {
     /** Opaque receipt for the exact assignments, policy and source revisions. */
     basis: string;
+    draftVersion: number;
     evidence: ProposalEvidence[];
     suggestions: ProposedAdvice[];
     conflict: boolean;
@@ -49,6 +50,8 @@ export type ProposalSheet = Pick<ProposalPlan, 'topic' | 'appliesWhen' | 'except
 };
 export interface ProposalBook {
     inspect(): Promise<ProposalSheet | null>;
+    /** Retire this private snapshot. A stale version cannot erase later submissions. */
+    discard(input:{basis:string; version:number; op:string}):Promise<'erased'|'conflict'|'denied'>;
     submit(input: DraftInput): Promise<'saved' | 'duplicate' | 'conflict' | 'full' | 'denied'>;
 }
 

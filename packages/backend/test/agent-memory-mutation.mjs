@@ -13,7 +13,24 @@ const intelligence='/agent/dist/control-plane/intelligence.js';
 const draftSuite='./agent-proposals.mjs';
 const proposals='/backend/dist/api/agent-proposals.js';
 const match='/agent/dist/control-plane/proposals.js';
+const library='/backend/dist/api/agent-knowledge.js';
+const reviewSuite='./agent-knowledge.mjs';
 const mutations=[
+    ['history permission recheck',library,'for (const check of guards)','for (const check of [])',reviewSuite],
+    ['nominated proposal',library,'source.nominated.draft !== ref.draft','false',reviewSuite],
+    ['restricted destination',library,'!resolveMemoryAccess(await access(), destination)','false',reviewSuite],
+    ['exact shared audience',library,'memoryBinding({ ...member, scope: source.audience }) !== binding','false',reviewSuite],
+    ['same workspace',library,'owner.scope.workspace !== workspace','false',reviewSuite],
+    ['reviewer source case',library,'return permit?.partition === grant.partition &&','return Boolean(permit) ||',reviewSuite],
+    ['reviewer identity',library,'memoryBinding({ ...member, scope: owner.scope }) === permit.binding','true',reviewSuite],
+    ['approval identity',library,'prior.op !== cmd.approval','false',reviewSuite],
+    ['rejection gate',library,"prior.action !== 'approve'","false",reviewSuite],
+    ['source withdrawal',library,'const latest = await origin(ref.source);','const latest = source;',reviewSuite],
+    ['exact wording',library,'proof.seal !== entry.seal','false',reviewSuite],
+    ['review expiry',library,'Date.now() < Math.min(entry.expiresAt, entry.decidedAt + retentionMs)','true',reviewSuite],
+    ['opposing evidence',library,'sheet.suggestions.some(s => s.stance !== chosen.stance)','false',reviewSuite],
+    ['matched source',library,'!supports.some(e => draft.matchingTasks.includes(e.task))','false',reviewSuite],
+    ['clearance','/backend/dist/api/knowledge-redaction.js','JSON.stringify(item) === JSON.stringify(value.data)','true',reviewSuite],
     ['complete episode',proposals,"page.episode?.status !== 'complete'","page.episode?.status === 'complete'",draftSuite],
     ['proposal closure time',proposals,'close.time > Date.now()','false',draftSuite],
     ['proposal observation time',match,'answer.entry.eventTime > at','false',draftSuite],

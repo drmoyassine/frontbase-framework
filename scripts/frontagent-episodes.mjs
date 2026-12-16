@@ -10,7 +10,9 @@ export async function runEpisodes(options){
 
 async function run({chromium,origin,path,free},resources){
     const banks=process.argv.includes('--pilot')?['pilot']:['first','replay'];
-    const collect=process.argv.includes('--proposals')?
+    const collect=process.argv.includes('--knowledge')?
+        (await import('../packages/backend/test/knowledge-cases.mjs')).knowledgeCases:
+        process.argv.includes('--proposals')?
         name=>import('../packages/backend/test/proposal-cases.mjs').then(m=>m.proposalCases(name,resources)):
         process.argv.includes('--intelligence')?
         (await import('../packages/backend/test/intelligence-cases.mjs')).intelligenceCases:cases;

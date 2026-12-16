@@ -1,9 +1,10 @@
 import type { DbRunner } from '@frontbase/edge-infra';
 import {
     memoryBinding, resolveMemoryAccess, type AgentMemorySession, type MemoryDestination,
-    type MemoryEntry, type ResolveMemory,
+    type MemoryEntry, type ResolveMemory, type KnowledgePolicy,
 } from '@frontbase/agent/control-plane';
 import { z } from 'zod';
+import { openKnowledge } from './agent-knowledge.js';
 import { episodeSession } from './agent-episodes.js';
 import { createSecretCipher } from '../db/secret-cipher.js';
 import { offlineRequest, offlineSigner, OfflineStore } from './offline-store.js';
@@ -166,5 +167,5 @@ export async function createAgentMemory(db: DbRunner, secret: string) {
             },
         };
     }
-    return {open};
+    return {open, knowledge:(policy:KnowledgePolicy)=>openKnowledge(db,cipher,sign,open,policy)};
 }
