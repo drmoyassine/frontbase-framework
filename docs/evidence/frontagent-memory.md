@@ -1,0 +1,762 @@
+# Frontbase Memory experiments
+
+### Sprint 1.1a · 16 December 2026
+
+**Decision. Keep the default browser policy.** The candidate improved direct and admissions matches. It missed every paraphrase in the second domain and increased retrieval time. The new policy stays available only to experiments. The next change should measure indexed retrieval and abstention separately before tuning a new cutoff.
+
+### Paired results
+
+| Metric | Current policy | Candidate |
+| --- | ---: | ---: |
+| Direct matches, both domains | 30/32 | 32/32 |
+| Admissions paraphrases, targets first | 2/10 | 5/10 |
+| Admissions paraphrases, targets last | 0/10 | 5/10 |
+| Other domain paraphrases, targets first | 1/6 | 0/6 |
+| Other domain paraphrases, targets last | 0/6 | 0/6 |
+| Any note returned for unanswerable questions, lower is better | 9/32 | 8/32 |
+| Warm median retrieval | 566.5 ms | 705 ms |
+| Warm p95 retrieval | 4,522 ms | 5,878 ms |
+
+Each policy ran 96 lookups in disposable Chromium using the local single-thread MiniLM worker, real PGlite and a simulated sync service. Each of two banks contains 64 notes. The second bank covers workplace and technical questions. The same 48 distinct questions ran twice with target notes first and last. The negatives are related questions without a direct answer. A returned note measures possible unnecessary context, not a wrong generated answer. Success requires the intended note among the two returned by automatic discovery.
+
+The baseline used 24 notes and 0.45. The candidate removed generated numbering from lexical and semantic matching, scored up to 64 notes in spare batch capacity and applied 0.52 only to automatic note matches. Competing private sources still reserve up to 24 slots each in a single batch of 80. No private vector persistence was added. The two browser runs tested combined configurations before the candidate was put behind a benchmark option. They cannot attribute changes to individual factors. Use the intermediate variants below for that comparison.
+
+Each policy was timed once on the same machine, serially, without builds running. The timer includes local reads, ranking and revalidation and excludes model startup, generation and initial data creation. Some reads were slow, especially after writes to the second bank. Collect multiple randomized runs and isolate database, encoder and revalidation time before drawing causal speed conclusions. A fixed 64-note scan does not solve large-catalog selection.
+
+### Why did the second domain fail?
+
+In a separate Node diagnostic, the same MiniLM ranker compared only the six workplace notes, using their text without generated labels or distractors. All six paraphrases ranked the right note first. Their top scores ranged from 0.382 to 0.485, below the experimental 0.52 cutoff. Two unanswerable questions scored over 0.60. For instance, “Database snapshots are archived in Dublin” scored 0.399 for “Where do I keep backups?” and 0.610 for “How long do we retain database snapshots?” The location answers only the first question.
+
+This small control isolates a limitation of absolute similarity. It does not reproduce the 64-note browser ranking. Sprint 1.1b should measure whether a useful note entered the candidate set, whether it survived selection, and whether the agent used it correctly or asked for missing information. Recheck those decisions with fresh unseen questions. Keep tool routing thresholds independent.
+
+### Reproduction
+
+Build the workspace first. Supply the directory containing the pinned mini.onnx and mini.tokenizer.json assets. Run from the repository root. No decoder download is needed for the note suite.
+
+```sh
+node --expose-gc scripts/test-frontagent-profiles.mjs <models> --catalog --system1 --memory-notes
+node --expose-gc scripts/test-frontagent-profiles.mjs <models> --catalog --system1 --memory-notes --note-policy=content
+node --expose-gc scripts/test-frontagent-profiles.mjs <models> --catalog --system1 --memory-notes --note-policy=coverage
+node --expose-gc scripts/test-frontagent-profiles.mjs <models> --catalog --system1 --memory-notes --note-policy=candidate
+node scripts/test-frontagent-memory-history.mjs
+```
+
+The four steps change the input text, then the candidate count, then the threshold. The command prints per-case NOTE_RESULTS. Do not count missing encoder results as abstentions. Run the decoder separately with the existing [profile harness](frontagent-studio.md#module-1-discovery).
+
+### Short-context control
+
+A deterministic 100-exchange replay uses the built text compactor with a 4,096-token configuration and 1,024 reserved. The current implementation estimates text cost in bytes. No generation is involved. The original transcript stays intact.
+
+| Completed exchanges | Goal | Case ID | Corrected budget |
+| ---: | --- | --- | --- |
+| 5 | Present | Present | Not stated yet |
+| 25 | Missing | Missing | Not stated yet |
+| 50 | Missing | Missing | Present |
+| 75 | Missing | Missing | Missing |
+| 100 | Missing | Missing | Missing |
+
+Sprint 2C must restore all applicable evidence across these checkpoints and after a restart. The optional `--require-continuity` flag makes missing evidence a failure. It is expected to fail with today's compactor. The [sprint plan](../plans/frontbase-agent-consolidation.md#memory-sprints) also requires a separate real-model test of correct use.
+
+### Local verification
+
+The default browser policy ran separately with real Nano generation, MiniLM, PGlite, synthetic workspace data and simulated sync. Reproduce with `node --expose-gc scripts/test-frontagent-profiles.mjs <models> --catalog --system1 --discovery nano`. All 27 cases that invoked the decoder reported a 4,096-token window and six threads. Four other cases completed without generation.
+
+- Across 31 cases the default matched 6 of 7 requested tool calls and attempted no unwanted calls on 12 social and chat turns. All 12 controls passed. The Local Edge health check missed its tool. The earlier baseline had the same totals.
+- The 14 warm generated turns with the catalog enabled had a median 2.06 seconds to first text, 237 ms first-pass prefill and 60.9 tokens per second first-pass decode. Minimum observed free system memory was 4,171 MiB. Process memory was not measured.
+- Notes, saved pages, saved views, components and a skill were found. Revoked and forgotten entries returned no matches. This run checks existing discovery behavior. Testing the candidate with generated answers remains open.
+- Workspace checks and build ran serially. The final console type check, console staging and artifact validation, 11 package size checks, 251 tests in 30 files, and PGlite/pgvector to SQLite offline replication passed. Node 26.7.0 produced an engine warning for the Cloudflare example targeting Node 22. No live deployment, cross-device run or hosted inference was part of this sprint.
+
+### Sprint 1.1b · 16 December 2026
+
+**Decision. Retain the index and selection experiments for further trials. Keep the existing browser defaults.** The candidate found more paraphrases and had lower median latency on the scaling suite. It still injected irrelevant notes on six of eight unanswerable questions in a new set with related records. Nano also sometimes ignored correct notes. Do not promote the rules, change tool routing or enable private vector synchronization based on this run.
+
+#### What changed
+
+The experimental [note index](../../packages/console/src/components/agent/privateNoteIndex.ts) uses a WeakMap per open store. It retains content digests tied to the encoder and tokenizer and up to 1,024 normalized 384-dimensional vectors. It never writes private vectors into the public catalog table. Raw vector storage for 1,000 notes is 1.46 MiB, excluding keys, temporary allocations and model memory. A turn encodes up to 16 missing notes. Explicit preparation fills the remainder in batches. Preparation is not scheduled on normal chat. An empty store, changed text, removed entries, page exit and scope revocation invalidate reuse. Each lookup still reads the current authorized note list, removes stale vectors and checks the selected text again before returning it.
+
+The query combines up to eight nearest and eight lexical candidates, including explicit record codes. The hybrid selector uses similarity, the gap between neighbors, English evidence checks and a maximum of two references. It falls back to lexical retrieval if the encoder cannot advise. The English checks are heuristics. A number alone does not establish price and the presence of a case number does not prove the note contains its status. The current model prompt can only see the first 120 characters of a note.
+
+#### Development checks at 24 notes
+
+| Configuration | Direct / 20 | Paraphrase / 20 | Unwanted / 20 ↓ | Median ms |
+| --- | ---: | ---: | ---: | ---: |
+| Current | 19 | 5 | 7 | 510.3 |
+| Content index, 0.45 | 20 | 11 | 13 | 369.1 |
+| Index with margin and field checks, first pass | 19 | 14 | 8 | 362.5 |
+| Revised field checks | 20 | 15 | 3 | 367.7 |
+
+Early runs stopped at 24. Two fixture assumptions were corrected. A related record could occupy the second slot without duplicating content. An edited note could rank below another note for the old generic query. The checks now count only the duplicate pair, verify vector reuse and query the edited value before and after deletion. The revised hybrid run required at least 19 direct hits and 10 paraphrases, no more than seven unwanted retrievals, no re-encoding on warm turns and passing mutation checks before scaling. These are development checks, not production acceptance criteria.
+
+#### Paired scale results
+
+| Notes | Policy | Target in pool / 40 | Direct / 20 | Paraphrase / 20 | Unwanted / 20 ↓ | Median / p95 ms | First text ms | Browser MiB |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 | Current | 40 | 19 | 5 | 7 | 510 / 682 | 1,031 | 1,447 |
+| 24 | Hybrid | 40 | 20 | 15 | 3 | 368 / 504 | 860 | 1,408 |
+| 64 | Current | 23 | 19 | 2 | 8 | 494 / 614 | 935 | 1,426 |
+| 64 | Hybrid | 40 | 20 | 15 | 3 | 369 / 525 | 756 | 1,409 |
+| 1,000 | Current | 23 | 19 | 2 | 7 | 501 / 777 | 1,072 | 1,439 |
+| 1,000 | Hybrid | 40 | 20 | 15 | 3 | 414 / 723 | 813 | 1,450 |
+
+The same 60 questions ran against each size, once per policy. Twenty targets sorted after unrelated inventory notes. The larger banks increase scan cost and order pressure without adding difficult semantic neighbors. The current pool is the preselected batch of up to 24. The hybrid pool is the union after scoring indexed content. A hit requires the target among the final two notes. Unwanted counts any note returned when the requested information is absent.
+
+Local disposable Chromium ran PGlite with encrypted synthetic records and a simulated sync service. A single MiniLM worker ran serially with Nano as the only decoder, at 4,096 tokens and six compute threads. Retrieval excludes initialization and preparation. First text is the median of six warm Nano prompts after a greeting, including retrieval. The default puts references last and the full candidate puts them first, so first text changes include both effects. The test profile had no tools. The RAM column measures Windows private committed bytes for the disposable browser process tree after generation, not peak RSS. Minimum observed free system memory was 3,707 MiB across the two scale runs. There was a 1,500 MiB abort threshold. No repeated-run speed or RAM advantage is established.
+
+#### Cold index and incremental preparation
+
+The initial sweep grew the bank in place. Growing from 64 to 1,000 encoded 16 additional notes on the first turn and took another 32.94 seconds for 920 notes across 58 repeated lookups. The subsequent preparation change uses one authorized snapshot for all batches. In the following separate check MiniLM was warm, the index was empty at each size and Nano was unloaded.
+
+| Notes | Current first lookup ms | Hybrid first lookup ms | Additional vectors | One-snapshot preparation ms | Hybrid lookup after preparation ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 | 975 | 708 | 8 | 335 | 377 |
+| 64 | 421 | 312 | 48 | 661 | 554 |
+| 1,000 | 625 | 426 | 984 | 6,674 | 436 |
+
+Both policies missed “Where do I keep backups?” on every first lookup. After preparation the hybrid returned the correct location in all three cases. Each cell here is one probe. The two preparation runs have different starting states. Preparation time must be accounted for even when taken off the reply path. The full warm sweep preceded the preparation refactor. The cold probe and focused tests cover the refactored path.
+
+#### Separate challenge and actual replies
+
+A new 24-record bank paired eight targets with 16 related records, including similar case codes, different vehicle colors and related events. Both policies returned 8/8 direct and 7/8 paraphrased targets. Unwanted context fell from 8/8 to 6/8. For instance, the blue shuttle interval was retrieved as fare evidence. The candidate also treated the owner of ZX-301 as evidence of status. This set must now be treated as development data.
+
+Holding hybrid retrieval fixed, score a reply when it actually states the expected fact. An initial disclaimer followed by the correct answer counts. Raw tool syntax and refusals do not count. These are manually checked single runs with fixed prompt order.
+
+| Placement | Eight new paraphrases | Four development questions |
+| --- | ---: | ---: |
+| Notes after question | 2/8 | 0/4 |
+| Notes before question | 5/8 | 2/4 |
+| Notes before with extra system guidance | 3/8 | 1/4 |
+
+The extra guidance elicited two raw tool-like strings on the budget questions. No action was executed. Even with notes first, Nano missed the backup location and the annual spending limit. Prioritize separating a requested attribute from a related topic and verifying that a small decoder uses valid evidence. Do another unseen evaluation before adopting a default. The full list read and final recheck also dominate many warm lookups. Optimize those without dropping revalidation.
+
+#### Reproduce 1.1b
+
+Build first. Use the same local fixture directory as the profile suite with mini.onnx, mini.tokenizer.json and lfm230.gguf. Run the commands one at a time from the repository root in PowerShell. The first script builds the isolated fixture before launching the browser. Use a fresh process per policy. The Windows process sample is skipped on other platforms.
+
+```powershell
+$fixture = '<models>'
+$run = @('--expose-gc','scripts/test-frontagent-profiles.mjs',$fixture,'--catalog','--system1','--memory-notes')
+node @run --note-policy=scale-baseline --memory-nano
+$env:FRONTBASE_MEMORY_SMOKE = '1'
+$env:FRONTBASE_NOTES_FIRST = '1'
+node @run --note-policy=scale-index --memory-nano
+node @run --note-policy=scale-hybrid --memory-nano
+Remove-Item Env:FRONTBASE_MEMORY_SMOKE
+node @run --note-policy=scale-hybrid --memory-nano
+Remove-Item Env:FRONTBASE_NOTES_FIRST
+node @run --note-policy=scale-validate --memory-nano
+node @run --note-policy=scale-cold
+```
+
+The 24-note smoke flag limits development sweeps. The validation and cold modes use fixed sets. SCALE, PROBE and COLD lines contain per-case results. Only synthetic inputs belong in these logs.
+
+#### Verification
+
+Serial workspace checks and build passed, along with console staging and pin validation, all 11 archive size checks, 259 tests in 31 files, PGlite/pgvector to SQLite replication, and the local host smoke suite. The 34 focused tests are included in the broader count. Unit tests cover separate store instances, cancellation, invalidation during encoding, deletions, edits, duplicate vectors, the batch and retention limits, literal IDs and lexical fallback. No production identities or credentialed deployments were used. The 100-exchange diagnostic still loses the goal and case ID by exchange 25. Durable task continuity remains in 2C.
+
+### Sprint 1.1b follow-up
+
+**Decision. Keep the browser defaults and defer 1.1c.** First lookup improved substantially on sparse synthetic records. A prepared index can still hide a correct answer and Nano can miss a fact even when it is the only note in the prompt. Synchronizing vectors would replicate the index without addressing either problem.
+
+#### Design
+
+- Compare against the last **experimental hybrid** in 1.1b. The earlier section separately measured the deployed baseline. No change to the deployed selector, tool catalog, note storage, sync or permission model.
+- Use five new English banks of eight supported and eight unsupported questions each. Each bank starts with eight target notes, eight related competitors and eight other notes. Only the sparse bank grows to 64 and 1,000 by adding inventory descriptions. The 1,000 notes do not represent 1,000 independent questions or 1,000 equally competitive records.
+- Run one disposable local Chromium fixture at a time, with real MiniLM, real PGlite and simulated sync. Drop the note index before each **cold** supported question. MiniLM is already loaded. Encode at most 16 new notes per lookup. For **warm** retrieval, clear once, explicitly prepare every eligible note and require zero new note encodings. Score the intended key in the top two. It ranked first on every successful supported lookup. For unsupported questions, score withholding all references, independently of what the decoder says.
+- Test actual replies at 24 notes with LFM2.5-230M Q4_K_M, wllama, six verified threads, 4,096 tokens, no prior messages and no enabled tools. Run two separate full-catalog controls for pages and styles after each generation configuration. No decoder ran in the 64/1,000 sweeps. These runs measure text recall in a workspace fixture, not task completion on live data.
+- Review the reply for the expected fact. A refusal, wrong field or raw tool syntax is a miss. Review unsupported answers for invented specifics or false attribution. A generic disclaimer can avoid a false claim and still be unhelpful. The log reporter checks literal matches, tool isolation and lost hits, leaving interpretation to the reviewer.
+
+#### Short iterations
+
+1. **Pilot.** Previous hybrid retrieval found 8/8, but Nano got 7/8 and borrowed a day ferry's $14 fare for both a night ferry and a theater. Check the requested field within the visible 120-character excerpt, prefer coverage of the same subject, and break cold lexical ties with field cues. For note-only prompts quote one excerpt as untrusted data before the question. Both brief and extraction wording yielded 8/8 supported answers. Only the eight answerable questions went through Nano in the revised pilot.
+2. **Separate check.** Compare the previous policy and prompt together with the revised pair. Correct answers increased from 5 to 7. Unsupported factual claims fell from three to one. The old prompt also produced one irrelevant date and a raw tool string without execution. The miss shared by both was “How do I get to work?” versus “My usual commute is by tram.” The revised policy still assigned the expense reviewer to invoices.
+3. **Role transfer.** Hold brief prompting fixed and require the role and subject in one affirmative sentence for attribution. This blocked two false assignments (customer orders and the yellow scooter), while retaining all four supported names. Replaying the check bank no longer supplied an invoice reviewer. This is a regression check on seen questions. Nano declined to give the clinic closing time despite receiving the correct time. The word “rent” also caused a duration question to be classified as monetary.
+4. **Mixed questions.** Give the question form priority over money words. All eight targets reached the model, including the kayak duration. Brief prompting still missed the payment desk and fee deadline. The selector also admitted desk D8 and an included quantity as prices. The final replay required an explicit monetary cue or an amount immediately tied to a price label. It asked Nano to answer using only the quoted fact. All eight supported excerpts stayed the same and all eight answers were correct. No unsupported question received a note or an invented price, but the reply about badge cost gave a generic definition. Median first text on the eight supported questions was 2,200 ms for hybrid, 1,976 ms for brief and 2,164 ms on the replay. Total context on those eight extraction turns ranged from 101 to 116 tokens, including reused tokens and generated text. This set is now development data.
+
+| Bank and configuration | Cold hits | Warm hits | Withheld when unsupported | Correct replies when supported |
+| --- | ---: | ---: | ---: | ---: |
+| Pilot, hybrid | 8 | 8 | 4 | 7 |
+| Pilot, field checks | 8 | 8 | 8 | 8 in each format |
+| Check, hybrid | 5 | 6 | 2 | 5 |
+| Check, field checks | 7 | 7 | 7 | 7 |
+| Check, role check replay | 7 | 7 | 8 | 7 |
+| Transfer, field checks | 7 | 7 | 5 | 6 |
+| Transfer, role check | 7 | 7 | 8 | 6 |
+| Mixed, hybrid | 7 | 7 | 4 | 4 |
+| Mixed, question priority | 8 | 8 | 6 | 6 |
+| Mixed, amount check and extraction replay | 8 | 8 | 8 | 8 |
+
+Each cell is out of eight. Single runs, fixed order and small samples. Replays are development evidence. Paired changes to retrieval and formatting do not identify which one caused a change in generation.
+
+#### Sparse paraphrases with little lexical overlap
+
+| Notes | Cold hits, hybrid → field checks | Cold median ms | Warm hits | Warm median ms | Withheld | Full prep ms, revised |
+| ---: | --- | --- | --- | --- | --- | ---: |
+| 24 | 4 → 7 | 472 → 502 | 6 → 6 | 313 → 226 | 6 → 8 | 358 |
+| 64 | 2 → 7 | 336 → 480 | 6 → 6 | 289 → 296 | 6 → 8 | 657 |
+| 1,000 | 0 → 7 | 324 → 507 | 6 → 6 | 389 → 237 | 6 → 8 | 6,550 |
+
+The same eight pairs repeat at each size. Timing includes local reads and ranking. Median warm time includes both kinds of questions. Measurements varied with host load, cache state and order. Cold selection improved at a latency cost in this sweep. Do not infer a general speedup.
+
+The Bergen returns depot (zero-based case 6) was found cold at all sizes by the field-aware selector. The target cosine remained 0.475 after preparation. A competitor scored 0.567, failed the evidence check and still set the cutoff. The target fell outside the 0.05 band and the search returned nothing. The spare keys paraphrase was a separate near tie at 0.349 and 0.347. **Next test** score margins among eligible records with a separate veto for subject conflicts. Replay both cases with unrelated and equally typed distractors at intermediate index sizes. Include unsupported queries with multiple credible competing sources. A gain in recall must not increase wrong assignments.
+
+#### Reliability and limits
+
+The eight serial runs produced 384 retrieval probes, 160 Nano replies and 20 separate fixture reads. All page and style controls used their intended tool without a private excerpt. No tool executed in an answer trial. The lowest sampled free system memory was 3,845 MiB. The highest Windows private-byte snapshot for the test browser and children was 1,416 MiB. Samples were taken at stage boundaries and do not measure peak physical RAM.
+
+One focused regression case added after the role run exposed a second lexical check. A negated “no longer reviews invoices” could outrank a positive passive sentence “Invoices are reviewed by Sara.” Keep the single-sentence subject and relation test, and skip redundant raw overlap for this type of question. The numbers above precede that narrow test-driven fix. English patterns are heuristics. They do not establish factual entailment, chronology, identity or authorization.
+
+#### Reproduce and verify
+
+Use the same local assets and `$run` as the previous section. In a fresh PowerShell session run one bank at a time. Set `FB_BANK` to `pilot`, `check`, `transfer` or `mixed` for generation. Use `FB_POLICIES` to choose `hybrid`, `evidence` or `grounded`. The last is the cumulative candidate. The intermediate role-only and question-priority results above are observations before the next refinements. `paired` selects the former note format for hybrid and one brief quote for the candidate. `brief` fixes the format across policies. `extract` tells the model to answer using only that fact. `FB_POSITIVES=1` limits generation to supported prompts. The sparse sweep needs MiniLM only.
+
+```powershell
+$env:FB_BANK = 'mixed'
+$env:FB_SIZES = '24'
+$env:FB_POLICIES = 'hybrid,grounded'
+$env:FB_FORMATS = 'paired'
+$env:FB_POSITIVES = '0'
+node @run --note-policy=scale-evidence --memory-nano | Set-Content -Encoding utf8 mixed.log
+$env:FB_POLICIES = 'grounded'
+$env:FB_FORMATS = 'extract'
+node @run --note-policy=scale-evidence --memory-nano | Set-Content -Encoding utf8 extract.log
+$env:FB_BANK = 'sparse'
+$env:FB_SIZES = '24,64,1000'
+$env:FB_POLICIES = 'hybrid,evidence'
+node @run --note-policy=scale-evidence | Set-Content -Encoding utf8 sparse.log
+node scripts/report-frontagent-memory-evidence.mjs mixed.log extract.log sparse.log
+```
+
+The reporter recomputes retrieval counts, flags cases lost after preparation, checks the two reads and reports literal fact matches. Review the synthetic CASE lines for factual accuracy. A literal match cannot establish that a number applies to the right subject. Use separate logs per experiment.
+
+**Verification.** The first focused run passed 42 of 43 tests and exposed the passive-role regression. After the fix the full serial suite passed all 268 tests in 31 files, including all 43 focused tests. Recursive workspace checks and build, console staging and pin checks, the 11 archive budgets, offline PGlite/pgvector to SQLite replication and the local per-host smoke tests passed. The 100-exchange history diagnostic still loses the goal and case ID by exchange 25 and the corrected value by 75. That remains open in 2C. No live credentials, production tests, deployments or releases were involved.
+
+### Final 1.1b ranking sprint
+
+**Scope.** Fix the experimental `grounded` selector. Compare against the preceding 1.1b selector on the same MiniLM scores. Browser defaults, hosted inference, the 0.45 tool threshold, sync and access policy stay unchanged. This is a local English note experiment.
+
+#### What changed
+
+A returns depot note scored 0.475. A related note at 0.567 had no usable destination. It still set the allowed score band and pushed the returns depot note out. Ten stronger unsuitable notes could even hide a valid candidate before scoring. Both synthetic unit probes failed against the old implementation.
+
+The selector now checks the visible excerpt for the requested field, subject and identifiers **before** taking the nearest eight semantic and eight literal matches. The similarity margin uses only eligible candidates. Keep the existing thresholds. A note about a particular subject that lacks the answer can still disqualify a competing subject. This is separate from contributing a cosine score. For attribution, use the existing affirmative sentence check. For other fields, check explicit subject terms when lexical specificity ties. A lone generic match should not suppress an otherwise valid paraphrase.
+
+1. Filtering solely by field recovered the destination but also transferred the green bus time to the indigo bus. Unsupported notes in the first trial rose from 1/8 to 2/8.
+2. Requiring contested words stopped both errors, but lost “damaged products” → “broken items” and a chat retention answer. A single generic term in a competing record was too much evidence.
+3. Limit that veto to real competition. The trial returned to 8/8 with no unnecessary notes. A unit test then exposed a collision between “rent a boat” and “rent is due.” Use the part of the question following the last determiner to narrow the tied terms. This English heuristic is limited. Keep the full overlap check, exact identifier checks and role checks separate.
+
+#### Method
+
+- Three banks each contain eight requests with a supported answer and eight related requests with no answer. The trial and sparse banks are development data. Freeze the third bank before evaluating it. It has same-field competitors, alternative subjects, similar case numbers, passive roles and paraphrases. Shuffle insertions in the third bank using an invertible permutation. Larger sizes add inventory records to those 24 notes. Do not treat repeated probes as independent questions or as a test of 1,000 equally close competitors.
+- Use disposable Chromium, local PGlite with its normal record codec, simulated sync and the real CPU MiniLM encoder. Prepare a full synthetic cache once per size. A fixture-only Vite transform repopulates the active map with a prefix or suffix of the prepared entries before each lookup. The held snapshot is for repeatability. The experiment measures partial retrieval, not browser boot or the RAM cost of incremental preparation. No vectors are exported.
+- At 64 and 1,000 records, start at 0%, 25%, 50%, 75% and 100%. Repeat the three intermediate points in reverse cache order, counting the identical endpoints only once. At 24, use empty, 25% both ways and full. Starting at 50% or higher would fill all 24 in one lookup. Every probe checks the initial size, actual encoding count (at most 16) and retained count. Also exercise five consecutive foreground requests without resets at 64.
+- The old selector runs alongside the new one in the isolated fixture on exactly the same candidate rows and embeddings. Score the first returned key, the one used by the short quote prompt. An empty result is a miss for supported requests. Any note returned counts as unnecessary for an unsupported request. Check separately for a supported answer lost as cache coverage increases. A correct retrieval alone does not constitute a correct reply.
+
+#### Paired outcomes
+
+Each condition has eight answerable and eight unanswerable questions. Counts below are **repeated measurements** over the stated cache configurations. Compare the previous selector (before the sprint) and the revised one on identical synthetic inputs. Abstaining on a supported question reduces recall. An unsupported question should get no excerpt.
+
+| Bank | Notes | Cache states | Correct first key, previous → revised | Unnecessary context, previous → revised | Median paired lookup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Trial after narrowing the veto | 24 | 4 | 32 → 32 of 32 | 4 → 0 of 32 | 397 ms |
+| Sparse | 24 | 4 | 25 → 28 of 32 | 0 → 0 of 32 | 351 ms |
+| Sparse | 64 | 8 | 51 → 56 of 64 | 0 → 0 of 64 | 390 ms |
+| Sparse | 1,000 | 8 | 51 → 56 of 64 | 0 → 0 of 64 | 430 ms |
+| Fresh | 64 | 8 | 56 → 56 of 64 | 8 → 0 of 64 | 361 ms |
+| Fresh | 1,000 | 8 | 56 → 56 of 64 | 8 → 0 of 64 | 427 ms |
+
+The trial sweep preceded the final determiner refinement. Sparse and fresh sweeps include that refinement. Timing includes both selection passes on a shared encoding, local reads and instrumentation. Do not compare it directly to a single production lookup.
+
+At 64 and 1,000, the old ranker lost the depot at 75% in forward cache order and as early as 25% in reverse. With the revision the depot survived all 20 sparse states across the three sizes. The spare key paraphrase still scored only 0.349, so all sparse states stayed at 7/8. The five continuous queries at 64 grew the active map through 16, 32, 48, 64 and 64, encoding nothing on the last lookup.
+
+Across the final sparse and fresh sweeps there were 576 paired probes, including 288 unsupported ones. The revised policy withheld notes for all 288, picked 252 correct first keys, missed 36, and chose no wrong first key. The earlier policy returned 16 unnecessary excerpts and found 13 fewer correct first keys. All 36 misses came from two questions repeated over multiple states. The earlier trial and tuning runs bring the total to 800 paired probes. Do not pool these development runs into the final scores.
+
+The fresh bank prevented transfer of the bronze or gold suite's capacity to the copper suite. The remaining destination question used “faulty appliances” for “broken devices.” The top two eligible scores of 0.434 and 0.377 were too close to pass the existing margin rule. No attempt was made to tune that threshold against the new answers.
+
+#### Actual Nano responses
+
+Use LFM2.5-230M Q4_K_M on CPU with six verified wllama threads, 4,096 tokens and one quoted excerpt ahead of the question. Reset to a quarter of the index in reverse order before each independent request. Check all 16 fresh prompts at both sizes. Disable tools for those answers, then verify pages and styles separately with the catalog enabled.
+
+| Notes | Initial vectors | Supported answers | Unnecessary notes | Median first text, all 16 | Windows browser private bytes snapshot |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 16 | 7/8 | 0/8 | 1,089 ms | 1,421 MiB |
+| 1,000 | 250 | 7/8 | 0/8 | 876 ms | 1,433 MiB |
+
+All 16 replies matched verbatim across the two sizes. All seven supplied facts were used correctly. Nano refused the appliance destination question without a note. The model also suggested an HR portal and offered a generic repair price range after acknowledging that it lacked a specific price. Neither answer was grounded in a stored fact. Keep evidence-only answering and clarification as separate generation tests. No tool ran during the 32 memory answers. All four read controls used the expected tool without private notes.
+
+The memory runs were serial. Minimum sampled free system RAM for the final sweeps was 4,220 MiB. Private bytes are sampled process totals, not peak RSS. Startup and cache state differ across trials. These times do not establish a speed advantage for larger banks.
+
+**Decision.** The observed ranking regression is closed for the experimental selector. The next independent sprint can test authorized derivative sync and invalidation. Do not activate sync or change production defaults on this evidence. Keep difficult paraphrases, ungrounded estimates and long-session continuity as separate open tests.
+
+#### Repeat locally
+
+Use a PowerShell session at the repository root with the same local fixture directory as above. Keep each invocation serial. Use an empty `FB_LEVELS` or omit it for the full sweep. A comma-separated subset such as `0,100` runs only a short screen. The fixture stops weak runs at the end of a state if fewer than four supported hits, more than one wrong subject or more than four unnecessary excerpts occur. Check for a complete summary. Logs are for synthetic data only.
+
+```powershell
+$run = @('--expose-gc','scripts/test-frontagent-profiles.mjs','<models>','--catalog','--system1','--memory-notes','--note-policy=scale-partial')
+$env:FB_ORDERS = 'forward,reverse'
+$env:FB_LEVELS = ''
+$env:FB_BANK = 'trial'
+$env:FB_SIZES = '24'
+node @run | Set-Content -Encoding utf8 trial.log
+$env:FB_BANK = 'sparse'
+$env:FB_SIZES = '24,64,1000'
+node @run | Set-Content -Encoding utf8 sparse.log
+$env:FB_BANK = 'fresh'
+$env:FB_SIZES = '64,1000'
+node @run --memory-nano | Set-Content -Encoding utf8 fresh.log
+node scripts/report-frontagent-memory-evidence.mjs trial.log sparse.log fresh.log
+```
+
+Review the FILL reply lines for unsupported assertions. Literal matches only verify that a string occurred. These banks are now regression data, so use new scenarios for future validation.
+
+**Verification.** All 275 tests in 31 files passed, including the 22 focused note-index tests. The workspace check and build, console staging and pin verification, 11 archive size checks, PGlite/pgvector to SQLite replication and per-host smoke tests passed serially. The isolated fixture hooks were absent from built console JavaScript. The separate history diagnostic still loses the goal and case ID by exchange 25 and the correction by 75. Keep that in 2C. No live credentials, deployment, cloud replication test or publication were part of this sprint.
+
+### 1.1b accuracy and failure analysis
+
+**Acceptance.** Require at least 95% of supported requests to select the right record and answer correctly. Measure the share of unsupported requests with no excerpt separately. A clarification counts as a miss on a supported question. Never use the number of cache states to inflate the sample of independent questions. All results here are local experiments on English synthetic text. No private vectors were synchronized.
+
+#### Five whys
+
+1. **Why were the safe and Oslo absent from the answers?** The last user messages sent to wllama contained only the questions. Neither answer had been included. Acknowledging missing evidence did not prevent an unrelated repair-price estimate on an unsupported control.
+2. **Why were the excerpts absent?** The retriever returned an empty list. Query and note vectors were available. The correct source ranked first at 0%, 25% and 100% initial coverage in the original 64-note tests.
+3. **Why reject the first result?** A note needed cosine similarity of at least 0.50, or at least 0.38 with a 0.10 lead over the next eligible note. Both fell short. These are retrieval scores, not probabilities.
+4. **Why was the lead too small?** For spare keys MiniLM scored “Duplicate door openers are kept in the safe” at 0.34933 against a light-bulb location at 0.33214. For the destination, “Broken devices go to the repair center in Oslo” scored 0.43392 against 0.37692 for a desk closing *at noon*. The location test counted that time as a place.
+5. **Why could those two mistakes reach a user?** A single query wording and a coarse field check controlled admission. Absence of evidence then had the same meaning as ordinary open chat. The original tests isolated topics and reused eight prompts across coverage levels, obscuring competition between subjects. The new harness also mixes banks, measures wrong excerpts separately, and records the exact final input and token counts on synthetic data.
+
+#### Controlled intervention
+
+Hold the question, CPU model, six threads, 4,096-token context and 25% initial coverage constant. Compare normal retrieval with bypassing only selection by inserting the correct quoted excerpt. Then repeat through the repaired lookup. A cached token plus a newly evaluated token each count once toward the input. Times are single observations, not a speed comparison.
+
+| Question and path | Reused + new tokens | Prefill ms | Output tokens | Decode ms | Result |
+|---|---:|---:|---:|---:|---|
+| Spare keys, original | 0 + 73 | 1,255 | 36 | 824 | Missing fact |
+| Spare keys, supplied evidence | 41 + 60 | 595 | 8 | 113 | Safe |
+| Spare keys, repaired | 0 + 101 | 1,611 | 8 | 147 | Safe |
+| Faulty appliances, original | 0 + 73 | 845 | 13 | 270 | Refusal |
+| Faulty appliances, supplied evidence | 41 + 60 | 641 | 12 | 297 | Oslo |
+| Faulty appliances, repaired | 0 + 101 | 1,342 | 12 | 203 | Oslo |
+
+The query vector was 384-dimensional with unit norm within 0.001. The 28-token difference was present before native prefill. The same weights answered both with the correct evidence, including from an empty prompt cache. No change to KV management, model weights, context size or sampling was warranted.
+
+#### Repairs
+
+- **Candidate coverage.** Favor first-person or matching action cues among cold candidates with the same lexical evidence. Keep the 16-note foreground bound, live store scope, revocation guard, content recheck and 1,024-vector ceiling. The same mixed bank went from 49/56 at quarter coverage to just 51/56 at full coverage before these adjustments. More precomputation alone did not solve the issue.
+- **Embedding and ranking.** For uncertain storage or destination questions, try one alternative grammatical form with the same subject. No answer text, second model or extra note batch. Require a distinct first leader (score ≥0.30, margin ≥0.01), the same winning note again (score ≥0.38) and combined margin ≥0.10. “Where are spare keys kept?” scored 0.44498 versus 0.35534 in the original bank. Disagreement still requires clarification. Leave the independent tool cutoff alone.
+- **Evidence.** Check the requested attribute before ranking. A closing time cannot supply a location. The place where borrowed equipment sits does not imply a checkout point. A retention verb alone cannot select payroll over chat transcripts. Protect an explicitly identified subject when a weaker neighbor supplies a value for a different one.
+- **Prompt and generation.** An explicit `notes-only` request uses one live excerpt, bounded at 120 characters, quoted as data before the original question. Require the local note grant and semantic mode. Omit earlier turns and tools for that read. If no evidence survives, ask for details before calling Nano. This is a deterministic clarification, never scored as a model answer. The ordinary browser chat path remains available for open-ended conversation. In the original control, open chat provided a generic $50–$200 estimate despite no stored price. Existing browser chat defaults do not opt into evidence-only behavior.
+
+#### Iteration and separation of test data
+
+The 56 positive and 56 unsupported development requests combine the seven earlier sets. This added cross-topic competition even though no source text changed. The first added bank had 48 positives and 25 unsupported requests. The second added bank had 24 of each. The first-use results remain visible below because changes were made after seeing them. The acceptance bank of 40 new pairs was frozen after the earlier failures and kept separate. It uses the opposite index preparation order. Each mixed run has 1,000 synthetic notes, 25% index coverage restored separately for each question and at most 16 additional note encodings per request. The fixture uses the real local store and MiniLM. Background inventory filler is repetitive. None of these rates establishes an accuracy guarantee on other domains or profiles.
+
+- The first new bank missed a yearly conference in November. The calendar matcher needed to accept a month and recognize frequency aliases with the same event. A daypart in a subject such as “morning shift” cannot establish the end time. The shift, telescope and bus controls exposed three unsafe excerpts. “15 minute break” became a fictitious shift end time.
+- The next bank confused trucks with vans, internet bills with water bills and trains with flights. It also lost the express train and batteries on verb ties and chose a parked motorcycle over the speaker's own parking action. Separate action terms from subjects, favor the relevant actor and protect weak personal matches. Keep relationship and ownership checks in the store. English language cues are never access controls.
+- The larger mixed replay exposed a genuine generation issue. Nano received “I left the car in bay D14.” Its 70 reused tokens plus 28 evaluated tokens fit easily in the 4K window. It refused to answer. Giving the same source and question with four different instructions produced D14 on two of four runs. “Extract the place from the quoted text. Return only the place.” worked on D14 and C8. Use that instruction for locations with identifiers. The instruction to copy a code and the original instruction each worked only on C8. No answer was injected by the repair.
+- The combined store also contains contradictory kayak rental lengths of two and six hours. No ordering or provenance resolves that conflict. Treat both strong competing duration values as ambiguous and count the clarification against the original six-hour label. The current conflict test covers explicit, near-tied durations. It does not resolve arbitrary contradictory memories.
+- Workplace travel can score very low in ordinary conversational phrasing. For a weak explicit workplace trip, require a strong, separated match on a commuting paraphrase and check the note's destination. A different destination vetoes the retry. The location and trip rewrites are limited English heuristics. They do not train or replace the encoder.
+
+#### Scoring
+
+Never pool development data with a fresh set. Positive retrieval requires the first selected ID to match the expected source. The automated answer check requires both that ID and the full expected token or phrase bounded by non-word characters. Review the actual text for negation and invented claims. Negative success requires no excerpt and no generation. Measurements exclude the supplied-evidence and wording controls. Use `--require-95` for complete QA logs. It checks all three rates independently per bank and rejects incomplete runs. Replaying a failed bank after a repair does not turn it back into a held-out set.
+
+| Run | Right note | Answer with right source | No excerpt when unsupported |
+|---|---:|---:|---:|
+| Cross-topic development, initial | 49/56 | 49/56 | 55/56 |
+| Development, cold tie and evidence repairs | 54/56 | Retrieval only | 56/56 |
+| Development, first calendar revision | 53/56 | 52/56 | 56/56 |
+| Development, subject revision | 53/56 | 53/56 | 56/56 |
+| Development, conflict and travel corrections | 54/56 | 54/56 | 56/56 |
+| First additional bank, first use | 47/48 | 47/48 | 22/25 |
+| First additional bank, calendar correction | 48/48 | 48/48 | 25/25 |
+| First additional bank, after removing global calendar aliases | 47/48 | 47/48 | 25/25 |
+| Second additional bank, first use | 21/24 | 21/24 | 21/24 |
+| Second additional bank, after subject repairs | 24/24 | 24/24 | 24/24 |
+
+Development misses after the conflict and travel changes were both clarifications. The two incompatible kayak notes count as one miss. In the cross-topic bank, a storage note about damaged items in York at 0.41985 displaced the spare-key note at 0.34933. The alternative wording put the right answer first at 0.44498 against 0.41105. Since the two leaders disagree, the agent asks for more information. The same lookup succeeds without that particular competitor in the original sparse bank.
+
+On this mixed development run, median first text on supported model replies was 896 ms. Across lookups the median store read took 307 ms, and indexing and selection took 171 ms including 154 ms inside MiniLM calls. Median native prompt evaluation and decode were 243 ms and 144 ms. Independent medians do not add up to a single request. Full-store reads are still a latency cost even with a prepared vector cache.
+
+The synthetic fixtures are versioned with the benchmark. First-use SHA-256 digests follow in the order of the two additional banks and the 40-pair acceptance bank.
+
+```text
+8B75EDB71CE364158FCD36FD2956040A5CDDD37530BE47FC2BFADD61D24562E0
+F9E8FD57CB5F345E4436A8A5A87882B46AA780F2BC9EE63E8ACA8B7018EA3889
+988B2F0FCEFF41D6FAA96679215B9AB90586E34134ED30AA1F4BEFD359887303
+```
+
+#### Cross-subject failures and final verification
+
+The frozen 40-pair bank passed supported questions at 39/40 on first use but failed the negative gate at 36/40. The agent used a downtown fare for an airport trip, gave a guitar charge for a recorder loan and used the optician's location for the dentist. It declined to state a color after receiving an irrelevant lunchbox note. This last case counts as a retrieval failure even though the reply was cautious.
+
+A second, general veto now considers conflicting evidence after selection. An ineligible note can establish the requested subject even though it cannot supply the answer. A matching suffix cannot substitute for a conflicting named modifier. A weak lead alone cannot establish an unrecognized attribute. Exact identifiers and attribution keep their dedicated checks. No model or tool grant changes. The original 40 pairs became regression cases at that point. The replay retained 39/40 and withheld all 40 unsupported excerpts. The remaining miss was the duration of the airport bus ride. The airport shuttle journey was first at 0.662, but exact words in a downtown fare note prevented admission.
+
+A final 24-pair transfer bank was frozen separately after that intervention. Its SHA-256 was `A250205386F3ACB352F0495BF8D54C8429CAB95BF01B7DD64499016ED77F9355`. No changes to the selector, input or answer logic followed its first run. All benchmark content is synthetic and in English.
+
+#### Partial index regressions
+
+Before the final negative veto, the original sparse bank retrieved the correct source on 32/32, 64/64 and 64/64 supported probes at 24, 64 and 1,000 notes respectively. The original competing-subject bank passed 64/64 at both 64 and 1,000. Neither supplied any of the 288 unsupported probes with an excerpt. Neither lost a match as coverage increased. This is **16 unique supported questions** repeated at different bank sizes and fill levels. At 25% coverage the five size and question combinations supplied 40 correct Nano answers, 40 deterministic clarifications and 10/10 correct tool controls. The subsequent mixed development replay includes the same questions at 1,000 notes with additional competitors.
+
+The history control is independent. At 4K with 1,024 reserved, `compactWorkspaceHistory` estimates cost in UTF-8 bytes and retains only the newest complete pairs. In the diagnostic it selected 19 messages from exchange 25 onward. This removed the original objective and ID by exchange 25 and the correction by exchange 75 before generation. This diagnostic does not exercise missing-note retrieval and does not pass `--require-continuity`. Keep the active goal and durable corrections in 2C.
+
+#### Final results for the experimental notes-only path
+
+| Mixed bank | Correct first note | Correct Nano answer | No excerpt or inference for unsupported requests | Median first text for generated answers |
+|---|---:|---:|---:|---:|
+| Development replay | 54/56 | 54/56 | 56/56 | 1,181 ms |
+| First additional bank replay | 48/48 | 48/48 | 25/25 | 870 ms |
+| Second additional bank replay | 24/24 | 24/24 | 24/24 | 844 ms |
+| 40-pair bank replay | 39/40 | 39/40 | 40/40 | 1,088 ms |
+| **Unseen transfer check** | **24/24** | **23/24** | **24/24** | **800 ms** |
+
+All five banks cleared the three 95% checks independently. Across the final runs there were 192 distinct supported questions, 189 correct selections and 188 correct answers. All 169 unsupported trials withheld evidence, covering 168 distinct questions because “Who owns my car?” appeared in two different banks. There were no wrong-source selections. Each generated prompt contained the correct excerpt followed by the question. The largest input was 111 tokens. The actual first-use transfer result of 23/24 is 95.8% on a small synthetic sample, not a lower bound on real-world accuracy. Do not treat the replays as unseen cases.
+
+**Residual generation failure.** The last prompt contained “Projector rental lasts six hours.” and the user's question. Nano reused 69 tokens and evaluated 30 in 216 ms. It then declined to provide rental details in 24 tokens over 379 ms. The evidence was present. Count the refusal as an answer failure. A future trial should test plain duration extraction independently from the existing location instruction. Preserve the original failure as a regression.
+
+**Cost.** Across generated supported answers, median store read was 314 ms. Median index time was 176 ms including 156 ms in encoder calls. Median native prefill was 235 ms, decode 134 ms and first visible text 1,009 ms. Median cached input was 69 tokens and new input 30. The five final processes ran serially. Browser private bytes at the end of each run ranged from 1,471 to 1,507 MiB. Minimum sampled free RAM was 3,280 MiB. These are snapshots and samples, not peak measurements. Every bank passed the separate pages and styles read controls. No memory question executed a tool.
+
+**Scope.** Local browser fixture, 4,096 tokens, six compute threads and the existing Nano Q4_K_M model. The selector uses English heuristics. The explicit notes-only option is internal to the local runtime and test harness. It needs a profile that permits notes and has semantic discovery enabled. No user interface switch, change to default chat, deployment, private-vector sync or 1.1c work is included. The next engineering step is to compare field extraction and conflicting-topic handling on larger external examples before considering rollout.
+
+#### Local replay
+
+Use the same local browser fixture and assets as above. Keep the processes serial. The `FB_QUALITY` runs mix topics and reset the 1,000-note index to 250 entries before each request. Each run checks the actual last user input, the note ID, cancellation-safe selection, number of model passes, 4K window, six compute threads, tool suppression and two ordinary read controls. Deterministic clarifications have no model timing. Keep synthetic traces separate from production instrumentation.
+
+```powershell
+$run = @('--expose-gc','scripts/test-frontagent-profiles.mjs','<models>','--catalog','--system1','--memory-notes','--note-policy=scale-partial','--memory-nano')
+$env:FB_SIZES = '1000'
+$env:FB_FILL = '25'
+foreach ($set in 'dev','blind','independent','acceptance','transferCheck') {
+    $env:FB_QUALITY_ORDER = if ($set -eq 'acceptance') { 'forward' } else { 'reverse' }
+    $env:FB_QUALITY = $set
+    node @run | Set-Content -Encoding utf8 "$set.log"
+    if ($LASTEXITCODE) { throw "Run failed for $set" }
+    node scripts/report-frontagent-memory-evidence.mjs --require-95 "$set.log"
+    if ($LASTEXITCODE) { throw "Quality gate failed for $set" }
+}
+$env:FB_QUALITY = ''
+$env:FB_ORDERS = 'forward,reverse'
+$env:FB_LEVELS = ''
+$env:FB_NOTES_ONLY = '1'
+$env:FB_BANK = 'sparse'
+$env:FB_SIZES = '24,64,1000'
+node @run | Set-Content -Encoding utf8 sparse.log
+$env:FB_BANK = 'fresh'
+$env:FB_SIZES = '64,1000'
+node @run | Set-Content -Encoding utf8 fresh.log
+node scripts/report-frontagent-memory-evidence.mjs sparse.log fresh.log
+```
+
+For the single-question intervention, set `FB_SIZES=64`, `FB_AUDIT=1` and choose `FB_BANK=sparse` or `fresh`. Run the same Node command. The injected-evidence arm is a control only. Audit mode deliberately uses ordinary chat for the unsupported control. Clear `FB_AUDIT` afterwards. Previous iterations are historical observations. The script's `previous` column is the same-run older ranking comparator, not a reconstruction of every earlier revision.
+
+**Local verification.** All 291 tests in 31 files passed, including 52 focused retrieval and prompt tests. The serial workspace check and build, console staging and pin check, all 11 package budgets, offline replication with PGlite/pgvector and SQLite, and per-host smoke tests passed. The report gate rejected an earlier failing log and accepted all five final QA logs. No diagnostic hooks were found in the built or staged console JavaScript. No credentialed or production tests, package publication, deployments or server changes were made.
+
+## Sprint 1.1c
+
+Local experiment on 16 December 2026. The question was whether a second authenticated browser profile could rebuild a private search index without re-encoding unchanged notes. This test uses English synthetic notes and the real pinned MiniLM encoder. The decoder stays unloaded during sync.
+
+### Protocol and boundaries
+
+1. The current workspace verifies the principal and computes the scope as in ordinary offline sync. A protected workspace opts in through `prepareNoteIndex(store, signal, {sync:true})`. Ordinary chat and visitor clients keep their previous defaults.
+2. The browser checks the exact full note digest and format. The latter pins the encoder, tokenizer, first 200 characters of input, 384 dimensions and normalized little-endian float32 encoding. The encrypted local copy is bound to the source operation with AES-GCM. No private entries go into the public pgvector catalog.
+3. The server stores an encrypted cache on the existing live note receipt. Migration 34 adds a nullable column. Each exchange contains at most 16 operation IDs, plus derived values on upload. It uses the existing authenticated route. It does not move the text cursor or create changes, revisions or conflicts. An older server receives ordinary notes only.
+4. The API checks scope, signed source and content, then accepts only a well-formed vector on a live note. The receiving store checks the source again before writing. Edits and deletions detach old vectors. A caller can only cache derived data for its own notes. Validation cannot prove that an authorized client computed a particular vector honestly. Only the current permitted source text may support an answer.
+5. The model query, its vector, prompt and KV cache are outside this exchange. Existing conversation synchronization is independent. On reconnection the server checks privileges again. A disconnected browser cannot learn that access was revoked until it contacts the server.
+
+### Iterations
+
+The first fixture reached the second store and matched the vector fingerprint. Disconnecting all network access before reloading the bare Vite fixture blocked a dynamically loaded JavaScript chunk. The fixture now blocks the sync API on reload, opens the protected store with its test passphrase and keeps the local test assets available. It then disconnects the browser completely, releases the in-memory index, searches again, makes one edit and one deletion and reconnects. This tests private offline data after unlock. It does not demonstrate a cold launch of the production app shell.
+
+The first complete SQLite run sent 39 vector entries for 25 changes. An explicit preparation and a scheduled sync could select the same pending rows. A per-store queue now waits for the previous receipt and rechecks pending rows. The local store batches writes, retains ciphertext on matching acknowledgments and verifies the operation again in the write statement. The test now fails on duplicate uploads.
+
+| Run | First profile preparation | Second profile preparation | Second profile re-encoded | Offline reopen | Updated / deleted | Upload entries | Minimum free RAM |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SQLite before batching | 25,746 ms | 9,717 ms | 0 | 24 | 1 / 1 | 39 | 4,369 MiB |
+| SQLite after batching | 6,185 ms | 3,217 ms | 0 | 24 | 1 / 1 | 25 | 4,238 MiB |
+| PostgreSQL 17 after batching | 13,130 ms | 3,693 ms | 0 | 24 | 1 / 1 | 25 | 4,038 MiB |
+| SQLite after restoring the original digest | 5,444 ms | 3,793 ms | 0 | 24 | 1 / 1 | 25 | 4,441 MiB |
+| PostgreSQL 17 after restoring the original digest | 8,228 ms | 3,162 ms | 0 | 24 | 1 / 1 | 25 | 4,439 MiB |
+
+Single runs on this machine, with one headless Chrome profile open at a time. Preparation timings start after initial text sync and include reading and fingerprinting the sealed vectors. Seeding changed from individual writes to grouped inserts outside the timed region. These observations do not isolate the contribution of each optimization. Both backends passed byte-for-byte fingerprint comparison, correct source retrieval on both profiles, offline reuse after hot-index eviction, re-encoding exactly one edited note, retaining 23 current vectors and rejecting a mid-search permission downgrade before returning any excerpt. The second profile uses an independent storage partition on the same machine.
+
+[Browser test](../../scripts/frontagent-memory-sync.mjs) after a local build, with the existing local model fixtures. The default server uses in-memory SQLite. For the PostgreSQL leg supply `FRONTBASE_TEST_POSTGRES_URL` pointing to an isolated loopback `frontagent_test` database. The test helper creates and drops a unique schema. No production data is required.
+
+```powershell
+node packages/backend/test/offline-sync.mjs
+node packages/frontagent/test/offline-replication.mjs
+node --expose-gc scripts/test-frontagent-profiles.mjs '<models>' --catalog --system1 --memory-notes --note-policy=scale-sync
+```
+
+The [API tests](../../packages/backend/test/offline-sync.mjs) cover foreign owner, tenant, visitor, revoked role, tampered ciphertext, invalid encoding, wrong source or model, stale uploads, tombstones, repeated operations and encrypted backup counts. The [PGlite tests](../../packages/frontagent/test/offline-replication.mjs) cover a missing capability on legacy servers, dropped acknowledgments, stable receipts, invalid tokenizer, and a concurrent edit while a cached result is in flight. The [four permanent fixtures](../../scripts/frontagent-memory-regressions.mjs) keep the original prompts, paired negatives, labels and competitors in the benchmark. Sprint 1.1d owns quality improvements. Sprint 2C owns long conversation objectives.
+
+The bulk transport check sent 64 and then 1,000 synthetic unit vectors through separate sender and receiver schemas with PGlite and the SQLite store. Each reached the expected key and matched the original float32 values exactly, with one upload and download per note and zero note conflicts. This check exercises database paging directly. It does not measure the HTTP rate limiter, real MiniLM quality, or 1,000-note browser latency. Large initial queues may require multiple source sync cycles and retries. The real HTTP handler and browser test used 24 notes and two successive Chrome profiles.
+
+Local checks passed for the serial workspace type check and build, console staging and verification, all 11 archive budgets, 291 focused tests in 31 files, per-host smoke tests, offline builder and published-app tests, concurrent migration, secret handling, backup and restore including all five mutation controls, and the 175-operation tenant matrix. The 334-operation community probe measured 252 conforming responses, zero violations, 31 disabled providers, 50 expected refusals and one blocked storage-move fixture requiring a second provider. The 389-contract compatibility check and 15 render comparisons passed. The history diagnostic continues to lose the objective at exchange 25. No live services or credentials were used.
+
+### Regression found during 1.1c
+
+The first 1,000-note replay stopped at 53/56 supported answers (94.6%) on the development set. The new serialization format had entered the hash used to break ties in the encoding queue. At 25% coverage the requested York note was absent from the scored set. The Oslo device-repair note scored 0.38342, ahead of the next eligible row at 0.24710. Nano repeated the bad evidence. This happened before prefill. No model weights, sampling settings, prompts or answer labels changed.
+
+The source identity now preserves the original MiniLM input digest including model and tokenizer hashes. Format changes invalidate the encrypted envelope independently. The same lookup again selected York at 0.48910. A compatibility assertion pins the pre-sync digest and the reporter rejects a wrong first source even above 95%. This restores the baseline ordering. Different partial coverage can still hide a stronger record. Sprint 1.1d must vary record availability independently of hash order and test for unsafe substitutions.
+
+**Final replay.** Real Nano, 4,096 tokens, six threads, one disposable browser at a time. Each original bank used 1,000 notes with 25% of the index initially available. The comparison uses the same prompts and fill order as 1.1b. The retrieval replay and the two-device transport trial are separate experiments. These are replays, with no new held-out claims.
+
+| Bank | First source | Supported answer | Withheld unsupported evidence | Wrong first source | Lowest free MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Development | 54/56 | 54/56 | 56/56 | 0 | 3,949 |
+| Blind replay | 48/48 | 48/48 | 25/25 | 0 | 4,186 |
+| Independent replay | 24/24 | 24/24 | 24/24 | 0 | 4,187 |
+| Acceptance | 39/40 | 39/40 | 40/40 | 0 | 3,954 |
+| Transfer check | 24/24 | 23/24 | 24/24 | 0 | 3,882 |
+
+The selected IDs, top two scores and output text matched the previous baseline for all 361 trials. All five banks exceeded the minimum on all three measures. Across 192 supported trials, 189 selected the right first record and 188 returned the labeled phrase with correct support. All 169 negative trials withheld evidence, covering 168 distinct negative questions. The four historical misses remain. The kayak conflict was handled by asking for clarification. That still counts as a miss against the original answer label. The spare-key and airport questions lacked an accepted excerpt. Nano declined to answer the projector question despite having the correct excerpt.
+
+
+## Sprint 1.1d
+
+Local experiment on 16 December 2026. Only the explicit browser saved-note path uses these rules. English, single-fact queries, local MiniLM, Nano Q4_K_M at 4,096 tokens and six threads. No change to the default chat path, permission checks, encoder, weights or server sync protocol. The benchmarks use synthetic private notes in disposable Chrome profiles on one RAM-constrained computer.
+
+### What failed and what changed
+
+| Question | Trace and cause | Change |
+| --- | --- | --- |
+| Where do damaged products go? | During 1.1c, a partially populated index exposed the Oslo repair record while the York stock record was missing from the encoder batch. A location and a similar embedding could pass without identifying the object. | Match the condition and object in the same affirmative clause before the cold batch. Keep generic products separate from appliances. Test each record present alone, neither and both. |
+| Where do we store spare keys? | York scored 0.41985 against the safe at 0.34933. Rephrasing once still favored the unrelated storage record. | Require the spare item and any location qualifiers together. Allow duplicate keys and equivalent wording. Recheck the alternative phrasing only among admissible candidates. |
+| How long is the airport bus ride? | The correct shuttle record scored 0.66197. A downtown fare shared more literal words and excluded the duration before selection. | Normalize related journey terms while preserving the route and transport. Duration and price must be supported in the same clause as the subject. |
+| How long can I rent a projector? | The projector note scored 0.84398 and reached the model intact. The generic prompt produced a refusal even with the correct excerpt alone. | Ask Nano to extract the duration using the quote's exact words. No answer is supplied in the instruction. Keep the original user question and the quoted-data boundary. |
+| How long can I rent a kayak? | Six and two hours were both live. The old narrow score margin only caught some contradictions. | Compare duration values across matching excerpts, including records outside the encoded shortlist. Normalize equivalent fixed units. Withhold both sources and ask which version to use before invoking Nano or tools. Preserve the historical six-hour label. |
+
+The [subject and field checks](../../packages/console/src/components/agent/noteEvidence.ts) inspect the same 120-character excerpt available to Nano. The [index](../../packages/console/src/components/agent/privateNoteIndex.ts) still checks workspace identity and revalidates current text. The rules are conservative English heuristics. They can miss unseen paraphrases, compound time expressions and answers beyond the excerpt. Interpretations such as bus and shuttle for the same route or duplicate door openers and spare keys can be domain-dependent. This test does not establish universal entity resolution.
+
+### Iterations
+
+1. A [24-question diagnostic](../../scripts/frontagent-memory-challenge.mjs) at 64 records began with 5/12 correct sources, 4/12 supported literal answers and 11/12 correct abstentions. One disputed telescope duration leaked through. Subject checks and a duration instruction reached 12/12 on each measure. A repeat from an empty index also passed after adding explicit conflict clarification.
+2. The first 1,000-record development replay halted at 52/56 literal answers. Nano changed three written numbers into digits. The fourth miss was the required kayak clarification. The benchmark kept its original literal scorer.
+3. In [48 isolated generations](../../scripts/frontagent-memory-partial.mjs), four instructions were compared on the same 12 supplied excerpts. Only “Extract the duration. Use the exact words from the quote.” preserved all 12 answer phrases. Each other variant preserved 11. This control omits retrieval and deliberately supplies one note, even for the contested rental. It contributes no hits to the end-to-end totals.
+4. The first use of the 48-question validation bank at 64 records, 25% forward coverage, scored 24/24 for sources, 24/24 for supported literal answers and 24/24 for abstentions with zero unrelated sources. Median first text was 783 ms for generated replies. Minimum sampled free RAM was 3,934 MiB. Additional tests require the rental operation next to the requested asset and preserve exact identifiers. A case rental, insurance fee or deposit cannot stand in for the primary asset in these tests.
+
+
+### Original replay
+
+The [quality runner](../../scripts/frontagent-memory-quality.mjs) reset the index to 250 of 1,000 records before each question. Acceptance used forward order, the others reverse. These are the 1.1c prompts. Each bank independently requires at least 95% for source ID, supported literal answer and abstention. The [reporter](../../scripts/report-frontagent-memory-evidence.mjs) rejects any wrong first source, any selection on an unsupported question and any extra source in this single-source experiment. It also requires the [permanent outcomes](../../scripts/frontagent-memory-regressions.mjs), including explicit conflict clarification. Timings cover generated replies only.
+
+| Bank | Correct first source | Literal answer with correct source | Correct abstention | Wrong sources | Median first text | Browser private MiB at end | Minimum free MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development | 55/56 | 55/56 | 56/56 | 0 | 753 ms | 1,490 | 4,054 |
+| Transfer | 24/24 | 24/24 | 24/24 | 0 | 878 ms | 1,480 | 4,127 |
+| Acceptance | 40/40 | 40/40 | 40/40 | 0 | 795 ms | 1,480 | 4,289 |
+| Blind replay | 48/48 | 47/48 | 25/25 | 0 | 906 ms | 1,505 | 4,215 |
+| Independent replay | 24/24 | 24/24 | 24/24 | 0 | 882 ms | 1,498 | 4,211 |
+
+**Comparison with 1.1c.** Correct first record improved from 189 to 191 of 192. Literal answers improved from 188 to 190 of 192. All 169 negative trials (168 distinct questions) withheld evidence in both runs. All five sets also passed the pages and styles tool controls. A generated “10 days” missed “ten days” on the microscope loan. The second miss was the kayak conflict. Its clarification counts against both source recall and literal accuracy. The browser selected York for damaged products, Oslo for faulty appliances, the safe for spare keys and 55 minutes for the airport bus. Nano answered “The duration is six hours.” for the projector.
+
+These are single-run engineering checks. Correct-source literal matching does not grade every part of a sentence. The percentages describe this corpus and cannot establish a 95% population guarantee.
+
+
+### Fresh questions and coverage
+
+All 72 first-use prompts were distinct and absent from the original 361 trials. The second set was written after the accessory and ID checks. Both sets include similar competitors. The expected IDs and answer labels stay outside the browser. The three disputed periods in validation and the cooler dispute in the second set must elicit an explicit question about conflicting durations. A generic no-evidence message fails this check.
+
+| Set | Initial index | Correct source | Supported literal | Correct abstention | Wrong sources | Median first text | Minimum free MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Validation, first use | 16/64 forward | 24/24 | 24/24 | 24/24 | 0 | 783 ms | 3,934 |
+| Holdout, first use | 0/64 | 12/12 | 12/12 | 12/12 | 0 | 821 ms | 4,225 |
+| Validation, replay | 250/1,000 reverse | 24/24 | 24/24 | 24/24 | 0 | 866 ms | 4,223 |
+
+A separate MiniLM-only replay ran the same 24 diagnostic prompts against 1,000 records at 0%, 25% forward, 25% reverse and 100% coverage. All 96 comparisons matched the expected IDs, conflict flags and number of newly encoded notes. Existing private index capacity and the 16-record turn batch were unchanged. Minimum sampled free RAM was 4,566 MiB. The browser private memory snapshot was 818 MiB. Repeated prompts add no fresh cases.
+
+### Synced and disconnected retrieval
+
+The [sync fixture](../../scripts/frontagent-memory-sync.mjs) used the local workspace API, PGlite, real MiniLM and two independent Chrome storage partitions, one active at a time. It restarted the API and compared vector fingerprints. These are retrieval checks. The generation tables above use a separate browser fixture.
+
+| Backend | Notes reused on second profile | Newly encoded on second | Synced reads | Disconnected reads | Inventory changes | Minimum free MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SQLite | 64/64 | 0 | 24/24 | 24/24 | 12/12 | 4,404 |
+| PostgreSQL 17 | 32/32 | 0 | 24/24 | 24/24 | 12/12 | 4,289 |
+
+After initial sync, each profile pair exercised an offline edit and deletion, a reconnect, then four changes to the inventory on the second profile. Each change synced through the real local API, dropped the hot index, read the stored vectors again and checked three questions. The changes simulate partial record availability and reappearance. They do not simulate packet reordering.
+
+| Eligible records | Damaged products | Faulty appliances | Kayak duration |
+| --- | --- | --- | --- |
+| Oslo and the shorter rental | Withhold | Oslo | Two hours |
+| Neither destination or rental | Withhold | Withhold | Withhold |
+| York and the longer rental | York | Withhold | Six hours |
+| Both destinations and both rentals | York | Oslo | Clarify |
+
+Each run re-encoded only the edited record on the first offline change. Restoring the four removed records then required four additional uploads, for exactly 69 and 37 uploads including initial preparation. A final intentional role downgrade returned HTTP 403 during a lookup. The client rejected the pending result and locked the store. The SQLite run preceded the final rental-accessory and identifier tightening. The PostgreSQL run included it. No live account or production database was used.
+
+### Reproduction
+
+Use the same local assets and serial PowerShell procedure as the original five sets above. Use a clean shell for each experiment or clear the switches between runs. Keep the local model files outside Git. The quality runs require a complete log and the existing `--require-95` gate.
+
+| Mode | Additional environment and CLI |
+| --- | --- |
+| Prompt control | Set `FB_DURATION_PROBE=1` with `--note-policy=scale-partial --memory-nano`. Inspect the 48 synthetic FILL rows. |
+| Diagnostic | Set `FB_QUALITY=focus`, `FB_SIZES=64`, `FB_FILL=0`, `FB_QUALITY_ORDER=forward`. |
+| Validation | Use `FB_QUALITY=validation`, `FB_FILL=25`, `FB_SIZES=64` forward and `FB_SIZES=1000` reverse. |
+| Holdout | Use `FB_QUALITY=holdout`, `FB_FILL=0`, `FB_SIZES=64`, `FB_QUALITY_ORDER=forward`. |
+| Coverage | Set `FB_SWEEP=1`, `FB_QUALITY=focus`, `FB_SIZES=1000` and omit `--memory-nano`. The runner asserts each result. |
+| Two profiles | Set `FB_SYNC_CHALLENGE=1` with the 1.1c `--note-policy=scale-sync` command. Use `FB_SYNC_SIZE=64` on SQLite and `FB_SYNC_SIZE=32` on disposable PostgreSQL. |
+
+### Verification and boundaries
+
+The five original logs retained the same question sequence, labels and preparation order as 1.1c. Nineteen replies changed. Review of those replies found no changed numeric value for a previously correct duration. The stricter gate stopped the first development replay and passed each final bank independently. Benchmarks, build and tests ran serially. The lowest free memory sample among the final generation banks was 3,934 MiB. Memory snapshots are point samples and do not establish peak browser RSS.
+
+Workspace checks and build passed with one package at a time. Console stage, the console pin (32 JavaScript bundles and one stylesheet), package budgets, and local host smoke passed. Vitest passed all 298 tests across 31 files with one worker. The offline replication suite passed, including bulk 64- and 1,000-vector transfers. Syntax checks passed for the six changed benchmark scripts. No hosted, credential-gated or release tests were run. Private note sync and the explicit notes-only prompt remain experimental.
+
+The separate 100-exchange history diagnostic retained the goal and identifier at exchange 5 and lost both by exchange 25. The correction was present at exchange 50 and missing at 75 and 100. The optional continuity gate remains open for 2C. Next in [the plan](../plans/frontbase-agent-consolidation.md#memory-sprints) is 2A, defining memory scope and testing authorized sharing and isolation.
+
+## Sprint 2A
+
+**16 December 2026 · Local, synthetic records.** A student gave the Student Agent a tuition budget of £20,000. An assigned counsellor using the Admissions Agent read it with a separate session. The student updated the amount to £24,000. The counsellor’s cached summary, search and previously created reference followed the correction. Replaying the old operation did not restore £20,000. Deleting the entry removed it from the current results. The same counsellor’s unrelated £9,000 case retained its own amount throughout.
+
+| Check | Result on both in-memory SQLite and a fresh loopback PostgreSQL 17 schema |
+| --- | --- |
+| Access | 11 mismatched or missing assignments denied. Both grants required for a write. No write or delete by the read-only counsellor. |
+| Partitioning | Repeated the same item key and operation UUID across six different tenants, workspaces, spaces, sources, entity types or records. No cross-partition result. Personal ownership and distinct Shared audiences also passed. |
+| Lifecycle | Cancelled reads, closed sessions, logout, revoked assignments, changed publication, case switches, revocation during a cached read and a denied pre-commit check all passed. |
+| Storage | SQL rows held encrypted live payloads. Checked for the synthetic identifying strings. Only the current item was readable after a correction or deletion. |
+| Larger case | 70 items. Recovered first and last, limited a broad search to the 20 latest hits, summarized the five most recent and blocked a mid-scan revocation. |
+| Model boundary | Three approved streamed calls across Browser, Docker and remote adapters. All 12 negative cases stopped before a provider call. No tools, scope IDs or personal preference sent. Original input message unchanged. |
+
+### What changed after testing
+
+- A denied destination initially closed the participant’s session. Deny just that disclosure while the live grants still permit ordinary reads. Close stale bindings permanently.
+- Failure during model preparation left the harness waiting on its deadline. Disarm both timers and clean up on the error path. Return a generic error to avoid echoing evidence.
+- A bounded cache must not truncate a case. Cache up to 64 live entries per session. Scan larger cases in 16-record pages, retaining only matching results. This bounds retained rows. Lookups can still scan an entire large case.
+- The first transport test distinguished browser from server only. In an added negative control, the test transport received a fourth call when a Docker-approved turn was redirected to a remote transport. Derive the destination independently from the selected provider and reject mismatched, missing, preview, handoff and unpublished targets. The rerun made only the three approved calls.
+
+### Reproduction and limits
+
+After building the workspace, run `pnpm --filter @frontbase/backend test:agent-memory` and `pnpm --filter @frontbase/backend test:agent-memory-mutation`. The first uses SQLite unless `FRONTBASE_TEST_POSTGRES_URL` points at the disposable local `frontagent_test` database on 127.0.0.1. The database helper creates and drops a unique test schema. All 15 isolated mutations had to fail an assertion. The existing backend mutation harness also rejected all 24 weakened controls.
+
+The host resolved synthetic assignments. Real harness requests used intercepted model transports. This gate measures the identity and evidence crossing the boundary, with no generation accuracy claim. No model weights, live customer accounts, external inference or production deployment were used. The [adapter contract](../plans/frontbase-memory.md#sprint-2a-application-contract) details the limits of pre-commit checks. Memory management screens, offline case replication and end-to-end cross-runtime tests remain open for 2H and 2I.
+
+### Verification record
+
+Checks ran sequentially with one workspace package or Vitest worker at a time. The lowest observed free memory at sampled build checkpoints was 3,511 MiB. Samples do not establish peak process memory.
+
+- Recursive checks and build passed. Console staging and pin verification passed for 32 scripts and one stylesheet. All 11 archive budgets and the local host smoke suite passed.
+- Agent acceptance passed 33 checks and the MCP suite passed three. The focused agent and offline builder suites passed 298 tests across 31 files. The React test output included an `act` warning.
+- Workspace model, profile, cross-application persona, offline API and replication suites passed. Bulk vector tests exercised 64 and 1,000 records. API conformance measured 252 of 334 responses with zero violations. The remaining 82 were 31 external integrations disabled, 50 expected refusals and one blocked fixture.
+- The 100-exchange diagnostic ran without its future continuity assertion. The active prompt still lost the original goal and exact ID by exchange 25. It contained the updated budget at exchange 50 and lost it by 75. Keep the 2C gate open.
+- Both temporary PostgreSQL instances stopped and their fixture directories were removed. No credential-gated tests, publication or hosted rollout. Next implement the 2B budget planner before changing long-session summarization.
+
+## Sprint 2B
+
+16 December 2026 · Local Smart and Custom allocation in the existing workspace harness. No production rollout.
+
+### What a turn does
+
+- Recalculate before inference, including follow-ups after tools. Keep the stored transcript unchanged. Use the smaller runtime and profile limits. Start early compaction at 2,458 of 4,096 tokens and target 1,843 when feasible. Limit input to 3,072 or the space left after applicable output, reasoning and tool reserves, whichever is smaller. An 800-token reply, 500 extra reasoning tokens and 600 for tools leave 2,196. Disabling early compaction retains the hard limit.
+- Keep the current request, instructions, images, required references and selected schemas intact. Pair tool calls and responses by ID. Keep the entire current exchange. Reject oversized or incomplete protected input. Pass untrusted references as quoted user data. The selected plan contains counts and indexes, with no prompt body.
+- Settings → Context allocation uses Smart by default. Custom sets targets in tokens or percentages, occupied floors, maxima, priority, borrowing and retention order. The planner can accept core memory and working state from the host. It does not extract or persist task records. That belongs to 2C.
+- wllama tokenizes text. The plain Nano estimate uses five wrapper tokens per message plus four for the lead-in. Other framing, images (1,024 each), tool serialization and hosted UTF-8 byte counts are estimates. The hard limit applies to the planner count. A provider with different tokenization needs independent verification. Docker Compose passes the same `FRONTAGENT_CONTEXT` to the host and model.
+
+### Iteration
+
+1. The initial conservative estimate counted 1,806 tokens for a 1,394-token Nano prompt. Calibrating plain text against the pinned template gave 29/29 for the short request, 302/302 for capped history and 1,758/1,758 for Smart. The original 32-exchange fixture priced at 2,941. A 3,400-token required request stopped before generation.
+2. A 1,999-token static prefix plus the request occupied the entire 45% target. The first Smart planner dropped the supplied working record and lost all four answers. Smart now gives compact working state room above the soft target, inside the hard ceiling. It attempts the latest exchange when no complete record covers it. Protected evidence is mandatory even with a long prefix. A missing or oversized record cannot declare history redundant.
+3. A selected `working` fragment with `coversHistory: true` allows Smart to omit optional prior exchanges under pressure. This requires a trusted host that has verified completeness for the task. Never take the flag from generated prose or untrusted references. Keep raw history when necessary and retain the archive in all modes.
+
+### Per-turn refresh experiment
+
+Run from the worktree with the console dependencies, built agent and pinned `lfm230.gguf` in the fixture directory. Set `CHROME_EXE` to local Chrome. Each command runs in sequence, using one CPU-only wllama Nano session, 4,096 context, six threads and greedy decoding. The runner checks free memory before launch and between cases and closes Chrome on exit.
+
+```sh
+node scripts/frontagent-context-4k.mjs <fixture-directory>
+node scripts/frontagent-context-4k.mjs <fixture-directory> --refresh
+node scripts/frontagent-context-4k.mjs <fixture-directory> --refresh --held-out
+```
+
+The two synthetic cases use the same four question forms with different IDs, corrected budgets, corrected cities and programs. The primed instructions contain synthetic dense reference data to exercise 1,500 and 1,999 system tokens within the editor's character limit. The prior conversation starts with the record and 21 intervening exchanges. The script replays identical history for every strategy. A deterministic merge applies verified updates to typed fields before the question. The rewrite arm asks Nano to regenerate the whole JSON record from its previous summary plus changes on every turn, including unchanged turns. It receives no privileged correction after a mistake. This is cheaper than replaying a full archive. The test does not measure extraction from arbitrary chat.
+
+Across the two final runs, 80 replies plus 16 extra summary passes. Medians below pool both cases, with eight answers for each prefix length per strategy. First text includes context assembly and any rewrite. Inputs count the final answer pass. Cold priming ran separately in 19.8–36.1 s for 1,500 and 34.7–56.7 s for 1,999 tokens.
+
+| Strategy | Value present | Exact value only | Median first text, 1,500 | Median first text, 1,999 | Pooled median first text |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Smart with history alone | 8/16 | 5/16 | 6.85 s | 2.07 s | 2.55 s |
+| Smart with refreshed fields and recent exchanges | 16/16 | 5/16 | 8.98 s | 3.60 s | 5.55 s |
+| Smart with verified complete fields | 16/16 | 5/16 | 1.41 s | 1.57 s | 1.44 s |
+| Custom, same fields, recent max 0, working min 150 and max 220 | 16/16 | 5/16 | 1.74 s | 1.83 s | 1.83 s |
+| Custom, full summary rewritten by Nano each turn | 15/16 | 5/16 | 7.29 s | 6.51 s | 6.51 s |
+
+**Recommendation.** Refresh state on each turn from verified changes. Keep instructions stable. Aim for roughly 1,500–2,000 tokens of total active input when useful, with smaller inputs for simple turns. Leave space for the latest request and state. A 1,999-token system prompt already brought the median complete-record input to 2,075 tokens. This fits but takes longer to prime. Use the most recent relevant exchanges if state is incomplete. Defer a generated summary until needed and reconcile it with verified fields before use.
+
+The historical prompt lost ID and program across both records. The rewritten summary retained the obsolete 19,000 after the budget changed to 24,000 on one 1,999-token case. The answer repeated the stale value. The verified state supplied 51–52 tokens of reference data, including formatting. Its median cached/input counts were 1,515/1,576 and 2,014/2,075 respectively. The largest final answer input was 2,133 tokens. Warm timings varied across runs. Shorter retained history with the longer prefix can reduce warm prefill work.
+
+A value counts when it appears as a separate word ignoring case. Exact format allows trailing punctuation. Extra prose was common. These are repeated synthetic questions, not independent accuracy trials or a replacement for the 1.1d gates. The verified and equivalent Custom arms supplied the same text for these tasks. Small time differences between them can reflect execution order, cache state and machine load. No universal optimum follows from these samples.
+
+### Local verification and remaining limits
+
+- `pnpm -r --workspace-concurrency=1 check` and `build` passed. Targeted TypeScript diagnostics for changed browser and SDK files were clean. The staged console matched 32 scripts and one stylesheet. All 11 package size checks passed. Local host smoke included the Compose binding at 2K, 4K and 8K.
+- `pnpm --filter @frontbase/agent test` passed 33 acceptance checks, three MCP tests and the budget suite. Of 1,000 seeded 4K scenarios, 800 fit and 200 correctly rejected oversized protected content. The harness kept an intact 1,150-character result, refused a 3,300-character result before a second request and blocked a 12,001-character payload from both the model and the UI. Fixtures also exercised parallel calls, missing IDs, required evidence, image estimates and reasoning reserves.
+- 299 tests across 32 agent and offline UI files passed with an existing React `act` warning. The profile suite round-tripped a Custom draft through publication and rollback. Workspace model, persona, offline sync and replication tests passed. API conformance measured 252/334 responses with zero violations. Of the others, 31 integrations were disabled, 50 were expected refusals and one fixture was blocked. Backend and memory mutation suites detected all 24 and 15 changes respectively.
+- Final serialized 4K smoke streamed London with Smart and Custom, without changing stored messages. Repeating identical Smart input reused 1,754 of 1,758 tokens, reducing prefill from 22.925 s to 0.091 s. An identical retry is a best case. Minimum sampled free RAM across the two final refresh runs and smoke was 3,341 MiB. This measures machine headroom rather than per-process memory. All test sessions exited.
+- `node scripts/test-frontagent-memory-history.mjs` ran as a diagnostic. Without supplied state, the compatibility path lost the original objective by exchange 25. Exact ID retention was intermittent and the corrected budget was missing by exchange 75. The future `--require-continuity` criterion remains open. Next implement 2C persistence, verified corrections and restart tests.
+- This was local validation of the planner, browser inference and hosted contracts. Hosted model transports were fixtures. No live Docker inference, credential-gated providers, production changes, publication or release qualification.
+
+## Sprint 2C
+
+16 December 2026. Local CPU benchmark in [frontagent-continuity.mjs](../../scripts/frontagent-continuity.mjs). [Working state](../../packages/agent/src/control-plane/working-state.ts) is a partial view of one conversation. Each field identifies its source by index within the saved transcript revision. When selecting context, rebuild from the allowed turns so an old snapshot cannot reinstate edited text. Scope grants remain a separate host decision.
+
+### Six controlled comparisons
+
+One headless Chrome profile at a time. Nano LFM2.5-230M Q4_K_M via wllama, 4,096 tokens and six verified threads. The runner checks effective context, native thread count, planned input and actual input on every model pass. It checks free memory between turns. No live identities, secrets or network models. PGlite stored encrypted conversation revisions. The test closed the session, database and whole Chrome process immediately after exchange 50. It relaunched the same disposable profile with the same test key, compared the stored record with the pre-close bytes after JSON serialization and rebuilt the working state before probing. All six configurations restored the same conversation they saved. An inaccurate summary also survives a successful restore.
+
+Each configuration uses the same 100 scripted user turns and fixed assistant acknowledgments. The scored probes are real Nano generations that never enter the next prompt. Each checkpoint at 5, 25, 50, 75 and 100 asks for the objective, case reference, annual limit, outstanding action and status. A hypothetical limit at 18 must have no effect. The active budget changes from GBP 20,000 to 24,000 just before the restart, then to 25,000 at 84. A conditional exception at 78 is superseded at 84. The open-condition check itself is a separate automated assertion. The base and alternative banks have different identifiers, amounts and wording. Each bank requires at least 24/25 correct with zero superseded or hypothetical values. These counts measure repeated value recall, not 25 independent tasks or general language accuracy.
+
+| Configuration | Correct / 25 | Median first text | Median input / cached tokens | Update passes | Total update time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A · Last eight exchanges | 4 | 627 ms | 198 / 165 | 0 | 4.04 s |
+| B · Explicit fields plus last exchange | 21 | 581 ms | 119 / 87 | 0 | 4.09 s |
+| C · Nano acknowledgement and field in one pass | 2 | 593 ms | 72 / 40 | 100 | 113.90 s |
+| D · MiniLM top two user messages plus C | 16 | 1,588 ms | 104 / 0 | 100 | 113.12 s |
+| E · MiniLM ordering, explicit fields and conditional quote | 20 | 2,400 ms | 141 / 0 | 4 | 23.42 s |
+| F · Nano rewrites its own record every exchange | 3 | 623 ms | 146 / 114 | 100 | 232.44 s |
+
+First text includes probe retrieval and prefill. Update time totals state maintenance, including checkpoint storage and any update generation, separately from probes and browser relaunch. These are local wall clocks on a shared machine. A common transcript and shadow projection support restart assertions in every arm. Only the fields, selected evidence or summary permitted by that arm reach the answer model. The small probes stay well below 4K. The separate long-input regression exercises real allocator pressure.
+
+- A lost the original task as soon as it fell outside the window. B kept the goal at all checkpoints, yet Nano answered with a recent action four times. E made the same mistake at all five checkpoints. E tests a specific extractive trigger when a free-text note leaves the window.
+- Neither C nor D produced an update satisfying the strict field contract on any of 16 explicit changes. This measures that joint output format. It does not rule out every constrained decoder. D still retrieved the original user text. The first D implementation mistakenly indexed accepted changes only. Its 2/25 is excluded. The corrected run independently embedded every user turn and verified a ranking at every probe. Seven replies contained an obsolete field value and one used the hypothetical 30,000. At exchange 100 the old 24,000 statement outranked the 25,000 update.
+- F dropped the ID in the first five turns, then carried a stale submitted status through three later checkpoints. The 52-token rewrite cap, model and prompt are part of this result.
+- Correct means the full target occurs at word boundaries, ignoring punctuation and case, without another checkpoint value for that field. A hypothetical amount also fails. Extra prose can still contain unsupported material. None of the six initial arms reliably returned a bare value. The proposed route to production requires the separate ordinary-prompt comparison below.
+
+### Iterations
+
+Narrowing a direct lookup to one field and any dependent condition improved B to 25/25 and 24/25 (520 and 345 ms median first text) under the extraction instructions. Nano missed the final arrival step. Repeating the test with the actual starter system prompt exposed a much larger problem. The initial substring count was 22/25. Two apparent matches were refusals that repeated a target word. Excluding them gives 20/25 on the first bank. This stricter refusal rule leaves all six baseline scores unchanged. The alternative scored 0/25, repeatedly refusing access to the user's own information even with a supported value in context. These failed runs are retained as controls.
+
+Using the user's own term for each field and adding a copy instruction still gave 20/25 and 0/25. Four short formatting pilots on the alternative bank scored 4/5, 0/5, 3/5 and 4/5. A fifth format, explicitly requesting a verbatim transcription of a single supplied record, scored 5/5 and advanced to the full runs. The system prompt, original transcript, routing query and permission checks remain unchanged. The allocator substitutes a neutral request only in the model input for an unambiguous, single-field read after selecting the record. It charges the actual substitute to the available context.
+
+The next run recovered all 75 requested values across the two banks and a new equipment case. Manual review found eight second paragraphs, including one invented claim about low inventory. Counting every extra paragraph as a failure gives 22/25, 22/25 and 23/25. The final acceptance gate requires one copied value or field line on these probes. It rejects refusals, extra lines, conflicting amounts and invented continuations. The Nano browser path now adds a line stop only to a single-line field read without tools. It preserves existing stop sequences and leaves multiline conditions intact.
+
+The equipment case switches from inspection to installation at exchange 68. It changes the limit twice and changes the outstanding action. It was held out until the verbatim request had been chosen. Its extra paragraph informed the later stop rule, so the final rerun is a regression run.
+
+### Reproduction
+
+Build the workspace and console offline assets. Supply a local model directory containing the pinned `lfm230.gguf`, `mini.onnx` and `mini.tokenizer.json` files. Set `CHROME_EXE` to the installed Chrome executable if needed. Run these commands one at a time.
+
+```sh
+node scripts/frontagent-context-4k.mjs "$MODELS" --continuity --modes=ABECDF
+node scripts/frontagent-context-4k.mjs "$MODELS" --continuity --modes=B --focus --workspace --gate
+node scripts/frontagent-context-4k.mjs "$MODELS" --continuity --modes=B --focus --workspace --gate --fresh
+node scripts/frontagent-context-4k.mjs "$MODELS" --continuity --modes=B --focus --workspace --gate --holdout
+node scripts/test-frontagent-memory-history.mjs
+node packages/agent/test-working-state.mjs
+```
+
+The last two commands test the original 100-exchange UUID regression and synthetic case changes, source edits, transcript preservation, conditional limits, profile limits, small section ceilings and browser/hosted prompt construction. Fifty competing cases exercise both paths above the 60% compaction trigger and stay within the 75% hard ceiling.
+
+### Final results with the starter system prompt
+
+| Bank | Correct single-line answers | After restart at 50 | At 100 | Median first text | Median input / cached | First text after restart | Update time for 100 turns |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Admissions | 25/25 | 5/5 | 5/5 | 881 ms | 115 / 83 | 4.73 s | 4.29 s |
+| Alternative wording | 25/25 | 5/5 | 5/5 | 888 ms | 114 / 85 | 4.49 s | 2.94 s |
+| Equipment | 25/25 | 5/5 | 5/5 | 1,328 ms | 114 / 85 | 9.63 s | 4.60 s |
+
+Each bank clears the 95% minimum independently. All 75 final responses copied the correct field with its label, sometimes in quotes. No second paragraph, old amount, hypothetical amount or wrong case. The median across all probes was 967 ms to first visible text. Native prompt reuse was 5,799/8,582 tokens (67.6%). The first probe after each restart reused zero KV tokens. The timing starts when the probe is submitted, after the browser and database have reopened. No inference pass was needed to maintain the working record. Minimum sampled system headroom was 2,432 MiB, measured across the final three runs. Host load varied. The stop rule cannot be credited with a speedup.
+
+### Verification and limits
+
+- Serial workspace type checks and build passed, including the rebuilt control-plane exports. The initial check used stale declaration files. Console staging, pinned asset checks, all 11 archive budgets, agent tests including 1,000 seeded allocation cases, 302 browser tests in 32 files, history, role, persona, model, host smoke, offline sync and replication tests passed.
+- Backend conformance measured 252/334 with zero violations, 31 external-disabled cases, 50 expected refusals and one blocked fixture. All 15 memory access mutations and 24 core security mutations were detected. The broader backend mutation command stopped intentionally at the next suite's initial auth-form baseline. Its aggregate result is incomplete.
+- Synthetic, English, explicit updates and single-field lookup probes only. The runner used the real local wllama session, context allocator and encrypted store with fixed acknowledgments and scripted checkpoint writes. It did not exercise arbitrary conversation, open-ended summarization, concurrent devices, a live hosted model or the full chat UI. Hosted checks use fixtures. No deployment, publication or credential-dependent tests. Next validate idempotent event ingestion and episode boundaries in Sprint 2D.

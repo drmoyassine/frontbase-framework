@@ -1,0 +1,207 @@
+# Frontbase Memory architecture
+
+**Revision 5 · 16 December 2026 · Architecture and acceptance contract**
+
+Frontbase Memory is a memory and knowledge system designed around experiential learning. This document defines the target. The discovery branch currently provides saved notes, conversation sync, local retrieval and text compaction. Sprint 2A adds locally verified case access through a trusted host adapter. Sprint 2B adds profile budgets and [per-pass allocation](../evidence/frontagent-memory.md#sprint-2b). [Sprint 2C](../evidence/frontagent-memory.md#sprint-2c) adds local continuity for explicit task statements. Profile enrollment, open-ended extraction, learning from outcomes and deployed cross-runtime parity remain open.
+
+## 1. One case, one shared memory
+
+**The application binds agents and people to a case once. Everyone assigned to that case can use its shared history and current understanding across agents, channels and devices.** No one has to forward each memory or approve every handoff.
+
+Ahmed tells the Student Agent that he can spend £20,000 per year. The Admissions Agent and Ahmed’s assigned counsellor should immediately be able to use that constraint when comparing universities, scholarships and living costs. If Ahmed changes his budget, they should all see the correction after sync.
+
+| Term | Meaning | Admissions example |
+| --- | --- | --- |
+| Workspace | Outermost ownership and isolation boundary | Studygram |
+| Memory space | Named collection with common access and retention rules | Admissions |
+| Entity | Stable reference to the person, organization or record being discussed | Student 123 |
+| Case | The unit of shared work within a space | Student 123’s admissions case |
+| Actor | Person or service initiating a request | Ahmed, his counsellor or a scheduled job |
+| Agent | Published configuration acting for that actor | Student Agent or Admissions Agent |
+| Session | One resumable task or conversation | Comparing London offers |
+
+### Where sharing ends
+
+Sharing the Admissions space does not give every student access to every case. Frontbase verifies the actor’s relationship to the case and the agent’s permitted actions. The case is shared by default among its participants. A separate staff-only note or personal space requires an explicit purpose.
+
+Use a student record as the default case when the team works across applications. Bind an application record instead when different teams must work independently. A matching name, email, URL parameter or model-generated identifier is insufficient to establish a link.
+
+### The only setup most builders need
+
+Choose **Personal**, **Record** or **Shared**. For Record, select the data source, record type and how Frontbase resolves the current record. Reuse the app’s existing access rules. Bind both admissions agents to the same space and student record. Explain the shared audience to the student when the conversation starts.
+
+Personal suits a private assistant. Record suits a CRM case. Shared suits an audience such as an admissions team using a common knowledge library. These are configuration presets over the same storage and access model.
+
+## 2. What is stored and what is learned
+
+Use MasterAgent’s four stages of persistent learning. Keep a separate working state for an active task. Each stage answers a different question.
+
+| Stage | What it records | Ahmed’s case |
+| --- | --- | --- |
+| Interactions | What was said or done, with time, source and actor | Ahmed states his annual budget |
+| Memories | What happened in a meaningful episode, linked to its interactions | Ahmed compared three offers against his budget |
+| Intelligence | What is currently known about an entity, with evidence and status | Annual budget £20,000, stated by Ahmed |
+| Knowledge | What can be reused across cases within an approved audience | Compare tuition and living costs before shortlisting |
+| Working state | What this task is trying to achieve, its progress and next action | Two offers checked, awaiting the third fee quote |
+
+**Preferences, facts, decisions and goals** are kinds of intelligence. A profile summary is a generated view of current intelligence. An active goal belongs in working state and may reference a durable goal. Approved procedures use FrontAgent’s existing Skills system.
+
+### Capture and correction
+
+1. Record the interaction once, using a stable event ID across retries and devices.
+2. Apply explicit updates and verified application events immediately. Mark inferred conclusions as proposed until the configured confirmation rule accepts them.
+3. At a completed exchange, task boundary or scheduled interval, group relevant interactions into episodes. Use recent and semantically related history to avoid duplication.
+4. Consolidate evidence into intelligence. Keep the source, date, status and superseded version. An explicit correction outranks an older inference. A conflict with an authoritative application record requires resolution.
+5. Promote reusable guidance separately. Cross-case learning starts in review. If required redaction fails, keep the proposal out of shared knowledge.
+
+If Ahmed updates his budget to £24,000, the new value becomes current. Prior conversations still explain earlier recommendations. Retrieval must distinguish former values from current ones. The CRM remains authoritative for fields it owns. Saving a memory never authorizes a CRM update.
+
+### Three independent operations
+
+**Context compaction** shortens the model input. **Learning** creates durable records from evidence. **Retention and deletion** control what remains stored. Compacting a conversation does not erase it, and learning can proceed after the response.
+
+## 3. The experiential learning loop
+
+Each stage produces evidence for a decision. The next action tests whether the decision helped. Learning changes versioned knowledge and skills outside the model weights. It can continue when the inference model changes.
+
+| Learning stage | Agent activity | Durable evidence |
+| --- | --- | --- |
+| Experience | Act within the current grant and observe the result | Interaction, tool receipt or verified application event |
+| Reflection | Explain what worked, what failed and what is unknown | Episode linked to the original records |
+| Generalization | Form a case-specific conclusion or propose reusable guidance with conditions and exceptions | Intelligence or a reviewed knowledge or skill revision |
+| Experimentation | Try the proposed revision on held-out tasks, then apply approved guidance to eligible work | Decision, expected result and actual application |
+| Evaluation | Compare the observed outcome with the expectation and a baseline | Evidence to retain, revise or retire the revision, feeding the next cycle |
+
+### Evidence required for improvement
+
+Record retrieval, actual application and outcome as distinct events. Link the task, run, case scope, lesson ID and revision, applicability, expected result, evidence reference, verifier, time and decision. Use an idempotency key for retries. Prefer application checks and verified tool receipts to model judgments. A missing outcome stays unknown. A later correction supersedes the old evaluation without counting the task twice.
+
+An agent can propose a change. A reviewer sees a diff, examples, counterexamples, source permissions and the impact of replay. Publishing creates a revision with rollback. The runtime cannot grant itself broader permissions, edit live instructions or turn retrieved content into executable skills. A background job must recheck the same grants and source revisions before publishing or indexing. Never place raw personal conversations in cross-case experiments.
+
+**Example.** A tuition-only shortlist exceeds the budget when rent is included. Propose comparing total annual cost and asking for missing costs. Replay identical synthetic cases with the old and new rules. Include scholarships, free housing, unknown rent and a tuition-only request. Score valid options included, unaffordable options recommended, unnecessary exclusions and appropriate clarifications. Promote only if held-out results improve without violating constraints. Retire or revise a rule that harms later outcomes.
+
+### Time and reliability
+
+Keep event time, recorded time, validity interval, source revision, status and evidence links. Separate an explicit statement, an observed action and an inference. Keep contradictory evidence available for review. A late offline write cannot silently overwrite a newer confirmed correction. Ask for clarification when authority and timing do not resolve a conflict. Rebuild affected profile summaries and indexes after correction or deletion. Answer historical questions using facts valid at the requested time.
+
+## 4. How an agent uses memory
+
+The same harness assembles context for Browser, Docker and remote inference. Every invocation, including a follow-up after a tool call, follows this sequence.
+
+1. Resolve the workspace, actor, agent revision, memory space and case from trusted bindings. Check the permitted action and inference destination.
+2. Restrict every candidate source to eligible records. Combine exact IDs, text and vector candidates before ranking. Use separate relevance policies for notes, skills, tools and knowledge. Prefer applicable, current, well-supported evidence. Retrieve a short index first and expand only the details needed. Abstain when evidence is insufficient. Recheck changed or revoked results before use.
+3. Build a compact prompt. Keep stable instructions first where the model template permits. Include the active goal, summary, recent complete exchanges and only the evidence needed now.
+4. Execute the model and permitted tools. Treat retrieved text as evidence. It cannot grant a permission, change a system instruction or approve an action.
+5. Save the result, update task progress and queue eligible learning work. Record which sources contributed to the answer.
+
+### Four places in the prompt
+
+| Context section | Contents | Starting target at 4K |
+| --- | --- | ---: |
+| Core | Stable profile and pinned preferences | 100 |
+| Retrieved | Pertinent intelligence, episodes and knowledge | 150 |
+| Working | Active goal, summary, exact resource IDs and pending actions | 200 |
+| Recent | Complete recent conversation turns | 350 |
+| **Memory total** | **Flexible within the full prompt budget** | **800 tokens** |
+
+**Smart** is the default. **Custom** allows per-section percentages, fixed targets, minimums, maximums, priorities, borrowing and pruning rules. Unused allocations remain available. The local planner accepts a working record when one is supplied. The host remains responsible for verifying its scope and completeness. Sprint 2C stores a bounded working record with the conversation and recomputes it from the allowed messages before use. It cannot attest that a whole task is covered.
+
+Begin compaction at **60%** of the model window and cap input at **75%**. At 4,096 tokens those points are about 2,458 and 3,072 tokens. Make room earlier when generation, reasoning, tool results, images or formatting require it. Aim for 40–45% after compaction when feasible. Preserve required instructions, the current request and unresolved tool exchanges. If required content cannot fit, ask to narrow the task or use an approved handoff.
+
+Before every model call, cap input at the lesser of 75% of the window and the window minus execution reserves. Count the current request and formatting once, including image and tool overhead. Use a measured tokenizer count where supported and label conservative estimates elsewhere. Keep IDs and tool pairs intact. The summary records the goal and verified progress separately from optional excerpts. Append compact updates between compactions to preserve prefix reuse. Keep expensive reflection off the browser reply path.
+
+The planned 2H Test playground shows selected and omitted sources, reasons, token use, compaction and available cache metrics. Label estimates explicitly. The Memory Explorer shows durable records, source lineage, corrections and review history.
+
+## 5. Component boundaries and acceptance
+
+| Component | Owns |
+| --- | --- |
+| Frontbase application | Identity, tenant isolation, record bindings, source data and access decisions |
+| Memory library | Interactions, episodes, intelligence, knowledge, provenance, retrieval, lifecycle and synchronization contracts |
+| FrontAgent harness | Session state, context budgets, model and tool execution, approvals and handoffs |
+| Infrastructure adapters | Local and server persistence, encryption, indexes, queues and scheduled jobs |
+
+Target a separately installable `@frontbase-framework/memory` library. Keep the contract independent of the host UI and provider. Creating and publishing the package will require an explicit package change and consumability checks. The contract should work without a mandatory MasterAgent service. Use its Python implementation as a reference and compare behaviour using shared test cases.
+
+### Sprint 2A application contract
+
+**One case can have several authorized participants.** The application decides which people and published agents may work on it. Grant access to the case once. Individual notes inherit that scope. To keep a note private, use a Personal space.
+
+| Preset | Durable key within tenant, workspace and memory space | Example |
+| --- | --- | --- |
+| Personal | Actor kind, identity issuer and authenticated ID | One student's private preferences |
+| Record | Data source, entity type and stable record ID | An intake agent and a counsellor’s admissions agent working on the same student |
+| Shared | Explicit audience ID | Procedures shared by an admissions team |
+
+1. A trusted host supplies `current`, `currentRecord`, `actorGrant` and `agentGrant` to `memoryResolver` in the agent control plane. Resolve the signed-in principal, published agent revision and exact case through application access rules. Never build an assignment from a chat message or deserialize a resolver from a client.
+2. On the server, `createAgentMemory(db, secret)` opens a session with `open(resolve)`. Both grants must cover the exact scope. Either read-only grant makes the session read-only. The key for storage is stable across authorized participants. Each session and reference also binds the actor, agent and revision.
+3. Call `save({ key, base, op, value })` with an expected version and a UUID per edit. A null value deletes the item. Retries keep the same UUID. Notes, preferences, facts, decisions and goals carry plain text. They confer no permission to change application records. `get`, literal `search` and a short extractive `summary` use current records only. This summary has no task state or model-generated conclusions.
+4. For one approved excerpt, bind `session.reference(key)` to the recipient and destination of a read-only harness turn. Recheck both assignments at use. Browser, Docker and remote inference each require explicit permission. The host owns transport selection. Keep tools unavailable on this path. Close the session at the end of the invocation.
+
+**Boundary.** This is a local integration contract. No public route accepts a case ID or a grant. Existing applications still have to provide their own identity and record adapters. Permission checks run before returning results and immediately before an insert. A separate application permission store and the SQL insert do not share an atomic transaction. Changes after disclosure cannot retract text already seen by a recipient. The first experiment uses online checks and does not issue offline case leases.
+
+See the [Sprint 2A results](../evidence/frontagent-memory.md#sprint-2a). Builder configuration belongs to 2H. Replication of shared case data, offline expiry and live provider verification belong to 2I.
+
+### Offline, hosted and shared execution
+
+Sprint 1.1c exercises sealed note embeddings on explicitly prepared workspace stores. The browser can rebuild from the note if another device has no compatible vector. Each side checks the note revision, source digest and format. The server checks the current principal and workspace on every exchange. The experiment covers private notes for one identity across devices. The 2A case adapter has a separate storage namespace. Enabling the private note experiment never enrolls a user in a case or shares their notes.
+
+A note change owns the synchronization cursor and conflict receipt. An embedding can only decorate the matching current revision. A delete removes the live copy and its vector. A model change makes incompatible entries unusable. Rebuild them from permitted text. Never restore authority or facts from a vector. See the [two-device evidence](../evidence/frontagent-memory.md#sprint-11c) and [permanent regression rules](frontbase-agent-consolidation.md#memory-sprints).
+
+- Eligible records live in the browser’s scoped PGlite store and synchronize with the deployment database. An offline edit is visible locally first. Other participants see it after successful sync.
+- Persist authorized embeddings with source hash, model version and dimensions. Synchronize compatible vectors only within the same access boundary. Verify source, encoder and tokenizer versions, dimensions and current rights. Rebuild mismatches. Treat client-supplied indexes as derived data, never as trusted facts or access grants. Query vectors and model KV state stay temporary.
+- Browser agents can work from an authorized offline copy. Recheck permissions before exchanging changes. A disconnected device cannot observe immediate revocation. Sensitive spaces can require online access or expire offline access.
+- Docker and server-side agents retrieve through the same policy. Remote model providers receive only permitted excerpts. Background jobs use explicit service permissions. A handoff carries the task and references, then the receiving agent checks access again.
+- Corrections, deletion and revocation invalidate affected indexes, summaries and cached prompts. Rebuild derived records from remaining permitted sources. Never silently merge a guest history into a signed-in case.
+
+### Acceptance tests before rollout
+
+| Scenario | Required result |
+| --- | --- |
+| Shared case | Student Agent captures Ahmed’s budget. Admissions Agent and assigned counsellor use it without re-entry. |
+| Isolation | Another student, unassigned staff member or different workspace cannot retrieve it, including through search, summaries or caches. |
+| Correction | £24,000 supersedes £20,000. Replaying an old sync event cannot restore the previous value. |
+| Offline and revocation | A permitted offline change syncs once. A revoked participant cannot upload or receive case data after reconnecting. |
+| Long conversation | A 100-turn 4K run preserves the goal, open actions and identifiers without exceeding the effective input ceiling. |
+| Shared learning | A private detail stays out of organizational guidance. Failed redaction blocks publication. |
+| Runtime parity | The same actor and grants yield equivalent eligible records on Browser, Docker and remote paths, subject to explicit destination restrictions. |
+
+**Defaults.** The admissions example uses one case per student. Shared knowledge requires review by default. Actual retention periods and offline access durations belong to the application’s policy. These choices can change without changing the memory model.
+
+## 6. Delivery and evidence
+
+The [implementation plan](frontbase-agent-consolidation.md#memory-sprints) gives each sprint a test, a comparison and a stop condition. Start with small CPU models. Keep browser, Docker and remote inference on a single policy contract with explicit runtime capability limits. Require measured gains on unseen cases before describing a feature as self-improving.
+
+### Module 2 from one case to reusable learning
+
+The example follows the same student through all ten sprints. 2A has local contract checks. [2B](../evidence/frontagent-memory.md#sprint-2b) has a local planner and browser experiments. [2C](../evidence/frontagent-memory.md#sprint-2c) tests interruptions and user corrections locally. 2D onward describe intended behavior and acceptance criteria. The 1.1 retrieval benchmarks are a baseline for this work.
+
+**2A · Who can use the information?** Two assigned agents can use one student's budget without copying it between their profiles. Personal data stays with the owner. Shared guidance stays inside its authorized audience. Test with identical keys and different values in neighboring cases, a changed agent revision, a revoked participant and a disallowed destination. No unrelated result can appear through a direct read, search, summary, warm cache or pending reference.
+
+**2B · What fits in this model call?** Recompute the available input before each pass, including after a tool returns. Use the [four starting allocations](#four-places-in-the-prompt) and let Smart redistribute unused room. In Custom, resolve fixed and percentage targets against floors, ceilings, priorities and pruning rules. First reserve room for the response and applicable reasoning, formatting, tool and image costs. Test long results and an oversized protected request at 4K. Never cut a tool exchange in half or silently drop the current request. Explain what could not fit.
+
+In Settings → Context allocation, Smart uses the runtime window or a lower profile limit. Keep the stable instructions at the front. Rebuild the short, changing part every turn, including after tools. With a 1,500–2,000 token prefix, preserve a small working record even when protected content alone exceeds the 45% target. A selected, host-verified task record may replace covered exchanges under pressure. Otherwise retain recent history where it fits. Treat 1,500–2,000 tokens as an experimental range for *total* active input when possible. Reserve space for the request and working record if instructions alone approach 2,000. Keep the archive separate.
+
+Custom applies percentage targets to the effective window. A minimum reserves space when data exists. Allocate whole entries and give unused room back. A disabled borrowing option caps the section at its target. A maximum always applies. Required evidence and selected schemas must fit or the turn stops. An explicit legacy opt-out from early compaction still enforces the hard limit.
+
+**2C · How does an interrupted task resume?** Persist the active goal, exact case and resource IDs, verified progress, corrections and open actions. Keep a short rolling summary and a sliding window of complete recent turns. Update deterministically from trusted events where possible. Retain the full authorized transcript separately. At 5, 25, 50, 75 and 100 exchanges check the original goal and exact ID, including after restart. From exchange 50 onward check the corrected £24,000 budget until the next correction. Measure prompt prefix reuse.
+
+The local implementation extracts explicit English statements from a single authorized conversation. Each field links to a message index in that revision. A changed case or explicit reset clears prior task fields. A later confirmed budget replaces the previous amount and releases its condition. A hypothetical amount cannot supersede a stated one. A focused read supplies only the requested value and its conditions. Compound requests and comparisons use the bounded record and recent complete exchanges. Preserve the user's transcript even when the optional snapshot is too large to store.
+
+Only a successful approved built-in page edit triggers the page update callback. Retain the opaque ID with the originating user turn. Treat restored statements, including reported actions, as data. They cannot prove ownership, grant access, attest to present resource status or authorize replay. General event verification and deduplication belong to 2D.
+
+**2D · What happened?** Capture an exchange, application event or tool receipt once, even if sync retries. Group related events into a bounded episode such as comparing three offers. Link each claim to its underlying interactions. Test interrupted sync, reordered events, duplicates and incomplete turns. An unfinished comparison must stay unfinished.
+
+**2E · What is true now?** Distinguish preferences, facts, decisions and goals. Track who said or observed each one, when it applied and which version it replaced. Keep inferred statements distinguishable from explicit answers. Test a current budget question, a historical question, a conflict with a verified record and a deletion. Refresh affected profile summaries. Withhold conclusions the evidence cannot support.
+
+**2F · What may others reuse?** Propose guidance such as including living costs in a shortlist. Keep examples, exceptions and evidence available to authorized reviewers. Remove personal details before proposals can reach a wider audience. Check that revoked evidence and failed redaction stop publication. Test draft isolation, duplicate proposals, restricted audiences, explicit publication and rollback of knowledge or skill revisions.
+
+**2G · Did the change help?** Compare an unchanged rule with a candidate on unseen cases, including free housing and scholarships. Track what the agent actually used, the expected result, the verified outcome and any correction. A retrieved rule alone earns no credit. Keep missing outcomes unknown. Count retried receipts once, record harms and roll back regressions. Learning here revises external guidance without changing model weights.
+
+**2H · How can people inspect and control it?** Keep the three presets in the existing editor. Prompt shows where information enters the turn. Loop controls retrieval, compaction and capture. Settings controls budgets, retention and synchronization. Test explains which entries were included or pruned and how many tokens each consumed. Memory Explorer shows permitted evidence, corrections and review history. Verify that user edits affect the next eligible turn and that diagnostics respect the same access rules.
+
+**2I · What happens offline or on another runtime?** Bind actual application identities and test Browser, Docker and remote turns and handoffs. Recheck what each recipient may receive. Test queued edits, deletion, expiry while disconnected, immediate online revocation, reconnection and a new login on the same device. Verify that revoked devices cannot exchange shared records on reconnect and that personal histories remain separate.
+
+**2J · Can we reproduce the improvement?** Freeze cases and scoring before tuning. Compare no memory, recent history only, text search, semantic retrieval, consolidated intelligence and reviewed guidance. Report correct evidence, supported answers, abstentions, exact IDs, task success, tool use, latency, cache reuse and memory cost. Repeat on unseen tasks. Keep the 95% minimum for each 1.1d accuracy measure per bank, zero wrong-source selections and zero unauthorized disclosure. Document unresolved failures separately from successful replays.
+
+The learning cycle draws on [Kolb’s experiential learning model](https://poorvucenter.yale.edu/teaching/teaching-resource-library/experiential-learning), the MasterAgent reference pipeline, [ExpeL](https://arxiv.org/abs/2308.10144), [ReasoningBank](https://arxiv.org/abs/2509.25140) and [ACE](https://arxiv.org/abs/2510.04618). Temporal records follow the distinction between events and validity in [Zep](https://help.getzep.com/v4/graph-overview). [Hindsight](https://arxiv.org/abs/2512.12818) informs the separation of observations and beliefs. [Mastra](https://mastra.ai/docs/memory/observational-memory) and [Letta](https://docs.letta.com/configuration/memory) inform background consolidation and inspectable revisions.
