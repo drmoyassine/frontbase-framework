@@ -47,6 +47,7 @@ type App = Hono<{Variables:ConsoleAuthVars}>;
 type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
 export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
+    contextWindow?: number;
     model?: string;
     label?: string;
     hosted?: boolean;
@@ -354,6 +355,8 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 if (anthropic && !key) return c.json({detail:'The connected Anthropic account has no API key.'},502);
                 return await runHostedWorkspaceHarness({
                     request:c.req.raw, dispatch:request=>app.fetch(request),
+                    modelWindow:source.provider==='binding' ? binding?.contextWindow ?? (source.hosted ? 4096 : undefined) : undefined,
+                    inferenceDestination:source.provider==='binding' && source.hosted ? 'docker' : 'remote',
                     role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,
                     preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, sourceId:source.id, reviewer, modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
                     anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,

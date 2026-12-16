@@ -1,0 +1,51 @@
+// Exercise compiled guards in isolated processes. Never alter a checkout,
+// database or the package files. A mutant must fail an assertion, not loading.
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+const policy='/agent/dist/control-plane/memory.js';
+const service='/backend/dist/api/agent-memory.js';
+const mutations=[
+    ['actor identity',policy,'principal(actorGrant.actor) !== actor','false'],
+    ['published revision',policy,'[agent.id, agent.revision]','[agent.id]'],
+    ['both assignments',policy,'partition(grant.scope) !== bucket','false'],
+    ['personal owner',policy,"scope.preset === 'personal' && principal(scope.owner) !== actor",'false'],
+    ['workspace key',policy,'scope.tenant, scope.workspace, scope.space','scope.tenant, scope.space'],
+    ['case key',policy,'...prefix, scope.source, scope.entity, scope.record','...prefix, scope.source, scope.entity'],
+    ['audience key',policy,'...prefix, scope.audience','...prefix'],
+    ['recipient',service,'memoryBinding(recipient)','binding'],
+    ['model boundary',policy,'!grant.destinations.includes(destination)','false'],
+    ['selected transport','/backend/dist/api/routes/workspace-harness.js','options.memory.destination !== options.inferenceDestination','false'],
+    ['authority change',service,'now.binding !== binding','false'],
+    ['write grants',service,'!write || now.writable','true'],
+    ['pre-commit revocation','/backend/dist/api/offline-store.js','await this.beforeCommit();','void 0;'],
+    ['cached summary',service,'result?.revision !== before','!result'],
+    ['recheck after read',service,'before !== await revision() || !await permitted(false, destination)','before !== await revision()'],
+];
+
+const cwd=fileURLToPath(new URL('.',import.meta.url));
+const run=code=>spawnSync(process.execPath,['--input-type=module','-e',code],{
+    cwd,encoding:'utf8',timeout:45000,env:{...process.env,FRONTBASE_TEST_POSTGRES_URL:''},
+});
+const baseline=run("await import('./agent-memory.mjs')");
+assert.equal(baseline.status,0,baseline.stderr.slice(-600));
+for(const [label,path,find,replacement] of mutations){
+    const job=run(`
+        import {registerHooks} from 'node:module';
+        let applied=false;
+        registerHooks({load(url,context,next){
+            const out=next(url,context);
+            if(!url.endsWith(${JSON.stringify(path)}))return out;
+            const source=Buffer.from(out.source).toString();
+            const modified=source.replaceAll(${JSON.stringify(find)},${JSON.stringify(replacement)});
+            if(modified!==source)applied=true;
+            return {...out,source:modified};
+        }});
+        try { await import('./agent-memory.mjs'); }
+        catch(e){if(!applied||e.code!=='ERR_ASSERTION')throw e;process.exitCode=17;}
+    `);
+    assert.equal(job.status,17,label+' must fail its check. '+job.stderr.slice(-500));
+    console.log('Rejected mutation',label);
+}
+console.log(mutations.length,'memory access mutations rejected');
