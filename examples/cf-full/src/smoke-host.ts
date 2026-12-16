@@ -40,6 +40,7 @@ import { builtinModules } from 'node:module';
 import { build } from 'esbuild';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { composeServices } from './docker-services.js';
 import { createDiskAssets } from './assets-disk.js';
 import { bootTimeoutMs, raceBootTimeout, BootTimeoutError } from './boot-guard.js';
 
@@ -53,6 +54,15 @@ const check = async (label: string, fn: () => Promise<boolean>) => {
     catch (e) { failures++; console.log(`  ❌ ${label} — threw: ${(e as Error).message}`); }
 };
 const textOf = (r: Response) => r.text();
+
+await check('Compose shares the CPU model window with the workspace harness', async () => {
+    const env = { FRONTBASE_GARAGE_REPLICAS: '0', FRONTBASE_REDIS_REPLICAS: '0', FRONTBASE_POSTGRES_REPLICAS: '0' };
+    const binding = (size?:string) => composeServices({ ...env, FRONTAGENT_CONTEXT: size }).workspaceAI;
+    if (binding()?.contextWindow !== 4096 || binding('8192')?.contextWindow !== 8192 ||
+        binding('2048')?.contextWindow !== 2048) return false;
+    try { binding('-1'); } catch { return true; }
+    return false;
+});
 
 // ========================================================================
 // A. Artifact gates — the bundle-level invariants the deploy depends on.
