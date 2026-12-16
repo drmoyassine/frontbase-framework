@@ -15,6 +15,8 @@ export type WorkspaceAgentProfile = {
     revisions?: AgentRevisionState<WorkspaceAgentDraft>;
     defaultPrompt: string;
     devicePages?: boolean;
+    /** In-memory only. Called after an approved built-in page edit succeeded. */
+    onPageUpdated?: (id:string)=>void;
     /** Validated role and screen labels, computed for this turn only. */
     liveSuffix?: string;
     tools: { name: string; label: string; description: string; write: boolean }[];

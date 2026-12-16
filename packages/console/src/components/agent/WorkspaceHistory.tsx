@@ -1,10 +1,11 @@
+import { conversationRecord, recordedPage } from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { workspaceChange, openWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 
 const WorkspaceView=lazy(()=>import('./WorkspaceView'));
 type SavedView={raw:string;title:string};
-type Line={id:string; role:'user'|'assistant'; content:string};
+type Line={id:string; role:'user'|'assistant'; content:string;updatedPage?:string};
 type Conversation={model:string;time:number;messages:Line[]};
 type Note={text:string;time:number};
 import { currentPicks, searchWorkspace as search, type Pick } from './workspaceDiscovery';
@@ -68,7 +69,9 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
     },[model,settings?.profile?.loop?.views]);
     useEffect(()=>{
         if(!db || busy || !messages.length || recorded.has(messages))return;
-        const lines=messages.filter(line=>line.content).map(({role,id,content})=>({role,id,content}));
+        const lines=messages.filter(line=>line.content).map(({role,id,content,updatedPage})=>({
+            role,id,content,...(role==='user' && recordedPage(updatedPage)?{updatedPage}:{})
+        }));
         if(!lines.length)return;
         if(current.current?.first!==lines[0].id)current.current={first:lines[0].id,key:lines[0].id};
         const {key}=current.current;
@@ -77,7 +80,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         previous.current=snapshot;
         recorded.add(messages);
         saving.current=saving.current.then(async()=>{
-            await db.put('conversation',key,{model,time:Date.now(),messages:lines});
+            await db.put('conversation',key,conversationRecord(model,Date.now(),lines));
             await refresh(db);
         }).catch(e=>{recorded.delete(messages);previous.current='';setError(fail(e))});
     },[messages,model,busy,db]);

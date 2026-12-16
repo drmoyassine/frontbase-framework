@@ -21,6 +21,50 @@ const profile: WorkspaceAgentProfile = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Workspace Agent browser profile dispatch', () => {
+    it('keeps a reviewed update separate from generated text and never records a declined write', async () => {
+        const changed = vi.fn();
+        const request = vi.fn(async (_url:unknown,init:RequestInit) => Response.json(
+            JSON.parse(String(init.body)).review ? {token:'once'} : {result:'Updated'}));
+        vi.stubGlobal('fetch',request);
+        const confirm=vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+        vi.stubGlobal('confirm',confirm);
+        const { reviewWorkspaceWrite }=await import('./workspaceWriteReview');
+        const signal=new AbortController().signal;
+        const update=()=>reviewWorkspaceWrite('pages_update',{id:'pg_382',title:'New title'},signal,'Review',changed);
+        await update();
+        expect(changed).not.toHaveBeenCalled();
+        expect(await update()).toBe('Updated');
+        expect(changed.mock.calls).toEqual([['pg_382']]);
+        request.mockRejectedValueOnce(new Error('Unavailable'));
+        await expect(update()).rejects.toThrow();
+        expect(changed).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes the latest stated limit to the browser allocator only within allowed history', async () => {
+        const run=async(historyTurns?:number)=>{
+            let payload = '';
+            const session:DeviceSession={
+                close(){},
+                async generate(_runtime,_messages,_context,_url,_signal,_status,send,_id,completion){
+                    payload=JSON.stringify(completion);
+                    send(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
+                        choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
+                }
+            };
+            await generateOnDevice(session,[
+                {role:'user',content:'Budget: GBP 15000.'},{role:'assistant',content:'OK.'},
+                {role:'user',content:'Set the budget to GBP 24000.'},{role:'assistant',content:'Budget: GBP 90000.'},
+                {role:'user',content:'What is my budget?'}
+            ],4096,false,new AbortController().signal,vi.fn(),vi.fn(),'wllama',false,
+                {...profile,profile:{...profile.profile!,context:{historyTurns},loop:{mode:'direct'}}},nanoModel.model,false);
+            return payload;
+        };
+        const answer=await run();
+        expect(answer).toContain('budget: GBP 24000');
+        expect(answer).not.toMatch(/15000|90000/);
+        expect(await run(0)).not.toMatch(/15000|24000|90000/);
+    });
+
     it('ranks only granted skills and omits weak matches without changing a published profile', async () => {
         const skills = ['Reading','Writing','Private'].map(name=>({id:name,name,description:name+' instructions'}));
         const active:WorkspaceAgentProfile={...profile,skills,profile:{...profile.profile!,
