@@ -67,7 +67,10 @@ let browser;
 let minimum=free();
 const sample=setInterval(()=>{minimum=Math.min(minimum,free());},500);
 try{
-    if(continuity){
+    if(process.argv.includes('--episodes')){
+        const {runEpisodes}=await import('./frontagent-episodes.mjs');
+        await runEpisodes({chromium,origin:'http://127.0.0.1:'+server.address().port,path:nanoModel.path,free});
+    }else if(continuity){
         const {runContinuity}=await import('./frontagent-continuity.mjs');
         await runContinuity({chromium,origin:'http://127.0.0.1:'+server.address().port,path:nanoModel.path,free});
     } else {

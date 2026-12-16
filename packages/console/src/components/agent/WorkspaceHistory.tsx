@@ -1,11 +1,10 @@
-import { conversationRecord, recordedPage } from '@frontbase/agent/control-plane';
+import { conversationRecord, recordedPage, type ConversationLine as Line } from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { workspaceChange, openWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 
 const WorkspaceView=lazy(()=>import('./WorkspaceView'));
 type SavedView={raw:string;title:string};
-type Line={id:string; role:'user'|'assistant'; content:string;updatedPage?:string};
 type Conversation={model:string;time:number;messages:Line[]};
 type Note={text:string;time:number};
 import { currentPicks, searchWorkspace as search, type Pick } from './workspaceDiscovery';
@@ -44,6 +43,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
     },[db,category,term,settings]);
     const current=useRef<{key:string;first:string}|undefined>(undefined);
     const previous=useRef('');
+    const pending=useRef('');
     const saving=useRef(Promise.resolve());
     const refresh=async(store:OfflineStore)=>{
         const chats=(await store.list<Conversation>('conversation')).filter(({value})=>value?.model===model&&
@@ -68,20 +68,33 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         return ()=>{disposed=true;for(const event of events)window.removeEventListener(event,read)};
     },[model,settings?.profile?.loop?.views]);
     useEffect(()=>{
-        if(!db || busy || !messages.length || recorded.has(messages))return;
-        const lines=messages.filter(line=>line.content).map(({role,id,content,updatedPage})=>({
-            role,id,content,...(role==='user' && recordedPage(updatedPage)?{updatedPage}:{})
-        }));
+        if(!db || !messages.length || recorded.has(messages))return;
+        // Save the request before streaming, then the outcome. Never write
+        // partial tokens. A successful reviewed edit is its own checkpoint.
+        const request=messages.at(-2);
+        const token=request?.role==='user'?request.id+'/'+(request.updatedPage??''):'';
+        if(busy && (!token || token===pending.current))return;
+        pending.current=busy?token:'';
+        const input=busy?messages.slice(0,-1):messages;
+        const lines=input.filter(line=>line.content && (line.role==='user'||!line.outcome||line.outcome==='ok'))
+            .map(({role,id,content,updatedPage,time,outcome,replyTo})=>({
+                role,id,content,...(Number.isSafeInteger(time)?{time}:{}),
+                ...(role==='assistant'&&outcome==='ok'?{outcome,replyTo}:{}),
+                ...(role==='user' && recordedPage(updatedPage)?{updatedPage}:{})
+            }));
         if(!lines.length)return;
         if(current.current?.first!==lines[0].id)current.current={first:lines[0].id,key:lines[0].id};
         const {key}=current.current;
         const snapshot=JSON.stringify(lines);
-        if(previous.current===snapshot)return;
+        if(previous.current===snapshot){
+            if(!busy)saving.current=saving.current.then(()=>refresh(db)).catch(e=>setError(fail(e)));
+            return;
+        }
         previous.current=snapshot;
         recorded.add(messages);
         saving.current=saving.current.then(async()=>{
             await db.put('conversation',key,conversationRecord(model,Date.now(),lines));
-            await refresh(db);
+            if(!busy) await refresh(db);
         }).catch(e=>{recorded.delete(messages);previous.current='';setError(fail(e))});
     },[messages,model,busy,db]);
     if(!db)return error?<p role="alert">{error}</p>:null;

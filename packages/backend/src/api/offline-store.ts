@@ -69,6 +69,12 @@ export class OfflineStore {
         private readonly beforeCommit?: () => Promise<void>,
     ) {}
 
+    /** Append an immutable server observation. Use the same validator,
+     * encryption, grants and replay receipt as sync without reading a page. */
+    async appendRecord(key:string,op:string,value:unknown,now:string) {
+        return this.apply(changeSchema.parse({kind:'record',key,op,base:0,deleted:false,value}),now);
+    }
+
     private async apply(change: Change, now: string) {
         const {base, ...entry} = change;
         const record = {...entry, version: base + 1};

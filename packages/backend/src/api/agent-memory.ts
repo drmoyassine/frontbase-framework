@@ -4,6 +4,7 @@ import {
     type MemoryEntry, type ResolveMemory,
 } from '@frontbase/agent/control-plane';
 import { z } from 'zod';
+import { episodeSession } from './agent-episodes.js';
 import { createSecretCipher } from '../db/secret-cipher.js';
 import { offlineRequest, offlineSigner, OfflineStore } from './offline-store.js';
 
@@ -113,6 +114,12 @@ export async function createAgentMemory(db: DbRunner, secret: string) {
         }
         return {
             close,
+            ...episodeSession(db,tenant,binding,author,permitted,async task=>{
+                const taskScope=await sign('agent-episode-v1',initial.partition,task);
+                return {scope:taskScope,store:new OfflineStore(db,cipher,sign,tenant,taskScope,async()=>{
+                    if(!await permitted(true))throw denied;
+                })};
+            }),
             async get(id) {
                 if (!key.safeParse(id).success) return null;
                 const row = (await read(r=>r.key===id))?.rows.find(r=>r.key===id);

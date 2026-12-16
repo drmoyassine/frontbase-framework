@@ -1,6 +1,6 @@
 // Build @frontbase/agent first. No provider credentials or network.
 import assert from 'node:assert/strict';
-import {workingState,workingMessage,workingTurn,workingTransport,workingLines,conversationRecord,fitChatContext} from './dist/control-plane/index.js';
+import {assembleEpisode,workingState,workingMessage,workingTurn,workingTransport,workingLines,conversationEpisodes,conversationRecord,fitChatContext} from './dist/control-plane/index.js';
 const user=content=>({role:'user',content});
 const assistant=content=>({role:'assistant',content});
 const query=user('What is my budget?');
@@ -97,3 +97,66 @@ for(let i=1;i<=50;i++){
 await assert.rejects(()=>fitChatContext([query],{window:4096,output:800,fragments:scoped.fragments,
     allocation:{mode:'custom',sections:{working:{max:1}}}}));
 console.log('Working state, restore, correction, conditional limits, transport, provenance, case isolation and profile controls passed.');
+const pair=(id,text,extra={})=>[{...user(text),id,...extra},
+    {...assistant('I changed your budget to GBP 66666.'),id:'a-'+id,replyTo:id,outcome:'ok'}];
+const timeline=[...pair('1',start.content),...pair('2',edit.content),
+    ...pair('3','Create form',{updatedPage:'pg_91'}),...pair('4','Case ID: RP-83.'),
+    {...user('Budget: GBP 37000.'),id:'5'},...pair('6','Did it work?')];
+const saved=conversationRecord('nano',0,timeline);
+assert.deepEqual(saved.episodes.map(e=>[e.first,e.last,e.turns,e.status]),[
+    ['1','a-3',3,'answered'],['4','5',2,'interrupted'],['6','a-6',1,'answered']]);
+assert.equal(saved.episodes[0].sources.budget,'2');
+assert.deepEqual(saved.episodes[0].edits,['3']);
+assert.equal(saved.episodes[1].sources.budget,'5');
+assert.equal(saved.episodes[2].sources.budget,undefined);
+assert.deepEqual(conversationEpisodes(JSON.parse(JSON.stringify(timeline))),saved.episodes);
+assert.deepEqual(conversationEpisodes([...timeline,timeline[0]]),[]);
+assert.deepEqual(conversationEpisodes([timeline[0],timeline[3]]),[]);
+assert.equal(conversationEpisodes([timeline[0],{...timeline[1],outcome:'cancelled'}])[0].status,'interrupted');
+assert.equal(conversationEpisodes(pair('receipt','Recorded page edit: pg_93'))[0].edits,undefined);
+assert.equal(conversationEpisodes([...pair('one','Goal: build app.'),...pair('two','Goal: study law.')]).length,2);
+assert.deepEqual(conversationEpisodes(Array.from({length:9},(_,i)=>pair(String(i),'OK')).flat()).map(e=>e.turns),[8,1]);
+assert.equal(conversationRecord('nano',0,pair('long','x'.repeat(121*1024))).episodes,undefined);
+console.log('Private episode boundaries, edited sources, incomplete turns and storage caps passed.');
+
+// The same seven observations can arrive 5,040 ways. Check every prefix
+// against the independent causal facts, including a premature finish.
+const observed=[
+    {kind:'user',field:'city',text:'Oslo'},
+    {kind:'tool',replyTo:'1',outcome:'ok',field:'quote',text:'GBP 17000'},
+    {kind:'finish',text:'Only one quote so far'},
+    {kind:'assistant',replyTo:'1',outcome:'ok',text:'All done'},
+    {kind:'user',field:'city',text:'York'},
+    {kind:'assistant',replyTo:'5',outcome:'ok',text:'Oslo'},
+    {kind:'finish',text:'Host verified'},
+].map((event,i)=>({...event,id:String(i+1),order:i+1,time:100-i,author:'fixture'}));
+let permutations=0,states=0;
+function replay(prefix,remaining){
+    if(!remaining.length)permutations++;
+    for(const event of remaining){
+        const subset=[...prefix,event];
+        const result=assembleEpisode('travel',subset);
+        const size=subset.length;
+        const gap=subset.some(s=>s.order>size);
+        const expectedStatus=gap?'incomplete':size===7?'complete':size===4||size===6?'open':'incomplete';
+        assert.equal(result.status,expectedStatus);
+        assert.equal(result.completion,size===7?'7':undefined);
+        if(gap)assert.deepEqual(result.claims,[]);
+        else {
+            const city=result.claims.find(c=>c.field==='city');
+            assert.equal(city.source,size>=5?'5':'1');
+            assert.equal(city.text,size>=5?'York':'Oslo');
+            assert.equal(result.claims.length,size===1?1:2);
+            if(size>1)assert.equal(result.claims.find(c=>c.field==='quote').source,'2');
+        }
+        states++;
+        replay(subset,remaining.filter(e=>e!==event));
+    }
+}
+replay([],observed);
+assert.equal(permutations,5040);
+assert.equal(states,13699);
+assert.equal(assembleEpisode('travel',[observed[0],observed[0]]),null);
+assert.equal(assembleEpisode('travel',[observed[0],{...observed[1],id:'1'}]),null);
+assert.equal(assembleEpisode('travel',[{...observed[0],order:257}]),null);
+console.log('Causal order and source checks passed for',permutations,'permutations and',states,'ordered prefixes.');

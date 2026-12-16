@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { sqliteRunner } from '../../edge-infra/dist/index.js';
+import { conversationRecord } from '../../agent/dist/control-plane/index.js';
 import { migrateUp } from '../../backend/dist/db/migrations.js';
 import { createSecretCipher } from '../../backend/dist/db/secret-cipher.js';
 import { OfflineStore as Server, offlineSigner, offlineRequest, maxBatchBytes } from '../../backend/dist/api/offline-store.js';
@@ -62,8 +63,13 @@ try {
     await pg.exec(tables);
     // Lose the response *after* the server commits. Another edit is already
     // pending when the same client reconnects and retries its first mutation.
-    const original = {text:'draft'};
-    const updated = {text:'edited while sending'};
+    const question={id:'u1',role:'user',time:10,content:'Budget: GBP 17000.'};
+    const original = conversationRecord('nano',10,[question]);
+    const updated = conversationRecord('nano',11,[question,
+        {id:'a1',role:'assistant',content:'Noted.',time:11,replyTo:'u1',outcome:'ok'}]);
+    assert.equal(original.episodes[0].status,'interrupted');
+    assert.equal(updated.episodes[0].status,'answered');
+    assert.equal(updated.episodes[0].sources.budget,question.id);
     let first;
     await client.put('conversation','thread:1',original);
     afterCommit = async (batch, page) => {

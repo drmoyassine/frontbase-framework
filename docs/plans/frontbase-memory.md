@@ -1,6 +1,6 @@
 # Frontbase Memory architecture
 
-**Revision 5 · 16 December 2026 · Architecture and acceptance contract**
+**Revision 6 · 16 December 2026 · Architecture and acceptance contract**
 
 Frontbase Memory is a memory and knowledge system designed around experiential learning. This document defines the target. The discovery branch currently provides saved notes, conversation sync, local retrieval and text compaction. Sprint 2A adds locally verified case access through a trusted host adapter. Sprint 2B adds profile budgets and [per-pass allocation](../evidence/frontagent-memory.md#sprint-2b). [Sprint 2C](../evidence/frontagent-memory.md#sprint-2c) adds local continuity for explicit task statements. Profile enrollment, open-ended extraction, learning from outcomes and deployed cross-runtime parity remain open.
 
@@ -174,7 +174,7 @@ The [implementation plan](frontbase-agent-consolidation.md#memory-sprints) gives
 
 ### Module 2 from one case to reusable learning
 
-The example follows the same student through all ten sprints. 2A has local contract checks. [2B](../evidence/frontagent-memory.md#sprint-2b) has a local planner and browser experiments. [2C](../evidence/frontagent-memory.md#sprint-2c) tests interruptions and user corrections locally. 2D onward describe intended behavior and acceptance criteria. The 1.1 retrieval benchmarks are a baseline for this work.
+The example follows the same student through all ten sprints. 2A has local contract checks. [2B](../evidence/frontagent-memory.md#sprint-2b) has a local planner and browser experiments. [2C](../evidence/frontagent-memory.md#sprint-2c) tests interruptions and user corrections locally. [2D](../evidence/frontagent-memory.md#sprint-2d) adds source-linked interactions and episode boundaries locally. 2E onward describe intended behavior and acceptance criteria. The 1.1 retrieval benchmarks are a baseline for this work.
 
 **2A · Who can use the information?** Two assigned agents can use one student's budget without copying it between their profiles. Personal data stays with the owner. Shared guidance stays inside its authorized audience. Test with identical keys and different values in neighboring cases, a changed agent revision, a revoked participant and a disallowed destination. No unrelated result can appear through a direct read, search, summary, warm cache or pending reference.
 
@@ -188,9 +188,15 @@ Custom applies percentage targets to the effective window. A minimum reserves sp
 
 The local implementation extracts explicit English statements from a single authorized conversation. Each field links to a message index in that revision. A changed case or explicit reset clears prior task fields. A later confirmed budget replaces the previous amount and releases its condition. A hypothetical amount cannot supersede a stated one. A focused read supplies only the requested value and its conditions. Compound requests and comparisons use the bounded record and recent complete exchanges. Preserve the user's transcript even when the optional snapshot is too large to store.
 
-Only a successful approved built-in page edit triggers the page update callback. Retain the opaque ID with the originating user turn. Treat restored statements, including reported actions, as data. They cannot prove ownership, grant access, attest to present resource status or authorize replay. General event verification and deduplication belong to 2D.
+Only a successful approved built-in page edit triggers the page update callback. Retain the opaque ID with the originating user turn. Treat restored statements, including reported actions, as data. They cannot prove ownership, grant access, attest to present resource status or authorize replay. Shared observations enter only through the separate host contract below.
 
-**2D · What happened?** Capture an exchange, application event or tool receipt once, even if sync retries. Group related events into a bounded episode such as comparing three offers. Link each claim to its underlying interactions. Test interrupted sync, reordered events, duplicates and incomplete turns. An unfinished comparison must stay unfinished.
+**2D · What happened?** The [local episode implementation](../evidence/frontagent-memory.md#sprint-2d) keeps two kinds of evidence separate.
+
+- A private saved exchange starts with the question. Completion replaces the pending snapshot under the same key. Partial replies, errors and token streams never become answers. In Workspace chat, index up to eight turns per group with source message IDs, starting a new group after an interruption, changed case, changed goal or reset. Recompute the index on edits. Keep attachment contents and tool inputs out of the archive. An answered turn does not establish case completion.
+- For a shared record the trusted application opens an assigned memory session and supplies a bounded task ID and immutable interactions. Use stable operation IDs and causal sequence numbers across retries. The host verifies tool and application observations before submission. A consumer may inspect the original source of a claim. An inference destination receives only the authorized, selected field. The application must still authorize the underlying operation.
+- Withhold claims across sequence gaps. Keep an open request, cancellation or failed tool visible even if an assistant reports success. A terminal host event can close a task with work and no pending requests or failures. A later interaction reopens it. Preserve explicit corrections by field in causal order. This projection of the task supplies evidence for 2E. It cannot change the user's durable preferences or approve a write.
+
+The shared adapter is a local host API. No automatic promotion of private chat to a shared case. Production enrollment, cross-device shared-case delivery, redaction and retention policies remain separate work.
 
 **2E · What is true now?** Distinguish preferences, facts, decisions and goals. Track who said or observed each one, when it applied and which version it replaced. Keep inferred statements distinguishable from explicit answers. Test a current budget question, a historical question, a conflict with a verified record and a deletion. Refresh affected profile summaries. Withhold conclusions the evidence cannot support.
 

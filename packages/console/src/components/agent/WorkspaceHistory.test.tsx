@@ -3,7 +3,7 @@ import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/reac
 import {afterEach, expect, it, vi} from 'vitest';
 import {WorkspaceHistory} from './WorkspaceHistory';
 
-const {store} = vi.hoisted(()=>({store:{list:vi.fn(),get:vi.fn(),getLocal:vi.fn(),remove:vi.fn()}}));
+const {store} = vi.hoisted(()=>({store:{put:vi.fn(),list:vi.fn(),get:vi.fn(),getLocal:vi.fn(),remove:vi.fn()}}));
 vi.mock('../../../../frontagent/src/offline/client',()=>({
     currentWorkspaceOffline:()=>store, openWorkspaceOffline:async()=>store,
     workspaceChange:'test:workspace-change',
@@ -45,4 +45,27 @@ it.each(['note','search result'])('refuses to insert a removed %s from a stale t
     expect((await screen.findByRole('alert')).textContent).toContain('changed or was deleted');
     expect(insert).not.toHaveBeenCalled();
     expect(screen.queryByTitle('Insert into your message')).toBeNull();
+});
+it.each(['ok','failed','cancelled'] as const)('checkpoints only the request, edit and terminal answer (%s)',async outcome=>{
+    store.list.mockResolvedValue([]);
+    store.put.mockResolvedValue(undefined);
+    const q={role:'user' as const,id:'q',content:'Case ID: AQ-7.',time:1};
+    const a={role:'assistant' as const,id:'a',content:'partial',replyTo:q.id};
+    const props={model:'nano',semantic:false,restore:vi.fn(),insert:vi.fn()};
+    const {rerender}=render(<WorkspaceHistory {...props} busy messages={[q,a]}/>);
+    await waitFor(()=>expect(store.put).toHaveBeenCalledTimes(1));
+    rerender(<WorkspaceHistory {...props} busy messages={[q,{...a,content:'partial stream'}]}/>);
+    const edited={...q,updatedPage:'pg_41'};
+    rerender(<WorkspaceHistory {...props} busy messages={[edited,a]}/>);
+    await waitFor(()=>expect(store.put).toHaveBeenCalledTimes(2));
+    const final={...a,content:'end',outcome,time:5};
+    rerender(<WorkspaceHistory {...props} busy={false} messages={[edited,final]}/>);
+    await waitFor(()=>expect(store.list).toHaveBeenCalledTimes(4));
+    expect(store.put).toHaveBeenCalledTimes(outcome==='ok'?3:2);
+    expect(JSON.stringify(store.put.mock.calls)).not.toContain('partial');
+    const [type,key,value]=store.put.mock.calls.at(-1)!;
+    expect([type,key]).toEqual(['conversation',q.id]);
+    expect(value.messages).toEqual(outcome==='ok'?[edited,final]:[edited]);
+    expect(value.episodes[0]).toMatchObject({first:q.id,edits:[q.id],sources:{case:q.id},
+        status:outcome==='ok'?'answered':'interrupted'});
 });

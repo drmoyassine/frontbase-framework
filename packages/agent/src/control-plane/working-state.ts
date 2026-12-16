@@ -113,14 +113,71 @@ export function workingFragments(state:WorkingState, ranking:readonly string[]=[
     return [{section:'working',text:'Current user statements\n'+text}];
 }
 
+/** Private timeline only. Keep the archive and its compact source index in
+ * the same encrypted revision. Recompute from the transcript after edits.
+ * A completed assistant reply is never a verified task outcome. */
+export type ConversationLine={
+    id:string; role:'user'|'assistant'; content:string; updatedPage?:string;
+    time?:number; replyTo?:string; outcome?:'ok'|'failed'|'cancelled';
+};
+export type ConversationEpisode={
+    first:string; last:string; turns:number; status:'answered'|'interrupted';
+    sources:Partial<Record<TaskField,string>>;
+    edits?:string[];
+};
+
+export function conversationEpisodes(lines:readonly ConversationLine[]):ConversationEpisode[]{
+    const result:ConversationEpisode[]=[];
+    const seen=new Set<string>();
+    let current:ConversationEpisode|undefined,goal:string|undefined,record:string|undefined;
+    let segment:ConversationLine[]=[];
+    for(let i=0;i<lines.length;i++){
+        const question=lines[i];
+        if(!question.id||seen.has(question.id)||question.role!=='user')return [];
+        seen.add(question.id);
+        const answer=lines[i+1]?.role==='assistant'?lines[++i]:undefined;
+        if(answer){
+            if(!answer.id||seen.has(answer.id)||answer.replyTo&&answer.replyTo!==question.id)return [];
+            seen.add(answer.id);
+        }
+        const single=workingState([question]).facts;
+        const reset=/^(start over|new (?:case|task)|clear (?:this |the )?task|forget (?:the |my )?case)[.!]?$/i.test(question.content.trim());
+        if(!current||reset||current.turns>=8||current.status==='interrupted'||
+            (single.case && record && single.case.value!==record)||
+            (single.goal && goal && single.goal.value!==goal)){
+            current={first:question.id,last:question.id,turns:0,status:'interrupted',sources:{}};
+            result.push(current);
+            segment=[];
+            goal=record=undefined;
+        }
+        goal=single.goal?.value??goal;
+        record=single.case?.value??record;
+        segment.push(question);
+        if(recordedPage(question.updatedPage))(current.edits??=[]).push(question.id);
+        current.turns++;
+        current.last=answer?.id??question.id;
+        current.status=answer?.content.trim()&&(!answer.outcome||answer.outcome==='ok')?'answered':'interrupted';
+        current.sources=Object.fromEntries(workingLines(workingState(segment))
+            .map(row=>[row.name,segment[row.source].id]));
+    }
+    return result;
+}
+
 /** Keep the derived record in the same encrypted revision. Never displace
  * transcript data to save a summary that can be reconstructed. */
 export function conversationRecord<T extends Line>(model:string,time:number,messages:T[]) {
     const record={model,time,messages};
     const working=workingState(messages);
-    if (!Object.keys(working.facts).length) return record;
-    const snapshot={...record,working};
-    return new TextEncoder().encode(JSON.stringify(snapshot)).length<=120*1024?snapshot:record;
+    const lines:readonly Line[]=messages;
+    const episodes=lines.every((m):m is ConversationLine=>'id' in m && typeof m.id==='string' &&
+        (m.role==='user'||m.role==='assistant')) ? conversationEpisodes(lines):[];
+    const summary=Object.keys(working.facts).length?{...record,working}:record;
+    const fits=(value:unknown)=>new TextEncoder().encode(JSON.stringify(value)).length<=120*1024;
+    if(episodes.length){
+        const snapshot={...summary,episodes};
+        if(fits(snapshot))return snapshot;
+    }
+    return summary===record||fits(summary)?summary:record;
 }
 
 const names:Record<string,TaskField>={

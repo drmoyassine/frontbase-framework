@@ -301,7 +301,15 @@ async function start() {
         history.push({ role: 'user', content: question });
         line(question); prompt.value = '';
         const answer = line('');
+        const turn={id:crypto.randomUUID(),time:Date.now()};
+        let finished=false;
         try {
+            if(storage&&save.checked){
+                try { await saveTurn(storage,question,'',profile.runtime,turn); }
+                catch { deviceStatus.textContent='Could not save this question.'; }
+                active.signal.throwIfAborted();
+                if(invalidated)return;
+            }
             const render = (text: string) => { answer.textContent = text; };
             if (dockerProfile) {
                 const response = await fetch('/api/frontagent/visitor/' + encodeURIComponent(dockerProfile), {
@@ -318,14 +326,15 @@ async function start() {
                 if (savedNote) turns[turns.length - 1] = {role:'user', content:'Saved visitor note: ' + savedNote + '\n' + question};
                 await agent!.generate(turns, active.signal, render, text => { status.textContent = text; }, question);
             }
+            finished=!active.signal.aborted;
             status.textContent = '';
         } catch (error) { status.textContent = active.signal.aborted ? 'Stopped' : String(error); }
         finally {
-            if (!invalidated && answer.textContent) {
+            if (finished && !invalidated && answer.textContent?.trim()) {
                 history.push({ role: 'assistant', content: answer.textContent });
                 if (storage && save.checked) {
                     try {
-                        await saveTurn(storage, question, answer.textContent,profile.runtime);
+                        await saveTurn(storage, question, answer.textContent,profile.runtime,turn);
                         deviceStatus.textContent = 'Conversation saved. Changes sync when connected.';
                     } catch { deviceStatus.textContent = 'Could not save this turn. Check device storage and sign-in.'; }
                 }

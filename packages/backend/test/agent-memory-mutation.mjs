@@ -6,7 +6,16 @@ import {fileURLToPath} from 'node:url';
 
 const policy='/agent/dist/control-plane/memory.js';
 const service='/backend/dist/api/agent-memory.js';
+const episodes='/backend/dist/api/agent-episodes.js';
+const episodeSuite='./agent-episodes.mjs';
 const mutations=[
+    ['episode partition',service,"'agent-episode-v1', initial.partition, task","'agent-episode-v1', task",episodeSuite],
+    ['episode recipient',episodes,'memoryBinding(recipient)','binding',episodeSuite],
+    ['episode destination',episodes,'permitted(false, destination)','permitted(false)',episodeSuite],
+    ['episode revocation',episodes,'before !== await revision() || !await permitted(false, destination)','before !== await revision()',episodeSuite],
+    ['episode grant before insert',service,'if (!await permitted(true))','if (false)',episodeSuite],
+    ['episode revision',episodes,'before !== await revision()','false',episodeSuite],
+    ['episode position',episodes,'String(event.order), event.id','String(1), event.id',episodeSuite],
     ['actor identity',policy,'principal(actorGrant.actor) !== actor','false'],
     ['published revision',policy,'[agent.id, agent.revision]','[agent.id]'],
     ['both assignments',policy,'partition(grant.scope) !== bucket','false'],
@@ -30,7 +39,7 @@ const run=code=>spawnSync(process.execPath,['--input-type=module','-e',code],{
 });
 const baseline=run("await import('./agent-memory.mjs')");
 assert.equal(baseline.status,0,baseline.stderr.slice(-600));
-for(const [label,path,find,replacement] of mutations){
+for(const [label,path,find,replacement,suite='./agent-memory.mjs'] of mutations){
     const job=run(`
         import {registerHooks} from 'node:module';
         let applied=false;
@@ -42,7 +51,7 @@ for(const [label,path,find,replacement] of mutations){
             if(modified!==source)applied=true;
             return {...out,source:modified};
         }});
-        try { await import('./agent-memory.mjs'); }
+        try { await import(${JSON.stringify(suite)}); }
         catch(e){if(!applied||e.code!=='ERR_ASSERTION')throw e;process.exitCode=17;}
     `);
     assert.equal(job.status,17,label+' must fail its check. '+job.stderr.slice(-500));

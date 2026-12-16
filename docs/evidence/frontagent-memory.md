@@ -760,3 +760,64 @@ Each bank clears the 95% minimum independently. All 75 final responses copied th
 - Serial workspace type checks and build passed, including the rebuilt control-plane exports. The initial check used stale declaration files. Console staging, pinned asset checks, all 11 archive budgets, agent tests including 1,000 seeded allocation cases, 302 browser tests in 32 files, history, role, persona, model, host smoke, offline sync and replication tests passed.
 - Backend conformance measured 252/334 with zero violations, 31 external-disabled cases, 50 expected refusals and one blocked fixture. All 15 memory access mutations and 24 core security mutations were detected. The broader backend mutation command stopped intentionally at the next suite's initial auth-form baseline. Its aggregate result is incomplete.
 - Synthetic, English, explicit updates and single-field lookup probes only. The runner used the real local wllama session, context allocator and encrypted store with fixed acknowledgments and scripted checkpoint writes. It did not exercise arbitrary conversation, open-ended summarization, concurrent devices, a live hosted model or the full chat UI. Hosted checks use fixtures. No deployment, publication or credential-dependent tests. Next validate idempotent event ingestion and episode boundaries in Sprint 2D.
+
+## Sprint 2D
+
+Local experiment on 16 December 2026. Two separate paths preserve the boundary between what a person said and what an application verified.
+
+### What is captured
+
+- Workspace chat checkpoints a question before streaming, the page identifier after a successful reviewed edit and a completed answer. Each revision has the original message IDs. A derived private episode index links the current fields and reviewed edits to the corresponding user messages. A new case, goal change, reset, interrupted exchange or eight-turn limit starts a new group. If the 120 KiB snapshot budget is tight the transcript takes precedence over the working summary and index. Existing records remain readable.
+- Visitor chat with saving enabled uses one question ID across pending and answered revisions. A pending question survives in storage but cannot be replayed as an answer. Saving preferences and separation between local and hosted history still apply. Neither chat sends partial text to the archive or converts private messages into shared observations.
+- A [trusted host adapter](../../packages/backend/src/api/agent-episodes.ts) accepts bounded user, assistant, application, tool and finish events under the existing live memory assignments. The host must supply the stable task, operation ID, time, sequence, outcome and any structured field. A case, agent or destination supplied by a model is never sufficient. Each task has an independent keyed partition. Original records remain encrypted and inspectable by assigned users. Exact retries acknowledge the stored operation. A reused position or changed payload conflicts.
+- The [episode projection](../../packages/agent/src/control-plane/episodes.ts) orders up to 256 observations by **sequence**, even when timestamps disagree. It retains the 16 latest distinct fields with source ID, actor binding, time and kind. A missing sequence suppresses all projected claims. A broken link invalidates the projection but preserves the original observation. A revision change during paging invalidates the read. No model call or embedding update is required to maintain an episode.
+- Successful assistant replies close exchanges only. A failed receipt removes an older claim for that field. A cancelled exchange cannot be silently repaired by a finish event. It requires an explicit retry linked to the failed request. A later observation reopens a closed task. The adapter never executes a receipt.
+
+### Iterations
+
+The initial projection lost the cancelled exchange on premature closure. A second test exposed a task that could close with only two finish signals. Keep the failed request inspectable and require actual work plus an explicit final host confirmation. A write initially decrypted an old sync page on every append. The final path reuses the validated encrypted insert, grant recheck and operation receipt directly.
+
+A pilot using a new model conversation per probe stopped on the free-memory guard after five responses. All five copied the field and value in quotes. The pilot had checked bare values only. The revised runner uses a single model slot with prompt reuse disabled and a fresh prompt for every independent question. Its six pilot fields passed the Sprint 2C single-field rule. Report bare copies separately. Do not pool pilots with the scored runs.
+
+### Evidence and answers
+
+[Fixture and gates](../../packages/backend/test/episode-cases.mjs) and [Nano runner](../../scripts/frontagent-episodes.mjs). Each bank has 24 distinct corrections across six fields and three sources. One bank uses normal arrival. The other delivers completion first, leaves a gap, fills the gap and retries each operation. A competing task uses the same source ID. Assistant text repeats an obsolete value. The first city correction pits York against Oslo. The host uses the parsed question to read a field reference. Only its selected text and label, the default workspace prompt and the question reach the browser. Gold values and source IDs stay in the scoring process.
+
+| Measure | Ordered | Reordered and retried |
+| --- | ---: | ---: |
+| Correct value, origin, author and source ID | 24/24 | 24/24 |
+| Wrong or additional sources | 0 | 0 |
+| Missing field withheld | 24/24 | 24/24 |
+| Wrong recipient and blocked destination withheld | 24/24 each | 24/24 each |
+| Withheld during the gap | No gap | 24/24 |
+| Supported Nano replies | 24/24 | 24/24 |
+| Stale or neighboring substitutions | 0 | 0 |
+| Bare values without labels | 0/24 | 0/24 |
+| Median first text | 2.351 s | 2.879 s |
+| Largest measured input | 117 tokens | 117 tokens |
+
+The same source, gap and permission checks passed independently on in-memory SQLite and temporary loopback PostgreSQL 17. These are repetitions of the same cases. Only the SQLite run fed Nano. One 64-observation reverse-order capture and subsequent projection measured 215 ms and 55 ms on SQLite, 5,376 ms and 752 ms on PostgreSQL. The latter includes local driver and connection overhead. These samples under varying load cannot establish a speedup or a production service target. The Node process reported 92 and 101 MiB RSS respectively, excluding the database server and browser.
+
+CPU-only LFM2.5-230M, Chrome, wllama, 4,096-token window, six threads, one model, no simultaneous builds. Minimum free memory sampled during the final browser benchmark was 1,708 MiB. The test requires 95% in **each** bank and zero incorrect sources. An exact value or its exact field line can have enclosing quotes. Extra claims fail. The unavailable-field checks stop at the adapter before inference. They measure enforced withholding, not a model's ability to decline an unsupported question.
+
+### Verification
+
+- Checked every arrival order of a seven-event comparison in the pure projection. All 5,040 permutations and 13,699 distinct ordered prefixes preserved source identity and withheld premature closure. The lost-acknowledgment test on PGlite and SQLite now sends a pending question followed by the completed exchange under the same key. One logical record survives at version two.
+- Serial workspace checks and build passed. Targeted browser type diagnostics were zero. All 322 browser tests in 34 files passed, including incomplete streams, cancelled and failed responses, write review, pending visitor storage and the offline builder. The agent tests passed, including 1,000 seeded context allocations. The history, workspace profile, model, persona, offline sync, replication and local host checks passed. Console staging, pinned assets and all 11 package budgets passed.
+- Backend conformance recorded 252 of 334 operations with zero violations, 31 external-disabled operations, 50 expected refusals and one blocked fixture. All 22 memory access mutations were detected, including seven new episode checks. The aggregate unrelated backend mutation suites and credential-dependent remote tests were not run.
+- All jobs ran serially. One sample during the console build showed only 491 MiB free, separately from the browser benchmark. A subsequent SQLite rerun took 64 ms to append 64 observations and 17 ms to project them. The difference reinforces the need to treat these local timings as load-dependent.
+
+### Reproduction and limits
+
+Run after the workspace build with the pinned local Nano weights. Use a temporary loopback database for the optional PostgreSQL run. The fixture refuses a remote PostgreSQL URL.
+
+```sh
+node packages/agent/test-working-state.mjs
+node packages/backend/test/agent-episodes.mjs
+node packages/backend/test/agent-memory-mutation.mjs
+node packages/frontagent/test/offline-replication.mjs
+node scripts/frontagent-context-4k.mjs <directory-containing-lfm230.gguf> --episodes --pilot
+node scripts/frontagent-context-4k.mjs <directory-containing-lfm230.gguf> --episodes
+```
+
+These are scripted English field reads. The browser experiment combines the real assigned SQLite reference with the real Nano session and allocator. It does not establish general semantic retrieval accuracy, automatic interpretation of arbitrary tool results, live cross-device case enrollment or a production chat integration for case references. Revisable intelligence and erasure are scope for 2E. No public API, deployment or model training.

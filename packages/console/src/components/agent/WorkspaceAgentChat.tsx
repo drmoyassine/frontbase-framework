@@ -27,6 +27,9 @@ interface ChatMessage {
     content: string;
     attachments?: WorkspaceAttachment[];
     updatedPage?: string;
+    time?: number;
+    replyTo?: string;
+    outcome?: 'ok'|'failed'|'cancelled';
 }
 
 interface SSEEvent {
@@ -82,12 +85,12 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         const userMsg: ChatMessage = {
             id: crypto.randomUUID(),
             role: 'user',
-            content: message.content, attachments: message.attachments,
+            content: message.content, attachments: message.attachments, time:Date.now(),
         };
 
         const assistantMsg: ChatMessage = {
             id: crypto.randomUUID(),
-            role: 'assistant',
+            role: 'assistant', replyTo:userMsg.id,
             content: '',
         };
 
@@ -122,7 +125,8 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 userMsg.attachments = await readWorkspaceAttachments(message.files, !!message.vision, controller.signal);
                 setMessages(prev => prev.map(m => m.id === userMsg.id ? { ...userMsg } : m));
             }
-            const turns = [...history, userMsg].filter(m => m.content.length > 0);
+            const turns = [...history, userMsg].filter(m => m.content.length > 0 &&
+                (m.role!=='assistant'||!m.outcome||m.outcome==='ok'));
             const latestImages = acceptsImages ? turns.map(turn => !!turn.attachments?.some(attachment => attachment.image)).lastIndexOf(true) : -1;
             const allMessages = turns.map((turn, index) => {
                 const references = acceptsAttachments ? turn.attachments?.filter(attachment => attachment.text).map(attachment =>
@@ -179,6 +183,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             const decoder = new TextDecoder();
             let buffer = '';
             let accumulatedContent = '';
+            let terminal=false;
 
             while (true) {
                 const { done, value } = await reader.read();
@@ -196,10 +201,13 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                     if (!trimmed || !trimmed.startsWith('data: ')) continue;
 
                     const jsonStr = trimmed.slice(6); // Remove "data: " prefix
-                    if (jsonStr === '[DONE]') continue;
+                    if (jsonStr === '[DONE]') { terminal=true; continue; }
 
                     try {
                         const raw = JSON.parse(jsonStr);
+                        const reason=raw.choices?.[0]?.finish_reason ?? raw.finish_reason;
+                        if(reason==='stop'||raw.type==='message_stop'||raw.done===true) terminal=true;
+                        if(raw.error || raw.type==='error'||['length','error','content_filter'].includes(reason))failed=true;
                         const delta=raw.choices?.[0]?.delta?.content ?? raw.delta?.text ?? raw.response;
                         const event:SSEEvent=typeof delta==='string' ? {type:'text',content:delta} : raw;
                         // Surface every event to the component (quota / balance updates).
@@ -237,6 +245,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                             // Rendered by the component via onEvent (banner). If blocked, no text
                             // follows; surface a short notice in the bubble for context.
                             if (event.blocked) {
+                                failed=true;
                                 accumulatedContent += `\n⛔ ${event.reason || 'Credit quota exhausted.'}\n`;
                                 setMessages(prev => {
                                     const next = [...prev];
@@ -246,15 +255,17 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                                 });
                             }
                         } else if (event.type === 'done') {
+                            terminal=true;
                             break;
                         }
                     } catch {
-                        // Skip malformed JSON lines
+                        failed=true;
                     }
                 }
             }
+            if(!terminal)throw new Error('Workspace reply interrupted.');
         } catch (error: unknown) {
-            if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
+            if (controller.signal.aborted) return;
 
             failed = true;
             console.error('[SSEChat Error]', error);
@@ -271,7 +282,10 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             });
         } finally {
             if (abortRef.current === controller) {
-                observer?.finish(controller.signal.aborted ? 'cancelled' : failed ? 'failed' : 'complete');
+                const outcome=controller.signal.aborted?'cancelled':failed?'failed':'ok';
+                const time=Date.now();
+                setMessages(prev=>prev.map(m=>m.id===assistantMsg.id?{...m,time,outcome}:m));
+                observer?.finish(outcome==='ok'?'complete':outcome);
                 abortRef.current = null;
                 setIsLoading(false);
                 setProgress('');
