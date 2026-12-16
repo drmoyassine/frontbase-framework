@@ -5,7 +5,7 @@ import { browserModels, type BrowserModel } from '@frontbase/agent/browser-model
 import { clockTool, type AgentTool } from './tools';
 export { clockTool };
 type SDKMessage = DeviceTurn & { images?: BrowserAgentMessage['images'] };
-export function createFrontagent(options: { model?: BrowserModel['id']; semantic?: boolean; context?: number; modelUrl?: string; projectorUrl?: string; tools?: AgentTool[] } = {}) {
+export function createFrontagent(options: { model?: BrowserModel['id']; semantic?: boolean; context?: number; allocation?: import('@frontbase/agent/control-plane').ContextAllocation; modelUrl?: string; projectorUrl?: string; tools?: AgentTool[] } = {}) {
     // Existing integrations without a profile expect Qwen, including custom mirrors.
     const profile = browserModels.find(entry => entry.id === (options.model ?? 'qwen'));
     // Older JavaScript callers may still pass an engine. Every model runs on wllama.
@@ -34,7 +34,7 @@ export function createFrontagent(options: { model?: BrowserModel['id']; semantic
             signal.throwIfAborted();
             return generateWllamaWorkspaceTurn({
                 session, name: 'Frontbase Agent', system: persona?.content ?? 'You are the Frontbase Agent. Answer briefly.',
-                messages: turns, context, url, signal, status, render, thinking: profile.id === 'qwen' && persona?.thinking === true, tools,
+                messages: turns, context, contextLimits:{allocation:options.allocation}, url, signal, status, render, thinking: profile.id === 'qwen' && persona?.thinking === true, tools,
                 model: profile.model, projectorUrl,
             });
         },

@@ -67,15 +67,7 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
                     </select>
                 </label>
                 <p className="text-xs text-muted-foreground">This limits the history sent with each request. Your chat stays on screen.</p>
-                <label className={item}><input type="checkbox" className="mt-1" checked={!!context?.compact}
-                    onChange={e=>onContext({...context,compact:e.target.checked})} />Shorten long text chats to reserve room for the reply</label>
-                {context?.compact && <label className="grid gap-1 text-sm">Text budget before shortening
-                    <select className="rounded-md border bg-background p-2" value={context.budget ?? 4096}
-                        onChange={e=>onContext({...context,budget:Number(e.target.value)})}>
-                        {[4,8,16,32].map(n=><option key={n} value={n*1024}>{n}K</option>)}
-                    </select>
-                    <span className="text-xs text-muted-foreground">Estimated conservatively from UTF-8 size. Keep within the model window. Image turns retain full context.</span>
-                </label>}
+                <p className="text-xs text-muted-foreground">Adjust token limits under Settings → Context allocation.</p>
                 <fieldset className="space-y-2 rounded-md border p-3">
                     <legend className="px-1 text-sm font-medium">Look up on this device</legend>
                     {([['notes','My notes'],['pages','Saved page names'],['savedViews','Saved view titles'],['components','Builder components']] as const).map(([key,label]) =>

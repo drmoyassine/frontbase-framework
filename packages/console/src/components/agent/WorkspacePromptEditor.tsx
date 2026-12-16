@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 import { WorkspacePromptOrder } from './WorkspacePromptOrder';
 import { PromptSectionsEditor } from './PromptSectionsEditor';
 import { WorkspaceCapabilities } from './WorkspaceCapabilities';
-import { workspaceGrants, generationError, defaultGeneration } from '@frontbase/agent/control-plane';
+import { ContextAllocationSettings } from './ContextAllocationSettings';
+import { workspaceGrants, generationError, defaultGeneration, validContextAllocation } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
 import { assemblePrompt, defaultWorkspaceDraft, editProfile, runtimeProfile } from './promptSections';
 import { useAuthStore } from '@/stores/auth';
@@ -80,7 +81,8 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
     const dirty = JSON.stringify(draft) !== JSON.stringify(savedForm(revision));
     const { sections, ...fields } = draft;
     const { systemPrompt, promptSections, error: promptError } = assemblePrompt(sections);
-    const error = promptError || workspaceLoopError(draft.loop) || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
+    const error = promptError || workspaceLoopError(draft.loop) ||
+        (draft.context?.allocation && !validContextAllocation(draft.context.allocation) ? 'Check section minimums, maximums and reserves in Settings.' : '') || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
     const grants = revision.active?.tools ?? defaultDraft.tools;
     const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
     const published = { ...publicFields, profile: runtimeProfile(revision.active) };
@@ -192,6 +194,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                 <Input name="name" required value={draft.name} maxLength={100}
                                     onChange={e => setDraft({ ...draft, name: e.target.value })} />
                             </label>
+                            <ContextAllocationSettings context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <details className="rounded-lg border p-3 text-sm">
                                 <summary className="cursor-pointer font-medium">Response settings</summary>
                                 <label className="my-3 flex items-center gap-2">

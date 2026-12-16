@@ -41,6 +41,18 @@ describe('wllama chat session', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
+    it('limits Nano to one line for exact field reads and keeps actual conditions intact', async () => {
+        const session=new WllamaSession();
+        for(const text of ['pending: inventory','budget: GBP 10000\ncondition: housing included']) {
+            await session.run({...options(),url:location.origin+nanoModel.path,completion:{
+                messages,tuning:{stopSequences:['END']},contextLimits:{fragments:[
+                    {section:'working',text,fieldRead:true,required:true}
+                ]}
+            }});
+        }
+        expect(backend.complete.mock.calls.map(([request])=>request.stop)).toEqual([['END','\n'],['END']]);
+        await session.close();
+    });
     it('applies browser-only sampling and thread limits without reusing a disabled prefix', async () => {
         const session=new WllamaSession();
         const tuning={browserThreads:3,browserTopK:8,browserMinP:0.15,reusePrefix:false,stopSequences:['END'],browserRepetitionPenalty:1.1};
