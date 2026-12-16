@@ -25,6 +25,8 @@ export type KnowledgeDiscovery = {
     skills:readonly string[];
     /** Local similarity scores in input order. Never send this input to a provider. */
     rank?:KnowledgeRanker;
+    /** Optional, trusted preparation observer. Cannot report a successful application. */
+    prepare?:import('./learning.ts').LearningRun['prepare'];
     onUse?:(receipt:KnowledgeUse & {cost:number;measurement:string})=>void;
 };
 
@@ -69,7 +71,7 @@ export function chooseGuidance(query:string,labels:readonly string[],scores?:rea
 }
 
 export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,skillsOff:boolean,signal:AbortSignal) {
-    const {recipient,destination,catalog,rank,onUse}=input;
+    const {recipient,destination,catalog,rank,onUse,prepare}=input;
     const binding=memoryBinding(recipient);
     if (!binding || recipient.scope.preset!=='shared' || !query.trim() || query.length>2048) return null;
     const eligible=(card:KnowledgeCard)=>card.matches(recipient,destination) &&
@@ -105,5 +107,5 @@ export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,sk
             return value && memoryBinding(who)===binding && eligible(picked)?value:null;
         },
     };
-    return {recipient,destination,source,guidance:{receipt,onUse}};
+    return {recipient,destination,source,guidance:{receipt,onUse,prepare:prepare && ((signal:AbortSignal)=>prepare(picked,signal))}};
 }

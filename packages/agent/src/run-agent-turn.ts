@@ -1936,6 +1936,12 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
           turnSignal.throwIfAborted();
           const cost=result.fragmentCosts.at(-1);
           if (!cost || !current || current.text!==fragments?.at(-1)?.text) throw Error('Memory unavailable.');
+          if (guidance.prepare) {
+            if (!await guidance.prepare(turnSignal) ||
+                (await source.read(recipient,destination,turnSignal))?.text!==current.text)
+              throw Error('Memory unavailable.');
+            turnSignal.throwIfAborted();
+          }
           guidance.onUse?.({...guidance.receipt,cost,measurement:result.measurement});
         }
         prepared=result.messages;

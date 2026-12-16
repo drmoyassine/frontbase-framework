@@ -18,14 +18,17 @@ export async function runDiscovery({chromium,origin,path,free}){
             });
             return;
         }
-        const names=process.argv.includes('--pilot')?['pilot']:['first','replay'];
+        const bank=process.argv.includes('--learn')?(await import('../packages/backend/test/learning-cases.mjs')).learningBank:discoveryBank;
+        const names=process.argv.includes('--pilot')?['pilot']:process.argv.includes('--replay')?['replay']:['first','replay'];
         for(const name of names){
             const times=[],cost=[],delta=[],rankTime=[];
+            let minimumFreeMiB=free();
             const safe=async()=>{
                 for(let n=0;free()<1900&&n<12;n++)await new Promise(done=>setTimeout(done,2500));
+                minimumFreeMiB=Math.min(minimumFreeMiB,free());
                 assert(free()>=1900,'Low free RAM');
             };
-            await discoveryBank(name,{
+            await bank(name,{
                 async rank(query,labels){
                     await safe();
                     const start=performance.now();
@@ -68,7 +71,7 @@ export async function runDiscovery({chromium,origin,path,free}){
             });
             const median=xs=>xs.sort((a,b)=>a-b)[Math.floor(xs.length/2)];
             console.log('Nano',JSON.stringify({name,firstMs:median(times),rankMs:median(rankTime),
-                added:median(delta),maxAdded:Math.max(...delta),promptTokens:median(cost),peak:Math.max(...cost),responses:cost.length}));
+                added:median(delta),maxAdded:Math.max(...delta),promptTokens:median(cost),peak:Math.max(...cost),responses:cost.length,minimumFreeMiB}));
         }
         await page.evaluate(()=>window.session.close());
     } finally {await browser.close();}

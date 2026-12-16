@@ -70,7 +70,7 @@ export type WorkspaceBudget = ContextLimits & {
 };
 
 export type WorkspaceMemory = {
-    guidance?: {receipt:KnowledgeUse; onUse?:KnowledgeDiscovery['onUse']};
+    guidance?: {receipt:KnowledgeUse; onUse?:KnowledgeDiscovery['onUse']; prepare?:(signal:AbortSignal)=>Promise<boolean>};
     recipient: import('./control-plane/memory.ts').MemoryRecipient;
     source: import('./control-plane/memory.ts').MemoryReference;
     destination: import('./control-plane/memory.ts').MemoryDestination;

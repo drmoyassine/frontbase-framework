@@ -1052,3 +1052,75 @@ node scripts/frontagent-context-4k.mjs <model-directory> --discover
 ```
 
 Next, Sprint 2G should distinguish prepared revisions from actually applied guidance, record verified outcomes and corrections, and compare against a frozen baseline on unseen tasks.
+
+## Sprint 2G
+
+Local verification on 17 December 2026, following the 2F.3 commit `1eb58b5f`. The [learning contract](../../packages/agent/src/control-plane/learning.ts) and [host journal](../../packages/backend/src/api/agent-learning.ts) distinguish selection, actual application and observed result. See the [host example](../plans/frontbase-memory.md#6-delivery-and-evidence).
+
+### What the benchmark measures
+
+The [fixture](../../packages/backend/test/learning-cases.mjs) fixes expected decisions independently of the calculator. Each annual budget is a synthetic, single-currency task. The original rule considers advertised tuition only. The candidate considers net tuition, confirmed scholarships, housing, tuition-only requests and missing costs. Free housing overrides the quoted rent. A scholarship cannot offset more than tuition. If tuition alone exceeds the limit, a missing rent does not prevent a rejection.
+
+A six-case pilot preceded two separate sets of 24 tasks. For each task, present identical amounts and wording to each revision. Reverse catalog order and replay source events in a different order in the second set. A scholarship deadline competes with the budget topic. Require the correct source and revision before any model request. Keep the verifier and expected answer out of the prompt. Accept only a complete matching action, optionally with the exact Action label and trailing period. A partial or unknown action does not reach the calculator.
+
+[The browser adapter](../../scripts/frontagent-discovery.mjs) runs real MiniLM and Nano on CPU with the local 4,096-token profile, six threads, prompt reuse off and one generation session at a time. The harness supplies the actual messages to wllama. The adapter returns generated text through a simulated stream. A host calculator performs the action on a synthetic offer, then a separate fixture compares its decision with the answer key. This measures the combination of retrieval, model action selection and deterministic application logic. It does not establish independent arithmetic, arbitrary tool use, or production accuracy. All questions explicitly name the annual budget topic, so this is not a new paraphrase benchmark.
+
+### Iterations and counterexamples
+
+- The first model pilot selected the right revision 12/12 times. Three answers shortened “Check tuition” to “Action: Check”. Strict matching rejected them. The paired result was incomplete even though the candidate itself returned six complete actions.
+- Label the case fields and request the full Action line. Keep the scoring rule. Now 12/12 action lines matched. Correct decisions increased from 2/6 to 6/6. Freeze this format for the two fresh sets.
+- A third pilot policy ignored awards and fell from 6/6 to 4/6. The two new exclusions led to a rollback recommendation. The simulated reviewer restored revision 2 as a new revision. The remedy suggested subtracting confirmed awards. This negative control is excluded from the candidate benchmark.
+- [Lifecycle tests](../../packages/backend/test/agent-learning.mjs) injected a correction during a read. The first implementation returned an obsolete success. Checking for newer records after verification invalidated that read. The next read saw the correction. The test also covers stale parents, changed verifier evidence, a lost acknowledgement, a changed scope, revoked access, private draft creation and late outcomes after a different revision becomes active.
+
+### Results
+
+| Measure | First 24 | Second 24 as originally labelled | Same second 24 after audit |
+| --- | ---: | ---: | ---: |
+| Tuition-only rule | 12/24 | 9/24 | 10/24 |
+| Revised rule | 24/24 | 23/24 | 24/24 |
+| Correct topic and revision, both rules | 48/48 | 48/48 | 48/48 |
+| Exact actions, both rules | 48/48 | 48/48 | 48/48 |
+| Wrong sources / unknown pairs | 0 / 0 | 0 / 0 | 0 / 0 |
+| Previously correct decisions lost | 0 | 0 | 0 |
+| Unaffordable offers recommended, original → revised | 4 → 0 | 3 → 0 | 3 → 0 |
+| Median ranking time | 88 ms | 71 ms | 77 ms |
+| Median first visible model text after ranking and preparation | 3,641 ms | 1,722 ms | 1,977 ms |
+| Median extra user-message tokens | 22 | 22 | 22 |
+| Median / peak prompt size | 146 / 147 | 146 / 147 | 146 / 147 |
+
+**Label correction.** In the second set, case 13 was initially marked affordable. Tuition of 16,600 less an award of 3,500 plus rent of 3,600 totals 16,700, exceeding the 15,700 cap. Both rules correctly excluded it. The first-use score for the candidate remains 23/24 (95.8%). The same prompts and decisions scored 24/24 on a separate replay with that one label corrected. Keep both labels and check the original threshold as well. The fixture now independently audits expected decisions against available housing allowances before running. A repeated task counts once.
+
+On the audited cases, the candidate included 23/23 eligible offers, excluded 19/19 unaffordable offers and asked for missing details 6/6 times. The original rule included 10/23 eligible offers, excluded 12/19 unaffordable offers and asked for missing details 0/6 times. No other topic was used. All scoring and attribution thresholds apply separately per set. For an unsupported query, use the separate 2F.3 abstention checks.
+
+The timing samples measure individual local stages. They exclude database preparation, verification and the later outcome. Available system memory reached 2,027 MiB during the first full Chrome job and 5,379 MiB during the corrected replay. These are sampled free system memory figures, not process RSS. Builds and model sessions were serialized. A six-thread browser test does not measure production hosting costs.
+
+### Verification and limits
+
+- [SQLite and loopback PostgreSQL 17](../../packages/backend/test/offline-database.mjs) ran the same lifecycle, pilot, rollback and paired decisions. The database-only tests intercept generation with the approved action. They validate persistence and routing. They are repeats of the same questions and contribute no additional independent model trials.
+- The lifecycle suite tests a matching failure-linked observation in a completed task, a retry and a later observation with identical text and a different ID. Only the first authorized observation could support that private draft. The [threshold tests](../../packages/agent/test-learning.mjs) require an improvement, a complete comparison and at least 95%. A newly wrong decision still triggers rollback even at 19/20.
+- All 84 memory access mutations were rejected, including 15 new checks. The prior competing-label challenge still chose 16 explicit matches and withheld all 24 missing or ambiguous targets. The previous discovery lifecycle allowed eight requests and blocked 35 before dispatch. All 277 console agent tests with a command-only 15 s timeout, the agent suite, memory regressions and PGlite replication tests through 1,000 vectors passed. The offline tests cover existing replication, not offline synchronization of this journal.
+- Backend conformance measured 252 of 334 operations with zero violations. The other 82 were 31 disabled external integrations, 50 expected refusals and one blocked fixture. No credentials, production systems or live remote or Docker model calls were used.
+- Two default-timeout console runs each passed 276/277. The existing legacy prompt editor test stopped at 5.49 s and 5.23 s against a 5 s limit. Its assertions passed at 5.43 s with a command-only 15 s timeout. No test defaults or editor assertions changed. The suite also logs React act warnings.
+- Serial workspace type checks and build, console staging, 11 package size limits and local host smoke checks passed. The backend archive was 2,461,750 bytes compressed against a 2,482,624-byte budget. The example declares Node 22.x. This machine used Node 26.7.0 and pnpm 10.15.1.
+- The application supplies signed-in assignments, an immutable evidence resolver and the identifiers to reopen a run. The private log remains encrypted in the existing store. Access ends on revocation or expiry. Physical cleanup and backups are still host responsibilities. Revalidate changed evidence and affected private drafts before any approval. The optional hook adds database work on the request path, especially with a short-lived PostgreSQL connection per query. No automatic enrollment, remote API exposure, new tool rights, training, release or production rollout.
+
+### Reproduction
+
+Build the workspace and run each command separately. The CPU tests use the local pinned files from [2F.3](#sprint-2f3). For a database replay, rerun the backend learning tests with `FRONTBASE_TEST_POSTGRES_URL` pointing to the isolated loopback fixture and unset it before browser tests.
+
+```sh
+pnpm -r --workspace-concurrency=1 check
+pnpm -r --workspace-concurrency=1 build
+pnpm --filter @frontbase/agent test
+pnpm --filter @frontbase/console exec vitest run src/components/agent --pool=threads --maxWorkers=1 --no-file-parallelism --testTimeout=15000
+node packages/backend/test/agent-learning.mjs
+node packages/backend/test/learning-gates.mjs
+node packages/backend/test/agent-memory-mutation.mjs
+node packages/backend/test/compat-conformance.mjs --gate
+node packages/frontagent/test/offline-replication.mjs
+node scripts/frontagent-context-4k.mjs <model-directory> --discover --learn --pilot
+node scripts/frontagent-context-4k.mjs <model-directory> --discover --learn
+node scripts/frontagent-context-4k.mjs <model-directory> --discover --learn --replay
+```
+
+Next, Sprint 2G.1 should test application-defined verification across unrelated workflows. Sprint 2H should expose evidence, controls and correction history in the agent editor and Memory Explorer. Keep private verification details scoped to the authorized case.

@@ -1,3 +1,4 @@
+import {openLearning} from './agent-learning.js';
 import { z } from 'zod';
 import {
     guidanceText, memoryBinding, resolveMemoryAccess, type AgentMemorySession, type KnowledgeCommand,
@@ -207,7 +208,33 @@ export async function openKnowledge(db:DbRunner,cipher:SecretCipher,sign:ReturnT
         } catch { return 'denied'; }
     }
 
+    async function routingKey(entry:PublishedKnowledge,destination:string,qualifiers:readonly string[],skillId?:string) {
+        const digest=await sign('knowledge-card-v1',scope,entry);
+        return sign('knowledge-routing-v1',digest,binding,destination,qualifiers,skillId??null);
+    }
     const library:KnowledgeLibrary={
+        async learning(plan) {
+            try {
+                return await openLearning(plan,{
+                    topic,sign,open,audience:scope,member:()=>access(),
+                    store:(partition,guard)=>new OfflineStore(db,cipher,sign,tenant,partition,async()=>{
+                        if(!await guard())throw Error('Learning access changed');
+                    }),
+                    async revision(spec,active) {
+                        // Applications require the live revision. An outcome may
+                        // arrive later, while its original evidence is retained.
+                        const snapshot=await load();
+                        if(!snapshot?.state.active || (active && snapshot.state.active!==spec.revision))return null;
+                        const row=snapshot.state.revisions.find(r=>r.revision===spec.revision);
+                        if(!row)return null;
+                        const entry=await resolve(row,false);
+                        if(!entry || (entry.advice.kind==='skill')!==!!spec.skillId ||
+                            (await load())?.version!==snapshot.version)return null;
+                        return routingKey(entry,spec.destination,spec.qualifiers??[],spec.skillId);
+                    },
+                });
+            }catch{return null;}
+        },
         close(){closed=true;},
         decide,
         async preview(input) {
@@ -252,14 +279,13 @@ export async function openKnowledge(db:DbRunner,cipher:SecretCipher,sign:ReturnT
                 !closed && Date.now()<expiresAt && memoryBinding(who)===binding && where===destination;
             // Keep no guidance body or source evidence in the discovery index.
             // A version number alone cannot distinguish a restored database.
-            const digest=await sign('knowledge-card-v1',scope,entry);
-            const stamp=await sign('knowledge-routing-v1',digest,binding,destination,qualifiers,skillId??null);
+            const stamp=await routingKey(entry,destination,qualifiers,skillId);
             return Object.freeze({topic,revision,kind,appliesWhen,matches,stamp,qualifiers,...(skillId && {skillId}),
                 source:Object.freeze({
                     async read(who:typeof recipient,where:typeof destination,signal:AbortSignal) {
                         if (signal.aborted || !matches(who,where)) return null;
                         const active=await current(where);
-                        if (!active || active.revision!==revision || digest!==await sign('knowledge-card-v1',scope,active)
+                        if (!active || active.revision!==revision || stamp!==await routingKey(active,destination,qualifiers,skillId)
                             || signal.aborted || !matches(who,where)) return null;
                         return {kind:'fact' as const,text:guidanceText(active)};
                     },

@@ -17,7 +17,24 @@ const library='/backend/dist/api/agent-knowledge.js';
 const reviewSuite='./agent-knowledge.mjs';
 const discovery='/agent/dist/control-plane/knowledge-discovery.js';
 const discoverySuite='./agent-discovery.mjs';
+const learning='/backend/dist/api/agent-learning.js';
+const learnSuite='./agent-learning.mjs';
 const mutations=[
+    ['exact draft observation',learning,'s.id === last.id','true',learnSuite],
+    ['draft topic',learning,'policy.topic !== topic','false',learnSuite],
+    ['concurrent correction',learning,'tail.records.length ||','false ||',learnSuite],
+    ['private identity',learning,'memoryBinding({ ...member, scope: current.scope }) !== binding','false',learnSuite],
+    ['case isolation',learning,"'learning-log-v1', binding, host.audience, run","'learning-log-v1', host.audience, run",learnSuite],
+    ['learning session invalidation',learning,'closed = true','return false',learnSuite],
+    ['application requires active revision',library,'active && snapshot.state.active !== spec.revision','false',learnSuite],
+    ['prepared source',learning,'card.stamp !== versionKey','false',learnSuite],
+    ['read-only assignment',learning,'!write || grant.writable','true',learnSuite],
+    ['evidence origin',learning,'event.trial === trial','true',learnSuite],
+    ['unchanged evidence',learning,'JSON.stringify(current) === JSON.stringify(event)','true',learnSuite],
+    ['correction predecessor',learning,'event.previous === last?.id','true',learnSuite],
+    ['unknown result',learning,"last.kind === 'applied' ? 'unknown'","last.kind === 'applied' ? 'passed'",learnSuite],
+    ['harm overrides match',learning,"last.harm ? 'harm'","false ? 'harm'",learnSuite],
+    ['immutable objective',learning,"cohort, spec, versionKey","cohort, spec.run, versionKey",learnSuite],
     ['catalog change',discovery,'current.length !== cards.length || cards.some','false && cards.some',discoverySuite],
     ['revision stamp',discovery,'old.stamp === row.stamp','true',discoverySuite],
     ['required qualifier',discovery,'!picked.qualifiers.every(t => words.has(t))','false',discoverySuite],
