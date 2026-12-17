@@ -1304,3 +1304,29 @@ These numbers apply to a short authorized record ending a known prompt with subs
 Every arm withheld 24/24 unsupported questions on all three sets with zero wrong selections. The first replay had picked “Missing parcel” on the generic word “parcel”. After removing request framing, a strict subset of a longer title cannot qualify through similarity alone. The holdout probes incomplete names in unrelated domains. Every reviewed bank passed the 95% threshold for both source and response. The recent and lexical baselines missed supported questions. The no-memory control makes no model call and cannot measure spontaneous hallucinations.
 
 The first control gave the non-reviewed arms a bare field and a different prompt. Even with 24/24 sources, semantic and consolidated reads then generated only 23, 17 and 24 exact actions. On the matched prompt, the difference disappeared. The evidence supports a benefit for semantic routing and prompt structure. These short tasks provide no incremental accuracy evidence for review over equally well formatted, correct facts. Review controls who can approve an action and what evidence supports it. The fixed execution order, cold first call and prefix reuse also limit speed comparisons. Minimum free RAM during the matched run was 3,852 MiB.
+
+## Local release checkpoint, 17 December 2026
+
+The working tree after Sprint 2G commit `15b8d399` was tested locally. Its package manifests still identify 0.6.0. These tarballs are local candidates. Neither the npm registry nor any production deployment was updated.
+
+- Passed recursive pnpm checks and builds with workspace concurrency one, console staging, agent tests, 286 console tests in 31 files and a separate TypeScript check of 14 edited console files. The console command used a 15 s timeout per test on this machine. No repository timeout was increased.
+- Passed SQLite memory, episode, intelligence, proposal, discovery, learning, verification and bridge tests. The three original verification sets each scored 20/20 with 20 negative controls blocked. The separate PostgreSQL 17 bridge fixture passed, including signed renewal and live grant changes. The encrypted PGlite replication suite passed reconnect, receipt loss, conflicts, deletion, renewal after expiry, isolation on the same device and denied replay.
+- All 105 memory access mutations failed as expected. Compatibility conformance reported zero violations with 252/334 measured, 31 external-disabled, 50 expected refusals and one blocked fixture. This is partial route coverage.
+- Passed all 11 compressed and unpacked package budgets. The backend and compiler have only 9,526 and 1,485 bytes of compressed headroom respectively. The combined framework measured 26,817,862 bytes compressed and 104,276,837 unpacked.
+- The initial Docker release proof failed on the tools service. Compose referenced a service and child module missing from the npm template manifest. Added `tools-service.mjs` and `tools-execute.mjs` to [staging](../../packages/frontbase/stage.mjs) and matched generated files to the repository for both CLI scaffolds. Repeated recursive checks, build, staging, budgets and the full consumer proof in a new directory.
+- [Clean consumer proof](../../packages/frontbase/test/release-consumer.mjs) passed all 11 archives under strict NodeNext and Bundler resolution, including 97 full package imports. Node, Docker Compose, local Workers with D1 and the local Vercel function with HTTP libSQL all passed health, first-admin creation, setup closure, console asset and published page checks. The agent, tools, Garage, Redis, Postgres and Frontbase services passed Docker health. The setup task exited. No proof containers or related benchmark, server or database processes remained.
+
+Run these commands sequentially from the repository root. The consumer proof needs Docker and npm dependencies. It creates disposable projects and a local package registry.
+
+```sh
+pnpm -r --workspace-concurrency=1 check
+pnpm -r --workspace-concurrency=1 build
+pnpm console:stage
+pnpm --filter @frontbase/agent test
+node packages/backend/test/compat-conformance.mjs --gate
+node scripts/quality/package-sizes.mjs
+pnpm --filter @frontbase/example-cf-full smoke:host
+node packages/frontbase/test/release-consumer.mjs --serial
+```
+
+**Open verification.** Repeat the shared-record workflow with an enrolled host, real user and agent grants, two physical devices and an authorized live remote destination. Confirm online revocation, offline expiry, same-identity renewal and pruning explanations in the visible editor. Expand beyond English, short text fields and brief actions before treating these measurements as general conversation, visual, tool-execution or cross-provider limits. No fresh three-profile 93-turn suite, mobile eviction run, public npm install of these changes, hosted Cloudflare, hosted Vercel or production credential checks were run in this checkpoint.

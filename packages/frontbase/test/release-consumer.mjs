@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
 import { startPreviewRegistry } from './standalone-registry.mjs';
 
+const serial = process.argv.includes('--serial');
+const batchSize = serial ? 1 : 3;
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const distribution = join(packageRoot, 'dist');
 const outputArgument = process.argv.indexOf('--output');
@@ -288,8 +290,8 @@ const previewRegistry = await startPreviewRegistry([...standaloneProofs.values()
 const standalone = {};
 try {
     const results = [];
-    for (let offset = 0; offset < standaloneModules.length; offset += 3) {
-        const batch = standaloneModules.slice(offset, offset + 3);
+    for (let offset = 0; offset < standaloneModules.length; offset += batchSize) {
+        const batch = standaloneModules.slice(offset, offset + batchSize);
         const batchResults = await Promise.allSettled(batch.map(async module => {
             const packageName = standaloneName(module);
             const dependencies = [...dependencyClosure(packageName)];
@@ -326,6 +328,7 @@ async function probeStandaloneCompiler({ published, installed, consumer }) {
     const fullScaffold = join(consumer, 'full');
     await run('compiler-full-scaffold', process.execPath, [bin, 'init', fullScaffold, '--full'], consumer);
     assert.deepEqual(manifestAt(fullScaffold).dependencies, { [name]: version });
+    assertSelfHostFiles(fullScaffold);
 }
 
 async function probeFullNode() {
@@ -366,9 +369,20 @@ for (const target of ['docker', 'cloudflare', 'vercel']) {
     await run('cli-dry-' + target, process.execPath, [installedBin, 'deploy', '--target', target, '--dry-run'], scaffold);
 }
 assert.deepEqual(readFileSync(join(scaffold, '.frontbase/vercel/function.mjs')), readFileSync(join(installed, 'app/dist/vercel.mjs')));
-for (const [source, destination] of [['docker-compose.yml', 'compose.yaml'], ['.env.example', '.env.example']]) {
-    assert.equal(readFileSync(join(scaffold, destination), 'utf8'), readFileSync(join(packageRoot, '../..', source), 'utf8').replace(/\r\n/g, '\n'));
+function assertSelfHostFiles(directory) {
+    const files = [
+        ['docker-compose.yml', 'compose.yaml'], ['.env.example', '.env.example'],
+        ...['tools-service.mjs', 'tools-execute.mjs'].map(file => {
+            const path = 'scripts/self-host/' + file;
+            return [path, path];
+        }),
+    ];
+    for (const [source, destination] of files) {
+        const expected = readFileSync(join(packageRoot, '../..', source), 'utf8').replace(/\r\n/g, '\n');
+        assert.equal(readFileSync(join(directory, destination), 'utf8'), expected, 'Scaffold differs at ' + destination);
+    }
 }
+assertSelfHostFiles(scaffold);
 async function verifyDocker() {
     const port = await freePort();
     const project = 'frontbase-npm-proof-' + randomBytes(5).toString('hex');
@@ -420,7 +434,11 @@ async function verifyVercel() {
     }
 }
 
-const hostResults = await Promise.allSettled([verifyDocker(), verifyCloudflare(), verifyVercel()]);
+const checks = [verifyDocker, verifyCloudflare, verifyVercel];
+const hostResults = [];
+for (let i = 0; i < checks.length; i += batchSize) {
+    hostResults.push(...await Promise.allSettled(checks.slice(i, i + batchSize).map(check => check())));
+}
 const hostNames = ['docker', 'cloudflareLocal', 'vercelFunctionLocal'];
 const hosts = Object.fromEntries(hostResults.map((result, i) => [hostNames[i], result.status === 'fulfilled' ? result.value : { error: result.reason.message }]));
 const evidence = { package: name, version, archive, integrity: packed.integrity, compressedBytes: packed.size,
