@@ -10,12 +10,28 @@ const quantity = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(
 const schedule = /\b(?:\d{1,2}:\d{2}|\d+\s*(?:am|pm)|noon|midnight|tomorrow|today|daily|weekly|(?:evening|morning|afternoon)(?=\s*(?:[.,;!]|$))|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
 const location = /\b(?:location|venue|address|inside|outside|near|under|beside|behind|opposite|next to|located|at|in|on)\b(?!\s+(?:\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2}|noon|midnight|dawn|dusk|(?:the )?(?:morning|afternoon|evening)|\w+day|weekends?|night)\b)/i;
 
+// An origin is directional. An arrival, departure time or arbitrary "from"
+// phrase does not establish the place a trip started.
+const origin = /\b(?:depart(?:s|ed|ing)?|leav(?:e|es|ing)|left|start(?:s|ed|ing)?)\s+from\s+(?!(?:\d|noon\b|midnight\b|dawn\b|dusk\b|\w+day\b|(?:the )?(?:morning|afternoon|evening)\b))[a-z]/i;
+
+// Extract an explicit subject. "What is a price?" and multi-line prompts
+// should not silently become filters on all workspace references.
+export function priceSubject(question:string){
+    const q=question.trim();
+    return /^how much (?:do|does|did|will|would) ([^?!.;\n]+) cost\??$/i.exec(q)?.[1]
+        ?? /^what(?:'s| is| was) (?:the )?(?:price|cost|fare|fee) of ([^?!.;\n]+)\??$/i.exec(q)?.[1];
+}
+function departureSubject(question:string){
+    return /^where (?:do|does|did|will) ([^?!.;\n]+) (?:leave|depart|start) from\??$/i.exec(question.trim())?.[1];
+}
+
 export function requestedField(q:string, preferQuestion=false):RegExp|undefined{
     // "How long can I rent ...?" asks for duration even though rent can mean money.
     if(preferQuestion){
         if(/^\s*how (?:long|often)\b/i.test(q))return duration;
         if(/^\s*how many\b/i.test(q))return quantity;
         if(/^\s*(?:when|what time|what day)\b/i.test(q))return schedule;
+        if(departureSubject(q))return origin;
         if(/^\s*where\b/i.test(q))return location;
     }
     if(/\b(?:how much|price|cost|fees?|budget|fare|deposit|charge|salary|rent)\b/i.test(q))return preferQuestion?amount:money;
@@ -153,7 +169,9 @@ export function noteSubjectRule(query:string){
     const journey=/^how (?:long|much)\b/.test(q) && /\b(?:bus|shuttle|coach)\b/.test(q)
         && /\b(?:trip|ride|journey)\b/.test(q);
     const rental=/^how (?:long|much)\b/.test(q) && /\b(?:rent|rental|rentals|hire)\b/.test(q);
-    if(!spare&&!condition&&!journey&&!rental)return;
+    const namedPrice=priceSubject(q);
+    const departure=departureSubject(q);
+    if(!spare&&!condition&&!journey&&!rental&&!namedPrice&&!departure)return;
     function normalized(text:string){
         let value=text.toLowerCase();
         if(journey)value=value.replace(/\b(?:bus(?:es)?|coach(?:es)?|shuttles?)\b/g,'bus')
@@ -166,7 +184,7 @@ export function noteSubjectRule(query:string){
         if(rental)value=value.replace(/\b(?:rent(?:al|als|ing|ed)?|hire[ds]?)\b/g,' ');
         return phrase(value);
     }
-    const topic=normalized(q.replace(/\b(?:how|long|much|where|keep|kept|store|stored|put|find|go|sent|send|available|cost|last|take|it)\b/g,' '));
+    const topic=normalized(namedPrice ?? departure ?? q.replace(/\b(?:how|long|much|where|keep|kept|store|stored|put|find|go|sent|send|available|cost|last|take|it)\b/g,' '));
     if(!topic || (journey&&topic==='bus'))return;
     const wanted=topic.split(' ');
     const ids=q.match(/\b[a-z]+[-_]\d[\w-]*\b/g);
@@ -174,7 +192,7 @@ export function noteSubjectRule(query:string){
         // Keep the subject, operation and evidence in one affirmative clause.
         return excerpt.split(/[!?;\n]|\.(?!\d)/).some(sentence=>{
             if(/\b(?:never|not|formerly|previously|no longer|obsolete|superseded)\b/i.test(sentence))return false;
-            if(where && !location.test(sentence))return false;
+            if(where && !(departure?origin:location).test(sentence))return false;
             if(ids&&!ids.every(id=>sentence.toLowerCase().match(/[\w-]+/g)?.includes(id)))return false;
             if(rental&&!rentalSubject(sentence,wanted))return false;
             if(!where && !(/^how long/.test(q)?duration:amount).test(sentence))return false;

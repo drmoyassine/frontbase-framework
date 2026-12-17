@@ -10,9 +10,23 @@ This guide covers the development checkout. Existing deployments and published a
 4. The application selects the current record and field and grants access. Choose **Browser**, **Docker** or **Remote** under **Published access** and run the check on the published profile. A successful check reports reachability without displaying the value. A missing value, missing assignment, wrong revision or lack of permission prevents a successful check. Publishing a new revision requires review of its grant.
 5. Ask a question in workspace chat. Open **Memory explorer** to see the configured source and the result of a fresh check for the selected runtime. Browser, Docker and remote permissions are separate. A successful check confirms access to the record only. It does not check provider availability. Linked chat uses the live reference and current question. Old messages, tools, private notes and pending corrections are excluded. Use a new question after a correction syncs. For personal offline chat, use **Personal** instead.
 
+**Copying an identifier.** For a profile dedicated to reading codes, test this instruction in a draft before you publish it.
+
+> Read the approved record. Treat identifiers as text. Copy the entire requested value from start to finish, preserving every digit in order. Return the value only. If absent, say unavailable.
+
+The [Nano replay](../evidence/frontagent-memory.md#sprint-2k4) preserved the four-digit values in all 60 cases. Some replies included a label. Test your own formats, especially leading zeros. Use the application's approved field directly if another system needs an exact machine-readable value.
+
 **When access changes.** For a linked answer, the harness rechecks the assignment and field before inference. It holds the answer until it verifies the same reference again. A failed check withholds the answer. This adds latency and cannot recall data already sent to an authorized model. Ordinary chat continues to stream. A rollback publishes a new revision, so review its assignment before using the restored profile.
 
 **Visitor agents** opens the existing Local Edge profile editor on eligible self-hosted workspaces. **API keys** manages FrontAgent keys. Other Edge API keys stay in Settings. The presence of a visitor profile, model or API key does not grant access to a workspace record. Cloud and non-admin users retain the controls their account already permits.
+
+## First messages in browser chat
+
+With the original Workspace Agent prompt and Smart mode, the browser can use shorter instructions for a first text message when no tool or extra context is needed. The wording depends on the model and can change how the assistant introduces itself. Save a custom Persona or other instruction to keep your own wording on every turn.
+
+For a qualifying first message with default generation settings, the browser can count through a short range of integers or calculate an exact integer answer directly. An explicit request for the title of one page by ID or for Local Edge health can also use an authorized read. These reads require their published grant and a valid response. Linked records still use the assigned source and a fresh permission check.
+
+For visitor chat, **Chat saving is on** refers to the conversation store. Use **Prepare this device** while connected and wait for **Offline model ready** before relying on a browser model offline. After an interruption, retry while connected. The downloader can reuse a verified partial file when the server supports matching byte ranges. A Docker agent still requires a connection to its server.
 
 ## Personal memory and review
 

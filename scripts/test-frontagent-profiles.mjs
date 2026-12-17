@@ -62,7 +62,9 @@ async function verifyDiscovery(page) {
     assert.equal(results.forgotten,0);
 }
 
-const ids = process.argv.slice(3).filter(id => !['--offline-image', '--prepare-catalog', noteOption, '--memory-nano', '--memory-notes', '--discovery', '--catalog', '--system1', policyOption].includes(id));
+const mixed = process.argv.includes('--mixed');
+const ids = process.argv.slice(3).filter(id => !['--mixed', '--offline-image', '--prepare-catalog', noteOption, '--memory-nano', '--memory-notes', '--discovery', '--catalog', '--system1', policyOption].includes(id));
+if (mixed) assert(discovery && !notes && ids.length === 1 && ids[0] === 'nano', 'Use --catalog --system1 --discovery --mixed nano');
 if (notes) assert(!ids.length, 'Omit decoder IDs. Use --memory-nano with a scale policy for generation.');
 const pkg = resolve('packages/console');
 const requireConsole = createRequire(join(pkg, 'package.json'));
@@ -71,10 +73,11 @@ const prepared = catalog && !prepareOnly ? await catalog.prepare() : null;
 const build = !prepared && (await import(
     pathToFileURL(requireConsole.resolve('vite/package.json').replace('package.json', 'dist/node/index.js'))
 )).build;
-const { nanoModel, miniModel, visionModel, miniLMAssets } = await import(
+const { nanoModel, miniModel, visionModel, qwenModel, miniLMAssets } = await import(
     pathToFileURL(resolve('packages/agent/dist/browser-models.js'))
 );
 const files = new Map([
+    [qwenModel.path, process.env.FB_QWEN_FILE ?? join(models, 'qwen.gguf')],
     [nanoModel.path, join(models, 'lfm230.gguf')],
     [miniModel.path, join(models, 'lfm350.gguf')],
     [visionModel.path, join(models, 'vl.gguf')],
@@ -263,12 +266,12 @@ const sleep = (n) => new Promise((r) => setTimeout(r, n)),
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const address = 'http://127.0.0.1:' + server.address().port;
 try {
-    const selected = [nanoModel, miniModel, visionModel].filter(
+    const selected = [nanoModel, miniModel, visionModel, ...(catalog && ids.includes('qwen') ? [qwenModel] : [])].filter(
         (m) => notes ? m.id==='nano' : !ids.length || ids.includes(m.id),
     );
-    assert(!ids.length || selected.length === ids.length, 'Choose from nano, mini and vision');
+    assert(!ids.length || selected.length === ids.length, 'Choose from nano, mini, vision and (in catalog mode) qwen');
     const registry = prepared?.registry;
-    const minimum = discovery ? 2600 : catalog ? 1850 : 4100;
+    const minimum = ids.includes('qwen') ? 4250 : catalog ? (discovery ? 3690 : 3500) : 4100;
     for (active of selected) {
         global.gc?.();
         if (!notes || nanoProbe) assert.equal(statSync(files.get(active.path)).size, active.bytes);
@@ -289,8 +292,10 @@ try {
                 '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
             ],
         });
+        let minimumAvailable = free();
         const monitor = setInterval(() => {
-            if (free() < (discovery ? 1500 : catalog ? 650 : 2048)) {
+            minimumAvailable = Math.min(minimumAvailable, free());
+            if (minimumAvailable < 2220) {
                 console.error('low RAM');
                 void browser.close();
             }
@@ -335,8 +340,12 @@ try {
                         [miniLMAssets.encoder.path,miniLMAssets.tokenizer.path,...(nanoProbe&&!stopped?[active.path]:[])].sort());
                     continue;
                 }
-                await catalog.benchmark(page, active, registry, free, system1, policy);
-                if (discovery) await verifyDiscovery(page);
+                if (mixed) {
+                    await (await import('./frontagent-mixed.mjs')).mixed(page, active, registry[0], free);
+                } else {
+                    await catalog.benchmark(page, active, registry, free, system1, policy);
+                    if (discovery) await verifyDiscovery(page);
+                }
                 const needed = [active.path];
                 if (system1) needed.push(miniLMAssets.encoder.path, miniLMAssets.tokenizer.path);
                 assert.deepEqual(downloads.map(([path]) => path).sort(), needed.sort());
@@ -457,6 +466,7 @@ try {
             }
         } finally {
             clearInterval(monitor);
+            console.log('Minimum observed free MiB', minimumAvailable);
             await browser.close();
         }
     }

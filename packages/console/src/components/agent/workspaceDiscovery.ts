@@ -1,3 +1,4 @@
+import { noteSubjectRule, priceSubject } from './noteEvidence';
 import { usableNote } from './personalNotes';
 import { currentWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
 import { workspaceGrants } from '@frontbase/agent/control-plane';
@@ -73,6 +74,7 @@ export async function searchWorkspace(db:OfflineStore,term:string,category:strin
 // Private inputs stay on this device. Only the public component catalog uses
 // catalog vectors. A prepared private index has a separate encrypted cache.
 export async function discoverReferences(db:OfflineStore,term:string,sections:string[],semantic:boolean,signal:AbortSignal,turn:TurnQuery={text:term},notes?:NotePolicy) {
+    const priceCheck=priceSubject(term)?noteSubjectRule(term):undefined;
     const ranked:Pick[]=[];
     const privateRows:Pick[]=[];
     const publicRows:Pick[]=[];
@@ -84,6 +86,9 @@ export async function discoverReferences(db:OfflineStore,term:string,sections:st
             const {lookupNotes}=await import('./privateNoteIndex');
             const hits=await lookupNotes(db,term,rows,signal,turn,notes.index,notes.observe,false,notes.onConflict);
             ranked.push(...(hits??await rankCatalog(db,term,rows,false,signal,turn,{contentOnly:true})));
+        }else if(section==='Notes' && priceCheck){
+            // Keep non-price notes out of the embedding batch and the prompt.
+            privateRows.push(...rows.filter(row=>priceCheck(row.description.slice(0,120))));
         }else (section==='Components'?publicRows:privateRows).push(...rows);
     }
     for (const rows of [privateRows,publicRows]) {

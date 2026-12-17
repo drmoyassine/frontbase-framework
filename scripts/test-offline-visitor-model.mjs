@@ -33,6 +33,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // actual system headroom during both installation and offline inference.
 const floorMiB = 2200;
 const withClock = process.argv.includes('--clock');
+let interrupt = process.argv.includes('--interrupt-install'), cuts = 0, failedRange, retryRange;
 const minimum = name === 'qwen' ? 3840 : 2600;
 for (let i = 0; i < 24 && memory() < minimum; i++) await wait(2500);
 if (memory() < minimum) {
@@ -72,6 +73,13 @@ const server = createServer(async (req, res) => {
             range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
         const start = range ? +range[1] : 0,
             end = range?.[2] ? +range[2] : len - 1;
+        // Yield no more bytes after the interruption. Returning another
+        // short body would let the downloader keep making progress.
+        if (interrupt && cuts && req.method === 'GET') {
+            failedRange = start;
+            return reply('text/plain', 'Temporary offline mirror failure', 503);
+        }
+        if (!interrupt && cuts && req.method === 'GET') retryRange ??= start;
         if (range) res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + len);
         res.writeHead(range ? 206 : 200, {
             'content-type': 'application/octet-stream',
@@ -82,6 +90,15 @@ const server = createServer(async (req, res) => {
         if (req.method === 'HEAD') return res.end();
         ++calls;
         console.log('model request', req.method, start, end);
+        // Deliver only the first 256 KiB of a real GGUF under the original
+        // Content-Length. Keep failing retries until the UI reports failure.
+        if (interrupt && end - start + 1 > 262144) {
+            cuts++;
+            return createReadStream(model, { start, end:start+262143 })
+                .on('error', () => res.destroy())
+                .on('end', () => setTimeout(() => res.destroy(), 100))
+                .pipe(res, {end:false});
+        }
         return createReadStream(model, { start, end })
             .on('error', (e) => res.destroy(e))
             .pipe(res);
@@ -200,16 +217,41 @@ try {
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled, null, { timeout: 30000 });
     assert(await page.locator('#save-history').isChecked());
     assert.equal(calls, 0);
-    if (name === 'qwen' || withClock) {
+    if (name === 'qwen' || withClock || interrupt) {
         // Separate download and generation on machines with limited free RAM.
         await page.getByText('Offline access', { exact: true }).click();
+        if (interrupt) {
+            await page.locator('#install').click();
+            await page.waitForFunction(() => !document.querySelector('#prompt').disabled &&
+                !!document.querySelector('#offline-status').textContent, null, {timeout:60000});
+            const status = (await info()).offline;
+            assert.equal(cuts, 1);
+            assert.equal(failedRange, 262144, 'Expected automatic range recovery at the last complete byte');
+            assert.match(status, /Offline setup failed.*503.*retry/);
+            assert(!status.includes(origin));
+            assert.doesNotMatch(status,/Saved on this browser|Downloading|Preparing/);
+            assert(await page.locator('#install').isEnabled());
+            console.log('Interrupted install declined', cuts, status.slice(0,120));
+            await page.close();
+            page = await fresh();
+            await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
+            assert.match((await info()).offline,/Chat saving is on.*check offline files/);
+            assert.doesNotMatch((await info()).offline,/Saved on this browser|Offline model ready/);
+            await page.getByText('Offline access', { exact: true }).click();
+            interrupt = false;
+        }
         await page.locator('#install').click();
         await page.waitForFunction(
             () => !document.querySelector('#prompt').disabled &&
                 document.querySelector('#offline-status').textContent.includes('Saved on this browser'),
             null, {timeout: 110000},
         );
-        assert(calls >= 1);
+        assert(calls > cuts, 'Preparation must fetch the complete model');
+        if (cuts) {
+            assert.match((await info()).offline,/Offline model ready/);
+            assert.equal(retryRange, failedRange, 'Expected a range resume after reopening');
+            console.log('Resumed interrupted GGUF at', retryRange);
+        }
         console.log(name, 'prepared. Reopening before inference.');
         await page.close();
         await wait(1100);

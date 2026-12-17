@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import { browserModels, miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 import { generateOnDevice, type DeviceSession } from './deviceInference';
 import { validJob, type DeviceJob } from './deviceSharedBroker';
@@ -287,6 +288,36 @@ describe('Workspace Agent browser profile dispatch', () => {
             4096, false, new AbortController().signal, vi.fn(), render, 'wllama', false, active, miniModel.model, true);
         expect(rank).toHaveBeenCalledOnce();
         expect(render).toHaveBeenCalledWith('You are welcome.');
+    });
+
+    it.each([nanoModel,qwenModel])('uses factory conversation only for an isolated, unmodified smart turn on $id', async model => {
+        const base = { ...profile.profile!, systemPrompt:WORKSPACE_DEFAULT_PROMPT, tools:[] };
+        const published:WorkspaceAgentProfile = {...profile, defaultPrompt:WORKSPACE_DEFAULT_PROMPT,profile:base};
+        const sent:unknown[] = [];
+        const session:DeviceSession = {close(){},async generate(_engine,_messages,_context,_url,_signal,_status,write,_id,completion){
+            sent.push(completion!.messages[0].content);
+            write(JSON.stringify({id:'answer',model:model.model,created:1,object:'chat.completion.chunk',
+                choices:[{index:0,delta:{content:'Reply'},finish_reason:'stop'}]}));
+        }};
+        const run = async (content:string, active=published, followup=false) => {
+            const render=vi.fn();
+            const history = followup ? [message,{role:'assistant' as const,content:'Done'}] : [];
+            await generateOnDevice(session,[...history,{role:'user',content}],4096,false,new AbortController().signal,
+                vi.fn(),render,'wllama',false,active,model.model,true);
+            return render.mock.lastCall?.[0];
+        };
+        expect(await run('Count from 3 to 5.')).toBe('3, 4, 5');
+        expect(sent).toHaveLength(0);
+        await run('How are you?');
+        expect(sent[0]).toContain('helpful assistant');
+        expect(await run('Count to 4',published,true)).toBe('Reply');
+        expect(sent[1]).toBe(WORKSPACE_DEFAULT_PROMPT);
+        await run('Count to 4',{...published,profile:{...base,systemPrompt:'Reply in German.'}});
+        expect(sent[2]).toBe('Reply in German.');
+        await run('Count to 4',{...published,liveSuffix:'Current page is Settings'});
+        expect(sent[3]).toContain('Current page is Settings');
+        await run('Count to 4',{...published,profile:{...base,loop:{mode:'direct'}}});
+        expect(sent[4]).toBe(WORKSPACE_DEFAULT_PROMPT);
     });
 
     it('answers a granted exact read once before either model runs, even with one published tool', async () => {

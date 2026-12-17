@@ -28,7 +28,9 @@ const types = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.m
 // A source filter permits resuming a particular bank after a RAM stop.
 const answerOnly = process.argv.includes('--no-personal-sync');
 const identifiers = process.argv.includes('--identifier-text');
-const filter = process.argv.slice(3).find(arg=>!['--no-personal-sync','--identifier-text'].includes(arg));
+const replay = process.argv.includes('--replay-2k3');
+const trace = replay ? await import('./frontagent-record-trace.mjs') : undefined;
+const filter = process.argv.slice(3).find(arg=>!['--no-personal-sync','--identifier-text','--replay-2k3'].includes(arg));
 const selected = scenarios.filter(([,source])=>!filter || source===filter);
 assert(selected.length, 'Expected maintenance, dispatch or projects');
 const database = await offlineDatabase();
@@ -177,6 +179,7 @@ try {
             console.log('Personal sync off in this disposable browser. Record checks remain on.');
             await ctx.addInitScript(()=>localStorage.setItem('fb.offline.v1.workspace.disabled','1'));
         }
+        const startTrace = await trace?.traceBrowser(ctx);
         const tab = await ctx.newPage();
         const button = name=>tab.getByRole('button',{name,exact:true});
         const login = await ctx.request.post(origin+'/api/auth/login',{data:host.accounts.get('secondary')});
@@ -201,10 +204,9 @@ try {
         }
         for (let n=0; n<20; n++) {
             if (n) await button('New chat').click();
-            const candidate = codeFor(n);
-            const codes = new Set([candidate]);
+            const codes = new Set(trace?.replayCodes(source,n) ?? [codeFor(n)]);
             while (codes.size<3) codes.add(String(randomInt(1000,10000)));
-            const [,rival,prior] = codes;
+            const [candidate,rival,prior] = codes;
             await save('rival-'+n,rival,0);
             await save('case-'+n,prior,0);
             await save('case-'+n,candidate,1);
@@ -212,6 +214,7 @@ try {
             const question = questions[n%questions.length].replaceAll('FIELD',key);
             await tab.locator('input[placeholder^="Ask "]').last().fill(question);
             const reading = tab.waitForResponse(r=>r.url().endsWith('/linked-memory'),{timeout:90000});
+            const inspect = await startTrace?.(tab);
             const start = performance.now();
             await button('Send message').click();
             const retrieval = await (await reading).json();
@@ -223,12 +226,16 @@ try {
             const reply = (await tab.locator('.justify-start .whitespace-pre-wrap').last().innerText()).trim();
             const numbers = reply.match(/\d+/g) ?? [];
             const exact = numbers.length===1 && numbers[0]===candidate;
+            if(inspect)console.log('Timing',JSON.stringify({source,n,identifiers,exact,released,...await inspect()}));
             console.log(name,n,candidate,reply.slice(0,110),exact?'PASS':'MISS',released,free());
             assert(!reply.includes(prior) && !reply.includes(rival),'Stale or wrong record');
             if (exact) hits++;
-            assert(n+1-hits<=1,'Below 95% even if all remaining answers are correct');
+            // Finish the paired timing sample even if the historical control fails.
+            // Invalid permissions and stale/rival selections still abort immediately.
+            if (!replay) assert(n+1-hits<=1,'Below 95% even if all remaining answers are correct');
         }
         console.log(name,hits+'/20, zero wrong sources');
+        assert(hits >= 19, 'Below 95% on the paired bank');
         await browser.close();
         browser = undefined;
     }

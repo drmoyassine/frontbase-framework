@@ -1,7 +1,8 @@
 import { clockTool } from '../../../../frontagent/src/tools';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { runWorkspaceTurn, workspaceTurnConfig } from './workspaceInferenceTools';
-import { planQwenTurn, selectLfmTools } from './system1Policy';
+import { planQwenTurn, selectLfmTools, noWorkspaceMatch } from './system1Policy';
+import { conversationInstructions, integerArithmetic, integerSequence } from './system1Requests';
 import { exactReadCandidate, tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -110,6 +111,13 @@ export async function generateOnDevice(
         profile = {...profile,profile:{...profile.profile,loop}};
         status('Branch matched · direct reply');
     }
+    // Restrict the tool-free rendering to a new, unmodified factory text
+    // turn. Custom prompts, skills, retrieved evidence and follow-ups keep
+    // their own instructions. Never classify greetings by their wording.
+    const factoryText = semantic && messages.length === 1 && latest?.role === 'user' && !reference &&
+        !hasImage && !source && !includeInventory && !profile?.liveSuffix && !savedLink?.skills.length &&
+        savedLink?.systemPrompt === WORKSPACE_DEFAULT_PROMPT && !loop?.toolGuidance && !loop?.views &&
+        !thinking && (!loop?.mode || loop.mode === 'smart') && loop?.thinking !== 'adaptive';
     const adaptive = loop?.thinking === 'adaptive' && selected.id === 'qwen';
     if (adaptive || loop?.thinking === 'off') thinking = false;
     if (loop?.turnBudgetMs)
@@ -145,6 +153,8 @@ export async function generateOnDevice(
             let clarify = false;
             if (advice && useCutoff) {
                 offered = selectLfmTools(advice, candidates);
+            } else if (advice && factoryText && noWorkspaceMatch(advice, candidates)) {
+                offered = [];
             } else if (advice) {
                 const plan = planQwenTurn(advice, candidates, thinking, messages.length === 1);
                 thinking = adaptive ? !advice.decision.blocked && !advice.decision.clarify && advice.decision.complexity === 2 : plan.thinking;
@@ -228,8 +238,21 @@ export async function generateOnDevice(
     if (!textMode || hasImage) {
         const { generateWllamaWorkspaceTurn } = await import('./wllamaWorkspaceTurn');
         const { system, available } = workspaceTurnConfig(profile, tools, latest?.content);
+        const plain = factoryText && !available.length && !fragments.length && system === WORKSPACE_DEFAULT_PROMPT;
+        if (plain) {
+            signal.throwIfAborted();
+            const result = !savedLink?.generation && (integerArithmetic(latest.content) ?? integerSequence(latest.content));
+            if (result) {
+                status('Calculated locally · integers');
+                render(result);
+                return;
+            }
+            status('Direct conversation · no tools');
+        }
         return generateWllamaWorkspaceTurn({ session, messages, context, contextLimits, url, signal, status, render, thinking, model,
-            name: profile?.profile?.name ?? 'Workspace Agent', system, tools: available, generation: profile?.profile?.generation, loop: profile?.profile?.loop,
+            name: profile?.profile?.name ?? 'Workspace Agent',
+            system: plain ? conversationInstructions(selected.id) : system,
+            tools: available, generation: profile?.profile?.generation, loop: profile?.profile?.loop,
             projectorUrl: selected.projectorPath && new URL(selected.projectorPath, url).href });
     }
     await runWorkspaceTurn(messages, profile, tools, signal,
