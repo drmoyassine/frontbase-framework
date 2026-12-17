@@ -59,6 +59,13 @@ export function chooseGuidance(query:string,labels:readonly string[],scores?:rea
     const [first,second]=candidates.sort((a,b)=>b.score-a.score);
     const best=exact[0]??first;
     if(!best.exact && (best.score<0.45 || (second && best.score-second.score<0.08)))return -1;
+    // A generic subject cannot establish an unspoken qualifier, even
+    // when there is no competing card. A paraphrase can still introduce
+    // distinct terms and qualify on score and margin.
+    if(!best.exact && best.tokens.length>1){
+        const subject=[...words].filter(t=>!['action','first','start','check','about','tell','me','help','with','steps'].includes(t));
+        if(!subject.length||candidates.some(c=>subject.every(t=>c.tokens.includes(t))))return -1;
+    }
     // A semantic score cannot choose a city, year or other differing value
     // between parallel labels. Require the distinguishing term explicitly.
     if(best.tokens.length>=2)for(const rival of candidates){

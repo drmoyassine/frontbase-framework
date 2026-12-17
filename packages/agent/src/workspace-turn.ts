@@ -169,6 +169,7 @@ export async function runWorkspaceHarnessTurn(options: {
             ...(options.memory && { memory: options.memory }),
             ...(!(options.execution==='browser' && options.nativeBudget && !options.memory) && { budget: {
                 ...options.context,
+                modelId:options.model.modelId,
                 window:options.context?.window ?? options.context?.budget ?? 4096,
                 output:options.generation?.maxOutputTokens ?? 1024,
                 tools:Object.entries(tools).map(([name,tool])=>({type:'function',function:{

@@ -41,7 +41,7 @@ const first=[
  ['Meal plan','meal plan','Check price'],
  ['Dormitory repairs','dorm repairs','Inspect damage'],
 ];
-const replay=[
+export const replay=[
  ['Stock levels','stock levels','Count items'],
  ['Order cancellation','cancelling an order','Verify payment'],
  ['Return shipping','return shipping','Request label'],

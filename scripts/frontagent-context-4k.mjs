@@ -6,6 +6,7 @@ import {freemem} from 'node:os';
 import {statSync,createReadStream} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+const capacity=process.argv.includes('--capacity')?await import('./frontagent-capacity.mjs'):null;
 const discovery=process.argv.includes('--discover');
 const continuity=process.argv.includes('--continuity');
 import {miniLMAssets,nanoModel} from '../packages/agent/dist/browser-models.js';
@@ -59,21 +60,24 @@ const server=createServer((req,res)=>{
             return createReadStream(asset).on('error',()=>res.writeHead(404).end()).pipe(res);
         }
     }
-    if(p!==nanoModel.path)return res.writeHead(404).end();
+    const entry=capacity?capacity.matrix.find(m=>m.path===p):p===nanoModel.path?{...nanoModel,file:model}:null;
+    if(!entry)return res.writeHead(404).end();
     const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
-    const start=range?Number(range[1]):0,end=range?.[2]?Number(range[2]):nanoModel.bytes-1;
-    if(range)res.setHeader('content-range','bytes '+start+'-'+end+'/'+nanoModel.bytes);
+    const start=range?Number(range[1]):0,end=range?.[2]?Number(range[2]):entry.bytes-1;
+    if(range)res.setHeader('content-range','bytes '+start+'-'+end+'/'+entry.bytes);
     res.writeHead(range?206:200,{'content-length':end-start+1,'content-type':'application/octet-stream',
-        'accept-ranges':'bytes',etag:'"'+nanoModel.bytes+'"'});
+        'accept-ranges':'bytes',etag:'"' +entry.bytes+'"'});
     if(req.method==='HEAD')return res.end();
-    createReadStream(model,{start,end}).on('error',e=>res.destroy(e)).pipe(res);
+    createReadStream(entry.file,{start,end}).on('error',e=>res.destroy(e)).pipe(res);
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 let browser;
 let minimum=free();
 const sample=setInterval(()=>{minimum=Math.min(minimum,free());},500);
 try{
-    if(discovery){
+    if(capacity){
+        await capacity.browserMatrix(chromium,'http://127.0.0.1:'+server.address().port);
+    }else if(discovery){
         const {runDiscovery}=await import('./frontagent-discovery.mjs');
         await runDiscovery({chromium,origin:'http://127.0.0.1:'+server.address().port,path:nanoModel.path,free});
     }else if(process.argv.includes('--episodes')){

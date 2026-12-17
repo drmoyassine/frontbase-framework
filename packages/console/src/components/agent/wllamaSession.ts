@@ -175,7 +175,7 @@ export class WllamaSession {
             if((field || options.completion?.singleLine===true) && !options.completion?.tools?.length) stops.push('\n');
             const {messages,plan,measurement,fragmentCosts}=await fitChatContext(options.messages,{
                 ...limits,window:Math.min(options.context,runtime.getLoadedContextInfo().n_ctx),output,
-                template:pinned?.id==='nano'?'nano-text':undefined,
+                modelId:selected?.model,template:pinned?.id==='nano'?'nano-text':undefined,
                 tools:options.completion?.tools,signal,
                 toolsActive:!!options.completion?.tools?.length && options.completion.tool_choice!=='none',
                 countText:typeof runtime.tokenize==='function'

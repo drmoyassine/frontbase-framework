@@ -1192,3 +1192,115 @@ node packages/backend/test/memory-bridge.mjs
 node packages/frontagent/test/offline-replication.mjs
 node packages/backend/test/agent-memory-mutation.mjs
 ```
+
+## Sprint 2J CPU context measurements
+
+Local Windows CPU run on 17 December 2026. Headless Chrome ran the workspace wllama session. Docker Desktop ran the existing local FrontAgent image `69f9b91b29fb` (llama.cpp b13024) with its server entry point, a single slot, six CPU threads, no GPU layers, a 2,304 MiB limit and one read-only GGUF mount. Docker LFM loads are experiments. The standard Docker launcher still selects Qwen. The [catalog](../../packages/agent/src/browser-models.ts) pins LFM2.5-230M, LFM2.5-350M, LFM2.5-VL-450M and Qwen3.5-0.8B Q4_K_M. Only text was used. The vision projector, image input, concurrent sessions, network transfers and remote inference are outside this matrix.
+
+All 32 model, engine and window combinations initialized. The client checked the context and thread settings and the native timing fields. Chrome reports its worker count. Docker reports its effective slot size and the harness checks the server thread argument. The guard sampled available physical RAM and ended work on low memory. Reported MiB are the minimum **available system memory** for that model during measurement. These are neither process RSS nor GPU usage. One model was active at a time. No concurrent builds.
+
+**First pass.** Each row shows 4K, 8K, 16K and 32K in that order. Warm p95 is the slowest of five follow-ups per setting. The first request includes model initialization and is excluded from warm results. Short replies contain only a few tokens, so their decode rates do not predict sustained generation. The active field follows the background. The stress prompt deliberately repeats one word to reach approximately 58% of each window. A check mark means an exact match, a cross includes formatting errors and a cutoff means the request exceeded 45 seconds. A cold pass also requires first text in 15 seconds. Only Docker Mini and Docker Qwen at 4K passed the initial stress input and all five subsequent turns in time.
+
+| Runtime | Model | Exact short replies | Warm p95 ms | Fresh stress input seconds | Short median tok/s | Median reused tokens | Free MiB |
+|---|---|---|---|---|---|---|---|
+| Chrome | nano | 20/20 | 227 / 339 / 253 / 337 | 37.05 × / cutoff / cutoff / cutoff | 86.95 | 159 | 4819 |
+| Chrome | mini | 20/20 | 506 / 471 / 425 / 417 | cutoff / cutoff / cutoff / cutoff | 62.61 | 159 | 4522 |
+| Chrome | vision | 20/20 | 729 / 764 / 404 / 507 | cutoff / cutoff / cutoff / cutoff | 57.07 | 159 | 4466 |
+| Chrome | qwen | 20/20 | 1455 / 1512 / 1600 / 1907 | cutoff / cutoff / cutoff / cutoff | 20.13 | 163 | 3382 |
+| Docker | nano | 12/20 | 42 / 60 / 58 / 58 | 2.87 × / 10.38 × / 27.7 × / cutoff | 213.6 | 156 | 4443 |
+| Docker | mini | 20/20 | 88 / 520 / 71 / 86 | 6.57 ✓ / 16.18 × / 41.05 × / cutoff | 129.32 | 159 | 4098 |
+| Docker | vision | 20/20 | 184 / 137 / 67 / 73 | 9.59 × / 15.49 × / 38.51 × / cutoff | 133.36 | 159 | 4244 |
+| Docker | qwen | 20/20 | 327 / 513 / 430 / 347 | 13.74 ✓ / 30.12 ✓ / cutoff / cutoff | 43.8 | 163 | 3283 |
+
+**Second pass.** At a configured 32K, replace the repeated token with varying sequences of short words and step input from 128 tokens until first text exceeds 15 seconds or no text is produced. The 15-second limit and warm p95 of five seconds with at least five decoded tokens per second were [declared before measurement](../plans/frontbase-agent-consolidation.md#memory-sprints). A single prompt per depth gives a screening range only. The rightmost columns cover a different test, twenty corrections projected from task facts using the working-state parser into 40 input tokens for Liquid and 45 for Qwen. This isolates the benefit of narrowing. It does not include the full Workspace Agent prompt. All 160 of those compact requests returned the correct identifier.
+
+| Runtime | Model | Last contiguous exact step within 15 s | First failure after that step | Compact p95 ms | Median decode tok/s | Free MiB |
+|---|---|---|---|---|---|---|
+| Chrome | Nano | None | 128 returned 5 | 470 | 72.05 | 3922 |
+| Chrome | Mini | 768 in 11.93 s | 1024 truncated the ID | 713 | 58.97 | 3835 |
+| Chrome | Vision | 512 in 8.27 s | 768 truncated the ID | 595 | 65.16 | 3842 |
+| Chrome | Qwen | 384 in 12.10 s | 512 took 15.39 s | 1290 | 19.41 | 2742 |
+| Docker | Nano | None | 128 missed strict format or value | 83 | 178.85 | 4317 |
+| Docker | Mini | 768 in 1.79 s | 1024 truncated the ID | 154 | 130.37 | 4177 |
+| Docker | Vision | 512 in 2.13 s | 768 missed the ID | 131 | 130.50 | 4029 |
+| Docker | Qwen | 2048 in 12.30 s | 3072 took 18.10 s | 345 | 43.03 | 3060 |
+
+The Docker Mini probe at 6144 produced no text after 20.06 s and cannot supply a first-text or credible decode rate. Docker Mini recovered at 1536 after the 1024 failure. Docker Vision recovered at 1024 through 2048. Report the first failure because reliability was non-monotonic. Repeated or shuffled word strings are artificial and can trigger copying. The results show no basis for advertising a full 32K interactive prompt. Keep 4K as a starting window and target a much smaller active input for low latency. Neither the 60% compaction threshold nor the 75% hard ceiling implies that a prompt near that ceiling is interactive.
+
+
+### Reproducing the CPU matrix
+
+Use a clean shell and local files from the pinned catalog. Set `CHROME_EXE` to a compatible installation. The model directory should contain `lfm230.gguf`, `lfm350.gguf`, `vl.gguf`, `qwen.gguf` and `mini.onnx` and `mini.tokenizer.json` for discovery. Override the last GGUF name with `FB_QWEN_FILE` if needed. Set `FB_SERVER_IMAGE` to a prebuilt local FrontAgent image with /app/llama-server. The [capacity harness](../../scripts/frontagent-capacity.mjs) binds an ephemeral localhost port and removes each CPU test container. It verifies file lengths, context size and thread settings. Run one command at a time.
+
+```sh
+node scripts/frontagent-context-4k.mjs <models> --capacity
+node scripts/frontagent-capacity.mjs <models> --docker
+node scripts/frontagent-context-4k.mjs <models> --discover --compare --bare
+node scripts/frontagent-context-4k.mjs <models> --discover --compare
+```
+
+Repeat the first two commands in separate configurations.
+
+- For the word-sequence screen set `FB_WINDOWS=32768` and `FB_STEPS=1`.
+- For the corrected record matrix unset both variables and set `FB_LOOKUPS=1`. The default is 20 trials per cell. A second error or a stale value stops the cell. This logs failed cells independently of process exit. Inspect each result and any interruptions or skipped cells.
+- For increasing active inputs set `FB_LOOKUPS=1`, `FB_WINDOWS=32768` and `FB_ACTIVE=1`. This rotates the start of the prefix between steps and uses a separate set of identifiers. Each configuration runs with fresh sessions. There is no cross-model inference concurrency.
+- For a control set `FB_LEGACY=1` to omit model identity during field projection. `FB_OFFSET` selects an alternate identifier range. The repeated inputs in each test are paired comparisons, not independent observations.
+
+### Restored conversations with the workspace prompt
+
+The first 4K run passed all six LFM cells. It stopped Qwen after two refusals in Chrome and two refusals in five Docker requests. The allocator retained the right evidence. Qwen objected to looking through conversation history or copied the instruction line. Changing only the record heading still produced copying. Replacing the transcription request with a question about the quoted value solved both Qwen cells, but Nano began answering with a new “Value” label and Mini occasionally dropped digits. The final [allocator](../../packages/agent/src/control-plane/context-budget.ts) retains the explicit Liquid copy request and shortens Nano's record heading, uses the shorter question for the Qwen3.5-0.8B identifiers and retains the same data-only boundary, required evidence and attached conditions. The browser and server pass the model ID separately from user text. No wider template or policy change.
+
+A serialized transcript contained 296, 588, 1,174 or 2,344 messages, an original reference, a user correction and a misleading assistant response. The harness restored those messages in memory, ran `workingTurn` and `fitChatContext` and asserted the absence of the former reference before inference. This measures reconstructed input. It bypasses UI, conversation storage size limits and network transport. Six CPU threads, temperature zero, no tools or images, single-line format and 12 output tokens. Strict identifier equality after stripping wrapping quotes, a final period or “reference:” only. Any other label, prose, wrong value or refusal fails. A stale ID is a separate veto.
+
+In order of 4K, 8K, 16K and 32K. Each entry in the correct column is out of 20. Warm first text excludes initialization. Input at the model was 100 tokens for Nano, 114 for Mini and Vision and 104 for Qwen. Zero stale responses in 640 calls. These are 20 questions repeated across configurations, with the same field type. The longest first request including initialization was 10.60 seconds. A zero in the prefix column is the reported count with missing counts treated as zero.
+
+| Runtime | Model | Correct per window | Warm p95 ms | Median decode range tok/s | Median cached tokens | Minimum free MiB |
+|---|---|---|---|---|---|---|
+| browser | nano | 20 / 20 / 20 / 20 | 356 / 479 / 320 / 331 | 68.86–72.32 | 68 / 68 / 68 / 68 | 4096 |
+| browser | mini | 20 / 20 / 20 / 20 | 792 / 584 / 518 / 692 | 50.53–52.25 | 82 / 82 / 82 / 82 | 3989 |
+| browser | vision | 20 / 20 / 20 / 20 | 739 / 733 / 519 / 826 | 39.09–52.56 | 82 / 82 / 82 / 82 | 3981 |
+| browser | qwen | 20 / 20 / 20 / 20 | 2524 / 1849 / 2989 / 2266 | 20.66–21.7 | 54 / 54 / 54 / 54 | 3301 |
+| docker | nano | 20 / 20 / 20 / 20 | 147 / 155 / 170 / 187 | 138.5–146.03 | 0 / 0 / 0 / 0 | 4631 |
+| docker | mini | 20 / 20 / 20 / 20 | 340 / 304 / 543 / 326 | 91.04–108.72 | 0 / 0 / 0 / 0 | 4447 |
+| docker | vision | 20 / 20 / 20 / 20 | 292 / 335 / 304 / 330 | 104.97–106.4 | 0 / 0 / 0 / 0 | 4495 |
+| docker | qwen | 20 / 20 / 20 / 20 | 393 / 380 / 737 / 504 | 43.67–45.11 | 54 / 54 / 54 / 54 | 3621 |
+
+### Increasing active input
+
+The configured context was 32K for this follow-up. Added rotating paragraphs of general workspace background to the system prompt, retained the current correction at the end of the request and measured actual input from the model. Each step used the same 20 fresh identifiers, disjoint from the short-window matrix. The first call after rotating the prefix measures fresh input with weights loaded. It had zero reported prefix reuse at every step. The other 19 measure the benefit of caching. Stop on the first failing step. The aggregate scores count only the steps shown in the passing column. No further calls on a step that already missed latency. These are tested points. The largest passing point need not be the maximum possible input between steps.
+
+Nano's initial wording gave 0/2 at 234 tokens on each engine. The assistant either refused or added a preamble. Replacing the duplicate lead-in with a 14-token shorter record heading while preserving the data boundary and copy request passed all six Chrome depths and ten Docker depths. This ablation changed the projected message after allocation for measurement. The same wording now runs before allocation in the shared code. The original, fresh and holdout 4K Nano continuity tests then passed 25/25 each. They each restart the browser after exchange 50 and reach 100 exchanges. All 75 values matched the source with no wrong values. They kept labels, so zero were byte-for-byte bare values. Rerun `--continuity --modes=B --focus --workspace --gate` in a clean environment and repeat with `--fresh` and `--holdout`.
+
+Metrics after the correct count apply to the largest passing step. p95 means first visible text for the warm calls. Reuse and decode are warm medians.
+
+| Engine | Model | Passing active input tokens | Correct | Fresh ms | Warm p95 ms | Reuse | tok/s | First stop |
+|---|---|---|---|---|---|---|---|---|
+| browser | nano | 220, 339, 458, 577, 815, 1053 | 120/120 | 11407 | 512 | 1021 | 55.23 | 1529 in 18.15 s |
+| browser | mini | 234, 353, 472, 591, 829 | 100/100 | 13048 | 947 | 797 | 42.51 | 1067 in 17.35 s |
+| browser | vision | 234, 353, 472, 591, 829 | 100/100 | 12698 | 1188 | 797 | 41.8 | 1067 in 18.11 s |
+| browser | qwen | 224, 343, 462 | 60/60 | 13975 | 1794 | 412 | 19.9 | 581 in 17.61 s |
+| docker | nano | 220, 339, 458, 577, 815, 1053, 1529, 2005, 2957, 3909 | 200/200 | 7106 | 1266 | 3393 | 80.79 | Allocator stopped next input |
+| docker | mini | 234, 353, 472, 591, 829, 1067, 1543, 2019, 2971, 3923 | 198/200 | 10608 | 2353 | 3407 | 64.53 | Allocator stopped next input |
+| docker | vision | 234, 353, 472, 591, 829, 1067, 1543, 2019, 2971, 3923 | 200/200 | 10642 | 2443 | 3407 | 61.53 | Allocator stopped next input |
+| docker | qwen | 224, 343, 462, 581, 819, 1057, 1533, 2009 | 160/160 | 11349 | 1388 | 1959 | 33.47 | 2961 in 18.62 s |
+
+Across 57 passing steps, 1,138 of 1,140 outputs matched. Docker Mini added an unsupported condition to reference 1713 at 1,067 and 2,019 tokens. Both steps scored exactly 19/20, and both errors are retained. No output selected the stale reference. The other profiles reached at least 19/20 on each passing step. The smallest sampled headroom across the active tests was 2,473 MiB. The higher Liquid Docker step stopped in the allocator before inference. A conservative byte estimate of the required system text exceeded the planner's reserve for input. No model error or limit should be inferred at that step. Using a trusted model tokenizer on the hosted path merits a separate test.
+
+These numbers apply to a short authorized record ending a known prompt with substantial prefix reuse. They do not measure recall from the middle of an unstructured transcript. The repeated-word screen and the structured workload give different results. A larger configured context is useful for optional headroom. Apply the smaller measured targets when interactive latency matters, and measure representative tasks again before enabling any automatic increase. No change to the default context, Docker model, sharing or enrollment.
+
+### Memory strategies with generation held constant
+
+[Comparison harness](../../scripts/frontagent-memory-comparison.mjs), Nano 4K, six CPU threads and MiniLM when ranking is needed. Each column reports the original bank, another 24 workflows and a holdout with incomplete topic queries. Each bank contains 24 supported and 24 unsupported questions. A correct answer requires the intended topic and the complete action. A selection on a negative, the wrong topic or an answer from another entry counts against the wrong-source gate. The measured response times include ranking, context construction and model execution when called. No memory deliberately withholds every answer. Recent limits candidates to four. Lexical uses the authorized topic labels. Semantic adds similarity and a margin check. Intelligence reads the consolidated field after a correction and an unverified proposal. Reviewed uses a published revision. The test supplies short answers and no tools. It tests action recall, not external task success.
+
+| Path | Correct sources | Correct supported answers | End-to-end p95 ms | Median input | Median cached |
+|---|---|---|---|---|---|
+| none | 0 / 0 / 0 | 0 / 0 / 0 | – / – / – | – / – / – | – / – / – |
+| recent | 3 / 3 / 4 | 3 / 3 / 4 | 4501 / 349 / 406 | 119 / 120 / 119 | 0 / 87 / 87 |
+| lexical | 19 / 20 / 21 | 19 / 20 / 21 | 540 / 398 / 445 | 120 / 120 / 120 | 87 / 87 / 87 |
+| semantic | 24 / 24 / 24 | 24 / 24 / 24 | 977 / 494 / 498 | 120 / 120 / 120 | 87 / 87 / 87 |
+| intelligence | 24 / 24 / 24 | 24 / 24 / 24 | 563 / 520 / 486 | 120 / 120 / 120 | 87 / 87 / 87 |
+| reviewed | 24 / 24 / 24 | 24 / 24 / 24 | 509 / 503 / 836 | 120 / 120 / 120 | 87 / 87 / 87 |
+
+Every arm withheld 24/24 unsupported questions on all three sets with zero wrong selections. The first replay had picked “Missing parcel” on the generic word “parcel”. After removing request framing, a strict subset of a longer title cannot qualify through similarity alone. The holdout probes incomplete names in unrelated domains. Every reviewed bank passed the 95% threshold for both source and response. The recent and lexical baselines missed supported questions. The no-memory control makes no model call and cannot measure spontaneous hallucinations.
+
+The first control gave the non-reviewed arms a bare field and a different prompt. Even with 24/24 sources, semantic and consolidated reads then generated only 23, 17 and 24 exact actions. On the matched prompt, the difference disappeared. The evidence supports a benefit for semantic routing and prompt structure. These short tasks provide no incremental accuracy evidence for review over equally well formatted, correct facts. Review controls who can approve an action and what evidence supports it. The fixed execution order, cold first call and prefix reuse also limit speed comparisons. Minimum free RAM during the matched run was 3,852 MiB.

@@ -94,6 +94,10 @@ try{
     await deny(settings('browser',[restricted]),'Tuition fees in Lima');
     let changes=0;
     await deny({...input,catalog:async()=>changes++?[restricted,rows[1]]:rows},'Tuition fees in York');
+    assert.equal(chooseGuidance('What is the first action for parcel?',['Missing parcel'],[.97]),-1);
+    assert.equal(chooseGuidance('How do I start an inspection?',['Annual inspection'],[.99]),-1);
+    assert.equal(chooseGuidance('How do I check an invoice?',['Unpaid invoice'],[.73]),-1);
+    assert.equal(chooseGuidance('Where is the lost parcel?',['Missing parcel'],[.73]),0);
     assert.equal(chooseGuidance('Rental policy',['York rental policy','Oslo rental policy'],[.81,.6]),-1);
     assert.equal(chooseGuidance('Return deadline for 2027',['2025 return deadline','2026 return deadline'],[.4,.8]),-1);
     assert.equal(chooseGuidance('York rental policy',['York rental policy','Oslo rental policy'],[.2,.9]),0);
