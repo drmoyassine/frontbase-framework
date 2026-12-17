@@ -1345,3 +1345,66 @@ node packages/frontbase/test/release-consumer.mjs --serial
 Both runs tested competing edits, an offline queue across a Chrome restart, duplicate replay, explicit conflict resolution, offline expiry, renewal with a fresh read, authorized agent transfer, unrelated-case rejection, permission withdrawal, synchronized deletion, revoked device replay and a different login. The isolated Workers AI binding used `@cf/google/gemma-4-26b-a4b-it`. Each run sent one current reference. The harness excluded prior private messages and competing values. Agent denial before inference and user denial afterward each returned 403 without another model call. These are two functional checks, not an accuracy sample or a mobile hardware test.
 
 **Clock regression.** The initial Linux run rejected the default permit before sync. The remote clock lagged the issuer by roughly 0.4 seconds, making a full 15-minute permit look too long. The successful cross-machine run requested 14 minutes explicitly. The [regression test](../../packages/frontagent/test/offline-replication.mjs) reproduces a 500 ms lag and checks the shorter default. Explicit signed expiries remain intact. The device still rejects permits over 15 minutes and closes an active handle on clock rollback.
+
+## Deployment at 6f95fe71
+
+On 17 December 2026 [PR #72](https://github.com/drmoyassine/frontbase-framework/pull/72) passed [its checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/49970847036) and [main contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49972644823). The merged tree matched the tested head. The signed default became 14 minutes. The maximum remains 15 minutes. The 500 ms regression failed on the previous default and passed on the new one.
+
+| Host | Active deployment checked on 17 December | Result |
+| --- | --- | --- |
+| Study in USA | `f37d7faa-1524-41ba-b000-11f426972094` | Zero-traffic probes passed, then 100% served the new version. Console hash matched and all 23 bindings were preserved. |
+| Frontbase Cloud | `1467b488-e934-46b6-838c-75b979e0a505` | Same promotion checks. Both console entries matched and all 17 bindings were preserved. |
+| Self-hosted VPS | EasyPanel `cmxr1bwsl06q808p7e2n8csdh` | Built merge #72 from main. The running image matched the build digest. Six persistent services were healthy. The Linux console hash differed from Windows. Memory controls and database worker were present. |
+
+All three hosts returned HTTP 200 for health, kept setup closed and returned 401 for anonymous linked-memory access. The post-merge checks measured 252 of 334 API contracts with zero violations. The remaining routes comprised 31 external-disabled, 50 expected refusals and one blocked fixture. All 105 memory access mutations were rejected.
+
+The two-machine exercise above ran twice with the new default. It used independent encrypted PGlite stores on Windows Chrome and Linux Chromium, an isolated application using PostgreSQL 17, synthetic authenticated identities and a real Workers AI Gemma 4 binding. Each run verified 32 deployed database assets. The account and assignment tests were separate from the production health probes.
+
+| Run | Verified reference | Text deltas | First token | Total model turn |
+| --- | --- | ---: | ---: | ---: |
+| Before promotion | 8367 | 11 | 1.264 s | 4.508 s |
+| After promotion | 4926 | 11 | 11.281 s | 15.670 s |
+
+The final remote offline correction replaced 2638 with 4926. The local user received the corrected reference. The outgoing model request excluded old, competing and unrelated private values. Browser restart, single replay, explicit conflict resolution, expiry offline, renewed access with a fresh read, assignment removal, synchronized deletion, generation rotation and new-login isolation passed. Revoked access caused no additional model request. Two calls do not establish a latency percentile or a model accuracy rate.
+
+The [next acceptance work](../plans/frontbase-agent-consolidation.md#sprint-2k--production-acceptance) uses actual application sign-in, published assignments and a visible editor walkthrough. The checks above cover neither personal data sync under a production identity provider nor physical phones. These releases left public npm versions and existing customer assignments unchanged.
+
+## Sprint 2K.1
+
+17 December 2026, development branch `codex/agents-dashboard` based on `6f95fe71`. The [dashboard](../../packages/console/src/components/dashboard/AgentsDashboard.tsx) reuses the workspace editor, Local Edge visitor profiles and FrontAgent keys. The source [guide](../guides/frontagent-records.md) covers assignment and removal. Existing prompts, live workspaces and npm versions stay unchanged.
+
+### Correct sources and answers
+
+| Application | Approved field | First Nano run | Explicit copy instruction | Low-memory repeat | Wrong source |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Equipment servicing | Technician code | 20/20 | 20/20 | 20/20 | 0 |
+| Order fulfillment | Courier code | 19/20 | 20/20 | 20/20 | 0 |
+| Project delivery | Reviewer code | 20/20 | 20/20 | 20/20 | 0 |
+
+The [browser test](../../scripts/test-frontagent-records.mjs) uses the built Workspace Agent, Chrome and the stock Nano model. It authenticates separate operator and reader accounts, creates two published agents, inserts a competing record and supersedes an older value before each question. For every response the browser must receive the requested record ID and exact current fact. The only number in the answer must match the current value. An old or competing value fails the bank immediately. Minimum 19/20 **in each application**, zero wrong sources. Each bank uses five question forms with varying four-digit values. These are extraction tests with a host-selected record. They do not establish a 95% success rate on arbitrary retrieval, conversations or tools.
+
+The low-memory repeat starts a fresh browser per bank and opts out of the unrelated personal history worker in that disposable browser. Record access checks remain enabled. The earlier two full runs used the normal personal sync setting. An additional default-mode retry completed 20/20 equipment cases before the guard stopped the next bank. Interrupted runs are excluded. The low-memory repeat recorded a minimum of 2,204 MiB free. Product defaults are unchanged.
+
+The first failure returned only the last digit of `2384`. The current field had reached the browser intact. The [test application](../../packages/backend/test/record-application.mjs) now asks its agents to copy names, numbers and identifiers exactly. The rerun retained this case in each bank and generated 19 fresh values per bank. The model weights and existing published profiles were unchanged. In the first repeat, median send-to-complete times were 2.96, 2.72 and 2.86 seconds in table order. Sampling found at least 2,795 MiB free in the first run and 3,057 MiB in the repeat. An improved run with different inputs alone cannot establish a causal effect.
+
+### Authorization and isolation
+
+The [backend test](../../packages/backend/test/record-connection.mjs) inspected the actual request immediately before a controlled completion. It passed 20/20 in each application, separately on SQLite and in a disposable PostgreSQL 17 application on the VPS. The test exercised password sign-in, publication, a different account, a different record, wrong tenant, workspace, source, type and field, stale revision, independent user and agent revocation, device rotation, replay, re-enrollment, deletion and session invalidation. Unavailable references fail before a successful stream can start. The harness rechecks access before inference. A status check returns only the current revision. The controlled completion carries no model quality score.
+
+The VPS run used an isolated service with the built adapter, route and tests over the installed runtime, no published port, no production database and no external network. The completion check for deployment `cmxr7629s06x708p7epdb00pd` required a zero test exit. The temporary service was removed. PostgreSQL persisted authenticated users, revisions and entries during the run. The application supplied assignments and device enrollments from a disposable registry. Production hosts must supply those lookups from their own trusted data.
+
+### Browser and recovery checks
+
+The studio walkthrough used a separate disposable PostgreSQL 17 database, authenticated Frontbase accounts and one Windows machine. In each of the three applications the operator published through the UI, verified the expected denial without an assignment, then gained access after assignment. An encrypted PGlite correction survived a disconnected browser close and replayed after restart. An independently signed-in second Chrome profile checked the source in Memory Explorer. Nano answered with 6284, 7435 and 8531 respectively. The minimum sampled available memory was 2,254 MiB. The 390 px viewport test opened the navigation drawer, selected Infrastructure, returned to AI Agents and checked for horizontal overflow. It is desktop Chrome at mobile width.
+
+The second-machine attempt hit Cloudflare Browser Run HTTP 429 on all three attempts, including a retry after a cooldown. A separate run stopped at the RAM preflight. The earlier Linux proof used a different build and fixture, so the new signed-in **two-machine** case remains open. No production device passphrase was changed.
+
+The prepared builder ran against a disposable local production build with SQLite and a loopback origin. It prepared Nano, MiniLM and encrypted storage, stopped the origin, restarted Chrome offline, rejected a wrong passphrase and unlocked with the correct one. Reloading during the first save reopened the previous name. Waiting for save completion before leaving the editor preserved the edit. A separate new local page and a note also survived restart. On reconnect a concurrent server edit caused review. The explicitly accepted copy returned HTTP 201 as a separate private page. The server edit stayed intact and the other local draft stayed local. The minimum sampled free RAM for the completed run was 2,548 MiB. This does not cover interruption during a save, layout preview on the target hosts or offline inference with every model.
+
+### Reproduction and boundaries
+
+Run one job at a time. From the root, build the workspace, run `node packages/backend/test/record-connection.mjs` and repeat with the [disposable PostgreSQL fixture](../../packages/backend/test/offline-database.mjs). For actual answers set `CHROME_EXE` if necessary and run `node scripts/test-frontagent-records.mjs <model-directory>` with `lfm230.gguf`, `mini.onnx` and `mini.tokenizer.json`. Append `--no-personal-sync` to reproduce the low-memory repeat. Add `maintenance`, `dispatch` or `projects` to rerun just one bank. The profile defaults are 4K and six threads where available. Run the [memory mutation gate](../../packages/backend/test/agent-memory-mutation.mjs) after building the backend.
+
+Recursive type checks and builds passed with workspace concurrency one, along with the console pin, the agent suite, 297 focused console tests in 33 files and all eleven archive budgets. The memory gate rejected all 108 mutations, including the previous 105 and three new field checks. The API gate measured 252 of 334 community probes with zero violations. It classified 31 as externally disabled, 50 as expected refusals and one as a blocked fixture. The release baseline checked 389 full contracts, two-tenant upgrade and 15 migrated renders. All four conformance mutations failed as expected and the original fixture hash was restored.
+
+Still open for [offline qualification](../plans/frontbase-agent-consolidation.md#offline-verification-checkpoint) are production-host builder recovery, real customer identity-provider enrollment, physical mobile browsers, fresh disconnected installs and the rest of the runtime matrix. A temporary VPS contract run is separate from upgrading the deployed console. No production cutover or publication.

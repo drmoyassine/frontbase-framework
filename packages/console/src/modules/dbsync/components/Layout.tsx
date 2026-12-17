@@ -31,7 +31,8 @@ const navItems = [
     { path: '/users', label: 'App Users', icon: Users },
     { path: '/storage', label: 'File Storage', icon: HardDrive },
     { path: '/automations', label: 'Automations', icon: Workflow },
-    { path: '/edge', label: 'Edge Resources', icon: Server },
+    { path: '/ai-agents', label: 'AI Agents', icon: Bot },
+    { path: '/edge', label: 'Infrastructure', icon: Server },
     { path: '/marketplace', label: 'Marketplace', icon: Store },
     { path: '/settings', label: 'Settings', icon: Settings },
 ]

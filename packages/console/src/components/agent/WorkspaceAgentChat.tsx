@@ -576,7 +576,7 @@ export const WorkspaceAgentChat: React.FC<{
                 )}
 
                 <div className="flex items-center gap-1">
-                    <Link to="/settings?tab=frontagent" onClick={onClose} title="FrontAgent" aria-label="Agent settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted">
+                    <Link to="/ai-agents?panel=settings" onClick={onClose} title="FrontAgent" aria-label="Agent settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted">
                         <Settings className="h-3.5 w-3.5" />
                     </Link>
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsExpanded(!isExpanded)}>
@@ -592,7 +592,7 @@ export const WorkspaceAgentChat: React.FC<{
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
-                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&linked&&isOpen&&<LinkedMemorySummary key={scope+'|'+binding}/>}
+                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&linked&&isOpen&&<LinkedMemorySummary key={scope+'|'+binding} browser={device} preset={preset}/>}
                     {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&!linked&&!profileLoading&&priorBinding.current===binding&&<WorkspaceHistory key={scope+'|'+historyModel} model={historyModel}
                         busy={isLoading||discovering} messages={messages} settings={effectiveProfile} semantic={device&&usesMiniLM(localModel,local)}
                         restore={lines=>{setEditing(undefined);setPendingFiles([]);setLocalInput('');(device?localChat:remoteChat).restore(lines)}}

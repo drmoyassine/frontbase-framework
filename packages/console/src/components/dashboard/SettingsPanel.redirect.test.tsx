@@ -36,11 +36,9 @@ describe('retired template settings route',()=>{
 });
 
 describe('FrontAgent settings links', () => {
- it('keeps the old keys link and shows only FrontAgent settings and keys', async () => {
-  render(<MemoryRouter initialEntries={['/settings?tab=keys&from=legacy']}><Routes><Route path="/settings" element={<><SettingsPanel/><Destination/></>}/></Routes></MemoryRouter>);
-  expect(await screen.findByText('/settings?tab=frontagent&from=legacy')).toBeInTheDocument();
-  expect(screen.getByText('FrontAgent workspace settings')).toBeInTheDocument();
-  expect(screen.getByText('FrontAgent key manager')).toBeInTheDocument();
+ it.each([['keys','/ai-agents?from=legacy&view=keys'],['frontagent','/ai-agents?from=legacy&panel=settings']])('routes %s to AI Agents',async (tab,expected)=>{
+  render(<MemoryRouter basename="/frontbase-admin" initialEntries={['/frontbase-admin/settings?tab='+tab+'&from=legacy']}><Routes><Route path="/settings" element={<SettingsPanel/>}/><Route path="/ai-agents" element={<Destination/>}/></Routes></MemoryRouter>);
+  expect(await screen.findByText(expected)).toBeInTheDocument();
   expect(screen.queryByText('Edge key manager')).toBeNull();
  });
  it('opens the regular key manager in a separate tab', () => {

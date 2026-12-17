@@ -1,10 +1,48 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { modelApi, modelRequest } from './workspaceModels';
 import { type MemoryPreset, type WorkspaceContext } from '@frontbase/agent/control-plane';
 
 type Props={ context?:WorkspaceContext; onChange:(context:WorkspaceContext)=>void };
 const field='grid min-w-0 gap-1 text-sm';
 const input='min-w-0 w-full rounded-md border bg-background px-2 py-1.5 text-sm';
 
-export function MemorySettings({context={},onChange}:Props){
+function CheckAssignment({ revision }: { revision: number }) {
+    const [status, setStatus] = useState('');
+    const [checking, setChecking] = useState(false);
+    const request = useRef<AbortController | null>(null);
+    useEffect(() => () => request.current?.abort(), []);
+    async function check() {
+        if (!navigator.onLine) {
+            setStatus('Reconnect to verify access. Linked chat needs a live connection.');
+            return;
+        }
+        const controller = new AbortController();
+        request.current = controller;
+        setChecking(true);
+        setStatus('');
+        try {
+            const result = await modelRequest<{revision: string}>(modelApi + '/linked-memory?check=1', {
+                signal: controller.signal, cache: 'no-store',
+            });
+            if (!controller.signal.aborted) setStatus(result.revision === String(revision)
+                ? 'The published agent can read one approved reference in this browser.'
+                : 'The published revision changed. Reload before checking again.');
+        } catch {
+            if (!controller.signal.aborted) setStatus('No approved reference available. Check your connection or ask the app administrator to verify the record, field and grants for this revision.');
+        } finally {
+            if (!controller.signal.aborted) setChecking(false);
+        }
+    }
+    return <div className="space-y-1">
+        <Button type="button" variant="outline" size="sm" disabled={checking} onClick={check}>
+            {checking ? 'Checking…' : 'Check browser access'}
+        </Button>
+        <p role="status" className="text-xs">{status}</p>
+    </div>;
+}
+
+export function MemorySettings({context={},onChange,published}:Props & {published?:number|null}){
     const m:MemoryPreset=context.memory??{preset:'personal',space:'default'};
     const select=(mode:string)=>{
         const space=m.space;
@@ -35,6 +73,8 @@ export function MemorySettings({context={},onChange}:Props){
                     </>}
                 </div>
                 <p className="text-xs text-muted-foreground">The app must connect this space and confirm access for both the person and the agent. Linked chat uses one approved reference per online question. Tools, files and saved chats are off. Enter identifiers only.</p>
+                {published ? <CheckAssignment key={published} revision={published} /> :
+                    <p className="text-xs text-muted-foreground">Publish these settings to check browser access.</p>}
             </>}
             {m.preset==='personal'&&<>
             <label className="flex items-center gap-2">

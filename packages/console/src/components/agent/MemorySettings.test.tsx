@@ -1,11 +1,33 @@
 import React from 'react';
-import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {afterEach,expect,it,vi} from 'vitest';
 import {MemorySettings,MemoryLoop} from './MemorySettings';
-import {MemoryExplorer} from './MemoryExplorer';
+import {LinkedMemorySummary,MemoryExplorer} from './MemoryExplorer';
 import {observeTestTurn,type TestTrace} from './workspaceTestTrace';
 
-afterEach(cleanup);
+afterEach(()=>{cleanup();vi.unstubAllGlobals()});
+it('checks the published source only on open and replaces stale access on recheck',async()=>{
+    const request=vi.fn()
+        .mockResolvedValueOnce(Response.json({revision:'r3',text:'private note'}))
+        .mockResolvedValueOnce(Response.json({history:[]}))
+        .mockResolvedValueOnce(Response.json({detail:'private denial'},{status:403}))
+        .mockRejectedValueOnce(new Error('offline'));
+    vi.stubGlobal('fetch',request);
+    render(<LinkedMemorySummary preset={{preset:'record',space:'default',source:'dispatch',entity:'shipment'}} browser/>);
+    expect(request).not.toHaveBeenCalled();
+    const toggle=screen.getByText(/Memory explorer · linked/);
+    fireEvent.click(toggle);
+    expect(await screen.findByText(/verified for revision r3/)).toBeTruthy();
+    expect(screen.getByText(/dispatch \/ shipment/)).toBeTruthy();
+    expect(request.mock.calls[0][0]).toMatch(/linked-memory[?]check=1$/);
+    expect(request.mock.calls[0][1].cache).toBe('no-store');
+    expect(screen.queryByText(/private/)).toBeNull();
+    fireEvent.click(toggle);
+    await waitFor(()=>expect(screen.queryByText('Published source')).toBeNull());
+    fireEvent.click(toggle);
+    expect(await screen.findByText(/Current reference unavailable/)).toBeTruthy();
+    expect(screen.queryByText(/private|revision r3/)).toBeNull();
+});
 it('switches to record scope without carrying personal notes or hardcoding a subject',()=>{
     const onChange=vi.fn();
     const {rerender}=render(<MemorySettings context={{notes:true}} onChange={onChange}/>);

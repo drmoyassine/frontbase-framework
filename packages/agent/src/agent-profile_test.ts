@@ -119,7 +119,7 @@ const BLOCK_PROFILE = makeProfile({
 
 Deno.test("resolveSystemPrompt: block path always includes the grounding rule + hardcoded guardrail + URL hint + ids/refusal rule", async () => {
   const out = await resolveSystemPrompt(BLOCK_PROFILE, makeCtx());
-  assertStringIncludes(out, "## Grounding in CRM data");
+  assertStringIncludes(out, "## Grounding in application data");
   assertStringIncludes(out, "must come from a tool call's returned result");
   assertStringIncludes(out, "## Tool Error Handling");
   assertStringIncludes(out, "## App URLs & Navigation");
@@ -139,7 +139,7 @@ Deno.test("resolveSystemPrompt: raw-template path renders the template, appends 
   });
   const out = await resolveSystemPrompt(profile, makeCtx());
   assert(out.startsWith("You are Aster on channel app_chat talking to Test User."));
-  assertStringIncludes(out, "## Grounding in CRM data");
+  assertStringIncludes(out, "## Grounding in application data");
   assertStringIncludes(out, "## Record ids & tool refusals");
   // The raw tail carries ONLY session + grounding rule + ids/refusal rule — not the other block-path sections.
   assertEquals(out.includes("## Tool Error Handling"), false);
@@ -154,7 +154,7 @@ Deno.test("resolveSystemPrompt: use_raw_template=false wins over a set system_pr
   });
   const out = await resolveSystemPrompt(profile, makeCtx());
   assertEquals(out.includes("RAW TEMPLATE SHOULD NOT RENDER"), false);
-  assertStringIncludes(out, "## Grounding in CRM data");
+  assertStringIncludes(out, "## Grounding in application data");
 });
 
 Deno.test("resolveSystemPrompt: fallback profile (no config, no template) still gets the grounding rule", async () => {
@@ -165,7 +165,7 @@ Deno.test("resolveSystemPrompt: fallback profile (no config, no template) still 
   assertStringIncludes(out, "You are Aster, working on behalf of Acme Tutoring.");
   assertStringIncludes(out, "Viewing lead: Ziad (#9). Stage: Contacted."); // FALLBACK_TEMPLATE surfaces the summary
   assertStringIncludes(out, "Keep answers concise.");
-  assertStringIncludes(out, "## Grounding in CRM data");
+  assertStringIncludes(out, "## Grounding in application data");
 });
 
 // ── Session block (SessionContext threading) ────────────────────────────────
@@ -251,7 +251,7 @@ Deno.test("resolveSystemPrompt: the approval-cards line renders ONLY on the inte
     const unset = await resolveSystemPrompt(profile, makeCtx());
     assertEquals(unset.includes("approval card"), false, `${label}: absent lane fails closed`);
     // Sanity: the rest of the always-on tail is lane-independent.
-    assertStringIncludes(headless, "Grounding in CRM data");
+    assertStringIncludes(headless, "Grounding in application data");
   }
 });
 

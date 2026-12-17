@@ -38,7 +38,7 @@ it('opens the dashboard bubble and displays context usage after a local reply', 
     render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', {name: 'Toggle Agent Chat'}));
     expect(await screen.findByText(nanoModel.label)).toBeVisible();
-    expect(screen.getByRole('link', {name:'Agent settings'})).toHaveAttribute('href','/settings?tab=frontagent');
+    expect(screen.getByRole('link', {name:'Agent settings'})).toHaveAttribute('href','/ai-agents?panel=settings');
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByText(/tokens on last turn/)).toBeNull();
     const input = screen.getByRole('textbox');

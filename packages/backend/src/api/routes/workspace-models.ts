@@ -199,7 +199,10 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             if(c.req.query('history')==='1')return c.json({history:await link.history()});
             const {recipient,source}=link.memory;
             const fact=await source.read(recipient,'browser',c.req.raw.signal);
-            return fact?c.json({recipient,fact}):unavailable();
+            if(!fact)return unavailable();
+            // Test only the published browser path. Return no field, record ID or grant.
+            if(c.req.query('check')==='1')return c.json({revision:recipient.agent.revision});
+            return c.json({recipient,fact});
         }catch{return unavailable();}
     });
     app.get(list+'/reviewers',async c=>{
@@ -373,7 +376,11 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                     ?(await workspaceAgentProfile(c.get('principal'),kv(t),t))?.context?.memory:undefined;
                 const linked=preset&&preset.preset!=='personal';
                 const link=linked?await connect?.(c.req.raw,t,destination):undefined;
-                if(linked&&(!link||imageCount))return c.json({detail:'Linked memory is unavailable.'},403);
+                // Reject a deleted or missing field before committing a successful stream.
+                // The harness reads it again with live authorization just before inference.
+                if(linked && (!link || imageCount ||
+                    !await link.memory.source.read(link.memory.recipient,destination,c.req.raw.signal).catch(()=>null)))
+                    return c.json({detail:'Linked memory is unavailable.'},403);
                 return await runHostedWorkspaceHarness({
                     ...(link&&{memory:link.memory,linked:true}),
                     request:c.req.raw, dispatch:request=>app.fetch(request),

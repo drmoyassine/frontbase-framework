@@ -23,7 +23,11 @@ const verifier='/backend/dist/api/agent-verification.js';
 const verifySuite='./agent-verification.mjs';
 const bridge='/backend/dist/api/memory-bridge.js';
 const bridgeSuite='./memory-bridge.mjs';
+const record='/backend/dist/api/record-connection.js';
 const mutations=[
+    ['device field read',record,'field === key','true','./record-connection.mjs'],
+    ['device field write',record,'edit.key === key','true','./record-connection.mjs'],
+    ['device field grant',record,'live.key !== key','false','./record-connection.mjs'],
     ['handoff destination',bridge,'where === destination','true',bridgeSuite],
     ['handoff partition',bridge,'origin.partition !== next.partition','false',bridgeSuite],
     ['live handoff sender',bridge,'sender?.binding === origin.binding','true',bridgeSuite],

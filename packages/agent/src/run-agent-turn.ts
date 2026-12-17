@@ -600,7 +600,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
           thread_id: userMessageThreadId,
           sender_type: "user",
           sender_id: contactRow.auth_user_id ?? null,
-          sender_fullname: contactRow.full_name || "Student",
+          sender_fullname: contactRow.full_name?.trim() || "User",
           content: userContent,
           metadata: {
             source: "agent-runtime",
