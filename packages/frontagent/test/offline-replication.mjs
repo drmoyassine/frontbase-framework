@@ -132,7 +132,23 @@ try {
         };
         const firstDevice=async()=>({id:'device1',generation:enrollment});
         const otherDevice=async()=>({id:'device2',generation:enrollment});
-        const firstPermit=await bridge.issue(resolve,firstDevice);
+        // A remote browser can lag the issuing host even on a fast connection.
+        const now=Date.now;
+        const issuedAt=now();
+        let firstPermit;
+        try {
+            Date.now=()=>issuedAt;
+            firstPermit=await bridge.issue(resolve,firstDevice);
+            const explicit=await bridge.issue(resolve,firstDevice,issuedAt+900000);
+            assert.equal(explicit.expires,issuedAt+900000);
+            assert.equal(await bridge.issue(resolve,firstDevice,issuedAt+900001),null);
+            Date.now=()=>issuedAt-500;
+            assert.doesNotThrow(()=>offlineMemory(protectedStore,firstPermit,()=>true));
+            assert.throws(()=>offlineMemory(protectedStore,explicit,()=>true),/Invalid expiry/);
+            assert.equal(firstPermit.expires,issuedAt+840000);
+        } finally {
+            Date.now=now;
+        }
         const online=bridge.exchange(resolve,firstDevice,firstPermit);
         const other=bridge.exchange(resolve,otherDevice,await bridge.issue(resolve,otherDevice));
         const reopen=()=>offlineMemory(protectedStore,firstPermit,()=>subject==='operator');
