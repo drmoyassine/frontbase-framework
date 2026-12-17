@@ -56,18 +56,23 @@ export async function generateOnDevice(
         const {generateWllamaWorkspaceTurn}=await import('./wllamaWorkspaceTurn');
         const {modelRequest,modelApi}=await import('./workspaceModels');
         type Result={recipient:import('@frontbase/agent/control-plane').MemoryRecipient;fact:import('@frontbase/agent/control-plane').MemoryFact};
-        const {recipient,fact}=await modelRequest<Result>(modelApi+'/linked-memory',{signal,cache:'no-store'});
+        const lookup=(signal:AbortSignal)=>modelRequest<Result>(modelApi+'/linked-memory',{signal,cache:'no-store'});
+        const {recipient,fact}=await lookup(signal);
+        let firstRead=true;
         signal.throwIfAborted();
         if(!recipient||Object.entries(preset).some(([k,v])=>Reflect.get(recipient.scope,k)!==v))
             throw Error('The memory assignment changed. Reload this chat.');
         const loop=resolveWorkspaceBranch(savedLink.loop,[latest]);
-        status('Using a linked reference · tools off for this reply');
+        status('Checking the linked answer before showing it…');
         return generateWllamaWorkspaceTurn({session,messages:[latest],context,url,signal,status,render,thinking,model,
             name:savedLink.name,system:savedLink.systemPrompt,tools:[],loop,generation:savedLink.generation,
             contextLimits:{budget:savedLink.context?.budget,compact:savedLink.context?.compact,allocation:savedLink.context?.allocation},
             memory:{recipient,destination:'browser',source:{async read(who,where,abort){
                 abort.throwIfAborted();
-                return who===recipient&&where==='browser'?fact:null;
+                if(who!==recipient||where!=='browser')return null;
+                if(firstRead){firstRead=false;return fact;}
+                const current=await lookup(abort);
+                return JSON.stringify(current.recipient)===JSON.stringify(recipient)?current.fact:null;
             }}}});
     }
     if(source && typeof source!=='string') {

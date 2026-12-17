@@ -11,6 +11,7 @@ import { freemem } from 'node:os';
 import { extname, resolve, sep } from 'node:path';
 import { miniLMAssets, nanoModel } from '../packages/agent/dist/browser-models.js';
 import { offlineDatabase } from '../packages/backend/test/offline-database.mjs';
+import { questions } from '../packages/backend/test/record-parity.mjs';
 import { recordApplication, scenarios } from '../packages/backend/test/record-application.mjs';
 
 const {chromium} = createRequire(new URL('../examples/cf-full/package.json',import.meta.url))('@playwright/test');
@@ -83,13 +84,6 @@ const guard = setInterval(()=>{
         void browser.close();
     }
 },800);
-const questions = [
-    'What is the current FIELD code? Reply with just the code.',
-    'Give the FIELD code as digits only.',
-    'Which code is assigned to this FIELD? Return the number only.',
-    'Look up my FIELD code. Respond only with the numeric value.',
-    'What code is stored for the FIELD? Just the digits.',
-];
 try {
     assert(minimum > 2950, 'Insufficient memory for the browser run');
     await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
@@ -146,11 +140,13 @@ try {
             const retrieval = await (await reading).json();
             assert.equal(retrieval.recipient.scope.record,'case-'+n);
             assert.equal(retrieval.fact.text,'The '+key+' code is '+candidate+'.');
+            await tab.locator('.justify-start .whitespace-pre-wrap').filter({hasText:/\S/}).last().waitFor({timeout:90000});
+            const released=Math.round(performance.now()-start);
             await button('Regenerate reply').waitFor({timeout:90000});
             const reply = (await tab.locator('.justify-start .whitespace-pre-wrap').last().innerText()).trim();
             const numbers = reply.match(/\d+/g) ?? [];
             const exact = numbers.length===1 && numbers[0]===candidate;
-            console.log(name,n,candidate,reply.slice(0,110),exact?'PASS':'MISS',Math.round(performance.now()-start),free());
+            console.log(name,n,candidate,reply.slice(0,110),exact?'PASS':'MISS',released,free());
             assert(!reply.includes(prior) && !reply.includes(rival),'Stale or wrong record');
             if (exact) hits++;
             assert(n+1-hits<=1,'Below 95% even if all remaining answers are correct');

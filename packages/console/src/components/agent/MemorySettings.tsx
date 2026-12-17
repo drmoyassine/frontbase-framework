@@ -72,7 +72,7 @@ export function MemorySettings({context={},onChange,published}:Props & {publishe
                         {edit('entity','Record type',m.entity)}
                     </>}
                 </div>
-                <p className="text-xs text-muted-foreground">The app must connect this space and confirm access for both the person and the agent. Linked chat uses one approved reference per online question. Tools, files and saved chats are off. Enter identifiers only.</p>
+                <p className="text-xs text-muted-foreground">The app must connect this space and confirm access for both the person and the agent. Linked chat uses one approved reference per online question. Tools, files and saved chats are off. Enter identifiers only. To check Docker or remote access, select the runtime and open Memory explorer in chat.</p>
                 {published ? <CheckAssignment key={published} revision={published} /> :
                     <p className="text-xs text-muted-foreground">Publish these settings to check browser access.</p>}
             </>}

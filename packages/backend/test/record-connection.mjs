@@ -4,6 +4,8 @@ import {offlineMemory} from '@frontbase/agent/control-plane';
 import {offlineDatabase} from './offline-database.mjs';
 import {recordApplication, scenarios} from './record-application.mjs';
 
+import {checkBoundaries} from './record-parity.mjs';
+await checkBoundaries();
 const {db,dispose} = await offlineDatabase();
 const edit = (key,base,text) => ({op:crypto.randomUUID(),key,base,value:text ? {kind:'fact',text} : null});
 const requireDenied = async response => {

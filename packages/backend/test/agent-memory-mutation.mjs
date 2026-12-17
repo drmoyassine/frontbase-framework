@@ -25,6 +25,8 @@ const bridge='/backend/dist/api/memory-bridge.js';
 const bridgeSuite='./memory-bridge.mjs';
 const record='/backend/dist/api/record-connection.js';
 const mutations=[
+    ['answer release','/agent/dist/run-agent-turn.js','&& await stillApproved()', '&& true','./record-connection.mjs'],
+    ['server-only check','/backend/dist/api/routes/workspace-models.js',"destination !== 'browser' && !check", 'false','./record-connection.mjs'],
     ['device field read',record,'field === key','true','./record-connection.mjs'],
     ['device field write',record,'edit.key === key','true','./record-connection.mjs'],
     ['device field grant',record,'live.key !== key','false','./record-connection.mjs'],

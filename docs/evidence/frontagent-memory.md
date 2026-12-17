@@ -1408,3 +1408,82 @@ Run one job at a time. From the root, build the workspace, run `node packages/ba
 Recursive type checks and builds passed with workspace concurrency one, along with the console pin, the agent suite, 297 focused console tests in 33 files and all eleven archive budgets. The memory gate rejected all 108 mutations, including the previous 105 and three new field checks. The API gate measured 252 of 334 community probes with zero violations. It classified 31 as externally disabled, 50 as expected refusals and one as a blocked fixture. The release baseline checked 389 full contracts, two-tenant upgrade and 15 migrated renders. All four conformance mutations failed as expected and the original fixture hash was restored.
 
 Still open for [offline qualification](../plans/frontbase-agent-consolidation.md#offline-verification-checkpoint) are production-host builder recovery, real customer identity-provider enrollment, physical mobile browsers, fresh disconnected installs and the rest of the runtime matrix. A temporary VPS contract run is separate from upgrading the deployed console. No production cutover or publication.
+
+### Prepared builder verification
+
+17 December 2026. The local 2K.1 commit is `b1f8c8f8`. These live checks exercised the existing production consoles. Each used an independent temporary Windows Chrome profile, the operator's interactive sign-in, a new device-only passphrase and the previously selected model. No draft was reconnected or published.
+
+| Host | Model prepared with MiniLM | Wrong passphrase and correct unlock | Offline insert, save, publish disabled, second restart and restored canvas | Successful HTTP outside service worker during both restarts | Minimum sampled available MiB |
+| --- | --- | --- | --- | ---: | ---: |
+| Study in USA | Qwen3.5-0.8B | Pass | Pass | 0 | 2,548 |
+| VPS | Nano | Pass | Pass | 0 | 3,034 |
+
+The initial Study test opened the offline panel while initialization was still remounting it. Waiting for local sync readiness before entering the key resolved the test race. Both test profiles were removed. The existing browser keys and installed models were left alone.
+
+An independent PostgreSQL 17 application used two disposable Frontbase accounts. Chrome published the current-record policy, observed denial before assignment, changed the service code from 5910 to 6284 offline, exited, restarted and replayed the encrypted queue. A second authenticated profile verified 6284. A private Cloudflare development preview in KWI ran the framework offline-memory client with the second account’s synthetic exchange relayed by the test host. The client verified version 2 by digest, reopened its in-memory store without another read and rejected the wrong seal. Minimum available memory was 2,680 MiB. No production login or database was sent to the preview.
+
+Cloudflare Browser Run still returned 429. The Worker check covers a second machine but does not exercise independent sign-in, Chromium, PGlite or durable storage on that machine. Keep that check open for 2K.3.
+
+## Sprint 2K.2
+
+Working tree, no rollout. The prior release serves the same visitor entry on Study in USA, Frontbase Cloud and the VPS. SHA-256 matched the archived visitor entry on all three (`caae60457d534d0175d64d90f1d2debbb4170e11c332535e1733406130b3db31`). All three returned HTTP 401 for anonymous workspace model inventory and linked memory. This establishes endpoint protection and the visitor entry version only.
+
+### Answer release and runtime checks
+
+[The shared turn](../../packages/agent/src/run-agent-turn.ts) reads the reference again after context allocation. For linked, read-only questions it buffers up to 2 MiB of response events and rechecks the live grant, subject and value before releasing any text. A mismatch, loss of network, deadline, cancel or oversized answer withholds the result. This cannot undo a disclosure to an inference provider already authorized at dispatch. Regular turns retain incremental streaming. The [browser adapter](../../packages/console/src/components/agent/deviceInference.ts) repeats the uncached request and compares the recipient. A status check for Docker or remote returns only the revision and cannot select records or fetch the field. [Memory explorer](../../packages/console/src/components/agent/MemoryExplorer.tsx) checks the runtime selected in chat. An assignment check is separate from provider health.
+
+The [record tests](../../packages/backend/test/record-parity.mjs) exercised an independently revoked agent and user, cancellation after dispatch, record reassignment, a simulated expired device permit and rollback with reapproval. Both destinations used a controlled provider for the interruption tests. Browser revocation used a simulated device stream. No protected text was released. The live models used synthetic data and a local application with normal sign-in. No production agents or grants were modified.
+
+Each bank has 20 four-digit values, five prompt variants, a rival record and a superseded value. One value in each bank is the permanent 2384 regression. The other 19 are sampled anew, independently across runs. A reply must contain the requested number exactly once with no other number. Wrong-source selections fail immediately. Thresholds apply separately per bank. These tests measure short-field extraction. They cannot establish general accuracy across free-form questions, tools or longer histories.
+
+| Initial run | Equipment | Fulfillment | Project | Wrong sources |
+| --- | ---: | ---: | ---: | ---: |
+| Docker Qwen3.5-0.8B | 19/20 | 19/20 | 20/20 | 0 |
+| Workers AI Gemma 4 26B A4B | 19/20 | 20/20 | 20/20 | 0 |
+
+The two Docker errors were unsupported digits on the same “Look up” wording. Gemma produced one empty reply. The approved reference was correct in all three inputs. The revised **test profile** asks for verbatim extraction, temperature zero and an output budget of 512. The adapter forwards the published settings, with thinking disabled for the remote test. The first remote run applied its own 256-token cap and temperature of 0.1. These changes were tested together. No global customer prompt or default changed.
+
+| Revised policy | Equipment | Fulfillment | Project | Wrong sources | Median verified release in ms, same order |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Browser Nano | 20/20 | 20/20 | 20/20 | 0 | 2,175 / 2,425 / 2,434 |
+| Docker Qwen3.5-0.8B | 20/20 | 20/20 | 20/20 | 0 | 410 / 500 / 486 |
+| Workers AI Gemma 4 26B A4B | 20/20 | 20/20 | 20/20 | 0 | 701 / 606 / 723 |
+
+The [browser driver](../../scripts/test-frontagent-records.mjs) measures submit to a visible reply in Workspace Agent. It used local Chrome, Nano and MiniLM at 4K with the six-thread configuration. Personal sync was off in the disposable browser. The [server driver](../../scripts/test-frontagent-record-runtimes.mjs) measures request to completed verified event stream, excluding any client network and paint. Docker used an isolated loopback-only llama-server with the existing read-only Q4_K_M, 4,096 context, six threads and no GPU. Remote used an isolated Workers AI binding. No claim is made about its physical context or CPU. All three used equivalent published definitions, independently published in disposable databases. Separate revised runs used fresh codes. The initial two server targets shared each fixture instance. The server request assertions cover the destination, exact current reference, exclusion of private history and rival data, tools off, temperature, output cap and one call per allowed request. Browser and server timings have different boundaries.
+
+Ordinary chat with a separate, read-only published profile used a disposable page. Latest measured time to first text and actual text deltas follow. In each run the agent called `pages_list` once, returned the page title Orchid Observatory and the API refused `pages_update` with HTTP 403.
+
+| Runtime | Chat | Page read |
+| --- | --- | --- |
+| Docker | 1,570 ms, 14 deltas | 1,055 ms, 10 deltas |
+| Workers AI | 2,087 ms, 20 deltas | 1,607 ms, 9 deltas |
+
+A separate Docker visitor draft remained unavailable until publication. Its public projection omitted the internal prompt. A forged system prompt was rejected before dispatch. The public answer streamed in 12 deltas, first text at 282 ms. Docker visitors use the public completion path, distinct from the full workspace harness. The existing visitor selector supports browser and Docker only. No remote visitor or public workspace grant was introduced.
+
+### Offline checks during 2K.2
+
+A replay of the archived visitor build on loopback used a disposable visitor, a local model mirror and simulated sync. It missed a clock request using the tool name. A natural wording got the time but exposed a test defect. The old assertion counted a pending question and its completed answer as separate conversations. The [visitor test](../../scripts/test-offline-visitor-model.mjs) now checks replay identity by operation and the final state by record key, including both completed answers and the saved note.
+
+A first attempt supplied the read ahead of the note and question. Nano sometimes declined. Supplying the clock after the question without removing irrelevant history led it to repeat the saved note. For exact standalone clock questions, [the browser client](../../packages/frontagent/src/index.ts) now uses only the raw question, the published instructions and the result of a single granted built-in clock read. Namesakes and saved notes cannot trigger the fast path. The change is scoped to the visitor path with the raw question available. It does not enable arbitrary new tools or override the model's answer.
+
+| Browser profile | Disconnected visible text updates | Available MiB minimum | Saved note, exactly two answered turns, lost acknowledgement replay, account isolation, opt-out |
+| --- | ---: | ---: | --- |
+| Nano | 18 | 2,994 | Pass |
+| Mini | 18 | 3,100 | Pass |
+| Vision, text | 18 | 3,150 | Pass |
+| Qwen | 41 | 3,052 | Pass |
+
+Each used an independent temporary profile and the **local** release candidate. The test prepared the model and MiniLM, closed the tab, reopened disconnected, checked the granted read and the reply's year and time format, and required zero successful HTTP responses outside the service worker. No second model download was permitted. Each transcript reported the current date and time. These are smoke tests, one final run per model, separate from the accuracy banks. An earlier Qwen attempt stopped at 2,179 MiB free. The harness now waits for its previous renderer to release memory before reopening. A separate console test run experienced system-wide pressure below 2 GiB. No model was started during that dip.
+
+[Offline shell](../../scripts/test-frontagent-offline.mjs) and [application](../../scripts/test-frontagent-offline-app.mjs) checks passed on disposable applications. They include interrupted upgrades, mobile Chromium emulation, private exclusions, selected form fields, ticket renewal, offline updates, two resolution choices, revocation, lost access, account isolation, fresh-client recovery and encrypted sync. Neither physical phones nor an unrelated customer identity provider were exercised.
+
+[Vision in Workspace Agent](../../scripts/test-frontagent-profiles.mjs) used a local browser fixture at 4,096 tokens, six CPU threads and MiniLM. Run `node --expose-gc scripts/test-frontagent-profiles.mjs <model-directory> vision --offline-image` after building. The initial fixture omitted the offline shell and failed after a new chat. A repeat stopped at the memory preflight. After staging the browser build with Frontbase's service worker and workspace manifest, the same profile greeted normally, read the test page with one `pages_list` call and identified a solid red image in 4,942 ms online. A new chat on the same open page identified red in 4,444 ms disconnected. The live profile refresh failed as expected. No HTTP request succeeded outside the service worker and the model, MiniLM and projector download counts were unchanged. This check does not cover a cold browser restart with image input.
+
+### Local checks and remaining coverage
+
+- Workspace `pnpm -r --workspace-concurrency=1 check` and `build`, console artifact validation and all 11 archive budgets passed. Backend packed to 2,475,572 of 2,482,624 bytes.
+- The console agent suite passed 299 tests in 33 files before the visitor clock update. The final focused run passed all 42 tests in the three changed suites. All nine installation checks passed separately, including the reconnect message for missing local files. Offline replication passed at 64 and 1,000 vectors with replay and conflicts. The server tests passed profile persistence, source selection, hosted streaming, grants, visitor controls and tenant isolation.
+- The memory mutation gate rejected 110 of 110 changes. Compatibility checks preserved the community baseline (252 conforming, 31 external-disabled, 50 expected refusals and one blocked fixture), 389 full contracts, the two-tenant upgrade and 15 migrated renders. Four fixture mutations failed as expected and the original hash was restored.
+- Still open are an independent signed-in browser on separate hardware, real identity provider and physical mobile coverage, live-host signed applications and the full disconnected release matrix. The checks left production deployments, billing and existing device keys unchanged. No npm or production rollout.
+
+For the next pass use the [record integration guide](../guides/frontagent-records.md), [service parity fixture](../../packages/backend/test/record-parity.mjs), [server model driver](../../scripts/test-frontagent-record-runtimes.mjs) with an operator-supplied adapter and [browser driver](../../scripts/test-frontagent-records.mjs) with local model files. Use disposable records and run each inference target by itself. Provider credentials stay outside the repository.

@@ -45,16 +45,20 @@ describe('Workspace Agent browser profile dispatch', () => {
         const memory={space:'jobs',preset:'record',source:'inventory',entity:'request'} as const;
         const recipient={scope:{...memory,record:'internal-5412',tenant:'_root',workspace:'_root'},
             actor:{kind:'user',issuer:'frontbase',id:'account-9'},agent:{id:'workspace',revision:'1'}};
-        const request=vi.fn(async()=>Response.json({recipient,fact:{kind:'fact',text:'Work item 7224'}}));
+        let revoked=false, revokeDuringGeneration=false;
+        const request=vi.fn(async()=>revoked ? Response.json({}, {status:403}) :
+            Response.json({recipient,fact:{kind:'fact',text:'Work item 7224'}}));
         vi.stubGlobal('fetch',request);
         const requests:string[]=[];
         const session:DeviceSession={close(){},async generate(_runtime,_messages,_context,_url,_signal,_status,send,_id,completion){
             requests.push(JSON.stringify(completion));
+            if(revokeDuringGeneration) revoked=true;
             send(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
                 choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
         }};
+        const render=vi.fn();
         const run=(allowLinkedMemory:boolean)=>generateOnDevice(session,[{role:'user',content:'Earlier question'},
-            {role:'assistant',content:'Earlier answer'},message],4096,false,new AbortController().signal,vi.fn(),vi.fn(),
+            {role:'assistant',content:'Earlier answer'},message],4096,false,new AbortController().signal,vi.fn(),render,
             'wllama',false,{...profile,allowLinkedMemory,profile:{...profile.profile!,context:{memory}}},nanoModel.model,true);
         await expect(run(false)).rejects.toThrow('online text');
         expect(request).not.toHaveBeenCalled();
@@ -64,6 +68,11 @@ describe('Workspace Agent browser profile dispatch', () => {
         request.mockImplementationOnce(async()=>Response.json({detail:'Revoked'},{status:403}));
         await expect(run(true)).rejects.toThrow('Revoked');
         expect(requests).toHaveLength(1);
+        render.mockClear();
+        revokeDuringGeneration=true;
+        await expect(run(true)).rejects.toThrow(/unavailable/i);
+        expect(requests).toHaveLength(2);
+        expect(JSON.stringify(render.mock.calls)).not.toContain('Done');
     });
     it('selects only a published skill, in a read-only browser request, without leaking its receipt',async()=>{
         const recipient={scope:{tenant:'_root',workspace:'west',preset:'shared',space:'lessons',audience:'staff'},

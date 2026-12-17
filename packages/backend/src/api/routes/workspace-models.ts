@@ -194,14 +194,21 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         c.header('Cache-Control','private, no-store');
         const unavailable=()=>c.json({detail:'Linked memory is unavailable.'},403);
         try{
-            const link=await connect?.(c.req.raw,c.get('tenant'),'browser');
+            // Server destinations expose a status only. The browser grant
+            // remains mandatory for both raw evidence and review history.
+            const check=c.req.query('check')==='1';
+            const destination=c.req.query('destination') ?? 'browser';
+            if(destination!=='browser' && !check) return unavailable();
+            if(check && c.req.query('history'))return unavailable();
+            if(destination!=='browser' && destination!=='docker' && destination!=='remote')return unavailable();
+            const link=await connect?.(c.req.raw,c.get('tenant'),destination);
             if(!link)return unavailable();
             if(c.req.query('history')==='1')return c.json({history:await link.history()});
             const {recipient,source}=link.memory;
-            const fact=await source.read(recipient,'browser',c.req.raw.signal);
+            const fact=await source.read(recipient,destination,c.req.raw.signal);
             if(!fact)return unavailable();
-            // Test only the published browser path. Return no field, record ID or grant.
-            if(c.req.query('check')==='1')return c.json({revision:recipient.agent.revision});
+            // Return no field, record ID or grant.
+            if(check)return c.json({revision:recipient.agent.revision});
             return c.json({recipient,fact});
         }catch{return unavailable();}
     });

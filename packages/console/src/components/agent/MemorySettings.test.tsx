@@ -28,6 +28,15 @@ it('checks the published source only on open and replaces stale access on rechec
     expect(await screen.findByText(/Current reference unavailable/)).toBeTruthy();
     expect(screen.queryByText(/private|revision r3/)).toBeNull();
 });
+it.each(['Docker','Remote'])('checks %s permission without requesting server-only evidence',async destination=>{
+    const request=vi.fn().mockResolvedValueOnce(Response.json({revision:'8'})).mockResolvedValueOnce(Response.json({history:[]}));
+    vi.stubGlobal('fetch',request);
+    render(<LinkedMemorySummary browser={false} hosted={destination==='Docker'} preset={{preset:'record',space:'work',source:'parts',entity:'item'}}/>);
+    fireEvent.click(screen.getByText(/Memory explorer · linked/));
+    expect(await screen.findByText(destination+' access verified for revision 8')).toBeTruthy();
+    expect(request.mock.calls[0][0]).toContain('linked-memory?check=1&destination='+destination.toLowerCase());
+    expect(request.mock.calls[1][0]).toMatch(/linked-memory[?]history=1$/);
+});
 it('switches to record scope without carrying personal notes or hardcoding a subject',()=>{
     const onChange=vi.fn();
     const {rerender}=render(<MemorySettings context={{notes:true}} onChange={onChange}/>);

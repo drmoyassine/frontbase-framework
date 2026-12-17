@@ -15,7 +15,7 @@ export const scenarios = [
 ];
 export const base = '/api/edge-workspace-models/';
 const tenant = '_root';
-export async function recordApplication(db) {
+export async function recordApplication(db, binding) {
     await migrateUp(db);
     const secret = crypto.randomUUID();
     const users = slug => new UserStore(db, slug);
@@ -39,13 +39,13 @@ export async function recordApplication(db) {
         makeRunner:async () => db, userStoreFor:users, sessionSecret:secret, resolvePrincipal,
         workspaceMemory: connection,
         // Only capture real harness input. This deterministic stream is not an answer quality score.
-        workspaceAI:{ model:'qwen3.5-0.8b', hosted:true, async run(_, payload) {
+        workspaceAI:binding ?? { model:'qwen3.5-0.8b', hosted:true, async run(_, payload) {
             requests.push(structuredClone(payload));
             return new Response('data: {"choices":[{"index":0,"delta":{"content":"captured"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n').body;
         }},
     });
-    const request = (path, cookie, method='GET', body) => new Request('https://app.example.test' + path, {
-        method, headers:{ origin:'https://app.example.test', 'content-type':'application/json', ...(cookie && {cookie}) },
+    const request = (path, cookie, method='GET', body, signal) => new Request('https://app.example.test' + path, {
+        method, signal, headers:{ origin:'https://app.example.test', 'content-type':'application/json', ...(cookie && {cookie}) },
         body:body && JSON.stringify(body),
     });
     const login = async id => {
@@ -53,12 +53,13 @@ export async function recordApplication(db) {
         assert.equal(response.status, 200, 'normal login');
         return response.headers.get('set-cookie').split(';')[0];
     };
-    const api = (cookie, path, method, body) => app.fetch(request(base + path, cookie, method, body));
+    const api = (cookie, path, method, body, signal) => app.fetch(request(base + path, cookie, method, body, signal));
     async function publish(cookie, preset, name) {
         const current = await api(cookie, 'profile?catalogue=1');
         assert.equal(current.status, 200);
         const {revisions} = await current.json();
-        const profile = {name, systemPrompt:'Use the approved record. Copy names, numbers and identifiers exactly, including every digit. Keep the answer brief.', tools:[], skills:[],
+        const profile = {name, systemPrompt:'The answer is in the approved record. Extract the requested field verbatim. Preserve every digit. Do not invent a value. Return only the requested value.',
+            generation:{temperature:0,topP:null,maxOutputTokens:512},tools:[],skills:[],
             context:{memory:preset, notes:false}};
         const saved = await api(cookie, 'profile/revisions','PUT',{version:revisions.version,profile});
         assert.equal(saved.status,200,'save draft');

@@ -41,7 +41,7 @@ export function MemoryExplorer({messages,context}:{messages:ConversationLine[];c
 }
 
 type Revision={revision:number;publishedAt:number;active:boolean;restoredFrom?:number};
-export function LinkedMemorySummary({preset,browser}: {preset:MemoryPreset;browser:boolean}){
+export function LinkedMemorySummary({preset,browser,hosted}: {preset:MemoryPreset;browser:boolean;hosted?:boolean}){
     const [verified,setVerified]=useState<string>();
     const [open,setOpen]=useState(false);
     const [rows,setRows]=useState<Revision[]>();
@@ -50,22 +50,24 @@ export function LinkedMemorySummary({preset,browser}: {preset:MemoryPreset;brows
         const controller=new AbortController();
         setRows(undefined);
         setVerified(undefined);
-        if(browser) void modelRequest<{revision:string}>(modelApi+'/linked-memory?check=1',{signal:controller.signal,cache:'no-store'})
-            .then(result=>{if(!controller.signal.aborted)setVerified('Browser access verified for revision '+result.revision)})
-            .catch(()=>{if(!controller.signal.aborted)setVerified('Current reference unavailable. Reconnect or ask your administrator to check the assignment.')});
+        const destination=browser?'Browser':hosted?'Docker':'Remote';
+        const query=browser?'':'&destination='+destination.toLowerCase();
+        void modelRequest<{revision:string}>(modelApi+'/linked-memory?check=1'+query,{signal:controller.signal,cache:'no-store'})
+            .then(result=>{if(!controller.signal.aborted)setVerified(destination+' access verified for revision '+result.revision)})
+            .catch(()=>{if(!controller.signal.aborted)setVerified('Current reference unavailable. Reconnect or ask your administrator to check the assignment and '+destination+' permission.')});
         void modelRequest<{history:Revision[]}>(modelApi+'/linked-memory?history=1',{signal:controller.signal,cache:'no-store'})
             .then(result=>{if(!controller.signal.aborted)setRows(result.history)})
             .catch(()=>{if(!controller.signal.aborted)setRows([])});
         return ()=>controller.abort();
-    },[open,browser]);
+    },[open,browser,hosted]);
     return <details className="rounded-md border p-2 text-xs" onToggle={e=>setOpen(e.currentTarget.open)}>
         <summary className="cursor-pointer">Memory explorer · linked · online only</summary>
-        <p>The app verifies access for each question. Only your current question and one approved reference are used. Tools and saved chats are off.</p>
+        <p>Only your current question and one approved reference are used. The app checks access again before showing the reply. Tools and saved chats are off.</p>
         {open&&<div className="mt-2">
             <h4 className="font-medium">Published source</h4>
             {preset.preset==='record' && <p>Current record · {preset.source} / {preset.entity}</p>}
             {preset.preset==='shared' && <p>Shared group · {preset.audience}</p>}
-            {browser && <p role="status">{verified ?? 'Checking the current reference…'}</p>}
+            <p role="status">{verified ?? 'Checking the current reference…'}</p>
             <h4 className="mt-2 font-medium">Review history</h4>
             {!rows?'Checking access…':!rows.length?'No review history available.':rows.map(row=>
                 <p key={row.revision}>Revision {row.revision} · {new Date(row.publishedAt).toLocaleDateString()}
