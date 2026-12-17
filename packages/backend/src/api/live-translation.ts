@@ -5,7 +5,7 @@ import {translationDisplayText} from './translation-inputs.js';
 import type {DbRunner} from '@frontbase/edge-infra';
 import {translationContextFingerprint,validatePlainRevision,type PersistenceChange} from '@frontbase/edge-core/localization';
 import {configuredTranslationStorage,type TranslationStorageHost} from './translation-storage.js';
-import {displayFieldKey,displayTranslationUnit,preparedTranslationIds,type LiveDisplayField,type TranslationIdentityPlan} from './live-translation-identities.js';
+import {displayFieldKey,displayResource,displayTranslationUnit,preparedTranslationIds,type LiveDisplayField,type TranslationIdentityPlan} from './live-translation-identities.js';
 
 export {displayTranslationUnit,type LiveDisplayField} from './live-translation-identities.js';
 
@@ -34,6 +34,7 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
     if(!fields.length){options.resolvedFields?.(fields);return layout;}
     const prepared=preparedTranslationIds(options.identityPlan,options.scope,options.pageId);
     const pendingIds = new Map<string, Promise<string>>();
+    const identityScope = JSON.stringify([options.scope.tenantId, options.scope.projectId]);
     let unitIdFor:ReturnType<typeof translationUnitIdForScope>|undefined;
     const groups=new Map<string,number|number[]>();
     const group=(id:string,index:number)=>{
@@ -48,14 +49,14 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
         const remember=(id:string)=>{group(id,index);if(preferred)preferredIds.set(index,id);};
         const compiled=!field.menu&&!field.record&&prepared?.get(displayFieldKey(field));
         if(compiled){remember(compiled);return;}
-        const unit = displayTranslationUnit(field, options.scope, options.pageId, options.sourceLocale);
-        // Cache identities only. Current source and translated text stay request-local.
-        const key = JSON.stringify([options.scope, unit.resource]);
+        const resource = displayResource(field, options.pageId);
+        // Cache identities only. Reuse the serialized scope across a page's fields.
+        const key = identityScope + JSON.stringify(resource);
         const cached = identityIds.get(key);
         if (cached){remember(cached);return;}
         let pending = pendingIds.get(key);
         if (!pending) {
-            pending = (unitIdFor??=translationUnitIdForScope(options.scope))(unit.resource).then(id => {
+            pending = (unitIdFor??=translationUnitIdForScope(options.scope))(resource).then(id => {
                 if (identityIds.size >= 2048) identityIds.delete(identityIds.keys().next().value!);
                 identityIds.set(key, id);
                 return id;
@@ -88,6 +89,9 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
     const matches=new Map<number,string>();
     const resolved=options.resolvedFields&&fields.slice();
     const patchWork:Promise<void>[]=[];
+    // The current fingerprint uses only source locale, format and text. Each
+    // occurrence still has to pass its own head, version and context checks.
+    const fingerprints=new Map<string,Promise<string>>();
     for (const [id,{head,source}] of heads) {
         const indexes=groups.get(id);
         if(indexes===undefined||!head||!source)throw Error('live_translation_response_invalid');
@@ -96,10 +100,10 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
             || head.unitId !== id || head.locale !== options.locale) throw Error('live_translation_scope_mismatch');
         if (head.sourceFingerprint !== source.fingerprint || head.sourceVersion !== source.sourceVersion
             || head.contextFingerprint !== source.contextFingerprint) continue;
-        // Matching occurrences of the same unit can share the current source proof.
-        const fingerprints=new Map<string,Promise<string>>();
+        if(typeof indexes==='number' && source.unit.text!==fields[indexes]!.text)continue;
         for(const index of typeof indexes==='number'?[indexes]:indexes){
             const field=fields[index]!;
+            if(source.unit.text!==field.text)continue;
             let fingerprint=fingerprints.get(field.text);
             if(!fingerprint){
                 // Identity was validated above (or compiled in the verified

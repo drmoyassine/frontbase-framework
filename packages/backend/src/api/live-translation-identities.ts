@@ -6,7 +6,7 @@ import {homepageDisplayFields,homepageDisplayLayout,localizationScopeSchema,tran
 export type LiveDisplayField=DisplayField&{menu?:{menuId:string;path:string[]}};
 
 /** Same stable resource identities as the existing page/record/menu translation writer. */
-function displayResource(field:LiveDisplayField,pageId:string):MessageUnit['resource']{
+export function displayResource(field:LiveDisplayField,pageId:string):MessageUnit['resource']{
     return field.menu
         ?{kind:'component' as const,documentId:'app-menus',blockId:field.menu.menuId,versionId:'default',propertyPath:field.menu.path}
         :field.record
