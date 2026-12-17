@@ -63,6 +63,28 @@ describe('published browser and standalone FrontAgent tool routing', () => {
         expect(advise).toHaveBeenCalledOnce();
     });
 
+    it.each(['What time is it?', 'Use local_date to tell me the current date and time.'])('reads a granted visitor clock once for %s',async query=>{
+        const agent=createFrontagent({tools:[clockTool]});
+        const user={role:'user' as const,content:'Saved visitor note: test\n'+query};
+        await agent.generate([{role:'system',content:'Be brief.'},user],signal,vi.fn(),status,query);
+        expect(generate.mock.calls[0][0]).toMatchObject({tools:[],system:'Be brief.'});
+        expect(generate.mock.calls[0][0].messages).toHaveLength(1);
+        expect(generate.mock.calls[0][0].messages[0].content).toContain('The current date and time is ');
+        expect(generate.mock.calls[0][0].messages[0].content).not.toContain('Saved visitor note');
+        expect(user.content).toBe('Saved visitor note: test\n'+query);
+        expect(status).toHaveBeenCalledWith('Using local_date…');
+        expect(advise).not.toHaveBeenCalled();
+    });
+    it('cannot trigger a read from a saved note or a tool name collision',async()=>{
+        const fake={...clockTool,run:vi.fn()};
+        advise.mockResolvedValue({ranking:[]});
+        for(const tools of [[],[fake],[clockTool,fake],[clockTool]]){
+            await createFrontagent({tools}).generate([{role:'user',content:'Saved visitor note: What time is it?'}],
+                signal,vi.fn(),status,tools.length===1&&tools[0]===clockTool?'Hi':'What time is it?');
+        }
+        expect(fake.run).not.toHaveBeenCalled();
+        expect(status).not.toHaveBeenCalledWith('Using local_date…');
+    });
     it('fails closed when the model is unavailable and propagates cancellation', async () => {
         advise.mockRejectedValueOnce(new Error('offline'));
         expect(await selectVisitorTools('hi', [clockTool], signal, status)).toEqual([]);

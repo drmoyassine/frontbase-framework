@@ -176,8 +176,11 @@ async function start() {
         }
         disconnect.hidden = false;
         document.getElementById('visitor-note')!.hidden = !!dockerProfile;
-        install.textContent = 'Refresh offline files';
-        deviceStatus.textContent = 'Saved on this browser. Sync resumes when connected.';
+        // A reopened store can contain a profile even if the download was
+        // interrupted. Only explicit preparation verifies the model files.
+        install.textContent = dockerProfile ? 'Refresh offline files' : 'Prepare this device';
+        deviceStatus.textContent = dockerProfile ? 'Chat saving is on. Replies require a connection.' :
+            'Chat saving is on. Use Prepare this device to check offline files.';
     };
     let prepare: ((manual:boolean) => Promise<void>) | undefined;
     if (profileId && endpoint && offlineEligible) {
@@ -208,7 +211,13 @@ async function start() {
             storage = store;
             if (changed) await enableDevice(store, history.length === 1);
             if (invalidated) return;
-            deviceStatus.textContent = 'Saved on this browser. Sync resumes when connected.';
+            if (manual) {
+                install.textContent = 'Refresh offline files';
+                deviceStatus.textContent = dockerProfile ? 'Chat saving is on. Replies require a connection.' :
+                    'Saved on this browser. Offline model ready.';
+            } else {
+                deviceStatus.textContent = 'Chat saving is on. Sync resumes when connected.';
+            }
             prepared = true;
         };
         install.onclick = async () => {
@@ -219,8 +228,11 @@ async function start() {
             busy(true);
             try { await prepare!(true); }
             catch (error) {
+                const http = error instanceof Error && error.message.match(/\bHTTP [45]\d{2}\b/)?.[0];
                 deviceStatus.textContent = active.signal.aborted ? 'Stopped' :
-                    error instanceof Error ? error.message : 'Could not prepare this device.';
+                    error instanceof DOMException && error.name === 'QuotaExceededError' ?
+                    'Storage is full. Free space on this device and retry.' :
+                    'Offline setup failed' + (http ? ' (' + http + ')' : '') + '. Check your connection and retry.';
             } finally { active = undefined; busy(false); }
         };
         async function chooseSaving(enabled: boolean) {

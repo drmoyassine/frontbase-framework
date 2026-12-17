@@ -600,7 +600,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
           thread_id: userMessageThreadId,
           sender_type: "user",
           sender_id: contactRow.auth_user_id ?? null,
-          sender_fullname: contactRow.full_name || "Student",
+          sender_fullname: contactRow.full_name?.trim() || "User",
           content: userContent,
           metadata: {
             source: "agent-runtime",
@@ -1898,6 +1898,18 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     clearTimeout(forcedCheckpointTimer);
   };
 
+  // Linked records may be revoked or corrected during generation. Keep their
+  // short, read-only answers private until the same source authorizes release.
+  const reference = deps.workspaceInference?.memory;
+  const linked = reference && !reference.guidance ? reference : undefined;
+  let approved: {kind: string; text: string} | undefined;
+  const stillApproved = async () => {
+    if (!linked || !approved || turnSignal.aborted) return false;
+    const signal = AbortSignal.any([turnSignal, AbortSignal.timeout(10_000)]);
+    const current = await linked.source.read(linked.recipient, linked.destination, signal).catch(() => null);
+    return !signal.aborted && current?.kind === approved.kind && current.text === approved.text;
+  };
+
   const result = streamText({
     model,
     ...(isPassthrough ? {} : { system: systemPrompt }),
@@ -1921,6 +1933,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
         const last = messages.at(-1);
         if (!evidence || last?.role !== 'user') throw Error('Memory unavailable.');
         if (!inference.budget) throw Error('Memory unavailable.');
+        if (linked) approved = { kind: evidence.kind, text: evidence.text };
         fragments=[...(fragments ?? []),{section:'retrieved' as const,required:true,text:evidence.text}];
       }
       const toolsActive = !inference.memory &&
@@ -1930,6 +1943,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
           ...inference.budget, fragments, system: systemPrompt, signal: turnSignal,
           toolsActive: toolsActive && !!inference.budget.tools?.length,
         });
+        if (linked && !await stillApproved()) throw Error('Memory unavailable.');
         if (inference.memory?.guidance) {
           const {source,recipient,destination,guidance}=inference.memory;
           const current=await source.read(recipient,destination,turnSignal).catch(()=>null);
@@ -2334,5 +2348,25 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     response = new Response(gated, response);
   }
 
+  if (linked && response.body) {
+    // No partial disclosure on a failed check. Ordinary chat and tools still
+    // stream directly. Bound the buffered SSE even for misbehaving providers.
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    response = new Response(response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk) {
+        size += chunk.byteLength;
+        if (size <= 2 * 1024 * 1024) chunks.push(chunk);
+      },
+      async flush(controller) {
+        if (size <= 2 * 1024 * 1024 && await stillApproved()) {
+          for (const chunk of chunks) controller.enqueue(chunk);
+        } else {
+          controller.enqueue(new TextEncoder().encode(
+            'data: {"type":"error","errorText":"Memory turn unavailable."}\n\ndata: [DONE]\n\n'));
+        }
+      },
+    })), response);
+  }
   return withLovableAiGatewayRunIdHeader(response, gateway, corsHeaders);
 }

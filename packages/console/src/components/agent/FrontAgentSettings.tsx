@@ -12,7 +12,7 @@ import { WorkspacePromptEditor } from './WorkspacePromptEditor';
 import { browserOptions, usesMiniLM, defaults, deviceId, deviceModel, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type ModelChoice, type LocalOptions } from './workspaceModels';
 
 const field='block mt-1 w-full max-w-xl rounded-md border bg-background px-3 py-2';
-function ModelSettings() {
+function ModelSettings({ onReady }: { onReady: (value: string) => void }) {
     const client=useQueryClient();
     const {catalog,queryKey,sources,scope,preferred}=useModelCatalog(true);
     const [draft,setDraft]=useState<ModelChoice>();
@@ -51,7 +51,7 @@ function ModelSettings() {
             {source && !source.model && <label className="block">{profile ? 'Browser model' : 'Model'}<select className={field} value={model} onChange={e=>update({...choice,model:e.target.value})}>
                 {availableModels.map(m=><option key={m} value={m}>{profile ? sourceLabel(source,m) : m}</option>)}
             </select></label>}
-            {profile && !catalog.isLoading && <BrowserModelInstall key={profile.id + ':' + semantic} profile={profile} semantic={semantic} />}
+            {profile && !catalog.isLoading && <BrowserModelInstall key={profile.id + ':' + semantic} profile={profile} semantic={semantic} onStatus={!draft ? onReady : undefined} />}
             {profile && <details className="rounded-md border p-3"><summary className="cursor-pointer font-medium">Browser inference settings</summary>
                 <div className="mt-3 space-y-3">
                     <label className="block">Context window<select className={field} value={local.context} onChange={e=>options({context:Number(e.target.value)})}>
@@ -77,13 +77,14 @@ function ModelSettings() {
         {message && <p role="status">{message}</p>}
     </div>;
 }
-export function FrontAgentSettings({ keys }: { keys?: ReactNode }) {
+export function FrontAgentSettings({ keys, studio }: { keys?: ReactNode; studio?: 'Prompt' | 'Settings' }) {
+    const [readiness, setReadiness] = useState('');
     if (isCloud()) return <><WorkspaceAgentProfileSettings />{keys}</>;
-    return <WorkspacePromptEditor accountSettings={<WorkspaceAgentProfileSettings />} settings={
+    return <WorkspacePromptEditor studio={studio} readiness={readiness} accountSettings={<WorkspaceAgentProfileSettings />} settings={
         <>
             <Card>
                 <CardHeader><CardTitle>Workspace model</CardTitle></CardHeader>
-                <CardContent><ModelSettings /></CardContent>
+                <CardContent><ModelSettings onReady={setReadiness} /></CardContent>
             </Card>
             {keys}
         </>

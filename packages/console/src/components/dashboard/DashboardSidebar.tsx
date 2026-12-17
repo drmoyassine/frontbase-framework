@@ -8,6 +8,7 @@ import {
   Settings,
   Store,
   Palette,
+  Bot,
   Server,
   Menu,
   Workflow
@@ -32,16 +33,17 @@ const menuItems = [
   { title: 'App Users', url: '/users', icon: Users },
   { title: 'File Storage', url: '/storage', icon: HardDrive },
   { title: 'Automations', url: '/automations', icon: Workflow },
-  { title: 'Edge Resources', url: '/edge', icon: Server },
+  { title: 'AI Agents', url: '/ai-agents', icon: Bot },
+  { title: 'Infrastructure', url: '/edge', icon: Server },
   { title: 'Marketplace', url: '/marketplace', icon: Store },
   { title: 'Settings', url: '/settings', icon: Settings },
 ];
 
 export const DashboardSidebar: React.FC = () => {
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const location = useLocation();
   const currentPath = location.pathname;
-  const collapsed = state === 'collapsed';
+  const collapsed = !isMobile && state === 'collapsed';
 
   const isActive = (path: string) => currentPath === path;
   const getNavCls = ({ isActive }: { isActive: boolean }) =>
@@ -60,8 +62,8 @@ export const DashboardSidebar: React.FC = () => {
             <SidebarMenu>
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink to={item.url} end className={getNavCls}>
+                  <SidebarMenuButton asChild tooltip={item.title}>
+                    <NavLink to={item.url} aria-label={item.title} onClick={() => { if (isMobile) setOpenMobile(false); }} end className={getNavCls}>
                       <item.icon className="h-4 w-4" />
                       {!collapsed && <span>{item.title}</span>}
                     </NavLink>

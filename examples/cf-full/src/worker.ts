@@ -163,6 +163,7 @@ export interface CmsEngineOptions {
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
     workspaceAI?: WorkspaceAI;
+    workspaceModelFetch?: Parameters<typeof createApiApp>[0]['workspaceModelFetch'];
     agentControlPlane?: Parameters<typeof createApiApp>[0]['agentControlPlane'];
     hostedFrontAgentModel?: string;
     systemBindingNames?: string[];
@@ -512,6 +513,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
         workspaceAI: opts.workspaceAI,
+        workspaceModelFetch: opts.workspaceModelFetch,
         agentControlPlane: opts.agentControlPlane,
         hostedFrontAgentModel: opts.hostedFrontAgentModel,
         systemEdge: { ...(opts.systemEdge ?? {provider:'cloudflare',name:'Local Edge',db:'Cloudflare D1'}), bindingNames:opts.systemBindingNames },

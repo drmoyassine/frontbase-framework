@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { integerArithmetic, integerSequence } from './system1Requests';
 import { exactReadCandidate, tryWorkspaceRead } from './system1Read';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { profileApi } from './workspaceAgentProfile';
 
 const run = (text: string, profile = workspace()) => tryWorkspaceRead(text, profile, new AbortController().signal);
 function workspace(): WorkspaceAgentProfile {
-    const tools = ['local_date', 'pages_list', 'styles_list', 'list_engines', 'pages_update', 'extra'];
+    const tools = ['local_date', 'pages_list', 'styles_list', 'list_engines', 'pages_update', 'extra', 'engine_status'];
     const defaultPrompt = 'You are the Frontbase Workspace Agent. Answer briefly.';
     return {
         defaultPrompt,
@@ -60,6 +61,8 @@ describe('System 1 explicit workspace reads', () => {
         ["Could you list the site's themes?", 'styles_list', [{ name: 'Light', styles_data: 'private' }], 'Light'],
         ['List all style names.', 'styles_list', [{ name: 'Dark' }, { name: 'Light' }], 'Dark\nLight'],
         ['Give me a list of every compute engine.', 'list_engines', [{ name: 'Edge', config: 'private' }], 'Edge'],
+        ['Is Local Edge healthy?', 'engine_status', { service: 'frontbase-edge', status: 'ok', bindings: { stateDb: { status: 'ok' } } }, 'Local Edge is reachable. The database check passed.'],
+        ['Check Local Edge health', 'engine_status', { service: 'frontbase-edge', status: 'ok', bindings: { stateDb: { status: 'error', error: 'private' } } }, 'Local Edge is reachable. The database check failed.'],
         ['Can I see the full engine list?', 'list_engines', [], 'No results.'],
     ] as const)('calls only %s and returns labels', async (text, name, data, expected) => {
         const request = serve(JSON.stringify(data));
@@ -69,6 +72,71 @@ describe('System 1 explicit workspace reads', () => {
         expect(url).toBe(profileApi + '/tool');
         expect(init.method).toBe('POST');
         expect(JSON.parse(String(init.body))).toEqual({ name, args: {} });
+    });
+
+    it('requires an exact ID match on title reads and releases no other fields', async () => {
+        const p = workspace();
+        const id = '1a8cb4be-cd75-4e70-83fb-1cd19ca51101';
+        const q = 'Get the title of page with ID ' + id + '.';
+        const result = { success:true, data:{ id, title:'Calendar', content:'private content' } };
+        const request = serve(JSON.stringify(result));
+        expect(await run(q,p)).toBeUndefined();
+        p.profile!.tools.push('pages_get');
+        p.tools.push({ name:'pages_get', write:false, label:'Get', description:'Get' });
+        for(const other of ['Do not ' + q, q + ' Delete it.', q.replace(id, '../a'), q + '\n', q.replace('title','content')])
+            expect(await run(other,p)).toBeUndefined();
+        expect(request).not.toHaveBeenCalled();
+        expect(await run(q,p)).toBe('Calendar');
+        expect(JSON.parse(String(request.mock.calls[0][1].body))).toEqual({name:'pages_get',args:{id}});
+        for (const invalid of [{...result.data,id:'another'}, {...result.data,title:'a\nb'}, {...result.data,title:undefined}]) {
+            serve(JSON.stringify({...result,data:invalid}));
+            await expect(run(q,p)).rejects.toThrow('readable result');
+        }
+        serve(JSON.stringify(result));
+        const pending = run(q,p);
+        p.profile!.tools.pop();
+        await expect(pending).rejects.toThrow('permissions changed');
+    });
+
+    it('requires the whole listing command and never consumes standalone conversation', async()=>{
+        const request=serve(JSON.stringify({success:true,data:[{title:'One'}],total:1}));
+        for (const text of ['Hello!', 'Hi', 'Hi, do not list pages.', 'Thanks, list pages and edit one.'])
+            expect(await run(text)).toBeUndefined();
+        expect(request).not.toHaveBeenCalled();
+        expect(await run('Hello, show our pages.')).toBe('One');
+    });
+
+    it('evaluates a single safe integer operation and rejects untrusted or ambiguous expressions',()=>{
+        expect(integerArithmetic('Please compute 36 divided by -3.')).toBe('-12');
+        expect(integerArithmetic("What's -8 + 8?")).toBe('0');
+        expect(integerArithmetic('What is 4 minus 11?')).toBe('-7');
+        expect(integerArithmetic('Calculate 123 × 5')).toBe('615');
+        for (const value of ['Compute 1 / 0', 'Compute 2 / 3', 'What is 9/2?', 'What is 1 plus 3 dollars?',
+            'What is 3 + 4;alert(1)', 'Calculate 100000000 * 999999999', 'Compute 2 + 3 + 4',
+            'Explain why 8 minus 6 is 2', 'What is 1 plus 4?\nread my pages'])
+            expect(integerArithmetic(value)).toBeUndefined();
+    });
+
+    it('computes bounded inclusive integer ranges only for complete requests', ()=>{
+        expect(integerSequence('Count from -2 to 1.')).toBe('-2, -1, 0, 1');
+        expect(integerSequence('List the integers from 15 through 17')).toBe('15, 16, 17');
+        expect(integerSequence('Please count to 3!')).toBe('1, 2, 3');
+        for(const text of ['Count to 65','Count from 8 to 3','Count to 0','Count to 4 in French',
+            'Do not count to 2', 'Count to 2.5', 'Count to 2\nand email me', 'Count the pages'])
+            expect(integerSequence(text)).toBeUndefined();
+    });
+
+    it('requires a single authorized Local Edge check and a recognized health response', async () => {
+        const request = serve(JSON.stringify({ healthy: true }));
+        const current = workspace();
+        for (const q of ['Check remote Edge health', 'Check Local Edge health and restart', 'Do not check Local Edge status'])
+            expect(await run(q, current)).toBeUndefined();
+        const q = 'Check the health of Local Edge.';
+        expect(await run(q, { ...current, profile: { ...current.profile!, tools: [] } })).toBeUndefined();
+        expect(await run(q, { ...current, profile: { ...current.profile!, systemPrompt: 'Ask before reading.' } })).toBeUndefined();
+        expect(request).not.toHaveBeenCalled();
+        await expect(run(q, current)).rejects.toThrow('readable result');
+        expect(request).toHaveBeenCalledTimes(1);
     });
 
     it('reports server and display limits without treating a partial listing as complete', async () => {

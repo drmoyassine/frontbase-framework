@@ -20,12 +20,16 @@ function consumeSetupIntent(profile: BrowserModel) {
         return requested || legacy;
     } catch { return false; }
 }
-export function BrowserModelInstall({ profile, semantic }: { profile: BrowserModel; semantic: boolean }) {
+export function BrowserModelInstall({ profile, semantic, onStatus }: { profile: BrowserModel; semantic: boolean; onStatus?: (status: string) => void }) {
     const [attempt,setAttempt] = useState(0);
     const [online,setOnline] = useState(() => navigator.onLine !== false);
     const paused = useRef(false);
     const manual = useRef(false);
     const [state,setState] = useState<'checking'|'available'|'downloading'|'ready'|'error'>('checking');
+    useEffect(() => {
+        onStatus?.(state === 'ready' ? 'Ready on this device' : state === 'available' ? 'Download needed'
+            : state === 'checking' ? 'Checking files…' : state === 'downloading' ? 'Downloading…' : 'Download failed');
+    }, [state, onStatus]);
     const [detail,setDetail] = useState('');
     const [remaining,setRemaining] = useState(0);
     const [decoderReady,setDecoderReady] = useState(false);

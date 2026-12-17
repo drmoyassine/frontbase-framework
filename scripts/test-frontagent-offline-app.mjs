@@ -1,5 +1,7 @@
 // Run after the workspace build with Playwright Chromium installed. No external services or weights.
 import assert from 'node:assert/strict';
+import {freemem} from 'node:os';
+
 import {createInquiryForm} from '../packages/edge-core/dist/forms/public-form.js';
 import {renderOfflineInquiry,renderPublicFormDraft} from '../packages/edge-core/dist/ssr/components/publicForm.js';
 import {createServer} from 'node:http';
@@ -38,6 +40,8 @@ const prefix='/frontbase-admin/frontagent/';
 const assets=resolve('packages/console/dist/frontagent');
 let visitorRuntime='docker';
 let browser,origin,external=0,inquiryPosts=0,revoked=false;
+const lowMemory = process.argv.includes('--low-memory');
+let guard, minimumFreeMiB = Infinity;
 const server=createServer((req,res)=>{
     const reply=(data,status=200,headers={})=>res.writeHead(status,headers).end(data);
     async function serve() {
@@ -94,7 +98,23 @@ const server=createServer((req,res)=>{
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 origin='http://127.0.0.1:'+server.address().port;
 try {
-    browser=await chromium.launch({executablePath:process.env.CHROME_EXE,args:['--disable-gpu','--disable-background-networking']});
+    // PGlite compiles inside each independent device. Keep the same storage,
+    // timeouts and assertions when reducing WASM compilation and page caching.
+    const args=['--disable-gpu','--disable-background-networking'];
+    if (lowMemory) args.push('--js-flags=--liftoff-only --optimize-for-size','--disable-extensions','--disable-back-forward-cache');
+    browser=await chromium.launch({executablePath:process.env.CHROME_EXE,args});
+    if (lowMemory) {
+        guard=setInterval(()=>{
+            minimumFreeMiB=Math.min(minimumFreeMiB,Math.floor(freemem()/1048576));
+            if (minimumFreeMiB<2300) {
+                clearInterval(guard);
+                console.error('Stopping the offline fixture for low memory.');
+                process.exitCode=1;
+                void browser.close();
+            }
+        },250);
+        guard.unref();
+    }
     const ctx=await browser.newContext();
     await ctx.route('**/*',route=>{
         if(route.request().url().startsWith(origin+'/'))return route.continue();
@@ -146,6 +166,36 @@ try {
         feedback.elements.message.value='different';
         await denied(()=>inbox.queue(feedback,'response-1'));
         if(await inbox.receipt('response-1')!=='pending')throw Error('Offline inbox receipt missing');
+        // Fail a visitor upgrade at the last cache write, while a form, a
+        // collection change and a queued submission are still only on-device.
+        const key='/frontbase-admin/.offline-visitor';
+        const installed=async()=>(await caches.match(key,{cacheName:'frontbase-offline-index-v1'})).text();
+        const before=await installed(), names=(await caches.keys()).sort().join(',');
+        const put=Cache.prototype.put, original=window.fetch;
+        let interrupted=false;
+        try {
+            window.fetch=(url,options)=>{
+                if (String(url).endsWith('/offline-assets.json'))
+                    return Promise.resolve(Response.json({version:'upgrade-test',assets:['update.js']}));
+                if (String(url).endsWith('/update.js')) return Promise.resolve(new Response('// fixture'));
+                if (String(url).endsWith('/visitor.html'))
+                    return Promise.resolve(new Response('<!doctype html>',{headers:{'content-type':'text/html'}}));
+                return original(url,options);
+            };
+            Cache.prototype.put=function(path,data){
+                if(String(path)===key) throw new DOMException('Full','QuotaExceededError');
+                return put.call(this,path,data);
+            };
+            await sdk.prepareOfflineApp(id);
+        } catch(error) {
+            if(error.name!=='QuotaExceededError')throw error;
+            interrupted=true;
+        } finally {
+            Cache.prototype.put=put;
+            window.fetch=original;
+        }
+        if(!interrupted || before!==await installed() || (await caches.keys()).sort().join(',')!==names)
+            throw Error('Failed visitor upgrade replaced the working shell or left staged files');
     },id);
     await page.reload();
     assert.equal(await page.evaluate(async id=>{
@@ -161,8 +211,11 @@ try {
         if(!await drafts.restore(form) || form.elements.message.value!=='Good lesson'
             || form.elements.rating.value!=='ok' || form.elements._ticket.value!=='new-ticket')
             throw Error('Offline draft not restored');
+        const inbox=await sdk.openOfflineForm(id,'feedback',['message']);
+        if(await inbox.receipt('response-1')!=='pending')throw Error('Lost pending receipt after interrupted upgrade');
         return (await lessons.get('chapter')).status;
     },id),'complete');
+    console.log('PASS interrupted visitor upgrade with pending draft, collection edit and receipt');
     assert.equal((await db.query('SELECT seq FROM offline_changes',[])).length,0);
     await ctx.setOffline(false);
     await page.evaluate(async id=>{
@@ -485,7 +538,16 @@ try {
     await b.tab.waitForFunction(()=>document.querySelector('#memory').value==='');
     await a.tab.reload();
     await saveNote(a.tab,'Recover this memory');
-    // A clean profile models complete eviction. Only acknowledged data can recover.
+    // Lose this disposable client after a *local* commit with the server offline.
+    // The acknowledged version must survive and the new version must not leak.
+    await a.client.setOffline(true);
+    await a.tab.evaluate(async id=>{
+        const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
+        const local=await sdk.openOfflineCollection(id,'progress');
+        await local.put('chapter',{status:'pending on lost device'});
+        if((await local.get('chapter'))?.status!=='pending on lost device')throw Error('Missing pending edit');
+    },id);
+    await a.client.close();
     const recovered=await device(user);
     assert.deepEqual(await recovered.tab.evaluate(()=>window.lessons.get('chapter')),{status:'offline edit'});
     await recovered.tab.goto(chatUrl);
@@ -502,7 +564,6 @@ try {
     await sessions.revoke(b.handle);
     await assert.rejects(pull(b.tab),/401/);
     await b.client.close();
-    await a.client.close();
     const unrelated=await device(crypto.randomUUID());
     assert.deepEqual(await unrelated.tab.evaluate(()=>window.lessons.list()),[]);
     assert.deepEqual(await pull(unrelated.tab),[]);
@@ -511,6 +572,8 @@ try {
     assert.equal(external,0);
     console.log('PASS First-use SDK collections, hosted visitor history, opt-out, re-enable, PGlite offline reopen, idempotent encrypted sync and isolated guest identities.');
 } finally {
+    clearInterval(guard);
+    if (lowMemory) console.log('Minimum observed free MiB',minimumFreeMiB);
     await browser?.close();
     server.closeAllConnections();
     server.close();

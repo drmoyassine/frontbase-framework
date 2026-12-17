@@ -31,7 +31,9 @@ const memory = () => Math.floor(freemem() / 1024 / 1024);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Budget for the browser, PGlite, MiniLM and one resident decoder. Watch
 // actual system headroom during both installation and offline inference.
-const floorMiB = 1400;
+const floorMiB = 2200;
+const withClock = process.argv.includes('--clock');
+let interrupt = process.argv.includes('--interrupt-install'), cuts = 0, failedRange, retryRange;
 const minimum = name === 'qwen' ? 3840 : 2600;
 for (let i = 0; i < 24 && memory() < minimum; i++) await wait(2500);
 if (memory() < minimum) {
@@ -46,9 +48,11 @@ let calls = 0,
     page;
 // Keep the server's idempotency ledger for the entire test, including reloads.
 const delivered = new Map();
+const records = new Map();
 let loseAck = true,
     replayed = false;
-const files = resolve('packages/console/dist/frontagent');
+// Optional archived visitor assets. The profile, sync endpoint and model mirror remain loopback-only.
+const files = resolve(process.env.FRONTBASE_TEST_VISITOR_ASSETS || 'packages/console/dist/frontagent');
 const id = '08505ccb-3304-4ad4-8428-a101fd001617';
 const base = '/frontbase-admin/frontagent/';
 let scope = 'a'.repeat(64);
@@ -69,6 +73,13 @@ const server = createServer(async (req, res) => {
             range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
         const start = range ? +range[1] : 0,
             end = range?.[2] ? +range[2] : len - 1;
+        // Yield no more bytes after the interruption. Returning another
+        // short body would let the downloader keep making progress.
+        if (interrupt && cuts && req.method === 'GET') {
+            failedRange = start;
+            return reply('text/plain', 'Temporary offline mirror failure', 503);
+        }
+        if (!interrupt && cuts && req.method === 'GET') retryRange ??= start;
         if (range) res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + len);
         res.writeHead(range ? 206 : 200, {
             'content-type': 'application/octet-stream',
@@ -79,6 +90,15 @@ const server = createServer(async (req, res) => {
         if (req.method === 'HEAD') return res.end();
         ++calls;
         console.log('model request', req.method, start, end);
+        // Deliver only the first 256 KiB of a real GGUF under the original
+        // Content-Length. Keep failing retries until the UI reports failure.
+        if (interrupt && end - start + 1 > 262144) {
+            cuts++;
+            return createReadStream(model, { start, end:start+262143 })
+                .on('error', () => res.destroy())
+                .on('end', () => setTimeout(() => res.destroy(), 100))
+                .pipe(res, {end:false});
+        }
         return createReadStream(model, { start, end })
             .on('error', (e) => res.destroy(e))
             .pipe(res);
@@ -86,7 +106,7 @@ const server = createServer(async (req, res) => {
     if (p === '/api/frontagent/visitor/' + id) {
         return json({
             name: 'Offline ' + name,
-            clock: false,
+            clock: withClock,
             browserModel: name,
             instructions: 'Reply briefly in English.',
             runtime: 'browser',
@@ -100,9 +120,12 @@ const server = createServer(async (req, res) => {
         for (const row of data.changes) {
             assert(row.op);
             if (delivered.has(row.op)) {
-                assert.equal(row.kind, delivered.get(row.op).kind);
+                assert.deepEqual(row, delivered.get(row.op));
                 replayed = true;
-            } else delivered.set(row.op, row);
+            } else {
+                delivered.set(row.op,row);
+                records.set(row.kind+'/'+row.key,row);
+            }
         }
         // The first operation reaches the server, but the browser never sees the acknowledgement.
         if (data.changes.length && loseAck) {
@@ -194,17 +217,42 @@ try {
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled, null, { timeout: 30000 });
     assert(await page.locator('#save-history').isChecked());
     assert.equal(calls, 0);
-    if (name === 'qwen') {
+    if (name === 'qwen' || withClock || interrupt) {
         // Separate download and generation on machines with limited free RAM.
         await page.getByText('Offline access', { exact: true }).click();
+        if (interrupt) {
+            await page.locator('#install').click();
+            await page.waitForFunction(() => !document.querySelector('#prompt').disabled &&
+                !!document.querySelector('#offline-status').textContent, null, {timeout:60000});
+            const status = (await info()).offline;
+            assert.equal(cuts, 1);
+            assert.equal(failedRange, 262144, 'Expected automatic range recovery at the last complete byte');
+            assert.match(status, /Offline setup failed.*503.*retry/);
+            assert(!status.includes(origin));
+            assert.doesNotMatch(status,/Saved on this browser|Downloading|Preparing/);
+            assert(await page.locator('#install').isEnabled());
+            console.log('Interrupted install declined', cuts, status.slice(0,120));
+            await page.close();
+            page = await fresh();
+            await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
+            assert.match((await info()).offline,/Chat saving is on.*check offline files/);
+            assert.doesNotMatch((await info()).offline,/Saved on this browser|Offline model ready/);
+            await page.getByText('Offline access', { exact: true }).click();
+            interrupt = false;
+        }
         await page.locator('#install').click();
         await page.waitForFunction(
             () => !document.querySelector('#prompt').disabled &&
                 document.querySelector('#offline-status').textContent.includes('Saved on this browser'),
             null, {timeout: 110000},
         );
-        assert(calls >= 1);
-        console.log('Qwen prepared. Reopening before inference.');
+        assert(calls > cuts, 'Preparation must fetch the complete model');
+        if (cuts) {
+            assert.match((await info()).offline,/Offline model ready/);
+            assert.equal(retryRange, failedRange, 'Expected a range resume after reopening');
+            console.log('Resumed interrupted GGUF at', retryRange);
+        }
+        console.log(name, 'prepared. Reopening before inference.');
         await page.close();
         await wait(1100);
         page = await fresh();
@@ -217,12 +265,23 @@ try {
     assert.match((await info()).offline, /Conversation saved/);
     assert(calls >= 1);
     const installedCalls = calls;
-    for (let i = 0; i < 40 && delivered.size < 1; i++) await wait(180);
+    for (let i = 0; i < 60 && ![...records.values()].some(row=>row.value?.status==='answered'); i++) await wait(180);
     assert.deepEqual(
-        [...delivered.values()].map((x) => x.kind),
+        [...records.values()].map((x) => x.kind),
         ['conversation'],
     );
     await page.close();
+    // Allow the previous renderer and its decoder heap to exit before
+    // reopening a 508 MiB profile on a constrained machine.
+    if(name==='qwen'){
+        await wait(3000);
+        for(let i=0;i<15 && memory()<3900;i++)await wait(1000);
+        assert(memory()>=3900,'Insufficient RAM to reopen Qwen');
+    }
+    let liveResponses=0;
+    ctx.on('response',res=>{
+        if(res.url().startsWith('http') && !res.fromServiceWorker() && res.ok())liveResponses++;
+    });
     await ctx.setOffline(true);
     page = await fresh();
     await page.waitForFunction(() => !document.querySelector('#disconnect').hidden, null, { timeout: 42000 });
@@ -233,12 +292,31 @@ try {
     await page.waitForFunction(() =>
         document.querySelector('#offline-status').textContent.includes('Note saved'),
     );
-    await page.locator('#prompt').fill('Hello!');
+    await page.evaluate(()=>{
+        window.framesSeen=new Set();
+        window.usedClock=false;
+        new MutationObserver(()=>{
+            const rows=document.querySelectorAll('section p');
+            if(rows.length>=4 && rows[3].textContent.trim())window.framesSeen.add(rows[3].textContent);
+            if(document.body.innerText.includes('Using local_date'))window.usedClock=true;
+        }).observe(document.body,{subtree:true,childList:true,characterData:true});
+    });
+    const question=withClock?(process.argv.includes('--natural')?'What is the current date and time?':'Use local_date to tell me the current date and time.'):'Hello!';
+    const localYear=await page.evaluate(()=>new Date().getFullYear());
+    await page.locator('#prompt').fill(question);
     await page.locator('form button').first().click();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled, null, { timeout: 120000 });
-    console.log('Generated', await info(), calls);
+    const observed=await page.evaluate(()=>({frames:window.framesSeen.size,clock:window.usedClock,offline:!navigator.onLine}));
+    console.log('Generated', await info(), calls,observed);
+    assert(observed.offline && observed.frames>0);
+    if(withClock) {
+        assert(observed.clock,'Expected a real local clock read');
+        const reply=await page.locator('section p').last().innerText();
+        console.log('Clock answer',reply.slice(0,160));
+        assert(reply.includes(String(localYear)) && /\d{1,2}:\d{2}/.test(reply),'Missing clock answer');
+    }
     assert.match((await info()).offline, /Conversation saved/);
-    assert.equal(delivered.size, 1);
+    assert.equal(records.size, 1);
     assert.equal(calls, installedCalls);
     assert.equal((await info()).status, '');
     assert((await page.locator('section').first().innerText()).trim().split(/\n+/).length >= 4);
@@ -249,11 +327,16 @@ try {
     const restored = await info();
     console.log('Restored history', restored);
     assert.equal(restored.notes, 'I like tea');
-    assert.match(restored.history, /Hello!/);
+    assert((await page.locator('section').first().innerText()).includes(question));
+    assert.equal(liveResponses,0,'no successful HTTP response outside the service worker');
     await ctx.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
-    for (let i = 0; i < 50 && delivered.size < 3; i++) await wait(200);
-    const kinds = [...delivered.values()].map((item) => item.kind).sort();
+    const answered=()=>[...records.values()].filter(row=>row.kind==='conversation' && row.value?.status==='answered');
+    for (let i = 0; i < 60 && (records.size < 3 || answered().length<2); i++) await wait(200);
+    const kinds = [...records.values()].map((item) => item.kind).sort();
+    assert.deepEqual(answered().map(row=>row.value.question).sort(),['Hi',question].sort());
+    assert(answered().every(row=>row.value.answer.trim()));
+    assert.equal(records.get('memory/visitor-note')?.value,'I like tea');
     console.log('Synced', kinds, 'Replayed lost acknowledgement', replayed);
     assert.deepEqual(kinds, ['conversation', 'conversation', 'memory']);
     assert(replayed);

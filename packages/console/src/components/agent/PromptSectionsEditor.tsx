@@ -19,7 +19,7 @@ const PromptPreview = lazy(() => import('./PromptRichText').then(m => ({default:
 
 const starters = [
     ...WORKSPACE_PROMPT_STARTERS,
-    { title: 'Business Knowledge', text: 'Our team publishes school profiles and admissions guides.' },
+    { title: 'Business Knowledge', text: 'Our team handles requests Monday through Friday.' },
     { title: 'Example', text: 'User: Which page should I edit?\nAssistant: What would you like to change on your site?' },
     { title: 'Custom Instructions', text: '' },
 ];

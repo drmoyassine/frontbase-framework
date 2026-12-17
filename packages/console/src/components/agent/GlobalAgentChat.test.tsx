@@ -32,13 +32,33 @@ const workspaceProfile = { profile: null, defaultPrompt: 'Answer briefly.', tool
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
+it('sends an explicit personal lookup without older turns or the inventory',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async (url:string)=>Response.json(url.endsWith('/profile')?workspaceProfile:{sources:[],selection:null})));
+    const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
+    render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button',{name:'Toggle Agent Chat'}));
+    await screen.findByText(nanoModel.label);
+    for(const [i,value] of ['A separate conversation','/notes What is the code?'].entries()){
+        const input=screen.getByRole('textbox');
+        fireEvent.change(input,{target:{value}});
+        await waitFor(()=>expect(input.closest('form')!.querySelector('button[type="submit"]')).toBeEnabled());
+        fireEvent.submit(input.closest('form')!);
+        await waitFor(()=>expect(inference.generate).toHaveBeenCalledTimes(i+1));
+    }
+    expect(inference.generate.mock.calls[0][12]).toBeUndefined();
+    const call=inference.generate.mock.calls[1];
+    expect(call[1]).toEqual([{role:'user',content:'What is the code?'}]);
+    expect(call[3]).toBe(false);
+    expect(call[12]).toBe('notes-only');
+});
+
 it('opens the dashboard bubble and displays context usage after a local reply', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.endsWith('/profile') ? workspaceProfile : { sources: [], selection: null })));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', {name: 'Toggle Agent Chat'}));
     expect(await screen.findByText(nanoModel.label)).toBeVisible();
-    expect(screen.getByRole('link', {name:'Agent settings'})).toHaveAttribute('href','/settings?tab=frontagent');
+    expect(screen.getByRole('link', {name:'Agent settings'})).toHaveAttribute('href','/ai-agents?panel=settings');
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByText(/tokens on last turn/)).toBeNull();
     const input = screen.getByRole('textbox');
@@ -59,6 +79,22 @@ it('opens the dashboard bubble and displays context usage after a local reply', 
     fireEvent.click(screen.getByRole('button', {name: 'Toggle Agent Chat'}));
     expect(await screen.findByText('Kaggle · Hosted Qwen · ready')).toBeVisible();
     expect(screen.queryByText('Hello')).toBeNull();
+});
+
+it('waits for the saved browser model before accepting an attachment on cold open',async()=>{
+    let loaded!:(response:Response)=>void;
+    const catalog=new Promise<Response>(resolve=>{loaded=resolve});
+    vi.stubGlobal('fetch',vi.fn(async (url:string)=>url.endsWith('/profile')?Response.json(workspaceProfile):catalog));
+    const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
+    render(<MemoryRouter><QueryClientProvider client={client}><GlobalAgentChat deviceScope="test-workspace" /></QueryClientProvider></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button',{name:'Toggle Agent Chat'}));
+    const attach=screen.getByRole('button',{name:'Attach files'});
+    expect(attach).toBeDisabled();
+    expect(screen.getByLabelText('Workspace Agent attachments')).toBeDisabled();
+    loaded(Response.json({sources:[],selection:{source:deviceId,model:visionModel.model,local:defaults}}));
+    await waitFor(()=>expect(attach).toBeEnabled());
+    expect(attach).toHaveAttribute('title','Attach documents, audio or images');
+    expect(screen.getByLabelText('Workspace Agent attachments')).toBeEnabled();
 });
 
 it('keeps a draft through model discovery and clears it on a real provider switch', async () => {

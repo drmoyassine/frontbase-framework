@@ -84,7 +84,7 @@ export async function quality(page,decoder,seed,sample,free,bank,cases,extra){
                     if(pass)assert(row.threads===6&&/\/4096/.test(row.context)&&row.passes.length===1&&row.references&&!pass.tools.length);
                     else assert(row.noEvidence);
                     generated={text:row.text,abstain:!!row.noEvidence,context:row.context,first:row.firstTextMs,
-                        timings:pass?.timings,input:pass?.input,elapsed:row.totalMs};
+                        timings:pass?.timings,input:pass?.input,quotes:pass?.quotes,elapsed:row.totalMs};
                 }else await page.evaluate(q=>window.lookup(q),q);
                 const trace=await page.evaluate(()=>({audit:window.noteAudit,selected:window.selected,stats:window.trace,io:window.io}));
                 assert(trace.audit?.read===size&&trace.selected&&trace.stats.encoded===Math.min(16,size-start));
@@ -94,9 +94,10 @@ export async function quality(page,decoder,seed,sample,free,bank,cases,extra){
                 if(decoder){
                     assert.equal(generated.abstain,selected.length===0);
                     if(!generated.abstain){
-                        const quoted=generated.input.split('\n')[1];
+                        // The prompt planner now prices evidence separately from the question.
                         const index=selected[0].match(/^target-(\d+)$/);
-                        if(index)assert.equal(JSON.parse(quoted),sources[Number(index[1])].slice(0,120));
+                        assert(index,'A filler record entered the prompt');
+                        assert.deepEqual(generated.quotes,[sources[Number(index[1])].slice(0,120)]);
                         assert(generated.input.endsWith('\n'+q));
                         assert(generated.timings.prompt_n>0 && generated.timings.predicted_n>0);
                     }

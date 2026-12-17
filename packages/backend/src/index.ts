@@ -371,5 +371,6 @@ export type { WorkspaceAI, WorkspaceAIInput } from './api/routes/workspace-model
 
 export { verificationEvents } from './api/agent-verification.js';
 export { createAgentMemory } from './api/agent-memory.js';
+export { recordMemoryConnection, recordMemoryDevice, type RecordAssignment } from './api/record-connection.js';
 export { workspaceMemoryResolver, memoryBridge } from './api/memory-bridge.js';
 export type { WorkspaceAssignment, WorkspaceConnection } from './api/memory-bridge.js';

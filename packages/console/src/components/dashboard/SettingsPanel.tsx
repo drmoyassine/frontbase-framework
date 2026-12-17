@@ -24,7 +24,6 @@ import { SiteSettingsForm } from './settings/shared/SiteSettingsForm';
 import { BookingSiteAppearance } from './settings/shared/BookingSiteAppearance';
 import { AdminInviteForm } from './settings/shared/AdminInviteForm';
 import { EdgeAPIKeysForm } from './settings/shared/EdgeAPIKeysForm';
-import { FrontAgentSettings } from '@/components/agent/FrontAgentSettings';
 import { EdgeProvidersSection } from './settings/shared/EdgeProvidersSection';
 import { SecuritySettingsForm } from './settings/shared/SecuritySettingsForm';
 import { PlanUsageSection } from './settings/shared/PlanUsageSection';
@@ -33,8 +32,8 @@ import { isCloud } from '@/lib/edition';
 
 const CLOUD = isCloud();
 const VALID_TABS: string[] = CLOUD
-  ? ['general', 'workspace', 'plan', 'team', 'privacy', 'frontagent', 'edge-keys', 'frontbase-id', 'accounts', 'security']
-  : ['general', 'team', 'privacy', 'frontagent', 'edge-keys', 'frontbase-id', 'accounts', 'security'];
+  ? ['general', 'workspace', 'plan', 'team', 'privacy', 'edge-keys', 'frontbase-id', 'accounts', 'security']
+  : ['general', 'team', 'privacy', 'edge-keys', 'frontbase-id', 'accounts', 'security'];
 type SettingsTab = string;
 
 export const SettingsPanel: React.FC = () => {
@@ -51,10 +50,12 @@ export const SettingsPanel: React.FC = () => {
 
   if (rawTab === 'translations') { const next = new URLSearchParams(searchParams); next.set('tab','general'); next.set('section','translations'); return <Navigate replace to={'/settings?'+next.toString()} />; }
   if (rawTab === 'template') return <Navigate replace to="/data-studio/saved-views" />;
-  if (rawTab === 'keys') {
+  if (rawTab === 'keys' || rawTab === 'frontagent') {
     const next = new URLSearchParams(searchParams);
-    next.set('tab', 'frontagent');
-    return <Navigate replace to={'/settings?' + next.toString()} />;
+    next.delete('tab');
+    if (rawTab === 'keys') next.set('view', 'keys');
+    else next.set('panel', 'settings');
+    return <Navigate replace to={{ pathname: '/ai-agents', search: next.toString() }} />;
   }
 
   return (
@@ -73,7 +74,6 @@ export const SettingsPanel: React.FC = () => {
           {CLOUD && <TabsTrigger value="plan">Plan & Usage</TabsTrigger>}
           <TabsTrigger value="team">Team</TabsTrigger>
           <TabsTrigger value="privacy">Privacy & Tracking</TabsTrigger>
-          <TabsTrigger value="frontagent">FrontAgent</TabsTrigger>
           <TabsTrigger value="edge-keys">Edge API Keys</TabsTrigger>
           <TabsTrigger value="frontbase-id">Frontbase ID</TabsTrigger>
           <TabsTrigger value="accounts">Connected Accounts</TabsTrigger>
@@ -121,10 +121,6 @@ export const SettingsPanel: React.FC = () => {
         {/* Privacy & Tracking Tab */}
         <TabsContent value="privacy" className="space-y-6 mt-6">
           <PrivacySettingsForm withCard />
-        </TabsContent>
-
-        <TabsContent value="frontagent" className="space-y-6 mt-6">
-          <FrontAgentSettings keys={<EdgeAPIKeysForm withCard purpose="frontagent" />} />
         </TabsContent>
 
         <TabsContent value="edge-keys" className="space-y-6 mt-6">

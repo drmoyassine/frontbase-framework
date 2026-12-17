@@ -17,6 +17,7 @@ let privateOverlay = false;
 let visitorVersion = 'visitor-1';
 let workspaceVersion = 'workspace-1';
 const reads=[];
+let pressure = false;
 let bad = false;
 let leak = false;
 const server = createServer((req,res) => {
@@ -32,7 +33,7 @@ const server = createServer((req,res) => {
     const html=s=>send('text/html',s);
     const files=assets=>send('application/json',JSON.stringify({version:path.startsWith(visitor)?visitorVersion:workspaceVersion,assets}));
     if(path==='/sw.js')return script(sw);
-    if(path===base+'assets/prepare.js')return script(prepare);
+    if(path===base+'assets/prepare.js')return script(pressure?prepare+' '.repeat(2*1024*1024):prepare);
     if(path===base || path===base+'dashboard')return html('<h1>Workspace</h1><script type="module" src="'+base+'assets/prepare.js"></script>');
     if(path===visitor+'visitor.html')return html('<h1>Public agent</h1>');
     if(path===base+'offline-assets.json')return files(bad?['assets/prepare.js','../../api/secret']:['assets/prepare.js']);
@@ -179,6 +180,30 @@ try {
         if(!failed || old!==await pointer() || (await caches.keys()).sort().join(',')!==names ||
             !await caches.match(base+'assets/prepare.js',{cacheName:old}))throw Error('Interrupted upgrade lost the last usable shell or left staged files');
     },base);
+    // Also exercise Chromium's actual cache quota, with no Cache prototype
+    // overrides and no attempt to pressure the host's filesystem.
+    const cdp=await context.newCDPSession(page);
+    const prior=await page.evaluate(async base=>(await caches.match(base+'.offline-workspace',
+        {cacheName:'frontbase-offline-index-v1'})).text(),base);
+    try {
+        const {usage}=await cdp.send('Storage.getUsageAndQuota',{origin});
+        await cdp.send('Storage.overrideQuotaForOrigin',{origin,quotaSize:Math.ceil(usage)+64*1024});
+        pressure=true;
+        workspaceVersion='limited-storage';
+        const failure=await install().then(()=>'',error=>error.message);
+        assert.match(failure,/QuotaExceeded|quota|space|storage limit/i);
+        await page.evaluate(async ([base,prior])=>{
+            const current=await caches.match(base+'.offline-workspace',{cacheName:'frontbase-offline-index-v1'});
+            if(!current||await current.text()!==prior||!await caches.match(base+'assets/prepare.js',{cacheName:prior}))
+                throw Error('Chromium quota pressure lost the prior installation');
+        },[base,prior]);
+    }finally{
+        pressure=false;
+        await cdp.send('Storage.overrideQuotaForOrigin',{origin});
+        await cdp.detach();
+    }
+    await install();
+    console.log('PASS Chromium enforced quota, prior shell preserved, clean retry');
     await page.goto(origin+'/first');
     await page.evaluate(async base=>{
         const {prepareOfflineShell}=await import(base+'assets/prepare.js');

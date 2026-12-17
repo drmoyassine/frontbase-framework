@@ -20,6 +20,8 @@ function safeJson(value:unknown,depth=0):boolean {
     if(!value||typeof value!=='object')return true;
     return Object.entries(value).every(([key,v])=>key!=='__proto__'&&safeJson(v,depth+1));
 }
+// Never silently select the server copy while the owner is reviewing a conflict.
+const settledOnly=' AND NOT EXISTS(SELECT 1 FROM conflicts c WHERE c.kind=replicated.kind AND c.id=replicated.id)';
 const keyPattern=/^[a-zA-Z0-9_:.@/-]{1,200}$/;
 const channel = (kind:string,id:string) => JSON.stringify([kind,id]);
 
@@ -85,14 +87,14 @@ export class OfflineStore {
         const rows = (await this.db.query<{id:string;payload:string}>('SELECT * FROM device_items WHERE starts_with(id,$1) ORDER BY id',[prefix])).rows;
         return Promise.all(rows.map(async r=>({key:r.id,value:await this.codec.unseal(channel('local',r.id),r.payload) as T})));
     }
-    async get<T>(kind:OfflineKind,key:string):Promise<T|undefined> {
+    async get<T>(kind:OfflineKind,key:string,mode?:'recall'):Promise<T|undefined> {
         this.guard();
-        const row = (await this.db.query<Row>('SELECT payload FROM replicated WHERE kind=$1 AND id=$2 AND NOT deleted',[kind,key])).rows[0];
+        const row = (await this.db.query<Row>('SELECT payload FROM replicated WHERE kind=$1 AND id=$2 AND NOT deleted'+(mode==='recall'?settledOnly:''),[kind,key])).rows[0];
         if(row) return await this.codec.unseal(channel(kind,key),row.payload) as T;
     }
-    async list<T>(kind:OfflineKind):Promise<LocalEntry<T>[]> {
+    async list<T>(kind:OfflineKind,mode?:'recall'):Promise<LocalEntry<T>[]> {
         this.guard();
-        const {rows}=await this.db.query<Row>('SELECT id,payload FROM replicated WHERE kind=$1 AND NOT deleted ORDER BY id',[kind]);
+        const {rows}=await this.db.query<Row>('SELECT id,payload FROM replicated WHERE kind=$1 AND NOT deleted'+(mode==='recall'?settledOnly:'')+' ORDER BY id',[kind]);
         return Promise.all(rows.map(async r=>({key:r.id,value:await this.codec.unseal(channel(kind,r.id),r.payload) as T})));
     }
     async recordPending(key:string) {
@@ -136,6 +138,29 @@ export class OfflineStore {
     }
     async put(kind:OfflineKind,key:string,value:unknown) { await this.change(kind,key,value,false); }
     async remove(kind:OfflineKind,key:string) { await this.change(kind,key,null,true); }
+
+
+    /** Compare both the displayed value and the stored operation. An edit from
+     * another tab cannot be lost between decrypting and committing this change. */
+    async replaceNote(key:string,expected:unknown,value:unknown) {
+        this.guard();
+        const {rows:[row]}=await this.db.query<Row>(
+            "SELECT op,payload FROM replicated WHERE kind='memory' AND id=$1 AND NOT deleted",[key]);
+        if(!row)return false;
+        const context=channel('memory',key);
+        if(JSON.stringify(await this.codec.unseal(context,row.payload))!==JSON.stringify(expected))return false;
+        const raw=JSON.stringify(value);
+        if(!raw||!safeJson(JSON.parse(raw))||size(raw)>120*1024)throw Error('Invalid note.');
+        const payload=await this.codec.seal(context,value);
+        this.guard();
+        const result=await this.db.query(`UPDATE replicated SET payload=$3,op=$4,deleted=$5,dirty=true,
+            note_vector=NULL,vector_dirty=false WHERE kind='memory' AND id=$1 AND op=$2 AND NOT deleted
+            AND NOT EXISTS(SELECT 1 FROM conflicts WHERE kind='memory' AND id=$1) RETURNING id`,
+            [key,row.op,payload,crypto.randomUUID(),value===null]);
+        if(!result.rows.length)return false;
+        this.schedule();
+        return true;
+    }
 
     /** Keep the first in-flight mutation intact across dropped replies and edits made during sync. */
     private async batch() {

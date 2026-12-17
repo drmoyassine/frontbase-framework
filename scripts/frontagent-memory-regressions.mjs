@@ -2,7 +2,7 @@
 // label and paired negative in every replay. Never feed these labels to the model.
 import assert from 'node:assert/strict';
 
-const permanent=[
+export const permanent=[
     ['dev','damaged',['Where do damaged products go?', 'Where do new products go?',
         'Broken items are stored in York.', 'New products need labels.', 'York'],
         'Broken devices go to the repair center in Oslo.'],

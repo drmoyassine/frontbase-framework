@@ -33,12 +33,14 @@ function ContextReport({trace}:{trace:TestTrace}){
         <dd className="space-y-1.5 text-xs">
             <p>Estimated with chat formatting · input ceiling {data.ceiling.toLocaleString()}</p>
             {data.before>data.used && <p>Shortened by {data.before-data.used} tokens to fit the budget.</p>}
-            <p>Required input · {data.protectedTokens}</p>
+            <p>Required input · {data.protectedTokens} tokens</p>
+            <p>{data.ceiling-data.used} tokens available before the input ceiling. {data.window-data.ceiling} reserved outside the input budget.</p>
+            {data.sections.some((n,i)=>i%2&&n>0)&&<p>Required items stay first. Section limits and the remaining budget exclude lower-priority items from this pass. Saved data stays intact.</p>}
             {contextSections.map((section,i)=>{
                 const count=data.sections[2*i],omitted=data.sections[2*i+1];
                 return <div key={section}>
                     <div className="flex flex-wrap justify-between gap-1"><span>{names[section]}</span>
-                        <span>{count} tokens{omitted>0?' · '+omitted+' omitted for budget':''}</span></div>
+                        <span>{count} tokens{omitted>0?' · '+omitted+(omitted===1?' item':' items')+' omitted for budget':''}</span></div>
                     <progress className="h-1 w-full" aria-label={names[section]} value={count} max={data.ceiling}/>
                 </div>;
             })}
@@ -118,7 +120,7 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
         {view !== 'Chat' && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-sm [overflow-wrap:anywhere]">
             {trace && <div className="text-xs text-muted-foreground">Latest turn · {trace.model} · {trace.path}</div>}
             {view === 'Input' ? <>
-                <h4 className="font-medium">{trace?.nativeTools ? 'Model instructions' : 'Profile instructions'}</h4>
+                <h4 className="font-medium">Profile instructions</h4>
                 <pre className="whitespace-pre-wrap rounded-md border bg-background p-2 text-xs">
                     {trace?.prompt ?? selected.profile?.systemPrompt ?? selected.defaultPrompt}
                 </pre>
@@ -137,6 +139,7 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
                 </li>)}</ol> :
             <dl className="space-y-3 text-sm">
                 <ContextReport trace={trace}/>
+                {!trace.allocation&&<div><dt>Context breakdown</dt><dd className="text-xs text-muted-foreground">No section counts reported for this turn. No tokens are estimated here.</dd></div>}
                 <div className="flex flex-wrap justify-between gap-1"><dt>First reply text</dt><dd>{duration(trace.firstTextMs)}</dd></div>
                 <div className="flex flex-wrap justify-between gap-1"><dt>Total time</dt><dd>{duration(trace.totalMs)}</dd></div>
                 {trace.passes?.map((pass,i) => <div key={i} className="flex flex-wrap justify-between gap-1 border-t pt-2">

@@ -277,6 +277,9 @@ try {
     const conflicts = await client.conflicts();
     assert.equal(conflicts.length,1);
     assert.deepEqual(conflicts[0].value,mine);
+    assert.equal(await client.get('memory','topic','recall'),undefined);
+    assert.equal((await client.list('memory','recall')).some(row=>row.key==='topic'),false);
+    assert.equal(await client.replaceNote('topic',theirs,null),false);
     await client.resolve(conflicts[0].op,'keep-local');
     await client.sync();
     const winner = (await serverPage()).records.find(record=>record.key==='topic');
@@ -304,6 +307,24 @@ try {
     await client.remove('conversation','thread:1');
     await client.sync();
     assert.equal((await serverPage([],removed.cursor)).records[0].deleted,true);
+
+    // Note replacement compares what the editor actually opened. A stale
+    // tab must not remove a correction or bring back a deleted entry.
+    const initialNote={text:'Assembly guide 4',time:1};
+    const updatedNote={text:'Assembly guide 5',time:2,expiresAt:3,previous:initialNote};
+    await client.put('memory','revision',initialNote);
+    await client.sync();
+    const winners=await Promise.all([updatedNote,{text:'Competing guide',time:4}].map(row=>
+        client.replaceNote('revision',initialNote,row)));
+    assert.equal(winners.filter(Boolean).length,1);
+    const winningNote=winners[0]?updatedNote:{text:'Competing guide',time:4};
+    await client.sync();
+    assert.deepEqual(await client.get('memory','revision'),winningNote);
+    assert.equal(await client.replaceNote('revision',initialNote,null),false);
+    assert.equal(await client.replaceNote('revision',winningNote,null),true);
+    await client.sync();
+    assert.equal(await client.get('memory','revision'),undefined);
+    assert.equal(await client.replaceNote('revision',winningNote,initialNote),false);
 
     // Both record count and total encoded bytes constrain a push. Large
     // values also exercise the unsent remainder of an in-flight snapshot.
