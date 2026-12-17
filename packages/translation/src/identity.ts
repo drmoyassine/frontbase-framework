@@ -82,6 +82,15 @@ export async function messageSourceFingerprint(input: unknown): Promise<string> 
 export async function messageSourceFingerprintFromFields(input: unknown): Promise<string> {
     return fingerprintDigest(fingerprintFieldsSchema.parse(input));
 }
+/** Live plain-text reads share one validated source locale across all fields. */
+export function plainMessageSourceFingerprintForLocale(sourceLocale: string): (text: string) => Promise<string> {
+    const locale = fingerprintFieldsSchema.shape.sourceLocale.parse(sourceLocale);
+    return async text => fingerprintDigest({
+        format: 'plain', sourceLocale: locale, placeholders: [], segmenterVersion: 1,
+        text: fingerprintFieldsSchema.shape.text.parse(text),
+    });
+}
+
 export async function translationContextFingerprint(input: TranslationContext): Promise<string> {
     return digest({ version: 1, context: translationContextSchema.parse(input) });
 }

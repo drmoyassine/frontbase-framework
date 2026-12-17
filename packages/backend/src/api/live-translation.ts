@@ -1,5 +1,5 @@
 import type {PageLayoutData} from '@frontbase/edge-core';
-import {homepageDisplayLayout,homepageDisplayFields,applyHomepageDisplayFields,translationUnitId,translationUnitIdForScope,messageSourceFingerprint,messageSourceFingerprintFromFields,
+import {homepageDisplayLayout,homepageDisplayFields,applyHomepageDisplayFields,translationUnitId,translationUnitIdForScope,messageSourceFingerprint,plainMessageSourceFingerprintForLocale,
     type CurrentTranslationValue,type DisplaySurfacePlan,type DisplayField,type MessageUnit,type LocalizationScope,type TranslationBatchReader} from '@frontbase/edge-core/localization';
 import {translationDisplayText} from './translation-inputs.js';
 import type {DbRunner} from '@frontbase/edge-infra';
@@ -92,6 +92,7 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
     // The current fingerprint uses only source locale, format and text. Each
     // occurrence still has to pass its own head, version and context checks.
     const fingerprints=new Map<string,Promise<string>>();
+    let fingerprintForText:ReturnType<typeof plainMessageSourceFingerprintForLocale>|undefined;
     for (const [id,{head,source}] of heads) {
         const indexes=groups.get(id);
         if(indexes===undefined||!head||!source)throw Error('live_translation_response_invalid');
@@ -100,15 +101,13 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
             || head.unitId !== id || head.locale !== options.locale) throw Error('live_translation_scope_mismatch');
         if (head.sourceFingerprint !== source.fingerprint || head.sourceVersion !== source.sourceVersion
             || head.contextFingerprint !== source.contextFingerprint) continue;
-        if(typeof indexes==='number' && source.unit.text!==fields[indexes]!.text)continue;
         for(const index of typeof indexes==='number'?[indexes]:indexes){
             const field=fields[index]!;
-            if(source.unit.text!==field.text)continue;
             let fingerprint=fingerprints.get(field.text);
             if(!fingerprint){
                 // Identity was validated above (or compiled in the verified
                 // publication); freshness depends only on these current fields.
-                fingerprint=messageSourceFingerprintFromFields({sourceLocale:options.sourceLocale,format:'plain',text:field.text,segmenterVersion:1,placeholders:[]});
+                fingerprint=(fingerprintForText??=plainMessageSourceFingerprintForLocale(options.sourceLocale))(field.text);
                 fingerprints.set(field.text,fingerprint);
             }
             patchWork.push(fingerprint.then(current=>{
