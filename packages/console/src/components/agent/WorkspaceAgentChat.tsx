@@ -1,3 +1,4 @@
+import { LinkedMemorySummary } from './MemoryExplorer';
 import { WorkspaceHistory } from './WorkspaceHistory';
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { browserModel } from '@frontbase/agent/browser-models';
@@ -107,6 +108,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         const progress = (status: string) => {
             if (controller.signal.aborted) return;
             observer?.status(status);
+            if(status.startsWith('Allocation ')||status.startsWith('Fragment ')||status.startsWith('Prefix '))return;
             if (status.startsWith('Context ')) setUsage(status); else setProgress(status);
         };
         const updated = (updatedPage:string) => {
@@ -153,7 +155,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 if (semantic) usedSemantic.current = true;
                 const settings=contextualProfile(turn?.settings);
                 await generateOnDevice(observer?.device(session) ?? session, workspaceHistoryWindow(allMessages, turn?.settings.profile?.context), device.context, device.inventory && !turn?.localOnly,
-                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated}, device.model, semantic);
+                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic);
                 return;
             }
             const historyForProvider=workspaceHistoryWindow(allMessages,context);
@@ -433,8 +435,6 @@ export const WorkspaceAgentChat: React.FC<{
     const local = device ? browserOptions(selectedModelId, preferred?.local) : lastBrowser.current.options;
     const localModel = device ? selectedModelId : lastBrowser.current.model;
     const hosted = !cloud && active?.hosted === true;
-    const acceptsAttachments = !preview && ((device && local.runtime === 'wllama') || hosted);
-    const acceptsImages = acceptsAttachments && (device ? !!browserModel(localModel)?.projectorPath : active?.vision === true);
     const workspaceProfile = useWorkspaceAgentProfile(isOpen && !preview && !cloud && !!active);
     const effectiveProfile = preview ?? workspaceProfile.data;
     const queryClient = useQueryClient();
@@ -448,7 +448,14 @@ export const WorkspaceAgentChat: React.FC<{
             device, signal,
         );
     }, [preview, queryClient, tenant, user, device]);
-    const profileLoading = device && workspaceProfile.isFetching;
+    const preset=effectiveProfile?.profile?.context?.memory;
+    const linked=!!preset&&preset.preset!=='personal';
+    const acceptsAttachments = !preview && !linked && ((device && local.runtime === 'wllama') || hosted);
+    const acceptsImages = acceptsAttachments && (device ? !!browserModel(localModel)?.projectorPath : active?.vision === true);
+    const temporary=linked||effectiveProfile?.profile?.context?.saveChats===false;
+    const binding=linked?JSON.stringify(preset):temporary?'session':'';
+    const priorBinding=useRef(binding);
+    const profileLoading = !cloud && !preview && workspaceProfile.isFetching;
     const localChat = useSSEChat(agentUrl, chatBody, { startTest }, cloud ? undefined :
         {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, acceptsAttachments, acceptsImages);
     const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent, startTest }, undefined, loadProfile, acceptsAttachments, acceptsImages, effectiveProfile?.profile?.context);
@@ -458,6 +465,13 @@ export const WorkspaceAgentChat: React.FC<{
         lastBrowser.current = { scope, model:localModel, options:local };
     }, [scope, localModel, local, localChat.reset]);
 
+    useLayoutEffect(()=>{
+        if(priorBinding.current!==binding||(temporary&&!isOpen)){
+            localChat.reset();remoteChat.reset();setLocalInput('');setPendingFiles([]);
+            setEditing(undefined);setQueued(undefined);
+        }
+        priorBinding.current=binding;
+    },[binding,temporary,isOpen,localChat.reset,remoteChat.reset]);
     const sourceId = active?.id;
     const historyModel = device ? localModel : JSON.stringify([sourceId,selectedModelId]);
     const discovering = !cloud && catalog.isLoading;
@@ -578,7 +592,8 @@ export const WorkspaceAgentChat: React.FC<{
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
-                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&<WorkspaceHistory key={scope+'|'+historyModel} model={historyModel}
+                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&linked&&isOpen&&<LinkedMemorySummary key={scope+'|'+binding}/>}
+                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&!linked&&!profileLoading&&priorBinding.current===binding&&<WorkspaceHistory key={scope+'|'+historyModel} model={historyModel}
                         busy={isLoading||discovering} messages={messages} settings={effectiveProfile} semantic={device&&usesMiniLM(localModel,local)}
                         restore={lines=>{setEditing(undefined);setPendingFiles([]);setLocalInput('');(device?localChat:remoteChat).restore(lines)}}
                         insert={text=>setLocalInput(old=>old?old+' '+text:text)}/>}

@@ -65,6 +65,7 @@ export async function runHostedWorkspaceHarness(options: {
     toolCalling: boolean;
     preview?: FrontbaseWorkspaceDraft;
     handoff?: boolean;
+    linked?: boolean;
     sourceId?: string;
     reviewer?: {name:string;instructions:string};
     /** Derived independently from the selected transport, never from the reference. */
@@ -92,6 +93,12 @@ export async function runHostedWorkspaceHarness(options: {
     // Never silently fall back to a different audience, or run a different
     // profile without its required evidence. Preview and handoff are separate turns.
     const binding=options.knowledge ?? options.memory;
+    const preset=settings.profile?.context?.memory;
+    if(preset&&preset.preset!=='personal'&&!options.linked&&!options.handoff&&!options.preview&&!binding)
+        return Response.json({detail:'Linked memory changed. Reload the chat.'},{status:403});
+    if(options.linked&&(!options.memory||!preset||preset.preset==='personal'||
+        Object.entries(preset).some(([k,v])=>Reflect.get(options.memory!.recipient.scope,k)!==v)))
+        return Response.json({detail:'Memory turn unavailable.'},{status:403});
     if (binding && (!settings.profile || (options.knowledge && options.memory) || options.handoff || options.preview || options.reviewer ||
         !options.inferenceDestination || binding.destination !== options.inferenceDestination))
         return Response.json({detail:'Memory turn unavailable.'},{status:403});
@@ -145,8 +152,8 @@ export async function runHostedWorkspaceHarness(options: {
                 });
             },
         })) : [];
-    const systemPrompt = workspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, options.knowledge ? [] : skills, {
-        context: workspaceContextSuffix(active?.context, options.role, options.screen), hasTools: tools.length > 0,
+    const systemPrompt = workspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, binding ? [] : skills, {
+        context: binding?'':workspaceContextSuffix(active?.context, options.role, options.screen), hasTools: tools.length > 0,
     });
     const model = anthropic
         ? workspaceModel(modelId, createAnthropic({ baseURL: anthropic.base, apiKey: anthropic.key, fetch: complete })(modelId))

@@ -67,7 +67,7 @@ function summarizePages(result: string): string {
 
 const workspaceProfilePrefix = 'workspace-frontagent-profile-v1:';
 
-function profileKey(principal: Principal) {
+export function profileKey(principal: {user:unknown}) {
     const user = principal.user as { role?: string; id?: string; sub?: string } | null;
     if (!user || !['master_admin', 'owner', 'tenant_admin', 'admin'].includes(user.role ?? '')) return null;
     const subject = user.id ?? user.sub;

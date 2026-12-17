@@ -6,6 +6,7 @@ import { readWllamaCompletion } from './wllamaCompletion';
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
 
 type TurnOptions = {
+    memory?:import('@frontbase/agent/workspace-turn').WorkspaceMemory;
     knowledge?:import('@frontbase/agent/control-plane').KnowledgeDiscovery;
     session: DeviceSession;
     messages: BrowserAgentMessage[];
@@ -34,6 +35,7 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
     if (!vision && messages.some(message => message.images?.length))
         throw new Error('This browser model has no vision projector.');
     const response = await runBrowserAgentTurn({
+        ...(options.memory && {memory:options.memory,context:{...options.contextLimits,window:context}}),
         ...(options.knowledge && {knowledge:options.knowledge,context:{...options.contextLimits,window:context}}),
         name, systemPrompt: system, messages, tools, signal, nativeBudget:true, loop: options.loop, generation: options.generation, vision, modelId: model,
         onTool: name => status('Using ' + name + '…'),

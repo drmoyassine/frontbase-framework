@@ -176,6 +176,7 @@ export interface CreateApiAppDeps {
      *  Deno/Vercel/Netlify entries later) and the real binding (D1). Defaults to a
      *  Cloudflare/D1 descriptor. */
     workspaceAI?: WorkspaceAI;
+    workspaceMemory?: import('./memory-bridge.js').WorkspaceConnection;
     agentControlPlane?: AgentControlPlaneConfig;
     hostedFrontAgentModel?: string;
     systemEdge?: SystemEdgeDescriptor;
@@ -766,7 +767,10 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // Wave 5 — workspace agent
     registerLocalLogs(app,phase2For,externalFetch,recentRuntimeLogs);
     if (!deps.cloudMode) {
-        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas);
+        const linked=deps.workspaceMemory&&deps.sessionSecret
+            ? await (await import('./memory-bridge.js')).connectWorkspaceMemory(runner,deps.sessionSecret,resolvePrincipal,deps.workspaceMemory)
+            : undefined;
+        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas,linked);
     }
     registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog);
     // Work A — DB-Synchronizer (/api/sync/*)

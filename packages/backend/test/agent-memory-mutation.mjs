@@ -21,7 +21,15 @@ const learning='/backend/dist/api/agent-learning.js';
 const learnSuite='./agent-learning.mjs';
 const verifier='/backend/dist/api/agent-verification.js';
 const verifySuite='./agent-verification.mjs';
+const bridge='/backend/dist/api/memory-bridge.js';
+const bridgeSuite='./memory-bridge.mjs';
 const mutations=[
+    ['handoff destination',bridge,'where === destination','true',bridgeSuite],
+    ['handoff partition',bridge,'origin.partition !== next.partition','false',bridgeSuite],
+    ['live handoff sender',bridge,'sender?.binding === origin.binding','true',bridgeSuite],
+    ['lease integrity',bridge,'proof.seal === seal','true',bridgeSuite],
+    ['device revocation',bridge,'identity.id, identity.generation, writable','identity.id, 1, writable',bridgeSuite],
+    ['publication refresh',bridge,'String(latest.revision)',"'1'",bridgeSuite],
     ['action ticket',verifier,'event.ticket !== action','false',verifySuite],
     ['action correlation',verifier,'event.correlation !== correlation','false',verifySuite],
     ['precondition before dispatch',verifier,'pre(record) !== true','false',verifySuite],

@@ -40,6 +40,31 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(changed).toHaveBeenCalledTimes(1);
     });
 
+
+    it('uses only the currently linked reference with a published online profile',async()=>{
+        const memory={space:'jobs',preset:'record',source:'inventory',entity:'request'} as const;
+        const recipient={scope:{...memory,record:'internal-5412',tenant:'_root',workspace:'_root'},
+            actor:{kind:'user',issuer:'frontbase',id:'account-9'},agent:{id:'workspace',revision:'1'}};
+        const request=vi.fn(async()=>Response.json({recipient,fact:{kind:'fact',text:'Work item 7224'}}));
+        vi.stubGlobal('fetch',request);
+        const requests:string[]=[];
+        const session:DeviceSession={close(){},async generate(_runtime,_messages,_context,_url,_signal,_status,send,_id,completion){
+            requests.push(JSON.stringify(completion));
+            send(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
+                choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
+        }};
+        const run=(allowLinkedMemory:boolean)=>generateOnDevice(session,[{role:'user',content:'Earlier question'},
+            {role:'assistant',content:'Earlier answer'},message],4096,false,new AbortController().signal,vi.fn(),vi.fn(),
+            'wllama',false,{...profile,allowLinkedMemory,profile:{...profile.profile!,context:{memory}}},nanoModel.model,true);
+        await expect(run(false)).rejects.toThrow('online text');
+        expect(request).not.toHaveBeenCalled();
+        await run(true);
+        expect(requests[0]).toContain('Work item 7224');
+        expect(requests[0]).not.toMatch(/Earlier|internal-5412|account-9|inventory|pages_list/);
+        request.mockImplementationOnce(async()=>Response.json({detail:'Revoked'},{status:403}));
+        await expect(run(true)).rejects.toThrow('Revoked');
+        expect(requests).toHaveLength(1);
+    });
     it('selects only a published skill, in a read-only browser request, without leaking its receipt',async()=>{
         const recipient={scope:{tenant:'_root',workspace:'west',preset:'shared',space:'lessons',audience:'staff'},
             actor:{kind:'user',issuer:'local',id:'staff'},agent:{id:'workspace',revision:'3'}} as const;

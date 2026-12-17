@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { sqliteRunner } from '../../edge-infra/dist/index.js';
-import { conversationRecord, verificationOutbox } from '../../agent/dist/control-plane/index.js';
+import { conversationRecord, offlineMemory, verificationOutbox } from '../../agent/dist/control-plane/index.js';
 import { migrateUp } from '../../backend/dist/db/migrations.js';
 import { createSecretCipher } from '../../backend/dist/db/secret-cipher.js';
 import { OfflineStore as Server, offlineSigner, offlineRequest, maxBatchBytes } from '../../backend/dist/api/offline-store.js';
@@ -75,6 +75,141 @@ try {
     assert.deepEqual(await queue.replay(()=>assert.fail()),{accepted:0,remaining:0});
     assert.equal((await client.listLocal('verify:')).length,0);
     assert.equal(exchanges.length,0);
+
+    // Existing corruption tests use a plaintext codec. Use the production
+    // AES-GCM codec for shared-memory rows, without changing those fixtures.
+    const bundle=buildSync({stdin:{contents:"export {encryptedCodec} from './client.ts'",
+        resolveDir:fileURLToPath(new URL('../src/offline',import.meta.url)),loader:'ts'},
+        bundle:true,platform:'browser',format:'esm',target:'es2022',write:false}).outputFiles[0].text;
+    const {encryptedCodec}=await import('data:text/javascript;base64,'+Buffer.from(bundle).toString('base64'));
+    const deviceKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const protectedStore=new OfflineStore(scope,connection,encryptedCodec(deviceKey),async()=>assert.fail(),undefined,true);
+    const permit={slot:'1'.repeat(64),seal:'2'.repeat(64),expires:Date.now()+60000,writable:true};
+    let logged=true;
+    const bound=()=>offlineMemory(protectedStore,permit,()=>logged);
+    const lease=bound();
+    const pending={key:'reference',base:3,op:crypto.randomUUID(),value:{kind:'fact',text:'Private pending value'}};
+    const exchange={slot:permit.slot,seal:permit.seal,load:async key=>({key,kind:'note',version:3,text:'Private current value'})};
+    await lease.refresh(pending.key,exchange);
+    assert.equal((await bound().read(pending.key)).text,'Private current value');
+    assert(await lease.queue(pending));
+    assert.equal(await bound().read(pending.key),null);
+    assert.equal(await lease.queue(pending),false);
+    assert.equal(await client.pending(),0);
+    assert.equal(exchanges.length,0);
+    const rows=await pg.query('SELECT * FROM device_items');
+    assert(!/Private pending value|reference/.test(JSON.stringify(rows.rows)));
+    await assert.rejects(lease.replay({...exchange,save:async()=>{throw Error('disconnected')}}));
+    assert.deepEqual((await bound().replay({...exchange,save:async()=> 'conflict'})).conflicts,[pending.op]);
+    assert.equal((await bound().replay({...exchange,save:async e=>{assert.deepEqual(e,pending);return 'accepted'}})).accepted,1);
+    assert(await lease.queue({...pending,op:crypto.randomUUID(),value:null}));
+    assert.equal(await lease.refresh(pending.key,exchange),null);
+    assert.equal(await bound().read(pending.key),null);
+    assert((await lease.replay({...exchange,save:async()=> 'denied'})).denied);
+    assert.equal((await protectedStore.listLocal('memory-device:')).length,0);
+    const actor=bound();
+    await actor.refresh('reference',exchange);
+    assert.equal(await offlineMemory(protectedStore,{...permit,expires:Date.now()-1},()=>true).read('reference'),null);
+    logged=false;
+    assert.equal(await actor.read('reference'),null);
+    logged=true;
+    assert.equal(await actor.read('reference'),null);
+    await actor.revoke();
+    assert.equal(exchanges.length,0);
+
+    {
+        // Connect the actual encrypted device adapter to the signed host on SQLite.
+        // Another device can edit the same record but never use the first permit.
+        const {memoryBridge}=await import('../../backend/dist/api/memory-bridge.js');
+        const bridge=await memoryBridge(db,crypto.randomUUID());
+        const scopeRow={tenant,workspace:'default',space:'shared',preset:'record',source:'work',entity:'task',record:'case-1'};
+        const agent={id:'coordinator',revision:'4'};
+        let subject='operator',allowed=true,enrollment='revision1';
+        const resolve=async()=>{
+            const actor={kind:'user',issuer:'local',id:subject};
+            const grant={access:'write',destinations:['browser'],scope:scopeRow};
+            return {scope:scopeRow,actor,agent,actorGrant:{...grant,actor},agentGrant:allowed?{...grant,agent}:null};
+        };
+        const firstDevice=async()=>({id:'device1',generation:enrollment});
+        const otherDevice=async()=>({id:'device2',generation:enrollment});
+        const firstPermit=await bridge.issue(resolve,firstDevice);
+        const online=bridge.exchange(resolve,firstDevice,firstPermit);
+        const other=bridge.exchange(resolve,otherDevice,await bridge.issue(resolve,otherDevice));
+        const reopen=()=>offlineMemory(protectedStore,firstPermit,()=>subject==='operator');
+        const change=(base,text)=>({op:crypto.randomUUID(),key:'status',base,value:text?{kind:'fact',text}:null});
+        const add=change(0,'On hold');
+        assert(await reopen().queue(add));
+        assert.equal(await bridge.exchange(resolve,otherDevice,firstPermit).save(add),'denied');
+        await assert.rejects(reopen().replay({...online,save:async edit=>{
+            assert.equal(await online.save(edit),'accepted');throw Error('No acknowledgement');
+        }}),/acknowledgement/);
+        assert.equal((await reopen().replay(online)).accepted,1);
+        assert.equal((await reopen().refresh('status',online)).version,1);
+        const revise=change(1,'Dispatched');
+        assert(await reopen().queue(revise));
+        assert.equal(await other.save(change(1,'Deferred')),'accepted');
+        assert.deepEqual((await reopen().replay(online)).conflicts,[revise.op]);
+        assert.equal((await other.load('status')).text,'Deferred');
+        await reopen().discard(revise.op);
+        assert.equal((await reopen().refresh('status',online)).text,'Deferred');
+        assert(await reopen().queue(change(2,null)));
+        assert.equal((await reopen().replay(online)).accepted,1);
+        assert.equal(await other.load('status'),null);
+        const locked=reopen();
+        assert(await locked.queue(change(0,'Not permitted')));
+        subject='different';
+        assert.equal(await online.load('status'),'denied');
+        assert.equal(await locked.read('status'),null);
+        subject='operator';
+        enrollment='revision2';
+        assert.equal((await reopen().replay(online)).denied,true);
+        assert.equal((await protectedStore.listLocal('memory-device:')).length,0);
+        const expiring=await bridge.issue(resolve,firstDevice,Date.now()+800);
+        const briefly=offlineMemory(protectedStore,expiring,()=>true);
+        const valid=bridge.exchange(resolve,firstDevice,expiring);
+        const temporary={...change(0,'Temporary'),key:'expires'};
+        assert.equal(await valid.save(temporary),'accepted');
+        assert.equal((await briefly.refresh('expires',valid)).text,'Temporary');
+        const queued={...change(0,'Still offline'),key:'draft'};
+        assert(await briefly.queue(queued));
+        await new Promise(done=>setTimeout(done,820));
+        assert.equal(await briefly.read('expires'),null);
+        assert.equal(await valid.load('expires'),'denied');
+        assert.equal((await briefly.replay(valid)).denied,true);
+        // Expiry pauses encrypted edits. A different record, account or
+        // enrollment cannot see or deliver the draft, even from the same store.
+        for(const [swap,restore] of [
+            [()=>subject='different',()=>subject='operator'],
+            [()=>enrollment='new',()=>enrollment='revision2'],
+            [()=>scopeRow.record='case-2',()=>scopeRow.record='case-1'],
+            [()=>agent.revision='5',()=>agent.revision='4'],
+        ]){
+            swap();
+            const wrong=await bridge.issue(resolve,firstDevice);
+            assert.notEqual(wrong.slot,expiring.slot);
+            const wrongSession=offlineMemory(protectedStore,wrong,()=>true);
+            assert.equal((await wrongSession.replay(bridge.exchange(resolve,firstDevice,wrong))).accepted,0);
+            restore();
+        }
+        const renewed=await bridge.issue(resolve,firstDevice);
+        assert.equal(renewed.slot,expiring.slot);
+        const after=offlineMemory(protectedStore,renewed,()=>true);
+        assert.equal(await after.read('expires'),null);
+        assert.equal((await after.replay(valid)).denied,true);
+        const fresh=bridge.exchange(resolve,firstDevice,renewed);
+        assert.equal((await after.replay(fresh)).accepted,1);
+        assert.equal((await fresh.load('draft')).text,'Still offline');
+        assert.equal((await after.replay(fresh)).accepted,0);
+        assert.equal((await after.refresh('expires',fresh)).text,'Temporary');
+        const revoked=await bridge.issue(resolve,firstDevice);
+        const deny=bridge.exchange(resolve,firstDevice,revoked);
+        const cache=offlineMemory(protectedStore,revoked,()=>true);
+        await cache.refresh('expires',deny);
+        allowed=false;
+        assert.equal(await cache.refresh('expires',deny),null);
+        assert.equal((await protectedStore.listLocal('memory-device:')).length,0);
+        assert.equal(exchanges.length,0);
+    }
 
     // Lose the response *after* the server commits. Another edit is already
     // pending when the same client reconnects and retries its first mutation.

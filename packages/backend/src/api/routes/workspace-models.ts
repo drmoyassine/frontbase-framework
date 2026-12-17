@@ -81,7 +81,8 @@ export async function cloudflareConnection(config:Record<string,unknown>, reques
     return {account,token};
 }
 export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
-    request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas) {
+    request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas,
+    connect?: import('../memory-bridge.js').WorkspaceLink) {
     async function inventory(tenant:string) {
         const store=stores(tenant);
         const [accounts, notebooks, runtimes, attachments, engines, deployments, spaces]=await Promise.all(
@@ -187,6 +188,20 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             return [{id,revision:current.revision,name:bundle.name,instructions:bundle.instructions}];
         });
     }
+    // No request-supplied record or arbitrary lookup. Read live on every
+    // browser turn. Never put these values in the cacheable profile.
+    app.get(list+'/linked-memory',async c=>{
+        c.header('Cache-Control','private, no-store');
+        const unavailable=()=>c.json({detail:'Linked memory is unavailable.'},403);
+        try{
+            const link=await connect?.(c.req.raw,c.get('tenant'),'browser');
+            if(!link)return unavailable();
+            if(c.req.query('history')==='1')return c.json({history:await link.history()});
+            const {recipient,source}=link.memory;
+            const fact=await source.read(recipient,'browser',c.req.raw.signal);
+            return fact?c.json({recipient,fact}):unavailable();
+        }catch{return unavailable();}
+    });
     app.get(list+'/reviewers',async c=>{
         c.header('Cache-Control','no-store');
         const tenant=c.get('tenant');
@@ -353,12 +368,19 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 const { normalizeWorkspaceTextStream, runHostedWorkspaceHarness, workspaceModelStream } = await import('./workspace-harness.js');
                 const key=endpoint?.headers['x-api-key'];
                 if (anthropic && !key) return c.json({detail:'The connected Anthropic account has no API key.'},502);
+                const destination=source.provider==='binding' && source.hosted ? 'docker' : 'remote';
+                const preset=!body.data.handoff&&!preview
+                    ?(await workspaceAgentProfile(c.get('principal'),kv(t),t))?.context?.memory:undefined;
+                const linked=preset&&preset.preset!=='personal';
+                const link=linked?await connect?.(c.req.raw,t,destination):undefined;
+                if(linked&&(!link||imageCount))return c.json({detail:'Linked memory is unavailable.'},403);
                 return await runHostedWorkspaceHarness({
+                    ...(link&&{memory:link.memory,linked:true}),
                     request:c.req.raw, dispatch:request=>app.fetch(request),
                     modelWindow:source.provider==='binding' ? binding?.contextWindow ?? (source.hosted ? 4096 : undefined) : undefined,
-                    inferenceDestination:source.provider==='binding' && source.hosted ? 'docker' : 'remote',
+                    inferenceDestination:destination,
                     role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,
-                    preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, sourceId:source.id, reviewer, modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
+                    preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, sourceId:source.id, reviewer, modelId:model, messages:link?messages.slice(-1):messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
                     anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
                     complete:async (input, init)=>{
                         const completion=new Request(input,init);

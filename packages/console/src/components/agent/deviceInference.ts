@@ -48,6 +48,28 @@ export async function generateOnDevice(
     const latest = messages.at(-1);
     const turnQuery = latest?.role==='user' ? {text:latest.content} : undefined;
     const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
+    const savedLink=profile?.profile;
+    const preset=savedLink?.context?.memory;
+    if(preset&&preset.preset!=='personal'&&profile&&savedLink){
+        if(source||hasImage||reference||latest?.role!=='user'||!profile.allowLinkedMemory)
+            throw Error('Linked memory needs a published profile and an online text request.');
+        const {generateWllamaWorkspaceTurn}=await import('./wllamaWorkspaceTurn');
+        const {modelRequest,modelApi}=await import('./workspaceModels');
+        type Result={recipient:import('@frontbase/agent/control-plane').MemoryRecipient;fact:import('@frontbase/agent/control-plane').MemoryFact};
+        const {recipient,fact}=await modelRequest<Result>(modelApi+'/linked-memory',{signal,cache:'no-store'});
+        signal.throwIfAborted();
+        if(!recipient||Object.entries(preset).some(([k,v])=>Reflect.get(recipient.scope,k)!==v))
+            throw Error('The memory assignment changed. Reload this chat.');
+        const loop=resolveWorkspaceBranch(savedLink.loop,[latest]);
+        status('Using a linked reference · tools off for this reply');
+        return generateWllamaWorkspaceTurn({session,messages:[latest],context,url,signal,status,render,thinking,model,
+            name:savedLink.name,system:savedLink.systemPrompt,tools:[],loop,generation:savedLink.generation,
+            contextLimits:{budget:savedLink.context?.budget,compact:savedLink.context?.compact,allocation:savedLink.context?.allocation},
+            memory:{recipient,destination:'browser',source:{async read(who,where,abort){
+                abort.throwIfAborted();
+                return who===recipient&&where==='browser'?fact:null;
+            }}}});
+    }
     if(source && typeof source!=='string') {
         const saved=profile?.profile;
         if(!saved || !profile || hasImage || reference || latest?.role!=='user' || source.destination!=='browser')

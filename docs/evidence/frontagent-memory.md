@@ -1177,3 +1177,18 @@ The existing editor exposes three presets. See [integration and access rules](..
 [Memory Explorer](../../packages/console/src/components/agent/MemoryExplorer.tsx) identifies current statements and their originating messages, corrected values and conversation segments. The linked reviewer path can display revision metadata without copying evidence into a trace. The browser Test panel reports section costs, required input, omissions, the first 32 fragment decisions and prefix reuse from native timing counters when available. The tests reject text injected into diagnostic fields. These are model-input measurements. The panel does not record raw prompts, private excerpts or tool payloads in this trace. Hosted providers do not promise equivalent tokenizer or cache metrics.
 
 [Editor cases](../../packages/console/src/components/agent/MemorySettings.test.tsx) exercise the scope switch, capture settings, corrections and trace boundaries. [Saved profiles](../../packages/backend/test/memory-bridge.mjs) are checked against the live published revision. A preset with no application binding must be unavailable. There is no default shared corpus. A production editor walkthrough, a hosted token inspector and a retention-period editor are outstanding.
+
+## Sprint 2I
+
+The [host fixture](../../packages/backend/test/memory-bridge.mjs) exercises a real SQLite or PostgreSQL database, synthetic authenticated principals, an application-selected record and the Frontbase API. It also captures the final model input for browser, Docker and remote recipients through the real harness. Model functions are test doubles in this fixture. Recipient, agent revision, source, destination, record, device generation and sender are checked again after binding. It tests deletion, the authenticated single-reference endpoint and the published access policy. No live provider or production record participates. The CPU runs in 2J exercise the model runtimes separately.
+
+[Replication tests](../../packages/frontagent/test/offline-replication.mjs) use PGlite and AES-GCM with a private device key, two device identities and a SQLite host. Edits are encrypted drafts. They hide the old value locally and never authorize a response. Tests cover a lost receipt, duplicate replay, another device changing the base version, explicit conflict discard, deletion, sign-out and permission loss. Signed offline access lasts up to 15 minutes. Offline revocation takes effect on reconnect or local expiry. A local expiry must not by itself delete unsent work. A renewal under the same identity can retry it after checking current grants. A fresh permit cannot read the previous permit's cached body. Changing account, agent revision, record or device generation cannot deliver the old edits.
+
+To reproduce, build all packages and run each command separately. Use an isolated test database with the existing PostgreSQL fixture if repeating the host checks with `FRONTBASE_TEST_POSTGRES_URL`. The tests do not provision a hosted model or a production account.
+
+```sh
+pnpm --filter @frontbase/console exec vitest run src/components/agent --maxWorkers=1 --no-file-parallelism --testTimeout=15000
+node packages/backend/test/memory-bridge.mjs
+node packages/frontagent/test/offline-replication.mjs
+node packages/backend/test/agent-memory-mutation.mjs
+```
