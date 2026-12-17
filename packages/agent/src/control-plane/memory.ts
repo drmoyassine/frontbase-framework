@@ -129,6 +129,15 @@ export type MemoryPreset = { space: string } & (
     | { preset: 'record'; source: string; entity: string }
     | { preset: 'shared'; audience: string }
 );
+/** Presets name a space. Only a live host can supply identities and grants. */
+export function validMemoryPreset(input:unknown):input is MemoryPreset{
+    if(!input||typeof input!=='object'||Array.isArray(input))return false;
+    const value=input as Record<string,unknown>;
+    const fields=value.preset==='personal'?['space']:value.preset==='shared'?['space','audience']:
+        value.preset==='record'?['space','source','entity']:null;
+    return !!fields && Object.hasOwn(value,'preset') && Object.keys(value).length===fields.length+1 &&
+        fields.every(key=>Object.hasOwn(value,key)&&valid(value[key]));
+}
 export type MemoryInvocation = {
     tenant: string; workspace: string; actor: MemoryActor; agent: MemoryAgent; preset: MemoryPreset;
 };
@@ -148,7 +157,7 @@ export function memoryResolver(host: MemoryHost): ResolveMemory {
         if (!input) return null;
         const { tenant, workspace, actor, agent, preset } = input;
         if (!valid(tenant) || !valid(workspace) || !principal(actor) || !published(agent) ||
-            !preset || !valid(preset.space)) return null;
+            !validMemoryPreset(preset)) return null;
         const base = {tenant,workspace,space:preset.space};
         let scope: MemoryScope;
         switch (preset.preset) {

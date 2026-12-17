@@ -69,3 +69,25 @@ it.each(['ok','failed','cancelled'] as const)('checkpoints only the request, edi
     expect(value.episodes[0]).toMatchObject({first:q.id,edits:[q.id],sources:{case:q.id},
         status:outcome==='ok'?'answered':'interrupted'});
 });
+
+it.each([true,false])('checks the latest note before saving an edit, stale %s',async stale=>{
+    const {forgetElsewhere}=await searchNote();
+    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.change(screen.getByLabelText('Memory note'),{target:{value:'Revised note'}});
+    if(stale)forgetElsewhere();
+    fireEvent.click(screen.getByText('Save changes'));
+    if(stale){
+        await screen.findByRole('alert');
+        expect(store.put).not.toHaveBeenCalled();
+    }else await waitFor(()=>expect(store.put).toHaveBeenCalledWith('memory','travel',expect.objectContaining({text:'Revised note'})));
+});
+
+it('keeps temporary messages out of the conversation archive',async()=>{
+    store.list.mockResolvedValue([]);
+    render(<WorkspaceHistory model="local" messages={[{id:'local',role:'user',content:'Temporary request'}]}
+        settings={{profile:{name:'Private',systemPrompt:'Help.',tools:[],skills:[],context:{saveChats:false}},tools:[],skills:[],defaultPrompt:''}}
+        semantic={false} busy={false} restore={vi.fn()} insert={vi.fn()}/>);
+    await screen.findByText('Temporary chat, notes and search');
+    expect(store.put).not.toHaveBeenCalled();
+    expect(store.list).not.toHaveBeenCalledWith('conversation');
+});

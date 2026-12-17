@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import {contextSections} from '@frontbase/agent/control-plane';
 import { SquarePen, X } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import { useActiveProject } from '@/stores/useActiveProject';
@@ -20,6 +21,36 @@ type View = typeof views[number];
 function duration(ms?: number) {
     if (ms === undefined) return '—';
     return ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(2) + ' s';
+}
+
+const names={core:'Core memory',working:'Working summary',retrieved:'Retrieved notes',recent:'Recent exchanges',
+    application:'Application context',tools:'Tools'};
+function ContextReport({trace}:{trace:TestTrace}){
+    const data=trace.allocation;
+    if(!data)return null;
+    return <div className="space-y-2 rounded-lg border p-3">
+        <dt className="font-medium">Last input · {data.used.toLocaleString()} / {data.window.toLocaleString()}</dt>
+        <dd className="space-y-1.5 text-xs">
+            <p>Estimated with chat formatting · input ceiling {data.ceiling.toLocaleString()}</p>
+            {data.before>data.used && <p>Shortened by {data.before-data.used} tokens to fit the budget.</p>}
+            <p>Required input · {data.protectedTokens}</p>
+            {contextSections.map((section,i)=>{
+                const count=data.sections[2*i],omitted=data.sections[2*i+1];
+                return <div key={section}>
+                    <div className="flex flex-wrap justify-between gap-1"><span>{names[section]}</span>
+                        <span>{count} tokens{omitted>0?' · '+omitted+' omitted for budget':''}</span></div>
+                    <progress className="h-1 w-full" aria-label={names[section]} value={count} max={data.ceiling}/>
+                </div>;
+            })}
+            {!!trace.entries?.length&&<details>
+                <summary className="cursor-pointer">Context entries · first {trace.entries.length}</summary>
+                {trace.entries.map((entry,i)=><p key={i}>
+                    {names[contextSections[entry.section]]} · {i+1} · {entry.tokens?entry.tokens+' tokens':'omitted for budget'}{entry.required?' · required':''}
+                </p>)}
+            </details>}
+            {trace.prefix&&<p>Reused {trace.prefix.reused} tokens · evaluated {trace.prefix.added}</p>}
+        </dd>
+    </div>;
 }
 
 function TestSession({ draft, published, onClose, onStep, deviceScope }: TestProps & { deviceScope?: string }) {
@@ -105,6 +136,7 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
                     </button>
                 </li>)}</ol> :
             <dl className="space-y-3 text-sm">
+                <ContextReport trace={trace}/>
                 <div className="flex flex-wrap justify-between gap-1"><dt>First reply text</dt><dd>{duration(trace.firstTextMs)}</dd></div>
                 <div className="flex flex-wrap justify-between gap-1"><dt>Total time</dt><dd>{duration(trace.totalMs)}</dd></div>
                 {trace.passes?.map((pass,i) => <div key={i} className="flex flex-wrap justify-between gap-1 border-t pt-2">

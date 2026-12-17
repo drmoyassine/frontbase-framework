@@ -47,6 +47,7 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
                 <ChevronDown className="size-4 group-open:rotate-180" />
             </summary>
             <div className="space-y-2 px-3 pb-3">
+                <p className="text-xs text-muted-foreground">Memory · {context?.memory?.preset==='record'?'Current record via the app':context?.memory?.preset==='shared'?'Shared group via the app':'Personal'}. {context?.working===false?'Recent messages only.':'Working context follows the current goal.'}</p>
                 <label className={item}><input type="checkbox" className="mt-1" checked={!!context?.role}
                     onChange={e => onContext({ ...context, role: e.target.checked })} />Workspace role</label>
                 <label className={item}><input type="checkbox" className="mt-1" checked={!!context?.screen}
@@ -71,7 +72,7 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
                 <fieldset className="space-y-2 rounded-md border p-3">
                     <legend className="px-1 text-sm font-medium">Look up on this device</legend>
                     {([['notes','My notes'],['pages','Saved page names'],['savedViews','Saved view titles'],['components','Builder components']] as const).map(([key,label]) =>
-                        <label key={key} className={item}><input type="checkbox" checked={!!context?.[key]}
+                        <label key={key} className={item}><input type="checkbox" disabled={key==='notes' && !!context?.memory && context.memory.preset!=='personal'} checked={!!context?.[key]}
                             onChange={e=>onContext({...context,[key]:e.target.checked})} />{label}</label>)}
                     {(context?.notes || context?.pages || context?.savedViews || context?.components) &&
                         <div className="flex flex-wrap gap-3 py-2 text-sm">

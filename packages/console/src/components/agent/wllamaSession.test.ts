@@ -61,6 +61,23 @@ describe('wllama chat session', () => {
         expect(backend.complete.mock.calls.map(([request])=>request.stop)).toEqual([['END','\n'],['END']]);
         await session.close();
     });
+    it('sends numeric fragment costs and prefix counts only during an inspected turn',async()=>{
+        const session=new WllamaSession();
+        reportHits(0,12);
+        for(const inspectContext of [false,true]){
+            const status=vi.fn();
+            await session.run({...workspace(),status,completion:{messages,inspectContext,
+                contextLimits:{fragments:[{section:'working',text:'Secret reference',required:true}]}}});
+            const report=status.mock.calls.map(([value])=>value).filter(value=>/^(Prefix|Allocation|Fragment) /.test(value));
+            if(!inspectContext)expect(report).toEqual([]);
+            else{
+                expect(report[0]).toMatch(/^Allocation [0-9,]+$/);
+                expect(report[1]).toMatch(/^Fragment 0,2,[0-9]+,1$/);
+                expect(report[2]).toBe('Prefix 12,17');
+            }
+        }
+        await session.close();
+    });
     it('applies browser-only sampling and thread limits without reusing a disabled prefix', async () => {
         const session=new WllamaSession();
         const tuning={browserThreads:3,browserTopK:8,browserMinP:0.15,reusePrefix:false,stopSequences:['END'],browserRepetitionPenalty:1.1};

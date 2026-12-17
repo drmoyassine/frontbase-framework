@@ -200,13 +200,13 @@ export function requestedField(query:string):TaskField|undefined {
 }
 
 type ContextLine=Line & {images?:unknown[]};
-type Options={historyTurns?:number; compact?:boolean; allocation?:import('./context-budget.ts').ContextAllocation};
+type Options={working?:boolean; historyTurns?:number; compact?:boolean; allocation?:import('./context-budget.ts').ContextAllocation};
 export function workingTurn<T extends ContextLine>(messages:T[],options:Options={},ranking:readonly string[]=[]){
     const history=options.historyTurns==null?messages:messages.slice(-(options.historyTurns*2+1));
     const plain={messages:history,fragments:[] as ContextFragment[]};
     const current=history.at(-1);
     const custom=options.allocation?.mode==='custom'?options.allocation.sections.working:undefined;
-    if(!current || current.role!=='user' || history.length<2 || custom?.max===0 ||
+    if(options.working===false || !current || current.role!=='user' || history.length<2 || custom?.max===0 ||
         (custom?.borrow===false && (custom.percent===0||custom.fixed===0) && !custom.min) ||
         history.some(m=>m.images?.length) || current.content.includes(excerpt)) return plain;
     const state=workingState(history);

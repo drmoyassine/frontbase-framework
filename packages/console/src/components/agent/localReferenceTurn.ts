@@ -13,7 +13,7 @@ export async function localReferenceTurn(messages: BrowserAgentMessage[], settin
     const db = currentWorkspaceOffline(), current = messages.at(-1);
     const config = settings.profile?.context;
     if (!db || !config || current?.role !== 'user') return messages;
-    const sections = sources.filter(([flag])=>config[flag]).map(([,section])=>section);
+    const sections = sources.filter(([flag])=>config[flag] && (flag!=='notes'||!config.memory||config.memory.preset==='personal')).map(([,section])=>section);
     const matches = await discoverReferences(db,current.content,sections,semantic,signal,turn,notes);
     const refs = matches.slice(0,config.referenceLimit ?? 8).map(result =>
         JSON.stringify([result.category,result.name.slice(0,60),result.description.slice(0,120)]));

@@ -1169,3 +1169,11 @@ node scripts/frontagent-context-4k.mjs <model-directory> --discover --verify --p
 node scripts/frontagent-context-4k.mjs <model-directory> --discover --verify
 node scripts/frontagent-context-4k.mjs <model-directory> --discover --verify --fresh
 ```
+
+## Sprint 2H
+
+The existing editor exposes three presets. See [integration and access rules](../plans/frontbase-memory.md#sprint-2h-and-2i-integration). A preset contains no user ID or credentials. An assignment stays with its application. Turning off capture suppresses manual note creation and edits. A session-only chat skips saving new conversations. This is separate from note synchronization and does not delete existing conversations. The Loop controls for retaining objectives and shortening history apply to personal conversations. Linked lookups explicitly show the single-question limit.
+
+[Memory Explorer](../../packages/console/src/components/agent/MemoryExplorer.tsx) identifies current statements and their originating messages, corrected values and conversation segments. The linked reviewer path can display revision metadata without copying evidence into a trace. The browser Test panel reports section costs, required input, omissions, the first 32 fragment decisions and prefix reuse from native timing counters when available. The tests reject text injected into diagnostic fields. These are model-input measurements. The panel does not record raw prompts, private excerpts or tool payloads in this trace. Hosted providers do not promise equivalent tokenizer or cache metrics.
+
+[Editor cases](../../packages/console/src/components/agent/MemorySettings.test.tsx) exercise the scope switch, capture settings, corrections and trace boundaries. [Saved profiles](../../packages/backend/test/memory-bridge.mjs) are checked against the live published revision. A preset with no application binding must be unavailable. There is no default shared corpus. A production editor walkthrough, a hosted token inspector and a retention-period editor are outstanding.

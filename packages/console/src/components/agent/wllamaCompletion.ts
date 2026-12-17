@@ -4,6 +4,7 @@ export type WllamaCompletion = Pick<ChatCompletionParams, 'messages' | 'tools' |
     contextLimits?: import('@frontbase/agent/workspace-turn').WorkspaceBudget;
     /** Explicit host request for one machine-readable decision, never the chat default. */
     singleLine?: boolean;
+    inspectContext?: boolean;
     tuning?: import('@frontbase/agent/control-plane').BrowserTuning;
     generation?: import('@frontbase/agent/control-plane').WorkspaceGeneration;
     model?: string;

@@ -1,3 +1,4 @@
+import {validMemoryPreset,type MemoryPreset} from '../memory.ts';
 import { validContextAllocation, type ContextAllocation } from '../context-budget.ts';
 /**
  * control-plane/adapters/frontbase — frontbase's FrontAgent stores, as
@@ -106,14 +107,23 @@ export function readPromptSections(prompt: string, layout: unknown) {
 }
 
 export type WorkspaceContext = {
+  memory?: MemoryPreset; working?:boolean; saveChats?:boolean; capture?:"manual"|"off";
   allocation?: ContextAllocation;
   referenceLimit?: number; referencePosition?: "before" | "after";
   role?: boolean; screen?: boolean; historyTurns?: number; compact?: boolean; budget?: number; notes?: boolean; pages?: boolean; savedViews?: boolean; components?: boolean };
 
 function readWorkspaceContext(value: unknown): WorkspaceContext | undefined {
-  if (!isJsonObject(value) || Object.keys(value).some(k => !["role", "screen", "historyTurns", "referenceLimit", "referencePosition", "budget", "allocation", "compact", "notes", "pages", "savedViews", "components"].includes(k))) return undefined;
+  if (!isJsonObject(value) || Object.keys(value).some(k => !["memory","working","saveChats","capture","role", "screen", "historyTurns", "referenceLimit", "referencePosition", "budget", "allocation", "compact", "notes", "pages", "savedViews", "components"].includes(k))) return undefined;
   const { role, screen, historyTurns } = value;
   const extras: WorkspaceContext = {};
+  if(value.memory!==undefined){
+    if(!validMemoryPreset(value.memory)||(value.memory.preset!=='personal' && value.notes===true))return undefined;
+    extras.memory=value.memory;
+  }
+  if(value.capture!==undefined){
+    if(value.capture!=='manual'&&value.capture!=='off')return undefined;
+    extras.capture=value.capture;
+  }
   if (value.allocation !== undefined) {
     if (!validContextAllocation(value.allocation)) return undefined;
     extras.allocation = value.allocation;
@@ -130,7 +140,7 @@ function readWorkspaceContext(value: unknown): WorkspaceContext | undefined {
     if (typeof value.budget !== "number" || ![4096,8192,16384,32768].includes(value.budget)) return undefined;
     extras.budget = value.budget;
   }
-  for (const flag of ["compact", "notes", "pages", "savedViews", "components"] as const) {
+  for (const flag of ["saveChats", "working", "compact", "notes", "pages", "savedViews", "components"] as const) {
     const enabled = value[flag];
     if (enabled !== undefined && typeof enabled !== "boolean") return undefined;
     if (typeof enabled === "boolean") extras[flag] = enabled;

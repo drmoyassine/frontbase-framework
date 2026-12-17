@@ -1,6 +1,6 @@
 // Build @frontbase/agent first. No provider credentials or network.
 import assert from 'node:assert/strict';
-import {assembleEpisode,workingState,workingMessage,workingTurn,workingTransport,workingLines,conversationEpisodes,conversationRecord,fitChatContext} from './dist/control-plane/index.js';
+import {parseFrontbaseWorkspaceDraft,definitionFromFrontbaseWorkspace,frontbaseWorkspaceFromDefinition,assembleEpisode,workingState,workingMessage,workingTurn,workingTransport,workingLines,conversationEpisodes,conversationRecord,fitChatContext} from './dist/control-plane/index.js';
 const user=content=>({role:'user',content});
 const assistant=content=>({role:'assistant',content});
 const query=user('What is my budget?');
@@ -8,6 +8,18 @@ const start=user('Goal: compare offers. Reference RP-82. My budget is GBP 15000.
 const edit=user('Correction: increase the annual limit to GBP 21000.');
 const claims=[start,assistant('Budget: GBP 77777.'),edit,assistant('Pending: passport.')];
 const full=[...claims,user('Pending: interview. Completed: application. Page ID: pg_934.'),assistant('Done.')];
+assert.deepEqual(workingTurn([...claims,query],{working:false}),{messages:[...claims,query],fragments:[]});
+for(const memory of [{preset:'personal',space:'default'},{preset:'record',space:'work',source:'orders',entity:'ticket'},
+    {preset:'shared',space:'work',audience:'operations'}]){
+    const context={memory,working:false,saveChats:false,capture:'off',notes:false};
+    const draft={name:'Agent',systemPrompt:'Help.',tools:[],skills:[],context};
+    const read=parseFrontbaseWorkspaceDraft(draft);
+    assert(read.ok);
+    assert.deepEqual(frontbaseWorkspaceFromDefinition(definitionFromFrontbaseWorkspace(read.value)).context,context);
+    for(const invalid of [{memory:{...memory,actor:'spoof'}},{saveChats:'yes'},{capture:'automatic'},{working:'yes'}])
+        assert(!parseFrontbaseWorkspaceDraft({...draft,context:{...context,...invalid}}).ok);
+    if(memory.preset!=='personal')assert(!parseFrontbaseWorkspaceDraft({...draft,context:{...context,notes:true}}).ok);
+}
 const changes=workingState(full);
 assert.equal(changes.facts.pending.value,'interview');
 assert.equal(changes.facts.progress.value,'application');

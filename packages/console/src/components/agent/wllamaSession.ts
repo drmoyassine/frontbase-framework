@@ -1,4 +1,4 @@
-import { fitChatContext, ContextBudgetError, browserTuning, type BrowserTuning, workspaceSampling, type WorkspaceGeneration } from '@frontbase/agent/control-plane';
+import { contextSections, fitChatContext, ContextBudgetError, browserTuning, type BrowserTuning, workspaceSampling, type WorkspaceGeneration } from '@frontbase/agent/control-plane';
 import { Wllama, type ChatCompletionMessage, type ResultTimings } from '../../../wllama/index.mjs';
 import wasmUrl from '../../../wllama/wllama.wasm?url';
 
@@ -173,7 +173,7 @@ export class WllamaSession {
             const field=selected?.id==='nano' && record?.section==='working' && record.required && record.fieldRead &&
                 !record.text.includes('\n');
             if((field || options.completion?.singleLine===true) && !options.completion?.tools?.length) stops.push('\n');
-            const {messages,plan,measurement}=await fitChatContext(options.messages,{
+            const {messages,plan,measurement,fragmentCosts}=await fitChatContext(options.messages,{
                 ...limits,window:Math.min(options.context,runtime.getLoadedContextInfo().n_ctx),output,
                 template:pinned?.id==='nano'?'nano-text':undefined,
                 tools:options.completion?.tools,signal,
@@ -182,6 +182,17 @@ export class WllamaSession {
                     ? async text=>(await runtime.tokenize(text,{parseSpecial:false})).length : undefined,
             });
             options.status?.('Input '+plan.before+' → '+plan.used+' / '+plan.ceiling+' · '+measurement);
+            if(options.completion?.inspectContext){
+                // Fixed numeric fields only. No identifiers, inputs or excerpts cross the worker.
+                options.status?.('Allocation '+[plan.window,plan.before,plan.used,plan.ceiling,plan.protectedTokens,
+                    ...contextSections.flatMap(name=>{
+                        const row=plan.sections.find(p=>p.section===name)!;
+                        return [row.allocated,row.omitted];
+                    })].join(','));
+                limits?.fragments?.slice(0,32).forEach((item,i)=>{
+                    options.status?.('Fragment '+[i,contextSections.indexOf(item.section),fragmentCosts[i],Number(!!item.required)].join(','));
+                });
+            }
             const canReuse=await this.selectConversation(runtime,conversation);
             const cachePrompt=(options.cachePrompt ?? tuning.reusePrefix ?? true) && canReuse;
             signal.throwIfAborted();
@@ -207,6 +218,9 @@ export class WllamaSession {
             });
             signal.throwIfAborted();
             if (!options.completion && !text.trim()) throw new Error(label + ' finished without a text reply.');
+            const sample=timings as ResultTimings|undefined;
+            if(options.completion?.inspectContext && sample)
+                options.status?.('Prefix '+sample.cache_n+','+sample.prompt_n);
             const info = runtime.getLoadedContextInfo();
             const compact = cachePrompt && eligible && info.n_ctx === 4096 && !info.has_image_input;
             this.resident = {

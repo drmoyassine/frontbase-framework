@@ -1,3 +1,5 @@
+import {MemoryLoop,MemorySettings} from './MemorySettings';
+import {validMemoryPreset} from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bot, History, PanelsTopLeft, Play, Settings2, Workflow, X } from 'lucide-react';
@@ -81,7 +83,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
     const dirty = JSON.stringify(draft) !== JSON.stringify(savedForm(revision));
     const { sections, ...fields } = draft;
     const { systemPrompt, promptSections, error: promptError } = assemblePrompt(sections);
-    const error = promptError || workspaceLoopError(draft.loop) ||
+    const error = promptError || (draft.context?.memory&&!validMemoryPreset(draft.context.memory)?'Complete the memory identifiers in Settings.':'') || workspaceLoopError(draft.loop) ||
         (draft.context?.allocation && !validContextAllocation(draft.context.allocation) ? 'Check section minimums, maximums and reserves in Settings.' : '') || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
     const grants = revision.active?.tools ?? defaultDraft.tools;
     const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
@@ -184,7 +186,8 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                         updateLoop={loop => setDraft(current => ({...current, loop}))} />
                                 </>} />
                         </div>
-                        <div id={id + 'Loop'} hidden={tab !== 'Loop'}>
+                        <div id={id + 'Loop'} hidden={tab !== 'Loop'} className="space-y-3">
+                            <MemoryLoop context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep}
                                 updateLoop={patch => setDraft(current => ({ ...current, loop: { ...current.loop, ...patch } }))}
                                 openTools={showTools} openSettings={() => setTab('Settings')} />
@@ -194,6 +197,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                 <Input name="name" required value={draft.name} maxLength={100}
                                     onChange={e => setDraft({ ...draft, name: e.target.value })} />
                             </label>
+                            <MemorySettings context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <ContextAllocationSettings context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <details className="rounded-lg border p-3 text-sm">
                                 <summary className="cursor-pointer font-medium">Response settings</summary>
