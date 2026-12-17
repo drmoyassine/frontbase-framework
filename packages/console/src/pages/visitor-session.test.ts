@@ -41,6 +41,20 @@ it('keeps first-use enrollment disabled across visits and blocks pending setup w
     expect(visitorSavingEnabled(id)).toBe(true);
 });
 
+it('retains a pending visitor request without replaying it and reuses the same ID on completion',async()=>{
+    const rows=new Map<string,unknown>();
+    const store={put:async (_kind:string,key:string,value:unknown)=>{rows.set(key,value);},
+        list:async()=>[...rows].map(([key,value])=>({key,value}))} as unknown as OfflineStore;
+    const turn={id:'submission',time:40};
+    await saveTurn(store,'Compare offers','','docker',turn);
+    expect(await previousTurns(store,'docker')).toEqual([]);
+    expect(rows.size).toBe(1);
+    for(let retry=0;retry<2;retry++)await saveTurn(store,'Compare offers','Two of three.','docker',turn);
+    expect(rows.size).toBe(1);
+    expect((await previousTurns(store,'docker')).map(pair=>pair.answer)).toEqual(['Two of three.']);
+    expect(await previousTurns(store,'browser')).toEqual([]);
+});
+
 it('keeps legacy local history out of hosted prompts and never imports hosted replies into a browser chat',async()=>{
     const entries=[{key:'turn:legacy',value:{question:'local only',answer:'local reply',time:1}}];
     const store={

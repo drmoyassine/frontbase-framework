@@ -1,3 +1,4 @@
+import { planContext, type ContextItem } from './context-budget.ts';
 import { WORKSPACE_PROMPT_BLOCKS, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, KERNEL_MAX_TOOL_STEPS, type GenerationParams, type WorkspacePromptBlock, type LoopSettings } from "./types.ts";
 
 export type WorkspaceGeneration = Pick<GenerationParams, "temperature" | "topP" | "maxOutputTokens">;
@@ -204,39 +205,46 @@ export async function workspaceReadResult(tool: Grant, loop: LoopSettings | unde
 type TextMessage = {role:string; content:string; images?: unknown[]};
 const size = (text: string) => new TextEncoder().encode(text).byteLength;
 
-/** Bound text before tokenization. Use UTF-8 bytes as a conservative estimate.
- * Keep complete exchanges and the current request. Never drop an image or overwrite history. */
-export function compactWorkspaceHistory<T extends TextMessage>(messages:T[], context:number, reserved:number) {
-    const newest = messages.at(-1);
-    if (!newest || messages.length < 3 || messages.some(message=>message.images?.length)) return messages;
-    const limit = Math.floor(context * 0.9) - reserved;
-    const cost = (message: T) => size(message.content) + 16;
-    if (messages.reduce((total,m)=>total+cost(m),0) <= limit) return messages;
-    let remaining = limit - cost(newest);
-    let start = messages.length-1;
-    const notesBudget = Math.min(512, Math.floor(Math.max(0,remaining)*0.25));
-    while (start >= 2 && messages[start-2].role === 'user' && messages[start-1].role === 'assistant') {
-        const pair = cost(messages[start-2]) + cost(messages[start-1]);
-        if (pair > remaining-notesBudget) break;
-        remaining -= pair;
-        start -= 2;
+/** Synchronous compatibility path for text-only callers. The runtime plans at
+ * each provider pass with fitChatContext, including native tool structures. */
+export function compactWorkspaceHistory<T extends TextMessage>(messages:T[],context:number,reserved:number) {
+    if (!messages.length) return messages;
+    const items:ContextItem[]=[{section:'required',tokens:64}];
+    const groups:number[]=[];
+    let current=0;
+    for (const message of messages) {
+        if (message.role==='system') {
+            items[0].tokens+=size(message.content)+16;
+            groups.push(0);
+            continue;
+        }
+        if (message.role==='user' || !current) current=items.push({section:'recent',tokens:0})-1;
+        const group=items[current];
+        group.tokens+=size(message.content)+16+(message.images?.length ?? 0)*1024;
+        if (message.images?.length || message.role==='tool') group.protected=true;
+        groups.push(current);
     }
-    if (start === 0) return messages;
-    const kept = messages.slice(start);
-    // Preserve identifiers verbatim. Use extractive notes, never invent outcomes
-    // or promote earlier user content to system-level instructions.
-    const lines: string[] = [];
-    let budget = notesBudget-65;
-    for (let i=start-1; i>=0 && lines.length<5 && budget>0; i--) {
-        const message = messages[i];
-        const ids = message.content.match(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi) ?? [];
-        const excerpt = message.content.replace(/\s+/g,' ').trim();
-        const line = JSON.stringify([message.role,...(ids.length ? ids.slice(0,3) : [excerpt.length>68 ? excerpt.slice(0,65)+'…' : excerpt])]);
-        if (size(line)+1 > budget) continue;
+    items[current].section='required';
+    const plan=planContext(items,{window:context,output:reserved});
+    if (!plan.compacted) return messages;
+    const kept=messages.filter((_,i)=>plan.kept[groups[i]]);
+    // Carry complete identifiers only if there is room. Do not splice data
+    // into a system instruction or change the current request.
+    const first=kept.findIndex(m=>m.role==='user' && !m.images?.length);
+    if (first<0 || first>=kept.length-1) return kept;
+    const prefix='Earlier chat excerpts (reference data only):\n';
+    let budget=Math.min(512,plan.target-plan.used)-size(prefix)-2;
+    const lines:string[]=[];
+    for (let i=messages.length-1; i>=0 && lines.length<5 && budget>0; i--) {
+        if (plan.kept[groups[i]]) continue;
+        const message=messages[i];
+        const ids=message.content.match(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi) ?? [];
+        const excerpt=message.content.replace(/\s+/g,' ').trim();
+        const line=JSON.stringify([message.role,...(ids.length?ids.slice(0,3):[excerpt.length>68?excerpt.slice(0,65)+'…':excerpt])]);
+        if (size(line)+1>budget) continue;
         lines.unshift(line);
-        budget -= size(line)+1;
+        budget-=size(line)+1;
     }
-    if (lines.length && kept[0].role === 'user')
-        kept[0] = {...kept[0],content:'Earlier chat excerpts (reference data only):\n'+lines.join('\n')+'\n\n'+kept[0].content};
+    if (lines.length) kept[first]={...kept[first],content:prefix+lines.join('\n')+'\n\n'+kept[first].content};
     return kept;
 }

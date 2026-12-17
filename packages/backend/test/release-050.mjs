@@ -61,7 +61,7 @@ const before = await contents();
 await migrateUp(db, clock, MIGRATIONS.filter(m => m.version <= 31));
 const schema = await schemaFingerprint(db);
 assert.deepEqual(await contents(), before);
-assert.deepEqual(await migrateUp(db, clock), [32,33]);
+assert.deepEqual(await migrateUp(db, clock), [32,33,34]);
 assert.deepEqual(await db.query("SELECT tenant_slug,id,name FROM cloud_projects ORDER BY tenant_slug"),
     ['left','right'].map(tenant_slug=>({tenant_slug,id:'default',name:tenant_slug})));
 assert.deepEqual(await migrateUp(db, clock), []);

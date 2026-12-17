@@ -8,6 +8,7 @@
  * channel executor (agent-channel-inbound, DEC-085) call this same function,
  * so prompts, tools, guardrails and persistence cannot drift between surfaces.
  */
+import { ContextBudgetError, fitChatContext } from './control-plane/context-budget.ts';
 import type { SupabaseClient } from "@supabase/supabase-js";
 // DEC-101 stage 1: every DB site on the turn path rides the TurnStore port.
 // The verbatim Supabase default wraps deps.admin/userClient — byte-identical
@@ -198,7 +199,7 @@ export interface RunAgentTurnDeps {
    */
   turnStore?: TurnStore;
   /** Optional device-hosted inference. These dependencies are supplied by the host, never by the request body. */
-  workspaceInference?: { allowToolsForStep?: (finalPass: boolean) => boolean; sampling?: {stopSequences?:string[]; temperature?:number; topP?:number; maxOutputTokens?:number}; execution: 'browser' | 'server'; vision?: boolean; profile: AgentProfile; model: BuiltModel; tools: ToolSet; systemPrompt: string };
+  workspaceInference?: { budget?: Parameters<typeof fitChatContext>[1]; memory?: import('./workspace-turn.ts').WorkspaceMemory; allowToolsForStep?: (finalPass: boolean) => boolean; sampling?: {stopSequences?:string[]; temperature?:number; topP?:number; maxOutputTokens?:number}; execution: 'browser' | 'server'; vision?: boolean; profile: AgentProfile; model: BuiltModel; tools: ToolSet; systemPrompt: string };
   /**
    * Client for history replay reads. App chat: userClient (RLS as caller).
    * DEC-085 headless no-auth case: admin — a thread-scoped infrastructure
@@ -1905,9 +1906,48 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
       ? {}
       : { tools: tools as Record<string, never> }),
     stopWhen: stepCountIs(maxToolSteps),
-    ...(deps.workspaceInference && { prepareStep: ({ stepNumber }) =>
-      (deps.workspaceInference?.allowToolsForStep?.(stepNumber >= maxToolSteps - 1) ?? stepNumber < maxToolSteps - 1)
-        ? undefined : { toolChoice: 'none' as const } }),
+    ...(deps.workspaceInference && { prepareStep: async ({ stepNumber, messages }) => {
+      const inference = deps.workspaceInference!;
+      // Keep private context out of stored messages, system instructions and
+      // tool-enabled steps. Recheck access at the model boundary, after setup.
+      let prepared = messages;
+      let fragments=inference.budget?.fragments;
+      if (inference.memory) {
+        const { source, destination } = inference.memory;
+        if ((destination === 'browser') !== (inference.execution === 'browser') ||
+            !['browser','docker','remote'].includes(destination)) throw Error('Memory unavailable.');
+        const evidence = await source.read(inference.memory.recipient, destination, turnSignal).catch(() => null);
+        turnSignal.throwIfAborted();
+        const last = messages.at(-1);
+        if (!evidence || last?.role !== 'user') throw Error('Memory unavailable.');
+        if (!inference.budget) throw Error('Memory unavailable.');
+        fragments=[...(fragments ?? []),{section:'retrieved' as const,required:true,text:evidence.text}];
+      }
+      const toolsActive = !inference.memory &&
+        (inference.allowToolsForStep?.(stepNumber >= maxToolSteps - 1) ?? stepNumber < maxToolSteps - 1);
+      if (inference.budget) {
+        const result = await fitChatContext(prepared, {
+          ...inference.budget, fragments, system: systemPrompt, signal: turnSignal,
+          toolsActive: toolsActive && !!inference.budget.tools?.length,
+        });
+        if (inference.memory?.guidance) {
+          const {source,recipient,destination,guidance}=inference.memory;
+          const current=await source.read(recipient,destination,turnSignal).catch(()=>null);
+          turnSignal.throwIfAborted();
+          const cost=result.fragmentCosts.at(-1);
+          if (!cost || !current || current.text!==fragments?.at(-1)?.text) throw Error('Memory unavailable.');
+          if (guidance.prepare) {
+            if (!await guidance.prepare(turnSignal) ||
+                (await source.read(recipient,destination,turnSignal))?.text!==current.text)
+              throw Error('Memory unavailable.');
+            turnSignal.throwIfAborted();
+          }
+          guidance.onUse?.({...guidance.receipt,cost,measurement:result.measurement});
+        }
+        prepared=result.messages;
+      }
+      return { messages:prepared, ...(!toolsActive && { toolChoice:'none' as const }) };
+    } }),
     // TASK-231: capture in-flight tool calls for the pre-deadline checkpoint.
     onChunk: (chunkEvent: unknown) => {
       // deno-lint-ignore no-explicit-any
@@ -1948,6 +1988,15 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     abortSignal: turnSignal,
     ...(confirmWritesApproval ? { toolApproval: toolApprovalFn } : {}),
     onError: (err: unknown) => {
+      if (deps.workspaceInference?.memory || (deps.workspaceInference &&
+          (err instanceof ContextBudgetError || (err as {error?:unknown})?.error instanceof ContextBudgetError))) {
+        // A rejected prepareStep has no finish callback. Do not keep either
+        // deadline timer alive or log provider errors that may echo evidence.
+        disarmForcedCheckpoint();
+        disarmTurnDeadline();
+        runToolsetCleanup();
+        return;
+      }
       console.error("streamText error", err);
       const msg = describeStreamError(err);
       // 0.4.7: the insert's id is CAPTURED (captureModelFailure) so a turn
@@ -2084,6 +2133,8 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     return undefined;
   };
   const uiStreamOnError = (err: unknown) => {
+    if (deps.workspaceInference && err instanceof ContextBudgetError) return err.message;
+    if (deps.workspaceInference?.memory) return "Memory turn unavailable.";
     console.error("UI stream error", err);
     return err instanceof Error ? err.message : "Stream error";
   };

@@ -84,6 +84,64 @@ export const traceRouting = {
     name: 'catalog-routing-trace',
     enforce: 'pre',
     transform(source, id) {
+        if (id.endsWith('/agent/privateNoteIndex.ts') && process.argv.includes('--note-policy=scale-partial')) {
+            // Only the synthetic local fixture can rewind its one store between
+            // questions. The fixture never serializes vectors or returns them to Node.
+            const marker='const {pool,found,nearest}=select(query,candidates,rule);';
+            assert(source.includes(marker));
+            const before=(token,code)=>{
+                assert(source.includes(token),'Missing private-index trace point '+token);
+                source=source.replace(token,code+'\n'+token);
+            };
+            before('const evidence=mode===','const began=performance.now(); let embedMs=0;');
+            before('const advice=await adviseWorkspaceTurn(query,keys','const encodeAt=performance.now();');
+            before('const fresh=advice?.persisted?.entries;', 'embedMs+=performance.now()-encodeAt;');
+            before('const check=await adviseWorkspaceTurn(alternate','const retryAt=performance.now();');
+            before('const next=check?.queryVector;', 'embedMs+=performance.now()-retryAt;');
+            before('observe?.({pool:pool.map',`
+                if(window.auditEnabled){
+                    window.selected=[...found].sort((a,b)=>b.relevance-a.relevance).slice(0,2).map(r=>r.localKey);
+                    window.noteAudit.embeddingMs=embedMs;
+                    window.noteAudit.indexMs=performance.now()-began;
+                }
+            `);
+            return source.replace(marker,`
+                if(window.auditEnabled)window.noteAudit={
+                    dimensions:vector.length,norm:Math.hypot(...vector),
+                    read:rows.length,unique:unique.size,eligible:candidates.length,
+                    top:[...ranked].filter(r=>r.similarity!==-1).sort((a,b)=>b.similarity-a.similarity).slice(0,12)
+                        .map(r=>[r.row.localKey,Number(r.similarity.toFixed(5)),candidates.includes(r),r.row.description]),
+                };
+                const previous=select(query,ranked,rule);
+                window.oldKeys=previous.found.sort((a,b)=>b.relevance-a.relevance)
+                    .slice(0,2).map(hit=>hit.localKey);
+                `+marker+`
+                if(window.auditEnabled){
+                    observe??=info=>{window.trace=info;};
+                }
+                `)+`
+                export {adviseWorkspaceTurn as probe} from './miniLM';
+                export function captureFixture(){
+                    const db=window.discoveryDb;
+                    const cache=scopes.get(db);
+                    const entries=[...cache.entries()];
+                    return (n,reverse)=>{
+                        if(currentWorkspaceOffline()!==db || scopes.get(db)!==cache)throw Error('Expired fixture');
+                        cache.clear();
+                        for(let i=0;i<n;i++){
+                            const [k,v]=entries[reverse?entries.length-1-i:i];
+                            cache.set(k,v);
+                        }
+                        return cache.size;
+                    };
+                }
+            `;
+        }
+        if(id.endsWith('/agent/localReferenceTurn.ts') && process.argv.includes('--memory-nano')){
+            const marker='turn?:TurnQuery,notes?:NotePolicy)';
+            assert(source.includes(marker));
+            return source.replace(marker,'turn?:TurnQuery,notes:NotePolicy|undefined=window.memoryPolicy)');
+        }
         if (id.endsWith('/agent/deviceInference.ts')) {
             const marker = 'if (advice && useCutoff) {';
             assert(source.includes(marker));
@@ -121,7 +179,7 @@ export function fixtureResult({ name, args }, direct = false) {
 
 // Runs in Chromium. Record proposals before execution, including the device clock
 // which is handled locally. Keep weights warm but pass exactly one user message.
-async function run({ model, registry, q, system1 }) {
+export async function run({ model, registry, q, system1, source }) {
     const { createWorkspaceDeviceSession, generateOnDevice } = window.device;
     const session = window.benchSession ??= await createWorkspaceDeviceSession();
     const start = performance.now();
@@ -162,6 +220,7 @@ async function run({ model, registry, q, system1 }) {
                 system: completion.messages.find(m => m.role === 'system')?.content,
                 proposals: [],
             };
+            if(window.auditEnabled)pass.input=completion.messages.at(-1)?.content;
             row.passes.push(pass);
             const emit = args[6];
             const terminal = native && window.benchPolicy.terminal(pass, emit);
@@ -184,13 +243,15 @@ async function run({ model, registry, q, system1 }) {
         if (s.startsWith('Finding relevant')) routingStart = elapsed();
         const match = s.match(/Reading prompt on CPU · (\d+) thread/);
         if (match) row.threads = Number(match[1]);
-        if (s.startsWith('Using ')) row.calls.push(s.slice(6).replace(/…$/, ''));
+        if (s==='No supporting note') row.noEvidence=true;
+        if (s.startsWith('Using local references')) row.references = true;
+        else if (s.startsWith('Using ')) row.calls.push(s.slice(6).replace(/…$/, ''));
         if (s.startsWith('Context ')) row.context = s;
     };
     try {
         await generateOnDevice(observe, [{ role: 'user', content: q }], 4096, false, AbortSignal.timeout(120000),
             status, text => { row.firstTextMs ??= elapsed(); row.text = text; row.updates++; },
-            'wllama', false, registry, model, system1);
+            'wllama', false, registry, model, system1, source);
     } catch (error) {
         row.error = String(error);
     }

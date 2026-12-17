@@ -1,0 +1,28 @@
+// Locked transfer test after the negative-evidence gate. No first-use
+// result from this bank participates in a selection or prompting decision.
+export const transferCheck=[
+    ['How much is a ceramics class?', 'How much is a drawing class?', 'A ceramics class costs 48 euros.', 'A drawing class lasts two hours.', '48'],
+    ['When is the alumni dinner?', 'Where is the alumni dinner?', 'The alumni dinner takes place on Saturday.', 'The faculty dinner is in Jade Hall.', 'Saturday'],
+    ['Where do I pick up my room key?', 'Who issues my room key?', 'Pick up your room key at reception desk D2.', 'Mira issues mailbox keys.', 'D2'],
+    ['How long do we store server logs?', 'How long do we store customer logs?', 'Server logs are kept for 36 days.', 'Customer logs are stored in a secure archive.', '36 days'],
+    ['What is the status of invoice XP-503?', 'Who owns invoice XP-503?', 'Invoice XP-503 is approved.', 'Marvin owns invoice XP-530.', 'approved'],
+    ['Who manages the book drive?', 'Who manages the food drive?', 'Beatriz manages the book drive.', 'Sean manages the food pantry.', 'Beatriz'],
+    ['Which floor is the language lab on?', 'When does the language lab close?', 'The language lab is on floor 5.', 'The computer lab closes at 3 pm.', '5'],
+    ['How many people fit in the ballroom?', 'How many people fit in the lobby?', 'The ballroom seats 146 people.', 'The lobby opens at noon.', '146'],
+    ['What day is the driving test?', 'Where is the driving test?', 'The driving test is on Friday.', 'The vision test is at Oak Clinic.', 'Friday'],
+    ['How much did I pay for the ferry?', 'How long was my ferry ride?', 'My ferry ticket cost 26 dollars.', 'The coach ride lasts 38 minutes.', '26'],
+    ['Where did I put my passport?', 'When does my passport expire?', 'I placed my passport in drawer W9.', 'My license expires in June.', 'W9'],
+    ['Who prepares the monthly forecast?', 'Who prepares the weekly forecast?', 'The monthly forecast is prepared by Katia.', 'Noah prepares the weekly newsletter.', 'Katia'],
+    ['What time does the east shuttle leave?', 'What time does the west shuttle leave?', 'The east shuttle departs at 4 pm.', 'The west shuttle departs from bay B7.', '4 pm'],
+    ['How long can I rent a projector?', 'How much does it cost to rent a projector?', 'Projector rental lasts six hours.', 'Speaker rental costs 21 dollars.', 'six hours'],
+    ['What is my preferred tea?', 'What is my preferred dessert?', 'My favorite tea is oolong.', 'My neighbor likes fruit salad.', 'oolong'],
+    ['Where is the lecture on astronomy?', 'Where is the lecture on biology?', 'The astronomy lecture is in auditorium F1.', 'The biology lecture begins at noon.', 'F1'],
+    ['How much is a visitor permit?', 'How much is a resident permit?', 'A visitor permit costs 14 pounds.', 'A resident permit is valid for two years.', '14'],
+    ['Who reviews design changes?', 'Who reviews staffing changes?', 'Design changes are reviewed by Luca.', 'Megan reviews staffing budgets.', 'Luca'],
+    ['How many windows are in the studio?', 'How many windows are in the cafeteria?', 'The studio has 17 windows.', 'The cafeteria is near the courtyard.', '17'],
+    ['When is the yearly inventory check?', 'Who leads the inventory check?', 'The annual inventory check takes place in September.', 'Isabel leads the equipment survey.', 'September'],
+    ['What is the status of case QR-197?', 'What is the budget for case QR-197?', 'Case QR-197 is active.', 'Case QR-179 has a budget of 950 dollars.', 'active'],
+    ['Where are the emergency blankets kept?', 'How many emergency blankets are available?', 'Emergency blankets are stored inside cabinet G9.', 'There are 6 emergency radios.', 'G9'],
+    ['When does the afternoon clinic close?', 'When does the morning clinic close?', 'The afternoon clinic closes at 6 pm.', 'The morning clinic offers a 20 minute visit.', '6 pm'],
+    ['How long is a beginner lesson?', 'How long is an advanced lesson?', 'A beginner lesson lasts 50 minutes.', 'An advanced lesson costs 81 dollars.', '50 minutes'],
+];

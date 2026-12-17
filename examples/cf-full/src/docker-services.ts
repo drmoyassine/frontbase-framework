@@ -27,6 +27,11 @@ export function composeServices(input: Env) {
         }
     }
     const enabled = (service: typeof switches[number]) => env[`FRONTBASE_${service}_REPLICAS`] !== '0';
+    // Match the single llama-server slot configured in start-frontagent.sh.
+    const contextWindow = Number(env.FRONTAGENT_CONTEXT || 4096);
+    if (enabled('AGENT') && (!Number.isSafeInteger(contextWindow) || contextWindow <= 0)) {
+        throw new Error('Set FRONTAGENT_CONTEXT to a positive number of tokens.');
+    }
     let bundledPostgres = false;
     if (env.APP_DB_URL === '@compose-default') {
         if (env.APP_DB_POSTGREST_URL || env.APP_DB_POSTGREST_TOKEN || env.APP_DB_D1_DATABASE_ID || env.APP_DB_D1_ACCOUNT_ID) {
@@ -61,7 +66,7 @@ export function composeServices(input: Env) {
         : undefined;
     return { env, bundledPostgres,
         garage: (runner: DbRunner) => garageCredentials && createGarageStorage(runner, garageCredentials.accessKey, garageCredentials.secretKey),
-        workspaceAI: enabled('AGENT') ? { ...workspaceAI, vision: env.FRONTAGENT_VISION === '1' } : undefined };
+        workspaceAI: enabled('AGENT') ? { ...workspaceAI, contextWindow, vision: env.FRONTAGENT_VISION === '1' } : undefined };
 }
 
 export async function waitForComposePostgres(runner: DbRunner) {

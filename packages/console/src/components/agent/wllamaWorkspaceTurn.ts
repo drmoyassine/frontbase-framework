@@ -6,9 +6,12 @@ import { readWllamaCompletion } from './wllamaCompletion';
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
 
 type TurnOptions = {
+    memory?:import('@frontbase/agent/workspace-turn').WorkspaceMemory;
+    knowledge?:import('@frontbase/agent/control-plane').KnowledgeDiscovery;
     session: DeviceSession;
     messages: BrowserAgentMessage[];
     context: number;
+    contextLimits?: import('@frontbase/agent/workspace-turn').WorkspaceBudget;
     url: string;
     model?: string;
     signal: AbortSignal;
@@ -32,7 +35,9 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
     if (!vision && messages.some(message => message.images?.length))
         throw new Error('This browser model has no vision projector.');
     const response = await runBrowserAgentTurn({
-        name, systemPrompt: system, messages, tools, signal, loop: options.loop, generation: options.generation, vision, modelId: model,
+        ...(options.memory && {memory:options.memory,context:{...options.contextLimits,window:context}}),
+        ...(options.knowledge && {knowledge:options.knowledge,context:{...options.contextLimits,window:context}}),
+        name, systemPrompt: system, messages, tools, signal, nativeBudget:true, loop: options.loop, generation: options.generation, vision, modelId: model,
         onTool: name => status('Using ' + name + '…'),
         async complete(input, init) {
             const request = new Request(input, init);
@@ -46,7 +51,7 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
                         if (!producer.signal.aborted) controller.enqueue(encoder.encode('data: ' + event + '\n\n'));
                     };
                     void session.generate('wllama', [], context, url, active, status, send, undefined,
-                        { ...completion, tuning: browserTuning(options.loop), generation: options.generation, model, thinking, projectorUrl: vision ? projectorUrl : undefined })
+                        { ...completion, contextLimits:options.contextLimits, tuning: browserTuning(options.loop), generation: options.generation, model, thinking, projectorUrl: vision ? projectorUrl : undefined })
                         .then(() => {
                             if (producer.signal.aborted) return;
                             send('[DONE]');

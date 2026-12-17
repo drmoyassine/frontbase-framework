@@ -15,6 +15,7 @@ const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const backend = names => names.split(' ').map(n => 'backend/' + n);
 const publication = 'backend/site-publication-mutation';
 export const groups = {
+    memory: backend('agent-memory-mutation'),
     security: backend('mutation auth-form-primary-mutation external-request-mutation'),
     editing: backend('sdk-http-mutation site-configuration-mutation site-page-reference-mutation directory-preview-mutation directory-layout-mutation editorial-mutation editorial-approval-mutation'),
     publication: [publication+'#first', 'backend/landing-publication-mutation'],

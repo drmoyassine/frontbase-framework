@@ -38,6 +38,17 @@ describe('optional on-device tool ranking', () => {
         vi.clearAllMocks();
     });
 
+    it('uses ephemeral worker batches even when returning RAM-only note vectors',async()=>{
+        const signal=new AbortController().signal;
+        const batch=[{name:'1',description:'Saved preference',contentOnly:true}];
+        reply=['1'];
+        await adviseWorkspaceTurn('preference',batch,signal,'private-index');
+        expect(post.mock.calls.at(-1)?.[0]).toMatchObject({tools:batch,ephemeral:true,vectors:[null]});
+        reply=[];
+        await adviseWorkspaceTurn('other question',[],signal,'private-index');
+        expect(post.mock.calls.at(-1)?.[0]).toMatchObject({tools:[],ephemeral:true,vectors:[]});
+    });
+
     it('sends only public descriptions to a reused worker and releases it when idle', async () => {
         expect(await rank()).toEqual(reply);
         expect(await rank()).toEqual(reply);
@@ -156,4 +167,28 @@ describe('MiniLM retrieval', () => {
         await retrieve('site map', tools);
         expect(embed).toHaveBeenCalledTimes(7);
     });
+});
+
+it('excludes display labels only for private note embeddings',async()=>{
+    const embed=vi.fn(async (_text:string)=>Float32Array.from({length:384},(_,i)=>i===0?1:0));
+    const rank=createToolRanker(embed);
+    const candidates=[{name:'Note 54',description:'Travel by train',contentOnly:true}];
+    const first=await rank('travel',candidates,undefined,undefined,true);
+    expect(first.ranking[0].name).toBe('Note 54');
+    expect(embed).toHaveBeenLastCalledWith('Travel by train');
+    await rank('travel',candidates);
+    expect(embed).toHaveBeenLastCalledWith('note 54. Travel by train');
+});
+
+it('shares a query only within a turn and does not retain private candidates',async()=>{
+    const embed=vi.fn(async (_text:string)=>Float32Array.from({length:384},(_,i)=>i===0?1:0));
+    const ranker=createToolRanker(embed);
+    const privateOptions=[{name:'Note',description:'Sensitive color preference'}];
+    const first=await ranker('color',tools);
+    await ranker('color',privateOptions,undefined,first.queryVector,true);
+    await ranker('color',privateOptions,undefined,first.queryVector,true);
+    await ranker('color',tools,undefined,first.queryVector);
+    expect(embed.mock.calls.filter(([text])=>text==='color')).toHaveLength(1);
+    expect(embed.mock.calls.filter(([text])=>text.includes('Sensitive'))).toHaveLength(2);
+    expect(embed).toHaveBeenCalledTimes(5);
 });

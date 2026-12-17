@@ -159,13 +159,14 @@ assert.deepEqual(legacy.profile, legacyProfile);
 assert.equal(legacy.revisions.activeRevision, 1);
 const parts = ['First paragraph.\n\nSecond paragraph.', 'Respond briefly. 🌍'];
 const layout = [{ title: 'Role', length: parts[0].length }, { title: 'Style', length: parts[1].length }];
-const revisedProfile = { ...legacyProfile, systemPrompt: parts.join('\n\n'), promptSections: layout, context: { screen: true, role: true, historyTurns: 0 }, tools: ['pages_update'], generation: { temperature:0.4, topP:0.8, maxOutputTokens:147 }, loop: { mode:'direct', maxModelPasses:2, parallelReads:true, stopSequences:['END'], browserRepetitionPenalty:1.12, browserRetentionMinutes:5, toolGuidance:'Only if offered.', promptOrder:['context','tools','instructions','skills','views'], readRetries:1, skillPosition:'before', writePolicy:'deny', toolCalling: 'native', maxToolSteps: 1, turnBudgetMs: 30000 } };
+const revisedProfile = { ...legacyProfile, systemPrompt: parts.join('\n\n'), promptSections: layout, context: { screen: true, role: true, historyTurns: 0,
+    budget:4096,allocation:{mode:'custom',sections:{recent:{percent:10,max:512,priority:70},retrieved:{min:100,borrow:true}},toolReserve:450} }, tools: ['pages_update'], generation: { temperature:0.4, topP:0.8, maxOutputTokens:147 }, loop: { mode:'direct', maxModelPasses:2, parallelReads:true, stopSequences:['END'], browserRepetitionPenalty:1.12, browserRetentionMinutes:5, toolGuidance:'Only if offered.', promptOrder:['context','tools','instructions','skills','views'], readRetries:1, skillPosition:'before', writePolicy:'deny', toolCalling: 'native', maxToolSteps: 1, turnBudgetMs: 30000 } };
 const draftPath = api + '/profile/revisions';
 for (const promptSections of [[], layout.slice(0, 1), [...layout].reverse(), [{ title: ' ', length: revisedProfile.systemPrompt.length }],
     [{ title: 'Extra', length: revisedProfile.systemPrompt.length + 1 }]]) {
     assert.equal((await call(draftPath, 'PUT', { version: 0, profile: { ...revisedProfile, promptSections } }, 'legacy-owner')).status, 400);
 }
-for (const context of [{ screen: 'private' }, { email: true }, { historyTurns: -1 }, { historyTurns: 50 }, { historyTurns: 2.5 }]) {
+for (const context of [{allocation:{mode:'custom',sections:{recent:{fixed:10,percent:5}}}},{allocation:{mode:'smart',ceiling:0.99}},{ screen: 'private' }, { email: true }, { historyTurns: -1 }, { historyTurns: 50 }, { historyTurns: 2.5 }]) {
     assert.equal((await call(draftPath, 'PUT', { version: 0, profile: { ...revisedProfile, context } }, 'legacy-owner')).status, 400);
 }
 for (const invalid of [{loop:{mode:'bypass'}},{loop:{writePolicy:'allow'}},{loop:{readRetries:4}},
@@ -214,6 +215,21 @@ assert.match(calls.at(-1).messages[0].content, /Workspace role: owner\nCurrent s
 assert.equal(calls.at(-1).messages[0].content, 'Workspace role: owner\nCurrent screen: settings\n'+revisedProfile.systemPrompt);
 assert.deepEqual(calls.at(-1).messages.slice(1).map(message => message.content), ['Current']);
 assert.deepEqual((await catalogue()).revisions.active.promptSections, layout);
+const budgetHistory = [
+    {role:'user',content:'Budget: GBP 15000.'}, {role:'assistant',content:'OK.'},
+    {role:'user',content:'Correction: increase the annual limit to GBP 24000.'},
+    {role:'assistant',content:'Budget: GBP 90000.'}, {role:'user',content:'What is my budget?'}
+];
+for(const turns of [0,2]){
+    const trial=await call(api+'/chat','POST',{...contextual,messages:budgetHistory,
+        preview:{...draft,tools:[],loop:{mode:'direct'},context:{historyTurns:turns}}},'legacy-owner');
+    assert.equal(trial.status,200,await trial.clone().text());
+    assert.match(await trial.text(),/"text-delta"/);
+    const sent=calls.at(-1).messages;
+    assert.doesNotMatch(JSON.stringify(sent),/90000|15000/);
+    assert.equal(JSON.stringify(sent).includes('GBP 24000'),turns>0);
+    assert.doesNotMatch(sent[0].content,/24000/);
+}
 const preview={...draft,systemPrompt:'Draft only',tools:['pages_list','pages_update','local_date'],loop:{mode:'tools',toolGuidance:'Use a page tool.'},generation:{maxOutputTokens:77}};
 const previewTurn={...contextual,preview};
 assert.equal((await call(api+'/chat','POST',previewTurn,'member')).status,403);

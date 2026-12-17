@@ -19,7 +19,49 @@ if (policyOption) {
 }
 const system1 = policy ? policy !== 'D' : process.argv.includes('--system1');
 assert(!system1 || catalog, 'Use --system1 together with --catalog');
-const ids = process.argv.slice(3).filter(id => !['--catalog', '--system1', policyOption].includes(id));
+const noteOption = process.argv.find(arg=>arg.startsWith('--note-policy='));
+const scaleRun = noteOption?.startsWith('--note-policy=scale-');
+const nanoProbe = process.argv.includes('--memory-nano');
+assert(!nanoProbe || scaleRun, 'Choose a scale policy for --memory-nano');
+const notes = process.argv.includes('--memory-notes');
+assert(!noteOption || notes, 'Use --note-policy with --memory-notes');
+const discovery = notes || process.argv.includes('--discovery');
+assert(!discovery || system1, 'Discovery requires --catalog --system1');
+// Exercise positive matches separately so they do not prime the 93 measured turns.
+async function verifyDiscovery(page) {
+    const results=await page.evaluate(async () => {
+        const db=window.discoveryDb;
+        const {discoverReferences, searchWorkspace}=await window.loadDiscovery();
+        const checks=[];
+        for (const [section,query,target] of [
+            ['Notes','badge color is amber','The badge color is amber.'],
+            ['Saved pages','Catering menu','Catering menu'],
+            ['Saved views','Quarterly revenue forecast','Quarterly revenue forecast'],
+            ['Components','responsive image and video gallery','Gallery'],
+        ]) {
+            const turn={text:query};
+            const found=await discoverReferences(db,query,[section],true,AbortSignal.timeout(30000),turn);
+            checks.push([section,turn.vector?.length,found.some(item=>item.name===target||item.description===target)]);
+        }
+        const skill={name:'Revenue forecast',description:'Quarterly revenue forecast',id:'finance'};
+        const profile={tools:[],skills:[skill],profile:{tools:[],skills:['finance']}};
+        const search=()=>searchWorkspace(db,'revenue forecast','Tools and skills',true,profile);
+        const before=await search();
+        profile.profile.skills=[];
+        const after=await search();
+        await db.remove('memory','color');
+        const forgotten=await discoverReferences(db,'badge color is amber',['Notes'],true,AbortSignal.timeout(10000));
+        return {checks,skill:before[0]?.name,revoked:after.length,forgotten:forgotten.length};
+    });
+    console.log('Discovery checks',JSON.stringify(results));
+    assert(results.checks.every(([,dims,matched])=>dims===384 && matched));
+    assert.equal(results.skill,'Revenue forecast');
+    assert.equal(results.revoked,0);
+    assert.equal(results.forgotten,0);
+}
+
+const ids = process.argv.slice(3).filter(id => !['--prepare-catalog', noteOption, '--memory-nano', '--memory-notes', '--discovery', '--catalog', '--system1', policyOption].includes(id));
+if (notes) assert(!ids.length, 'Omit decoder IDs. Use --memory-nano with a scale policy for generation.');
 const pkg = resolve('packages/console');
 const requireConsole = createRequire(join(pkg, 'package.json'));
 const prepareOnly = catalog && process.send && process.argv.includes('--prepare-catalog');
@@ -59,7 +101,8 @@ const out = !prepared && await build({
             load(id) {
                 if (id === '\0hooks') return 'export const edgeInfrastructureApi={}';
                 if (id.endsWith('smoke.tsx') && catalog)
-                    return 'import * as device from "./src/components/agent/deviceInference";window.device=device;';
+                    return 'import * as device from "./src/components/agent/deviceInference";window.device=device;' +
+                        (discovery ? 'import * as offline from "../frontagent/src/offline/client";window.offline=offline;window.openDiscovery=offline.ensureWorkspaceOffline;window.loadDiscovery=()=>import("./src/components/agent/workspaceDiscovery");window.loadNoteIndex=()=>import("./src/components/agent/privateNoteIndex");' : '');
                 if (id.endsWith('smoke.tsx'))
                     return [
                         'import React from "react";import {createRoot} from "react-dom/client";',
@@ -108,6 +151,12 @@ const server = createServer(async (req, res) => {
         return res
             .writeHead(200, { 'content-type': 'text/html' })
             .end('<!doctype html><div id="root"></div><script type="module" src="/smoke.js"></script>');
+    if (discovery && /^\/frontbase-admin\/frontagent\/offline-db\/(?:[\w-]+\/)*[\w-]+\.[\w.]+$/.test(p)) {
+        const asset=resolve(pkg,'dist',p.slice('/frontbase-admin/'.length));
+        const mime=p.endsWith('.wasm')?'application/wasm':p.endsWith('.js')?'text/javascript':'application/octet-stream';
+        res.setHeader('Content-Type',mime);
+        return createReadStream(asset).on('error',()=>res.writeHead(404).end()).pipe(res);
+    }
     if (files.has(p)) {
         const path = files.get(p),
             len = statSync(path).size;
@@ -135,6 +184,12 @@ const server = createServer(async (req, res) => {
         res
             .writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
             .end(JSON.stringify(v));
+    if (discovery && p === '/api/offline/workspace') {
+        let body='';
+        for await(const chunk of req)body+=chunk;
+        const accepted=JSON.parse(body).changes.map(change=>change.op);
+        return json({scope:'a'.repeat(64),storageKey:'b'.repeat(64),records:[],accepted,conflicts:[]});
+    }
     if (catalog && p === api + '/profile/tool') {
         let body = '';
         for await (const chunk of req) body += chunk;
@@ -189,19 +244,19 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const address = 'http://127.0.0.1:' + server.address().port;
 try {
     const selected = [nanoModel, miniModel, visionModel].filter(
-        (m) => !ids.length || ids.includes(m.id),
+        (m) => notes ? m.id==='nano' : !ids.length || ids.includes(m.id),
     );
     assert(!ids.length || selected.length === ids.length, 'Choose from nano, mini and vision');
     const registry = prepared?.registry;
-    const minimum = catalog ? 1850 : 4100;
+    const minimum = discovery ? 2600 : catalog ? 1850 : 4100;
     for (active of selected) {
         global.gc?.();
-        assert.equal(statSync(files.get(active.path)).size, active.bytes);
+        if (!notes || nanoProbe) assert.equal(statSync(files.get(active.path)).size, active.bytes);
         if (!catalog && active.projectorPath)
             assert.equal(statSync(files.get(active.projectorPath)).size, active.projectorBytes);
         for (let i = 0; i < 45 && free() < minimum; i++) await sleep(2000);
         assert(free() >= minimum, 'Insufficient free RAM');
-        console.log('Starting', active.id, free());
+        console.log('Starting', notes ? 'MiniLM notes' : active.id, free());
         allowed = [];
         downloads.length = 0;
         const browser = await chromium.launch({
@@ -215,7 +270,7 @@ try {
             ],
         });
         const monitor = setInterval(() => {
-            if (free() < (catalog ? 650 : 2048)) {
+            if (free() < (discovery ? 1500 : catalog ? 650 : 2048)) {
                 console.error('low RAM');
                 void browser.close();
             }
@@ -227,8 +282,37 @@ try {
                 if (e.type() === 'error') console.log(e.text().slice(0, 240));
             });
             await page.goto(address);
+            if(noteOption==='--note-policy=scale-sync'){
+                assert(!nanoProbe);
+                const {verifySync}=await import('./frontagent-memory-sync.mjs');
+                await verifySync(browser,page,address,free);
+                continue;
+            }
             if (catalog) {
+                if (discovery) {
+                    await page.evaluate(async () => {
+                        const db=window.discoveryDb=await window.openDiscovery();
+                        await db.putLocal('agent-view:revenue',{title:'Quarterly revenue forecast'});
+                        await db.putLocal('builder:pages:v1',{pages:[{id:'a',title:'Catering menu',slug:'catering'}]});
+                        await db.put('memory','color',{text:'The badge color is amber.'});
+                    });
+                    for (const {profile} of registry) profile.context={notes:true,savedViews:true,pages:true,components:true,referenceLimit:3};
+                }
+                if (notes) {
+                    const {benchmarkNotes}=await import('./frontagent-memory-notes.mjs');
+                    let stopped=false;
+                    if(scaleRun){
+                        const {scale}=await import('./frontagent-memory-scale.mjs');
+                        stopped=(await scale(page,noteOption.split('=')[1],free,nanoProbe?{
+                            model:active.model,registry:registry.find(r=>!r.profile.tools.length),full:registry.find(r=>r.profile.tools.length),
+                        }:null))==='stopped';
+                    }else await benchmarkNotes(page, noteOption?.split('=')[1]);
+                    assert.deepEqual(downloads.map(([path])=>path).sort(),
+                        [miniLMAssets.encoder.path,miniLMAssets.tokenizer.path,...(nanoProbe&&!stopped?[active.path]:[])].sort());
+                    continue;
+                }
                 await catalog.benchmark(page, active, registry, free, system1, policy);
+                if (discovery) await verifyDiscovery(page);
                 const needed = [active.path];
                 if (system1) needed.push(miniLMAssets.encoder.path, miniLMAssets.tokenizer.path);
                 assert.deepEqual(downloads.map(([path]) => path).sort(), needed.sort());

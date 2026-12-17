@@ -23,6 +23,16 @@
  * the package runs and can be copied into another repository as it is.
  */
 export * from "./types.ts";
+export * from "./memory.ts";
+export * from "./context-budget.ts";
+export * from "./working-state.ts";
+export * from "./episodes.ts";
+export * from "./intelligence.ts";
+export * from "./proposals.ts";
+export * from "./knowledge.ts";
+export * from "./knowledge-discovery.ts";
+export * from "./learning.ts";
+export * from "./verification.ts";
 export * from "./workspace-policy.ts";
 export * from "./active-when.ts";
 export * from "./validate.ts";
@@ -34,3 +44,4 @@ export * from "./adapters/row-snapshot.ts";
 export * from "./adapters/store-rows.ts";
 export * from "./adapters/kernel-profile.ts";
 export * from "./adapters/frontbase.ts";
+export * from "./offline-memory.ts";

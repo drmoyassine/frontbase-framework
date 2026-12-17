@@ -1,8 +1,9 @@
+import { recordedPage } from '@frontbase/agent/control-plane';
 import { profileApi } from './workspaceAgentProfile';
 import { modelRequest } from './workspaceModels';
 
 /** Only the interactive client receives a review token. Never add it to model messages. */
-export async function reviewWorkspaceWrite(name: string, args: unknown, signal: AbortSignal, label = name) {
+export async function reviewWorkspaceWrite(name: string, args: unknown, signal: AbortSignal, label = name, updated?: (id:string)=>void) {
     signal.throwIfAborted();
     const details = JSON.stringify(args, null, 2);
     if (!details || details.length > 2000) return 'Write withheld. This change is too large to review in chat.';
@@ -16,5 +17,8 @@ export async function reviewWorkspaceWrite(name: string, args: unknown, signal: 
     if (!window.confirm(['Allow this workspace change?', label === name ? name : label + ' (' + name + ')', details].join('\n\n')))
         return 'The user declined this change. Do not retry it.';
     signal.throwIfAborted();
-    return (await post<{result:string}>({approval:token})).result;
+    const { result } = await post<{result:string}>({approval:token});
+    const id = name==='pages_update' && recordedPage((args as {id?:unknown})?.id);
+    if (id && !signal.aborted) updated?.(id);
+    return result;
 }

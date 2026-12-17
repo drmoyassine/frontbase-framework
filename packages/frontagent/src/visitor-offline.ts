@@ -111,18 +111,22 @@ export async function prepareVisitor(id: string, endpoint: URL, profile: Visitor
     return store;
 }
 
-type Pair = {time:number; question:string; answer:string; runtime?:VisitorProfile['runtime']};
+type Pair = {time:number; question:string; answer:string; status?:'pending'|'answered'; runtime?:VisitorProfile['runtime']};
 export async function previousTurns(store: OfflineStore, runtime:VisitorProfile['runtime']='browser'): Promise<Pair[]> {
     const turns = await store.list<Pair>('conversation');
     // Legacy local conversations must never be replayed to a new hosted model.
     return turns.filter(({key,value}) => key.startsWith('turn:') && Number.isSafeInteger(value?.time)
         && (value.runtime ?? 'browser') === runtime
-        && typeof value?.question === 'string' && typeof value?.answer === 'string')
+        && (value.status===undefined||value.status==='answered')
+        && typeof value?.question === 'string' && typeof value?.answer === 'string' && !!value.answer.trim())
         .map(row => row.value).sort((a,b) => a.time-b.time).slice(-15);
 }
-export async function saveTurn(store: OfflineStore, question: string, answer: string, runtime:VisitorProfile['runtime']='browser') {
-    // Immutable per-turn IDs prevent concurrent tabs from overwriting a conversation.
-    await store.put('conversation', 'turn:' + crypto.randomUUID(), {time: Date.now(), question, answer, runtime});
+export async function saveTurn(store: OfflineStore, question: string, answer: string, runtime:VisitorProfile['runtime']='browser',
+    turn={id:crypto.randomUUID() as string,time:Date.now()}) {
+    // One scoped record across both checkpoints and sync retries. An unfinished
+    // question remains recoverable but cannot become model history.
+    await store.put('conversation', 'turn:' + turn.id, {time:turn.time,question,answer,runtime,
+        status:answer.trim()?'answered':'pending'});
 }
 
 /** Queue only explicit, caller-selected ordinary fields. This is a submission
