@@ -91,3 +91,36 @@ it('accepts numeric budget readings only for the measured browser turn',()=>{
         expect(JSON.stringify(events)).not.toContain('secret');
     }
 });
+
+it('lists named presets without granting rights and clears status when switching destinations',async()=>{
+    const preset={space:'inventory',preset:'record',source:'equipment',entity:'asset'} as const;
+    const request=vi.fn().mockResolvedValueOnce(Response.json({choices:[
+        {preset,name:'My equipment',policy:'Approved field'},
+        {preset:{space:'internal',preset:'shared',audience:'other'},name:'Another group'},
+    ]})).mockResolvedValueOnce(Response.json({revision:'4'})).mockResolvedValueOnce(Response.json({revision:'3'}));
+    vi.stubGlobal('fetch',request);
+    const onChange=vi.fn();
+    render(<MemorySettings context={{memory:preset}} onChange={onChange} published={4}/>);
+    expect(await screen.findByText(/My equipment · Approved/)).toBeTruthy();
+    expect(screen.queryByText(/Another group/)).toBeNull();
+    expect(request.mock.calls).toHaveLength(1);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Check browser access'));
+    expect(await screen.findByText(/can read one approved/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Destination'),{target:{value:'Docker'}});
+    expect(screen.queryByText(/can read one approved/)).toBeNull();
+    fireEvent.click(screen.getByText('Check docker access'));
+    expect(await screen.findByText(/published revision changed/)).toBeTruthy();
+    expect(request.mock.calls.at(-1)![0]).toContain('check=1&destination=docker');
+});
+it('does not copy injected memory text or arbitrary status messages into a test trace',async()=>{
+    const events:TestTrace[]=[];
+    const trace=observeTestTurn('question','Nano','Browser',{profile:null,defaultPrompt:'Editor prompt',tools:[],skills:[]},v=>events.push(v));
+    const session=trace.device({generate:vi.fn(),close:vi.fn()});
+    await (session.generate as any)('a',[{role:'system',content:'private reference'}]);
+    trace.status('Using private note: private reference');
+    trace.status('Finding relevant private reference');
+    trace.finish('complete');
+    expect(events.at(-1)?.prompt).toBe('Editor prompt');
+    expect(JSON.stringify(events)).not.toContain('private reference');
+});

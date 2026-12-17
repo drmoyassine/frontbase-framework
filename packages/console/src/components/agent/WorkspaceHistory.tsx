@@ -7,7 +7,7 @@ import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 const WorkspaceView=lazy(()=>import('./WorkspaceView'));
 type SavedView={raw:string;title:string};
 type Conversation={model:string;time:number;messages:Line[]};
-type Note={text:string;time:number};
+import { usableNote,reviseNote,type PersonalNote as Note } from './personalNotes';
 import { currentPicks, searchWorkspace as search, type Pick } from './workspaceDiscovery';
 interface Props {
     model:string; messages:Line[]; busy:boolean; semantic:boolean;
@@ -33,6 +33,18 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
     const persistent=settings?.profile?.context?.saveChats!==false;
     const editable=settings?.profile?.context?.capture!=='off';
     const [note,setNote]=useState('');
+    const [duration,setDuration]=useState('always');
+    const [unsynced,setUnsynced]=useState<number>();
+    const [issues,setIssues]=useState<{key:string;op:string;deleted:boolean;text:string}[]>([]);
+    const [clock,tick]=useState(0);
+    useEffect(()=>{
+        const next=notes.map(r=>r.value.expiresAt??0).filter(t=>t>Date.now()).sort((a,b)=>a-b)[0];
+        if(!next)return;
+        const id=setTimeout(()=>{
+            tick(n=>n+1);++searchRequest.current;setResults(undefined);setSearching(false);
+        },Math.min(2147483647,Math.max(1,next-Date.now()+1)));
+        return ()=>clearTimeout(id);
+    },[notes,clock]);
     const [term,setTerm]=useState('');
     const [category,setCategory]=useState('Tools and skills');
     const [results,setResults]=useState<Pick[]>();
@@ -57,7 +69,11 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         const saved=settings?.profile?.loop?.views?(await store.listLocal<SavedView>('agent-view:')).filter(row=>
             typeof row.value?.title==='string'&&typeof row.value.raw==='string'):[];
         const personal=(await store.list<Note>('memory')).filter(r=>typeof r.value?.text==='string');
+        const count=await store.pending();
+        const conflicts=(await store.conflicts()).filter(r=>r.kind==='memory');
         if(request!==generation.current)return;
+        setUnsynced(count);
+        setIssues(conflicts.map(({key,op,deleted,value})=>({key,op,deleted,text:String((value as Note|null)?.text??'Unavailable')})));
         setThreads(chats.sort((x,y)=>y.value.time-x.value.time));
         setViews(saved);
         setNotes(personal);
@@ -67,7 +83,11 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         let request=0;
         const read=(event?:Event)=>{
             const ticket=++request;
+            if(event?.type==='frontbase:offline-sync'){
+                ++searchRequest.current;setSearching(false);setResults(undefined);
+            }
             if(event?.type===workspaceChange){
+                setIssues([]);setUnsynced(undefined);setDuration('always');
                 generation.current++;
                 ++searchRequest.current;setTerm('');setSearching(false);
                 current.current=undefined;previous.current='';pending.current='';
@@ -122,6 +142,20 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         if(!db)return;
         try{setError('');await task();await refresh(db)}catch(e){setError(fail(e))}
     }
+    function resetNote(){
+        ++searchRequest.current;setResults(undefined);setSearching(false);
+        setEditing(undefined);setNote('');setDuration('always');
+    }
+    function replace(key:string,expected:Note,value:Note|null){
+        return update(async()=>{
+            const saved=await db!.replaceNote(key,expected,value);
+            resetNote();
+            if(!saved){
+                await refresh(db!);
+                throw Error('The note changed or was deleted. Review the latest version before editing.');
+            }
+        });
+    }
     const insertPick = async (item:Pick) => {
         try {
             const [live] = await currentPicks(db,[item]);
@@ -137,6 +171,10 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         <details className="space-y-2">
             <summary className="cursor-pointer font-medium">{persistent?'Saved chats, notes and search':'Temporary chat, notes and search'}</summary>
             <p className="text-muted-foreground">{persistent?'Chats and notes sync to your account.':'New chats are temporary. Notes still sync.'} Select a note or search result to insert it into your message. Files stay on this device.</p>
+            {unsynced!==undefined&&<p role="status" className="text-muted-foreground">
+                {unsynced?unsynced+' personal changes waiting to sync':'No pending personal changes'}
+                {issues.length?' · '+issues.length+' note conflicts':''}
+            </p>}
             {!busy&&<MemoryExplorer messages={messages} context={settings?.profile?.context}/>}
             {persistent&&threads.length>0&&<div className="max-h-36 space-y-1 overflow-auto">
                 {threads.map(({key,value})=><div key={key} className="flex gap-2">
@@ -154,32 +192,76 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                 <Suspense fallback="Opening view…"><WorkspaceView raw={value.raw} initialTitle={value.title} finished canSave={false}/></Suspense>
                 <button type="button" onClick={()=>void update(()=>db.removeLocal(key))}>Delete view</button>
             </details>)}
-            {notes.map(({key,value})=><div key={key} className="flex gap-2">
-                <button type="button" className="flex-1 text-left" onClick={()=>void insertPick({category:'Notes',name:'Note',description:value.text,localKey:key})}>{preview(value.text)}</button>
-                {editable&&<button type="button" aria-label={'Edit note '+preview(value.text)} onClick={()=>{
-                    setEditing({key,value});setNote(value.text);
-                }}>Edit</button>}
-                <button type="button" onClick={()=>void update(async()=>{
-                    if(editing?.key===key){setEditing(undefined);setNote('')}
-                    await db.remove('memory',key);
-                    setResults(rows=>rows?.filter(item=>item.category!=='Notes' || item.localKey!==key));
-                })}>Forget</button>
+            {notes.length>0&&<section aria-label="Personal notes" className="space-y-2">
+                <h4 className="font-medium">Personal notes · {notes.length}</h4>
+                <p className="text-muted-foreground">{settings?.profile?.context?.notes
+                    ?'Browser replies can use matching active notes.':'Automatic recall is off. You can insert active notes manually.'}
+                    {' '}Expired notes stay saved for review. Forget removes both versions.</p>
+                <div className="max-h-52 overflow-auto">
+                {notes.map(({key,value})=>{
+                    const active=usableNote(value);
+                    const conflict=issues.some(item=>item.key===key);
+                    return <div key={key} className="space-y-1 border-t py-2">
+                        <div className="flex items-center gap-2">
+                            <button type="button" disabled={!active||conflict} className="min-w-0 flex-1 break-words text-left disabled:text-muted-foreground"
+                                onClick={()=>void insertPick({category:'Notes',name:'Note',description:value.text,localKey:key})}>{preview(value.text)}</button>
+                            {editable&&<button type="button" disabled={conflict} aria-label={'Edit note '+preview(value.text)} onClick={()=>{
+                                setEditing({key,value});setNote(value.text);setDuration('keep');
+                            }}>Edit</button>}
+                            <button type="button" disabled={conflict} aria-label={'Forget note '+preview(value.text)}
+                                onClick={()=>void replace(key,value,null)}>Forget</button>
+                        </div>
+                        <details className="text-muted-foreground">
+                            <summary className="cursor-pointer">{conflict?'Conflict · review below':!active?'Expired · excluded from recall':
+                                value.expiresAt?'Active until '+new Date(value.expiresAt).toLocaleString():'Active · no expiry'} · Details</summary>
+                            <p>Personal · {value.previous?'Corrected':'Saved'} {new Date(value.time).toLocaleString()}</p>
+                            {value.text.length>90&&<p className="whitespace-pre-wrap break-words">{value.text}</p>}
+                            <div className="mt-1 flex flex-wrap gap-3">
+                                {editable&&!conflict&&<button type="button" className="underline" onClick={()=>void replace(key,value,
+                                    reviseNote(value,value.text,active?'0':'always'))}>{active?'Expire now':'Reactivate'}</button>}
+                            </div>
+                            {typeof value.previous?.text==='string'&&<div className="mt-2 border-l-2 pl-2">
+                                <p>Previous version · {new Date(value.previous.time).toLocaleString()}</p>
+                                <p className="whitespace-pre-wrap break-words">{value.previous.text}</p>
+                                {editable&&!conflict&&<button type="button" className="underline"
+                                    onClick={()=>void replace(key,value,reviseNote(value,value.previous!.text,'keep'))}>
+                                    Restore previous text</button>}
+                                <p>Restoring text keeps the current expiry.</p>
+                            </div>}
+                        </details>
+                    </div>;
+                })}
+                </div>
+            </section>}
+            {issues.map(row=><div key={row.op} className="space-y-2 rounded-md border p-2">
+                <p className="font-medium">Review a conflicting note · both versions excluded from recall</p>
+                <p className="break-words">Synced · {notes.find(n=>n.key===row.key)?.value.text??'Deleted'}</p>
+                <p className="break-words">On this device · {row.deleted?'Deleted':row.text}</p>
+                <div className="flex flex-wrap gap-3">
+                    {(['keep-server','keep-local'] as const).map(action=>
+                        <button key={action} className="underline" type="button" onClick={()=>void update(async()=>{
+                            await db.resolve(row.op,action);resetNote();
+                        })}>{action==='keep-server'?'Keep synced version':'Use my offline change'}</button>)}
+                </div>
             </div>)}
-            {editable&&<form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();if(note.trim())void update(async()=>{
-                if(editing){
-                    const now=await db.get<Note>('memory',editing.key);
-                    if(!now||now.time!==editing.value.time||now.text!==editing.value.text){
-                        setEditing(undefined);setNote('');await refresh(db);
-                        throw Error('The note changed or was deleted. Review its latest version before editing.');
-                    }
-                }
-                await db.put('memory',editing?.key??crypto.randomUUID(),{text:note.trim(),time:Date.now()});
-                ++searchRequest.current;setResults(undefined);setSearching(false);
-                setEditing(undefined);setNote('');
-            })}}>
-                <input aria-label="Memory note" className="min-w-0 flex-1 rounded border bg-background p-2" value={note} maxLength={500} onChange={e=>setNote(e.target.value)} placeholder="Write a reusable note…"/>
-                <button type="submit" disabled={!note.trim()}>{editing?'Save changes':'Save note'}</button>
-                {editing&&<button type="button" onClick={()=>{setEditing(undefined);setNote('')}}>Cancel</button>}
+            {editable&&<form className="space-y-2" onSubmit={e=>{
+                e.preventDefault();
+                if(!note.trim())return;
+                const revised=reviseNote(editing?.value,note,duration);
+                if(editing)void replace(editing.key,editing.value,revised);
+                else void update(async()=>{await db.put('memory',crypto.randomUUID(),revised);resetNote()});
+            }}>
+                <input aria-label="Memory note" className="w-full rounded border bg-background p-2" value={note} maxLength={500} onChange={e=>setNote(e.target.value)} placeholder="Write a reusable note…"/>
+                <div className="flex flex-wrap items-center gap-2">
+                    <label>Use for <select value={duration} className="rounded border bg-background p-1" onChange={e=>setDuration(e.target.value)}>
+                        {editing&&<option value="keep">Keep current limit</option>}
+                        <option value="always">Until removed</option>
+                        <option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option>
+                    </select></label>
+                    <button type="submit" disabled={!note.trim()}>{editing?'Save changes':'Save note'}</button>
+                    {editing&&<button type="button" onClick={resetNote}>Cancel</button>}
+                </div>
+                <p className="text-muted-foreground">Editing keeps one previous version for undo.</p>
             </form>}
             <form className="space-y-2" onSubmit={e=>{
                 e.preventDefault();setSearching(true);setError('');

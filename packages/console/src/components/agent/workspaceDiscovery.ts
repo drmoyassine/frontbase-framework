@@ -1,3 +1,4 @@
+import { usableNote } from './personalNotes';
 import { currentWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
 import { workspaceGrants } from '@frontbase/agent/control-plane';
 import type { TurnQuery } from './miniLM';
@@ -20,8 +21,8 @@ export async function currentPicks(db: OfflineStore, items: Pick[], signal?: Abo
                 (p.title || p.name) === item.name && (p.slug || '') === item.description);
         if (item.category === 'Notes') {
             if (!item.localKey) return false;
-            const note = await db.get<{text:string}>('memory', item.localKey);
-            return note?.text === item.description;
+            const note = await db.get<{text:string}>('memory', item.localKey,'recall');
+            return usableNote(note) && note.text === item.description;
         }
         if (item.category === 'Saved views') {
             if (!item.localKey?.startsWith('agent-view:')) return false;
@@ -49,7 +50,7 @@ async function loadCatalog(db:OfflineStore,category:string,settings?:WorkspaceAg
         options=(await db.listLocal<{title:string}>('agent-view:')).filter(r=>typeof r.value?.title==='string')
             .map(({key,value})=>({category,localKey:key,name:value.title.slice(0,150),description:'Saved view'}));
     }else if(category==='Notes'){
-        options=(await db.list<{text:string}>('memory')).filter(r=>typeof r.value?.text==='string')
+        options=(await db.list<{text:string}>('memory','recall')).filter(r=>usableNote(r.value))
             .map(({key,value},i)=>({category,localKey:key,name:'Note '+(i+1),description:value.text}));
     }else if(category==='Tools and skills'){
         const profile=settings??await db.getLocal<WorkspaceAgentProfile>('workspace-profile');

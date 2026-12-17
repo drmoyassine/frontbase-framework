@@ -1,5 +1,6 @@
 // Opt-in, CPU-only. Run from the repository root with a built console and
 // a directory containing lfm230.gguf, mini.onnx and mini.tokenizer.json.
+// Pass --memory-controls instead of the directory for UI checks without a model.
 // This measures literal answers from Workspace Agent, separate from the
 // transport and denial assertions in packages/backend/test/record-connection.mjs.
 import assert from 'node:assert/strict';
@@ -11,21 +12,23 @@ import { freemem } from 'node:os';
 import { extname, resolve, sep } from 'node:path';
 import { miniLMAssets, nanoModel } from '../packages/agent/dist/browser-models.js';
 import { offlineDatabase } from '../packages/backend/test/offline-database.mjs';
-import { questions } from '../packages/backend/test/record-parity.mjs';
+import { questions,codeFor } from '../packages/backend/test/record-parity.mjs';
 import { recordApplication, scenarios } from '../packages/backend/test/record-application.mjs';
 
 const {chromium} = createRequire(new URL('../examples/cf-full/package.json',import.meta.url))('@playwright/test');
 assert(process.argv[2], 'Pass the local model directory. No weights will be downloaded.');
+const controls = process.argv[2]==='--memory-controls';
 const weights = new Map([[nanoModel.path,'lfm230.gguf'],[miniLMAssets.encoder.path,'mini.onnx'],
     [miniLMAssets.tokenizer.path,'mini.tokenizer.json']]);
-for (const name of weights.values()) assert(statSync(resolve(process.argv[2],name)).isFile());
+if (!controls) for (const name of weights.values()) assert(statSync(resolve(process.argv[2],name)).isFile());
 const root = resolve('packages/console/dist');
 const base = '/frontbase-admin/';
 const types = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript',
     '.json':'application/json','.wasm':'application/wasm','.png':'image/png','.svg':'image/svg+xml'};
 // A source filter permits resuming a particular bank after a RAM stop.
 const answerOnly = process.argv.includes('--no-personal-sync');
-const filter = process.argv.slice(3).find(arg=>arg!=='--no-personal-sync');
+const identifiers = process.argv.includes('--identifier-text');
+const filter = process.argv.slice(3).find(arg=>!['--no-personal-sync','--identifier-text'].includes(arg));
 const selected = scenarios.filter(([,source])=>!filter || source===filter);
 assert(selected.length, 'Expected maintenance, dispatch or projects');
 const database = await offlineDatabase();
@@ -40,6 +43,7 @@ const server = createServer(async (req,res) => {
         res.setHeader('Cross-Origin-Embedder-Policy','require-corp');
         res.setHeader('Cache-Control','no-store');
         if (weights.has(pathname)) {
+            if (controls) return res.writeHead(404).end();
             const file = resolve(process.argv[2],weights.get(pathname));
             const size = statSync(file).size;
             const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
@@ -74,6 +78,78 @@ const server = createServer(async (req,res) => {
         res.writeHead(500).end();
     }
 });
+async function checkControls() {
+    for(const account of ['primary','unrelated']) {
+        const ctx = await browser.newContext({serviceWorkers:'block'});
+        const login = await ctx.request.post(origin+'/api/auth/login',{data:host.accounts.get(account)});
+        assert.equal(login.status(),200);
+        const cookie = (await ctx.cookies()).map(c=>c.name+'='+c.value).join('; ');
+        const tab = await ctx.newPage();
+        const button = name=>tab.getByRole('button',{name,exact:true});
+        await tab.goto(origin+base+'ai-agents');
+        const tabs = tab.getByRole('group',{name:'Editor tabs'});
+        await tabs.waitFor();
+        if(account==='primary'){
+            await tabs.getByText('Loop').click();
+            await tab.getByText('Manage memory',{exact:true}).click();
+            await tab.getByLabel(/Keep track of the current goal/).waitFor();
+            await tabs.getByText('Settings').click();
+            await tab.getByText('Memory · Personal',{exact:true}).click();
+            await tab.getByLabel('Who can use this memory?').selectOption('record');
+            await tab.getByLabel('App connection').selectOption({label:'Current service job · Approved field'});
+            await button('Save draft').click();
+            await button('Publish draft').click();
+            await tab.getByText('Check browser access').waitFor();
+            const live = await (await host.api(cookie,'profile?catalogue=1')).json();
+            const preset = {preset:'record',space:'work',source:'service',entity:'job'};
+            assert.deepEqual(live.profile.context.memory,preset);
+            host.assign(account,String(live.revisions.activeRevision),preset,'reference');
+            const device = await host.device(cookie);
+            const permit = await device.issue();
+            assert.equal(await device.exchange(permit).save({key:'reference',op:crypto.randomUUID(),
+                base:0,value:{kind:'fact',text:'Selected rule 2371'}}),'accepted');
+            const destination = tab.getByRole('combobox',{name:/Destination/});
+            await button('Check browser access').click();
+            await tab.getByText(/can read one approved reference/).waitFor();
+            await destination.selectOption('Docker');
+            await button('Check docker access').click();
+            await tab.getByText(/one approved reference with Docker/).waitFor();
+            await destination.selectOption('Remote');
+            await button('Check remote access').click();
+            await tab.getByText(/No approved reference available/).waitFor();
+            assert(!(await tab.locator('body').innerText()).includes('Selected rule 2371'));
+            console.log('Published by name. Browser and Docker granted, remote denied, value withheld.');
+        } else {
+            await button('Toggle Agent Chat').click();
+            await tab.getByText('Saved chats, notes and search',{exact:true}).click();
+            await tab.getByText('Memory explorer',{exact:true}).click();
+            await tab.getByText(/earlier messages outside the history limit/).waitFor();
+            const input = tab.getByLabel('Memory note',{exact:true});
+            await input.fill('Inventory route 1');
+            await tab.getByRole('combobox',{name:/Use for/}).selectOption('7');
+            await button('Save note').click();
+            await button('Edit note Inventory route 1').click();
+            await input.fill('Inventory route 2');
+            await button('Save changes').click();
+            await button('Inventory route 2').waitFor();
+            await tab.locator('summary').filter({hasText:'Active until'}).click();
+            await button('Expire now').click();
+            await tab.getByText(/Expired · excluded/).waitFor();
+            await button('Restore previous text').click();
+            await button('Inventory route 1').waitFor();
+            assert(await button('Inventory route 1').isDisabled());
+            await button('Reactivate').click();
+            await tab.getByText(/Active · no expiry/).waitFor();
+            assert(await button('Inventory route 1').isEnabled());
+            await button('Forget note Inventory route 1').click();
+            await tab.getByText('Personal notes · 1').waitFor({state:'hidden'});
+            assert.equal(await tab.getByText(/^Inventory route/).count(),0);
+            console.log('Personal note creation, expiry, undo, explicit reactivation and removal passed.');
+        }
+        await ctx.close();
+    }
+}
+
 const free = () => Math.floor(freemem()/1048576);
 let minimum = free();
 const guard = setInterval(()=>{
@@ -89,10 +165,11 @@ try {
     await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
     origin = 'http://127.0.0.1:'+server.address().port;
     for (const [name,source,entity,key] of selected) {
-        console.log('Starting',source,'with',free(),'MiB free');
+        console.log('Starting',controls?'memory controls':source+(identifiers?' (text identifiers)':''),'with',free(),'MiB free');
         assert(free() > 2950, 'Insufficient memory to load another model');
         browser = await chromium.launch({executablePath:process.env.CHROME_EXE,
             args:['--disable-gpu','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+        if (controls) { await checkControls(); break; }
         const ctx = await browser.newContext({serviceWorkers:'block'});
         // Linked replies never read personal history. Avoid starting the unrelated
         // personal PGlite worker on low-memory machines during this answer test.
@@ -107,8 +184,8 @@ try {
         const peer = (await ctx.cookies()).map(c=>c.name+'='+c.value).join('; ');
         const first = await host.login('primary');
         const preset = {preset:'record',space:'work',source,entity};
-        const primary = host.assign('primary',await host.publish(first,preset,name),preset,key);
-        const secondary = host.assign('secondary',await host.publish(peer,preset,name+' reviewer'),preset,key);
+        const primary = host.assign('primary',await host.publish(first,preset,name,identifiers),preset,key);
+        const secondary = host.assign('secondary',await host.publish(peer,preset,name+' reviewer',identifiers),preset,key);
         await tab.goto(origin+base+'ai-agents');
         await tab.getByRole('group',{name:'Editor tabs'}).waitFor();
         assert(await tab.evaluate(()=>crossOriginIsolated && navigator.hardwareConcurrency >= 6));
@@ -124,7 +201,7 @@ try {
         }
         for (let n=0; n<20; n++) {
             if (n) await button('New chat').click();
-            const candidate = n===13 ? '2384' : String(randomInt(1000,10000));
+            const candidate = codeFor(n);
             const codes = new Set([candidate]);
             while (codes.size<3) codes.add(String(randomInt(1000,10000)));
             const [,rival,prior] = codes;

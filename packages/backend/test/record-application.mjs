@@ -35,6 +35,10 @@ export async function recordApplication(db, binding) {
     }
     const connection = recordMemoryConnection(async identity =>
         identity.tenant === tenant ? grants.get(identity.user) ?? null : null);
+    connection.choices=async ({tenant:scope,user})=>scope===tenant&&user==='primary'
+        ? [{name:'Current service job',policy:'Approved field',preset:{preset:'record',space:'work',source:'service',entity:'job'},privateKey:'not for client'},
+           {name:'Forbidden ID',preset:{preset:'record',source:'service',entity:'job',space:'work',record:'private'}},
+           {name:'My team',preset:{preset:'shared',space:'work',audience:'team'}}] : [];
     const app = await createApiApp({
         makeRunner:async () => db, userStoreFor:users, sessionSecret:secret, resolvePrincipal,
         workspaceMemory: connection,
@@ -54,11 +58,13 @@ export async function recordApplication(db, binding) {
         return response.headers.get('set-cookie').split(';')[0];
     };
     const api = (cookie, path, method, body, signal) => app.fetch(request(base + path, cookie, method, body, signal));
-    async function publish(cookie, preset, name) {
+    async function publish(cookie, preset, name, identifiers=false) {
         const current = await api(cookie, 'profile?catalogue=1');
         assert.equal(current.status, 200);
         const {revisions} = await current.json();
-        const profile = {name, systemPrompt:'The answer is in the approved record. Extract the requested field verbatim. Preserve every digit. Do not invent a value. Return only the requested value.',
+        const profile = {name, systemPrompt:identifiers
+            ? 'Read the approved record. Treat identifiers as text. Copy the entire requested value from start to finish, preserving every digit in order. Return the value only. If absent, say unavailable.'
+            : 'The answer is in the approved record. Extract the requested field verbatim. Preserve every digit. Do not invent a value. Return only the requested value.',
             generation:{temperature:0,topP:null,maxOutputTokens:512},tools:[],skills:[],
             context:{memory:preset, notes:false}};
         const saved = await api(cookie, 'profile/revisions','PUT',{version:revisions.version,profile});

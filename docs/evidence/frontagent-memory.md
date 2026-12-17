@@ -1487,3 +1487,61 @@ Each used an independent temporary profile and the **local** release candidate. 
 - Still open are an independent signed-in browser on separate hardware, real identity provider and physical mobile coverage, live-host signed applications and the full disconnected release matrix. The checks left production deployments, billing and existing device keys unchanged. No npm or production rollout.
 
 For the next pass use the [record integration guide](../guides/frontagent-records.md), [service parity fixture](../../packages/backend/test/record-parity.mjs), [server model driver](../../scripts/test-frontagent-record-runtimes.mjs) with an operator-supplied adapter and [browser driver](../../scripts/test-frontagent-records.mjs) with local model files. Use disposable records and run each inference target by itself. Provider credentials stay outside the repository.
+
+## Sprint 2K.3
+
+17 December 2026. Local changes on `codex/agents-dashboard` after 2K.2 commit `e81eaa6d`. No rollout or change to model defaults.
+
+### Independent browser recovery
+
+One disposable PostgreSQL 17 application hosted two assigned agents and an unrelated account. Windows Chrome and Linux Chromium on the VPS signed in independently with ordinary application credentials. Browser Run returned HTTP 429, so the Linux client ran in a temporary, unprivileged container limited to 1,200 MiB and 1.25 CPUs. The container had no published ports. An authenticated relay provided access to the isolated test application only.
+
+1. Windows Chrome read service code `5910`, disconnected, queued `6284`, closed, restarted and synced the encrypted pending correction.
+2. The second browser received 401 without a session. It signed in independently and retrieved `6284` through its own assignment. It prepared its own encrypted PGlite store. The storage check found no plaintext code in the stored payload.
+3. The Linux browser exited and reopened the same profile with the network disconnected. It recovered `6284` from the local store. The test runner supplied the prepared static files and device unlock material. Private records never came from the static file cache. Earlier runs failed during preparation and on a missing offline worker asset. The final run prepared the worker and WASM dependencies before disconnecting.
+4. On reconnection the authorized read succeeded, revocation returned 403, restoration gave the current value, and an unrelated signed-in account received 403. The minimum sampled available memory on Windows was 3,295 MiB. The relay was stopped and the test service removed. The existing VPS deployment was unchanged.
+
+This closes the independent signed browser check for a linked record on an isolated app. The external identity provider, live signed application flows, physical mobile devices, the release installer and first-use air-gapped provisioning remain separate checks in 2K.5. Offline access to a cached field is limited by its permit. Linked chat still requires a fresh online check.
+
+### Memory controls and review
+
+- The [operator guide](../guides/frontagent-records.md) covers named connections and the manual fallback. Returning a choice does not assign a record. The [connection test](../../packages/backend/test/record-connection.mjs) checks actor scoping, no-store responses, label filtering and the absence of private identifiers. In Chrome the published agent passed Browser and Docker access checks and failed Remote as configured. The approved field stayed out of the check output.
+- In the first Chrome walkthrough, changing the expiry consumed the previous text revision. The fix makes expiry independent of the one-level text history. The repeated walkthrough saved a seven-day note, edited it, expired it, restored the old text while insertion stayed disabled, reactivated it and forgot it. The [browser test](../../scripts/test-frontagent-records.mjs) can run without any weights using `node scripts/test-frontagent-records.mjs --memory-controls` after building the workspace.
+- Expiry suppresses new retrieval according to the device clock. It leaves the note available for review. Forget queues a tombstone for sync. Previously sent messages retain any text quoted in them. A stale edit cannot overwrite a newer one or revive deleted data. Both versions of a conflicting note are withheld from recall until the owner resolves it.
+- Test diagnostics show the static profile prompt, required and reserved tokens, unused input space, counts of omitted items and any reported usage. Runtime-injected evidence and tool payloads stay out of the trace. A provider with no section counts is identified explicitly.
+- The [learning example](../../packages/backend/test/record-learning.mjs) passed for maintenance, fulfillment and project delivery. An application event leads to a suggestion, separate review and publication. An authorized trial uses the exact revision. The application checks the action and outcome against independent synthetic receipts, then corrects a previously successful result. Rollback fails while the source is revoked and succeeds as a new revision once restored. Applications supply their own evidence and reviewers. This example does not measure learning gains on unseen tasks.
+
+### Quality and verification
+
+The [test application](../../packages/backend/test/record-application.mjs) uses synthetic data. Every model case has a rival record and an older value for the assigned record. The driver verifies the record ID and current reference independently of grading the model. Correct means one number in the answer matching the entire current code. Extra prose is allowed. A stale or rival value fails immediately. The minimum is 19/20 in each application. These scores measure short identifiers on a host-selected record. They do not measure open-ended retrieval or exact response formatting.
+
+The first run used the 2K.2 test profile with 19 fresh values per application and one fixed regression. All 60 reads were correct. Nano copied only `2` from the approved courier code `2352`. The field was correct before generation and neither competing record appeared in the answer.
+
+| Diagnostic change | Correct | Decision |
+| --- | ---: | --- |
+| Shorter copy instruction | 3/6 | Rejected |
+| Quoted values with original instruction | 6/6 pilot, then 20/20, 20/20, 7/9 | Stopped early on project delivery after two misses |
+| Plain label and value | 11/12 | Rejected |
+| JSON object with a single field | 11/12 | Rejected |
+| Bare value | 3/12 | Rejected |
+| Identify the field as text and preserve every digit in order | 12/12 | Advanced to full test |
+
+The last four pilots replayed four difficult codes in all three applications. All retrieval assertions passed. The [browser](../../scripts/test-frontagent-records.mjs) and [server](../../scripts/test-frontagent-record-runtimes.mjs) drivers now share these regressions (`2384`, `2352`, `5856`, `7691`) and accept `--identifier-text` to exercise the candidate instruction in disposable published profiles. Each new full run uses those four and 16 fresh values per application. No answer rewriting, post-processing or retries. The trial changes only the test application's instructions. Docker and remote model runs for this variant remain open.
+
+Run `node scripts/test-frontagent-records.mjs <model-directory> --no-personal-sync --identifier-text` locally with the files described in [2K.1](#sprint-2k1). Browser Nano used the 4K profile and six-thread configuration, one browser at a time. Personal sync was disabled for the model run only. Time is measured from send to visible verified reply, including the first request. Different random cases and background load limit timing comparisons.
+
+| Application | Original correct | Text instruction correct | Wrong sources in both runs | Original median / p95, ms | Text median / p95, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Equipment servicing | 20/20 | 20/20 | 0 | 1,908 / 2,500 | 2,169 / 6,302 |
+| Order fulfillment | 19/20 | 20/20 | 0 | 2,421 / 3,061 | 2,427 / 4,001 |
+| Project delivery | 20/20 | 20/20 | 0 | 2,429 / 2,989 | 1,939 / 3,013 |
+
+The revised equipment run included one correct reply after 45,384 ms. The median includes that observation and p95 uses nearest rank. The cause of that stall is undetermined. Minimum sampled free RAM was 2,938 MiB in the original run and 2,703 MiB in the revised run. The text instruction met the 95% per-application minimum with zero incorrect sources. The different random samples do not establish a statistically reliable gain. Keep the candidate opt-in for testing. Include identifier accuracy, tail latency and a comparison on identical records in 2K.4.
+
+### Verification scope
+
+- Workspace checks and builds passed serially with `pnpm -r --workspace-concurrency=1 check` and `build`. Console pin validation and all 11 archive budgets passed. The backend packed to 2,476,248 of 2,482,624 bytes. The existing Vite large-chunk warnings remain.
+- The [offline replication checks](../../packages/frontagent/test/offline-replication.mjs) passed, including 64 and 1,000 vectors, dropped acknowledgements, conflicts, racing edits, stale deletion and prevention of revival. The [access mutation test](../../packages/backend/test/agent-memory-mutation.mjs) rejected all 110 injected errors.
+- The backend sent the correct field in 60/60 captured requests, 20 per application. No wrong source, stale field or earlier message reached the harness. These were controlled responses, separate from the Nano results. Chrome also passed the final connection and note walkthrough.
+- Backend conformance reported 252 conforming, 31 external-disabled, 50 expected refusals, one blocked fixture and zero violations across 334 operations. The 389 full contracts, two-tenant upgrade and 15 migrated renders passed. All four fixture mutations triggered the expected rejection and the final fixture hash matched the original. This gate does not exercise external services with real credentials.
+- Console tests passed 306/306 in 32 files using `pnpm --dir packages/console exec vitest run --maxWorkers=1 --testTimeout=30000 src/components/agent/ src/components/dashboard/AgentsDashboard.test.tsx`. This includes 60 fresh note selections across three applications, zero stale picks after expiry, and three-version undo checks. The first run exposed a test that expected the previous text to disappear on expiry. The corrected assertion verifies both exact texts, the retained deadline and removal of the oldest version.

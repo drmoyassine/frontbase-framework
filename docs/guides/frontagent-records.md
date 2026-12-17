@@ -5,14 +5,46 @@ This guide covers the development checkout. Existing deployments and published a
 ## In the dashboard
 
 1. Open **AI Agents → Workspace agent**. Administrators can edit the prompt and loop, test changes, save a draft and publish. The header identifies the active revision. Changing the model has a separate save action in **Settings**.
-2. In **Settings → Memory**, choose **Current record**. Enter the memory space, source ID and record type agreed with the application owner. A source ID names the collection. Never put a customer's ID, account password or API token in these boxes.
+2. In **Settings → Memory**, choose **People assigned to this record** or **Members of a group**. Select an **App connection** by name. If your application supplies no choices, enter the identifiers agreed with its administrator. A source ID names the collection. Never put a customer's ID, account password or API token in these boxes.
 3. Save and publish. Give the application owner the resulting revision. For a second person, publish their agent with the same memory space, source and record type. Each profile has its own revision and must be assigned separately.
-4. The application selects the current record and field and grants access. Open **Check browser access** on the published profile. A successful check reports reachability without displaying the value. A missing value, missing assignment, wrong revision or lack of permission prevents a successful check. Publishing a new revision requires review of its grant.
+4. The application selects the current record and field and grants access. Choose **Browser**, **Docker** or **Remote** under **Published access** and run the check on the published profile. A successful check reports reachability without displaying the value. A missing value, missing assignment, wrong revision or lack of permission prevents a successful check. Publishing a new revision requires review of its grant.
 5. Ask a question in workspace chat. Open **Memory explorer** to see the configured source and the result of a fresh check for the selected runtime. Browser, Docker and remote permissions are separate. A successful check confirms access to the record only. It does not check provider availability. Linked chat uses the live reference and current question. Old messages, tools, private notes and pending corrections are excluded. Use a new question after a correction syncs. For personal offline chat, use **Personal** instead.
 
 **When access changes.** For a linked answer, the harness rechecks the assignment and field before inference. It holds the answer until it verifies the same reference again. A failed check withholds the answer. This adds latency and cannot recall data already sent to an authorized model. Ordinary chat continues to stream. A rollback publishes a new revision, so review its assignment before using the restored profile.
 
 **Visitor agents** opens the existing Local Edge profile editor on eligible self-hosted workspaces. **API keys** manages FrontAgent keys. Other Edge API keys stay in Settings. The presence of a visitor profile, model or API key does not grant access to a workspace record. Cloud and non-admin users retain the controls their account already permits.
+
+## Personal memory and review
+
+In workspace chat, open **Saved chats, notes and search**. Turning off chat saving changes the heading to **Temporary chat, notes and search**. Saving chat text, allowing manual edits, and including notes in browser replies are independent choices.
+
+- **Use for** sets availability until removed, or for 1, 7 or 30 days from saving. **Expire now** immediately excludes a note from new retrieval. Expiry leaves the note available to its owner for review. It is evaluated on the device clock and is unsuitable as an access control or a hard deletion deadline.
+- **Details** shows the last change and one prior text revision. **Restore previous text** keeps the current expiry. To allow recall again, choose **Reactivate** separately. **Forget** removes the note and undo revision from the active store and queues deletion for sync. Messages that already quoted a note remain part of their own conversation.
+- Two edits against the same base require review. Both competing versions stay out of new recall. **Keep synced version** discards the conflicting offline edit. **Use my offline change** queues it against the current version. A disconnected device can only apply changes it has received. Check pending changes before clearing local storage.
+- **Memory explorer** shows the working state, message sources and corrections inside the current history window. **Test → Stats** separates reserved capacity, required input, allocated tokens and omitted items. The editor shows the static prompt. The inspector does not copy injected reference text. Hosted token measurements appear only when provided.
+
+## Optional named connections
+
+The host can attach an optional `choices` callback to its existing workspace connection. Return only labels and presets that this authenticated user may see. Each name can include the record type and a short description of the policy. A policy label is informational. The application continues to select the record and authorize every read, including after a user edits the identifiers manually. This example assumes an application-provided membership lookup.
+
+```ts
+const workspaceMemory = Object.assign(connection, {
+    async choices({tenant, user}: {tenant: string, user: string}) {
+        if (!await canViewEquipment(tenant, user)) return []
+        return [{
+            name: 'Service jobs',
+            policy: 'Assigned equipment only',
+            preset: {preset: 'record' as const, space: 'work', source: 'service', entity: 'job'}
+        }]
+    }
+})
+```
+
+Return a group preset such as `{preset:'shared',space:'work',audience:'operators'}` only with a group-aware host resolver. The record adapter below is for current records. The editor accepts up to 50 options with labels up to 100 characters. Use public configuration labels only. Keep names, subject IDs, grants and private values out of them.
+
+## Application-owned learning
+
+Run `node packages/backend/test/record-learning.mjs` after building the backend. [This executable example](../../packages/backend/test/record-learning.mjs) separates an application observation, an operator proposal, human approval, publication and authorized use. A separate ledger confirms the action and its outcome. A correction that records harm triggers review. A reviewer can restore an earlier version only if its source is still authorized. The example uses synthetic memberships and receipts. Replace those callbacks with your own signed-in assignment and workflow lookups. The application owns the review action. Workspace chat cannot promote its own answer to shared guidance.
 
 ## In the application
 

@@ -194,6 +194,10 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         c.header('Cache-Control','private, no-store');
         const unavailable=()=>c.json({detail:'Linked memory is unavailable.'},403);
         try{
+            if(c.req.query('choices')==='1'){
+                const choices=await connect?.choices?.(c.req.raw,c.get('tenant'))??[];
+                return c.json({choices});
+            }
             // Server destinations expose a status only. The browser grant
             // remains mandatory for both raw evidence and review history.
             const check=c.req.query('check')==='1';

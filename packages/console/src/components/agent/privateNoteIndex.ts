@@ -3,6 +3,7 @@ import type { OfflineStore } from '../../../../frontagent/src/offline/client';
 import { currentWorkspaceOffline } from '../../../../frontagent/src/offline/client';
 import { onDeviceScopeRevoked } from './deviceScope';
 import type { TurnQuery } from './miniLM';
+import { usableNote } from './personalNotes';
 import type { NotePolicy, Pick } from './workspaceDiscovery';
 
 // The hot index belongs to one unlocked workspace. An explicitly prepared
@@ -361,10 +362,10 @@ export async function prepareNoteIndex(db:OfflineStore,signal:AbortSignal,option
         db.enableNoteVectors();
         if(db.verified)await db.syncNoteVectors(64,signal);
     }
-    const snapshot=await db.list<{text:string}>('memory');
+    const snapshot=await db.list<{text:string}>('memory','recall');
     signal.throwIfAborted();
     if(initial!==scopes||currentWorkspaceOffline()!==db)throw Error('Workspace changed during preparation.');
-    const rows=snapshot.filter(r=>typeof r.value?.text==='string').map(({key,value})=>({
+    const rows=snapshot.filter(r=>usableNote(r.value)).map(({key,value})=>({
         category:'Notes',localKey:key,name:'',description:value.text,
     }));
     if(!rows.length){scopes.delete(db);return 0;}

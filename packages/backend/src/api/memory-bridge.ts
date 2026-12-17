@@ -1,5 +1,5 @@
 import {
-    memoryResolver, resolveMemoryAccess, type MemoryHost, type ResolveMemory, type MemoryDestination,
+    memoryResolver, resolveMemoryAccess, validMemoryPreset, type MemoryPreset, type MemoryHost, type ResolveMemory, type MemoryDestination,
     type MemoryPermit, type MemoryExchange, type MemoryEntry,
 } from '@frontbase/agent/control-plane';
 import type { WorkspaceMemory } from '@frontbase/agent/workspace-turn';
@@ -121,18 +121,24 @@ export type WorkspaceAssignment = Omit<MemoryHost,'current'> & {
     /** Optional reviewer library scoped to this same principal and subject. */
     reviews?:()=>Promise<import('@frontbase/agent/control-plane').KnowledgeLibrary|null>;
 };
-export type WorkspaceConnection=(actor:{tenant:string;user:string})=>Promise<WorkspaceAssignment|null>;
-export type WorkspaceLink=(request:Request,tenant:string,destination:MemoryDestination)=>Promise<{
+type Identity={tenant:string;user:string};
+type Choice={name:string;preset:MemoryPreset;policy?:string};
+export type WorkspaceConnection=((actor:Identity)=>Promise<WorkspaceAssignment|null>) & {
+    /** Only return public editor labels the authenticated principal may see.
+     * Selecting one never changes the host's independently resolved grants. */
+    choices?:(actor:Identity)=>Promise<readonly Choice[]>;
+};
+export type WorkspaceLink=((request:Request,tenant:string,destination:MemoryDestination)=>Promise<{
     memory:WorkspaceMemory;
     history:()=>Promise<{revision:number;publishedAt:number;active:boolean;restoredFrom?:number}[]>;
-}|null>;
+}|null>) & {choices?:(request:Request,tenant:string)=>Promise<Choice[]>};
 
 /** Used only on an explicitly enrolled application. The caller cannot select
  * an entry, identity, revision, provider grant or a different subject. */
 export async function connectWorkspaceMemory(db:DbRunner,secret:string,
     authenticate:(request:Request)=>Promise<Authenticated>,connect:WorkspaceConnection):Promise<WorkspaceLink>{
     const memory=await createAgentMemory(db,secret);
-    return async(request,tenant,destination)=>{
+    const link:WorkspaceLink=async(request,tenant,destination)=>{
         const principal=await authenticate(request);
         if(!profileKey(principal)||principal.tenant!==tenant)return null;
         const account=principal.user as {id?:string;sub?:string};
@@ -181,4 +187,18 @@ export async function connectWorkspaceMemory(db:DbRunner,secret:string,
             },
         };
     };
+    if(connect.choices)link.choices=async(request,tenant)=>{
+        const principal=await authenticate(request);
+        if(!profileKey(principal)||principal.tenant!==tenant)return [];
+        const account=principal.user as {id?:string;sub?:string};
+        const user=account.id??account.sub;
+        if(typeof user!=='string'||!user)return [];
+        const choices=await connect.choices!({tenant,user});
+        const label=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0&&s.length<=100&&!/[\x00-\x1f]/.test(s);
+        return choices.slice(0,50).flatMap(({name,preset,policy})=>{
+            if(!label(name)||!validMemoryPreset(preset)||preset.preset==='personal')return [];
+            return [{name,preset,...(label(policy)&&{policy})}];
+        });
+    };
+    return link;
 }

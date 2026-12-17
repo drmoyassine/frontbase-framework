@@ -13,7 +13,11 @@ export const questions=[
     'What code is stored for the FIELD? Just the digits.',
 ];
 
-export async function parityFixture(scenario) {
+// Preserve the inputs that exposed single-digit truncation on Nano. Keep
+// the score, data format and access checks identical across profiles.
+export const codeFor = n => ({3:'5856',6:'2352',8:'7691',13:'2384'})[n] ?? String(randomInt(1000,10000));
+
+export async function parityFixture(scenario,identifiers=false) {
     const [name,source,entity,key]=scenario;
     const preset={preset:'record',space:'work',source,entity};
     const {db,dispose}=await offlineDatabase();
@@ -35,8 +39,8 @@ export async function parityFixture(scenario) {
         },
     });
     const first=await host.login('primary'), peer=await host.login('secondary');
-    const primary=host.assign('primary',await host.publish(first,preset,name),preset,key);
-    const revision=await host.publish(peer,preset,name+' reviewer');
+    const primary=host.assign('primary',await host.publish(first,preset,name,identifiers),preset,key);
+    const revision=await host.publish(peer,preset,name+' reviewer',identifiers);
     const row=host.assign('secondary',revision,preset,key);
     const destinations=['browser','docker','remote'];
     const setRights=ds=>{row.agentGrant.destinations=ds;row.userGrant.destinations=ds;};
@@ -50,7 +54,7 @@ export async function parityFixture(scenario) {
     const api=(...args)=>host.api(peer,...args);
     const cases=[];
     for(let n=0;n<20;n++){
-        const numbers=new Set([n===13?'2384':String(randomInt(1000,10000))]);
+        const numbers=new Set([codeFor(n)]);
         while(numbers.size<3)numbers.add(String(randomInt(1000,10000)));
         const [code,prior,rival]=numbers;
         const current='The '+key+' code is '+code+'.';

@@ -17,6 +17,15 @@ try {
     const {login,api,publish,assign,device,devices,grants,requests} = host;
     const first = await login('primary'), second = await login('secondary'), other = await login('unrelated');
     assert.equal((await api('', 'linked-memory')).status,401);
+    const choices='linked-memory?choices=1&user=primary';
+    assert.equal((await api('',choices)).status,401);
+    assert.deepEqual(await (await api(other,choices)).json(),{choices:[]});
+    const labels=await api(first,choices);
+    assert.match(labels.headers.get('cache-control'),/no-store/);
+    assert.deepEqual(await labels.json(),{choices:[
+        {name:'Current service job',policy:'Approved field',preset:{preset:'record',space:'work',source:'service',entity:'job'}},
+        {name:'My team',preset:{preset:'shared',space:'work',audience:'team'}}
+    ]});
     for (const [name,source,entity,key] of scenarios) {
         const preset = {preset:'record',space:'work',source,entity};
         const a = await publish(first,preset,name);

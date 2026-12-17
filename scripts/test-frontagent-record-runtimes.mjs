@@ -12,7 +12,7 @@ import {recordApplication,scenarios} from '../packages/backend/test/record-appli
 assert(process.argv[2], 'Pass a trusted test adapter module');
 const {open}=await import(pathToFileURL(resolve(process.argv[2])));
 const count=process.argv.includes('--pilot')?2:20;
-const targets=process.argv.slice(3).filter(v=>!['--pilot','--ordinary'].includes(v));
+const targets=process.argv.slice(3).filter(v=>!['--pilot','--ordinary','--identifier-text'].includes(v));
 assert(targets.length && targets.every(x=>['docker','remote'].includes(x)));
 const fixtures=[];
 const mb=()=>Math.floor(freemem()/1048576);
@@ -133,7 +133,7 @@ async function textFrames(response) {
 }
 
 try {
-    if(!process.argv.includes('--ordinary'))for(const scenario of scenarios)fixtures.push(await parityFixture(scenario));
+    if(!process.argv.includes('--ordinary'))for(const scenario of scenarios)fixtures.push(await parityFixture(scenario,process.argv.includes('--identifier-text')));
     for(const target of targets) {
         limit();
         const binding=await open(target);
