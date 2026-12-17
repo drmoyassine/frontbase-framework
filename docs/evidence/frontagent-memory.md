@@ -1330,3 +1330,18 @@ node packages/frontbase/test/release-consumer.mjs --serial
 ```
 
 **Open verification.** Repeat the shared-record workflow with an enrolled host, real user and agent grants, two physical devices and an authorized live remote destination. Confirm online revocation, offline expiry, same-identity renewal and pruning explanations in the visible editor. Expand beyond English, short text fields and brief actions before treating these measurements as general conversation, visual, tool-execution or cross-provider limits. No fresh three-profile 93-turn suite, mobile eviction run, public npm install of these changes, hosted Cloudflare, hosted Vercel or production credential checks were run in this checkpoint.
+
+## Cross-machine rollout check · 17 December 2026
+
+[PR #71](https://github.com/drmoyassine/frontbase-framework/pull/71) merged as `a8b1ef1d` after [contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49966697649). Study in USA and Frontbase Cloud passed zero-traffic probes before promotion. Their deployed console entries matched the corresponding build hashes. The VPS built the merge from main and all six long-running services became healthy. On each host health returned 200, setup stayed closed and unauthenticated linked-memory requests returned 401.
+
+**Boundary.** The test application used the merged backend with PostgreSQL 17 on loopback, two published profiles and synthetic cookie-authenticated sessions with separate device keys, signed permits and live assignment lookups. A test relay forwarded requests from a separate Linux browser over its authenticated automation connection. The database stayed private. The browser stores used encrypted Frontbase device entries in PGlite. Each run checked 32 database assets from Study in USA and the VPS against the build. Production customer assignments and accounts were unchanged. Shared-record offline sync requires the [host integration](../plans/frontbase-memory.md#sprint-2h-and-2i-integration).
+
+| Clients | Verified current reference | Live Workers AI first token | Text updates |
+| --- | --- | ---: | ---: |
+| Windows Chrome and Edge with separate profiles | 7162 | 1,397 ms | 11 |
+| Windows Chrome and Cloudflare Browser Run on Linux | 8367 after a remote offline correction | 1,233 ms | 11 |
+
+Both runs tested competing edits, an offline queue across a Chrome restart, duplicate replay, explicit conflict resolution, offline expiry, renewal with a fresh read, authorized agent transfer, unrelated-case rejection, permission withdrawal, synchronized deletion, revoked device replay and a different login. The isolated Workers AI binding used `@cf/google/gemma-4-26b-a4b-it`. Each run sent one current reference. The harness excluded prior private messages and competing values. Agent denial before inference and user denial afterward each returned 403 without another model call. These are two functional checks, not an accuracy sample or a mobile hardware test.
+
+**Clock regression.** The initial Linux run rejected the default permit before sync. The remote clock lagged the issuer by roughly 0.4 seconds, making a full 15-minute permit look too long. The successful cross-machine run requested 14 minutes explicitly. The [regression test](../../packages/frontagent/test/offline-replication.mjs) reproduces a 500 ms lag and checks the shorter default. Explicit signed expiries remain intact. The device still rejects permits over 15 minutes and closes an active handle on clock rollback.

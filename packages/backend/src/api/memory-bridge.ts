@@ -42,13 +42,16 @@ type DeviceIdentity={id:string;generation:string};
 type Device=()=>Promise<DeviceIdentity|null>;
 const valid=/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,199}$/;
 const ttl=15*60*1000;
+// A slightly slower device clock would otherwise see a fresh permit as
+// exceeding the hard limit. Leave headroom without extending any expiry.
+const defaultTtl=ttl-60_000;
 
 /** Bind a trust boundary to a verified application device and live resolver.
  * Rotate generation when revoking an enrollment. No bearer-only replay. */
 export async function memoryBridge(db:DbRunner,secret:string){
     const memory=await createAgentMemory(db,secret);
     const sign=offlineSigner(secret);
-    async function issue(resolve:ResolveMemory,device:Device,expires=Date.now()+ttl):Promise<MemoryPermit|null>{
+    async function issue(resolve:ResolveMemory,device:Device,expires=Date.now()+defaultTtl):Promise<MemoryPermit|null>{
         if(!Number.isSafeInteger(expires)||expires<=Date.now()||expires>Date.now()+ttl)return null;
         const identity=await device();
         if(!identity||typeof identity.id!=='string'||typeof identity.generation!=='string'||
