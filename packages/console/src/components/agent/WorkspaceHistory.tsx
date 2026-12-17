@@ -196,6 +196,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                 <h4 className="font-medium">Personal notes · {notes.length}</h4>
                 <p className="text-muted-foreground">{settings?.profile?.context?.notes
                     ?'Browser replies can use matching active notes.':'Automatic recall is off. You can insert active notes manually.'}
+                    {semantic && settings?.profile?.context?.notes && <> Start a question with <code>/notes</code> to search only your saved notes.</>}
                     {' '}Expired notes stay saved for review. Forget removes both versions.</p>
                 <div className="max-h-52 overflow-auto">
                 {notes.map(({key,value})=>{

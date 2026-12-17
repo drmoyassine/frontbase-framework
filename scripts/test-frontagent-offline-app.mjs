@@ -538,8 +538,15 @@ try {
     await b.tab.waitForFunction(()=>document.querySelector('#memory').value==='');
     await a.tab.reload();
     await saveNote(a.tab,'Recover this memory');
-    // A clean profile models complete eviction. Only acknowledged data can recover.
-    // A has already acknowledged the recovery note. Release its database before opening a clean client.
+    // Lose this disposable client after a *local* commit with the server offline.
+    // The acknowledged version must survive and the new version must not leak.
+    await a.client.setOffline(true);
+    await a.tab.evaluate(async id=>{
+        const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
+        const local=await sdk.openOfflineCollection(id,'progress');
+        await local.put('chapter',{status:'pending on lost device'});
+        if((await local.get('chapter'))?.status!=='pending on lost device')throw Error('Missing pending edit');
+    },id);
     await a.client.close();
     const recovered=await device(user);
     assert.deepEqual(await recovered.tab.evaluate(()=>window.lessons.get('chapter')),{status:'offline edit'});

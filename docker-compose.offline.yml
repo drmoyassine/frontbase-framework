@@ -1,0 +1,22 @@
+# Optional local media for the source Compose stack. See docs/guides/offline.md.
+# Supply a verified directory outside the checkout. The app and inference
+# service see only the read-only model files. Network isolation is separate.
+services:
+  frontbase:
+    environment:
+      FRONTBASE_OFFLINE_MODELS_DIR: /opt/frontbase-models
+    volumes:
+      - type: bind
+        source: ${FRONTBASE_MODEL_MEDIA:?Set FRONTBASE_MODEL_MEDIA to the prepared directory}
+        target: /opt/frontbase-models
+        read_only: true
+        bind:
+          create_host_path: false
+  frontagent:
+    volumes:
+      - type: bind
+        source: ${FRONTBASE_MODEL_MEDIA:?Set FRONTBASE_MODEL_MEDIA to the prepared directory}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false

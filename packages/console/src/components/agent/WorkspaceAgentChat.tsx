@@ -154,8 +154,16 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 setUsage('');
                 if (semantic) usedSemantic.current = true;
                 const settings=contextualProfile(turn?.settings);
-                await generateOnDevice(observer?.device(session) ?? session, workspaceHistoryWindow(allMessages, turn?.settings.profile?.context), device.context, device.inventory && !turn?.localOnly,
-                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic);
+                // Bind an explicit personal-note lookup to this one browser turn.
+                // Keep the command in saved history so regeneration retains its source.
+                const noteQuery = /^\/notes(?:\s+|$)/i.test(userMsg.content);
+                const question = userMsg.content.replace(/^\/notes\s*/i,'').trim();
+                if (noteQuery && (!question || userMsg.attachments?.length))
+                    throw Error('Enter a question after /notes without attachments.');
+                const input = noteQuery ? [{role:'user' as const, content:question}]
+                    : workspaceHistoryWindow(allMessages, turn?.settings.profile?.context);
+                await generateOnDevice(observer?.device(session) ?? session, input, device.context, device.inventory && !turn?.localOnly && !noteQuery,
+                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined);
                 return;
             }
             const historyForProvider=workspaceHistoryWindow(allMessages,context);
@@ -475,8 +483,11 @@ export const WorkspaceAgentChat: React.FC<{
     const sourceId = active?.id;
     const historyModel = device ? localModel : JSON.stringify([sourceId,selectedModelId]);
     const discovering = !cloud && catalog.isLoading;
+    // A cold open starts with a placeholder model. Do not accept a file
+    // until we know which runtime will receive it and how images are handled.
+    const attachmentBusy = isLoading || discovering || profileLoading || providerStatus !== 'ok' || !selectedModelId;
     const previousModel = useRef({ scope, sourceId, selectedModelId, discovering });
-    useEffect(() => {
+    useLayoutEffect(() => {
         const previous = previousModel.current;
         previousModel.current = { scope, sourceId, selectedModelId, discovering };
         const sameSource = previous.scope === scope && previous.sourceId === sourceId;
@@ -514,6 +525,10 @@ export const WorkspaceAgentChat: React.FC<{
             return;
         }
 
+        if (!device && /^\/notes(?:\s+|$)/i.test(trimmed)) {
+            setNotice('Choose a browser model to search personal notes with /notes.');
+            return;
+        }
         if (!cloud && active) setChatChoice({source:active.id,model:selectedModelId,local:preferred?.local ?? defaults});
         const editIndex = editing ? messages.findIndex(message => message.id === editing) : -1;
         void append({ role: 'user', content: trimmed,
@@ -743,7 +758,7 @@ export const WorkspaceAgentChat: React.FC<{
                         <>
                             <input className="sr-only" ref={attachmentInput} type="file"
                                 aria-label="Workspace Agent attachments" tabIndex={-1}
-                                accept={workspaceAttachmentAccept} multiple disabled={isLoading}
+                                accept={workspaceAttachmentAccept} multiple disabled={attachmentBusy}
                                 onChange={event => {
                                     const files = Array.from(event.currentTarget.files ?? []);
                                     event.currentTarget.value = '';
@@ -756,7 +771,7 @@ export const WorkspaceAgentChat: React.FC<{
                                 }} />
                             <Button type="button" variant="ghost" size="icon" aria-label="Attach files"
                                 title={acceptsImages ? 'Attach documents, audio or images' : 'Attach documents or audio. Images are read as text using OCR.'}
-                                disabled={isLoading} onClick={() => attachmentInput.current?.click()}>
+                                disabled={attachmentBusy} onClick={() => attachmentInput.current?.click()}>
                                 <Paperclip className="h-4 w-4" />
                             </Button>
                         </>

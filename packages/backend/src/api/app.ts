@@ -168,6 +168,8 @@ export interface CreateApiAppDeps {
     /** Guarded provider HTTP seam. Production defaults to global fetch; tests can
      * inject a deterministic provider double without replacing route logic. */
     externalFetch?: ApiFetch;
+    /** Optional read-only transport for the authenticated, pinned browser weights only. */
+    workspaceModelFetch?: ApiFetch;
     /** Object storage executor for API upload/move/delete/signed-url routes. */
     storageProvider?: StorageProvider;
     storageProviderFor?: StorageProviderFactory;
@@ -770,7 +772,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         const linked=deps.workspaceMemory&&deps.sessionSecret
             ? await (await import('./memory-bridge.js')).connectWorkspaceMemory(runner,deps.sessionSecret,resolvePrincipal,deps.workspaceMemory)
             : undefined;
-        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas,linked);
+        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas,linked,deps.workspaceModelFetch);
     }
     registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog);
     // Work A — DB-Synchronizer (/api/sync/*)

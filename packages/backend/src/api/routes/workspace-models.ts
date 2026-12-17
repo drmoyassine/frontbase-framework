@@ -82,7 +82,7 @@ export async function cloudflareConnection(config:Record<string,unknown>, reques
 }
 export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
     request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas,
-    connect?: import('../memory-bridge.js').WorkspaceLink) {
+    connect?: import('../memory-bridge.js').WorkspaceLink, modelFetch:ApiFetch=request) {
     async function inventory(tenant:string) {
         const store=stores(tenant);
         const [accounts, notebooks, runtimes, attachments, engines, deployments, spaces]=await Promise.all(
@@ -257,7 +257,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 throw new Error('unexpected_workspace_weights_host');
             }
             target = url;
-            return request(url, init);
+            return modelFetch(url, init);
         };
         try {
             const headers = new Headers({'Content-Type':'application/octet-stream','Content-Length':String(bytes),
@@ -273,7 +273,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             if (!metadata.ok || Number(metadata.headers.get('content-length')) !== bytes) return c.body(null,502);
             if (c.req.method === 'HEAD') return new Response(null,{headers});
             if (range) assetHeaders.set('Range',range);
-            const weights = await guardedExternalFetch(request,target,{headers:assetHeaders,signal},{streamingDownload:true});
+            const weights = await guardedExternalFetch(modelFetch,target,{headers:assetHeaders,signal},{streamingDownload:true});
             if (!weights.ok || (range && weights.status !== 206)) {
                 await weights.body?.cancel();
                 return c.body(null,weights.status === 416 ? 416 : 502);
