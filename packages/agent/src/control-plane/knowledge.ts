@@ -52,6 +52,7 @@ export type KnowledgeCommand = {op:string; version:number} & (
     | {action:'withdraw'}
 );
 export interface KnowledgeLibrary {
+    verification(plan:import('./verification.ts').VerificationPlan):Promise<import('./verification.ts').OutcomeVerifier|null>;
     learning(plan:import('./learning.ts').LearningPlan):Promise<import('./learning.ts').LearningRun|null>;
     preview(selection:KnowledgeSelection):Promise<KnowledgePreview|null>;
     decide(command:KnowledgeCommand):Promise<'saved'|'duplicate'|'conflict'|'denied'>;

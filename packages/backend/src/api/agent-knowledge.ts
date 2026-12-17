@@ -1,4 +1,5 @@
-import {openLearning} from './agent-learning.js';
+import {openVerification} from './agent-verification.js';
+import {openLearning,type LearningStorage} from './agent-learning.js';
 import { z } from 'zod';
 import {
     guidanceText, memoryBinding, resolveMemoryAccess, type AgentMemorySession, type KnowledgeCommand,
@@ -212,28 +213,30 @@ export async function openKnowledge(db:DbRunner,cipher:SecretCipher,sign:ReturnT
         const digest=await sign('knowledge-card-v1',scope,entry);
         return sign('knowledge-routing-v1',digest,binding,destination,qualifiers,skillId??null);
     }
+    const storage:LearningStorage={
+        topic,sign,open,audience:scope,member:()=>access(),
+        store:(partition,guard)=>new OfflineStore(db,cipher,sign,tenant,partition,async()=>{
+            if(!await guard())throw Error('Learning access changed');
+        }),
+        async revision(spec,active) {
+            // Applications require the live revision. An outcome may
+            // arrive later, while its original evidence is retained.
+            const snapshot=await load();
+            if(!snapshot?.state.active || (active && snapshot.state.active!==spec.revision))return null;
+            const row=snapshot.state.revisions.find(r=>r.revision===spec.revision);
+            if(!row)return null;
+            const entry=await resolve(row,false);
+            if(!entry || (entry.advice.kind==='skill')!==!!spec.skillId ||
+                (await load())?.version!==snapshot.version)return null;
+            return routingKey(entry,spec.destination,spec.qualifiers??[],spec.skillId);
+        },
+    };
     const library:KnowledgeLibrary={
         async learning(plan) {
-            try {
-                return await openLearning(plan,{
-                    topic,sign,open,audience:scope,member:()=>access(),
-                    store:(partition,guard)=>new OfflineStore(db,cipher,sign,tenant,partition,async()=>{
-                        if(!await guard())throw Error('Learning access changed');
-                    }),
-                    async revision(spec,active) {
-                        // Applications require the live revision. An outcome may
-                        // arrive later, while its original evidence is retained.
-                        const snapshot=await load();
-                        if(!snapshot?.state.active || (active && snapshot.state.active!==spec.revision))return null;
-                        const row=snapshot.state.revisions.find(r=>r.revision===spec.revision);
-                        if(!row)return null;
-                        const entry=await resolve(row,false);
-                        if(!entry || (entry.advice.kind==='skill')!==!!spec.skillId ||
-                            (await load())?.version!==snapshot.version)return null;
-                        return routingKey(entry,spec.destination,spec.qualifiers??[],spec.skillId);
-                    },
-                });
-            }catch{return null;}
+            try{return await openLearning(plan,storage);}catch{return null;}
+        },
+        async verification(plan) {
+            try{return await openVerification(plan,storage);}catch{return null;}
         },
         close(){closed=true;},
         decide,

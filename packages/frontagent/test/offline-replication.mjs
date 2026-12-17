@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { sqliteRunner } from '../../edge-infra/dist/index.js';
-import { conversationRecord } from '../../agent/dist/control-plane/index.js';
+import { conversationRecord, verificationOutbox } from '../../agent/dist/control-plane/index.js';
 import { migrateUp } from '../../backend/dist/db/migrations.js';
 import { createSecretCipher } from '../../backend/dist/db/secret-cipher.js';
 import { OfflineStore as Server, offlineSigner, offlineRequest, maxBatchBytes } from '../../backend/dist/api/offline-store.js';
@@ -61,6 +61,21 @@ const client = new OfflineStore(scope, connection, codec, async (changes, cursor
 
 try {
     await pg.exec(tables);
+    // Device-only verification references survive a reconnect, never
+    // enter the ordinary sync channel and carry no client verdict.
+    const run=crypto.randomUUID(),hint={rule:'postcondition',id:crypto.randomUUID()};
+    const queue=verificationOutbox(client,run);
+    await queue.capture({...hint,result:'passed',ticket:'unauthorized'});
+    await queue.capture(hint);
+    const restarted=verificationOutbox(client,run);
+    assert.deepEqual(await verificationOutbox(client,crypto.randomUUID()).replay(()=>assert.fail()),{accepted:0,remaining:0});
+    await assert.rejects(restarted.replay(async()=>{throw Error('offline')}),/offline/);
+    assert.deepEqual(await restarted.replay(async h=>{assert.deepEqual(h,hint);return 'pending';}),{accepted:0,remaining:1});
+    assert.deepEqual(await restarted.replay(async()=> 'accepted'),{accepted:1,remaining:0});
+    assert.deepEqual(await queue.replay(()=>assert.fail()),{accepted:0,remaining:0});
+    assert.equal((await client.listLocal('verify:')).length,0);
+    assert.equal(exchanges.length,0);
+
     // Lose the response *after* the server commits. Another edit is already
     // pending when the same client reconnects and retries its first mutation.
     const question={id:'u1',role:'user',time:10,content:'Budget: GBP 17000.'};

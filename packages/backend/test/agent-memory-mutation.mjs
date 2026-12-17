@@ -19,7 +19,24 @@ const discovery='/agent/dist/control-plane/knowledge-discovery.js';
 const discoverySuite='./agent-discovery.mjs';
 const learning='/backend/dist/api/agent-learning.js';
 const learnSuite='./agent-learning.mjs';
+const verifier='/backend/dist/api/agent-verification.js';
+const verifySuite='./agent-verification.mjs';
 const mutations=[
+    ['action ticket',verifier,'event.ticket !== action','false',verifySuite],
+    ['action correlation',verifier,'event.correlation !== correlation','false',verifySuite],
+    ['precondition before dispatch',verifier,'pre(record) !== true','false',verifySuite],
+    ['precondition at commit',verifier,'pre(event.record) !== true','false',verifySuite],
+    ['action origin',verifier,'event.source !== policy.actionSource','false',verifySuite],
+    ['action authority',verifier,'event.authority !== policy.actionAuthority','false',verifySuite],
+    ['outcome identity',verifier,'event.rule !== id','false',verifySuite],
+    ['outcome source',verifier,'event.source !== source','false',verifySuite],
+    ['outcome authority',verifier,'event.authority !== authority','false',verifySuite],
+    ['outcome version',verifier,'event.version !== version','false',verifySuite],
+    ['partial record',verifier,"read('record', key) == null",'false',verifySuite],
+    ['early scheduled receipt',learning,'event.time < prior[0].time + effect.waitMs','false',verifySuite],
+    ['shared action check',verifier,'first?.evidence !== anchor','false',verifySuite],
+    ['workflow execution',verifier,'event.executionId === executionId','true',verifySuite],
+    ['immutable snapshot digest',verifier,"await host.sign('verification-evidence-v1', event)","'a'.repeat(64)",verifySuite],
     ['exact draft observation',learning,'s.id === last.id','true',learnSuite],
     ['draft topic',learning,'policy.topic !== topic','false',learnSuite],
     ['concurrent correction',learning,'tail.records.length ||','false ||',learnSuite],

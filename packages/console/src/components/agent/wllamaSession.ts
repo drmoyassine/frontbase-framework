@@ -170,8 +170,9 @@ export class WllamaSession {
             // Only single-line lookups can safely stop at the first newline.
             const record=limits?.fragments?.length===1 ? limits.fragments[0] : undefined;
             const stops=[...(tuning.stopSequences ?? [])];
-            if(selected?.id==='nano' && record?.section==='working' && record.required && record.fieldRead &&
-                !record.text.includes('\n') && !options.completion?.tools?.length) stops.push('\n');
+            const field=selected?.id==='nano' && record?.section==='working' && record.required && record.fieldRead &&
+                !record.text.includes('\n');
+            if((field || options.completion?.singleLine===true) && !options.completion?.tools?.length) stops.push('\n');
             const {messages,plan,measurement}=await fitChatContext(options.messages,{
                 ...limits,window:Math.min(options.context,runtime.getLoadedContextInfo().n_ctx),output,
                 template:pinned?.id==='nano'?'nano-text':undefined,

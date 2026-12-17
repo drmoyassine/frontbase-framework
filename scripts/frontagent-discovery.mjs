@@ -9,6 +9,40 @@ export async function runDiscovery({chromium,origin,path,free}){
         const page=await browser.newPage();
         await page.goto(origin);
         await page.waitForFunction(()=>window.session&&window.rankKnowledge&&window.crossOriginIsolated);
+        if(process.argv.includes('--compare')){
+            const {compareMemory}=await import('./frontagent-memory-comparison.mjs');
+            let min=free(),ok=true;
+            const watch=setInterval(()=>{min=Math.min(min,free());if(min<2048)void browser.close().catch(()=>{});},400);
+            try{
+                for(const name of ['replay','unseen','holdout']){
+                    const passed=await compareMemory(name,{
+                        rank:async(query,labels)=>{
+                            assert(free()>2048);
+                            const scores=await page.evaluate(([q,l])=>window.rankKnowledge(q,l,AbortSignal.timeout(45000)),[query,labels]);
+                            assert.equal(scores?.length,labels.length);
+                            return scores;
+                        },
+                        generate:async body=>{
+                            assert(free()>2048);
+                            return page.evaluate(async({body,path})=>{
+                                const completion=window.readCompletion(body);
+                                completion.singleLine=true;
+                                const r=await window.session.run({context:4096,threads:6,conversationId:'compare',
+                                    cachePrompt:true,url:location.origin+path,messages:completion.messages,
+                                    signal:AbortSignal.timeout(45000),maxTokens:32,completion,render:()=>{}});
+                                const t=r.timings;
+                                if(r.threads!==6||r.context!==4096||t.cache_n+t.prompt_n>3072)throw Error('Wrong runtime');
+                                return {text:r.text,actual:t.cache_n+t.prompt_n,reused:t.cache_n};
+                            },{body,path});
+                        }
+                    });
+                    ok=ok&&passed;
+                }
+                console.log('Minimum free MiB',min);
+                assert(ok,'Reviewed guidance failed the release floor');
+            }finally{clearInterval(watch);}
+            return;
+        }
         if(process.argv.includes('--challenge')){
             await challenge(async(query,labels)=>{
                 assert(free()>=1800);
@@ -18,8 +52,10 @@ export async function runDiscovery({chromium,origin,path,free}){
             });
             return;
         }
-        const bank=process.argv.includes('--learn')?(await import('../packages/backend/test/learning-cases.mjs')).learningBank:discoveryBank;
-        const names=process.argv.includes('--pilot')?['pilot']:process.argv.includes('--replay')?['replay']:['first','replay'];
+        const verify=process.argv.includes('--verify');
+        const bank=verify?(await import('../packages/backend/test/verification-cases.mjs')).verificationBank:
+            process.argv.includes('--learn')?(await import('../packages/backend/test/learning-cases.mjs')).learningBank:discoveryBank;
+        const names=process.argv.includes('--pilot')?['pilot']:verify?['documents','delivery','support']:process.argv.includes('--replay')?['replay']:['first','replay'];
         for(const name of names){
             const times=[],cost=[],delta=[],rankTime=[];
             let minimumFreeMiB=free();
@@ -29,6 +65,7 @@ export async function runDiscovery({chromium,origin,path,free}){
                 assert(free()>=1900,'Low free RAM');
             };
             await bank(name,{
+                fresh:verify && process.argv.includes('--fresh'),
                 async rank(query,labels){
                     await safe();
                     const start=performance.now();
@@ -41,8 +78,9 @@ export async function runDiscovery({chromium,origin,path,free}){
                 },
                 async generate(body,query){
                     await safe();
-                    const r=await page.evaluate(async({body,path,query})=>{
+                    const r=await page.evaluate(async({body,path,query,verify})=>{
                         const completion=window.readCompletion(body);
+                        if(verify)completion.singleLine=true;
                         const start=performance.now();
                         let first=null;
                         const out=await window.session.run({context:4096,threads:6,conversationId:'guidance',
@@ -61,7 +99,7 @@ export async function runDiscovery({chromium,origin,path,free}){
                         const count=async value=>(await window.session.runtime.tokenize(value,{parseSpecial:false})).length;
                         const added=await count(augmented)-await count(query);
                         return {text:out.text,first,input:t.cache_n+t.prompt_n,added};
-                    },{body,path,query});
+                    },{body,path,query,verify});
                     if(r.first!==null)times.push(r.first);
                     cost.push(r.input);
                     assert(r.added>0);

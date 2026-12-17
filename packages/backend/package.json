@@ -14,7 +14,8 @@
     "dist"
   ],
   "scripts": {
-    "test:agent-learning": "node test/agent-learning.mjs && node test/learning-gates.mjs",
+    "test:agent-learning": "node test/agent-learning.mjs && node test/learning-gates.mjs && node test/agent-verification.mjs && node test/verification-workspaces.mjs && node test/verification-adapters.mjs && node test/verification-gates.mjs",
+    "test:agent-verification": "node test/agent-verification.mjs && node test/verification-workspaces.mjs && node test/verification-adapters.mjs && node test/verification-gates.mjs",
     "test:agent-memory": "node test/agent-memory.mjs",
     "test:agent-memory-mutation": "node test/agent-memory-mutation.mjs",
     "test:workspace-device-weights": "node test/workspace-device-weights.mjs",

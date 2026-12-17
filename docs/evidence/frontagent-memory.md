@@ -1123,4 +1123,49 @@ node scripts/frontagent-context-4k.mjs <model-directory> --discover --learn
 node scripts/frontagent-context-4k.mjs <model-directory> --discover --learn --replay
 ```
 
-Next, Sprint 2G.1 should test application-defined verification across unrelated workflows. Sprint 2H should expose evidence, controls and correction history in the agent editor and Memory Explorer. Keep private verification details scoped to the authorized case.
+## Sprint 2G.1
+
+On 17 December 2026 the local host verification adapter extended the [2G journal](#sprint-2g) at `15b8d399`. The [integration guide](../plans/frontbase-memory.md#6-delivery-and-evidence) describes the host responsibilities. This sprint adds no service, automatic enrollment, deployment, credentialed test, fine-tuning or release.
+
+### Scope and experiment
+
+The host chooses the action source and a versioned rule per effect. Null evidence leaves the outcome unresolved. Corrections replace one tip of a chain. A late result can resolve an overdue check. A changed immutable record invalidates the read, even if the revised record would still produce the same verdict. An independent feedback rule cannot produce a learning trace. A proposal still needs the matching private episode, source and review.
+
+- The [case sets](../../packages/backend/test/verification-cases.mjs) cover a readback, delayed confirmation and a case reopened after feedback. Each set has 20 prelabelled outcomes, four guidance entries and five prompt wordings. Success means the correct action and source were selected and the verifier returned the correct state, including failure, harm, pending and overdue. Each set needs at least 19/20 and **zero** wrong-source selections. A missing model answer gets no credit.
+- The first browser pilot selected the correct source, then repeated the condition after the action. A first attempt put a stop phrase outside the completion settings and had no effect. Passing it to the decoder suppressed the condition but still allowed a second paragraph. A host-requested single-line response stopped at the first newline. The pilot then passed 6/6. The single-line mode is explicit for machine-readable decisions without tools. Ordinary chat settings and the exact-match check stayed intact.
+- The fresh routing set uses twelve new topics, twelve new action phrases and five new prompt wordings. It shuffles all three domains into each catalog and replays the same labelled outcomes in reverse order. This measures routing and extraction under a larger catalog. The repeated outcomes do not increase the number of independent evidence scenarios.
+- Browser measurements use local CPU Nano Q4_K_M and MiniLM, a 4,096-token window, six verified compute threads, no prompt reuse and one browser at a time. The question names the topic. The model's job is to return a single exact approved action. The host supplies simulated application evidence only after acceptance. Results apply to this constrained task. Free-form decisions and business impact need separate evaluation.
+
+### Measurements
+
+| Browser run | Exact actions and expected outcomes | Wrong source | Rejected cross-action events | Median first text | Median MiniLM | Peak prompt tokens |
+|---|---:|---:|---:|---:|---:|---:|
+| Document | 20/20 | 0 | 20 | 1,538 ms | 58 ms | 122 |
+| Delivery | 20/20 | 0 | 20 | 1,318 ms | 52 ms | 124 |
+| Support | 20/20 | 0 | 20 | 995 ms | 44 ms | 126 |
+| Fresh document | 20/20 | 0 | 20 | 2,669 ms | 183 ms | 127 |
+| Fresh delivery | 20/20 | 0 | 20 | 2,547 ms | 192 ms | 123 |
+| Fresh support | 19/20 | 0 | 19 | 2,502 ms | 173 ms | 127 |
+
+Nano refused fresh support case 3 after correct source selection. No application or observation was recorded for that request. Keep it as a miss. The 95% minimum is met exactly on that set. The first run sampled 4,019 MiB minimum available RAM and the fresh run 1,774 MiB. The latter dipped below the between-request threshold during inference. Performance on this machine varied with concurrent workloads.
+
+### Other checks
+
+- Local SQLite and PostgreSQL 17 each completed all three original 20-case sets with no wrong source. SQLite also completed the three fresh sets with no misses. These tests rotate browser, Docker and remote harness destinations with fixed responses. Live hosted providers remain a separate check.
+- Both stores passed [isolation with matching identifiers](../../packages/backend/test/verification-workspaces.mjs), [real SQL readback and late correction](../../packages/backend/test/verification-adapters.mjs) and [lifecycle checks](../../packages/backend/test/agent-verification.mjs). Two workspaces could store opposite outcomes under matching IDs. An interrupted multi-effect write resumed from the same action. A revoked grant during a read blocked commit. Duplicate and forged notifications could not supply proof.
+- PGlite replay retained unacknowledged references, omitted client verdicts and never sent the queue through ordinary sync. The application must connect an authenticated transport. No automatic background workers were installed.
+- All 99 access mutations were rejected. Earlier memory, discovery and learning tests passed. Conformance measured 252 of 334 operations with 31 external operations disabled, 50 expected refusals and one blocked fixture. Workspace checks and builds, console staging, agent tests, 278 console tests with a command-only 15 second timeout, 11 package budgets and local host smoke checks passed. The example targets Node 22. This run used Node 26.7.0.
+
+### Reproduction
+
+Build the workspace first. Repeat the first command with the isolated loopback test URL from 2G for PostgreSQL, then unset it. Run each command separately.
+
+```sh
+pnpm --filter @frontbase/backend test:agent-verification
+node packages/backend/test/verification-gates.mjs --fresh
+node packages/backend/test/agent-memory-mutation.mjs
+node packages/frontagent/test/offline-replication.mjs
+node scripts/frontagent-context-4k.mjs <model-directory> --discover --verify --pilot
+node scripts/frontagent-context-4k.mjs <model-directory> --discover --verify
+node scripts/frontagent-context-4k.mjs <model-directory> --discover --verify --fresh
+```

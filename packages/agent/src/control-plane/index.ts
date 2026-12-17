@@ -32,6 +32,7 @@ export * from "./proposals.ts";
 export * from "./knowledge.ts";
 export * from "./knowledge-discovery.ts";
 export * from "./learning.ts";
+export * from "./verification.ts";
 export * from "./workspace-policy.ts";
 export * from "./active-when.ts";
 export * from "./validate.ts";

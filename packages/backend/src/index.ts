@@ -369,4 +369,5 @@ export {datasourceAccountConfigFor} from './api/providers/merge-account.js';
 export {createAdminMfa,isLocalAdmin} from './api/routes/admin-mfa.js';
 export type { WorkspaceAI, WorkspaceAIInput } from './api/routes/workspace-models.js';
 
+export { verificationEvents } from './api/agent-verification.js';
 export { createAgentMemory } from './api/agent-memory.js';

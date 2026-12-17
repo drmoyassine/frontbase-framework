@@ -41,6 +41,14 @@ describe('wllama chat session', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
+    it('stops an explicit decision at a newline without truncating the next chat',async()=>{
+        const session=new WllamaSession();
+        for(const singleLine of [true,undefined]){
+            await session.run({...options(),completion:{messages,...(singleLine && {singleLine})}});
+        }
+        expect(backend.complete.mock.calls.map(([request])=>request.stop)).toEqual([['\n'],undefined]);
+        await session.close();
+    });
     it('limits Nano to one line for exact field reads and keeps actual conditions intact', async () => {
         const session=new WllamaSession();
         for(const text of ['pending: inventory','budget: GBP 10000\ncondition: housing included']) {

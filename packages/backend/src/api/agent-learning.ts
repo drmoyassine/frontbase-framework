@@ -11,13 +11,13 @@ const target=z.object({
     task:code,run:id,scenario:hash,expected:code,revision:time.min(1),destination:z.enum(['browser','docker','remote']),
     skillId:code.optional(),qualifiers:z.array(z.string().regex(/^[a-z0-9]{1,64}$/)).max(8).default([]),
 }).strict();
-const ref={id,trial:hash,verifier:code,time,source:z.enum(['application','tool'])};
+const ref={id,trial:hash,verifier:code,evidence:hash.optional(),time,source:z.enum(['application','tool'])};
 const receipt=z.discriminatedUnion('kind',[
     z.object({...ref,kind:z.literal('applied'),decision:code}).strict(),
     z.object({...ref,kind:z.literal('outcome'),previous:id,result:code,harm:z.boolean(),reason:code}).strict(),
 ]);
 type Entry=z.infer<typeof receipt>;
-type Storage={
+export type LearningStorage={
     open:(resolve:ResolveMemory)=>Promise<AgentMemorySession|null>;
     topic:string;
     audience:string;
@@ -27,10 +27,19 @@ type Storage={
     store:(scope:string,check:()=>Promise<boolean>)=>OfflineStore;
 };
 
+type Journal=Omit<LearningRun,"record"> & {record:(id:string,kind?:Entry["kind"])=>ReturnType<LearningRun["record"]>};
+type Effect={
+    waitMs:number;
+    id:string;
+    policy:string;
+    correlation:string;
+    bind:(trial:string,ticket:string,permit:(active:boolean,write?:boolean)=>Promise<boolean>)=>void;
+};
+
 // The encrypted append log is private to this actor, agent, case and audience.
 // The application retains the underlying evidence, not a copy of the prompt.
 // One prepared item plus 15 linked observations fits a single offline page.
-export async function openLearning(plan:LearningPlan,host:Storage):Promise<LearningRun|null>{
+export async function openLearning(plan:LearningPlan,host:LearningStorage,effect?:Effect):Promise<Journal|null>{
     const {resolve,verify,...input}=plan;
     const parsed=target.safeParse(input);
     if(!parsed.success||typeof resolve!=='function'||typeof verify!=='function')return null;
@@ -54,14 +63,25 @@ export async function openLearning(plan:LearningPlan,host:Storage):Promise<Learn
         return !closed && !!grant && (!write||grant.writable);
     }
     if(!await allowed())return null;
-    const cohort=await sign('learning-cohort-v1',binding,host.audience,topic,destination,spec.skillId??null,spec.qualifiers);
-    const scope=await sign('learning-log-v1',binding,host.audience,run);
+    // One append log per effect. A changed policy or action cannot reinterpret a prepared run.
+    const cohort=effect
+        ? await sign('verification-cohort-v1',binding,host.audience,topic,destination,spec.skillId??null,spec.qualifiers,effect.policy,effect.id)
+        : await sign('learning-cohort-v1',binding,host.audience,topic,destination,spec.skillId??null,spec.qualifiers);
+    const scope=effect
+        ? await sign('verification-log-v1',binding,host.audience,run,effect.id)
+        : await sign('learning-log-v1',binding,host.audience,run);
     const stamp=await host.revision(spec,false);
     if(!stamp||!await allowed())return null;
     const versionKey=stamp;
-    const trial=await sign('learning-trial-v1',cohort,spec,versionKey);
+    const trial=effect
+        ? await sign('verification-trial-v1',cohort,versionKey,spec,effect.correlation)
+        : await sign('learning-trial-v1',cohort,spec,versionKey);
     async function authorized(active:boolean,write=false){
         return await host.revision(spec,active)===versionKey && await allowed(write);
+    }
+    if(effect){
+        const ticket=await sign('verification-action-v1',binding,host.audience,topic,spec,versionKey,effect.policy,effect.correlation);
+        effect.bind(trial,ticket,authorized);
     }
     async function verified(op:string){
         const checked=receipt.safeParse(await verify(op));
@@ -144,16 +164,18 @@ export async function openLearning(plan:LearningPlan,host:Storage):Promise<Learn
             }catch{return 'denied';}
             finally{session?.close();}
         },
-        async record(input){
+        async record(input,kind){
             try{
                 const op=id.parse(input);
                 if(op===run||!await allowed(true))return 'denied';
                 const state=await inspect();
                 if(!state)return 'denied';
                 const prior=state.receipts;
-                if(prior.some(e=>e.id===op))return 'accepted';
+                const seen=prior.find(e=>e.id===op);
+                if(seen)return !kind||seen.kind===kind?'accepted':'denied';
                 const event=await verified(op);
-                if(!event||event.time<state.preparedAt)return 'denied';
+                if(!event||event.time<state.preparedAt||(kind&&kind!==event.kind))return 'denied';
+                if(effect&&event.kind==='outcome'&&(!prior[0]||event.time<prior[0].time+effect.waitMs))return 'denied';
                 if(prior.length>=15||!follows(event,prior.at(-1),state.preparedAt))return 'conflict';
                 const active=event.kind==='applied';
                 const check=async()=>{

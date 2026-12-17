@@ -9,6 +9,8 @@ export type LearningReceipt = {
     trial:string;
     source:'application'|'tool';
     verifier:string;
+    /** Keyed digest of the immutable source in a production verification. */
+    evidence?:string;
     time:number;
 } & (
     | {kind:'applied'; decision:string}
