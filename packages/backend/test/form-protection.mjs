@@ -94,5 +94,52 @@ assert.equal(await deliverInquiry(phase,{...data,source,submissionId,type:'appli
     workflow:{id:workflowId,versionId:version.id}},transport),'completed');
 assert.deepEqual(received[1].fields,{name:'Fixture'});
 assert.deepEqual(received[1].documents,[{field:'private_hash',details:{type:'passport'}}]);
+
+const crmId=crypto.randomUUID();
+const crmNodes=[
+    {id:'submitted',type:formSubmittedTrigger,position:{x:0,y:0}},
+    {id:'crm',type:'inquiry_crm',position:{x:1,y:0},inputs:[{name:'dataSource',type:'string',value:'fixture-crm'}]},
+    {id:'confirm',type:'inquiry_confirmation',position:{x:2,y:0}},
+];
+const crmEdges=[
+    {source:'submitted',target:'crm',sourceOutput:'payload',targetInput:'inquiry'},
+    {source:'crm',target:'confirm',sourceOutput:'receipt',targetInput:'receipt'},
+];
+await phase.upsertWorkflow({id:crmId,name:'CRM fixture',nodes:JSON.stringify(crmNodes),edges:JSON.stringify(crmEdges),isActive:true},now());
+const crmWorkflow=await phase.getWorkflow(crmId);
+const crmVersion=await snapshotWorkflow(phase,crmWorkflow,now(),'Isolated',owner);
+await phase.publishWorkflowIfVersion(crmId,Number(crmWorkflow.version),now());
+const writes=[],emails=[];
+const actions={
+    async record(tenant,datasource,event){
+        assert.equal(tenant,owner);
+        assert.equal(datasource,'fixture-crm');
+        writes.push(event.submissionId);
+        return writes.filter(id=>id===event.submissionId).length===1;
+    },
+    async confirm(email,id,locale,type){
+        assert.ok(writes.includes(id));
+        emails.push({email,id,locale,type});
+    },
+};
+const base={source:{...source,locale:'ar'},fields:{email:'fixture@example.test'},fieldDefinitions:[],
+    workflow:{id:crmId,versionId:crmVersion.id}};
+for(const type of ['application.submitted','appointment.booked']){
+    const event={...base,type,submissionId:crypto.randomUUID()};
+    assert.equal(await deliverInquiry(phase,event,transport,actions),'completed');
+    assert.deepEqual(emails.at(-1),{email:base.fields.email,id:event.submissionId,locale:'ar',type});
+    assert.equal(await deliverInquiry(phase,event,transport,actions,true),'needs_review');
+}
+assert.equal(emails.length,2);
+const priorWrites=writes.length;
+assert.equal(await deliverInquiry(phase,{...base,type:'record.saved',submissionId:crypto.randomUUID()},transport,actions),'needs_review');
+assert.equal(writes.length,priorWrites);
+assert.equal(await deliverInquiry(phase,{...base,type:'inquiry.submitted',submissionId:crypto.randomUUID()},transport,actions),'needs_review');
+assert.equal(emails.length,2);
+const withoutSender={...base,type:'inquiry.submitted',fields:{...base.fields,consent:true},submissionId:crypto.randomUUID()};
+const recordOnly={record:actions.record};
+assert.equal(await deliverInquiry(phase,withoutSender,transport,recordOnly),'needs_review');
+assert.equal(writes.filter(id=>id===withoutSender.submissionId).length,1,'CRM persists even when confirmation is unavailable');
+assert.equal(emails.length,2);
 await db.close();
 console.log('PASS atomic visitor and site limits, strict Turnstile verdicts, and typed form workflow dispatch.');

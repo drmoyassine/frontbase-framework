@@ -2,10 +2,10 @@ import { useState } from 'react';
 import type { PublicFormDraft } from '@frontbase/edge-core';
 import { useWorkflowDrafts, useWorkflowVersions } from '@/stores/actions';
 import { Label } from '@/components/ui/label';
-import { InquiryFollowUpPreset } from './InquiryFollowUpPreset';
+import { InquiryFollowUpPreset, type FollowUpKind } from './InquiryFollowUpPreset';
 
 type Workflow = NonNullable<PublicFormDraft['submission']>['workflow'];
-export function InquiryWorkflowPicker({value,onChange}:{value:Workflow;onChange:(value:Workflow)=>void}) {
+export function InquiryWorkflowPicker({value,onChange,kind}:{value:Workflow;onChange:(value:Workflow)=>void;kind?:FollowUpKind}) {
     const [selected,setSelected]=useState(value?.id ?? '');
     const [creating,setCreating]=useState(false);
     const workflows=useWorkflowDrafts();
@@ -21,8 +21,8 @@ export function InquiryWorkflowPicker({value,onChange}:{value:Workflow;onChange:
             {available.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
         {workflows.isError && <p role="status">Could not load workflows.</p>}
-        {!selected && <button type="button" className="underline" aria-expanded={creating} onClick={()=>setCreating(!creating)}>Set up CRM follow-up</button>}
-        {creating && !selected && <InquiryFollowUpPreset onPublished={id=>{setSelected(id);setCreating(false);}}/>}
+        {!selected && kind && <button type="button" className="underline" aria-expanded={creating} onClick={()=>setCreating(!creating)}>Set up CRM follow-up</button>}
+        {creating && !selected && kind && <InquiryFollowUpPreset kind={kind} onPublished={id=>{setSelected(id);setCreating(false);}}/>}
         {selected && <><a href={`${import.meta.env.BASE_URL.replace(/\/$/,'')}/automations/${encodeURIComponent(selected)}`} target="_blank" rel="noopener noreferrer" className="underline">Open workflow ↗</a><Label htmlFor="inquiry-workflow-version">Workflow version</Label>
             <select id="inquiry-workflow-version" className="w-full rounded border bg-background p-2" value={value?.versionId ?? ''} onChange={event=>{
                 onChange(event.target.value ? {id:selected,versionId:event.target.value} : undefined);

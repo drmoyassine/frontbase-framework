@@ -28,7 +28,7 @@ export function FormSubmitActions({value,onChange}:{value:unknown;onChange(form:
         <Button variant="outline" onClick={()=>{setPending(pin);setOpen(true);}}>{pin?'Edit action':'Add Action'}</Button>
         <ConfigureActionDialog open={open} close={()=>setOpen(false)}>
             <p>On submit → Run workflow</p>
-            {open && <InquiryWorkflowPicker value={pending} onChange={setPending}/>}
+            {open && <InquiryWorkflowPicker value={pending} onChange={setPending} kind={form.recordTarget?undefined:submission.kind??'inquiry'}/>}
             <details>
                 <summary>Form submitted fields</summary>
                 <ul className="space-y-1 text-sm">

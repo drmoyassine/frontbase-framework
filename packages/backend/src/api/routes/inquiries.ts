@@ -18,8 +18,9 @@ import { authoringExecutors, authoringGraph, formSubmittedTrigger, workflowVersi
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
 type Workflow = NonNullable<NonNullable<PublicFormDraft['submission']>['workflow']>;
+export type PublicFollowUpType = 'inquiry.submitted'|'application.submitted'|'appointment.booked';
 export type InquiryEvent = {
-    type: 'inquiry.submitted'|'record.saved'|'application.submitted'|'appointment.booked'; submissionId: string; source: InquiryContext;
+    type: PublicFollowUpType|'record.saved'; submissionId: string; source: InquiryContext;
     fields: FormValues; fieldDefinitions: PublicFormDraft['fields']; workflow?: Workflow;
     recordTarget?: PublicFormDraft['recordTarget'];
     documents?: {field:string; hash:string; details:Record<string,string>}[];
@@ -29,7 +30,7 @@ export interface InquiryActions {
     canWriteRecord?(owner:string,request:Request):Promise<boolean>;
     writeRecord?(target:NonNullable<PublicFormDraft['recordTarget']>,fields:FormValues,context:InquiryContext,id:string,hash:string):Promise<void>;
     record(owner:string, datasourceId:string, event:InquiryEvent):Promise<boolean>;
-    confirm?(email:string, submissionId:string, locale:string):Promise<void>;
+    confirm?(email:string, submissionId:string, locale:string, type:PublicFollowUpType, appointment:InquiryEvent['appointment']):Promise<void>;
 }
 interface FormProtection {
     secret: string;
@@ -63,7 +64,9 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
     const mail = nodes.filter(node=>node.type === 'inquiry_confirmation');
     // Only the transaction-backed preset is safe to reconcile. The existing
     // receipt prevents a second email even if the previous send was uncertain.
-    if(event.type!=='inquiry.submitted' && (crm.length || mail.length))return 'needs_review';
+    const type=event.type;
+    if ((crm.length || mail.length) && (type==='record.saved' ||
+        (type!=='inquiry.submitted' && roots[0]!.type!==formSubmittedTrigger))) return 'needs_review';
     const repeatableHttp=event.type==='record.saved' && selected.idempotentHttp===true && httpNodes.size===1;
     if (reconcile && (event.type==='record.saved'
         ? nodes.some(node=>!(repeatableHttp && node.type==='http_request') && !['trigger','manual_trigger',formSubmittedTrigger,'transform','condition','output','log'].includes(node.type))
@@ -86,7 +89,7 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
     };
     if (crm.length>1 || mail.length>1 ||
         (crm[0] && (!actions || !wired(crm[0].id,roots[0]!.id,'payload','inquiry'))) ||
-        (mail[0] && (!actions?.confirm || !crm[0] || !wired(mail[0].id,crm[0].id,'receipt','receipt')))) return 'needs_review';
+        (mail[0] && (!crm[0] || !wired(mail[0].id,crm[0].id,'receipt','receipt')))) return 'needs_review';
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
@@ -102,14 +105,23 @@ export async function deliverInquiry(store: Phase2Store, event: InquiryEvent, ex
             const datasource=(node.data?.inputs??node.inputs??[]).find(input=>input.name==='dataSource')?.value;
             executors.register({types:['inquiry_crm'],async execute(){
                 if(typeof datasource!=='string'||!datasource)throw Error('inquiry_datasource_missing');
-                const fresh=await actions.record(event.source.owner,datasource,event);
+                const fresh=await actions.record(event.source.owner,datasource,event).catch(()=>{
+                    console.warn('[frontbase] form_follow_up_failed', {stage:'crm',type});
+                    throw Error('form_crm_failed');
+                });
                 return {receipt:fresh ? event.submissionId : null};
             }});
             executors.register({types:['inquiry_confirmation'],async execute(_node,input){
                 const email=event.fields.email;
-                if(input.receipt!==event.submissionId || typeof email!=='string' || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email) || email.length>254 || event.fields.consent!==true)
+                // An unconfigured sender must leave the committed CRM record available for staff.
+                if(!actions.confirm || type==='record.saved' || input.receipt!==event.submissionId || typeof email!=='string' ||
+                    !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email) || email.length>254 ||
+                    (type==='inquiry.submitted' && event.fields.consent!==true))
                     throw Error('inquiry_confirmation_unavailable');
-                await actions.confirm!(email,event.submissionId,event.source.locale);
+                await actions.confirm(email,event.submissionId,event.source.locale,type,event.appointment).catch(()=>{
+                    console.warn('[frontbase] form_follow_up_failed', {stage:'confirmation',type});
+                    throw Error('form_confirmation_failed');
+                });
                 return {accepted:true};
             }});
         }
