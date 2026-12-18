@@ -260,6 +260,9 @@ try {
         const lessons=await sdk.openOfflineCollection(id,'progress');
         if ((await lessons.get('chapter'))?.status !== 'complete') throw Error('Lost prior guest data');
     },id);
+    // Release the first PGlite worker before starting the second guest on
+    // constrained machines. Return to the same browser context to check it.
+    if (lowMemory) await page.goto('about:blank');
     const other=await browser.newPage();
     await other.goto(origin+'/course');
     await other.evaluate(async id=>{
@@ -270,8 +273,9 @@ try {
     const guestRows=await pull(other);
     assert.equal(guestRows.length,1);
     assert.equal(guestRows[0].value.fields.message,'different guest');
-    assert.deepEqual((await pull(page)).map(r=>r.key).sort(),rows.map(r=>r.key).sort());
     await other.close();
+    if (lowMemory) await page.goto(origin+'/course');
+    assert.deepEqual((await pull(page)).map(r=>r.key).sort(),rows.map(r=>r.key).sort());
     // Render a real inquiry and exercise its progressively enhanced buttons.
     // No ticket, consent or unselected field may enter the personal draft.
     const draftPage = { ...createInquiryForm(), offlineDraft:{profileId:id,fields:['message']} };
@@ -384,6 +388,7 @@ try {
     const saving=hosted.locator('#save-history');
     await hosted.getByText('Hosted test',{exact:true}).waitFor();
     assert(await saving.isChecked());
+    assert.match(await hosted.locator('#offline').textContent(),/Clearing site data removes unsynced changes/);
     const send=async text=>{
         await hosted.locator('#prompt').fill(text);
         await hosted.getByRole('button',{name:'Send',exact:true}).click();
@@ -414,6 +419,10 @@ try {
     assert.deepEqual(await pull(hosted),history);
     await hosted.close();
     await ctx.close();
+    if (lowMemory) {
+        await browser.close();
+        browser=await chromium.launch({executablePath:process.env.CHROME_EXE,args});
+    }
     // Real app sessions with only the upstream identity provider simulated.
     const cipher=await createSecretCipher(secret);
     const now=new Date().toISOString();
@@ -547,9 +556,26 @@ try {
         await local.put('chapter',{status:'pending on lost device'});
         if((await local.get('chapter'))?.status!=='pending on lost device')throw Error('Missing pending edit');
     },id);
+    // Closing an incognito context alone cannot show whether all kinds of
+    // origin storage were actually removed. Clear only the test origin, while
+    // disconnected, and verify on an inert document before reconnecting.
+    const inventory=()=>a.tab.evaluate(async()=>({
+        databases:(await indexedDB.databases()).length, caches:(await caches.keys()).length, keys:localStorage.length,
+    }));
+    const before=await inventory();
+    assert(before.caches>0 && before.databases>0);
+    await a.tab.goto('about:blank');
+    const cdp=await a.client.newCDPSession(a.tab);
+    try {
+        await cdp.send('Storage.clearDataForOrigin',{origin,storageTypes:'all'});
+    } finally { await cdp.detach(); }
+    await a.tab.route(origin+'/empty',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+    await a.tab.goto(origin+'/empty');
+    assert.deepEqual(await inventory(),{databases:0,caches:0,keys:0});
     await a.client.close();
     const recovered=await device(user);
     assert.deepEqual(await recovered.tab.evaluate(()=>window.lessons.get('chapter')),{status:'offline edit'});
+    assert(!JSON.stringify(await pull(recovered.tab)).includes('pending on lost device'));
     await recovered.tab.goto(chatUrl);
     await recovered.tab.locator('#offline > summary').click();
     await recovered.tab.locator('#memory').waitFor();
@@ -562,6 +588,13 @@ try {
     await recovered.client.close();
     console.log('PASS signed-in memory deletion after reconnect and chat, note and record recovery on a clean client');
     await sessions.revoke(b.handle);
+    const rejected=await b.tab.evaluate(async path=>{
+        const change={op:crypto.randomUUID(),kind:'record',key:'progress:revoked',base:0,deleted:false,
+            value:{status:'revoked write'}};
+        return (await fetch(path,{method:'POST',headers:{'content-type':'application/json'},
+            body:JSON.stringify({changes:[change]})})).status;
+    },api);
+    assert.equal(rejected,401,'a revoked session must not write to the account or a guest scope');
     await assert.rejects(pull(b.tab),/401/);
     await b.client.close();
     const unrelated=await device(crypto.randomUUID());

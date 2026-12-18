@@ -1,5 +1,6 @@
 // Run after building @frontbase/backend. One in-memory PGlite worker-compatible
 // connection, one SQLite deployment and a second writer using the server API.
+import './offline-cache.mjs';
 import {createHash} from 'node:crypto';
 import {miniLMAssets,noteSourceDigest,noteVectorFormat} from '../../agent/dist/browser-models.js';
 import assert from 'node:assert/strict';

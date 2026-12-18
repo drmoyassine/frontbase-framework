@@ -1,5 +1,77 @@
 # Sprint 2K.5 · Offline qualification
 
+## Disposable acceptance run after 82f28c6b
+
+19 December 2026 · Tests used disposable accounts, synthetic data and published assets. The candidate cache change was tested separately from the existing deployments. No production credentials, profiles or customer records were used for the application checks.
+
+### 1 · Personal data on independent devices
+
+A temporary site on the VPS ran the deployed CMS image (`sha256:fbc070d9da98…`), a separate PostgreSQL 17 database, Supabase Auth v2.199.0 and a private HTTPS gateway. Windows Chrome and Linux Chromium on the VPS independently obtained password grants for the same disposable user. Frontbase validated the bearer through the deployed provider and issued secure HTTP-only app cookies. The gateway restricted test access. It did not supply a Frontbase identity. The model directory was mounted read-only. Both temporary services were removed after verification.
+
+| Probe | Observed result |
+| --- | --- |
+| Offline restart | Windows edited two app records, saved a personal note, asked Nano to say hello, closed the process and reopened disconnected. The note, question and edits survived. The reply before restart was “Hello! How can I assist you today?” No successful non-worker response was needed for recovery. |
+| Conflict resolution | Linux independently read the seed values and changed both records. Windows saw two conflicts and kept its own value for one and the server value for the other. Linux read both final values, the conversation and the note. |
+| Lost acknowledgement | Windows discarded an HTTP 200 after the upstream commit. Two sends used the same operation ID. PostgreSQL contained exactly one receipt for that ID. Linux read the value once and a fresh Windows client verified version 1. |
+| Deletion and boundaries | Linux observed note removal. A clean sign-in read the tombstone. An expired session and an explicitly revoked session each returned 401. Logout, a different user and a clean guest returned no private rows. |
+
+The first Linux browser failed in `Cache.put` while staging the ONNX runtime. Its quota estimate was 2,073 MiB with 25 MiB used. A direct read of the same asset returned all 13,479,978 bytes. HTTP/1.1 alone did not help. Full Chromium with a paced connection completed the paired test. A second fresh profile reproduced the error without pacing. This isolates the failure to the streaming cache write without establishing a specific Chromium defect.
+
+The candidate [installer](../../packages/frontagent/src/offline/prepare.ts) retries a WASM cache write once after a network exception, rechecking the public response and bounding the copy to 16 MiB. It refuses encoded, missing-length, oversized and incomplete bodies. It leaves model downloads, snapshots, quota errors and authorization failures alone. On unpaced Linux Chromium, the compiled candidate encountered one failed cache write, recovered all 13,479,978 bytes and opened the deployed SDK against an empty second account. [Regression checks](../../packages/frontagent/test/offline-cache.mjs) cover the retry and refusal cases.
+
+### 2 · Builder and application recovery
+
+A fresh local site served the deployed VPS console files. The builder enrolled without downloading a model and saved an encrypted note before the operator enabled passphrase reopening. After preparing Nano and MiniLM, the test stopped the origin, closed Chrome and reopened offline. A wrong passphrase failed. The correct passphrase allowed a private edit, a new local page and another note. They survived a second restart. Note access was explicitly enabled in the published profile. Nano returned Kyoto for the projector without selecting Oslo from the printer note. In the earlier run without that permission, the note was visible to its author and the model abstained.
+
+A second signed-in client changed the original server draft. Review detected the conflict. Losing sign-in blocked the copy and an unauthorized direct create. Fresh sign-in allowed exactly one reviewed private copy. The server edit survived and the unreviewed local page stayed local. Both private routes returned 404 anonymously. Minimum sampled free memory in the successful combined run was 2,581 MiB. An earlier attempt stopped at the memory guard. The repeat used low-memory WASM compilation and disabled back-forward caching.
+
+The companion application test used deployed Frontbase Cloud visitor files with disposable Supabase Auth and PostgreSQL. The form restored only eligible values, required a fresh ticket for the online path and never called the signed submission endpoint from offline replay. Deletion and both conflict choices passed. A repeated personal submission produced one inbox copy. A 403 removed the previously cached editor. A revoked app session could neither write an eligible collection nor read the prior records. These tests did not send an external inquiry or grant arbitrary data-source access.
+
+### 3 · Simulated loss and storage pressure
+
+Two earlier attempts stopped at the RAM guard (2,277 and 2,295 MiB available). The repeat released the guest page before switching identities and ran signed-in cases in separate mobile Chromium contexts. It kept the assertions and used 59 successful Supabase Auth validations. The minimum sampled free RAM was 2,545 MiB.
+
+- An interrupted upgrade retained the prior install, pending form, collection edit and receipt.
+- A 390 × 844 touch viewport held 47,912,447 origin bytes with an acknowledged version and an offline replacement. With the client disconnected, clearing only that disposable origin reduced one IndexedDB database, three caches and one local storage key to zero. A clean profile signed in and recovered the acknowledged record in 12,858 ms including the new sign-in and initial sync. The conversation and note returned. The pending edit was absent from the server. Total local erasure cannot reveal the contents of unsynced edits. The candidate visitor UI warns about that risk before clearing storage.
+- With the Study in USA assets, an enforced 8 MiB quota produced the storage-full message. Restoring quota and retrying prepared Nano and both MiniLM files. The restarted browser answered the clock query offline using 23 cached responses, no outside requests and no successful network responses. Minimum free RAM was 2,656 MiB.
+
+Physical phone storage pressure, operating-system eviction and real mobile latency remain unverified. The two independent devices in step 1 were desktop Windows and a Linux VPS. These simulations do not qualify a specific mobile OS.
+
+### 4 · Published revision across runtimes
+
+A local comparison combined the [browser](../../scripts/test-frontagent-records.mjs) and [server](../../scripts/test-frontagent-record-runtimes.mjs) checks against the same [disposable fixtures](../../packages/backend/test/record-parity.mjs). Each application published its own revision 2 with an approved field, text-identifier instructions, temperature 0, a 512-token output cap, no tools and personal notes disabled. A writer seeded a rival record, an older value and a replacement. The reviewer was granted the selected record on the three destinations. All three clients used that application's same revision, question order and records. The two-question pilot was excluded from the following results.
+
+| Application | Browser Nano | Docker Qwen3.5-0.8B | Workers AI Gemma 4 26B A4B |
+| --- | --- | --- | --- |
+| Equipment servicing | 20/20 · 2,951 ms | 20/20 · 835 ms | 20/20 · 451 ms |
+| Order fulfillment | 20/20 · 2,478 ms | 20/20 · 642 ms | 20/20 · 494 ms |
+| Project delivery | 20/20 · 2,460 ms | 20/20 · 699 ms | 20/20 · 451 ms |
+
+Each cell gives correct answers and median latency. Browser timing ends at visible text. Docker and Workers AI timing ends at the validated response. Do not compare these as identical first-token measurements. The local profiles started at 4K and six CPU threads. The remote service controls its own resources. Only one model ran at a time. Minimum sampled free system memory was 2,368 MiB.
+
+All nine banks selected the expected field and returned the exact current digits without a rival or superseded answer. This measures short identifier extraction. It cannot establish broad conversational accuracy. Browser use did not call the hosted model. The server fixture checked streaming, model identity, temperature, output limit and exclusion of unrelated history and tools. Each destination refused a missing grant. In a separate interruption on each destination, cancellation and grant removal prevented the protected answer from appearing. All three applications published a change and rolled back from revision 3 to a new revision 4. The stale assignment failed until explicitly rebound.
+
+A separate read-only profile allowed `pages_list` once and denied `pages_update` with 403. Both hosted models returned the disposable page title. Qwen streamed 14 text deltas for ordinary chat and 10 for the page read (first text 2,390 and 1,901 ms). Workers AI streamed 20 and 9 (1,014 and 1,086 ms). The separate Docker visitor streamed 26 deltas with first text at 370 ms. The browser visitor produced an offline reply in step 1. Remote visitor inference remains unsupported. A hosted model still requires connectivity.
+
+A supplementary routing check used one published Reader revision 2 in Smart mode for all three runtimes. Each streamed the compass explanation with no tool calls, then used `pages_list` exactly once in a new chat and returned “Orchid Observatory”. The write probe returned 403. Nano showed 28 and 10 visible updates. Qwen streamed 19 and 10 text deltas and Workers AI streamed 20 and 7. First text took 6,864 and 5,146 ms on Nano, 1,963 and 6,773 ms on Qwen and 33,531 and 939 ms on Workers AI. The initial remote response was slow. These two requests per runtime cannot establish typical latency. Minimum sampled free memory was 2,346 MiB.
+
+In the earlier explicit Tool Loop control, Nano read the page list unnecessarily when asked to explain a compass. This mode bypasses semantic tool selection and offers the granted tool directly. The read was authorized and irrelevant. The control stopped on that assertion. Preserve this failure for Module 3A separately from the record and memory accuracy tests.
+
+### Acceptance gates and repeatability
+
+The separate 80-question Nano check used 128 notes with the index 25% prepared. The [95% gate](../../scripts/report-frontagent-memory-evidence.mjs) passed with 40/40 correct source selections, 40/40 supported literal answers and 40/40 abstentions or clarifications. No wrong source or unnecessary reference was selected. Median first text took 649 ms on supported prompts. Browser private memory measured 1,452 MiB and the lowest sampled free RAM in this check was 2,420 MiB. The 80 questions are independent of the 180 published-record replies.
+
+The [offline app test](../../scripts/test-frontagent-offline-app.mjs) now clears an isolated origin while disconnected, checks that the pending edit never reached the server, and attempts a write after revocation. The low-memory path releases the guest page between identities and restarts Chromium before the signed-in cases. In the rebuilt application suite the minimum observed free memory was 2,858 MiB.
+
+The following checks passed locally after the implementation change.
+
+- Serial workspace check and build, console pin (32 JS files and one stylesheet) and all 11 package size budgets.
+- Offline cache, replication and vector transport through 1,000 records. Backend sync, builder and record connection tests included account, role and tenant restrictions, revocation, reassignment, deletion, expiry and rollback. All 60 controlled source checks passed.
+- Rebuilt Chromium shell and application tests with the real quota override, existing shell recovery, public exclusions and interrupted upgrade. The independent-device proof above used the deployed build. The Linux recovery probe ran the compiled candidate installer against those assets. No production services were upgraded.
+- For a repeat, use the [commands below](#reproduce) and the [record test fixtures](../../packages/backend/test/record-parity.mjs). The local comparison used one in-memory fixture per application across all three destinations. Independent invocations of the repository runners generate different random record values. Use the same fixture and revision when comparing replies. Keep any provider adapter private and use synthetic fields only.
+
+The tested software paths meet this sprint’s acceptance criteria. Physical phone testing remains open. The runs do not constitute general release approval, support for arbitrary offline writes, or verification of every identity provider.
+
 ## VPS visitor installation at 6ba2120f
 
 18 December 2026 · [PR #76](https://github.com/drmoyassine/frontbase-framework/pull/76) merged at [6ba2120f](https://github.com/drmoyassine/frontbase-framework/commit/6ba2120fefe55b9f7ae23951c14d264c4f6e3ad5). The merge tree matched 23ad8198. [All 14 PR checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/50368902304) and the [main run](https://github.com/drmoyassine/frontbase-framework/actions/runs/50371260309) passed. Only the single-site VPS was redeployed. The two Workers stayed at the previous rollout. No npm publication.
