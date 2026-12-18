@@ -76,6 +76,27 @@ const origin = 'http://127.0.0.1:'+server.address().port;
 let browser;
 try {
     browser=await chromium.launch({executablePath:process.env.CHROME_EXE,args:['--disable-gpu','--disable-sync','--disable-background-networking']});
+    // An isolated browser can report no network while its local server is reachable.
+    // Start from an empty origin so an active worker cannot mask a failed install.
+    const isolated=await browser.newContext();
+    try {
+        const tab=await isolated.newPage();
+        await tab.goto(origin+visitor+'visitor.html');
+        await tab.evaluate(async base=>{
+            Object.defineProperty(navigator,'onLine',{value:false});
+            if(await navigator.serviceWorker.getRegistration('/')) throw Error('Expected a clean origin');
+            const {prepareOfflineShell}=await import(base+'assets/prepare.js');
+            await prepareOfflineShell({surface:'visitor',assets:[]});
+            await navigator.serviceWorker.ready;
+        },base);
+        await tab.waitForFunction(()=>!!navigator.serviceWorker.controller);
+        await isolated.setOffline(true);
+        const res=await tab.reload();
+        assert(res?.ok() && res.fromServiceWorker(),'Visitor must reopen without the local server');
+        assert.equal(await tab.locator('h1').innerText(),'Public agent');
+    } finally { await isolated.close(); }
+    assert(reads.includes(visitor+'offline-db/vector/vector.tar.gz'));
+    reads.length=0;
     const context=await browser.newContext();
     const page=await context.newPage();
     const install = () => page.evaluate(async base=>{

@@ -125,6 +125,8 @@ const engine = await createCmsEngine({
     workspaceAI: compose?.workspaceAI,
     workspaceModelFetch: env.FRONTBASE_OFFLINE_MODELS_DIR?.trim()
         ? await modelMedia(env.FRONTBASE_OFFLINE_MODELS_DIR.trim()) : undefined,
+    visitorModelFetch: env.FRONTBASE_VISITOR_MODELS_DIR?.trim()
+        ? await modelMedia(env.FRONTBASE_VISITOR_MODELS_DIR.trim(), env.FRONTBASE_OFFLINE_MODELS_DIR?.trim()) : undefined,
     agentControlPlane: { source: env.FRONTBASE_AGENT_CONTROL_PLANE, key: env.FRONTBASE_AGENT_CONTROL_PLANE_KEY },
     hostedFrontAgentModel: hostedModel,
     // The edge-engines system card must describe THIS host, not Cloudflare —

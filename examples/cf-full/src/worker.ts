@@ -164,6 +164,7 @@ export interface CmsEngineOptions {
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
     workspaceAI?: WorkspaceAI;
     workspaceModelFetch?: Parameters<typeof createApiApp>[0]['workspaceModelFetch'];
+    visitorModelFetch?: Parameters<typeof createApiApp>[0]['visitorModelFetch'];
     agentControlPlane?: Parameters<typeof createApiApp>[0]['agentControlPlane'];
     hostedFrontAgentModel?: string;
     systemBindingNames?: string[];
@@ -514,6 +515,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // so self-hosts don't report "Cloudflare D1" they don't have.
         workspaceAI: opts.workspaceAI,
         workspaceModelFetch: opts.workspaceModelFetch,
+        visitorModelFetch: opts.visitorModelFetch,
         agentControlPlane: opts.agentControlPlane,
         hostedFrontAgentModel: opts.hostedFrontAgentModel,
         systemEdge: { ...(opts.systemEdge ?? {provider:'cloudflare',name:'Local Edge',db:'Cloudflare D1'}), bindingNames:opts.systemBindingNames },

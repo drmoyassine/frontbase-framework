@@ -1,6 +1,7 @@
 import { clockTool, createFrontagent, disconnectOfflineApp, visitorSavingEnabled } from './index';
 import { enableVisitorSaving, prepareVisitor, previousTurns, saveTurn, visitorPreferenceKey } from './visitor-offline';
 import { browserModels, isBrowserModelId, qwenModel } from '@frontbase/agent/browser-models';
+import notices from '../THIRD-PARTY-NOTICES.txt?raw';
 import { streamChatCompletion } from './chat-stream';
 import { resolveVisitorProfile, type VisitorProfile } from './visitor-profile';
 import type { OfflineStore } from './offline/client';
@@ -85,7 +86,8 @@ async function start() {
     document.querySelector('h1')!.textContent = profile.name;
     const dockerProfile = profile.runtime === 'docker' ? profileId || config.get('docker') : null;
     const browser = browserModels.find(entry => entry.id === profile.browserModel) ?? qwenModel;
-    const newAgent = () => dockerProfile ? undefined : createFrontagent({ model: browser.id, tools: profile.clock ? [clockTool] : [] });
+    const localProfileId = profile.localMedia ? profileId ?? undefined : undefined;
+    const newAgent = () => dockerProfile ? undefined : createFrontagent({ model: browser.id, localProfileId, tools: profile.clock ? [clockTool] : [] });
     let agent = newAgent();
     const history: DeviceTurn[] = [{ role: 'system', content: (profile.instructions || 'Help the visitor. Answer briefly.').slice(0, 2000) }];
     if (dockerProfile) {
@@ -94,7 +96,12 @@ async function start() {
     } else {
         document.getElementById('runtime-help')!.textContent =
             browser.label + ' runs on your device. First use downloads ' + Math.round(browser.bytes / 1048576) + ' MiB.' +
-            (profile.clock ? ' Local tool selection uses another 23 MiB once.' : '');
+            (profile.clock ? ' Local tool selection uses another 23 MiB once.' : '') +
+            (localProfileId ? ' Files come from this site.' : '');
+        // Bundle the notices with the visitor so they remain available after disconnection.
+        const licenses = document.getElementById('licenses')!;
+        licenses.querySelector('small')!.textContent = notices;
+        licenses.hidden = false;
     }
     const stop = document.querySelector<HTMLButtonElement>('#stop')!;
     function line(text: string) {
@@ -204,7 +211,7 @@ async function start() {
             if (invalidated) return;
             if (manual && !dockerProfile && profile.clock) {
                 const { prepareVisitorRouter } = await import('./visitor-tools');
-                await prepareVisitorRouter(active.signal, text => { deviceStatus.textContent = text; });
+                await prepareVisitorRouter(active.signal, text => { deviceStatus.textContent = text; }, localProfileId);
                 if (invalidated) return;
             }
             const changed = storage !== store;
@@ -232,7 +239,7 @@ async function start() {
                 deviceStatus.textContent = active.signal.aborted ? 'Stopped' :
                     error instanceof DOMException && error.name === 'QuotaExceededError' ?
                     'Storage is full. Free space on this device and retry.' :
-                    'Offline setup failed' + (http ? ' (' + http + ')' : '') + '. Check your connection and retry.';
+                    'Offline setup failed' + (http ? ' (' + http + ')' : '') + (localProfileId ? '. Check this site’s model files and retry.' : '. Check your connection and retry.');
             } finally { active = undefined; busy(false); }
         };
         async function chooseSaving(enabled: boolean) {

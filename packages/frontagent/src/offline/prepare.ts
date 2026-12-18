@@ -15,7 +15,8 @@ async function activate() {
     if (!navigator.onLine) {
         const active = (await navigator.serviceWorker.getRegistration('/'))?.active;
         if (active?.state === 'activated') return;
-        throw Error('Connect once to enable offline access.');
+        // Loopback and LAN servers can be reachable without an internet connection.
+        // On first use, let registration test the actual origin.
     }
     const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
     const worker = registration.installing ?? registration.waiting ?? registration.active;

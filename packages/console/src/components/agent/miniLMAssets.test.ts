@@ -27,6 +27,17 @@ describe('MiniLM asset verification', () => {
     });
     afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
+    it('does not fall back to private or external files when the visitor source fails', async () => {
+        const id='08505ccb-3304-4ad4-8428-a101fd001617';
+        download.mockResolvedValueOnce(new Response(null,{status:503}));
+        await expect(loadVisitorMiniLMAsset('tokenizer',new AbortController().signal,true,undefined,id))
+            .rejects.toThrow('HTTP 503');
+        expect(download).toHaveBeenCalledOnce();
+        expect(download).toHaveBeenCalledWith('/api/frontagent/visitor/'+id+'/media/minilm-l6-v2-tokenizer-v1.json',
+            expect.objectContaining({mode:'same-origin',redirect:'error',credentials:'omit'}));
+        expect(write).not.toHaveBeenCalled();
+    });
+
     it('verifies a fresh download and rechecks each OPFS hit', async () => {
         expect(new TextDecoder().decode(await load())).toBe('abc');
         await load();

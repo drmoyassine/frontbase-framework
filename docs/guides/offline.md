@@ -26,6 +26,36 @@ node scripts/self-host/prepare-models.mjs /srv/frontbase-models \
 
 To search only personal notes in a browser chat, enable notes in the published profile and start the question with `/notes `. This uses the current question, excludes other chat turns, attachments and tools, and asks for more information if no evidence qualifies. The answer still uses the agent's instructions and local model. For automatic retrieval from one personal note, enable notes as the only reference source and choose a reference limit of one. Check important answers against the source.
 
+### Install a published visitor agent without internet access
+
+A first visit needs access to the local Frontbase site. The site and the visitor can be isolated from the internet throughout. After preparation the visitor can close the browser and reopen the saved chat even when the site is unreachable. Use the single-site Node or source Compose deployment and trusted HTTPS or localhost.
+
+1. Choose the browser model in a published visitor profile. Use only files you have permission to redistribute. Anyone with that profile link can download its selected model. With the local clock tool enabled, visitors can also download the two MiniLM files. Visitor chat is text only, including on Vision.
+2. On a built checkout, stage a **new, separate** directory outside the web root and Docker build context. For example, prepare Nano with the following command. The helper checks sizes and SHA-256 digests without calling the Hub.
+
+```sh
+node scripts/self-host/prepare-models.mjs /srv/frontbase-visitor-models \
+  encoder=/media/model_int8.onnx tokenizer=/media/tokenizer.json \
+  nano=/media/LFM2.5-230M-Q4_K_M.gguf
+```
+
+3. Transfer the directory to the isolated host. For Node, set `FRONTBASE_VISITOR_MODELS_DIR=/srv/frontbase-visitor-models` and restart the server. For Compose, set `FRONTBASE_VISITOR_MODEL_MEDIA=/srv/frontbase-visitor-models` in `.env` and add `-f docker-compose.visitor.yml` to the existing Compose command. The following example keeps both public and private media on the local network. It assumes the private media above and all container images have already been prepared.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.offline.yml \
+  -f docker-compose.visitor.yml up -d --no-build --pull never
+```
+
+   If your host accepts only one Compose file, select **docker-compose.visitor-host.yml** and set the same `FRONTBASE_VISITOR_MODEL_MEDIA` variable. This entry point includes the regular stack and the public visitor overlay. It requires Compose support for a list of paths in `include`. Check the resolved mount with `docker compose -f docker-compose.visitor-host.yml config` before deployment. The directory must already exist on the Docker host. Private models still use the regular defaults.
+
+4. Open `/frontbase-admin/frontagent/visitor.html#profile=<published-profile-id>` on the same site. Check for **Files come from this site**. Choose **Offline access → Prepare this device** and wait for **Offline model ready**. Reopen the same link in the same browser profile with the network off and send a message. Preparing the device enables saved chat and sync. First use can also download files on demand.
+
+Browser visitors can expand **Model licenses** without connecting to a third party. The notices cover the available families. Review redistribution terms for the files you select, including the LFM commercial use conditions. For initial installation the browser must reach this site over HTTPS or loopback. A device can report no internet connectivity even when that local origin is reachable.
+
+The visitor overlay mounts only the approved public directory read-only. It can run alone if other services are already provisioned or disabled. It does not disable internet access or prepare hosted inference. Without the overlay or Node option, the regular public download source remains in use. Private workspace media is never a fallback. Keep the two mounts distinct.
+
+If preparation fails, check the published model, the file set and free browser storage. Correct the media offline, mount a verified replacement and retry. Never edit active media in place. Missing or invalid files fail locally. Publishing a different model changes new downloads immediately. A device that already received public files can keep them while disconnected. Reconnect and prepare again after changing the published profile.
+
 ### Use the builder
 
 1. Sign in as a workspace manager. Frontbase opens encrypted local storage, starts sync and saves the page list, published agent configuration and app files in the background. In **AI Agents → Workspace agent → Settings → Offline access**, check for **Saving locally and syncing**. Use **Save** as usual. With local storage available the builder journals an existing page before sending the edit to the server.

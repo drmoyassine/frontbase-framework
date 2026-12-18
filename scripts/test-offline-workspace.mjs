@@ -4,17 +4,18 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { freemem, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { browserModels, miniLMAssets } from '../packages/agent/dist/browser-models.js';
+import { browserModels, miniLMAssets, visitorMediaPath } from '../packages/agent/dist/browser-models.js';
 
-const { chromium } = createRequire(resolve('examples/cf-full/package.json'))('@playwright/test');
+const { chromium, request } = createRequire(resolve('examples/cf-full/package.json'))('@playwright/test');
 const model = browserModels.find(m=>m.id===process.argv[3]);
 assert(model && process.argv[2], 'Supply media directory and nano, mini, vision or qwen');
+const visitor=process.argv.includes('--visitor');
 const free = () => Math.floor(freemem()/1048576);
 const reserve = model.id==='qwen'?4190:model.id==='vision'?3900:3650;
 for(let i=0;i<36 && free()<reserve;i++) await wait(2500);
@@ -25,14 +26,19 @@ const port = socket.address().port;
 await new Promise(done=>socket.close(done));
 const origin = 'http://127.0.0.1:'+port, admin=origin+'/frontbase-admin', api=origin+'/api/edge-workspace-models';
 const dir = await mkdtemp(join(tmpdir(),'fb-offline-test-'));
+const media=resolve(process.argv[2]);
+const repair=visitor && process.argv.includes('--repair');
+const publicDir=repair ? join(dir,'public') : media;
+const file=item=>basename(new URL(item.upstreamUrl).pathname);
+if(repair)await mkdir(publicDir);
 const email='operator@example.test', password=randomUUID()+'Aa1!', passphrase=randomUUID();
 let context, page, floor=free(), pressure=false, outside=0, network=0, cached=0;
 const assets=new Set();
 const server=spawn(process.execPath,['dist/node.mjs'],{cwd:resolve('examples/cf-full'),windowsHide:true,env:{
     SystemRoot:process.env.SystemRoot,PATH:process.env.PATH,TEMP:process.env.TEMP,NODE_ENV:'production',
-    PORT:String(port),HOST:'127.0.0.1',ADMIN_EMAIL:email,ADMIN_PASSWORD:password,ADMIN_ROLE:'owner',
+    PORT:String(port),HOST:'127.0.0.1',ADMIN_EMAIL:email,ADMIN_PASSWORD:password,ADMIN_ROLE:visitor?'master_admin':'owner',
     SESSION_SECRET:randomUUID(),APP_DB_URL:'file:'+join(dir,'test.db').replaceAll('\\','/'),
-    FRONTBASE_OFFLINE_MODELS_DIR:resolve(process.argv[2]),
+    [visitor?'FRONTBASE_VISITOR_MODELS_DIR':'FRONTBASE_OFFLINE_MODELS_DIR']:publicDir,
 },stdio:['ignore','ignore','pipe']});
 server.stderr.on('data',data=>{if(/error|failed/i.test(String(data))) console.log('host warning', String(data).replaceAll(password,'***').slice(0,160))});
 const stop=async()=>{
@@ -66,11 +72,98 @@ async function open(offline){
                 network++;
             }
         }
-        else if(r.url().startsWith(api+'/weights/')) assets.add(new URL(r.url()).pathname);
+        else if(r.url().startsWith(api+'/weights/') || (visitor && r.url().includes('/media/'))) assets.add(new URL(r.url()).pathname);
     });
     page=context.pages()[0]??await context.newPage();
     page.setDefaultTimeout(22000);
     page.on('pageerror',e=>console.error('page error',e.message.slice(0,120)));
+}
+async function visitorInstall(client,cookie){
+    const created=await client.post(origin+'/api/edge-engines/local-edge/agent-profiles',{
+        headers:{origin,cookie}, data:{name:'Offline visitor',slug:'offline-visitor',
+            visitor_runtime:'browser',visitor_model:model.id,visitor_clock:true,
+            visitor_instructions:'Reply briefly in English.'},
+    });
+    assert.equal(created.status(),201,(await created.text()).slice(0,200));
+    const {id}=await created.json();
+    const path='/frontagent/visitor.html#profile='+id;
+    // Drop the API session. No operator cookies or previous browser profile.
+    await client.dispose();
+    await open(false);
+    assert.equal((await context.cookies()).length,0);
+    const profile=await (await context.request.get(origin+'/api/frontagent/visitor/'+id)).json();
+    assert(profile.localMedia && profile.clock && profile.browserModel===model.id,JSON.stringify(profile));
+    const expected=[model,miniLMAssets.encoder,miniLMAssets.tokenizer].map(item=>visitorMediaPath(id,item));
+    if(repair){
+        // Never edit the operator's media. Simulate an incomplete transfer and
+        // an equal-size corrupted tokenizer in the disposable test directory.
+        assert.equal((await context.request.head(origin+expected[0])).status(),503);
+        for(const asset of [model,miniLMAssets.encoder])await copyFile(join(media,file(asset)),join(publicDir,file(asset)));
+        await writeFile(join(publicDir,file(miniLMAssets.tokenizer)),Buffer.alloc(miniLMAssets.tokenizer.bytes));
+    }
+    const range=await context.request.get(origin+expected[0],{headers:{Range:'bytes=0-3'}});
+    assert.equal(range.status(),206);
+    assert.equal((await range.body()).toString(),'GGUF');
+    console.log('Verified published profile and anonymous GGUF range. Starting clean install.');
+    await visit(path);
+    await page.waitForFunction(()=>!document.querySelector('#prompt').disabled);
+    assert.match(await page.locator('#runtime-help').innerText(),/Files come from this site/);
+    async function ask(question){
+        await page.locator('#prompt').fill(question);
+        await page.locator('form button').first().click();
+        await page.waitForFunction(()=>!document.querySelector('#prompt').disabled,null,{timeout:120000});
+        return page.locator('section p').last().innerText();
+    }
+    if(process.argv.includes('--first-send')){
+        const greeting=await ask('Hi');
+        assert(greeting.trim() && !/\d{1,2}:\d{2}|local_date/.test(greeting),greeting);
+        assert.match(await page.locator('#offline-status').textContent(),/Conversation saved/);
+        console.log('First message',greeting.slice(0,80));
+    }else{
+        await page.getByText('Offline access',{exact:true}).click();
+        await page.locator('#install').click();
+        await page.waitForFunction(()=>!document.querySelector('#prompt').disabled,null,{timeout:120000});
+        if(repair){
+            assert.match(await page.locator('#offline-status').textContent(),/Offline setup failed.*503.*retry/);
+            assert.equal(outside,0);
+            const name=file(miniLMAssets.tokenizer);
+            await copyFile(join(media,name),join(publicDir,name));
+            console.log('Missing model and corrupt tokenizer failed locally. Retrying.');
+            await page.locator('#install').click();
+            await page.waitForFunction(()=>!document.querySelector('#prompt').disabled,null,{timeout:120000});
+        }
+        assert.match(await page.locator('#offline-status').textContent(),/Offline model ready/);
+    }
+    assert.deepEqual(assets,new Set(expected));
+    console.log('Visitor prepared',model.id,'with',assets.size,'site files');
+    await context.close();
+    await stop();
+    // Let the installer and its file buffers exit before loading the 508 MiB
+    // decoder in a new process. Keep the live low-memory stop in place.
+    if(model.id==='qwen'){
+        await wait(3000);
+        for(let i=0;i<35 && free()<reserve;i++)await wait(1500);
+        assert(free()>=reserve,'Insufficient free memory to reopen Qwen');
+    }
+    await assert.rejects(fetch(admin+'/login'));
+    await open(true);
+    await visit(path);
+    await page.waitForFunction(()=>!document.querySelector('#disconnect').hidden && !document.querySelector('#prompt').disabled);
+    assert(await page.evaluate(()=>!navigator.onLine));
+    await page.evaluate(()=>{
+        window.clockRead=false;
+        new MutationObserver(()=>{
+            if(document.body.innerText.includes('Using local_date'))window.clockRead=true;
+        }).observe(document.body,{subtree:true,childList:true,characterData:true});
+    });
+    const reply=await ask('What is the current date and time?');
+    assert(await page.evaluate(()=>window.clockRead),'No local clock read');
+    assert(reply.includes(String(new Date().getFullYear())) && /\d{1,2}:\d{2}/.test(reply),reply);
+    assert.match(await page.locator('#offline-status').textContent(),/Conversation saved/);
+    assert(cached>0 && !pressure);
+    assert.equal(network,0);
+    assert.equal(outside,0);
+    console.log('PASS offline visitor after process restart',model.id,reply.slice(0,115));
 }
 async function provision(){
     for(let i=0;i<50;i++){
@@ -78,12 +171,13 @@ async function provision(){
         if(await fetch(admin+'/login').then(r=>r.ok,()=>false))break;
         await wait(350);
     }
-    await open(false);
-    const client=context.request, weight=origin+model.path;
+    if(!visitor)await open(false);
+    const client=visitor ? await request.newContext() : context.request, weight=origin+model.path;
     assert.equal((await client.head(weight)).status(),401);
     const response=await client.post(origin+'/api/auth/login',{data:{email,password},headers:{origin}});
     assert.equal(response.status(),200);
     const cookie=response.headers()['set-cookie'].split(';')[0];
+    if(visitor)return visitorInstall(client,cookie);
     const header=await client.get(weight,{headers:{cookie,Range:'bytes=0-3'}});
     assert.equal(header.status(),206);
     assert.equal((await header.body()).toString(),'GGUF');
@@ -167,8 +261,7 @@ async function turn(prompt, expected, image=false) {
     assert.doesNotMatch(reply,/Oslo/i);
     return reply;
 }
-try{
-    await provision();
+async function workspaceChecks(){
     await restart(true);
     await btn('Toggle Agent Chat').click();
     if(model.id==='vision'){
@@ -211,6 +304,10 @@ try{
     await button();
     assert(cached>0);assert.equal(outside,0);assert.equal(network,0);assert(!pressure);
     console.log('PASS',model.id,{outside,network,floor});
+}
+try{
+    await provision();
+    if(!visitor)await workspaceChecks();
 } catch(e) {
     if(page && !page.isClosed())console.error((await page.locator('body').innerText({timeout:3000}).catch(()=>'' )).replaceAll(passphrase,'***').slice(-800));
     throw e;
