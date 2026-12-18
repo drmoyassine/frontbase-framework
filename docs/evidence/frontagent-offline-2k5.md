@@ -1,5 +1,44 @@
 # Sprint 2K.5 · Offline qualification
 
+## VPS visitor installation at 6ba2120f
+
+18 December 2026 · [PR #76](https://github.com/drmoyassine/frontbase-framework/pull/76) merged at [6ba2120f](https://github.com/drmoyassine/frontbase-framework/commit/6ba2120fefe55b9f7ae23951c14d264c4f6e3ad5). The merge tree matched 23ad8198. [All 14 PR checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/50368902304) and the [main run](https://github.com/drmoyassine/frontbase-framework/actions/runs/50371260309) passed. Only the single-site VPS was redeployed. The two Workers stayed at the previous rollout. No npm publication.
+
+### What visitors can use
+
+The [single-file Compose entry point](../../docker-compose.visitor-host.yml) includes the standard stack and the visitor overlay. With the host proxy override, the services, networks and volumes matched the two-file configuration. A missing media setting failed validation. All six long-running services were healthy after deployment. Only the application received the read-only public bind. It survived removal of the temporary download service.
+
+The host verified the pinned SHA-256 digests of four GGUFs (Nano, Mini, Vision and Qwen), the MiniLM encoder and its tokenizer, totaling 1,168,233,247 bytes. Published profiles determine which files can be read. The production profile still selects Qwen without the clock. No public profile was added or changed. This test covers text inference. Image projectors and private workspace media were excluded.
+
+### Two independent installations
+
+| Check | Public VPS over HTTPS | Network-isolated copy on the VPS |
+| --- | --- | --- |
+| Starting point | Fresh Chrome profile on Windows. Only the public site was reachable during installation. | Fresh Chromium profile on Linux. Same application image (`sha256:fbc070d9da98` prefix), same read-only directory, disposable database and accounts. Host and browser shared a loopback-only network from the start. |
+| Preparation | The profile fetched a 532,517,120-byte Qwen range from the VPS. The browser stored the same size in OPFS. | Qwen and both MiniLM files installed with the clock enabled. Chrome reported no network even when it could reach the local server. |
+| Access control | Nano, MiniLM and a tenant query returned 404. The private model route returned 401. | Separate disposable Nano, Mini and Vision profiles each served their selected GGUF range and denied Qwen and ungranted MiniLM. |
+| Cold restart | Closed Chrome and restarted it offline. Qwen returned 4 for two plus two. | Closed Chromium, stopped the isolated server, verified it was unreachable and restarted Chromium offline. The clock answer contained the current date and time. |
+| Network and storage | 22 service worker responses, zero successful network responses after restart and zero outside requests. Minimum sampled free system memory was 2,475 MiB. | 23 service worker responses, zero successful network responses after restart and zero outside requests. Browser container capped at 2 GiB. |
+
+Both runs showed offline license notices and saved the answer locally. The isolated browser still attempted same-origin profile and sync requests while disconnected. Those requests failed as expected. The temporary test service was removed. The production host kept serving traffic.
+
+### Reproducing the regression
+
+A fresh visitor failed before service worker registration because the application treated the browser connectivity flag as proof that the site was unreachable. The fix tries registration on the actual origin if no active worker exists. An already prepared offline browser keeps its existing worker.
+
+Run the following after the workspace build with approved media from the [offline guide](../guides/offline.md). Run one model at a time.
+
+```sh
+node scripts/test-frontagent-offline.mjs
+FRONTBASE_TEST_MODEL_MEDIA="$MEDIA" node --test scripts/self-host/model-media.test.mjs
+node scripts/test-offline-visitor-model.mjs nano "$MEDIA/LFM2.5-230M-Q4_K_M.gguf" "$MEDIA/model_int8.onnx" "$MEDIA/tokenizer.json" --clock --isolated
+node scripts/test-offline-workspace.mjs "$MEDIA" qwen --visitor
+```
+
+The local simulated connectivity check passed on Nano, Mini and Vision, including clock inference, sync replay, account isolation and opt-out. On Qwen two same-process retries stopped at the free-memory gate before reopening. The full process restart passed locally with 2,865 MiB free at minimum and in the two installations above. The full workspace checks, serial build, console validation, both media tests and all 11 package budgets passed.
+
+Physical mobile storage eviction and live authenticated cross-device use remain separate checks. This evidence does not qualify arbitrary apps or first-time installation without any reachable copy of the site.
+
 ## Deployment and offline checks at 7cab94a7
 
 18 December 2026 · [PR #75](https://github.com/drmoyassine/frontbase-framework/pull/75) merged the visitor installer into [main](https://github.com/drmoyassine/frontbase-framework/commit/7cab94a7aeba389e6a9d35716c15fb612324718b). The merge tree matched `5f4ed57c`. [All 14 PR checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/50255511532) and the [post-merge run](https://github.com/drmoyassine/frontbase-framework/actions/runs/50257651625) passed. No npm release.
