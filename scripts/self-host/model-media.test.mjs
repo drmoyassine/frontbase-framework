@@ -15,6 +15,7 @@ test('offline media is a closed catalog and never returns missing or corrupted c
     assert.equal(new Set(mediaFiles.map(f=>f.upstreamUrl)).size,mediaFiles.length);
     assert(mediaFiles.every(f=>/^[a-f0-9]{64}$/.test(f.sha256)&&f.bytes>0));
     await assert.rejects(modelMedia('relative'),/absolute/);
+    await assert.rejects(modelMedia(dir,dir),/separate directories/);
     const media=await modelMedia(dir);
     const url=pin.upstreamUrl;
     for(const invalid of [url+'?changed=1','https://example.test/'+pin.name,'file:///some/local/file']){

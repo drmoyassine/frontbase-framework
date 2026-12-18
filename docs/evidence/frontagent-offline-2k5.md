@@ -1,5 +1,53 @@
 # Sprint 2K.5 · Offline qualification
 
+## Visitor installation from local media
+
+18 December 2026 · Local source candidate after `0b3629ca`. The deployment results below describe the older build. No production profile, storage directory or public host was changed for this check.
+
+[Setup guide](../guides/offline.md#install-a-published-visitor-agent-without-internet-access) · [Host and browser test](../../scripts/test-offline-workspace.mjs) · [Recovery fixture](../../scripts/test-offline-visitor-model.mjs) · [Access checks](../../packages/backend/test/workspace-models.mjs)
+
+### What ran
+
+- The Node host used a new SQLite database, a disposable API login and an explicitly configured public directory. The original workspace test operator belonged to a secondary tenant. Its profile correctly returned 404 on the root site. The final visitor test creates the profile on the root site, closes the operator session and uses a new unauthenticated Chrome profile. No workspace account, prefilled browser cache or rewritten model URLs. The test browser blocks non-loopback traffic. The host uses the same local file reader exercised separately in the network-disabled container.
+- The anonymous browser requested the selected decoder, MiniLM and tokenizer from the profile route. Each cold restart stopped the host, checked it was unreachable, launched a new Chrome process offline and blocked requests outside the service worker. A real clock read had to supply the answer. No external HTTP requests and no successful network responses on restart.
+- With a missing Nano file the endpoint returned 503. An equal-length invalid tokenizer failed preparation locally. Replacing the test file with the verified tokenizer and retrying succeeded. In a separate clean profile, sending “Hi” produced “Hello!” and prepared the same three files. Both reopened after shutdown. A preliminary run stopped on the RAM guard during preparation. No result from that run counts as a pass.
+- The separate interruption fixture used the built SDK with `--local-media` and no URL substitution. A new tab resumed the failed GGUF at byte 262,144 after 503. A real offline clock answer, note and history survived. A lost acknowledgement replayed without duplicating the two conversations or single note. A different account received no history or note. Opt-out survived reload. Minimum sampled free memory was 3,181 MiB.
+- The current CMS and package outputs ran read-only in a temporary 440 MiB Docker container with `--network none`, loopback only, no published ports and no inference service. The operator published Nano with the clock enabled. Anonymous requests returned 206 and the correct four-byte ranges for Nano and the two MiniLM files. The unselected decoder returned 404 and the private workspace URL returned 401. This tested the Linux server independently of the Windows browser. The container was removed. Compose configuration validated with the visitor overlay alone and with both overlays.
+- API tests switched between all four published browser profiles. Drafts never granted new reads. Publication denied other decoders. Clock-off profiles denied MiniLM. The server checked ranges, tenant selectors, cross-site requests, unknown profiles and files, unconfigured and Cloud hosts, and filtered response headers. Media tests checked missing, short, wrong-digest and replaced files, cancellation, invalid ranges and directory aliasing.
+
+### Results
+
+| Fresh Chrome profile | Installation | Cold clock answer | Lowest free RAM (MiB) |
+| --- | --- | --- | ---: |
+| Nano | Explicit, repair and retry | Passed | 2,374 |
+| Nano | First message | Passed | 3,495 |
+| Mini | Explicit | Passed | 3,008 |
+| Vision | Explicit, text only | Passed | 2,683 |
+| Qwen | Explicit | Passed | 2,904 |
+
+Qwen first stopped on memory pressure while answering. The repeat waited for the installer process and its buffers to exit before starting the next browser. The 2,230 MiB test stop stayed enabled. Vision and Qwen used text only. These checks covered the same real clock question once per fresh profile, plus Nano’s first-message case. They do not establish general answer accuracy for all four models.
+
+The separate Nano memory regression used 4K, six threads, 128 records and a 25% populated index. A partial attempt stopped after 20 questions when the RAM guard tripped. The fresh, complete 80-question run passed `--require-95`. All 40 supported cases retrieved exactly the intended source and included the expected value. All 40 unsupported cases asked for clarification with no retrieved source. Zero wrong sources, zero extra references. The median first text arrived in 1.47 s. Minimum sampled free RAM was 2,411 MiB. This measures the existing workspace memory bank, separate from the visitor clock checks on the four profiles.
+
+After updating the visitor routing assertions and adding local source checks, all 349 focused tests passed across 33 files on one test worker. The serial workspace check and build, host smoke, console pin, 11 package budgets, both file integrity tests, API and profile checks, offline replication and sync, 110 memory-access mutations, and four conformance fixture mutations passed. The conformance gate measured 252 of 334 operations with no violations. Its remaining categories were 31 disabled external operations, 50 expected refusals and one blocked fixture.
+
+### Reproduction
+
+Run from a built checkout with the verified files described in the guide. Set `CHROME_EXE` to the installed Chrome executable as needed. Run one browser at a time. The repair flag writes only to a disposable test directory.
+
+```sh
+FRONTBASE_TEST_MODEL_MEDIA="$MEDIA" node --test scripts/self-host/model-media.test.mjs
+node packages/backend/test/workspace-models.mjs
+node scripts/test-offline-workspace.mjs "$MEDIA" nano --visitor --repair
+node scripts/test-offline-workspace.mjs "$MEDIA" nano --visitor --first-send
+node scripts/test-offline-workspace.mjs "$MEDIA" mini --visitor
+node scripts/test-offline-workspace.mjs "$MEDIA" vision --visitor
+node scripts/test-offline-workspace.mjs "$MEDIA" qwen --visitor
+node scripts/test-offline-visitor-model.mjs nano "$MEDIA/LFM2.5-230M-Q4_K_M.gguf" "$MEDIA/model_int8.onnx" "$MEDIA/tokenizer.json" --clock --natural --interrupt-install --local-media
+```
+
+This is a local source qualification. Real application identities, independent physical devices, mobile storage loss and deployment of the new profile route remain separate checks. The regular service needs local connectivity for the initial installation. Network isolation, browser data retention and permission to distribute the selected models remain the operator’s responsibility.
+
 ## Deployment and offline checks at 01dabbf4
 
 On 17 December 2026, [PR #74](https://github.com/drmoyassine/frontbase-framework/pull/74) merged 2K.1–2K.5 into [main](https://github.com/drmoyassine/frontbase-framework/commit/01dabbf4f1a30055a7f48779a02a8601489b0df9). [All 14 PR checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/50143515960) passed, including PostgreSQL sync, browser acceptance and memory mutations. [Main checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/50146655179) also passed. The merge tree matched the reviewed head `748692ce`. The Worker, Node and admin index hashes matched the local candidate in the table below. No npm release.

@@ -63,7 +63,7 @@ export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], 
 }
 
 /** No execution here. Undefined means advice is unavailable. The caller chooses a fallback. */
-export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal, category='tool', status?: (text: string) => void, turn?:TurnQuery): Promise<WorkspaceAdvice | undefined> {
+export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal, category='tool', status?: (text: string) => void, turn?:TurnQuery, localProfileId?:string): Promise<WorkspaceAdvice | undefined> {
     const indexed = category==='private-index';
     const privateInput = category==='private' || indexed;
     // Avoid a second session, queueing another prompt, or partial input truncation.
@@ -114,7 +114,7 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
                             percent = next;
                             status('Downloading MiniLM ' + key + ' ' + percent + '%');
                         };
-                        return visitor ? loadVisitorMiniLMAsset(key, operation.signal, false, progress)
+                        return visitor ? loadVisitorMiniLMAsset(key, operation.signal, false, progress, localProfileId)
                             : loadMiniLMAsset(file, operation.signal, false, progress);
                     };
                     const tokenizer = await bytes('tokenizer');

@@ -1,12 +1,13 @@
 import { resolvePublishedProfile } from './published-profile';
 import { isBrowserModelId, type BrowserModel } from '@frontbase/agent/browser-models';
 
-export type VisitorProfile = { name: string; instructions: string; clock: boolean; runtime: 'browser' | 'docker'; browserModel?: BrowserModel['id'] };
+export type VisitorProfile = { name: string; instructions: string; clock: boolean; runtime: 'browser' | 'docker'; localMedia?: true; browserModel?: BrowserModel['id'] };
 
 function isVisitorProfile(input: unknown): input is VisitorProfile {
     if (!input || typeof input !== 'object') return false;
     const profile = input as Partial<VisitorProfile>;
     return typeof profile.name === 'string' && typeof profile.instructions === 'string' &&
+        (profile.localMedia === undefined || (profile.localMedia === true && profile.runtime === 'browser')) &&
         (profile.browserModel === undefined || isBrowserModelId(profile.browserModel)) &&
         typeof profile.clock === 'boolean' && (profile.runtime === 'browser' || profile.runtime === 'docker');
 }

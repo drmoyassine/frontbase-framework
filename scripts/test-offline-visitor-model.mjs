@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { createReadStream, readFileSync, statSync, existsSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { join, resolve, extname } from 'node:path';
-import { browserModels, miniLMAssets } from '../packages/agent/dist/browser-models.js';
+import { browserModels, miniLMAssets, visitorMediaPath } from '../packages/agent/dist/browser-models.js';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 // Pass a profile id, local decoder, MiniLM encoder and tokenizer. No network downloads.
@@ -54,6 +54,8 @@ let loseAck = true,
 // Optional archived visitor assets. The profile, sync endpoint and model mirror remain loopback-only.
 const files = resolve(process.env.FRONTBASE_TEST_VISITOR_ASSETS || 'packages/console/dist/frontagent');
 const id = '08505ccb-3304-4ad4-8428-a101fd001617';
+const localMedia = process.argv.includes('--local-media');
+const filePath = file => localMedia ? visitorMediaPath(id,file) : '/model/' + new URL(file.upstreamUrl).pathname.slice(1);
 const base = '/frontbase-admin/frontagent/';
 let scope = 'a'.repeat(64);
 const server = createServer(async (req, res) => {
@@ -64,11 +66,11 @@ const server = createServer(async (req, res) => {
     const json = (data) => reply('application/json', JSON.stringify(data));
     if (p === '/records') return reply('text/html', '<!doctype html><body>Records</body>');
     if (p === '/sw.js') return reply('application/javascript', sw);
-    if (p === '/model/' + new URL(miniLMAssets.encoder.upstreamUrl).pathname.slice(1))
+    if (p === filePath(miniLMAssets.encoder))
         return reply('application/octet-stream', readFileSync(encoder));
-    if (p === '/model/' + new URL(miniLMAssets.tokenizer.upstreamUrl).pathname.slice(1))
+    if (p === filePath(miniLMAssets.tokenizer))
         return reply('application/json', readFileSync(tokenizer));
-    if (p === '/model/' + new URL(selected.upstreamUrl).pathname.slice(1)) {
+    if (p === filePath(selected)) {
         const len = statSync(model).size,
             range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
         const start = range ? +range[1] : 0,
@@ -106,7 +108,7 @@ const server = createServer(async (req, res) => {
     if (p === '/api/frontagent/visitor/' + id) {
         return json({
             name: 'Offline ' + name,
-            clock: withClock,
+            clock: withClock, ...(localMedia ? {localMedia:true} : {}),
             browserModel: name,
             instructions: 'Reply briefly in English.',
             runtime: 'browser',
@@ -157,7 +159,7 @@ const server = createServer(async (req, res) => {
                 '.wasm': 'application/wasm',
             }[extname(file)] || 'application/octet-stream';
         if (rel === 'visitor.html') res.setHeader('Document-Isolation-Policy', 'isolate-and-credentialless');
-        if (rel.startsWith('assets/') && file.endsWith('.js'))
+        if (!localMedia && rel.startsWith('assets/') && file.endsWith('.js'))
             return reply(
                 type,
                 readFileSync(file, 'utf8').replaceAll('https://huggingface.co/', origin + '/model/'),
@@ -213,6 +215,8 @@ try {
         ],
     });
     ctx = await browser.newContext();
+    let external=0;
+    ctx.on('request',r=>{if(/^https?:/.test(r.url()) && new URL(r.url()).origin!==origin)external++;});
     page = await fresh();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled, null, { timeout: 30000 });
     assert(await page.locator('#save-history').isChecked());
@@ -352,6 +356,7 @@ try {
     await page.reload();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
     assert.equal(await page.locator('#save-history').isChecked(), false);
+    if(localMedia)assert.equal(external,0);
     console.log('Opt-out survived reload. Minimum available MiB', lowest);
 } catch (e) {
     console.log('Failed', e.message.slice(0, 220), await info().catch(() => null));

@@ -1,3 +1,5 @@
+import { browserModels, miniLMAssets, visitorMediaPath } from '@frontbase/agent/browser-models';
+import type { ApiFetch } from '../external-http.js';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
@@ -19,6 +21,7 @@ const profileId = z.string().uuid();
 export function registerFrontAgentVisitors(
     app: Hono<{ Variables: ConsoleAuthVars }>, binding: WorkspaceAI | undefined, storeFor: (tenant: string) => KeyValueStore, runner: DbRunner, publicOrigin?: string, personas?: RemoteAgentPersonas,
     siteFor?: (request:Request)=>Promise<string|undefined>,
+    visitorMedia?: ApiFetch,
 ) {
     async function visitorProfile(tenant: string, id: string) {
         const store = storeFor(tenant);
@@ -42,7 +45,39 @@ export function registerFrontAgentVisitors(
         if (!/^[a-zA-Z0-9_-]{1,100}$/.test(tenant)) return c.json({ detail: 'Visitor agent unavailable' }, 404);
         const profile = await visitorProfile(tenant, id.data);
         if (!profile || (profile.runtime === 'docker' && (tenant !== '_root' || !binding?.hosted))) return c.json({ detail: 'Visitor agent unavailable' }, 404);
-        return c.json(profile);
+        return c.json(visitorMedia && !siteFor && tenant === '_root' && profile.runtime === 'browser'
+            ? { ...profile, localMedia: true } : profile);
+    });
+
+    // Single-site only. Recheck the published grant for each read, including
+    // range resumes. Never take a URL, bucket, path or tenant from the caller.
+    if (visitorMedia && !siteFor) app.get('/api/frontagent/visitor/:id/media/:file', async c => {
+        const id = profileId.safeParse(c.req.param('id'));
+        const site = c.req.header('Sec-Fetch-Site');
+        const missing = () => c.body(null, 404, {'Cache-Control':'no-store'});
+        if (!id.success || (site && site !== 'same-origin' && site !== 'none') ||
+            new URL(c.req.url).search || c.req.header('X-Project-Id') !== undefined) return missing();
+        const profile = await publicVisitorProfile(storeFor('_root'), id.data, '_root');
+        if (profile?.runtime !== 'browser') return missing();
+        const model = browserModels.find(m=>m.id === (profile.browserModel ?? 'qwen'));
+        if (!model) return missing();
+        const granted = [model, ...(profile.clock ? Object.values(miniLMAssets) : [])];
+        const asset = granted.find(item=>visitorMediaPath(id.data, item) === c.req.path);
+        if (!asset) return missing();
+        const range = c.req.header('Range');
+        const result = await visitorMedia(asset.upstreamUrl, {
+            method:c.req.raw.method, signal:c.req.raw.signal, redirect:'error',
+            headers:range === undefined ? {} : {Range:range},
+        });
+        const headers = new Headers({
+            'Cache-Control':'no-store', 'Content-Type':'application/octet-stream',
+            'Cross-Origin-Resource-Policy':'same-origin', 'X-Content-Type-Options':'nosniff',
+        });
+        for (const key of ['Accept-Ranges','Content-Length','Content-Range','ETag']) {
+            const value = result.headers.get(key);
+            if (value) headers.set(key,value);
+        }
+        return new Response(result.body,{status:result.status,headers});
     });
     const model = binding?.model;
     if (!binding?.hosted || !model) return;
