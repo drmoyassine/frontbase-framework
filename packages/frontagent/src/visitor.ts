@@ -1,6 +1,7 @@
 import { clockTool, createFrontagent, disconnectOfflineApp, visitorSavingEnabled } from './index';
 import { enableVisitorSaving, prepareVisitor, previousTurns, saveTurn, visitorPreferenceKey } from './visitor-offline';
 import { browserModels, isBrowserModelId, qwenModel } from '@frontbase/agent/browser-models';
+import notices from '../THIRD-PARTY-NOTICES.txt?raw';
 import { streamChatCompletion } from './chat-stream';
 import { resolveVisitorProfile, type VisitorProfile } from './visitor-profile';
 import type { OfflineStore } from './offline/client';
@@ -97,6 +98,10 @@ async function start() {
             browser.label + ' runs on your device. First use downloads ' + Math.round(browser.bytes / 1048576) + ' MiB.' +
             (profile.clock ? ' Local tool selection uses another 23 MiB once.' : '') +
             (localProfileId ? ' Files come from this site.' : '');
+        // Bundle the notices with the visitor so they remain available after disconnection.
+        const licenses = document.getElementById('licenses')!;
+        licenses.querySelector('small')!.textContent = notices;
+        licenses.hidden = false;
     }
     const stop = document.querySelector<HTMLButtonElement>('#stop')!;
     function line(text: string) {
