@@ -143,8 +143,17 @@ try {
             [scope,{unitIds:[legacy.unitId],locale:'ar'}])).rows[0].data[0].snapshot.head.text;
         await tx.query(`UPDATE translations.record_localizations_v1 SET fields=jsonb_set(fields,'{title,value}','"projection sentinel"')`);
         assert.equal(await read(),'projection sentinel');
-        await tx.query(`UPDATE translations.record_localizations_v1 SET fields=jsonb_set(fields,'{title,revisionId}','"wrong revision"')`);
-        assert.equal(await read(),'العنوان المعتمد');
+        // Neither an unrelated text key nor a stale or foreign pointer may
+        // supply the value. Each negative case starts from the same projection.
+        await tx.query(`UPDATE translations.record_localizations_v1 SET fields=jsonb_set(fields,'{title,text}','"untrusted"')`);
+        assert.equal(await read(),'projection sentinel');
+        for(const [key,value] of Object.entries({revisionId:'wrong revision',unitId:'wrong unit',locale:'fr',
+            scope:{...scope,projectId:'other'},withdrawn:true,value:123})){
+            await tx.query('SAVEPOINT bad_slot');
+            await tx.query(`UPDATE translations.record_localizations_v1 SET fields=jsonb_set(fields,ARRAY['title',$1],$2::jsonb)`,[key,JSON.stringify(value)]);
+            assert.equal(await read(),'العنوان المعتمد',key);
+            await tx.query('ROLLBACK TO SAVEPOINT bad_slot');
+        }
         throw Error('rollback sentinel');
     }),/rollback sentinel/);
     // The content database has no translations schema. Exercise the real HTTP

@@ -44,18 +44,23 @@ BEGIN
           JOIN translations.record_localizations_v1 l ON l.tenant_id=v_t AND l.project_id=v_p
             AND l.connection_id=d.conn AND l.collection=d.coll AND l.locale=v_l
             AND l.record_hash=sha256(convert_to(d.parts::text,'UTF8')) AND l.record_key=d.parts
-        ), resolved AS (
-          SELECT q.*,CASE WHEN l.fields->q.field->>'unitId'=q.id
-              AND l.fields->q.field->>'revisionId'=q.revision_id
-              AND NOT (l.fields->q.field ? 'withdrawn')
-              AND jsonb_typeof(l.fields->q.field->'value')='string'
-              AND l.fields->q.field ? 'contextFingerprint'
-              AND l.fields->q.field->'scope'=p_scope AND l.fields->q.field->>'locale'=v_l
-            THEN l.fields->q.field END AS f
+        -- A projected record can contain long values. Extract its requested slot
+        -- once. Otherwise PostgreSQL can inline the checks into every output key.
+        ), slots AS MATERIALIZED (
+          SELECT q.id,q.version,q.source,q.revision_id,l.fields->q.field AS slot
           FROM requested q LEFT JOIN records l USING(conn,coll,parts)
-        ), approved AS (
-          SELECT a.id,a.version,a.source,CASE WHEN a.f IS NOT NULL THEN a.f || jsonb_build_object(
-            'text',a.f->'value') ELSE r.revision END AS revision
+        ), resolved AS MATERIALIZED (
+          SELECT id,version,source,revision_id,CASE WHEN slot->>'unitId'=id
+              AND slot->>'revisionId'=revision_id AND NOT (slot ? 'withdrawn')
+              AND jsonb_typeof(slot->'value')='string' AND slot ? 'contextFingerprint'
+              AND slot->'scope'=p_scope AND slot->>'locale'=v_l
+            THEN slot END AS f
+          FROM slots
+        ), approved AS MATERIALIZED (
+          -- Keep the sparse RPC contract without copying a whole field into
+          -- a synthetic revision or accepting a fallback revision's value key.
+          SELECT a.id,a.version,a.source,coalesce(a.f,r.revision) AS revision,
+            CASE WHEN a.f IS NULL THEN r.revision->'text' ELSE a.f->'value' END AS approved_text
           FROM resolved a LEFT JOIN translations.revisions r ON a.f IS NULL
             AND r.tenant_id=v_t AND r.project_id=v_p AND r.unit_id=a.id
             AND r.locale=v_l AND r.revision_id=a.revision_id
@@ -66,7 +71,7 @@ BEGIN
             'sourceVersion',source->'sourceVersion','fingerprint',source->'fingerprint','contextFingerprint',source->'contextFingerprint'),
           'head',jsonb_build_object('scope',revision->'scope','unitId',revision->'unitId','locale',revision->'locale',
             'sourceVersion',revision->'sourceVersion','sourceFingerprint',revision->'sourceFingerprint',
-            'contextFingerprint',revision->'contextFingerprint','text',revision->'text')))), '[]'::jsonb)
+            'contextFingerprint',revision->'contextFingerprint','text',approved_text)))), '[]'::jsonb)
         INTO v_result FROM approved;
         ELSE
         SELECT coalesce(jsonb_agg(jsonb_build_object('unitId',k.id,'snapshot',jsonb_build_object(
