@@ -3,11 +3,11 @@ import {afterEach,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {MemoryRouter} from 'react-router-dom';
-const mocks=vi.hoisted(()=>({get:vi.fn(),post:vi.fn(),patch:vi.fn(),create:vi.fn(),rows:vi.fn(),tables:vi.fn(),schema:vi.fn(),session:vi.fn(),saveSession:vi.fn(),clearSession:vi.fn()}));
+const mocks=vi.hoisted(()=>({get:vi.fn(),post:vi.fn(),put:vi.fn(),patch:vi.fn(),create:vi.fn(),rows:vi.fn(),tables:vi.fn(),schema:vi.fn(),session:vi.fn(),saveSession:vi.fn(),clearSession:vi.fn()}));
 vi.mock('./DatasourceSchemaSelector',()=>({useDatasourceSchema:()=>({data:{supported:false}}),DatasourceSchemaSelector:()=>null}));
 vi.mock('./data-preview/DataPreviewContent',()=>({DataPreviewContent:({tableData}:any)=><div>{tableData?.records.map((row:any)=><div key={row.id}>{row.title}</div>)}</div>}));
 vi.mock('../api',()=>({
- api:{get:mocks.get,post:mocks.post,patch:mocks.patch},
+ api:{get:mocks.get,post:mocks.post,put:mocks.put,patch:mocks.patch},
  viewsApi:{update:mocks.patch,create:mocks.create},
  datasourcesApi:{getTables:mocks.tables,getTablesData:mocks.rows,getTableSchema:mocks.schema,getSession:mocks.session,saveSession:mocks.saveSession,clearSession:mocks.clearSession}
 }));
@@ -16,9 +16,9 @@ import {SavedViews} from '../pages/SavedViews';
 import DataPreviewModal from './DataPreviewModal';
 const asset:any={id:'selected',name:'USA institutions',datasource_id:'source',datasource_name:'Studygram DB',target_table:'institutions',description:'Public-field projection.',filters:[{logic:'or',label:'Selected IDs',conditions:[{field:'id',operator:'in',value:[1,2]}]}],visible_columns:['title'],column_order:['id','title'],pinned_columns:['title'],field_mappings:{title:'title'},linked_views:{},webhooks:[],default_sort:{column:'title',direction:'desc'},updated_at:'revision-a',usage:[{pageId:'explore',name:'Explore',version:'Default',state:'Published',componentId:'list'}]};
 afterEach(()=>{cleanup();vi.clearAllMocks();});
-function wrapper(node:React.ReactNode){
+function wrapper(node:React.ReactNode,columns:Array<{name:string;type:string;primary_key?:boolean}>=[{name:'id',type:'number'},{name:'title',type:'text'},{name:'country_id',type:'number'}]){
  mocks.tables.mockResolvedValue({data:['institutions']});
- mocks.schema.mockResolvedValue({data:{columns:[{name:'id',type:'number'},{name:'title',type:'text'},{name:'country_id',type:'number'}]}});
+ mocks.schema.mockResolvedValue({data:{columns}});
  mocks.post.mockResolvedValue({data:{rows:[{id:1,title:'Campus'}],total:1,pageSize:25}});
  return render(<MemoryRouter initialEntries={['/data-studio/saved-views?view=selected']}><QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}>{node}</QueryClientProvider></MemoryRouter>);
 }
@@ -153,4 +153,25 @@ it('switching the table clears source-specific filters, mappings and ordering be
  fireEvent.click(screen.getByRole('button',{name:'Save View'}));
  await waitFor(()=>expect(mocks.patch).toHaveBeenCalled());
  expect(mocks.patch.mock.calls[0][1]).toMatchObject({target_table:'programs',filters:[],field_mappings:{},default_sort:null,expected_updated_at:'revision-a'});
+});
+
+it('saves localized and shared source fields through the scoped localization settings',async()=>{
+ mocks.get.mockResolvedValue({data:{revision:1,fields:[{name:'title',mode:'localized'}]}});
+ mocks.put.mockResolvedValue({data:{revision:2,fields:[{name:'title',mode:'source'},{name:'fee',mode:'localized'}]}});
+ wrapper(<SavedViewInspector view={asset} onClose={()=>{}}/>,
+  [{name:'id',type:'integer',primary_key:true},{name:'title',type:'text'},{name:'fee',type:'numeric'}]);
+ const summary=await screen.findByText('Field localization');
+ const details=summary.closest('details')!;
+ details.open=true;
+ fireEvent(details,new Event('toggle'));
+ const title=await screen.findByRole('combobox',{name:'Localization for title'});
+ fireEvent.change(title,{target:{value:'source'}});
+ fireEvent.change(await screen.findByRole('combobox',{name:'Localization for fee'}),{target:{value:'localized'}});
+ expect(screen.queryByRole('combobox',{name:'Localization for id'})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Save localization'}));
+ await waitFor(()=>expect(mocks.put).toHaveBeenCalledWith('/views/selected/localization/',{
+  expectedRevision:1,fields:[{name:'title',mode:'source'},{name:'fee',mode:'localized'}],
+ }));
+ expect(await screen.findByText('Field localization saved.')).toBeTruthy();
+ expect(mocks.patch).not.toHaveBeenCalled();
 });

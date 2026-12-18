@@ -87,14 +87,17 @@ export const translationPageSaveSchema = z.object({ selection: translationPageSe
  *  administrator addresses records by key; the server re-reads every record through the owned
  *  connection, so keys never inject content. Eligibility stays with the batch extractors. */
 export const translationRecordSelectionSchema = z.union([batchRecordSelectionSchema, batchViewSelectionSchema]);
-export const translationRecordFieldSchema = translationPageFieldSchema.extend({ selection: translationRecordSelectionSchema });
+export const translationRecordFieldSchema = translationPageFieldSchema.extend({
+    selection: translationRecordSelectionSchema,
+    localizedField:z.object({kind:z.enum(['text','number','boolean','date']),nullable:z.boolean()}).strict().optional(),
+});
 export const translationRecordPreviewRequestSchema = z.object({ locale: localeSchema,
     selections: z.array(translationRecordSelectionSchema).min(1).max(25) }).strict();
 export const translationRecordPreviewSchema = z.object({ locale: localeSchema, sourceLocale: localeSchema,
     targetLocales: z.array(localeSchema).max(16), fields: z.array(translationRecordFieldSchema).max(25),
     draftOnly: z.literal(true) }).strict();
 export const translationRecordSaveSchema = z.object({ selection: translationRecordSelectionSchema, locale: localeSchema,
-    token: hash, text: z.string().min(1).max(4000) }).strict();
+    token: hash, text: z.string().max(4000), clearValue:z.literal(true).optional() }).strict();
 
 /** Administrator revision history for one owned selection. The server always re-derives unitId
  *  through the eligibility extractors; rows are bounded and newest-first in storage order, and

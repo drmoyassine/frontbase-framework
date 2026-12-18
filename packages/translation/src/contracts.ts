@@ -84,6 +84,7 @@ export const messageUnitSchema = z.object({
 export const translationRevisionSchema = z.object({
     version: z.literal(1), scope: localizationScopeSchema, unitId: hash, revisionId: id,
     locale: localeSchema, sourceFingerprint: hash, text: z.string().max(100_000),
+    value: z.union([z.string().max(12000), z.number().finite(), z.boolean(), z.null()]).optional(),
     provenance: z.enum(['ai', 'manual', 'import']), expectedHead: id.nullable(),
 }).strict();
 export const publishedTranslationRefSchema = z.object({

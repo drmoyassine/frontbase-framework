@@ -4,7 +4,10 @@ import {detailBindingColumnsSchema,detailBindingRoles,validateDetailBindings,typ
 import {savedWhere} from './saved-view-query.js';
 import {datasourceSchema} from './datasource-schema.js';
 import {directorySources,isValidatedEditorialBody} from '@frontbase/edge-core/directory/configuration';
-import {createLiveDirectoryQueries} from '@frontbase/compiler/queries/directory';
+import {createLiveDirectoryQueries,type DirectoryLocalePlan,type RecordLocalizationSql} from '@frontbase/compiler/queries/directory';
+import {RecordLocalizationPolicies,recordLocalizationCollection} from './record-localization-policy.js';
+import {TranslationStorageStore} from './translation-storage.js';
+import type {DbRunner} from '@frontbase/edge-infra';
 import {datasourceRunner,dialectOf} from '../db/datasource-runner.js';
 import {mergeAccountConfig,type AccountConfigFor} from './providers/merge-account.js';
 import type {ApiFetch} from './external-http.js';
@@ -42,7 +45,7 @@ export function requestLiveLayoutHost(host:LiveLayoutHost):LiveLayoutHost{
 
 /** Called with an owned published layout, never a browser-provided table/configuration.
  * Resolves the same current encrypted account and guarded datasource adapter as the builder. */
-export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:LiveLayoutIndex,liveQuery:PublishedLiveQuery,previewDraft?:PageLayoutData):Promise<LivePageReader>{
+export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:LiveLayoutIndex,liveQuery:PublishedLiveQuery,previewDraft?:PageLayoutData,localization?:{db:DbRunner;locale:string}):Promise<LivePageReader>{
     if(!owner)throw Error('layout_owner_required');
     const source=await host.syncFor(owner).getDatasource(layout.configuration.datasourceId);
     if(!source)throw Error('live_datasource_unavailable');
@@ -55,8 +58,48 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
         program:layout.programBindingColumns?.filter(column=>detailColumns?.program?.includes(column)),
     };
     const runner=datasourceRunner(source.kind,config,host.externalFetch);
+    const roles=['institution','program','article'] as const;
+    const localizedPlans=new Map<string,RecordLocalizationSql>();
+    const dispositions=new Map<string,Map<string,'source'|'retain'>>();
+    if(localization&&source.kind==='supabase'){
+        const mappings=directorySources(layout.configuration);
+        const schema=datasourceSchema(source.kind,config,undefined)??'public';
+        const policies=new RecordLocalizationPolicies(localization.db,owner);
+        const configuredRoles=await Promise.all(roles.map(async role=>[role,await policies.get({
+            datasourceId:source.id,schema,table:mappings[role].tableName
+        })] as const));
+        const storage=configuredRoles.some(([,policy])=>policy)?await new TranslationStorageStore(localization.db,owner).get():undefined;
+        for(const [role,policy] of configuredRoles){
+            if(!policy)continue;
+            const sourceMapping=mappings[role].fieldMapping;
+            const collection={institution:'institutions',program:'programs',article:'articles'}[role];
+            const protectedColumns=new Set([sourceMapping.id,sourceMapping.originalPath,sourceMapping.institutionId,
+                sourceMapping.cityId,sourceMapping.countryId,sourceMapping.contentRole,sourceMapping.sourceOrigin,
+                mappings[role].filter.column,layout.configuration.routes.institutionSlug?.field,
+                layout.configuration.routes.programSlug?.field,'status']);
+            const fields=policy.fields.filter(field=>!protectedColumns.has(field.name));
+            const selected=fields.filter(field=>field.mode==='localized');
+            const joined=selected.length>0&&!!storage?.projectId&&policy.joinedProjectId===storage.projectId&&storage.configuration?.datasourceId===source.id;
+            if(joined&&storage?.projectId){
+                localizedPlans.set(role,{
+                    tenantId:owner,projectId:storage.projectId,locale:localization.locale,
+                    connectionId:source.id,collection:recordLocalizationCollection(schema,mappings[role].tableName),keys:policy.keys,fields:selected,
+                    legacy:{collection,keyColumn:sourceMapping.id},
+                });
+            }
+            const byField=new Map<string,'source'|'retain'>();
+            for(const field of fields){
+                const mode=field.mode==='source'||joined?'source':'retain';
+                byField.set(field.name,mode);
+                for(const [key,column] of Object.entries(sourceMapping))if(column===field.name)byField.set(key,mode);
+            }
+            dispositions.set(collection,byField);
+            dispositions.set(mappings[role].tableName,byField);
+        }
+    }
+    const localePlan:DirectoryLocalePlan=role=>localizedPlans.get(role==='page'?'article':role);
     const queries=createLiveDirectoryQueries(layout.configuration,owner,dialectOf(source.kind),liveQueryBatch(runner),
-        viewScope&&Object.assign(viewScope,{detailColumns:projections}));
+        viewScope&&Object.assign(viewScope,{detailColumns:projections}),localePlan);
     // A request-local memo avoids resolving the same current record twice. It is never
     // retained across requests, tenants, credential rotations or source writes.
     const pending=new Map<string,Promise<Record<string,unknown>[]>>();
@@ -76,7 +119,16 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
         };
     }
     const preparedQueries=routeBindings(layout)?.detailQueries;
-    return {queries,liveQuery,detailColumns,close:()=>runner.close?.(),resolveRoute:async path=>{
+    return {queries,liveQuery,detailColumns,close:()=>runner.close?.(),
+        directoryPage:async (role,params)=>{
+            if(dialectOf(source.kind)!=='postgres'||localization&&!localePlan(role))return;
+            const result=await queries['directory.'+role+'.list']!.execute({...params,withTotal:true},{tenant:owner});
+            return result[0] as {rows:Record<string,unknown>[];total:number};
+        },
+        joinedDirectoryRole:role=>!!localePlan(role),
+        recordTranslation:(record,field)=>record.connectionId==='frontbase:publication'||record.connectionId===source.id
+            ? dispositions.get(record.collection)?.get(field) : undefined,
+        resolveRoute:async path=>{
         const bindings=preparedQueries??layout.templates.map(page=>page.role).filter((role):role is LiveRoute['role']=>['institution','program','article','editorial'].includes(role)).map(role=>[role,'directory.'+(role==='editorial'?'page':role)+'.detail'] as const);
         const matches=await Promise.all(bindings.map(async ([role,queryId])=>{
             const query=queries[queryId];

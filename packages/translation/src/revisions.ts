@@ -147,6 +147,9 @@ export class TranslationLifecycle {
         if (snapshot.source.unit.sourceLocale === request.locale) return { status: 'rejected', reason: 'source-locale' };
         if ((snapshot.head?.revisionId ?? null) !== request.expectedHead) return { status: 'rejected', reason: 'head' };
         if (snapshot.head?.provenance === 'manual' && provenance !== 'manual') return { status: 'rejected', reason: 'manual-protected' };
+        if (request.value!==undefined && (snapshot.source.unit.resource.kind!=='record'||provenance!=='manual'
+            || (typeof request.value==='string'?request.value:JSON.stringify(request.value))!==request.text))
+            return {status:'rejected',reason:'unsupported-format'};
         const invalid = validatePlainRevision(snapshot.source.unit, request.text);
         if (invalid) return { status: 'rejected', reason: invalid };
         const result = await this.persistence.compareAndSwap(scope, request.unitId, snapshot.version, { kind: 'revision', revision, ...(jobFence ? { jobFence } : {}) });

@@ -414,7 +414,7 @@ export async function restoreTranslationRevision(host: TranslationBatchHost, db:
     const result = await new TranslationLifecycle(session.persistence).writeManual(session.scope, { version: 1, unitId,
         revisionId: crypto.randomUUID(), locale: request.locale, sourceFingerprint: snapshot.source.fingerprint,
         sourceVersion: snapshot.source.sourceVersion, contextFingerprint: snapshot.source.contextFingerprint,
-        expectedHead: snapshot.head?.revisionId ?? null, text: target.text });
+        expectedHead: snapshot.head?.revisionId ?? null, text: target.text, ...(target.value!==undefined&&{value:target.value}) });
     if (result.status === 'rejected') throw Object.assign(Error('translation_restore_refused'), { reason: result.reason });
     const after = await session.persistence.read(session.scope, unitId, request.locale);
     return translationRestoreResultSchema.parse({ version: 1, unitId, locale: request.locale, restoredRevisionId: result.revisionId,
