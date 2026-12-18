@@ -79,6 +79,7 @@ BEGIN
     SELECT revision,seq INTO STRICT approval,approval_sequence FROM translations.revisions
     WHERE tenant_id=p_tenant AND project_id=p_project AND unit_id=p_unit AND locale=p_locale AND revision_id=p_revision;
     projected := jsonb_build_object(field_name,jsonb_build_object(
+        'contextFingerprint',approval->'contextFingerprint','scope',approval->'scope','locale',approval->'locale',
         'value',coalesce(approval->'value',approval->'text'),
         'sourceFingerprint',approval->'sourceFingerprint','sourceVersion',approval->'sourceVersion',
         'unitId',p_unit,'revisionId',p_revision,'sequence',approval_sequence));
