@@ -1,5 +1,61 @@
 # Sprint 2K.5 · Offline qualification
 
+## Deployment and offline checks at 7cab94a7
+
+18 December 2026 · [PR #75](https://github.com/drmoyassine/frontbase-framework/pull/75) merged the visitor installer into [main](https://github.com/drmoyassine/frontbase-framework/commit/7cab94a7aeba389e6a9d35716c15fb612324718b). The merge tree matched `5f4ed57c`. [All 14 PR checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/50255511532) and the [post-merge run](https://github.com/drmoyassine/frontbase-framework/actions/runs/50257651625) passed. No npm release.
+
+| Host | Live build | Verification |
+| --- | --- | --- |
+| Study in USA | `0ac32659-4eff-4ed0-a4d0-4f2f7f16ac14` | 100% traffic, 23 bindings preserved. Workspace entry SHA-256 begins `1061ea31584b`. |
+| Frontbase Cloud | `2edf0a09-1dfc-4d02-abcc-76f7a07fff92` | 100% traffic, 17 bindings preserved, including existing billing settings. Platform entry `ef87429fdd77`, workspace `1061ea31584b`. No payment. |
+| Self-hosted VPS | EasyPanel main build for PR #75 | The deployment call timed out. The original job finished successfully. The logged CMS image digest matched running image `sha256:9514d3c96c0d82dc24324a0a10468409a1da2b6beba826243069c1eb07968452`. All six services healthy. Linux workspace entry `bf71d1848c77`. |
+
+Both Workers passed candidate checks at zero traffic before promotion and live checks afterward. The Worker bundle SHA-256 begins `c58082a5cd91`. All three hosts returned 200 on health, reported setup closed and returned 401 for anonymous access to linked memory, the private Nano weights and a random unknown visitor's model route.
+
+Each live workspace supplied 78 files. All matched the staged files on both Workers. The Linux rebuild matched 42 of 78 Windows files. All **32 visitor files** matched across the three workspace paths, including manifest version `88734b9fc14d0d1a0746b52a`. Cloud's separate platform console matched 55 of 58. The only differences were the expected editor script added to three HTML responses.
+
+### What a fresh visitor can install
+
+The [visitor directory](../guides/offline.md#install-a-published-visitor-agent-without-internet-access) is optional on single-site Node and Docker. Neither Worker mounts a filesystem directory. The VPS has no dedicated visitor directory configured. The live sites continue to use the Hub for new browser model downloads. Private workspace media stayed private.
+
+Private tests used unmodified assets downloaded from these sites, disposable identities and local databases. Each fresh installation used the merged Node host on loopback with verified visitor media, outside requests blocked, a published test profile and an empty browser. The test then stopped the host and restarted Chrome offline. These results cover the deployed clients in a configured installation. They do not imply that public production visitors can already install offline.
+
+| Source of the browser files | Fresh Nano installation | Cold restart | Lowest free RAM (MiB) |
+| --- | --- | --- | ---: |
+| Study in USA | Chrome enforced an 8 MiB quota. The visitor reported full storage and succeeded after the limit was removed. | Clock reply, 23 cached responses | 3,488 |
+| Frontbase Cloud workspace | First message “Hi” installed the files and produced “Hello!” | Clock reply, 23 cached responses | 3,009 |
+| VPS | The missing model and a corrupt tokenizer failed locally. Repair and retry succeeded. | Clock reply, 23 cached responses | 3,005 |
+
+Each browser fetched only the selected decoder, MiniLM encoder and tokenizer from the installation for model preparation. Each test observed zero external requests and zero successful network responses on the disconnected restart. The [installer test](../../scripts/test-offline-workspace.mjs) used the archived workspace as the test console root. For the quota variant the test set Chrome's origin limit before **Install** and cleared the limit before retrying.
+
+A separate [interruption test](../../scripts/test-offline-visitor-model.mjs) with the VPS visitor files and `--local-media` resumed a 503-interrupted Nano download at byte 262,144. The offline clock reply and history survived. Replaying a lost acknowledgement synced two conversations and one memory without duplication. Account isolation and opt-out passed. Minimum sampled free memory was 3,304 MiB.
+
+### Public pages and the offline builder
+
+**Live pages.** Fresh Chrome profiles used **Save offline** on each live visitor page. The VPS homepage was marked `public-v1`. It reopened from the service worker with HTTP 200 after a cold restart without network access. The Study in USA page at `/dominican-university-of-california/` returned `no-store`. The Cloud root returned a 302 redirect. Both declined to save and remained unavailable offline. No successful network responses on any disconnected reopen.
+
+**Private records.** The disposable builder conflict test used the VPS workspace files. The offline browser rejected an incorrect passphrase, recovered an edited draft, a new local page and a note across a restart, and detected a second browser's competing edit. Explicit review created a private copy (201). The original server edit stayed intact and the unreviewed page stayed local. Minimum sampled free memory was 3,295 MiB.
+
+The [workspace check](../../scripts/test-offline-workspace.mjs) also ran Nano separately with each deployed workspace. It used private test media, two offline Chrome launches per site, two saved notes, a clock read and a local draft containing a button. Publishing stayed disabled offline. All three tests rejected the wrong passphrase, recovered the notes and draft, and served 71 cached responses with no external requests or successful network responses.
+
+| Workspace files | Offline restarts | Automatic / explicit recall (seconds) | Lowest free RAM (MiB) |
+| --- | ---: | ---: | ---: |
+| Study in USA | 2/2 | 11.74 / 8.56 | 3608 |
+| Frontbase Cloud workspace | 2/2 | 12.77 / 8.14 | 3199 |
+| VPS | 2/2 | 11.25 / 7.56 | 3262 |
+
+All six recall answers selected the projector in Kyoto with the Oslo printer present. The three unsupported requests received clarification. These are repeated smoke tests on one machine, with full response times. They measure local browser inference. The separate 80-question Nano memory bank below is the accuracy check for this build.
+
+### Signed-in recovery on PostgreSQL
+
+The [application fixture](../../scripts/test-frontagent-offline-app.mjs) ran with the downloaded VPS SDK, a disposable PostgreSQL 17 application database and an isolated Supabase Auth v2.199.0 service. A test adapter forwarded the configured user-info request to the local GoTrue endpoint. Password sign-in, invalid-token rejection and 57 successful user validations ran against the real service. Frontbase issued the application session cookies. A fixture supplied the hosted model's reply. The test exercised persistence and recovery of that reply only.
+
+- Chrome and Edge ran as independent clients on the same Windows machine with touch emulation at 390 × 844. All nine application test groups passed, including a failed upgrade with pending work, protected forms, both conflict resolutions, revocation, memory deletion on reconnect, opt-out and account isolation.
+- With a pending unsynced edit and the browser disconnected, Chrome site data was cleared for the disposable origin. IndexedDB databases, caches and local storage keys went from 1, 3 and 1 to zero. A clean client recovered the acknowledged record, note and chat. The pending change had never reached the server and could not be recovered.
+- The minimum sampled free memory was 3,007 MiB. The three isolated containers and private PostgreSQL cluster were removed.
+
+Physical phone behavior under real disk pressure and OS eviction remains unverified. No customer login, independent physical device pair or live tenant identity provider was used. Keep those separate from browser quota enforcement, forced site-data removal and the two-browser test.
+
 ## Visitor installation from local media
 
 18 December 2026 · Local source candidate after `0b3629ca`. The deployment results below describe the older build. No production profile, storage directory or public host was changed for this check.
@@ -79,7 +135,7 @@ These are individual full response times on the same Windows machine, one model 
 - The [application fixture](../../scripts/test-frontagent-offline-app.mjs) used the retrieved SDK with independent browser stores, disposable application sessions, a synthetic identity provider and a simulated hosted reply. All nine groups passed against SQLite, including both form conflict choices, account isolation, permission changes, lost-client recovery, signed-in chat history and memory deletion after reconnect. The lowest sampled free memory during this SQLite run was 3,216 MiB.
 - On 18 December all nine groups also passed against a temporary loopback-only PostgreSQL 17 cluster with the VPS SDK. The signed-in browser clients used touch emulation and a 390 × 844 viewport. The database stopped and the private test directory was removed. This run was serial with no model loaded. It had spot checks of available RAM, without the continuous low-memory sampler used for SQLite.
 - The [visitor recovery test](../../scripts/test-offline-visitor-model.mjs) used the retrieved SDK with the test fixture's loopback model URL substitution. A 503 interrupted Nano. A fresh tab resumed at byte 262,144. It answered the local clock question offline, recovered history and a note, then replayed a lost acknowledgement without duplicating the two conversations or memory record. Account isolation and opt-out survived. At least 3,763 MiB free.
-- **Fresh visitor installation remains blocked without the Hub.** A separate empty browser with a touch viewport ran the unmodified Study in USA visitor assets on loopback. With Hugging Face unavailable, the visitor attempted the external model request and reported installation failure. It offered retry and never reported a prepared device. The authenticated workspace model directory is private. Do not expose it to visitors as a workaround. A fresh site needs an explicitly configured, licensed visitor source for all required assets, with a new installation test before claiming this capability.
+- **PR #74 required the Hub for a fresh visitor installation.** A separate empty browser with a touch viewport ran the unmodified Study in USA visitor assets on loopback. With Hugging Face unavailable, the visitor attempted the external model request and reported installation failure. It offered retry and never reported a prepared device. The authenticated workspace model directory is private. Do not expose it to visitors as a workaround. A fresh site needs an explicitly configured, licensed visitor source for all required assets, with a new installation test before claiming this capability.
 - **Outside this verification.** No real identity-provider or tenant accounts, physical phones, mobile OS eviction or low-device-disk tests. Browser emulation, quota enforcement and Linux ENOSPC exercise different conditions. No new multi-machine production sign-in was performed. See the [prior independent client test](frontagent-memory.md#sprint-2k3) for its separate scope.
 
 ## Local qualification before promotion

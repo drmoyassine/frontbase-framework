@@ -46,7 +46,11 @@ docker compose -f docker-compose.yml -f docker-compose.offline.yml \
   -f docker-compose.visitor.yml up -d --no-build --pull never
 ```
 
+   If your host accepts only one Compose file, select **docker-compose.visitor-host.yml** and set the same `FRONTBASE_VISITOR_MODEL_MEDIA` variable. This entry point includes the regular stack and the public visitor overlay. It requires Compose support for a list of paths in `include`. Check the resolved mount with `docker compose -f docker-compose.visitor-host.yml config` before deployment. The directory must already exist on the Docker host. Private models still use the regular defaults.
+
 4. Open `/frontbase-admin/frontagent/visitor.html#profile=<published-profile-id>` on the same site. Check for **Files come from this site**. Choose **Offline access → Prepare this device** and wait for **Offline model ready**. Reopen the same link in the same browser profile with the network off and send a message. Preparing the device enables saved chat and sync. First use can also download files on demand.
+
+Browser visitors can expand **Model licenses** without connecting to a third party. The notices cover the available families. Review redistribution terms for the files you select, including the LFM commercial use conditions. For initial installation the browser must reach this site over HTTPS or loopback. A device can report no internet connectivity even when that local origin is reachable.
 
 The visitor overlay mounts only the approved public directory read-only. It can run alone if other services are already provisioned or disabled. It does not disable internet access or prepare hosted inference. Without the overlay or Node option, the regular public download source remains in use. Private workspace media is never a fallback. Keep the two mounts distinct.
 

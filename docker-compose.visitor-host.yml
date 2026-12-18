@@ -1,0 +1,6 @@
+# Single-file entry point for hosts that cannot pass multiple -f arguments.
+# The default stack is unchanged. Requires Compose include with multiple paths.
+include:
+  - path:
+      - ./docker-compose.yml
+      - ./docker-compose.visitor.yml

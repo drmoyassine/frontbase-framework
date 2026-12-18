@@ -180,6 +180,8 @@ const monitor = setInterval(() => {
         void browser?.close();
     }
 }, 250);
+// Simulate a reachable local site with no internet on the first installation.
+const isolated = process.argv.includes('--isolated');
 async function fresh() {
     const p = await ctx.newPage();
     p.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 100)));
@@ -189,6 +191,9 @@ async function fresh() {
     });
     p.on('requestfailed', (req) => {
         if (!req.url().startsWith(origin)) console.log('blocked external', new URL(req.url()).hostname);
+    });
+    if (isolated && !page) await p.addInitScript(() => {
+        Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     });
     await p.goto(url, { timeout: 16000 });
     return p;
@@ -290,7 +295,13 @@ try {
     page = await fresh();
     await page.waitForFunction(() => !document.querySelector('#disconnect').hidden, null, { timeout: 42000 });
     console.log('Restored offline', await info());
-    await page.locator('summary').click();
+    if (isolated) {
+        await page.locator('#licenses > summary').click();
+        const text = await page.locator('#licenses small').innerText();
+        assert.match(text, /LFM Open License v1.0/);
+        assert.match(text, /Apache License/);
+    }
+    await page.locator('#offline > summary').click();
     await page.locator('#memory').fill('I like tea');
     await page.locator('#save-memory').click();
     await page.waitForFunction(() =>
