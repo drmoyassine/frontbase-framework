@@ -121,7 +121,9 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
     const preparedQueries=routeBindings(layout)?.detailQueries;
     return {queries,liveQuery,detailColumns,close:()=>runner.close?.(),
         directoryPage:async (role,params)=>{
-            if(dialectOf(source.kind)!=='postgres'||localization&&!localePlan(role))return;
+            // A translated search must first resolve matching source IDs. Ordinary
+            // pages can always return the visible source rows and total together.
+            if(dialectOf(source.kind)!=='postgres'||(localization&&!localePlan(role)&&params.q))return;
             const result=await queries['directory.'+role+'.list']!.execute({...params,withTotal:true},{tenant:owner});
             return result[0] as {rows:Record<string,unknown>[];total:number};
         },

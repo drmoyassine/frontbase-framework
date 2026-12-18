@@ -109,6 +109,7 @@ try {
         (3,'Private','/private/',1,NULL,0,300,'2026-12-01',true,'secret');
         GRANT SELECT ON city,institution TO service_role;`);
     await install('postgrest-v1.sql');
+    await install('postgrest-read-batch-v1.sql');
     await install('postgrest-write-batch-v1.sql');
     const legacy=await seedSource('title','Original',1,{connectionId:'frontbase:publication',collection:'institutions'});
     await approve(legacy,'old','العنوان المعتمد');
@@ -135,6 +136,57 @@ try {
     await seedSource('title','Changed',2,{connectionId:'frontbase:publication',collection:'institutions',prior:2});
     assert.equal((await detail(en,'/one/'))[0].title,'Changed');
     assert.equal((await detail(ar,'/one/'))[0].title,'العنوان المعتمد');
+    // A rolled-back sentinel proves the sparse endpoint actually uses the
+    // projection, and that a mismatched pointer falls back to the approved head.
+    await assert.rejects(pg.transaction(async tx=>{
+        const read=async()=> (await tx.query("SELECT translations.translation_read_batch('read-current-many',$1,$2) AS data",
+            [scope,{unitIds:[legacy.unitId],locale:'ar'}])).rows[0].data[0].snapshot.head.text;
+        await tx.query(`UPDATE translations.record_localizations_v1 SET fields=jsonb_set(fields,'{title,value}','"projection sentinel"')`);
+        assert.equal(await read(),'projection sentinel');
+        await tx.query(`UPDATE translations.record_localizations_v1 SET fields=jsonb_set(fields,'{title,revisionId}','"wrong revision"')`);
+        assert.equal(await read(),'العنوان المعتمد');
+        throw Error('rollback sentinel');
+    }),/rollback sentinel/);
+    // The content database has no translations schema. Exercise the real HTTP
+    // translation adapter against a separate database, counting both boundaries.
+    const {translationPersistenceFromSupabase}=await import('../packages/edge-infra/dist/translation.js');
+    const {localizeLiveLayout}=await import('../packages/backend/dist/api/live-translation.js');
+    const content=await PGlite.create();
+    try {
+        await content.exec(`CREATE TABLE city (id integer PRIMARY KEY,title text,path text,visible integer);
+            CREATE TABLE institution (id integer PRIMARY KEY,title text,path text,city_id int,institution_id int,visible integer,fee numeric,opens date,featured bool);
+            INSERT INTO city VALUES (1,'City','/city/',1);
+            INSERT INTO institution VALUES (1,'Changed','/one/',1,NULL,1,100,NULL,true),(2,'Beta','/two/',1,NULL,1,200,NULL,true),(3,'Private','/private/',1,NULL,0,300,NULL,true)`);
+        let sourceCalls=0,translationCalls=0;
+        const separate=createLiveDirectoryQueries(directory,'stage','postgres',async(sql,params)=>{
+            sourceCalls++;
+            return (await content.query(sql,params)).rows;
+        },viewScope);
+        const reader=translationPersistenceFromSupabase({url:'https://translations.invalid',serviceKey:'fixture-only',async fetchImpl(input,init){
+            const request=new Request(input,init);
+            assert.equal(new URL(request.url).pathname,'/rest/v1/rpc/translation_read_batch');
+            const {p_operation,p_scope,p_input}=await request.json();
+            assert.equal(p_operation,'read-current-many');
+            translationCalls++;
+            const res=await pg.query('SELECT translations.translation_read_batch($1,$2,$3) AS batch',[p_operation,p_scope,p_input]);
+            return Response.json(res.rows[0].batch,{headers:{'cache-control':'no-store'}});
+        }});
+        for(const locale of ['en','ar'])for(const mode of ['detail','list']){
+            sourceCalls=translationCalls=0;
+            const result=await separate['directory.institution.'+mode].execute(mode==='detail'?{path:'/one/'}:{withTotal:true,limit:2},ctx);
+            const rows=mode==='list'?result[0].rows:result;
+            if(mode==='list')assert.equal(result[0].total,2);
+            const layout={content:rows.map(row=>({id:'title'+row.id,type:'Heading',props:{text:row.title,
+                translationRecord:{connectionId:'frontbase:publication',collection:'institutions',key:[{column:'id',value:row.id}]},
+                translationSources:{text:'title'}}}))};
+            const out=await localizeLiveLayout(layout,{scope,pageId:'page',sourceLocale:'en',locale,reader,
+                recordTranslation:(_record,key)=>key==='title'?'retain':undefined});
+            assert.equal(out.content.find(b=>b.id==='title1').props.text,locale==='ar'?'العنوان المعتمد':'Changed');
+            if(mode==='list')assert.equal(out.content.find(b=>b.id==='title2').props.text,'Beta');
+            assert.deepEqual([sourceCalls,translationCalls],[1,locale==='ar'?1:0]);
+            console.log('separate',locale,mode,sourceCalls,translationCalls);
+        }
+    } finally {await content.close();}
     const sourcePage=await once(()=>en['directory.institution.list'].execute({withTotal:true,limit:2},ctx));
     assert.equal(sourcePage[0].total,2);
     const sourceList=await once(()=>readLocalizedSavedView(db,{owner:tenantId,projectId,locale:null},view,policy,

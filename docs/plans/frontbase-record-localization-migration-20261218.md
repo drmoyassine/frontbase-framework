@@ -70,3 +70,9 @@ Two backfill passes left the same approval history digest and all seven revision
 5. Record the rollback checkpoint before any live activation. Moving a field back to its existing policy leaves revision history and the current-row projection intact. Confirm fallback behavior for typed settings before any production switch.
 
 Reproduce the database and adapter assertions with `node scripts/record-localization-staging.mjs` after the normal workspace build.
+
+## Separate PostgreSQL translation store
+
+Apply the updated record-localizations SQL on the translation database, rerun the scoped backfill to populate approval context, then install the updated read-batch SQL. Preserve installation-specific RLS policies and project restrictions. This path needs no joined-project marker or content database migration. The existing sparse RPC groups requested fields by canonical record key. It checks the current approval pointer and locale and falls back to the revision for shared copy, legacy rows and unsupported values. No history is rewritten.
+
+The two-database test in scripts/record-localization-staging.mjs measures one source query for detail or a page including its total, plus one sparse batch only for the translated locale. These are per-operation counts. Translated title search needs a preliminary match lookup, large surfaces can split at the 500-unit limit and related lists are separate operations. The test also checks approval retention under the field policy and rejects mismatched projection pointers.

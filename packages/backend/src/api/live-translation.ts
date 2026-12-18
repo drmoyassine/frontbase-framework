@@ -12,7 +12,7 @@ export {displayTranslationUnit,type LiveDisplayField} from './live-translation-i
 const identityIds=new Map<string,string>();
 
 /** Bounded current-head read. No page release, capture hash, pinned revision or saved text fallback.
- * Source edits immediately invalidate stale translations while retaining their history in storage. */
+ * Fields configured to retain approval survive source edits. Other copy requires a fresh fingerprint. */
 export async function localizeLiveLayout(input:PageLayoutData,options:{
     scope:LocalizationScope;pageId:string;sourceLocale:string;locale:string;
     reader:Pick<TranslationBatchReader,'readMany'|'readCurrentMany'|'readCurrentHeads'>;menuFields?:LiveDisplayField[];plan?:DisplaySurfacePlan;identityPlan?:TranslationIdentityPlan;
