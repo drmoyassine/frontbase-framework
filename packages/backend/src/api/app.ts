@@ -170,6 +170,8 @@ export interface CreateApiAppDeps {
     externalFetch?: ApiFetch;
     /** Optional read-only transport for the authenticated, pinned browser weights only. */
     workspaceModelFetch?: ApiFetch;
+    /** Operator-supplied, local-only public files. Never substitute workspace credentials or outbound fetch. */
+    visitorModelFetch?: ApiFetch;
     /** Object storage executor for API upload/move/delete/signed-url routes. */
     storageProvider?: StorageProvider;
     storageProviderFor?: StorageProviderFactory;
@@ -551,7 +553,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     });
     const personas = deps.cloudMode ? undefined : createRemoteAgentPersonas(deps.agentControlPlane, externalFetch, secretCipher, now);
     registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas,
-        deps.cloudMode ? (deps.requestTenant ?? (async()=>undefined)) : undefined);
+        deps.cloudMode ? (deps.requestTenant ?? (async()=>undefined)) : undefined, deps.cloudMode ? undefined : deps.visitorModelFetch);
     const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
         externalFetch,!!deps.cloudMode,!!deps.workspaceAI?.hosted,deps.requestTenant) : undefined;
     if (offline) app.post('/api/offline/visitor/:id',offline.visitor);

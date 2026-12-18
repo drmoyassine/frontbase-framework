@@ -1,4 +1,4 @@
-// Node host only. Use the exact existing private workspace routes and pins.
+// Node host only. Each transport reads one operator-selected directory of pinned files.
 // Never resolve a path from an HTTP parameter, fetch a missing file, or serve
 // the media directory as a public static root.
 import { createHash } from 'node:crypto';
@@ -39,10 +39,16 @@ export async function verifyMediaFile(handle, pin, signal) {
 
 // Mount trusted, read-only operator media. Revalidate replacements. HEAD and GET
 // use separate handles so concurrent requests never share a stream position.
-export async function modelMedia(directory) {
-    if (!isAbsolute(directory)) throw Error('FRONTBASE_OFFLINE_MODELS_DIR must be an absolute directory');
+export async function modelMedia(directory, privateDirectory) {
+    if (!isAbsolute(directory)) throw Error('Model media must use an absolute directory');
     const root = await realpath(directory);
     if (!(await lstat(root)).isDirectory()) throw Error('Model directory unavailable');
+    if (privateDirectory) {
+        // Compare directory identity as well as paths, including bind mounts.
+        const a = await lstat(root,{bigint:true});
+        const b = await lstat(await realpath(privateDirectory),{bigint:true});
+        if (a.ino===b.ino && a.dev===b.dev) throw Error('Visitor and workspace media must use separate directories.');
+    }
     const verified = new Map();
     return async (input, init) => {
         const req = new Request(input, init);

@@ -1,4 +1,4 @@
-import { miniLMAssets } from '@frontbase/agent/browser-models';
+import { miniLMAssets, visitorMediaPath } from '@frontbase/agent/browser-models';
 
 type Asset = (typeof miniLMAssets)[keyof typeof miniLMAssets];
 
@@ -64,12 +64,12 @@ export function loadMiniLMAsset(asset: Asset, caller: AbortSignal, persist = fal
 
 // Public pages have no admin session. Never forward their URL, credentials or
 // prompt. Only the two pinned catalog entries may use the public Hub transport.
-export function loadVisitorMiniLMAsset(key: keyof typeof miniLMAssets, caller: AbortSignal, persist = false, progress?: Progress) {
+export function loadVisitorMiniLMAsset(key: keyof typeof miniLMAssets, caller: AbortSignal, persist = false, progress?: Progress, localProfileId?: string) {
     const asset = key === 'tokenizer' ? miniLMAssets.tokenizer : miniLMAssets.encoder;
-    return withIdleTimeout(caller, (signal, reset) => load(asset, signal, persist, reset, progress, true));
+    return withIdleTimeout(caller, (signal, reset) => load(asset, signal, persist, reset, progress, true, localProfileId));
 }
 
-async function load(asset: Asset, signal: AbortSignal, persist: boolean, reset: () => void, progress?: Progress, visitor = false) {
+async function load(asset: Asset, signal: AbortSignal, persist: boolean, reset: () => void, progress?: Progress, visitor = false, localProfileId?: string) {
     const cached = await cachedBytes(asset);
     reset();
     if (cached) return cached;
@@ -77,7 +77,9 @@ async function load(asset: Asset, signal: AbortSignal, persist: boolean, reset: 
     if (!directory && persist) throw new Error('MiniLM storage is unavailable in this browser.');
     reset();
     progress?.('download', 0);
-    const response = visitor
+    const response = visitor && localProfileId !== undefined
+        ? await fetch(visitorMediaPath(localProfileId, asset), { signal, mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy:'no-referrer', cache:'no-store' })
+        : visitor
         ? await fetch(asset.upstreamUrl, { signal, mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' })
         : await fetch(asset.path, { signal, mode: 'same-origin', redirect: 'error', cache: 'no-store' });
     const length = response.headers.get('content-length');
