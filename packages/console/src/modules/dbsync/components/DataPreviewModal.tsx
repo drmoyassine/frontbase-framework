@@ -2,6 +2,7 @@ import {DatasourceSchemaSelector,useDatasourceSchema} from './DatasourceSchemaSe
 import {SavedViewInspectorLoader} from './SavedViewInspector';
 import {SavedFilterEditor} from './SavedFilterEditor';
 import {RecordLocaleReview} from './RecordLocaleReview';
+import {RecordLocalizationFields} from './RecordLocalizationFields';
 import React, { useRef, useState } from 'react';
 import { useDataPreview } from '../hooks/useDataPreview';
 import { DataPreviewModalProps } from '../types/data-preview';
@@ -287,6 +288,7 @@ const DataInspector = (props: DataPreviewModalProps) => {
                                 {props.savedView && activeTab === 'table' && (
                                     <details className="border-t p-3 text-sm">
                                         <summary>View settings and translations</summary>
+                                        {props.savedView && selectedTable===props.savedView.target_table && <RecordLocalizationFields view={props.savedView} columns={schemaData?.columns??[]}/> }
                                         <div className="max-h-64 overflow-auto space-y-3 pt-3">
                                             <label className="block">Description
                                                 <textarea className="block w-full rounded border bg-background p-2" value={state.description} onChange={e=>actions.setDescription(e.target.value)}/>
@@ -305,7 +307,7 @@ const DataInspector = (props: DataPreviewModalProps) => {
                                                     <option value="desc">Descending</option>
                                                 </select>
                                             </label>
-                                            {tableData&&<RecordLocaleReview view={props.savedView} rows={tableData.records}/>}
+                                            {tableData&&<RecordLocaleReview view={props.savedView} rows={tableData.records} primaryKeys={schemaData?.columns.filter(column=>column.primary_key).map(column=>column.name)}/>}
                                         </div>
                                     </details>
                                 )}

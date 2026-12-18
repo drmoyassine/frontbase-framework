@@ -18,6 +18,7 @@ import {liveViewBindingSchema} from '@frontbase/edge-core/directory/configuratio
 import {isSourceRecordScalar} from '@frontbase/edge-core/localization';
 import {projectFrontendCopyRows} from './frontend-copy.js';
 
+import type {RecordLocalizationLegacy} from './record-localization-policy.js';
 import {publicationRecordContext} from './publication-record-context.js';
 
 function routeFilterValue(value:unknown,read:ReturnType<typeof contextReader>):unknown{
@@ -26,7 +27,7 @@ function routeFilterValue(value:unknown,read:ReturnType<typeof contextReader>):u
     return resolved;
 }
 
-export type PublishedLiveQuery=(owner:string,binding:Record<string,any>,query:Record<string,any>,request:Request)=>Promise<{rows:Record<string,unknown>[];total:number}>;
+export type PublishedLiveQuery=(owner:string,binding:Record<string,any>,query:Record<string,any>,request:Request)=>Promise<{rows:Record<string,unknown>[];total:number;recordLocalization?:string[];retainRecordLocalization?:string[]}>;
 
 export const publicationListRequestSchema = z.object({ componentId:z.string().min(1).max(200),versionId:z.string().min(1).max(128).default('default'),
     page:z.number().int().min(0).max(20000),pageSize:z.number().int().min(1).max(48),
@@ -168,7 +169,7 @@ function hasPublicationListBinding(nodes:PageComponent[]):boolean{
  *  catalog localizes pinned publication reads (query + returned text) and gives live views
  *  full-dataset localized sort/filter semantics (readLocalizedLiveList); without a catalog live
  *  views keep coherent source semantics. */
-export async function projectPublicationListRows(layout:PageLayoutData,db:DbRunner,owner:string,request:Request,user:Record<string,unknown>|null=null,liveQuery?:PublishedLiveQuery,catalog?:readonly LocalizedCatalogEntry[],pageContext:Record<string,unknown>={},liveOnly?:{renderPlan?:PublishedRenderPlan;sourceQuery:PublishedLiveQuery;list?:LiveListRequest;directoryListing?:boolean;onListTotal?:(id:string,total:number)=>void;useDirectoryProjection?:(binding:Record<string,any>)=>boolean;translationCollection?:(binding:Record<string,any>)=>string|undefined}):Promise<PageLayoutData>{
+export async function projectPublicationListRows(layout:PageLayoutData,db:DbRunner,owner:string,request:Request,user:Record<string,unknown>|null=null,liveQuery?:PublishedLiveQuery,catalog?:readonly LocalizedCatalogEntry[],pageContext:Record<string,unknown>={},liveOnly?:{renderPlan?:PublishedRenderPlan;sourceQuery:PublishedLiveQuery;recordLocale?:string|null;recordLegacy?:(binding:{dataSourceId:unknown;viewId:unknown;tableName:unknown})=>RecordLocalizationLegacy|undefined;list?:LiveListRequest;directoryListing?:boolean;onListTotal?:(id:string,total:number)=>void;useDirectoryProjection?:(binding:Record<string,any>)=>boolean;translationCollection?:(binding:Record<string,any>)=>string|undefined}):Promise<PageLayoutData>{
     if(liveOnly&&catalog)throw Error('content_catalog_deprecated');
     const {publicationRecordContext:_authoredContext,...root}=layout.root??{};
     const scopedLayout={...layout,root:{...root,...(pageContext.recordId!==undefined?{publicationRecordContext:pageContext}:{})}};
@@ -204,12 +205,12 @@ export async function projectPublicationListRows(layout:PageLayoutData,db:DbRunn
             }
             const projected=live&&liveOnly?.useDirectoryProjection?.(binding);
             if(liveOnly?.list?.componentId===node.id&&liveOnly.list.choices&&!projected)throw Error('unsupported_filter_choices');
-            const records=projected?await liveOnly!.sourceQuery(owner,binding,query,request):live?(catalog?await readLocalizedLiveList(owner,binding,query,request,liveQuery!,catalog):await liveQuery!(owner,binding,query,request)):liveOnly?await liveOnly.sourceQuery(owner,binding,query,request):await readPublicationList(db,owner,binding,query,catalog,typeof pageContext.locale==='string'?pageContext.locale:undefined);
+            const records:Awaited<ReturnType<PublishedLiveQuery>>=projected?await liveOnly!.sourceQuery(owner,binding,query,request):live?(catalog?await readLocalizedLiveList(owner,binding,query,request,liveQuery!,catalog):await liveQuery!(owner,binding,{...query,recordLocale:liveOnly?.recordLocale,recordLegacy:typeof liveOnly?.recordLocale==='string'?liveOnly.recordLegacy?.(binding as {dataSourceId:unknown;viewId:unknown;tableName:unknown}):undefined},request)):liveOnly?await liveOnly.sourceQuery(owner,binding,query,request):await readPublicationList(db,owner,binding,query,catalog,typeof pageContext.locale==='string'?pageContext.locale:undefined);
             if(effective.props?.listAlias && !liveOnly?.list)liveOnly?.onListTotal?.(node.id,records.total);
             const routeFilters=(binding.hiddenFilters??[]).map((filter:any)=>filter.value?.kind==='variable'&&['page.recordId','page.parentId'].includes(filter.value.path)?{...filter,value:routeFilterValue(filter.value,read)??null}:filter);
             const directoryTranslationCollection=live?liveOnly?.translationCollection?.(binding):undefined;
-            const props={binding:{...binding,hiddenFilters:routeFilters},...(directoryTranslationCollection?{directoryTranslationCollection}:{}),initialRows:records.rows,initialTotal:records.total,_initialVersionId:versionId,_initialQuery:{page,search,sortColumn:query.sortColumn,direction:query.direction}};
-            if (liveOnly && projected) result = {...node, props: {...node.props, _pageScopedList: true}};
+            const props={binding:{...binding,hiddenFilters:routeFilters},...(directoryTranslationCollection?{directoryTranslationCollection}:{}),initialRows:records.rows,initialTotal:records.total,initialLocalizedFields:records.recordLocalization??[],initialRetainedFields:records.retainRecordLocalization??[],_initialVersionId:versionId,_initialQuery:{page,search,sortColumn:query.sortColumn,direction:query.direction}};
+            if (liveOnly && (projected||records.recordLocalization)) result = {...node, props: {...node.props, _pageScopedList: true}};
             if(versionId==='default')result={...result,props:{...result.props,...props}};
             else result={...result,versions:node.versions?.map(version=>version.id===versionId?{...version,overrides:{...version.overrides,props:{...version.overrides.props,...props}}}:version)};
         }

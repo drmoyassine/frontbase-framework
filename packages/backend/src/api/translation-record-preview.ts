@@ -40,8 +40,8 @@ async function recordField(host: TranslationViewHost, db: DbRunner, tenant: stri
     const fresh = current && !!head && head.sourceVersion === snapshot.source?.sourceVersion && head.sourceFingerprint === fingerprint && head.contextFingerprint === contextFingerprint;
     const token = await translationInputHash({ config: session.configHash, source: input.pageHash, selection, locale: session.locale, snapshot });
     return { input, snapshot, value: { selection, source: input.unit.text,
-        translation: fresh ? translationPlainText(head!.text) : null, state: head ? fresh ? 'draft' as const : 'outdated' as const : 'missing' as const,
-        provenance: head?.provenance ?? null, revisionId: head?.revisionId ?? null, token } };
+        translation: head && input.localizedField ? head.text : fresh ? translationPlainText(head!.text) : null, state: head ? fresh ? 'draft' as const : 'outdated' as const : 'missing' as const,
+        provenance: head?.provenance ?? null, revisionId: head?.revisionId ?? null, token, localizedField:input.localizedField } };
 }
 type FieldValue = Awaited<ReturnType<typeof recordField>>['value'];
 async function respond(session: Session, fields: FieldValue[]) {
@@ -64,10 +64,33 @@ export async function translationRecordPreview(host: TranslationViewHost, db: Db
 }
 export async function saveTranslationRecordField(host: TranslationViewHost, db: DbRunner, tenant: string, raw: unknown) {
     const request = translationRecordSaveSchema.parse(raw);
-    translationPlainText(request.text);
     const session = await recordSession(host, db, tenant, request.locale);
     const selected = await recordField(host, db, tenant, session, request.selection);
     if (selected.value.token !== request.token) throw Error();
+    const field=selected.input.localizedField;
+    let value:string|number|boolean|null|undefined;
+    let text=request.text;
+    if(request.clearValue){
+        if(!field?.nullable)throw Error('record_localization_null_refused');
+        value=null;
+        text='null';
+    }else if(field?.kind==='number'){
+        if(!/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(text)||text.replace(/[^0-9]/g,'').length>15)
+            throw Error('record_localization_number_invalid');
+        value=Number(text);
+        if(!Number.isFinite(value))throw Error('record_localization_number_invalid');
+        text=JSON.stringify(value);
+    }else if(field?.kind==='boolean'){
+        if(text!=='true'&&text!=='false')throw Error('record_localization_boolean_invalid');
+        value=text==='true';
+    }else if(field?.kind==='date'){
+        const date=new Date(text+'T00:00:00Z');
+        if(!/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(text)||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==text)
+            throw Error('record_localization_date_invalid');
+        value=text;
+    }else if(field&&text===''){
+        value='';
+    }else translationPlainText(text);
     const lifecycle = new TranslationLifecycle(session.persistence);
     const source = await lifecycle.syncSource(session.scope, selected.input.unit, selected.snapshot.source?.sourceVersion ?? null, selected.input.context);
     if (source.status === 'conflict') throw Error();
@@ -75,7 +98,7 @@ export async function saveTranslationRecordField(host: TranslationViewHost, db: 
     if (latest.configHash !== session.configHash) throw Error();
     const result = await lifecycle.writeManual(session.scope, { version: 1, unitId: source.unitId, locale: request.locale,
         revisionId: crypto.randomUUID(), sourceVersion: source.sourceVersion, sourceFingerprint: source.sourceFingerprint,
-        contextFingerprint: source.contextFingerprint, expectedHead: selected.snapshot.head?.revisionId ?? null, text: request.text });
+        contextFingerprint: source.contextFingerprint, expectedHead: selected.snapshot.head?.revisionId ?? null, text, ...(value!==undefined&&{value}) });
     if (result.status === 'rejected') throw Error();
     // Refresh against current source/config; cross-store writes are never claimed to be a distributed transaction.
     return respond(session, [(await recordField(host, db, tenant, session, request.selection)).value]);

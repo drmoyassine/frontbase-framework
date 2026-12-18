@@ -129,7 +129,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const listHeader=request.headers.get('X-Frontbase-List');
         if(listHeader){try{if(listHeader.length>8192)throw Error();list=liveListRequestSchema.parse(JSON.parse(decodeURIComponent(listHeader)));}catch{throw new LivePageRequestError('invalid_list_request');}}
         const [reader,audience]=await Promise.all([
-            liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout),
+            liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout,locale===sourceLocale?undefined:{db,locale}),
             options.resolveAudience?.(owner,request)??Promise.resolve<VerifiedMenuAudience>({authenticated:false}),
         ]);
         close=reader.close;
@@ -176,7 +176,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 captureMenuFields(settings,owner,template,layout),
             ]);
             translationStorage=storage;
-            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,resolvedFields:fields=>{localizedFields=fields;}});
+            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,recordTranslation:reader.recordTranslation,resolvedFields:fields=>{localizedFields=fields;}});
         }
         layout=addHomepageLanguageLinks(layout,sourceLocale,publication.locales.filter(code=>code!==sourceLocale),locale,sourceUrl.pathname+url.search,[publication.configuration.site.origin,url.origin]);
         if(surface){

@@ -17,6 +17,9 @@ import { mergeAccountConfig, type AccountConfigFor } from '../providers/merge-ac
 import { validateRpcQueryBody } from '../rpc-body.js';
 import { inspectTable } from './sync.js';
 import {executeSingleTableRpc} from '../single-table-rpc.js';
+import {publishedRecordRead,readLocalizedSavedView} from '../localized-saved-view.js';
+import {RecordLocalizationPolicies} from '../record-localization-policy.js';
+import {TranslationStorageStore} from '../translation-storage.js';
 import {consoleDataAdministrator,hasPublishedViewPolicy,publishedLiveReadAllowed} from '../published-live-access.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
@@ -179,6 +182,7 @@ export function registerDataExecuteRoute(
                         error: 'Unauthorized access to this datasource',
                     }, 403);
                 }
+                let approvedColumns:string[]=[];
                 let trustedSchema:string|undefined;
                 let trustedViewFilters:unknown;
                 let trustedViewSort:{column:string;direction:'asc'|'desc'}|null|undefined;
@@ -191,6 +195,7 @@ export function registerDataExecuteRoute(
                         if(dataRequest.sourceSchema!==undefined&&dataRequest.sourceSchema!==datasourceSchema(ds.kind,ds.config,trustedSchema))return c.json({success:false,error:'Saved view schema mismatch'},403);
                         trustedViewFilters=savedViewFilters(view.filters);
                         trustedViewSort=view.default_sort;
+                        approvedColumns=view.visible_columns??[];
                     }catch{return c.json({success:false,error:'Invalid saved view filters'},422);}
                 }
 
@@ -205,10 +210,43 @@ export function registerDataExecuteRoute(
 
                 const requestedFields=recordPaths((dataRequest.body as any)?.related_fields);
                 const extra=requestedFields.length?await projectionRelations(_runner,tenant,ds.id,String((dataRequest.body as any)?.table_name??''),ds.kind==='supabase'?datasourceSchema(ds.kind,ds.config,requestedSchema):undefined):[];
+                let sourceOnlyFields:string[]|undefined;
+                let retainFields:string[]|undefined;
                 const respondRecords=async(rows:unknown[],total:number,reader:RecordReader)=>{
                     const records=requestedFields.length?await projectRecordFields(reader,String((dataRequest.body as any).table_name),rows as Record<string,unknown>[],requestedFields,extra):rows;
-                    return c.json({success:true,data:records,count:records.length,total});
+                    return c.json({success:true,data:records,count:records.length,total,recordLocalization:sourceOnlyFields,
+                        retainRecordLocalization:retainFields});
                 };
+                const localeRead=publishedRecordRead(c.req.raw);
+                if(localeRead&&dataRequest.viewId&&ds.kind==='supabase'&&!requestedFields.length&&approvedColumns.length){
+                    const serverView=validateRpcQueryBody(dataRequest.body);
+                    if(!serverView.ok||serverView.payload.joins.length)return c.json({success:false,error:'Invalid localized request'},422);
+                    const viewQuery=serverView.payload;
+                    const target={datasourceId:ds.id,schema:datasourceSchema(ds.kind,scoped,requestedSchema)??'public',table:viewQuery.table_name};
+                    const policy=await new RecordLocalizationPolicies(_runner,tenant).get(target);
+                    if(policy){
+                        sourceOnlyFields=policy.fields.filter(field=>field.mode==='source'&&approvedColumns.includes(field.name)).map(field=>field.name);
+                        retainFields=policy.fields.filter(field=>field.mode==='localized'&&approvedColumns.includes(field.name)).map(field=>field.name);
+                    }
+                    if(policy?.joinedProjectId){
+                        const translation=await new TranslationStorageStore(_runner,tenant).get();
+                        if(translation.projectId===policy.joinedProjectId&&translation.configuration?.datasourceId===ds.id){
+                            const source=localeRead.sourceFilters;
+                            if(trustedViewSort&&!viewQuery.sort_col){viewQuery.sort_col=trustedViewSort.column;viewQuery.sort_dir=trustedViewSort.direction;}
+                            const runner=datasourceRunner(ds.kind,config,externalFetch);
+                            try{
+                                const data=await readLocalizedSavedView(runner,{owner:tenant,projectId:policy.joinedProjectId,locale:localeRead.locale},
+                                    target,policy,approvedColumns,viewQuery,[...savedViewFilters(trustedViewFilters),...source],
+                                    (viewQuery.filters??[]).slice(source.length),localeRead.legacy);
+                                return c.json({success:true,data:data.rows,count:data.rows.length,total:data.total,
+                                    recordLocalization:localeRead.locale===null?undefined:policy.fields.filter(field=>approvedColumns.includes(field.name)).map(field=>field.name)});
+                            }catch(error){
+                                reportReadFailure('single-table',error);
+                                return c.json({success:false,error:'Localized Saved View unavailable'},502);
+                            }finally{await runner.close?.();}
+                        }
+                    }
+                }
                 // Selected schemas use the shared read-only HTTP protocol, never default-schema SQL.
                 if((isNativePostgrest(ds)||requestedSchema!==undefined)&&!((dataRequest.body as any)?._aggregate&&requestedSchema==='public'&&!isNativePostgrest(ds))){
                     try{

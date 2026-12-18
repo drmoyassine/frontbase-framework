@@ -19,7 +19,7 @@ export const listComponentLabels={name:'Name',alphabeticalAsc:'A–Z',alphabetic
 export interface DisplayRecord { connectionId:string; collection:string; key:{column:string; value:string|number|boolean}[] }
 /** `versionId` marks a field that belongs to one alternative Block Version; absent means the Default (inherited) unit.
  *  `fieldKey` names the source record column a projected list row renders — identity uses it while application keeps the display path. */
-export interface DisplayField { blockId:string; templateBlockId?:string; path:string[]; identityPath?:string[]; text:string; label:string; record?:DisplayRecord; versionId?:string; fieldKey?:string; sourceOnly?:true; sourceValue?:string; sourceFormat?:'number' }
+export interface DisplayField { blockId:string; templateBlockId?:string; path:string[]; identityPath?:string[]; text:string; label:string; record?:DisplayRecord; versionId?:string; fieldKey?:string; sourceOnly?:true; sourceValue?:string; sourceFormat?:'number'; retainRecordApproval?:true }
 const textTypes = new Set(['Text','Heading','Paragraph','Link','Button','Badge']);
 const plainId=(value:unknown):string|undefined=>typeof value==='string'&&value.trim()&&value.length<=160&&!/[\u0000-\u001f]/.test(value)?value:undefined;
 /** Stable record identity for a projected list row: the binding's source plus the row's `id` key. Rows without both stay positional. */
@@ -232,7 +232,7 @@ function displayProgram(plan:DisplaySurfacePlan,node:PageComponent,version?:stri
     if(!generated){generated=compileDisplayNode({id:'generated',type:node.type,props:{}});generatedPrograms.set(node.type,generated);}
     return generated;
 }
-export function homepageDisplayFields(layout:PageLayoutData,plan:DisplaySurfacePlan=compileDisplaySurfacePlan(layout),options:{includeSourceRecordScalars?:boolean;includeInlineRecordTitles?:boolean}={}):DisplayField[]{
+export function homepageDisplayFields(layout:PageLayoutData,plan:DisplaySurfacePlan=compileDisplaySurfacePlan(layout),options:{includeSourceRecordScalars?:boolean;includeInlineRecordTitles?:boolean;applyRecordReadPolicies?:boolean}={}):DisplayField[]{
     const result:DisplayField[]=[];
     const base=['props'];
     // Per-node display surfaces, shared by the Default tree and every alternative's effective shape.
@@ -296,10 +296,14 @@ export function homepageDisplayFields(layout:PageLayoutData,plan:DisplaySurfaceP
             const listBinding=(p.binding??node.binding) as {dataSourceId?:string}|undefined;
             const directorySource=p.directoryTranslationCollection!==undefined||listBinding?.dataSourceId==='frontbase:publication';
             if(Array.isArray(p.initialRows))p.initialRows.forEach((row:any,i)=>{const record=rowRecord(node,p,row);for(const key of program.columns)if(key!=='id'){
+                if(options.applyRecordReadPolicies&&record&&Array.isArray(p.initialLocalizedFields)&&p.initialLocalizedFields.includes(key))continue;
                 const raw=resolvePath({record:row},'record.'+key);
                 const sourceOnly=isSourceRecordScalar(raw,directorySource?key:undefined);
                 const value=(typeof raw==='number'&&Number.isFinite(raw))||typeof raw==='boolean'?String(raw):Array.isArray(raw)&&raw.every(value=>typeof value==='string')?raw.join(','):raw;
+                const index=collected.length;
                 emit([...base,'initialRows',String(i),key],value,`Record ${String(row.id??i)} / ${key}`,record,undefined,sourceOnly);
+                if(options.applyRecordReadPolicies&&record&&collected[index]&&Array.isArray(p.initialRetainedFields)&&p.initialRetainedFields.includes(key))
+                    collected[index]!.retainRecordApproval=true;
             }});
         }
         return collected;};
