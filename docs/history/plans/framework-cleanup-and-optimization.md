@@ -4,7 +4,7 @@ Updated 2026-12-17 against main `2324c198`. [Release audit](../PUBLIC-RELEASE-AU
 
 ## Resume here
 
-**A/B.3 is complete. Phases 9–12 are open.** The next task, when authorized, is to measure the current full CI run and map the dependencies of the `checks` job before changing its scheduling. Start Phase 12 documentation alongside Phase 9. Follow with Phase 10 measurements and Phase 11 integration tests. Reconcile the records again at closeout.
+**2026-12-18 · A/B.3 complete. Cleanup phases 9–12 are parked.** Resume [the architecture and performance programme](framework-architecture-performance.md) first. P0 and P1 are active. Retain the cleanup backlog and its holds. When cleanup resumes, refresh the Phase 9 CI baseline, maintain Phase 12 documentation throughout, then continue with Phase 10 measurement and Phase 11 verification. Avoid duplicating package and regression work already covered by P13 and P14.
 
 The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
 
