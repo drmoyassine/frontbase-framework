@@ -1,3 +1,5 @@
+2026-12-19 · **M3 remains open.** [Roadmap review](plans/framework-architecture-performance.md#m3-decisions-and-sequence) separates the proposed hosted writer comparison from item 7, the independent publication error refactor. Item 8 starts with serving controls. The local one-page gain repeated, full-rebuild CPU was mixed and visitor CPU remains unmeasured for this change. No rollout decision.
+
 2026-12-19 · **M3 item 6 implemented locally.** [Paired comparison](../evidence/m3-incremental.md) against 125d7c11 covers single-page, unchanged, full selection and all-changed releases. Local evidence only. Item 7 is next. Compare remote persistence costs before rollout. Hosted serving and M5 qualification remain open.
 
 2026-12-19 · **M2 closed. M3 item 6 measured locally.** Nine commits through b3bce85c pushed to codex/framework-cleanup-plan. [Exit checks and publication baseline](../evidence/m3-projections.md) cover both manifest projections and the live writer. Next measure safe artifact reuse on representative partial publications. The 104 existing ledger differences, hosted measurements and M5 qualification remain open. No runtime change in this review.
