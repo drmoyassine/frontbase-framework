@@ -1,3 +1,5 @@
+2026-12-19 · **M3 item 6 hosted comparison complete.** [Results](../evidence/m3-hosted-publication.md) show repeatable artifact savings and inconsistent elapsed time. Hold promotion. Next is item 7, publication error ownership. D1, visitor serving and M5 remain open. GitHub confirmed the three planning branch commits through 2841bf3e.
+
 2026-12-19 · **M3 remains open.** [Roadmap review](plans/framework-architecture-performance.md#m3-decisions-and-sequence) separates the proposed hosted writer comparison from item 7, the independent publication error refactor. Item 8 starts with serving controls. The local one-page gain repeated, full-rebuild CPU was mixed and visitor CPU remains unmeasured for this change. No rollout decision.
 
 2026-12-19 · **M3 item 6 implemented locally.** [Paired comparison](../evidence/m3-incremental.md) against 125d7c11 covers single-page, unchanged, full selection and all-changed releases. Local evidence only. Item 7 is next. Compare remote persistence costs before rollout. Hosted serving and M5 qualification remain open.
