@@ -1,10 +1,10 @@
 # Frontbase agent consolidation plan
 
-Reviewed 19 December 2026 at `acf9f2e9` on `codex/visitor-proof-evidence`. [Execution order](#execution-order) · [All modules](#agent-capability-status) · [Next experiment](#30e-selection) · [Offline and release work](#immediate-open-tasks) · [Delivery history](#december-15-delivery-checkpoint)
+Reviewed 19 December 2026 at `59e12fe6` on `codex/visitor-proof-evidence`. [Execution order](#execution-order) · [All modules](#agent-capability-status) · [Qwen results](#30q-quantized-qwen) · [Next task](#module-3-delivery) · [Offline and release work](#immediate-open-tasks) · [Delivery history](#december-15-delivery-checkpoint)
 
 ## Current position
 
-**Next is [3.0E · Selection](#30e-selection).** Keep the current Smart loop, stock models, MiniLM discovery and source isolation. In the [3.0C and 3.0D screens](../evidence/frontagent-correction-strategies.md), a second pass cost one correct answer. Direct answer text scored highest on the fresh questions at 19/40 natively and 17/40 in the browser. No text strategy reached the 95% target in each category. Leave both correction and strategy prompts out of the defaults.
+**3.0Q.1 through 3.0Q.4 screened locally.** [No Qwen intervention qualified](../evidence/frontagent-qwen-3-0q.md). Preserve current defaults, stop LFM reasoning work and defer further weight edits. Next, freeze the [3A routing and clarification cases](#module-3-delivery).
 
 ### Execution order
 
@@ -12,8 +12,8 @@ Reviewed 19 December 2026 at `acf9f2e9` on `codex/visitor-proof-evidence`. [Exec
 | --- | --- | --- |
 | Maintain | [Phases A and B](#where-we-are) and [Modules 0–2](#agent-capability-status) | Keep the shared profile, Studio, offline storage, memory and permission contracts. Recheck affected behavior when a change touches it. |
 | Completed | [3.0C and 3.0D](../evidence/frontagent-correction-strategies.md) | Retire the extra review pass and preserve the paired tests. The initial diagnostic improvement failed to repeat. |
-| Next | [3.0E · Selection](#30e-selection) | Check the best possible result from existing answers first. Only benchmark routing when there are enough correct options. |
-| Implement | [3A–3H · Smart reasoning](#module-3-delivery) | Start with routing and clarification. Expose only methods that pass for the selected runtime. Preserve direct answers and authorized tools throughout. |
+| Completed | [3.0E](#30e-selection) and [3.0Q.1 through 3.0Q.4](#30q-quantized-qwen) | Close the Mini selector screen. Keep the unedited Qwen baseline and retain the failure cases. |
+| Next | [3A–3H · Smart reasoning](#module-3-delivery) | Start with routing and clarification. Expose only methods that pass for the selected runtime. Preserve direct answers and authorized tools throughout. |
 | Build next | [Modules 4–8](#acceptance-exercises) | Generative UI → visual loop → browser actions → hybrid execution → multi-agent orchestration. Each extends the same published profile. |
 | Separate release work | [Offline acceptance and packaging](#immediate-open-tasks) | Repeat on the chosen release candidate. Physical mobile tests remain open by request. Keep [training](frontagent-training.md) and [consumer cutover](#phase-c--consumer-cutover) deferred. |
 
@@ -36,7 +36,7 @@ The local [2K.5 recovery change](../evidence/frontagent-offline-2k5.md#disposabl
 | --- | --- | --- |
 | Framework and hosts | Phases A and B delivered. [Independent Windows and Linux clients](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed normal Supabase Auth sign-in, PostgreSQL conflict resolution, retry and deletion on a temporary VPS site. | Physical phone tests and release-candidate rollout. Other identity providers and customer accounts were outside this exercise. |
 | Discovery and memory | Modules 1.1a–d and 2A–2J have implementation and results. The browser uses wllama and defaults to MiniLM. Docker defaults to Qwen3.5-0.8B. | Experimental note ranking and sealed vector reuse need a promotion decision. Shared records require host enrollment. The learning example covers synthetic application events. Each host still supplies its own review process and outcome evidence. |
-| Product roadmap | [3.0A through 3.0D](#next-agent-features) screened locally. No candidate qualified for promotion. | Finish 3.0E. Keep training, video, multilingual expansion and consumer cutover deferred. |
+| Product roadmap | [3.0A through 3.0Q.4](#next-agent-features) screened locally. No candidate qualified for promotion. | Start 3A on the unchanged harness. Keep training, video, multilingual expansion and consumer cutover deferred. |
 
 **Ownership.** Frontbase owns the common harness, memory contracts and authorization checks. Applications own the assignments, success criteria, data sources and their editors. Keep one published profile per agent. Resolve capabilities at the selected runtime. Use the existing Prompt, Loop, Settings and Test surfaces for new controls.
 
@@ -131,7 +131,7 @@ The package names below record the initial handoff. The current distribution use
 
 ### Immediate open tasks
 
-**The next engineering task is [3.0E](#30e-selection).** The table below tracks independent release work. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed the scoped software checks using disposable identities. Before rollout, reconcile the local recovery fix with main, pin the candidate and rerun affected checks. Keep experimental planning, weight edits and standalone MiniLM reasoning out of the defaults.
+**The next engineering task is [3A routing and clarification](#module-3-delivery).** The table below tracks independent release work. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed the scoped software checks using disposable identities. Before rollout, reconcile the local recovery fix with main, pin the candidate and rerun affected checks. Keep experimental planning, weight edits and standalone MiniLM reasoning out of the defaults.
 
 | Order | Verified in 2K.5 | Remaining work or limits |
 | --- | --- | --- |
@@ -156,7 +156,7 @@ Use this table for current status. The [Studio verification record](../evidence/
 | 0E · Safeguards | Integrated | Scoped approvals and replay denial. The disposable 2K.5 tests covered cancellation, grant removal and rollback. | Verify mid-action revocation on supported visitor and connected-provider paths before expanding access. |
 | 1 · Semantic discovery | Integrated with experiments | [Browser catalog](../evidence/frontagent-studio.md#module-1-discovery), granted tools and skills, optional notes, pages, components and saved views. Hosted selection uses keywords. | Measure cold and partial indexes, mixed reads, latency, catalog changes and revocation under real identities. Decide on private note ranking and vector sync separately. |
 | 2 · Context, memory and learning | Integrated with host-specific paths | Smart and Custom budgets, rolling explicit state, history, scoped evidence, reviewed guidance and application-defined outcomes. [Two-machine sync and a live remote read](../evidence/frontagent-memory.md#deployment-at-6f95fe71) passed in isolation. | [2K.5 software checks](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed. Physical device behavior remains open. Open-ended extraction and consistent learning gains on unseen tasks remain unproven. |
-| 3 · Smart reasoning | Limited, experiments through 3.0D | MiniLM signals, clarification guidance and the [adaptive browser Qwen switch](../../packages/console/src/components/agent/deviceInference.ts). | [3.0E](#30e-selection) evaluates routing. [3A–H](#module-3-delivery) cover implementation and runtime acceptance. |
+| 3 · Smart reasoning | Limited, experiments through 3.0Q.4 | MiniLM signals, clarification guidance and the [adaptive browser Qwen switch](../../packages/console/src/components/agent/deviceInference.ts). | [3.0Q](#30q-quantized-qwen) found no qualifying Qwen edit. [3A–H](#module-3-delivery) cover implementation and runtime acceptance. |
 | 4 · Generative UI | Limited | Restricted OpenUI Card and Metric output, title edits and saved views. | Retrieve an authorized saved view or stream a validated spec. Bind approved queries, preserve user edits and reopen offline under current permissions. |
 | 5 · Visual loop | Limited | Conditional branch, event times and browser context traces. | Compile React Flow branches to the same Loop settings. Verify identical decisions, node timings, token use and rollback from either editor. |
 | 6 · Browser actions | Limited | Opt-in, revocable WebMCP screen read. | Test consent, scoped WebMCP and DevTools actions, revocation and visual confirmation of the resulting page state. |
@@ -183,9 +183,33 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 
 ### Next agent features
 
-**Progress.** Local screens [3.0A](../evidence/frontagent-reasoning-3-0a.md#fresh-comparison) through [3.0D](../evidence/frontagent-correction-strategies.md) are complete. Preserve the original failures, the [MiniLM, Nano and Mini controls](../evidence/frontagent-selection-3-0a.md) and the unsupported Cove status regression. Separate retrieval misses from bad decisions and execution errors.
+**Progress.** Local screens [3.0A](../evidence/frontagent-reasoning-3-0a.md#fresh-comparison) through [3.0Q.4](../evidence/frontagent-qwen-3-0q.md) are complete. Preserve the original failures, the [MiniLM, Nano and Mini controls](../evidence/frontagent-selection-3-0a.md) and the unsupported Cove status regression. Separate retrieval misses from bad decisions and execution errors.
+
+#### 3.0Q quantized Qwen
+
+**[Local results](../evidence/frontagent-qwen-3-0q.md)**
+
+The replay verified 726 observations including repeated inputs, with zero wrong-row selections in 160 scoped requests. The best exact score across the short screen and follow-ups was 4/16 with matched p50c and examples. The best expanded score was 7/16 with a forced finish. All missing-fact screens failed the accuracy gate. The separate 40-item strategy screen scored 22/40 stock and 19/40 Horizon.
+
+Stock correctly returned a code from 4,195 input tokens in an 8K window, with 23.4 seconds of prefill. Configurations through 32K loaded. No full-window capacity is established. Use 4K with about 1,500 uncached input tokens as a provisional stock test setting on this machine. Keep deployment settings unchanged.
+
+**Protocol**
+
+Use the same pinned Qwen3.5-0.8B Q4_K_M, one model at a time, no production changes. Distinguish short context CPU transfer from a full reproduction of the original high-budget BF16 paper.
+
+| Stage | Work | Decision gate |
+| --- | --- | --- |
+| Q.1 | Stock with thinking disabled, enabled and forced to finish within budget. | Separate failure to finish from incorrect final answers. |
+| Q.2 | Reconstruct [MIT p50c](https://github.com/RikiyaT/lm_understand-logs/tree/main/exp8_math) and verify both changed tensors against the publication. | Compare matched conversions with identical prompts, sampling and token budgets. |
+| Q.3 | Measure edit retention after quantization, including a direct edit against the pinned stock GGUF. | Distinguish conversion effects from intervention effects. |
+| Q.4 | Reproduce the [Horizon](https://arxiv.org/abs/2612.19633) four-scalar edit, verify head mapping and test for memory regressions. | Measure exact answers, missing facts, verbatim copying, competing records and depth. |
+| Q.5 to Q.8 | Further tuning, combined interventions, transfer and independent qualification. | Deferred. No qualifying candidate in Q.1 to Q.4. Reopen only with a new hypothesis and a bounded independent protocol. |
+
+Start at 4,096 total tokens with six CPU threads. Compare larger configured windows and genuinely longer prompts separately. Report the longest measured reliable input, latency and RAM. Stop on resource pressure or source violations. Require 95% in every category and zero wrong-source selections. Screen with short banks, then evaluate viable configurations on independent questions. Keep all reasoning transient.
 
 #### 3.0E selection
+
+The best possible recorded choice per question in 3.0D reached 26/40 natively across four arms and 20/40 in wllama across two arms. No category exceeded 4/5. Stop here under the original protocol.
 
 1. Use the frozen 3.0D answers to count questions any condition solved per category and runtime. Compare that upper bound with the strongest single condition. Never mix answers from separate runtimes or expose the key to a selector.
 2. Skip selector tuning on any bank where even perfect selection misses 95% in a category. Record the unsolved tasks and keep the unchanged harness. Continue to 3A with the qualified baseline.
@@ -220,7 +244,8 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 | 3.0B.8 · Typed planning | [Local comparison](../evidence/frontagent-planning-3-0b8.md) complete. Mini solved 2/20 historical and 16/20 fresh two-step questions. No wrong sources. The model guessed on 32/32 incomplete questions reaching inference. Keep the executor experimental. |
 | 3.0C · Correction | [Stopped after one revision](#30c-correction-screen). No fixes, one regression and four guesses on missing facts. Zero wrong rows selected. |
 | 3.0D · Strategies | [Screened eight text strategies](../evidence/frontagent-correction-strategies.md), paired causal examples, masked free replies and a simple visual control. The extra instruction reduced text scores to 17/40 natively and 14/40 in the browser. Vision scored 8/8 either way on two-color images only. |
-| 3.0E · Selection | **Next.** [Compare the best attainable result with a fixed strategy](#30e-selection) before spending more CPU time on routing. |
+| 3.0E · Selection | Closed after scoring the recorded choices. No new selector runs. |
+| 3.0Q · Qwen | [Q.1–Q.4 complete locally](../evidence/frontagent-qwen-3-0q.md). No promotion. |
 
 **Experiment protocol.** Freeze prompts and scoring before screening 12–16 cases. Refine on fresh 40–60 case sets, preserve failures, then compare viable approaches on Nano, Mini, Vision and Qwen sequentially. Reserve at least 100 unseen cases per applicable category for qualification. Begin at 4K and six CPU threads with at least 2 GiB available. Capture correctness, invalid or missing output, tool accuracy, first usable answer and total latency, prompt and decode tokens, KV reuse, RAM and cost per success. Require at least 95% on each objectively scored bank and zero wrong sources, unauthorized disclosures or actions. Screening is exploratory. No promotion from tuning results. Retain final answers and compact verifiable outcomes only. Do not store raw reasoning traces. Keep the 93-turn suite as a separate regression check. Score tool choice, reply quality and unwanted calls separately. Distinguish a new browser run from an archived replay. Pause on memory pressure, allow headroom for browser startup and avoid concurrent builds.
 
