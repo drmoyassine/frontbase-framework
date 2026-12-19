@@ -1,12 +1,23 @@
 # Framework cleanup and optimization
 
-Initial inventory from `2324c198`. Reconciled 2026-12-19 against main `8c605704`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
+Initial inventory from `2324c198`. Reconciled 2026-12-20 against main `8c605704`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
 
 ## Resume here
 
-**2026-12-19 · A/B.3 complete. Cleanup phases 9–12 are parked.** Resume [the architecture and performance programme](framework-architecture-performance.md) first. The [six-package P1 review](../../evidence/p1-architecture-audit.md) is complete. M1 closed with hosted comparisons deferred to M3 and independent qualification to M5. M2 closed at b3bce85c. The [incremental writer](../../evidence/m3-incremental.md) has local evidence against the [M3 publication baseline](../../evidence/m3-projections.md). The [hosted comparison](../../evidence/m3-hosted-publication.md) returned matching hashes and mixed performance. Keep the candidate isolated. The [publication cycle fix](../../evidence/m3-publication-errors.md) is pushed. [Item 8 scoped reads](../../evidence/m3-view-reuse.md) saved one state operation per fallback in the fixture. Retain the change for review only. M3 closed after the [final hosted restoration](../../evidence/m3-staging-checks.md#final-hosted-restoration). [M4 item 9](framework-architecture-performance.md#m4-item-9) aligned stock controls and restored verification. Actual Console interaction measurements are next. Micro-optimizations are paused. Follow the [five milestones and progress policy](framework-architecture-performance.md#five-milestones). Retain the cleanup backlog and its holds. When cleanup resumes, refresh the Phase 9 CI baseline, maintain Phase 12 documentation throughout, then continue with Phase 10 measurement and Phase 11 verification. Avoid duplicating package and regression work already covered by P13 and P14.
+**2026-12-20 · Cleanup 0–8 and A/B.3 are complete.** The [architecture roadmap](framework-architecture-performance.md#resume-here) is the active workstream. GitHub confirmed `cc778bde` on `codex/framework-cleanup-plan` against main `8c605704`. M1–M3 are closed on that branch. M4 is measuring Builder and browser behavior. M5 remains queued. The [two held implementations](framework-architecture-performance.md#what-can-move-forward) are present on the branch. Exclude them from unrelated rollouts.
 
-The [serving controls](../../evidence/serving-performance-p0-p1.md#reconciled-evidence-through-8c605704) belong to P0/P1. Keep database, Worker and browser measurements separate from CI timings. Carry packaging and regression evidence into P13/P14 without restarting the parked work.
+### How the plans fit together
+
+Cleanup phases 9–12 remain parked for implementation. Continue maintaining evidence during architecture work. Reuse measurements only when revision, workload and environment match. Keep CI time, build time, browser latency and Worker CPU separate.
+
+| Cleanup phase | Evidence to reuse | Remaining decision when cleanup resumes |
+| --- | --- | --- |
+| 9 · CI | P14 verification inventory, Builder panel, performance and no-leak gates | Refresh full PR and reused-main timings separately. Compare elapsed and runner cost with unchanged gate coverage before changing job structure. |
+| 10 · Dependencies | [P13 distribution checks](framework-architecture-performance.md#item-10-and-release-qualification) and [descriptor build evidence](../../evidence/m4-shared-descriptor.md) | Measure the current package set and browser imports, including Console’s Builder dependency. Review each version split on its own. |
+| 11 · Integrations | [A/B.3](../../evidence/cloud-scope-ab.md#ab3-hosted-verification) and matching P14 provider evidence | Recheck invitation and project-switch failures. Exercise remaining real provider and cross-tenant operations. Simulated checks remain labeled separately. |
+| 12 · Records | [Roadmap status](framework-architecture-performance.md#execution-order-and-exit-evidence), [audit](../PUBLIC-RELEASE-AUDIT.md) and [milestones](../MILESTONES.md) | Refresh inventories, compatibility exceptions, package sizes and support boundaries. Record unresolved decisions before closeout. |
+
+**Current next action.** Run the [M4 comparison](framework-architecture-performance.md#next-comparison). When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
 
 The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
 
@@ -36,7 +47,7 @@ The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.
 
 ## Phase 9 · CI optimization
 
-The [reference PR run](https://github.com/drmoyassine/frontbase-framework/actions/runs/49521960655) took 15m 54s. The `checks` job took 12m 20s. The longest mutation group took 5m 43s. [Main verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/49524837882) took 32s. Compare full runs separately from reused results.
+Historical control only. The [reference PR run](https://github.com/drmoyassine/frontbase-framework/actions/runs/49521960655) took 15m 54s. The `checks` job took 12m 20s. The longest mutation group took 5m 43s. [Main verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/49524837882) took 32s. Compare full runs separately from reused results.
 
 - [ ] Capture a fresh inventory, elapsed time, queue delay and summed runner time. Inspect the [workflow](../../../.github/workflows/contracts.yml), [routing](../../../scripts/ci/contracts.mjs) and [merge verifier](../../../scripts/ci/verified-merge.mjs).
 - [ ] Evaluate independent jobs for offline recovery and sync (3m 12s), PostgreSQL private drafts and sync (3m 24s), browser acceptance (1m 23s), bootstrap security (1m 18s) and Cloud smoke (1m 03s). Share the verified build. Isolate mutable artifacts, databases, browsers and fixtures. Keep dependent steps ordered.
@@ -45,7 +56,7 @@ The [reference PR run](https://github.com/drmoyassine/frontbase-framework/action
 
 ## Phase 10 · Dependency review
 
-- [ ] Measure a frozen clean install, all 11 npm archives, generated API client hashes and delivered browser assets before changes. Follow the [package guide](../../../scripts/quality/README.md) and [dependency policy](../../../scripts/quality/dependency-policy.json).
+- [ ] Confirm the current archive list against the 11-archive reference. Measure a frozen clean install, the full archive set, generated API client hashes and delivered browser assets before changes. Follow the [package guide](../../../scripts/quality/README.md) and [dependency policy](../../../scripts/quality/dependency-policy.json).
 - [ ] Review `c8` for coverage, `@tailwindcss/typography` for prose CSS and `immer` for state middleware. Keep `@mcp-ui/client` during active FrontAgent development. Check configuration, dynamic references and actual consumers.
 - [ ] Evaluate the six version splits individually across `esbuild`, `jsdom`, `typescript`, `vitest`, `@supabase/supabase-js` and `@supabase/postgrest-js`. Verify builds, browser tests, LiteParse, authentication, WebAuthn types and database adapters where affected.
 - [ ] Record a keep, align or remove recommendation for each, with evidence. Measure compressed, extracted and installed bytes separately. Make any authorized changes in isolated commits. Require a clean install, byte comparison of generated clients, `pnpm quality:packages` and affected flow tests. A documented reason to retain a dependency is a valid outcome.
@@ -54,7 +65,7 @@ The [reference PR run](https://github.com/drmoyassine/frontbase-framework/action
 
 [Phase 8](../../evidence/independence-phase8.md) supplemented 229 inconclusive observations with 187 local, 31 simulated provider and 11 protocol checks. Preserve those distinctions.
 
-- [ ] Repeat invitation creation, acceptance, revocation and two-tab project selection after reload. Collect sanitized request IDs, timings and server errors for the single HTTP 500 and selector timeout in A/B.3. Record recurrence, cause if known, and regression tests for confirmed fixes.
+- [ ] Check P14 evidence for the same revision and provider before rerunning an overlapping case. Repeat invitation creation, acceptance, revocation and two-tab project selection after reload. Collect sanitized request IDs, timings and server errors for the single HTTP 500 and selector timeout in A/B.3. Record recurrence, cause if known, and regression tests for confirmed fixes.
 - [ ] On isolated staging, verify signed storage downloads, cross-project access denial, real queue delivery and archive handling, connected-account and datasource grants, and agent binding isolation. Include pooled PostgreSQL schema selection after `40a2984e`. Test revocation with existing sessions.
 - [ ] Map simulated cases to available provider sandboxes. Record which interactions were live, simulated or blocked. Verify both intended effects and denied actions. Use synthetic tenants, keep secrets out of evidence and clean up temporary resources.
 - [ ] Test affected flows on the same candidate on Docker, Cloudflare and Vercel in supported modes. Record revision, artifact hashes, host configuration, failures and retests. Retain open gaps for any unavailable live checks.
@@ -62,6 +73,7 @@ The [reference PR run](https://github.com/drmoyassine/frontbase-framework/action
 ## Phase 12 · Documentation and closeout
 
 - [x] Record A/B.3 completion, scope, limitations and links in the audit, milestones and Cloud evidence.
+- [x] Reconcile the engineering roadmap through `cc778bde` and separate M4 interaction evidence from M5 qualification and the held implementations.
 - [ ] Reconcile older API inventories with current coverage while preserving historical counts. Refresh CI timings and archive measurements after the other phases. Explain changes from offline and FrontAgent development.
 - [ ] Check links and reconcile open items with the audit and milestones. Record final evidence, unresolved risks and the next owner action. Keep release claims within the [release strategy](../PUBLIC-RELEASE-STRATEGY.md).
 
