@@ -1,6 +1,6 @@
 import type { PageComponent, PageLayoutData } from '../ssr/types.js';
 import { directorySources } from './source-contract.js';
-import type { DirectoryConfiguration } from './configuration.js';
+import type { DirectoryConfiguration } from './configuration-schema.js';
 import { serializeCondition } from '../conditions.js';
 
 export const bookingProgramFilters = () => [
