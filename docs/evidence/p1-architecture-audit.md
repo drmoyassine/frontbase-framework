@@ -42,6 +42,8 @@ No circular package chain appeared among the six. Three internal source cycles w
 
 ## Prioritized refactoring backlog
 
+**M3 item 8, 2026-12-19.** [Dispatch comparison](m3-serving.md) found higher costs on the Saved View API path, including after engine startup. Keep the renderer experiments isolated. A CPU termination stopped hosted qualification.
+
 **M3 item 7, 2026-12-19.** The [publication error refactor](m3-publication-errors.md) removed the last of the three cycles identified above. The backend scan now covers 303 modules. The initial backlog below preserves the original assessment.
 
 **M2 closed, 2026-12-19.** The dependency graphs above describe the audit baseline. Items 2–5 have local evidence on the planning branch. See [query boundaries](m2-query-boundaries.md), [directory boundaries](m2-directory-boundaries.md) and the [localized read profile](m2-localized-reads.md). Retain the existing localized reader. [Item 5](m2-row-ownership.md) corrected nested row sharing. See [exit review and item 6 measurements](m3-projections.md) and the [incremental writer comparison](m3-incremental.md). Keep the 104 pre-existing compatibility differences open. The table below records the initial findings.
