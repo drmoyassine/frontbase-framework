@@ -1,3 +1,5 @@
+2026-12-19 · [Same-isolate comparison](../evidence/repeater-same-worker.md) preserved 12 cards. The compiled path was faster in 24/34 matched warm pairs. The original path reproduced error 1102. Keep promotion on hold and profile the remaining component and binding work locally.
+
 2026-12-19 · [Repeater instructions](../evidence/repeater-row-instructions.md) preserved the 12-card HTML and reduced median CPU in matched successful requests. Candidate CPU terminations block adoption. Next isolate both paths in one Worker before any rollout. P0 remains open.
 
 2026-12-19 · [P1 layout profile](../evidence/worker-layout-profile.md) measured published-size Institution and Program EN/AR with no HTML cache and fixture reads. Optimize the 12-row rendering path first. Test form validation independently. Leave template policy semantics intact. P0 hosted qualification remains open.
