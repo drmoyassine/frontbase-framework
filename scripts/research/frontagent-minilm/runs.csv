@@ -1,0 +1,25 @@
+stage,graph,sha256,edit,tensors,coordinates,free,median_ms
+dev,combined,8e426cf79140d7d7fbeae77dd0783269b01abc375670b3fb25e24e8f6ace2a08,"{""attention"": 0.45, ""norm"": 1, ""start"": 3}",5,345332,4983,16.79585
+dev,early,cff12cf752b3cf59389404bab05dddc4c9c6a0cb82008f8442fe919cd2b2f8cd,"{""attention"": 0.45, ""end"": 3}",3,321346,4930,18.19175
+dev,facts,6a1a2c25c3d9e5966faa2c842534b6b4779a1ebe5af15876f4c2b22744fc762d,"{""attention"": 0.35, ""mode"": ""missing"", ""norm"": 1, ""start"": 3}",5,336241,4711,8.204149999999998
+dev,heads,111404309b54b2d2e8cd508a57fc52064016f0a99e6599d1651e6c9242b4353a,"{""attention"": 0.35}",6,632771,4930,5.93265
+dev,last,4fd98543dd953b7918d3511124a1a21732737134192a2742237c9bb96b646a00,"{""attention"": 0.45, ""norm"": 1, ""start"": 5}",3,108585,4956,5.80325
+dev,late,d5ff12bde4b5889e3fa3da182103c3e165579edc293a9bd3b6696c54df3d4a5b,"{""attention"": 0.45, ""start"": 3}",3,344564,4930,17.737650000000002
+dev,missing,864e848095c7bcfd688f404eb8d789375c842b54846363c3a5c7fdf5cd9ec49b,"{""attention"": 0.35, ""mode"": ""missing""}",6,636690,4930,17.45515
+dev,modest,23290ac641c73edc22773e0063d5075ce4f6b774de116efd387b4c25548951af,"{""attention"": 0.2, ""norm"": 1, ""start"": 3}",5,280882,4956,17.7059
+dev,opposite,b0ae790935d0d4ec0b0a3a138bf3296725eadd5f9c1456410cbad4171cdd21ce,"{""attention"": -0.35}",6,632771,4930,16.98945
+dev,scale,25e3d1a5012fde10a86e0316a82c23177c7d9488df706a52c5090ffa91ae7492,"{""norm"": 1}",2,768,4930,5.9439
+dev,scale_random,6656e8246172dee6c63ff54ffd497508c3b5ad872f281c888976973df8c4936b,"{""norm"": 1, ""shuffle"": true}",2,768,4930,5.8473
+dev,stock,afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1,{},0,0,4930,5.25415
+dev,stronger,af29809dcd734ec6fbcf5fc6b440e3cbaa9ea3d48331a500a0cf1e1bf039e53d,"{""attention"": 0.7, ""norm"": 1, ""start"": 3}",5,373024,4711,5.8541
+regress,stock,afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1,{},0,0,4886,7.14035
+regress,scale,25e3d1a5012fde10a86e0316a82c23177c7d9488df706a52c5090ffa91ae7492,"{""norm"": 1}",2,768,4505,7.7148
+regress,late,d5ff12bde4b5889e3fa3da182103c3e165579edc293a9bd3b6696c54df3d4a5b,"{""attention"": 0.45, ""start"": 3}",3,344564,4505,18.7703
+regress,combined,8e426cf79140d7d7fbeae77dd0783269b01abc375670b3fb25e24e8f6ace2a08,"{""attention"": 0.45, ""norm"": 1, ""start"": 3}",5,345332,4505,17.319000000000003
+regress,modest,23290ac641c73edc22773e0063d5075ce4f6b774de116efd387b4c25548951af,"{""attention"": 0.2, ""norm"": 1, ""start"": 3}",5,280882,4505,15.5722
+regress,last,4fd98543dd953b7918d3511124a1a21732737134192a2742237c9bb96b646a00,"{""attention"": 0.45, ""norm"": 1, ""start"": 5}",3,108585,4505,18.15315
+regress,stronger,af29809dcd734ec6fbcf5fc6b440e3cbaa9ea3d48331a500a0cf1e1bf039e53d,"{""attention"": 0.7, ""norm"": 1, ""start"": 3}",5,373024,4505,15.082699999999999
+regress,facts,6a1a2c25c3d9e5966faa2c842534b6b4779a1ebe5af15876f4c2b22744fc762d,"{""attention"": 0.35, ""mode"": ""missing"", ""norm"": 1, ""start"": 3}",5,336241,4119,15.943349999999999
+final,stock,afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1,{},0,0,3764,18.9967
+final,stronger,af29809dcd734ec6fbcf5fc6b440e3cbaa9ea3d48331a500a0cf1e1bf039e53d,"{""attention"": 0.7, ""norm"": 1, ""start"": 3}",5,373024,3764,6.03465
+final,shuffled,d8726a391ea205044caa688574b4c445a9041583318ec6546d229eaf27c87f32,"{""attention"": 0.7, ""norm"": 1, ""shuffle"": true, ""start"": 3}",5,371398,3764,10.5463

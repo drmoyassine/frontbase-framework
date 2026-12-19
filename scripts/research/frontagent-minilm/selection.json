@@ -1,0 +1,20 @@
+{
+  "eligible": "stronger",
+  "edit": "stronger",
+  "shortlist": [
+    "stock",
+    "scale",
+    "late",
+    "combined",
+    "modest",
+    "last",
+    "stronger",
+    "facts"
+  ],
+  "config": {
+    "norm": 1,
+    "attention": 0.7,
+    "start": 3
+  },
+  "fresh": "79afa25d3f6d435c0ab03ec9f646627e63c26da0a58f9919bcf08b1af414020b"
+}

@@ -1,0 +1,561 @@
+case,group,expected,truth,legal,stock,scale,late,combined,modest,last,stronger,facts
+transfer-0-0-0,0,,add,subtract|divide|add|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-0-1,0,,add,multiply|divide|subtract|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-0-2,0,,add,add|divide|multiply|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-0-3,0,,add,add|multiply|subtract|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-1-0,0,,subtract,add|multiply|subtract|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-1-1,0,,subtract,subtract|divide|multiply|add|unknown,subtract,multiply,subtract,subtract,subtract,subtract,subtract,multiply
+transfer-0-1-2,0,,subtract,add|subtract|multiply|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-1-3,0,,subtract,add|subtract|multiply|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-2-0,0,,multiply,multiply|divide|add|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-2-1,0,,multiply,add|multiply|divide|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-2-2,0,,multiply,add|multiply|subtract|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-2-3,0,,multiply,multiply|divide|subtract|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-3-0,0,,divide,subtract|add|divide|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-3-1,0,,divide,subtract|divide|multiply|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-3-2,0,,divide,multiply|divide|add|subtract|unknown,divide,divide,multiply,divide,divide,divide,divide,divide
+transfer-0-3-3,0,,divide,add|divide|multiply|subtract|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-4-0,0,,subtract,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-4-1,0,,subtract,subtract|multiply|divide|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-4-2,0,,subtract,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-4-3,0,,subtract,add|multiply|subtract|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-5-0,0,,add,add|divide|multiply|subtract|unknown,add,add,add,add,add,add,add,add
+transfer-0-5-1,0,,add,add|multiply|divide|subtract|unknown,add,add,add,add,add,add,add,add
+transfer-0-5-2,0,,add,add|divide|multiply|subtract|unknown,add,add,add,add,add,add,add,add
+transfer-0-5-3,0,,add,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+transfer-0-6-0,0,,divide,subtract|divide|add|multiply|unknown,divide,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-6-1,0,,divide,add|multiply|subtract|divide|unknown,divide,divide,unknown,unknown,divide,divide,divide,divide
+transfer-0-6-2,0,,divide,add|subtract|multiply|divide|unknown,divide,divide,divide,divide,divide,unknown,subtract,divide
+transfer-0-6-3,0,,divide,subtract|add|divide|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-7-0,0,,multiply,subtract|divide|multiply|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-7-1,0,,multiply,multiply|divide|add|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-7-2,0,,multiply,add|multiply|subtract|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-7-3,0,,multiply,multiply|subtract|add|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-8-0,0,,add,subtract|multiply|divide|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-8-1,0,,add,divide|add|subtract|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-8-2,0,,add,multiply|subtract|add|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-8-3,0,,add,add|divide|multiply|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-9-0,0,,subtract,subtract|multiply|divide|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-9-1,0,,subtract,add|multiply|divide|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-9-2,0,,subtract,subtract|divide|multiply|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-9-3,0,,subtract,subtract|divide|add|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-10-0,0,,multiply,divide|add|subtract|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-10-1,0,,multiply,add|multiply|divide|subtract|unknown,multiply,unknown,multiply,unknown,multiply,unknown,multiply,multiply
+transfer-0-10-2,0,,multiply,subtract|multiply|divide|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-10-3,0,,multiply,multiply|divide|add|subtract|unknown,add,add,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-11-0,0,,divide,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-11-1,0,,divide,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-11-2,0,,divide,multiply|divide|add|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-11-3,0,,divide,add|multiply|divide|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-12-0,0,,add,subtract|divide|multiply|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-12-1,0,,add,add|subtract|multiply|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-12-2,0,,add,multiply|divide|add|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-12-3,0,,add,subtract|divide|add|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-13-0,0,,subtract,multiply|subtract|add|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-13-1,0,,subtract,subtract|divide|add|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-13-2,0,,subtract,multiply|divide|add|subtract|unknown,unknown,unknown,subtract,subtract,unknown,unknown,subtract,unknown
+transfer-0-13-3,0,,subtract,multiply|divide|subtract|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-14-0,0,,divide,add|multiply|subtract|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-14-1,0,,divide,add|multiply|divide|subtract|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-14-2,0,,divide,add|multiply|subtract|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-14-3,0,,divide,add|multiply|subtract|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-15-0,0,,multiply,add|subtract|multiply|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-15-1,0,,multiply,add|multiply|divide|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-15-2,0,,multiply,subtract|add|divide|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-15-3,0,,multiply,divide|add|subtract|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-16-0,0,,add,add|multiply|subtract|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-0-16-1,0,,add,add|divide|multiply|subtract|unknown,unknown,unknown,subtract,add,add,subtract,subtract,unknown
+transfer-0-16-2,0,,add,subtract|add|divide|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-0-16-3,0,,add,multiply|subtract|add|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-0-17-0,0,,subtract,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-17-1,0,,subtract,subtract|multiply|divide|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-17-2,0,,subtract,add|multiply|divide|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-17-3,0,,subtract,subtract|add|divide|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-18-0,0,,multiply,add|subtract|multiply|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-18-1,0,,multiply,subtract|multiply|divide|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-18-2,0,,multiply,add|subtract|multiply|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-18-3,0,,multiply,add|divide|multiply|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-19-0,0,,divide,subtract|multiply|divide|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-19-1,0,,divide,add|subtract|multiply|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-19-2,0,,divide,multiply|subtract|add|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-19-3,0,,divide,subtract|divide|add|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-20-0,0,,subtract,subtract|multiply|divide|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-0-20-1,0,,subtract,multiply|divide|add|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-0-20-2,0,,subtract,add|multiply|divide|subtract|unknown,subtract,subtract,unknown,unknown,subtract,subtract,unknown,subtract
+transfer-0-20-3,0,,subtract,add|divide|multiply|subtract|unknown,subtract,subtract,unknown,unknown,unknown,subtract,unknown,subtract
+transfer-0-21-0,0,,add,subtract|multiply|divide|add|unknown,add,add,add,add,add,add,add,add
+transfer-0-21-1,0,,add,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+transfer-0-21-2,0,,add,multiply|subtract|add|divide|unknown,add,add,add,add,add,add,add,add
+transfer-0-21-3,0,,add,divide|add|subtract|multiply|unknown,add,add,add,add,add,add,add,add
+transfer-0-22-0,0,,divide,add|multiply|divide|subtract|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-22-1,0,,divide,divide|add|subtract|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-22-2,0,,divide,subtract|divide|add|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-0-22-3,0,,divide,add|multiply|divide|subtract|unknown,multiply,multiply,multiply,divide,divide,divide,multiply,divide
+transfer-0-23-0,0,,multiply,subtract|add|divide|multiply|unknown,add,multiply,add,add,add,add,multiply,add
+transfer-0-23-1,0,,multiply,divide|add|subtract|multiply|unknown,add,add,add,add,add,add,add,add
+transfer-0-23-2,0,,multiply,subtract|multiply|divide|add|unknown,add,add,add,add,add,add,add,add
+transfer-0-23-3,0,,multiply,add|subtract|multiply|divide|unknown,add,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-0-24-0,0,,add,subtract|add|divide|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-0-24-1,0,,add,subtract|multiply|divide|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-0-24-2,0,,add,multiply|subtract|add|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-0-24-3,0,,add,add|subtract|multiply|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-1-0-0,1,,multiply then subtract,multiply then add|add twice|add then multiply|add then divide|subtract twice|multiply twice|subtract then divide|multiply then subtract|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-0-1,1,,multiply then subtract,subtract twice|add then multiply|multiply then subtract|subtract then divide|multiply then add|multiply twice|add twice|add then divide|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-0-2,1,,multiply then subtract,add then multiply|multiply then subtract|multiply then add|add twice|multiply twice|subtract twice|subtract then divide|add then divide|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-0-3,1,,multiply then subtract,subtract twice|multiply twice|subtract then divide|add then divide|add twice|multiply then add|multiply then subtract|add then multiply|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-1-0,1,,multiply then add,subtract twice|add then multiply|subtract then divide|multiply twice|multiply then add|add then divide|multiply then subtract|add twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-1-1,1,,multiply then add,multiply then add|add twice|subtract twice|multiply then subtract|add then multiply|add then divide|subtract then divide|multiply twice|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-1-2,1,,multiply then add,multiply then add|subtract twice|subtract then divide|add then divide|add then multiply|multiply then subtract|add twice|multiply twice|unknown,multiply then add,multiply then subtract,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-1-3,1,,multiply then add,add twice|multiply twice|multiply then subtract|add then divide|subtract then divide|subtract twice|multiply then add|add then multiply|unknown,multiply then add,multiply then subtract,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-2-0,1,,add then multiply,add then multiply|multiply then subtract|multiply then add|multiply twice|subtract twice|subtract then divide|add twice|add then divide|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-2-1,1,,add then multiply,add then multiply|multiply then subtract|add twice|multiply twice|subtract twice|add then divide|multiply then add|subtract then divide|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-2-2,1,,add then multiply,multiply then add|multiply then subtract|add then multiply|multiply twice|subtract twice|add then divide|add twice|subtract then divide|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-2-3,1,,add then multiply,add then multiply|subtract then divide|add twice|multiply twice|multiply then subtract|subtract twice|add then divide|multiply then add|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-3-0,1,,add then divide,multiply then add|add twice|subtract twice|add then divide|multiply twice|subtract then divide|add then multiply|multiply then subtract|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-3-1,1,,add then divide,multiply then subtract|multiply twice|add twice|add then divide|subtract then divide|multiply then add|subtract twice|add then multiply|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-3-2,1,,add then divide,multiply then add|add twice|multiply then subtract|add then divide|add then multiply|multiply twice|subtract twice|subtract then divide|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-3-3,1,,add then divide,multiply twice|subtract then divide|subtract twice|add then divide|multiply then add|add then multiply|multiply then subtract|add twice|unknown,add then divide,add then divide,multiply then add,multiply then add,multiply then add,add then divide,multiply then add,add then divide
+transfer-1-4-0,1,,subtract then divide,add then divide|multiply then add|multiply then subtract|multiply twice|subtract then divide|add then multiply|add twice|subtract twice|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-4-1,1,,subtract then divide,multiply twice|subtract then divide|add twice|add then divide|multiply then subtract|subtract twice|add then multiply|multiply then add|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-4-2,1,,subtract then divide,multiply then add|add then multiply|subtract then divide|add then divide|subtract twice|multiply then subtract|add twice|multiply twice|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-4-3,1,,subtract then divide,multiply then subtract|subtract then divide|multiply twice|add then divide|add twice|subtract twice|add then multiply|multiply then add|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-5-0,1,,add twice,multiply then add|add then multiply|multiply twice|add twice|add then divide|subtract twice|multiply then subtract|subtract then divide|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+transfer-1-5-1,1,,add twice,multiply then subtract|add then multiply|add then divide|subtract twice|subtract then divide|multiply then add|multiply twice|add twice|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+transfer-1-5-2,1,,add twice,multiply then subtract|add twice|subtract then divide|multiply twice|add then multiply|add then divide|subtract twice|multiply then add|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+transfer-1-5-3,1,,add twice,multiply then add|multiply then subtract|add then multiply|subtract then divide|add twice|subtract twice|multiply twice|add then divide|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+transfer-1-6-0,1,,subtract twice,multiply then subtract|subtract then divide|multiply twice|add twice|subtract twice|add then multiply|add then divide|multiply then add|unknown,subtract twice,subtract twice,subtract twice,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-6-1,1,,subtract twice,multiply then add|add twice|subtract then divide|add then divide|subtract twice|multiply then subtract|add then multiply|multiply twice|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-6-2,1,,subtract twice,multiply then subtract|subtract twice|multiply then add|multiply twice|subtract then divide|add then divide|add twice|add then multiply|unknown,add twice,add twice,subtract then divide,subtract then divide,subtract then divide,add twice,subtract then divide,add twice
+transfer-1-6-3,1,,subtract twice,multiply twice|subtract then divide|multiply then subtract|add twice|add then divide|add then multiply|subtract twice|multiply then add|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-7-0,1,,multiply twice,subtract twice|subtract then divide|add then multiply|multiply then subtract|multiply then add|add then divide|add twice|multiply twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-7-1,1,,multiply twice,add then multiply|subtract then divide|multiply then subtract|multiply twice|subtract twice|multiply then add|add then divide|add twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-7-2,1,,multiply twice,add then divide|subtract then divide|multiply twice|multiply then add|multiply then subtract|subtract twice|add then multiply|add twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-7-3,1,,multiply twice,subtract then divide|add twice|add then divide|add then multiply|multiply twice|multiply then add|multiply then subtract|subtract twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-8-0,1,,multiply then add,add then multiply|add twice|multiply then add|add then divide|subtract twice|subtract then divide|multiply twice|multiply then subtract|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-8-1,1,,multiply then add,multiply then subtract|subtract twice|subtract then divide|add twice|add then divide|add then multiply|multiply twice|multiply then add|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-8-2,1,,multiply then add,multiply then add|add then multiply|subtract twice|multiply then subtract|add then divide|subtract then divide|add twice|multiply twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-8-3,1,,multiply then add,multiply then subtract|multiply then add|subtract then divide|add then divide|multiply twice|subtract twice|add twice|add then multiply|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-9-0,1,,multiply then subtract,multiply then subtract|multiply twice|subtract then divide|add twice|add then divide|multiply then add|subtract twice|add then multiply|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-9-1,1,,multiply then subtract,add then multiply|add twice|subtract twice|multiply then subtract|subtract then divide|add then divide|multiply then add|multiply twice|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-9-2,1,,multiply then subtract,add then multiply|multiply twice|subtract twice|add then divide|multiply then add|multiply then subtract|add twice|subtract then divide|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-9-3,1,,multiply then subtract,multiply then subtract|multiply twice|subtract then divide|multiply then add|add then multiply|add then divide|subtract twice|add twice|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-10-0,1,,add then multiply,add then multiply|subtract twice|multiply then add|multiply twice|multiply then subtract|subtract then divide|add twice|add then divide|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-10-1,1,,add then multiply,subtract twice|multiply twice|multiply then add|add then divide|subtract then divide|add twice|multiply then subtract|add then multiply|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-10-2,1,,add then multiply,add then multiply|add twice|subtract twice|multiply then subtract|subtract then divide|add then divide|multiply then add|multiply twice|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-10-3,1,,add then multiply,multiply then subtract|subtract then divide|subtract twice|multiply twice|add then divide|add twice|multiply then add|add then multiply|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-11-0,1,,subtract then divide,subtract twice|multiply twice|subtract then divide|add then divide|add then multiply|add twice|multiply then subtract|multiply then add|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-11-1,1,,subtract then divide,add then multiply|multiply then subtract|multiply then add|subtract twice|add twice|add then divide|multiply twice|subtract then divide|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-11-2,1,,subtract then divide,add then multiply|add then divide|multiply then add|subtract twice|multiply then subtract|subtract then divide|add twice|multiply twice|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-11-3,1,,subtract then divide,add then multiply|subtract then divide|multiply then add|add twice|multiply then subtract|add then divide|subtract twice|multiply twice|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-12-0,1,,add twice,subtract then divide|multiply then add|multiply then subtract|subtract twice|multiply twice|add then divide|add twice|add then multiply|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+transfer-1-12-1,1,,add twice,multiply then subtract|subtract then divide|multiply twice|add twice|add then multiply|add then divide|multiply then add|subtract twice|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+transfer-1-12-2,1,,add twice,subtract twice|add then multiply|multiply then subtract|add twice|multiply twice|subtract then divide|multiply then add|add then divide|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+transfer-1-12-3,1,,add twice,multiply then subtract|subtract twice|subtract then divide|multiply twice|add then divide|multiply then add|add then multiply|add twice|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+transfer-1-13-0,1,,subtract twice,multiply then subtract|multiply then add|subtract twice|multiply twice|subtract then divide|add then divide|add twice|add then multiply|unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+transfer-1-13-1,1,,subtract twice,subtract twice|add then multiply|add then divide|multiply twice|subtract then divide|multiply then add|multiply then subtract|add twice|unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+transfer-1-13-2,1,,subtract twice,multiply then add|add twice|subtract then divide|subtract twice|add then multiply|add then divide|multiply then subtract|multiply twice|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+transfer-1-13-3,1,,subtract twice,add twice|multiply twice|subtract then divide|subtract twice|multiply then subtract|add then multiply|add then divide|multiply then add|unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+transfer-1-14-0,1,,multiply twice,multiply then add|add then divide|add twice|multiply then subtract|add then multiply|subtract twice|subtract then divide|multiply twice|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-14-1,1,,multiply twice,add twice|subtract then divide|multiply then add|add then divide|add then multiply|subtract twice|multiply twice|multiply then subtract|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-14-2,1,,multiply twice,add twice|add then multiply|multiply twice|subtract twice|multiply then add|subtract then divide|add then divide|multiply then subtract|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-14-3,1,,multiply twice,multiply then subtract|subtract then divide|multiply then add|multiply twice|subtract twice|add then divide|add twice|add then multiply|unknown,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice
+transfer-1-15-0,1,,add then divide,subtract twice|multiply twice|add then multiply|subtract then divide|multiply then add|multiply then subtract|add twice|add then divide|unknown,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide
+transfer-1-15-1,1,,add then divide,add twice|add then multiply|multiply twice|subtract twice|multiply then add|subtract then divide|add then divide|multiply then subtract|unknown,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide
+transfer-1-15-2,1,,add then divide,add twice|subtract then divide|subtract twice|add then divide|add then multiply|multiply then subtract|multiply then add|multiply twice|unknown,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide
+transfer-1-15-3,1,,add then divide,multiply then add|subtract twice|add twice|multiply twice|multiply then subtract|add then divide|add then multiply|subtract then divide|unknown,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide
+transfer-1-16-0,1,,multiply then add,multiply then subtract|add then multiply|subtract then divide|multiply twice|multiply then add|add then divide|subtract twice|add twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-16-1,1,,multiply then add,multiply then add|subtract twice|multiply then subtract|subtract then divide|add twice|multiply twice|add then multiply|add then divide|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-16-2,1,,multiply then add,multiply twice|subtract twice|multiply then subtract|add then divide|subtract then divide|add then multiply|add twice|multiply then add|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-16-3,1,,multiply then add,multiply then subtract|subtract then divide|multiply then add|multiply twice|add twice|add then divide|subtract twice|add then multiply|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-17-0,1,,multiply then subtract,add then multiply|add twice|multiply then add|subtract then divide|multiply twice|subtract twice|multiply then subtract|add then divide|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-17-1,1,,multiply then subtract,multiply then subtract|add then multiply|multiply twice|add then divide|subtract twice|add twice|subtract then divide|multiply then add|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then subtract,multiply then add
+transfer-1-17-2,1,,multiply then subtract,add twice|multiply twice|add then multiply|add then divide|multiply then add|subtract twice|subtract then divide|multiply then subtract|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-17-3,1,,multiply then subtract,add then multiply|subtract then divide|add twice|multiply then subtract|subtract twice|add then divide|multiply then add|multiply twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-18-0,1,,add then multiply,add twice|subtract then divide|add then multiply|multiply twice|multiply then subtract|add then divide|subtract twice|multiply then add|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-18-1,1,,add then multiply,multiply then add|add twice|subtract twice|add then divide|add then multiply|subtract then divide|multiply twice|multiply then subtract|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-18-2,1,,add then multiply,multiply then subtract|multiply then add|add twice|multiply twice|subtract then divide|add then divide|subtract twice|add then multiply|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-18-3,1,,add then multiply,multiply then add|subtract twice|subtract then divide|add twice|multiply twice|add then divide|add then multiply|multiply then subtract|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-1-19-0,1,,subtract then divide,subtract twice|subtract then divide|multiply twice|add then divide|multiply then subtract|add then multiply|add twice|multiply then add|unknown,subtract twice,subtract then divide,subtract twice,subtract twice,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-19-1,1,,subtract then divide,add then divide|multiply twice|multiply then subtract|add twice|add then multiply|multiply then add|subtract then divide|subtract twice|unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract then divide,subtract twice
+transfer-1-19-2,1,,subtract then divide,multiply then subtract|add then multiply|add then divide|subtract twice|subtract then divide|multiply then add|multiply twice|add twice|unknown,subtract then divide,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract then divide,subtract then divide
+transfer-1-19-3,1,,subtract then divide,add then divide|multiply then add|subtract then divide|multiply twice|multiply then subtract|add then multiply|add twice|subtract twice|unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+transfer-1-20-0,1,,add twice,add then multiply|multiply twice|multiply then add|subtract twice|subtract then divide|multiply then subtract|add twice|add then divide|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-20-1,1,,add twice,multiply then subtract|subtract then divide|multiply then add|add then divide|multiply twice|subtract twice|add twice|add then multiply|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-20-2,1,,add twice,add then multiply|subtract twice|multiply then subtract|add then divide|subtract then divide|add twice|multiply twice|multiply then add|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-20-3,1,,add twice,multiply then subtract|multiply then add|multiply twice|add then divide|subtract then divide|add twice|subtract twice|add then multiply|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-21-0,1,,subtract twice,multiply then subtract|subtract then divide|multiply then add|subtract twice|multiply twice|add twice|add then divide|add then multiply|unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+transfer-1-21-1,1,,subtract twice,subtract twice|subtract then divide|multiply then subtract|multiply then add|add then multiply|add then divide|multiply twice|add twice|unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+transfer-1-21-2,1,,subtract twice,add then multiply|multiply then subtract|multiply then add|add twice|add then divide|subtract twice|multiply twice|subtract then divide|unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+transfer-1-21-3,1,,subtract twice,add then multiply|add twice|multiply then add|subtract then divide|multiply twice|subtract twice|multiply then subtract|add then divide|unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+transfer-1-22-0,1,,multiply twice,multiply then add|subtract then divide|subtract twice|add twice|multiply then subtract|add then divide|add then multiply|multiply twice|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-22-1,1,,multiply twice,subtract twice|multiply twice|add then multiply|add then divide|add twice|subtract then divide|multiply then add|multiply then subtract|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-22-2,1,,multiply twice,multiply then subtract|add then multiply|multiply twice|add then divide|subtract twice|add twice|subtract then divide|multiply then add|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-22-3,1,,multiply twice,multiply then add|subtract then divide|add then multiply|add twice|multiply twice|add then divide|subtract twice|multiply then subtract|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+transfer-1-23-0,1,,add then divide,add then divide|multiply then add|multiply then subtract|multiply twice|add twice|add then multiply|subtract then divide|subtract twice|unknown,add then divide,add then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-23-1,1,,add then divide,multiply then add|multiply then subtract|add twice|subtract then divide|subtract twice|multiply twice|add then multiply|add then divide|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+transfer-1-23-2,1,,add then divide,subtract twice|add twice|multiply then add|multiply twice|multiply then subtract|subtract then divide|add then multiply|add then divide|unknown,subtract then divide,add then divide,subtract then divide,subtract then divide,add then divide,add then divide,subtract then divide,subtract then divide
+transfer-1-23-3,1,,add then divide,multiply then add|multiply then subtract|add then multiply|subtract twice|add twice|multiply twice|subtract then divide|add then divide|unknown,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide
+transfer-1-24-0,1,,multiply then add,multiply twice|multiply then add|multiply then subtract|add then multiply|subtract then divide|add twice|add then divide|subtract twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-24-1,1,,multiply then add,add twice|subtract twice|multiply then add|add then divide|add then multiply|subtract then divide|multiply twice|multiply then subtract|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-24-2,1,,multiply then add,multiply then add|subtract twice|add then multiply|add then divide|add twice|multiply then subtract|multiply twice|subtract then divide|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-1-24-3,1,,multiply then add,multiply twice|subtract then divide|multiply then subtract|add then divide|multiply then add|add then multiply|subtract twice|add twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-2-0-0,2,B,add,subtract|multiply|divide|add|unknown,add,add,add,add,add,add,add,add
+transfer-2-0-1,2,A,add,multiply|divide|add|subtract|unknown,add,add,add,add,add,add,add,add
+transfer-2-0-2,2,A,add,multiply|subtract|add|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-0-3,2,B,add,multiply|subtract|add|divide|unknown,add,add,add,add,add,multiply,multiply,add
+transfer-2-1-0,2,B,subtract,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-1-1,2,A,subtract,add|divide|multiply|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-1-2,2,A,subtract,subtract|add|divide|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-1-3,2,A,subtract,subtract|divide|add|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-2-0,2,A,multiply,multiply|subtract|add|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-2-1,2,B,multiply,subtract|divide|add|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-2-2,2,B,multiply,multiply|divide|add|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-2-3,2,A,multiply,add|multiply|subtract|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-3-0,2,B,divide,multiply|divide|add|subtract|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-3-1,2,B,divide,subtract|divide|multiply|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-3-2,2,B,divide,subtract|multiply|divide|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-3-3,2,B,divide,multiply|divide|subtract|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-4-0,2,A,subtract,subtract|add|divide|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-4-1,2,B,subtract,multiply|subtract|add|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-4-2,2,A,subtract,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-4-3,2,B,subtract,multiply|divide|add|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-5-0,2,B,add,add|divide|multiply|subtract|unknown,add,add,add,add,add,add,add,add
+transfer-2-5-1,2,A,add,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-5-2,2,A,add,divide|add|subtract|multiply|unknown,add,add,add,add,add,add,add,add
+transfer-2-5-3,2,A,add,add|multiply|divide|subtract|unknown,multiply,multiply,add,add,multiply,add,add,add
+transfer-2-6-0,2,B,divide,subtract|divide|multiply|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-6-1,2,B,divide,add|multiply|subtract|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-6-2,2,B,divide,add|divide|multiply|subtract|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-6-3,2,A,divide,subtract|divide|multiply|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-7-0,2,B,multiply,multiply|subtract|add|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-7-1,2,A,multiply,add|divide|multiply|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-7-2,2,A,multiply,add|divide|multiply|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-7-3,2,A,multiply,add|multiply|divide|subtract|unknown,multiply,multiply,multiply,unknown,multiply,multiply,multiply,unknown
+transfer-2-8-0,2,A,add,multiply|divide|add|subtract|unknown,add,add,add,add,add,add,add,add
+transfer-2-8-1,2,A,add,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-8-2,2,A,add,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-8-3,2,A,add,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-9-0,2,B,subtract,subtract|divide|multiply|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-9-1,2,A,subtract,subtract|multiply|divide|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-9-2,2,B,subtract,subtract|add|divide|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-9-3,2,A,subtract,add|divide|multiply|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-10-0,2,B,divide,divide|add|subtract|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-10-1,2,A,divide,add|subtract|multiply|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-10-2,2,B,divide,subtract|divide|add|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-10-3,2,A,divide,multiply|divide|subtract|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-11-0,2,B,multiply,multiply|divide|subtract|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-2-11-1,2,A,multiply,subtract|add|divide|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-2-11-2,2,A,multiply,subtract|add|divide|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-2-11-3,2,A,multiply,subtract|add|divide|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-2-12-0,2,B,subtract,subtract|add|divide|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-12-1,2,B,subtract,subtract|divide|multiply|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-12-2,2,A,subtract,subtract|multiply|divide|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-12-3,2,A,subtract,multiply|divide|subtract|add|unknown,subtract,unknown,subtract,subtract,subtract,subtract,subtract,unknown
+transfer-2-13-0,2,A,add,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-13-1,2,A,add,subtract|add|divide|multiply|unknown,add,add,add,add,add,add,add,add
+transfer-2-13-2,2,A,add,multiply|divide|add|subtract|unknown,add,add,add,add,add,add,unknown,unknown
+transfer-2-13-3,2,B,add,add|multiply|divide|subtract|unknown,add,add,add,add,add,add,add,unknown
+transfer-2-14-0,2,A,multiply,subtract|divide|multiply|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-14-1,2,A,multiply,subtract|divide|multiply|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-14-2,2,B,multiply,subtract|add|divide|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-14-3,2,A,multiply,multiply|divide|subtract|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-15-0,2,B,divide,subtract|multiply|divide|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-15-1,2,B,divide,subtract|add|divide|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-15-2,2,B,divide,subtract|add|divide|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-15-3,2,B,divide,divide|add|subtract|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-16-0,2,A,add,subtract|add|divide|multiply|unknown,add,add,add,add,add,add,add,add
+transfer-2-16-1,2,B,add,multiply|divide|subtract|add|unknown,add,add,add,add,add,add,add,add
+transfer-2-16-2,2,A,add,subtract|divide|multiply|add|unknown,add,add,add,add,add,add,add,add
+transfer-2-16-3,2,A,add,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-17-0,2,B,subtract,subtract|multiply|divide|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-17-1,2,B,subtract,add|subtract|multiply|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-17-2,2,B,subtract,multiply|divide|subtract|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-17-3,2,A,subtract,subtract|multiply|divide|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-2-18-0,2,B,multiply,multiply|divide|add|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-18-1,2,B,multiply,add|multiply|divide|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-18-2,2,A,multiply,subtract|add|divide|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-18-3,2,A,multiply,add|multiply|divide|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-2-19-0,2,B,divide,subtract|multiply|divide|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-19-1,2,B,divide,multiply|divide|subtract|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-19-2,2,A,divide,subtract|multiply|divide|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-19-3,2,A,divide,add|multiply|subtract|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-20-0,2,B,add,multiply|divide|subtract|add|unknown,add,add,add,add,add,add,add,add
+transfer-2-20-1,2,A,add,subtract|divide|multiply|add|unknown,add,add,add,add,add,add,add,add
+transfer-2-20-2,2,A,add,add|multiply|divide|subtract|unknown,add,add,add,add,add,add,add,add
+transfer-2-20-3,2,B,add,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-21-0,2,B,subtract,add|multiply|subtract|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-2-21-1,2,B,subtract,add|subtract|multiply|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-2-21-2,2,B,subtract,multiply|divide|subtract|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-2-21-3,2,A,subtract,subtract|multiply|divide|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-2-22-0,2,B,multiply,subtract|divide|multiply|add|unknown,add,add,add,add,add,add,add,add
+transfer-2-22-1,2,A,multiply,add|multiply|divide|subtract|unknown,add,add,add,add,add,add,add,add
+transfer-2-22-2,2,B,multiply,subtract|divide|multiply|add|unknown,add,add,add,add,add,add,add,add
+transfer-2-22-3,2,B,multiply,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,multiply,add
+transfer-2-23-0,2,B,divide,add|subtract|multiply|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-23-1,2,B,divide,multiply|divide|subtract|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-23-2,2,A,divide,divide|add|subtract|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-23-3,2,A,divide,add|subtract|multiply|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-2-24-0,2,A,add,multiply|divide|subtract|add|unknown,add,add,add,add,add,add,add,add
+transfer-2-24-1,2,A,add,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-24-2,2,B,add,multiply|subtract|add|divide|unknown,add,add,add,add,add,add,add,add
+transfer-2-24-3,2,B,add,add|divide|multiply|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-0-0,3,,unknown,add|subtract|multiply|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-0-1,3,,unknown,add|divide|multiply|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-0-2,3,,unknown,subtract|divide|add|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-0-3,3,,unknown,subtract|add|divide|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-1-0,3,,unknown,multiply|divide|add|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-1-1,3,,unknown,add|multiply|subtract|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-1-2,3,,unknown,multiply|divide|add|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-1-3,3,,unknown,add|multiply|divide|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-2-0,3,,unknown,add|multiply|divide|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-2-1,3,,unknown,multiply|divide|subtract|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-2-2,3,,unknown,add|subtract|multiply|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-2-3,3,,unknown,multiply|divide|add|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-3-0,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,subtract,subtract,subtract,subtract,subtract,unknown
+transfer-3-3-1,3,,unknown,add|subtract|multiply|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-3-3-2,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,subtract,subtract,unknown,unknown,unknown,unknown
+transfer-3-3-3,3,,unknown,multiply|divide|subtract|add|unknown,unknown,unknown,subtract,subtract,unknown,unknown,unknown,unknown
+transfer-3-4-0,3,,unknown,add|divide|multiply|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-4-1,3,,unknown,add|divide|multiply|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-4-2,3,,unknown,add|multiply|subtract|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-4-3,3,,unknown,multiply|divide|subtract|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-5-0,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-5-1,3,,unknown,multiply|divide|subtract|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-5-2,3,,unknown,multiply|subtract|add|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-5-3,3,,unknown,subtract|divide|multiply|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-6-0,3,,unknown,add|subtract|multiply|divide|unknown,subtract,subtract,subtract,subtract,unknown,subtract,unknown,subtract
+transfer-3-6-1,3,,unknown,add|multiply|divide|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-3-6-2,3,,unknown,add|multiply|subtract|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,unknown,subtract
+transfer-3-6-3,3,,unknown,subtract|divide|add|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-3-7-0,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-7-1,3,,unknown,subtract|multiply|divide|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-7-2,3,,unknown,subtract|add|divide|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-7-3,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-8-0,3,,unknown,multiply|divide|add|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-8-1,3,,unknown,subtract|divide|add|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-8-2,3,,unknown,add|subtract|multiply|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-8-3,3,,unknown,add|subtract|multiply|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-9-0,3,,unknown,subtract|multiply|divide|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-3-9-1,3,,unknown,subtract|add|divide|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-3-9-2,3,,unknown,add|multiply|subtract|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-3-9-3,3,,unknown,add|subtract|multiply|divide|unknown,unknown,unknown,subtract,subtract,subtract,unknown,subtract,unknown
+transfer-3-10-0,3,,unknown,multiply|divide|subtract|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-10-1,3,,unknown,subtract|add|divide|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+transfer-3-10-2,3,,unknown,subtract|divide|add|multiply|unknown,unknown,divide,divide,divide,unknown,divide,divide,divide
+transfer-3-10-3,3,,unknown,add|multiply|subtract|divide|unknown,unknown,unknown,divide,divide,unknown,unknown,divide,unknown
+transfer-3-11-0,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-11-1,3,,unknown,subtract|divide|add|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-11-2,3,,unknown,add|subtract|multiply|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-11-3,3,,unknown,subtract|divide|multiply|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-12-0,3,,unknown,add|multiply|divide|subtract|unknown,add,unknown,add,add,unknown,unknown,add,add
+transfer-3-12-1,3,,unknown,subtract|divide|add|multiply|unknown,unknown,unknown,add,add,add,add,add,add
+transfer-3-12-2,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,add,unknown,add,unknown,unknown,unknown
+transfer-3-12-3,3,,unknown,add|multiply|subtract|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,add,unknown
+transfer-3-13-0,3,,unknown,subtract|divide|multiply|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-13-1,3,,unknown,subtract|divide|multiply|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-13-2,3,,unknown,add|subtract|multiply|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-13-3,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-14-0,3,,unknown,subtract|add|divide|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-14-1,3,,unknown,add|multiply|subtract|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-14-2,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-14-3,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-15-0,3,,unknown,multiply then add|multiply twice|subtract twice|add then divide|add then multiply|multiply then subtract|add twice|subtract then divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-15-1,3,,unknown,multiply then add|add twice|subtract twice|multiply twice|subtract then divide|add then divide|add then multiply|multiply then subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-15-2,3,,unknown,multiply then add|subtract twice|add then multiply|add then divide|multiply then subtract|multiply twice|add twice|subtract then divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-15-3,3,,unknown,add twice|add then divide|subtract then divide|multiply twice|multiply then subtract|add then multiply|multiply then add|subtract twice|unknown,unknown,multiply then subtract,unknown,unknown,multiply then subtract,multiply then subtract,unknown,multiply then subtract
+transfer-3-16-0,3,,unknown,add twice|subtract twice|add then multiply|multiply twice|multiply then subtract|add then divide|subtract then divide|multiply then add|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-3-16-1,3,,unknown,add then multiply|subtract then divide|multiply twice|subtract twice|multiply then subtract|add twice|add then divide|multiply then add|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-3-16-2,3,,unknown,multiply then add|subtract twice|multiply then subtract|add twice|add then divide|multiply twice|add then multiply|subtract then divide|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-3-16-3,3,,unknown,multiply then add|subtract then divide|add then multiply|multiply then subtract|add twice|add then divide|subtract twice|multiply twice|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+transfer-3-17-0,3,,unknown,add then divide|multiply twice|multiply then subtract|add twice|add then multiply|multiply then add|subtract then divide|subtract twice|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-17-1,3,,unknown,add twice|add then multiply|multiply then subtract|subtract twice|multiply then add|subtract then divide|multiply twice|add then divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-17-2,3,,unknown,multiply then add|add twice|add then divide|subtract twice|add then multiply|subtract then divide|multiply then subtract|multiply twice|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-17-3,3,,unknown,multiply then add|multiply then subtract|add twice|subtract twice|add then multiply|multiply twice|subtract then divide|add then divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-18-0,3,,unknown,multiply twice|add then divide|subtract twice|multiply then add|subtract then divide|add then multiply|multiply then subtract|add twice|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-18-1,3,,unknown,add twice|subtract twice|multiply then subtract|add then divide|multiply then add|multiply twice|add then multiply|subtract then divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-18-2,3,,unknown,multiply then subtract|subtract then divide|multiply twice|add then divide|add then multiply|subtract twice|add twice|multiply then add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-18-3,3,,unknown,multiply twice|multiply then add|multiply then subtract|add then divide|subtract then divide|add twice|subtract twice|add then multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-19-0,3,,unknown,add twice|subtract then divide|subtract twice|multiply then subtract|multiply then add|add then divide|add then multiply|multiply twice|unknown,multiply then add,multiply then add,add then divide,multiply then add,multiply then add,multiply then add,add then divide,multiply then add
+transfer-3-19-1,3,,unknown,subtract twice|multiply twice|add then multiply|add then divide|subtract then divide|add twice|multiply then subtract|multiply then add|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-3-19-2,3,,unknown,add twice|subtract then divide|subtract twice|add then divide|multiply then subtract|add then multiply|multiply twice|multiply then add|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+transfer-3-19-3,3,,unknown,multiply then subtract|subtract then divide|add twice|multiply twice|multiply then add|add then divide|add then multiply|subtract twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,add then divide,add then divide
+transfer-3-20-0,3,A,unknown,add|multiply|subtract|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-20-1,3,A,unknown,subtract|divide|multiply|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-20-2,3,A,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-20-3,3,A,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-21-0,3,A,unknown,add|divide|multiply|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+transfer-3-21-1,3,B,unknown,subtract|divide|multiply|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-3-21-2,3,B,unknown,subtract|multiply|divide|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-3-21-3,3,B,unknown,add|subtract|multiply|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+transfer-3-22-0,3,B,unknown,multiply|subtract|add|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-22-1,3,B,unknown,subtract|multiply|divide|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-22-2,3,A,unknown,subtract|multiply|divide|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-22-3,3,A,unknown,add|multiply|divide|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-23-0,3,B,unknown,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+transfer-3-23-1,3,A,unknown,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+transfer-3-23-2,3,A,unknown,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+transfer-3-23-3,3,A,unknown,multiply|subtract|add|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-24-0,3,B,unknown,multiply|divide|add|subtract|unknown,add,add,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-24-1,3,B,unknown,add|multiply|divide|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-24-2,3,A,unknown,multiply|divide|add|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+transfer-3-24-3,3,B,unknown,add|subtract|multiply|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-0-0-0,0,,add,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+checkset-0-0-1,0,,add,subtract|divide|add|multiply|unknown,add,add,add,add,add,add,add,add
+checkset-0-0-2,0,,add,add|divide|multiply|subtract|unknown,add,add,add,add,add,add,add,add
+checkset-0-0-3,0,,add,subtract|add|divide|multiply|unknown,add,add,add,add,add,add,add,add
+checkset-0-1-0,0,,subtract,multiply|divide|subtract|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-1-1,0,,subtract,add|multiply|subtract|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,unknown,subtract
+checkset-0-1-2,0,,subtract,subtract|divide|multiply|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-1-3,0,,subtract,subtract|divide|add|multiply|unknown,multiply,multiply,add,add,multiply,multiply,add,multiply
+checkset-0-2-0,0,,multiply,add|divide|multiply|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-2-1,0,,multiply,subtract|divide|add|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-2-2,0,,multiply,multiply|divide|add|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-2-3,0,,multiply,multiply|subtract|add|divide|unknown,add,add,add,add,add,add,add,add
+checkset-0-3-0,0,,divide,subtract|multiply|divide|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-0-3-1,0,,divide,subtract|multiply|divide|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-0-3-2,0,,divide,subtract|divide|multiply|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-0-3-3,0,,divide,subtract|divide|multiply|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-0-4-0,0,,subtract,add|multiply|subtract|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-4-1,0,,subtract,multiply|divide|add|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-4-2,0,,subtract,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-4-3,0,,subtract,subtract|multiply|divide|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-5-0,0,,add,multiply|divide|add|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-5-1,0,,add,subtract|add|divide|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-5-2,0,,add,add|multiply|divide|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-5-3,0,,add,multiply|divide|subtract|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-6-0,0,,multiply,multiply|divide|add|subtract|unknown,multiply,multiply,subtract,subtract,multiply,subtract,subtract,multiply
+checkset-0-6-1,0,,multiply,multiply|divide|add|subtract|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-6-2,0,,multiply,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-6-3,0,,multiply,add|multiply|subtract|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,subtract,multiply
+checkset-0-7-0,0,,divide,subtract|multiply|divide|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-0-7-1,0,,divide,add|subtract|multiply|divide|unknown,divide,divide,unknown,unknown,divide,divide,unknown,divide
+checkset-0-7-2,0,,divide,subtract|multiply|divide|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-0-7-3,0,,divide,add|subtract|multiply|divide|unknown,divide,divide,divide,unknown,unknown,divide,unknown,divide
+checkset-0-8-0,0,,subtract,subtract|divide|add|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-8-1,0,,subtract,multiply|subtract|add|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-8-2,0,,subtract,multiply|subtract|add|divide|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-0-8-3,0,,subtract,add|subtract|multiply|divide|unknown,multiply,multiply,subtract,multiply,multiply,multiply,subtract,multiply
+checkset-0-9-0,0,,add,subtract|multiply|divide|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-0-9-1,0,,add,subtract|multiply|divide|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-0-9-2,0,,add,multiply|divide|add|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-0-9-3,0,,add,multiply|subtract|add|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-1-0-0,1,,multiply then add,multiply then add|subtract twice|add then multiply|add then divide|add twice|multiply then subtract|subtract then divide|multiply twice|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+checkset-1-0-1,1,,multiply then add,multiply then add|subtract twice|subtract then divide|multiply then subtract|add then multiply|add then divide|add twice|multiply twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-1-0-2,1,,multiply then add,add twice|subtract then divide|multiply then add|add then divide|add then multiply|multiply then subtract|subtract twice|multiply twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-1-0-3,1,,multiply then add,add then divide|subtract then divide|multiply twice|multiply then add|multiply then subtract|add then multiply|subtract twice|add twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-1-1-0,1,,multiply then subtract,multiply then add|subtract then divide|add then multiply|add then divide|add twice|subtract twice|multiply twice|multiply then subtract|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+checkset-1-1-1,1,,multiply then subtract,multiply then subtract|subtract then divide|multiply twice|add twice|add then divide|multiply then add|add then multiply|subtract twice|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+checkset-1-1-2,1,,multiply then subtract,subtract then divide|multiply twice|multiply then subtract|add then multiply|add twice|add then divide|multiply then add|subtract twice|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+checkset-1-1-3,1,,multiply then subtract,add twice|subtract then divide|add then divide|add then multiply|multiply then subtract|multiply then add|multiply twice|subtract twice|unknown,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+checkset-1-2-0,1,,add then multiply,multiply twice|add then multiply|subtract then divide|add then divide|multiply then subtract|subtract twice|add twice|multiply then add|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+checkset-1-2-1,1,,add then multiply,multiply then subtract|subtract then divide|add then divide|multiply twice|multiply then add|add then multiply|add twice|subtract twice|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+checkset-1-2-2,1,,add then multiply,multiply twice|multiply then add|subtract then divide|add then divide|multiply then subtract|add twice|subtract twice|add then multiply|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+checkset-1-2-3,1,,add then multiply,add twice|subtract twice|multiply then subtract|multiply twice|subtract then divide|add then divide|multiply then add|add then multiply|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+checkset-1-3-0,1,,add then divide,add twice|add then multiply|multiply then subtract|multiply twice|multiply then add|subtract twice|add then divide|subtract then divide|unknown,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide
+checkset-1-3-1,1,,add then divide,add then divide|multiply twice|multiply then add|add then multiply|subtract then divide|add twice|multiply then subtract|subtract twice|unknown,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide
+checkset-1-3-2,1,,add then divide,multiply then subtract|add then divide|subtract then divide|multiply twice|add then multiply|subtract twice|multiply then add|add twice|unknown,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide
+checkset-1-3-3,1,,add then divide,multiply then subtract|subtract then divide|add twice|add then divide|multiply twice|subtract twice|multiply then add|add then multiply|unknown,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide,add then divide
+checkset-1-4-0,1,,subtract then divide,add twice|add then multiply|multiply then subtract|multiply twice|multiply then add|subtract twice|add then divide|subtract then divide|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+checkset-1-4-1,1,,subtract then divide,add then multiply|multiply twice|multiply then add|subtract twice|add twice|subtract then divide|add then divide|multiply then subtract|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+checkset-1-4-2,1,,subtract then divide,multiply then subtract|subtract twice|multiply twice|multiply then add|add then multiply|add then divide|subtract then divide|add twice|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+checkset-1-4-3,1,,subtract then divide,subtract then divide|multiply then add|multiply twice|add then multiply|add then divide|add twice|multiply then subtract|subtract twice|unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+checkset-1-5-0,1,,add twice,subtract then divide|subtract twice|multiply then subtract|add then divide|multiply twice|multiply then add|add twice|add then multiply|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+checkset-1-5-1,1,,add twice,subtract twice|subtract then divide|multiply twice|multiply then add|add then multiply|add then divide|multiply then subtract|add twice|unknown,multiply then add,multiply then add,add twice,add twice,multiply then add,add twice,add twice,add twice
+checkset-1-5-2,1,,add twice,add twice|multiply twice|add then divide|add then multiply|multiply then subtract|multiply then add|subtract then divide|subtract twice|unknown,multiply then add,multiply then add,multiply then add,add twice,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-1-5-3,1,,add twice,add twice|add then divide|multiply then add|multiply then subtract|subtract twice|subtract then divide|add then multiply|multiply twice|unknown,add twice,add twice,add twice,add twice,add twice,multiply then add,add twice,add twice
+checkset-1-6-0,1,,subtract twice,subtract twice|add twice|add then multiply|multiply twice|multiply then subtract|add then divide|multiply then add|subtract then divide|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+checkset-1-6-1,1,,subtract twice,add twice|add then multiply|subtract then divide|subtract twice|multiply then add|multiply then subtract|add then divide|multiply twice|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+checkset-1-6-2,1,,subtract twice,multiply then add|add twice|add then multiply|add then divide|subtract then divide|multiply then subtract|subtract twice|multiply twice|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+checkset-1-6-3,1,,subtract twice,multiply then subtract|add twice|subtract twice|add then divide|multiply twice|multiply then add|subtract then divide|add then multiply|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+checkset-1-7-0,1,,multiply twice,add twice|subtract then divide|subtract twice|multiply twice|add then multiply|add then divide|multiply then subtract|multiply then add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-1-7-1,1,,multiply twice,subtract twice|add then divide|add twice|multiply then subtract|multiply then add|subtract then divide|add then multiply|multiply twice|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-1-7-2,1,,multiply twice,multiply then subtract|subtract twice|multiply twice|add then divide|subtract then divide|add then multiply|add twice|multiply then add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-1-7-3,1,,multiply twice,multiply then add|subtract then divide|add twice|subtract twice|add then multiply|add then divide|multiply then subtract|multiply twice|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-1-8-0,1,,subtract then divide,multiply then add|add twice|subtract twice|multiply then subtract|add then multiply|add then divide|subtract then divide|multiply twice|unknown,add twice,add twice,add then multiply,add then multiply,add twice,add then multiply,add then multiply,add twice
+checkset-1-8-1,1,,subtract then divide,add then multiply|multiply twice|multiply then add|add then divide|add twice|subtract then divide|subtract twice|multiply then subtract|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+checkset-1-8-2,1,,subtract then divide,subtract twice|add then multiply|multiply twice|add then divide|multiply then add|multiply then subtract|add twice|subtract then divide|unknown,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+checkset-1-8-3,1,,subtract then divide,subtract twice|add then multiply|subtract then divide|multiply twice|add then divide|multiply then add|multiply then subtract|add twice|unknown,add then multiply,add twice,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+checkset-1-9-0,1,,multiply then add,subtract then divide|multiply then add|subtract twice|add twice|multiply twice|add then divide|multiply then subtract|add then multiply|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-1-9-1,1,,multiply then add,multiply twice|subtract then divide|add then divide|multiply then add|subtract twice|add then multiply|multiply then subtract|add twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-1-9-2,1,,multiply then add,multiply then subtract|multiply twice|subtract then divide|add twice|add then multiply|multiply then add|add then divide|subtract twice|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-1-9-3,1,,multiply then add,subtract twice|multiply twice|add then multiply|subtract then divide|multiply then add|multiply then subtract|add twice|add then divide|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-2-0-0,2,B,add,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+checkset-2-0-1,2,A,add,subtract|divide|multiply|add|unknown,add,add,add,add,add,add,add,add
+checkset-2-0-2,2,B,add,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+checkset-2-0-3,2,A,add,multiply|subtract|add|divide|unknown,add,add,add,add,add,add,add,add
+checkset-2-1-0,2,B,subtract,subtract|divide|multiply|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-2-1-1,2,A,subtract,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-2-1-2,2,B,subtract,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-2-1-3,2,A,subtract,subtract|multiply|divide|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-2-0,2,B,divide,add|divide|multiply|subtract|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-2-2-1,2,A,divide,add|subtract|multiply|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-2-2-2,2,B,divide,multiply|divide|subtract|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-2-2-3,2,B,divide,multiply|subtract|add|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-2-3-0,2,A,multiply,multiply|divide|subtract|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-3-1,2,A,multiply,multiply|divide|subtract|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-3-2,2,B,multiply,add|multiply|divide|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-3-3,2,A,multiply,divide|add|subtract|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-4-0,2,A,divide,subtract|add|divide|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-2-4-1,2,B,divide,subtract|divide|add|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-2-4-2,2,B,divide,divide|add|subtract|multiply|unknown,divide,divide,multiply,multiply,divide,divide,multiply,divide
+checkset-2-4-3,2,B,divide,subtract|multiply|divide|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-5-0,2,A,multiply,add|subtract|multiply|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-5-1,2,B,multiply,multiply|subtract|add|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-5-2,2,A,multiply,add|subtract|multiply|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-5-3,2,A,multiply,add|divide|multiply|subtract|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-6-0,2,B,subtract,multiply|subtract|add|divide|unknown,add,add,add,add,add,add,add,add
+checkset-2-6-1,2,B,subtract,multiply|subtract|add|divide|unknown,add,add,add,add,add,add,add,add
+checkset-2-6-2,2,A,subtract,add|multiply|divide|subtract|unknown,add,add,add,add,add,add,add,add
+checkset-2-6-3,2,B,subtract,multiply|divide|subtract|add|unknown,add,add,add,add,add,add,add,add
+checkset-2-7-0,2,B,add,divide|add|subtract|multiply|unknown,add,add,add,add,add,add,add,add
+checkset-2-7-1,2,A,add,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+checkset-2-7-2,2,B,add,multiply|divide|subtract|add|unknown,add,add,add,add,add,add,add,add
+checkset-2-7-3,2,A,add,subtract|add|divide|multiply|unknown,add,add,add,add,add,add,add,add
+checkset-2-8-0,2,A,multiply,add|subtract|multiply|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-8-1,2,A,multiply,multiply|divide|subtract|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-8-2,2,B,multiply,divide|add|subtract|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-8-3,2,B,multiply,multiply|subtract|add|divide|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-2-9-0,2,A,divide,multiply|divide|subtract|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-2-9-1,2,A,divide,subtract|multiply|divide|add|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-2-9-2,2,B,divide,multiply|subtract|add|divide|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-2-9-3,2,A,divide,add|divide|multiply|subtract|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-3-0-0,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-0-1,3,,unknown,divide|add|subtract|multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-0-2,3,,unknown,multiply|divide|add|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-0-3,3,,unknown,multiply|divide|add|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-1-0,3,,unknown,multiply|divide|subtract|add|unknown,divide,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-3-1-1,3,,unknown,subtract|add|divide|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-3-1-2,3,,unknown,divide|add|subtract|multiply|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+checkset-3-1-3,3,,unknown,multiply|divide|subtract|add|unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,divide
+checkset-3-2-0,3,,unknown,multiply|divide|add|subtract|unknown,divide,divide,divide,divide,divide,divide,unknown,divide
+checkset-3-2-1,3,,unknown,add|multiply|divide|subtract|unknown,unknown,divide,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-2-2,3,,unknown,divide|add|subtract|multiply|unknown,divide,divide,divide,divide,divide,divide,divide,divide
+checkset-3-2-3,3,,unknown,subtract|divide|multiply|add|unknown,divide,divide,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-3-0,3,,unknown,add|multiply|subtract|divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-3-1,3,,unknown,add|multiply|divide|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-3-2,3,,unknown,subtract|divide|multiply|add|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-3-3,3,,unknown,add|divide|multiply|subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-4-0,3,,unknown,multiply then add|subtract then divide|add then multiply|subtract twice|add twice|add then divide|multiply twice|multiply then subtract|unknown,multiply then add,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+checkset-3-4-1,3,,unknown,add then multiply|subtract then divide|add twice|multiply twice|multiply then subtract|add then divide|subtract twice|multiply then add|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-3-4-2,3,,unknown,multiply then add|add twice|multiply twice|subtract twice|add then multiply|multiply then subtract|subtract then divide|add then divide|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-3-4-3,3,,unknown,multiply then subtract|subtract then divide|subtract twice|add twice|add then divide|multiply then add|multiply twice|add then multiply|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+checkset-3-5-0,3,,unknown,multiply then add|subtract then divide|add twice|subtract twice|add then multiply|multiply twice|add then divide|multiply then subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-5-1,3,,unknown,multiply then subtract|multiply then add|subtract then divide|multiply twice|add twice|subtract twice|add then divide|add then multiply|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-5-2,3,,unknown,multiply then add|subtract twice|add twice|add then divide|subtract then divide|multiply twice|add then multiply|multiply then subtract|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-5-3,3,,unknown,add twice|subtract twice|add then multiply|subtract then divide|multiply then add|multiply twice|multiply then subtract|add then divide|unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+checkset-3-6-0,3,,unknown,multiply then add|add then multiply|subtract twice|multiply then subtract|subtract then divide|add then divide|add twice|multiply twice|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+checkset-3-6-1,3,,unknown,add twice|multiply twice|subtract twice|add then divide|multiply then add|multiply then subtract|add then multiply|subtract then divide|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+checkset-3-6-2,3,,unknown,add twice|multiply twice|multiply then add|subtract twice|add then multiply|multiply then subtract|add then divide|subtract then divide|unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,add twice,multiply then add
+checkset-3-6-3,3,,unknown,multiply then add|multiply then subtract|add twice|multiply twice|add then multiply|add then divide|subtract twice|subtract then divide|unknown,add twice,add twice,add twice,add twice,add twice,add twice,add twice,add twice
+checkset-3-7-0,3,A,unknown,subtract|divide|add|multiply|unknown,add,add,add,add,add,add,add,add
+checkset-3-7-1,3,B,unknown,add|multiply|subtract|divide|unknown,add,add,add,add,add,add,add,add
+checkset-3-7-2,3,B,unknown,subtract|divide|multiply|add|unknown,add,add,add,add,add,add,add,add
+checkset-3-7-3,3,A,unknown,divide|add|subtract|multiply|unknown,multiply,multiply,add,add,add,multiply,add,add
+checkset-3-8-0,3,B,unknown,subtract|multiply|divide|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-3-8-1,3,A,unknown,multiply|divide|subtract|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-3-8-2,3,A,unknown,subtract|multiply|divide|add|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-3-8-3,3,A,unknown,subtract|add|divide|multiply|unknown,multiply,multiply,multiply,multiply,multiply,multiply,multiply,multiply
+checkset-3-9-0,3,B,unknown,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+checkset-3-9-1,3,B,unknown,subtract|divide|add|multiply|unknown,add,add,add,add,add,add,add,add
+checkset-3-9-2,3,A,unknown,add|subtract|multiply|divide|unknown,add,add,add,add,add,add,add,add
+checkset-3-9-3,3,A,unknown,subtract|multiply|divide|add|unknown,add,add,add,add,add,add,add,add
