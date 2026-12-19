@@ -21,7 +21,8 @@ function resolveParts(obj:any,parts:readonly string[]):unknown{
     for (let i=0;i<parts.length;i++) {
         if (cur == null || typeof cur !== 'object') return undefined;
         // Relationship projections may be flat own keys or nested objects.
-        const rest=parts.slice(i).join('.');
+        if (i === parts.length - 1) return Object.hasOwn(cur, parts[i]) ? cur[parts[i]] : undefined;
+        const rest = i === parts.length - 2 ? parts[i] + '.' + parts[i + 1] : parts.slice(i).join('.');
         if(Object.hasOwn(cur,rest))return cur[rest];
         if(!Object.hasOwn(cur,parts[i]))return undefined;
         cur = cur[parts[i]];
@@ -137,12 +138,18 @@ export function compileInterpolation(template:string):CompiledInterpolation|null
     return parts;
 }
 export function renderCompiledInterpolation(program:CompiledInterpolation,context:Record<string,any>):string{
-    return program.map(part=>{
-        if('literal' in part)return part.literal;
-        for(const alternative of part.alternatives){
-            const value='path' in alternative?resolveParts(context,alternative.path):alternative.value;
-            if(value!==undefined&&value!==null&&!(typeof value==='string'&&!value.trim()))return formatScalar(value);
+    let text = '';
+    for (const part of program) {
+        if ('literal' in part) {
+            text += part.literal;
+            continue;
         }
-        return '';
-    }).join('');
+        for (const alternative of part.alternatives) {
+            const value = 'path' in alternative ? resolveParts(context, alternative.path) : alternative.value;
+            if (value == null || (typeof value === 'string' && !value.trim())) continue;
+            text += formatScalar(value) ?? '';
+            break;
+        }
+    }
+    return text;
 }

@@ -15,7 +15,7 @@ const htmlEntity = (character: string): string => htmlEntities[character]!;
 /** Escape each character once, including ampersands in pre-existing entities. */
 export function escapeHtml(str: string): string {
     if (!str || typeof str !== 'string') return '';
-    return str.replace(/[&<>"']/g, htmlEntity);
+    return /[&<>"']/.test(str) ? str.replace(/[&<>"']/g, htmlEntity) : str;
 }
 
 /**

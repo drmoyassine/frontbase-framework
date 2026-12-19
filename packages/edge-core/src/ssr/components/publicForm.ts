@@ -1,4 +1,4 @@
-import { offlineDraftFields, publicFormDraftSchema, localizedPublicForm, formDisplayText, type FormChoiceOptions, type PublicFormDraft } from '../../forms/public-form.js';
+import { offlineDraftFields, publicFormDraftSchema, validatedDisplayDraft, localizedPublicForm, formDisplayText, type FormChoiceOptions, type PublicFormDraft } from '../../forms/public-form.js';
 import { phoneCountries } from '../../forms/international-phone.js';
 import { escapeHtml } from './lib/utils.js';
 import { resolvePropsStyles } from './lib/attrs.js';
@@ -134,9 +134,9 @@ export function renderOfflineInquiry(id: string, value: unknown, locale: string)
 
 /** The shared preview stays inert unless the published host supplies its sealed ticket. */
 export function renderPublicFormDraft(id: string, value: unknown, ticket?: string, copy: Record<string,unknown> = {}, options:FormChoiceOptions = {}, locale = 'en', appearance = copy): string {
-    const result = publicFormDraftSchema.safeParse(value);
-    if (!result.success) return '<div role="status">Application form configuration needs review.</div>';
-    return renderForm(id,localizedPublicForm(result.data,copy),result.data.offlineDraft?.inboxOnly ? undefined : ticket,copy,options,locale,appearance,false);
+    const form = validatedDisplayDraft(value);
+    if (!form) return '<div role="status">Application form configuration needs review.</div>';
+    return renderForm(id,localizedPublicForm(form,copy),form.offlineDraft?.inboxOnly ? undefined : ticket,copy,options,locale,appearance,false);
 }
 
 function renderForm(id:string, form:PublicFormDraft, ticket:string|undefined, copy:Record<string,unknown>,

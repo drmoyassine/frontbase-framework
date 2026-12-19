@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {compileInterpolation,renderCompiledInterpolation} from '../dist/liquid-core/sync.js';
+import {escapeHtml} from '../dist/ssr/components/lib/utils.js';
 import {compilePublishedRenderPlan, renderPage} from '../dist/index.js';
 import {linkRowInstructions} from '../dist/ssr/row-instructions.js';
 
@@ -123,3 +125,15 @@ assert.equal(compilePublishedRenderPlan(layout(unsupported)).lists[0][1].shells,
 const collision=[{id:'collision',type:'Text',props:{text:'Plain',className:'FBROWIDPLACEHOLDER'}}];
 assert.equal(compilePublishedRenderPlan(layout(collision)).lists[0][1].shells,undefined);
 console.log('Row HTML shells: live slots, badge splitting, localized edits, stale and forged plans passed');
+
+const dynamic = compileInterpolation("{{ record.school.name }}: {{ record.title || 'missing' }} / {{ record.count }} / {{ record.open }}");
+const scope = {record:{school:{name:'Nested'},'school.name':'Flat',title:'  ',count:0,open:false}};
+assert.equal(renderCompiledInterpolation(dynamic,scope),'Flat: missing / 0 / false');
+delete scope.record['school.name'];
+scope.record.title = 'جامعة';
+assert.equal(renderCompiledInterpolation(dynamic,scope),'Nested: جامعة / 0 / false');
+scope['record.school.name'] = 'Outer';
+assert.equal(renderCompiledInterpolation(dynamic,scope),'Outer: جامعة / 0 / false');
+assert.equal(renderCompiledInterpolation(compileInterpolation('{{ record.name }}'),{record:Object.create({name:'inherited'})}),'');
+assert.equal(escapeHtml('جامعة'),'جامعة');
+assert.equal(escapeHtml(`<&>"'`),'&lt;&amp;&gt;&quot;&#039;');

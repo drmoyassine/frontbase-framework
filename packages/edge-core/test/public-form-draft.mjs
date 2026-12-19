@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createPublicFormDraft, createInquiryForm, publicFormDraftSchema, readInquiryFields } from '../dist/index.js';
 import { homepageDisplayFields, applyHomepageDisplayFields } from '../dist/localization/surfaces.js';
-import { localizedPublicForm } from '../dist/forms/public-form.js';
+import { localizedPublicForm, publicFormDisplayCopy, validatedDisplayDraft } from '../dist/forms/public-form.js';
 import { renderPublicFormDraft } from '../dist/ssr/components/publicForm.js';
 import { renderDataComponent } from '../dist/ssr/components/data.js';
 const form = createPublicFormDraft();
@@ -102,3 +102,39 @@ assert.equal(readInquiryFields(conditional,new URLSearchParams('region=one&reaso
 assert.equal(readInquiryFields(conditional,new URLSearchParams('region=one')).region,'one');
 assert.equal(readInquiryFields(conditional,new URLSearchParams('region=two')),null);
 assert.equal(readInquiryFields(conditional,new URLSearchParams('region=two&reason=ok')).reason,'ok');
+
+// Only validated publication configuration may cross request boundaries.
+function freezeTree(value) {
+    if (value && typeof value === 'object') {
+        Object.values(value).forEach(freezeTree);
+        Object.freeze(value);
+    }
+    return value;
+}
+const immutable = freezeTree(createInquiryForm());
+const parsedDraft = validatedDisplayDraft(immutable);
+assert.notEqual(parsedDraft, immutable);
+assert.equal(validatedDisplayDraft(immutable), parsedDraft);
+assert(Object.isFrozen(parsedDraft.fields[0]));
+assert.throws(() => { parsedDraft.fields[0].label = 'contamination'; }, TypeError);
+const display = publicFormDisplayCopy(immutable);
+display.formTitle = 'local edit';
+assert.equal(publicFormDisplayCopy(immutable).formTitle, immutable.title);
+const first = renderPublicFormDraft('shared', immutable, 'ticket-en', {formTitle:'English <example>'});
+const second = renderPublicFormDraft('shared', immutable, 'ticket-ar', {formTitle:'استفسار'}, {}, 'ar');
+assert(first.includes('ticket-en') && first.includes('English &lt;example&gt;'));
+assert(second.includes('ticket-ar') && second.includes('استفسار'));
+assert(!second.includes('ticket-en') && !second.includes('English &lt;example&gt;'));
+assert(!renderPublicFormDraft('shared', immutable).includes('ticket-ar'));
+const shallow = Object.freeze(createInquiryForm());
+assert.equal(publicFormDisplayCopy(shallow).formLabel_first_name, 'First name');
+shallow.fields[0].label = 'Updated label';
+assert(renderPublicFormDraft('edited', shallow).includes('Updated label'));
+shallow.fields[0].name = 'invalid name';
+assert.deepEqual(publicFormDisplayCopy(shallow), {});
+assert(!renderPublicFormDraft('edited', shallow, 'forbidden-ticket').includes('forbidden-ticket'));
+let heading = 'first';
+const accessor = freezeTree({...createInquiryForm(), get title() { return heading; }});
+assert.equal(publicFormDisplayCopy(accessor).formTitle, 'first');
+heading = 'second';
+assert.equal(publicFormDisplayCopy(accessor).formTitle, 'second');

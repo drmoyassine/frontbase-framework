@@ -1,3 +1,4 @@
+import { isFrozenPlainData } from '../frozen-plain-data.js';
 import { z } from 'zod';
 import { detailBindingColumnSchema } from '../inline-template.js';
 import { formPattern } from './form-pattern.js';
@@ -184,10 +185,32 @@ export function offlineDraftFields(form: PublicFormDraft) {
 }
 
 /** Display slots share the field's workflow name so reordering fields preserves translations. */
-export function publicFormDisplayCopy(value: unknown): Record<string, string> {
+// Identity is valid only for deeply immutable publication inputs. Retain
+// schema output alone, never visitor copy, tickets, choices or submitted data.
+const displayDrafts = new WeakMap<object, PublicFormDraft>();
+
+function freezeParsed(value: unknown): void {
+    if (!value || typeof value !== 'object' || Object.isFrozen(value)) return;
+    Object.freeze(value);
+    for (const child of Object.values(value)) freezeParsed(child);
+}
+
+export function validatedDisplayDraft(value: unknown): PublicFormDraft | undefined {
+    const key = value && typeof value === 'object' ? value : undefined;
+    const known = key && displayDrafts.get(key);
+    if (known) return known;
     const parsed = publicFormDraftSchema.safeParse(value);
-    if (!parsed.success) return {};
-    const form = parsed.data;
+    if (!parsed.success) return;
+    if (key && isFrozenPlainData(key)) {
+        freezeParsed(parsed.data);
+        displayDrafts.set(key, parsed.data);
+    }
+    return parsed.data;
+}
+
+export function publicFormDisplayCopy(value: unknown): Record<string, string> {
+    const form = validatedDisplayDraft(value);
+    if (!form) return {};
     const copy: Record<string, string> = { formTitle: form.title, formSubmitLabel: form.submitLabel };
     if(form.steps){
         copy.formNextLabel=form.nextLabel??'Next';
