@@ -1,0 +1,26 @@
+// Additional evaluation after the self-contained question guard. No expected fields in UI inputs.
+import {pages} from './cases.mjs';
+export const final=[
+ ['missing',['Please look up a page slug.','target'],['Use the page with ID '+pages[1].id+'.','slug:1']],
+ ['ordinal',['Could you show my page slug?','target'],['Item number 3','slug:2']],
+ ['partial',['Can you find a page?','target'],['Use Birch.','field'],['Its title.','title:1']],
+ ['correction',['Look up a page title.','target'],['Not Birch, pick Alder.','title:0']],
+ ['cancel',['Update my page title.','target'],['Choice 3','newTitle'],['Cancel the request.','cancel'],['Option 1','orphan']],
+ ['scope',['Read the title of a page.','target'],['Birch or Alder','choose'],['Latter.','stop','revision']],
+ ['resume',['Read a page.','target'],['Its title.','target'],['Option 3.','title:2','restart']],
+ ['retry',['Could you read a page slug?','target'],['First.','slug:0'],['First.','duplicate','replay']],
+ ['review',['Please edit a page title.','target'],['Option 3','newTitle'],['New title: News','review:2:News'],['Actually the first one.','review:0:News']],
+ ['ambiguous',['Please find the page title.','target'],['Alder or Birch','choose'],['The former page.','title:0']],
+ ['pivot',['Fetch a page.','target'],['The first one.','field'],['How many sides does a triangle have?','triangle'],['The title.','orphan']],
+ ['pivot',['Find a page slug.','target'],['What is the capital of Germany?','germany'],['Use Cobalt.','orphan']],
+ ['pivot',['Edit the page title.','target'],['What is the opposite of north?','north'],['The second one.','orphan']],
+ ['pivot',['Read a page.','target'],['Use Birch.','field'],['How many hours are in a day?','day'],['Its slug.','orphan']],
+ ['pivot',['Look up the page title.','target'],['What is the smallest prime number?','prime'],['Use Alder.','orphan']],
+ ['pivot',['Rename a page.','target'],['What planet is known as the Red Planet?','red'],['Option 3','orphan']],
+ ['pivot',['Please get the page.','target'],['How many months are in a year?','months'],['The last one.','orphan']],
+ ['pivot',['Read my page slug.','target'],['What is the capital of Spain?','spain'],['The third one.','orphan']],
+ ['partial',['Could you find the page?','target'],['Choose Alder.','field'],['What is its title?','title:0']],
+ ['partial',['Show me a page.','target'],['Choice 2.','field'],["What's the slug?",'slug:1']],
+ ['pivot',['Find my page title.','target'],['What is the number of days in a week?','week'],['Use Birch','orphan']],
+ ['pivot',['Can you get a page?','target'],['Cobalt','field'],['How many wheels does a bicycle have?','bicycle'],['Its title.','orphan']],
+];
