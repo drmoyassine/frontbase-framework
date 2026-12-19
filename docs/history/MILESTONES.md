@@ -1,3 +1,5 @@
+2026-12-19 · **M2 ready for exit review.** [Item 5](../evidence/m2-row-ownership.md) keeps defensive copies and isolates nested data. Raw runner interfaces are unchanged. Items 2–5 have local evidence. Review the milestone before M3 item 6 on publication projections. Include the new copy cost in the M3 serving comparison. M5 retains independent qualification.
+
 2026-12-19 · **M2 active.** [Item 4](../evidence/m2-localized-reads.md) completed local read profiling and approval checks. Retain the reader and both storage modes. Next is item 5, adapter row ownership and nested mutation. Hosted measurements and isolated live revocation remain with M3, independent qualification with M5.
 
 2026-12-19 · **M2 active.** [Directory isolation](../evidence/m2-directory-boundaries.md) completes backlog item 3 at 764c338f. The four-file cycle is gone and the existing configuration entry remains available. Next, separate localized query counts from approval processing costs. Hosted comparisons stay in M3 and M5.

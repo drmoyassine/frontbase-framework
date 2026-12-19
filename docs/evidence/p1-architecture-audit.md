@@ -42,7 +42,7 @@ No circular package chain appeared among the six. Three internal source cycles w
 
 ## Prioritized refactoring backlog
 
-**M2 progress, 2026-12-19.** The dependency graphs above describe the audit baseline. Items 2–4 are complete on the planning branch. See [query boundaries](m2-query-boundaries.md), [directory boundaries](m2-directory-boundaries.md) and the [localized read profile](m2-localized-reads.md). Retain the existing localized reader. Item 5 covers adapter row ownership next.
+**M2 progress, 2026-12-19.** The dependency graphs above describe the audit baseline. Items 2–5 have local evidence on the planning branch. See [query boundaries](m2-query-boundaries.md), [directory boundaries](m2-directory-boundaries.md) and the [localized read profile](m2-localized-reads.md). Retain the existing localized reader. [Item 5](m2-row-ownership.md) corrected nested row sharing. Review M2 before item 6. The table below records the initial findings.
 
 Rank is the suggested sequence within each milestone. Start with characterization tests. Each change needs an independent rollback and a declared outcome. Confidence refers to the evidence for the problem. CPU savings are unknown unless separately measured. No item here authorizes implementation.
 
