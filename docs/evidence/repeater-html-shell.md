@@ -1,0 +1,43 @@
+# Published HTML skeletons for Repeater rows
+
+2026-12-19 · [CPU programme](serving-performance-p0-p1.md) · [504 measurements](repeater-html-shell.csv) · [Local profile](repeater-html-shell-samples.csv)
+
+**Average CPU improved on 12 cards. Keep promotion on hold.** Both optimized p95 values were 19 ms, above the 8 ms target. The experiment recorded 504 complete, verified responses, 504 successful Tail outcomes, no CPU terminations and no missing CPU readings. All requests ran on one KWI isolate. The absence of failures in this sample does not establish reliability under sustained traffic. Both paths shared the same instance, so the difference in failures from earlier deployments cannot be credited to either path.
+
+## Results
+
+A uses compiled row traversal. B adds HTML skeletons and live slots. Washington State rendered all 12 cards in every request. There were 100 matched warm pairs per language, plus the warm-ups and controls below. CPU is measured in milliseconds.
+
+| Language | Arm | Mean | Median | p95 | Max | Above 8 ms | Above 10 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| EN | A | 12.14 | 11 | 21 | 31 | 88 | 57 |
+| EN | B | 10.71 | 10 | 19 | 25 | 69 | 37 |
+| AR | A | 13.59 | 12.5 | 20 | 33 | 100 | 82 |
+| AR | B | 12.54 | 12 | 19 | 29 | 91 | 71 |
+
+- EN used 11.8% less CPU on average. B won 66 pairs and tied 6. B minus A averaged −2.36 ms when A ran first and −0.50 ms in reverse order.
+- AR used 7.7% less CPU on average. B won 61 pairs and tied 9. B minus A averaged −0.80 ms when A ran first and −1.30 ms in reverse order.
+- Approximate 95% intervals for B minus A were −2.28 to −0.44 ms EN and −1.89 to −0.06 ms AR for the mean, and −6 to +6 ms EN and −8 to +4 ms AR for p95. Only the means show a consistent advantage under this analysis. Resample ten consecutive blocks of ten pairs with replacement 5,000 times per language using Python Random(261219).choices in round order, computing the mean difference first, then the difference in p95 using the continuing random stream. Use nearest-rank 2.5th and 97.5th percentiles. These within-run intervals do not capture placement differences across deployments.
+- Small controls, ten warm pairs per group, are inconclusive. Dominican (three cards) mean CPU went from 7.6 to 7.3 ms EN and 8.2 to 10.3 ms AR. Advertising (zero shells and no behavior change) went from 7.7 to 9.1 ms EN and 8.9 to 8.1 ms AR. Retest small lists independently before enabling the optimization broadly.
+- In the separate local profile, component and binding samples together went from 45% to 37% of sampled JavaScript in EN and from 40% to 30% in AR. Remaining costs include form rendering, per-request condition and value resolution and Arabic localization. Next measure form validation independently and check the small-list break-even point before another qualification. Keep the same 12 cards.
+
+## Measurement design
+
+- Runtime `d544fcb1` on the isolated experiment branch, based on `5f6141df`. In the [same-Worker control](repeater-same-worker.md), A cloned rows and B used row instructions. Here both use those row instructions. A disables only the published HTML shell lookup and B enables it. This compares the incremental optimization within one build. It does not compare absolute milliseconds across deployments.
+- The [pinned production-sized publication](repeater-row-instructions.md#experiment) supplied current layouts, form definitions and the same fixture set. Inserted just the compiler-generated `shells` array into B's Institution artifact and recalculated its artifact and index hashes. New test publication `5d13533eeda7f3972e01875c8c7818863e1cd2c53433f0993d6cc22408b6cbe5`. Other compiler output differences were excluded. The delta was 4,601 serialized bytes. A and B read the identical publication.
+- One authenticated temporary Free Worker, version `b5fefe0b-ec2e-4bde-9d84-350a22a81bd2`, bundle SHA-256 `c772527a0488ad9b0154d750d846ba6d5a0859e59661d72edb33d9fc3a4bca39`. No production bindings or custom domains. Daily Worker analytics showed 5,036 requests before deployment. Each request ran the full live-layout serving path with deterministic adapter inputs and test form tickets. No HTML response cache. This isolates rendering from provider latency. The Worker had no connection to production data stores. It was deleted after testing and the settings read returned 404. Production and DNS were unchanged.
+- One record read per request, one list read on Institution and one sparse translation batch for Arabic only. Washington State displayed 12 of 249 programs. Dominican displayed three of three. Advertising had no Repeater. Source rows and approved translation inputs came from per-request test adapters. For both arms, the first Washington State round changed the last course title and the approved Arabic Advertising translation. Checks required both arms to match each other and differ from the prior digest. All subsequent complete responses matched pinned HTML, including 307,053 bytes for Washington State EN and 310,053 AR. Each successful response verified its no-store header, publication, language reads, row count, renderer choice and digest.
+- Pacing was one serial request per 1.14 seconds or slower. Two warm-up rounds, then a planned 100 warm pairs per primary language with one smaller-list and one zero-list pair per language every tenth round. Order alternated within language, reversed between languages. Stop at the first failure or excessive trace loss. Tail provided invocation CPU and wall time. CSV client time includes full body consumption. TTFB was not measured separately. First observed isolate hits are excluded from warm statistics.
+- Group by route, language and nonnegative round. Require adjacent hits on the same isolate with two complete bodies and successful traces. Median uses the midpoint for even counts. Only report p95 for at least 100 complete pairs, using nearest rank. Failed requests remain in reliability totals. An error or missed CPU target keeps the promotion gate open.
+
+## Implementation and safety
+
+[Compiler](../../packages/edge-core/src/ssr/row-shell.ts) emits bounded, data-only fragments with an ID slot and child, text or badge slot. The current renderer verifies markup before reuse. Only immutable instruction arrays can reuse that check. A change to relevant styles, structure or the bound field triggers the regular renderer. Literal labels and record values come from the current request. The first row keeps its authored IDs and subsequent rows keep the Builder instance wrappers and hidden-node offsets. The [render path](../../packages/edge-core/src/ssr/PageRenderer.ts) uses existing interpolation scope and escaping, server visibility checks and the same render budget.
+
+Twenty of 23 Washington State card components qualified. The link, image and filtered tuition retained their existing renderers. Eleven additional rows filled 220 shells per Washington State request on B. Neither arm cloned rows. The [backend schema](../../packages/backend/src/api/live-layout-publication.ts) accepts old plans. Older strict readers reject the new key. A local smoke against the old backend confirmed this before the rebuild. Upgrade readers before any future publication with shells.
+
+## Verification
+
+- Workspace `pnpm -r check` passed. Node 22.23.4 `pnpm -r build`, `pnpm --filter @frontbase/edge-core test` and `node packages/backend/test/live-layout-serving.mjs` passed. The [Repeater suite](../../packages/edge-core/test/repeater-instructions.mjs) covers 12 rows, ID offsets, RTL and changed values, escaped labels, badge splitting, unsupported bindings, stale styles, conflicting markers and forged instructions. The backend test opens a stored title shell and exercises adapter edits, current records, publication scope and RTL. A separate local comparison matched 120 layouts and 1,440 rows with varied styles, fallback rules and values.
+- Local workerd checked all six pinned digests and verified changes and restoration for both languages on the same publication. A separate egress-blocked V8 replay verified all 984 renders. For each route and language, 20 alternating warm-ups preceded four groups of 36 renders in ABBA order for English and BAAB for Arabic. Sampling interval 200 µs. [Local samples](repeater-html-shell-samples.csv) count JavaScript stacks with a leaf in the bundle. Each stack is assigned once in column order. Native work, GC and idle time are excluded. These shares are diagnostic and cannot be converted into hosted CPU milliseconds.
+- No full backend suite, live production provider benchmark, public crawl, republish or DNS change. The experiment used only a temporary Worker and local evidence files.

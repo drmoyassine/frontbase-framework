@@ -1,3 +1,5 @@
+2026-12-19 · [Published Repeater HTML skeletons](../evidence/repeater-html-shell.md) qualified for HTML parity on the isolated branch. All 12 cards retained, record and Arabic approval changes verified without republishing. Mean CPU improved. p95 remains above target and smaller lists require follow-up.
+
 2026-12-19 · [Same-isolate comparison](../evidence/repeater-same-worker.md) preserved 12 cards. The compiled path was faster in 24/34 matched warm pairs. The original path reproduced error 1102. Keep promotion on hold and profile the remaining component and binding work locally.
 
 2026-12-19 · [Repeater instructions](../evidence/repeater-row-instructions.md) preserved the 12-card HTML and reduced median CPU in matched successful requests. Candidate CPU terminations block adoption. Next isolate both paths in one Worker before any rollout. P0 remains open.
