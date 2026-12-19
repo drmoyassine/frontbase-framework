@@ -26,15 +26,14 @@ export function createSqlDataProvider(opts: SqlDataProviderOptions): DataProvide
         const q = manifest.queries[queryId];
         if (!q) throw new Error('unknown_query');
         const enriched: EnrichedQueryContext = { ...(ctx ?? {}), db };
-        let rows: Record<string, unknown>[];
         try {
-            rows = q.execute ? await q.execute(params ?? {}, enriched) : (q.rows ?? []);
-        } catch (e) {
-            // RULE 4: opaque — log server-side, caller sees a code not the driver error.
-            console.error(`[edge-infra:${kind}] query "${queryId}" failed:`, (e as Error).message);
+            const rows = q.execute ? await q.execute(params ?? {}, enriched) : (q.rows ?? []);
+            return copyRows(rows);
+        } catch {
+            // Drivers may throw arbitrary values or include credentials in messages.
+            console.error(`[edge-infra:${kind}] query "${queryId}" failed`);
             throw new Error('query_execution_failed');
         }
-        return copyRows(rows);
     }
 
     return { kind, query, db };
