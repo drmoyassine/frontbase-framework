@@ -4,7 +4,7 @@ Reviewed 18 December 2026 against [main at `2123fa5a`](https://github.com/drmoya
 
 ## Current position
 
-**Sprint 2K.5 passed the [disposable software checks](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b). Physical phone verification remains open.** The candidate includes a recovery fix for a failed WASM cache write. It has not been deployed. [Remaining checks](#immediate-open-tasks) · [Module status](#agent-capability-status) · [Module 3A](#next-agent-features)
+**Sprint 2K.5 passed the [disposable software checks](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b). Physical phone verification remains open.** The candidate includes a recovery fix for a failed WASM cache write. It has not been deployed. [Remaining checks](#immediate-open-tasks) · [Module status](#agent-capability-status) · [Module 3.0 experiments](#next-agent-features)
 
 | Surface | Last verified state | Scope |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Reviewed 18 December 2026 against [main at `2123fa5a`](https://github.com/drmoya
 | --- | --- | --- |
 | Framework and hosts | Phases A and B delivered. [Independent Windows and Linux clients](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed normal Supabase Auth sign-in, PostgreSQL conflict resolution, retry and deletion on a temporary VPS site. | Physical phone tests and release-candidate rollout. Other identity providers and customer accounts were outside this exercise. |
 | Discovery and memory | Modules 1.1a–d and 2A–2J have implementation and results. The browser uses wllama and defaults to MiniLM. Docker defaults to Qwen3.5-0.8B. | Experimental note ranking and sealed vector reuse need a promotion decision. Shared records require host enrollment. The learning example covers synthetic application events. Each host still supplies its own review process and outcome evidence. |
-| Product roadmap | [Modules 0A–8](#agent-capability-status) have working pieces with different levels of proof. | Module 3A starts with the English routing evaluation. Keep physical device verification on the release checklist. [Training](frontagent-training.md), video, multilingual expansion and [consumer cutover](#phase-c--consumer-cutover) stay deferred. |
+| Product roadmap | [Modules 0A–8](#agent-capability-status) have working pieces with different levels of proof. | Run 3.0A–E before selecting any new reasoning architecture. Keep physical device verification on the release checklist. [Training](frontagent-training.md), video, multilingual expansion and [consumer cutover](#phase-c--consumer-cutover) stay deferred. |
 
 **Ownership.** Frontbase owns the common harness, memory contracts and authorization checks. Applications own the assignments, success criteria, data sources and their editors. Keep one published profile per agent. Resolve capabilities at the selected runtime. Use the existing Prompt, Loop, Settings and Test surfaces for new controls.
 
@@ -115,7 +115,7 @@ The package names below record the initial handoff. Use the [distribution guide]
 
 ### Immediate open tasks
 
-**Next development task · [3A](#next-agent-features).** Freeze the English routing cases and expected actions before changing behavior. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) used synthetic data and disposable identities. Physical phone verification is deferred by request. Keep the current production versions separate from the candidate.
+**Before [3.0B](#next-agent-features).** The [initial screen](../evidence/frontagent-reasoning-3-0a.md) and [MiniLM, Nano and Mini comparison](../evidence/frontagent-selection-3-0a.md) separate model selection, rule checks and calculator execution. Keep current defaults. Use the final checker as a control when studying extra tokens. Freeze a separate set of ambiguous requests where the checker cannot decide, and compare any gain with the cost of a second pass. Carry unresolved and invalid choices as failures. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) used synthetic data and disposable identities. Physical phone verification is deferred by request. Keep the current production versions separate from the candidate.
 
 | Order | Verified in 2K.5 | Remaining work or limits |
 | --- | --- | --- |
@@ -167,13 +167,34 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 
 ### Next agent features
 
-**3A · First new feature after the acceptance work.** Freeze English cases for direct answers, missing arguments, competing intents, explicit reads, restricted writes and complex requests. Compare the current Smart loop with a policy that chooses among answering, asking one focused question and using a granted tool. Log the selected action, reason category, permitted candidates, latency and verified outcome. Score exact actions, useful clarifications, needless questions and unwanted calls separately. Include greetings in ordinary conversation without adding a greeting switch.
+**[3.0A results](../evidence/frontagent-reasoning-3-0a.md#fresh-comparison).** Nano completed the eight-way screen. On 48 fresh tasks, independent checks improved calculator results from 13 to 20. MiniLM selected 20 correct operations or abstentions. Calling Nano for a close top pair improved this to 23. No candidate passed. Include MiniLM-only selection, conditional Nano and matched keyword and Nano controls in subsequent experiments. Measure operation recall separately from final answers. Where the shortlist omits the correct action, improve retrieval or clarify before spending extra tokens.
+
+**Module 3.0 · Experiments first.** Diagnose the effect of task decomposition, verification and extra inference separately. Keep current production behavior. No training or new editor settings until results warrant them.
+
+| Experiment | Question and controls |
+| --- | --- |
+| 3.0A · Nano screening | Compare E0 direct, E1 conventional step-by-step prompt, E2 short structured draft, E3 least-to-most, E4 original Plan–Do–Check–Act (PDCA) prompt, E5 compact PDCA, E6 harness PDCA with independent validation and E7 the same tools without correction. Compare E6 with E7 to isolate the benefit of feedback. |
+| 3.0A · Operation selection | [Local screening](../evidence/frontagent-selection-3-0a.md#final-evaluation) reached 78/80 on the final bank for the verifier alone and both checked hybrids, with no source errors. MiniLM plus Nano reached 48 and MiniLM plus Mini reached 46 before checks. Retain the verified arithmetic path as a research control. Preserve source swaps, identical-answer rivals, unsupported dimensions and fixed-number counterexamples. Keep the two models separate. A screening pass on one bank does not qualify a default. |
+| 3.0B · Scratchpad cost | Sweep 0, 16, 32, 64, 128, 256 and 500 additional tokens where justified. Measure prefill, draft tokens, final generation, prompt reuse and elapsed time. |
+| 3.0C · Correction | Compare 1, 2, 3 and up to 5 rounds. Measure errors fixed minus correct answers broken, persistent failures and cost. Stop on no progress. Never replay an uncertain write. |
+| 3.0D · Strategies | Test sequential, analytical, deductive, diagnostic (Five Whys and branching causes), Socratic inquiry, divergent generation, convergent comparison, analogical recall and visual grounding on eligible tasks. Require evidence for causes. Use blinded rubrics for creative and dialogue quality. |
+| 3.0E · Selection | Compare fixed, deterministic, MiniLM, active model and hybrid routing with retrospective best-per-case performance as an unattainable reference. Keep model selection and authorization independent. |
+
+**Experiment protocol.** Freeze prompts and scoring before screening 12–16 cases. Refine on fresh 40–60 case sets, preserve failures, then compare viable approaches on Nano, Mini, Vision and Qwen sequentially. Reserve at least 100 unseen cases per applicable category for qualification. Begin at 4K and six CPU threads with at least 2 GiB available. Capture correctness, invalid or missing output, tool accuracy, first usable answer and total latency, prompt and decode tokens, KV reuse, RAM and cost per success. Require at least 95% on each objectively scored bank and zero wrong sources, unauthorized disclosures or actions. Screening is exploratory. No promotion from tuning results. Retain final answers and compact verifiable outcomes only. Do not store raw reasoning traces.
+
+**Candidate architecture.** Separate the decision policy, execution loop, strategy and capability. Direct means no explicit reasoning overhead. Use bounded tools for calculations. PDCA defines a goal and test, performs one authorized operation, checks against independent evidence, then finishes, revises, clarifies or abstains. A self-reported score alone proves nothing. Keep scratchpads ephemeral and scoped. Only verified outcomes may enter the existing reviewed learning process.
+
+**3A · Routing after the experiments.** Freeze English cases for direct answers, missing arguments, competing intents, explicit reads, restricted writes and complex requests. Compare the current Smart loop with a policy that chooses among answering, asking one focused question and using a granted tool. Log the selected action, reason category, permitted candidates, latency and verified outcome. Score exact actions, useful clarifications, needless questions and unwanted calls separately. Include greetings in ordinary conversation without adding a greeting switch.
 
 **Routing regression from 2K.5.** Give a Reader profile only `pages_list`. “In one short sentence, explain what a compass does.” should answer without a call. In a new chat, “Use pages_list to list my workspace pages. What is the page title?” should make one read and return the actual title. Score the two modes separately. Nano made an unwanted read in explicit Tool Loop. Smart passed both prompts on Nano, Docker Qwen and Workers AI.
 
 **3A deliverable.** Version the cases and expected actions before changing the router. Run the current policy and candidate on the same Nano, Mini, Vision and Qwen inputs. Preserve the 93-turn regression suite. Report accuracy by intent, unwanted tool calls, p50/p95 time to first text and token cost. Include ambiguous and unauthorized requests with tempting but ineligible matches. Keep the current policy if the new one regresses access control or any required quality threshold.
 
-**3B · Reasoning budgets.** For capable runtimes, compare reasoning off, bounded and deeper runs against the same inputs. Reserve output space before inference and enforce limits. Unsupported profiles should answer or clarify using their normal mode. Evaluate costs and wrong answers before changing any defaults.
+**3B · Clarification.** Resolve missing inputs and ambiguous references using authorized state. Ask one useful question when needed. Test incremental answers, corrections and sign-in changes.
+
+**3C · Candidate reasoning capabilities.** Qualify in order as supported by 3.0. Cover scratchpad lifecycle (3C.1), concise drafts and computation (3C.2), analysis, rules and diagnostics (3C.3), questioning (3C.4), generation and ranking (3C.5), prior experience (3C.6), composition (3C.7) and native budgets (3C.8). For capable runtimes, compare reasoning off, bounded and deeper runs against the same inputs. Reserve output space before inference and enforce limits. Unsupported profiles should answer or clarify using their normal mode. Evaluate costs and wrong answers before changing any defaults.
+
+**3D–H · Acceptance.** Calibrate confidence and cost (3D), test conversation-aware switching and recovery (3E), verify outcomes (3F), integrate proven options into Loop and the decision inspector (3G) and qualify eligible offline, Docker and remote runtimes with the same published policies (3H). Keep the 60% compaction trigger and 75% input ceiling. Require no regressions in ordinary replies, tool selection, permissions, latency and memory.
 
 **4–8 · Sequence.** Ground saved interfaces in approved data (4), expose the same decisions in an executable visual loop (5), add permissioned browser interactions (6), then verify safe background execution and escalation (7) before extending to delegated and scheduled work (8). The [acceptance exercises](#acceptance-exercises) give the checks for each module.
 
