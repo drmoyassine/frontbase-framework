@@ -280,7 +280,7 @@ export { enrichLayoutBindings, computeProxyDataRequest, stripLayoutEnrichment, b
 export type { EnrichableDatasource, SchemaColumnSnapshot } from './api/enrichment.js';
 // Datasource introspection pieces the worker's serve-time enrichment needs
 // (schema snapshots for Form/InfoList binding.columns bakes).
-export { inspectTable } from './api/routes/sync.js';
+export { inspectTable } from './api/query/inspection.js';
 export { datasourceRunner, dialectOf } from './db/datasource-runner.js';
 export { resolveDatasourceConfig } from './api/credential-resolver.js';
 export { mergeAccountConfig } from './api/providers/merge-account.js';

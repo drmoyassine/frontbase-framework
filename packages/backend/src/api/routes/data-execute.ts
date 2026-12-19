@@ -15,7 +15,7 @@ import { resolveDatasourceConfig } from '../credential-resolver.js';
 import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { mergeAccountConfig, type AccountConfigFor } from '../providers/merge-account.js';
 import { validateRpcQueryBody } from '../rpc-body.js';
-import { inspectTable } from './sync.js';
+import { inspectTable } from '../query/inspection.js';
 import {executeSingleTableRpc} from '../single-table-rpc.js';
 import {publishedRecordRead,readLocalizedSavedView} from '../localized-saved-view.js';
 import {RecordLocalizationPolicies} from '../record-localization-policy.js';

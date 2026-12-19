@@ -1,7 +1,8 @@
 import {savedWhere} from './saved-view-query.js';
 import type {DbRunner} from '@frontbase/edge-infra';
 import type {RpcQueryPayload} from './rpc-body.js';
-import {inspectTable,buildWhere,parseFilterList} from './routes/sync.js';
+import { inspectTable } from './query/inspection.js';
+import { buildWhere, parseFilterList } from './query/filters.js';
 
 /** Fulfill the existing validated list RPC contract on SQL adapters without RPCs. */
 export async function executeSingleTableRpc(db:DbRunner,dialect:'postgres'|'sqlite',input:RpcQueryPayload,savedFilters?:unknown) {
