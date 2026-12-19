@@ -11,11 +11,15 @@ import type { PageLayoutData } from '@frontbase/edge-core';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { PublicationVersion } from './publication-version.js';
 import { resolveChunkPublicationPage } from './site-publication-chunk-runtime.js';
+import { PublicationRequestError } from './publication-request-error.js';
 import {menuReferenceSchema,type VerifiedMenuAudience} from '@frontbase/edge-core/menus';
 import {resolveAppMenuLayout} from './menus-runtime.js';
 import {audienceConditionUser} from '@frontbase/edge-core';
 import {localeDirection} from '@frontbase/edge-core/localization';
 import type {PublishedLiveQuery} from './publication-list-source.js';
+
+// Keep the original import path for callers that classify failures with instanceof.
+export { PublicationRequestError };
 
 export async function resolvePublicationVersionPage(input:PublicationVersion,hash:string,owner:string,db:DbRunner,request:Request,audience:VerifiedMenuAudience|null=null,liveQuery?:PublishedLiveQuery,localizedTitles?:import('./site-publication-chunk-queries.js').LocalizedQueryPlan,recordsLocale?:string){
     const result=await(input.schemaVersion===1?resolveSitePublicationPage(input,hash,owner,request,recordsLocale):resolveChunkPublicationPage(input,hash,owner,db,request,audienceConditionUser(audience),liveQuery,localizedTitles,recordsLocale));
@@ -26,11 +30,6 @@ export async function resolvePublicationVersionPage(input:PublicationVersion,has
     const ref=menuReferenceSchema.parse(reference);
     const projected=await resolveAppMenuLayout(db,owner,layout,new URL(request.url).pathname,audience,input.configuration.site.name);
     return {...result,page:{...result.page,layout:projected},cacheKey:JSON.stringify([result.cacheKey,ref.hash,audience])};
-}
-
-/** Only explicit visitor-parameter failures get a client-error response. */
-export class PublicationRequestError extends Error {
-    constructor() { super('publication_params_invalid'); this.name = 'PublicationRequestError'; }
 }
 
 /** Resolve one captured version. No control/content DB or mutable draft access. */
