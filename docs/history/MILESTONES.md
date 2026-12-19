@@ -1,3 +1,5 @@
+2026-12-19 · [Repeater instructions](../evidence/repeater-row-instructions.md) preserved the 12-card HTML and reduced median CPU in matched successful requests. Candidate CPU terminations block adoption. Next isolate both paths in one Worker before any rollout. P0 remains open.
+
 2026-12-19 · [P1 layout profile](../evidence/worker-layout-profile.md) measured published-size Institution and Program EN/AR with no HTML cache and fixture reads. Optimize the 12-row rendering path first. Test form validation independently. Leave template policy semantics intact. P0 hosted qualification remains open.
 
 2026-12-19 · [P0/P1](plans/framework-architecture-performance.md) remain active after reconciling main through #79. The [local Worker entry comparison](../evidence/worker-dispatch-control.md) passed all 2,400 measured EN/AR requests. CPU results varied by route and language. Keep eligibility unchanged. Next, measure the fallback transition and shared rendering stages with isolated, production-sized data. The hosted 8 ms target, crawl and soak remain open. Cleanup 9–12 stay parked.
