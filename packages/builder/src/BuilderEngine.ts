@@ -15,6 +15,7 @@ import { renderPage, renderDocument } from '@frontbase/edge-core';
 import { FALLBACK_CSS } from '@frontbase/edge-core/ssr/baseStyles';
 import type { PageLayoutData, PageComponent } from '@frontbase/edge-core';
 import type { PageEntry } from '@frontbase/edge-core';
+import { reshapeRegistryDescriptor } from './registry/descriptor.js';
 import { globalRegistry } from './registry/index.js';
 import type { ComponentDefinition, ComponentTree } from './registry/EditableSchema.js';
 
@@ -210,23 +211,9 @@ export function createBuilderEngine(opts: BuilderEngineOptions): Hono {
             registerServiceWorker: false,
         });
 
-        // Export registry for client-side editor. PropertyPanel expects a
-        // RegistryDescriptor ({ components: Record<type, def> }) where each def
-        // nests props under `editable`. exportForAgent() returns a flat array
-        // with `props` at the top level — reshape it to the descriptor the
-        // client consumes, else registry.components is undefined and selecting
-        // a node throws "Cannot read properties of undefined (reading 'Heading')".
+        // Keep the richer agent API flat. Both panels use the same validated projection.
         const agentExport = opts.getRegistry ? opts.getRegistry() : globalRegistry.exportForAgent();
-        const registryDescriptor = {
-            components: Object.fromEntries(
-                agentExport.map((c: any) => [c.type, {
-                    displayName: c.displayName,
-                    category: c.category,
-                    description: c.description,
-                    editable: { props: c.props ?? [] },
-                }])
-            ),
-        };
+        const registryDescriptor = reshapeRegistryDescriptor(agentExport) ?? { components: {} };
         const registryJson = JSON.stringify(registryDescriptor);
         // Script-safe JSON embed: `</script>` inside a JSON string literal
         // (the canvas document embeds the hydrate <script> tag; JSON.stringify

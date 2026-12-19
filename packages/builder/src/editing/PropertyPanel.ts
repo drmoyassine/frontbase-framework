@@ -14,19 +14,8 @@
 import type { PropDefinition, PropType } from '../registry/EditableSchema.js';
 import type { PropertyChangeEvent, PropertyChangeCallback, PropertyPanelConfig } from './types.js';
 
-/**
- * Component registry descriptor (from window.__FRONTBASE_REGISTRY__).
- */
-export interface RegistryDescriptor {
-    components: Record<string, {
-        displayName: string;
-        category: string;
-        description?: string;
-        editable: {
-            props: PropDefinition[];
-        };
-    }>;
-}
+import { panelValues, type RegistryDescriptor } from '../registry/descriptor.js';
+export type { RegistryDescriptor } from '../registry/descriptor.js';
 
 /**
  * Property panel state.
@@ -125,7 +114,8 @@ export class PropertyPanel {
             throw new Error('Not attached to a container');
         }
 
-        const def = this._registry.components[componentType];
+        const { components } = this._registry;
+        const def = Object.prototype.hasOwnProperty.call(components, componentType) ? components[componentType] : undefined;
         if (!def) {
             this._renderError(`Unknown component type: ${componentType}`);
             return;
@@ -133,7 +123,7 @@ export class PropertyPanel {
 
         this._componentId = componentId;
         this._state.componentType = componentType;
-        this._state.values = { ...values };
+        this._state.values = { ...panelValues(componentType, values) };
         this._state.errors.clear();
 
         this._container.innerHTML = '';
@@ -173,10 +163,10 @@ export class PropertyPanel {
      * @param values - New property values
      */
     updateValues(values: Record<string, unknown>): void {
-        this._state.values = { ...values };
+        this._state.values = { ...panelValues(this._state.componentType ?? '', values) };
 
         // Update input values in DOM
-        for (const [name, value] of Object.entries(values)) {
+        for (const [name, value] of Object.entries(this._state.values)) {
             const input = this._container?.querySelector(`[data-prop-input="${name}"]`) as HTMLInputElement | null;
             if (input) {
                 this._setInputValue(input, value);

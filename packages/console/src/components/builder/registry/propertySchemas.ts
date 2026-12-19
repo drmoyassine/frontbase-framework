@@ -1,18 +1,7 @@
 /**
- * Property Schemas — schema-driven form generation for the Builder Properties panel.
- *
- * A component declares its configurable fields as a `PropertySchema` (keyed by
- * the Properties panel tabs: general / options / actions). The
- * `SchemaDrivenProperties` engine renders those fields using shared primitives
- * (VariableInput, Select, ColorInput, IconPicker, …), replacing the bespoke
- * `*Properties.tsx` panel + `switch(type)` dispatch for simple components.
- *
- * Complex components (data-bound tables, charts, forms, landing sections) keep
- * their dedicated panels and are NOT registered here — the Properties panel
- * falls back to the legacy switch for any type without a schema.
- *
- * Adding a new simple component = register a schema here. No new file, no new
- * switch case.
+ * Field primitives, extension registrations and the previous adapter for rollback.
+ * Add stock controls in Builder's registry. Both online and offline panels use its
+ * descriptor before consulting these legacy declarations.
  */
 
 // ============================================================================
@@ -63,7 +52,7 @@ export interface NumberFieldConfig extends BaseFieldConfig {
 
 export interface SelectFieldConfig extends BaseFieldConfig {
     type: 'select';
-    options: Array<{ value: string; label: string }>;
+    options: Array<{ value: string; label: string; disabled?: boolean }>;
 }
 
 export interface BooleanFieldConfig extends BaseFieldConfig {
@@ -102,7 +91,7 @@ export interface PropertySchema {
     actions?: PropertyFieldConfig[];
 }
 
-const REGISTRY: Record<string, PropertySchema> = {};
+const REGISTRY: Record<string, PropertySchema> = Object.create(null);
 
 export function registerPropertySchema(type: string, schema: PropertySchema): void {
     REGISTRY[type] = schema;
@@ -245,13 +234,7 @@ registerPropertySchema('Badge', {
 });
 
 // ---------------------------------------------------------------------------
-// OFFLINE FALLBACKS for retired bespoke panels
-// ---------------------------------------------------------------------------
-// These mirror the EXACT fields the now-deleted bespoke *Properties.tsx panels
-// exposed. They only render when the framework registry descriptor is
-// unreachable (standalone API dev / no worker proxy). When the descriptor
-// IS available, PropertiesPanel prefers it (richer, framework-source-of-truth
-// fields) — see registryDescriptor.ts + PropertiesPanel.tsx.
+// Legacy adapters retained for rollback.
 
 registerPropertySchema('Input', {
     general: [
