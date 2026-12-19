@@ -1,3 +1,5 @@
+2026-12-19 · **M4 item 9 verification and descriptor slice passed locally.** GitHub confirmed `8fb0e34f`. [Implementation and checks](../evidence/m4-shared-descriptor.md) cover the three restored Builder gates, 44 matching stock types, 96 Console tests and bilingual Chrome parity. Full iframe and reconnect measurements remain open. No production change.
+
 2026-12-19 · **M4 item 9 baseline recorded.** GitHub confirmed `2a4618b3`. [Local evidence](../evidence/m4-builder-parity.md) covers 44 registered types, 20 Chrome navigations and 91 Console test passes including nine with a temporary pinned dependency. Three Builder entry points failed before assertions. Restore these checks and address fallback gaps before rollout. Documentation only. Production unchanged.
 
 2026-12-19 · **M3 closed on the planning branch.** GitHub confirmed `2e566d46`. [Independent hosted restoration](../evidence/m3-staging-checks.md#final-hosted-restoration) matched 28/28 uncached pages, including 60 valid tickets. All 37 traces succeeded. The temporary Worker and namespace were retired. Production is unchanged. Keep earlier CPU stops in M5 and both candidates on hold.

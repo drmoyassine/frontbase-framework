@@ -1,4 +1,4 @@
-2026-12-19 · **M4 item 9 active.** [Baseline](../evidence/m4-builder-parity.md) confirms EN/AR fixture parity between the host and offline renderer. Fourteen component types lack type-specific fallback controls. Restore panel, performance and no-leak checks first. Runtime changes and deployment remain pending.
+2026-12-19 · **M4 item 9 active.** [Shared descriptor verification](../evidence/m4-shared-descriptor.md) closes the three broken gates and the 14 missing stock fallbacks from the [baseline](../evidence/m4-builder-parity.md). Measure large-layout editing, undo, shared saves and disconnected recovery in the actual Console before changing hydration. No deployment.
 
 2026-12-19 · **M3 closed. M4 item 9 next.** [Separate hosted restoration](../evidence/m3-staging-checks.md#final-hosted-restoration) matched the pinned outputs for six edited controls and 28 restored EN/AR pages. Keep incremental publication and scoped Saved View reuse on hold. Preserve earlier CPU failures for M5. Start the next review with Builder, host and offline descriptor parity.
 
