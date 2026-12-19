@@ -174,8 +174,9 @@ export function registerDataExecuteRoute(
 
             if (isProxy && proxyDatasourceId) {
                 const store = syncStoreFor(tenant);
-                const datasources = await store.listDatasources();
-                const ds = datasources.find((d) => d.id === dataRequest.datasourceId);
+                const pair = dataRequest.viewId && !principal?.user
+                    ? await store.publishedViewPair(c.req.raw,proxyDatasourceId,dataRequest.viewId) : undefined;
+                const ds = pair ? pair.ds : (await store.listDatasources()).find(d=>d.id===proxyDatasourceId);
                 if (!ds) {
                     return c.json({
                         success: false,
@@ -187,7 +188,7 @@ export function registerDataExecuteRoute(
                 let trustedViewFilters:unknown;
                 let trustedViewSort:{column:string;direction:'asc'|'desc'}|null|undefined;
                 if(dataRequest.viewId){
-                    const view=await store.getView(dataRequest.viewId);
+                    const view=pair?pair.view:await store.getView(dataRequest.viewId);
                     const requestBody=dataRequest.body as Record<string,unknown>|undefined;
                     if(!view||view.datasource_id!==ds.id||!requestBody||requestBody.table_name!==view.target_table||'query' in requestBody)return c.json({success:false,error:'Saved view unavailable'},403);
                     try{

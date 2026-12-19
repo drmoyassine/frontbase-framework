@@ -6,6 +6,7 @@ import {HYDRATE_VERSION,renderOfflineInquiry,renderResolvedPageDocument,audience
 import type {VerifiedMenuAudience} from '@frontbase/edge-core/menus';
 import {LiveLayoutPublicationStore,liveDisplayPlan} from './live-layout-publication.js';
 import type {LiveLayoutIndex,LoadLiveLayout,LiveLayoutPointer} from './live-layout-publication.js';
+import {beginViewReads} from './saved-view-read-scope.js';
 import {liveLayoutReader,requestLiveLayoutHost,type LiveLayoutHost} from './live-layout-reader.js';
 import {resolveLiveLayoutPage,LivePageRequestError} from './live-layout-runtime.js';
 import {liveListRequestSchema,type PublishedLiveQuery,type LiveListRequest} from './publication-list-source.js';
@@ -113,7 +114,6 @@ export async function renderLiveLayoutPublication(db:DbRunner,owner:string,reque
     return serveLiveLayout(db,owner,request,options);
 }
 async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions,surface?:(value:LiveLayoutSurface)=>Response):Promise<Response|null>{
-    const host=requestLiveLayoutHost(options.host);
     const headers=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     let close:(()=>void|Promise<void>)|undefined;
     try{
@@ -125,6 +125,12 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const locale=publication.locales.includes(prefix)&&prefix!==sourceLocale?prefix:sourceLocale;
         const sourceUrl=new URL(url);if(locale!==sourceLocale)sourceUrl.pathname=url.pathname.slice(prefix.length+1)||'/';
         const sourceRequest=new Request(sourceUrl,{method:request.method,headers:request.headers});
+        if(!options.prepared&&!options.previewDraft&&!options.previewPalette&&!options.previewSeoIdentity&&
+            !options.indexingOnly&&!options.bindingEditor&&!publication.configuration.directoryViewProjection&&
+            !['X-Project-Id','X-Preview-Token','Range'].some(h=>request.headers.has(h))){
+            beginViewReads(sourceRequest,db,owner,publication.configuration.datasourceId);
+        }
+        const host=requestLiveLayoutHost(options.host,sourceRequest);
         let list:LiveListRequest|undefined;
         const listHeader=request.headers.get('X-Frontbase-List');
         if(listHeader){try{if(listHeader.length>8192)throw Error();list=liveListRequestSchema.parse(JSON.parse(decodeURIComponent(listHeader)));}catch{throw new LivePageRequestError('invalid_list_request');}}

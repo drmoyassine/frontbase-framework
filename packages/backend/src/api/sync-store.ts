@@ -5,6 +5,7 @@
  *
  * RULE 2: Every query filters strictly by tenant_slug.
  */
+import {viewReads} from './saved-view-read-scope.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 import { detailBindingColumnsSchema } from '@frontbase/edge-core';
 import type { SecretCipher } from '../db/secret-cipher.js';
@@ -82,15 +83,16 @@ export class SyncStore {
         return result;
     }
 
-    async getDatasource(id: string): Promise<DatasourceRecord | null> {
+    async getDatasource(id: string, request?:Request): Promise<DatasourceRecord | null> {
         const rows = await this.runner.query(
             'SELECT id, name, kind, config, created_at, updated_at FROM datasources WHERE tenant_slug = ? AND id = ?',
             [this.tenant, id],
         );
         const row = rows[0];
         if (!row) return null;
-        const configObj = await this.decryptConfig(String(row.config ?? '{}'));
-        return {
+        const ciphertext=String(row.config ?? '{}');
+        const configObj = await this.decryptConfig(ciphertext);
+        const record = {
             id: String(row.id),
             name: String(row.name),
             kind: String(row.kind),
@@ -98,6 +100,9 @@ export class SyncStore {
             created_at: String(row.created_at),
             updated_at: String(row.updated_at),
         };
+        const scope=viewReads(request,this.runner,this.tenant,id);
+        if(scope)scope.source={ciphertext,record:structuredClone(record)};
+        return record;
     }
 
     async createDatasource(
@@ -171,16 +176,44 @@ export class SyncStore {
         return rows.map((r) => this.mapViewRow(r));
     }
 
-    async getViewScopes(ids:readonly string[]) {
+    async getViewScopes(ids:readonly string[],request?:Request) {
         if(!ids.length||ids.length>3)throw Error('invalid_detail_views');
         const rows=await this.runner.query(
             `SELECT id,datasource_id,target_table,source_schema,filters,binding_columns FROM datasource_views WHERE tenant_slug=? AND id IN (${ids.map(()=>'?').join(',')})`,
             [this.tenant,...ids],
         );
-        return rows.map(row=>({id:String(row.id),datasource_id:String(row.datasource_id),target_table:String(row.target_table),
-            source_schema:row.source_schema==null?null:String(row.source_schema),
-            binding_columns:row.binding_columns==null?null:detailBindingColumnsSchema.parse(JSON.parse(String(row.binding_columns))),
-            filters:row.filters==null?[]:JSON.parse(String(row.filters)) as unknown}));
+        const scope=viewReads(request,this.runner,this.tenant);
+        return rows.map(row=>{
+            const filters=row.filters==null?null:JSON.parse(String(row.filters));
+            if(scope&&scope.sourceId===row.datasource_id&&scope.filters.size<3){
+                scope.filters.set(String(row.id),{raw:row.filters,parsed:structuredClone(filters)});
+            }
+            return {id:String(row.id),datasource_id:String(row.datasource_id),target_table:String(row.target_table),
+                source_schema:row.source_schema==null?null:String(row.source_schema),
+                binding_columns:row.binding_columns==null?null:detailBindingColumnsSchema.parse(JSON.parse(String(row.binding_columns))),
+                filters:row.filters==null?[]:filters as unknown};
+        });
+    }
+
+    /** A scope is a parsing optimization, never authorization. Read the current
+     * pair in one statement even on a hit. Timestamps may collide on rotation. */
+    async publishedViewPair(request:Request,id:string,viewId:string){
+        const scope=viewReads(request,this.runner,this.tenant,id);
+        if(!scope?.source)return;
+        const [row]=await this.runner.query(
+            `SELECT d.kind,d.config,v.id,v.datasource_id,v.target_table,v.source_schema,v.binding_columns,
+                    v.filters,v.visible_columns,v.default_sort
+             FROM datasources d LEFT JOIN datasource_views v
+               ON v.tenant_slug=d.tenant_slug AND v.datasource_id=d.id AND v.id=?
+             WHERE d.tenant_slug=? AND d.id=?`,[viewId,this.tenant,id]);
+        if(!row)return {ds:null,view:null};
+        const {record,ciphertext}=scope.source;
+        const config=row.config===ciphertext&&row.kind===record.kind
+            ?structuredClone(record.config):await this.decryptConfig(String(row.config??'{}'));
+        const ds={...record,kind:String(row.kind),config};
+        const previous=scope.filters.get(viewId);
+        const view=row.id==null?null:this.executionView(row,previous);
+        return {ds,view};
     }
 
     async getView(id: string): Promise<DatasourceViewRecord | null> {
@@ -331,23 +364,29 @@ export class SyncStore {
         return parsed as Record<string, unknown>;
     }
 
-    private mapViewRow(row: Record<string, unknown>): DatasourceViewRecord {
+    private executionView(row:Record<string,unknown>,previous?:{raw:unknown;parsed:unknown[]|null}){
         return {
             id: String(row.id),
             datasource_id: String(row.datasource_id),
-            name: String(row.name),
             target_table: String(row.target_table),
             source_schema: row.source_schema == null ? null : String(row.source_schema),
             visible_columns: this.safeParseJson<string[]>(row.visible_columns),
-            column_order: this.safeParseJson<string[]>(row.column_order),
             binding_columns: row.binding_columns==null?null:detailBindingColumnsSchema.parse(JSON.parse(String(row.binding_columns))),
+            filters: previous&&previous.raw===row.filters?structuredClone(previous.parsed):this.safeParseJson<unknown[]>(row.filters),
+            default_sort: this.safeParseJson<{column:string;direction:'asc'|'desc'}>(row.default_sort),
+        };
+    }
+
+    private mapViewRow(row: Record<string, unknown>): DatasourceViewRecord {
+        return {
+            ...this.executionView(row),
+            name: String(row.name),
+            column_order: this.safeParseJson<string[]>(row.column_order),
             pinned_columns: this.safeParseJson<string[]>(row.pinned_columns),
-            filters: this.safeParseJson<unknown[]>(row.filters),
             field_mappings: this.safeParseJson<Record<string, unknown>>(row.field_mappings),
             webhooks: this.safeParseJson<unknown[]>(row.webhooks),
             linked_views: this.safeParseJson<Record<string, unknown>>(row.linked_views),
             description: row.description ? String(row.description) : null,
-            default_sort: this.safeParseJson<{column:string;direction:'asc'|'desc'}>(row.default_sort),
             created_at: String(row.created_at),
             updated_at: String(row.updated_at),
         };

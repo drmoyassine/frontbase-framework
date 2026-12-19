@@ -26,17 +26,17 @@ export interface LiveLayoutHost{
 /** One page may use the same datasource for content and translations. Keep its
  * current decrypted configuration only for that request; later requests must
  * observe rotation, removal and owner changes. Each consumer gets its own copy. */
-export function requestLiveLayoutHost(host:LiveLayoutHost):LiveLayoutHost{
+export function requestLiveLayoutHost(host:LiveLayoutHost,request?:Request):LiveLayoutHost{
     const sources=new Map<string,ReturnType<SyncStore['getDatasource']>>();
     // Preserve the adapter functions and refresh hook exactly. In particular,
     // Workers' native fetch rejects a wrapper that invokes it as a host method.
     return {accountConfigFor:host.accountConfigFor,externalFetch:host.externalFetch,syncFor:owner=>{
         const store=host.syncFor(owner);
-        return {getView:store.getView?.bind(store),getViewScopes:store.getViewScopes?.bind(store),getDatasource:async id=>{
+        return {getView:store.getView?.bind(store),getViewScopes:store.getViewScopes?ids=>store.getViewScopes!(ids,request):undefined,getDatasource:async id=>{
         const key=JSON.stringify([owner,id]);
         let pending=sources.get(key);
         if(!pending){
-            pending=store.getDatasource(id);
+            pending=store.getDatasource(id,request);
             if(sources.size<32)sources.set(key,pending);
         }
         return structuredClone(await pending);

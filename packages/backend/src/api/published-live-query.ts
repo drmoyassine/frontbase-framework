@@ -1,3 +1,4 @@
+import {forwardViewReads,pendingViewReads} from './saved-view-read-scope.js';
 import type {PublishedLiveQuery} from './publication-list-source.js';
 import {setPublishedRecordRead} from './localized-saved-view.js';
 import {liveViewBindingSchema} from '@frontbase/edge-core/directory/configuration';
@@ -5,7 +6,7 @@ import {liveViewBindingSchema} from '@frontbase/edge-core/directory/configuratio
 /** Same-host execution through existing tenant/credential/view/SQL gates. */
 export function publishedLiveQuery(execute:(request:Request)=>Response|Promise<Response>):PublishedLiveQuery{
     // Only simultaneous anonymous reads share work. No completed rows or failures are cached.
-    const pending=new Map<string,ReturnType<PublishedLiveQuery>>();
+    const legacyPending=new Map<string,ReturnType<PublishedLiveQuery>>();
     return async(owner,input,query,request)=>{
         const binding=liveViewBindingSchema.parse(input);
         const fields=binding.columnOrder?.filter(column=>column.includes('.'))??[];
@@ -18,6 +19,7 @@ export function publishedLiveQuery(execute:(request:Request)=>Response|Promise<R
             if(request.headers.has('cookie'))headers.set('cookie',request.headers.get('cookie')!);
             const nested=new Request(new URL('/api/data/execute',request.url),{method:'POST',headers,body:payload});
             if(query.recordLocale===null||typeof query.recordLocale==='string')setPublishedRecordRead(nested,{locale:query.recordLocale,sourceFilters:query.sourceFilters??[],legacy:query.recordLegacy});
+            forwardViewReads(request,nested,owner,binding.dataSourceId);
             const response=await execute(nested);
             if(!response.ok)throw Error('live_list_unavailable');
             const result=await response.json() as any;
@@ -28,6 +30,7 @@ export function publishedLiveQuery(execute:(request:Request)=>Response|Promise<R
         // Session-bound reads must never share a result, even with identical query parameters.
         if(request.headers.has('cookie')||request.headers.has('authorization'))return run();
         const key=JSON.stringify([owner,new URL(request.url).origin,payload,query.recordLocale,query.sourceFilters,query.recordLegacy]);
+        const pending=pendingViewReads(request)??legacyPending;
         let work=pending.get(key);
         if(!work){
             if(pending.size>=64)return run();

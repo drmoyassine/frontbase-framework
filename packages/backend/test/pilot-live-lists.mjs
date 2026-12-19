@@ -1,3 +1,6 @@
+import {beginViewReads} from '../dist/api/saved-view-read-scope.js';
+import {SyncStore} from '../dist/api/sync-store.js';
+import {createSecretCipher} from '../dist/db/secret-cipher.js';
 import assert from 'node:assert/strict';
 import {savedViewFilters} from '@frontbase/edge-core/saved-view-filters';
 import {executeSingleTableRpc} from '../dist/api/single-table-rpc.js';
@@ -71,6 +74,66 @@ await data.exec("UPDATE institutions SET title='AAA Live change' WHERE id=2");ht
 let projected=await projectPublicationListRows(staticLayout,control,'fixture',new Request('https://fixture.invalid/?page=2'),null,liveQuery);assert.deepEqual(projected.content[0].props.initialRows.map(row=>row.title),['Campus One']);
 projected=await projectPublicationListRows(staticLayout,control,'fixture',new Request('https://fixture.invalid/?q=missing'),null,liveQuery);assert.equal(projected.content[0].props.initialTotal,0);assert.deepEqual(projected.content[0].props.initialRows,[]);
 const requestBody={dataRequest:{fetchStrategy:'proxy',datasourceId:ds.id,viewId:view.id,body:{table_name:'fb_live_deadbeef_12345678_institutions',columns:'*',joins:[],page:1,page_size:10,filters:[],sort_col:'title',sort_dir:'asc'}}};
+// Exercise the nested route with a request-private snapshot and actual API gates.
+{
+ const request=new Request('https://fixture.invalid/');
+ const cipher=await createSecretCipher('synthetic-pilot-live-proof');
+ const store=new SyncStore(control,tenant,cipher);
+ const pair=(s=store,r=request)=>s.publishedViewPair(r,ds.id,view.id);
+ beginViewReads(request,control,tenant,ds.id);
+ const source=await store.getDatasource(ds.id,request);
+ const [scope]=await store.getViewScopes([view.id],request);
+ source.config.url='mutated';scope.filters[0].value=99;
+ const cached=await pair();
+ assert.equal(cached.ds.config.url,url);
+ assert.equal(cached.view.filters[0].value,22);
+ cached.view.filters[0].value=99;cached.ds.config.url='changed';
+ assert.equal((await pair()).view.filters[0].value,22);
+ assert.equal((await pair()).ds.config.url,url);
+ assert.equal(await pair(store,request.clone()),undefined);
+ assert.equal(await pair(new SyncStore(control,'other',cipher)),undefined);
+ assert.equal(await pair(new SyncStore({...control},tenant,cipher)),undefined);
+ for(const name of ['cookie','authorization']){
+    const session=new Request(request.url,{headers:{[name]:'test'}});
+    beginViewReads(session,control,tenant,ds.id);
+    await store.getDatasource(ds.id,session);
+    assert.equal(await pair(store,session),undefined);
+ }
+ let matched=0;
+ const nested=publishedLiveQuery(async r=>{
+    assert.ok(await pair(store,r));matched++;
+    return app.fetch(r);
+ });
+ const binding=staticLayout.content[0].props.binding;
+ const read=()=>nested('fixture',binding,{page:0,pageSize:10,filters:[],direction:'asc'},request);
+ assert.equal((await read()).total,2);
+ const key='live_view_access:v1:'+ds.id;
+ const setPolicy=value=>control.exec('UPDATE settings SET value=? WHERE tenant_slug=? AND key=?',[value,'fixture',key]);
+ const [{value}]=await control.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',['fixture',key]);
+ await setPolicy('revoked');
+ await assert.rejects(read,/live_list_unavailable/);
+ await setPolicy(value);
+ const [{filters}]=await control.query('SELECT filters FROM datasource_views WHERE tenant_slug=? AND id=?',[tenant,view.id]);
+ const setFilters=v=>control.exec('UPDATE datasource_views SET filters=? WHERE tenant_slug=? AND id=?',[v,tenant,view.id]);
+ await setFilters(JSON.stringify([{field:'id',operator:'eq',value:1}]));
+ assert.equal((await read()).total,1);
+ await setFilters(filters);
+ tenant='other';
+ await assert.rejects(read,/live_list_unavailable/);
+ tenant='fixture';
+ assert.equal(matched,4);
+ // Same timestamp, new ciphertext. Never reuse the previous secret.
+ const [{config}]=await control.query('SELECT config FROM datasources WHERE tenant_slug=? AND id=?',[tenant,ds.id]);
+ const setConfig=v=>control.exec('UPDATE datasources SET config=? WHERE tenant_slug=? AND id=?',[v,tenant,ds.id]);
+ await setConfig(await cipher.encrypt(JSON.stringify({url:'rotated'})));
+ assert.equal((await pair()).ds.config.url,'rotated');
+ await setConfig(config);
+ await control.exec('UPDATE datasource_views SET id=? WHERE tenant_slug=? AND id=?',['removed',tenant,view.id]);
+ assert.equal((await pair()).view,null);
+ await assert.rejects(read,/live_list_unavailable/);
+ await control.exec('UPDATE datasource_views SET id=? WHERE tenant_slug=? AND id=?',[view.id,tenant,'removed']);
+ assert.equal((await read()).total,2);
+}
 const result=await (await app.request('/api/data/execute',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(requestBody)})).json();assert.equal(result.total,2);assert(!JSON.stringify(result).includes('SECRET'));
 const relatedResult=await (await app.request('/api/data/execute',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({dataRequest:{...requestBody.dataRequest,body:{...requestBody.dataRequest.body,related_fields:['institutions.type']}}})})).json();assert.equal(relatedResult.success,true);assert.equal(relatedResult.data[0]['institutions.type'],'Public');assert(!JSON.stringify(relatedResult).includes('SECRET'));
 

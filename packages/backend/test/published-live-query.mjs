@@ -1,3 +1,4 @@
+import {beginViewReads} from '../dist/api/saved-view-read-scope.js';
 import assert from 'node:assert/strict';
 import {publishedLiveQuery} from '../dist/api/published-live-query.js';
 const binding={componentId:'list',dataSourceId:'ds',tableName:'items',viewId:'view',pagination:{enabled:true,pageSize:5,page:0},sorting:{enabled:true},filtering:{searchEnabled:false,filters:{}},columnOverrides:{}};
@@ -27,4 +28,17 @@ barrier=new Promise(resolve=>{release=resolve;});const beforeBound=calls;
 const many=Array.from({length:65},(_,page)=>read('one',binding,{...query,page}));
 many.push(read('one',binding,{...query,page:64}));
 assert.equal(calls-beforeBound,66,'full map bypasses rather than retaining more work');release();await Promise.all(many);
+// A live layout shares only inside its private request, even at the same URL.
+barrier=new Promise(resolve=>{release=resolve;});
+const a=new Request('https://one.example/ar/'),b=a.clone();
+for(const request of [a,b])beginViewReads(request,{},'one','ds');
+const beforeScope=calls;
+const scoped=[a,a,b,b].map(r=>read('one',binding,query,r));
+assert.equal(calls-beforeScope,2);
+release();
+const scopedRows=await Promise.all(scoped);
+scopedRows[0].rows[0].title='edited';
+assert.equal(scopedRows[1].rows[0].title,'Live');
+await read('one',binding,query,a);
+assert.equal(calls-beforeScope,3);
 console.log('published live read coalescing: concurrency, isolation, live freshness, failure recovery and bound PASS');
