@@ -256,6 +256,13 @@ try {
     console.log(JSON.stringify({staging:'disposable PostgreSQL (PGlite)',detailStatements:1,directoryPageAndCountStatements:1,
         savedViewPageAndCountStatements:1,providerRequestsPerRead:1,backfillPasses:2,scope:'passed',history:'passed',lastApproved:'passed',
         atomicBatch:'passed',typedValues:'passed',baked}));
+    if (process.argv.includes('--profile')) {
+        const {profileLocalizedReads} = await import('./profile-localized-reads.mjs');
+        const contentDB = await PGlite.create();
+        try {
+            await profileLocalizedReads({pg,content:contentDB,directory,scope,seedSource,approve});
+        } finally { await contentDB.close(); }
+    }
 }catch(error){
     console.error(error.code??error.name,error.message);
     process.exitCode=1;
