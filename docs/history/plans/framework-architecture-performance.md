@@ -4,7 +4,7 @@ Reconciled 2026-12-19 against main `8c605704` · [Audit](../PUBLIC-RELEASE-AUDIT
 
 ## Resume here
 
-**M1 and M2 closed. M3 is open.** [Hosted publication](../../evidence/m3-hosted-publication.md) passed the correctness checks, but single-page preparation did not improve in both runs. Hold the incremental writer from promotion. Pause further writer and renderer experiments. Item 7 is the next independent engineering task. A visitor-serving comparison remains open under item 8.
+**M1 and M2 closed. M3 is open.** Keep the existing publisher for rollout. Item 6 proved that fewer pages need recompiling. It did not establish faster publishing on hosted storage. The [comparison](#1-hosted-publication-review) is complete and the proposed optimization remains on hold. Proceed independently with item 7 on publication error handling. Item 8 will measure what visitors experience when a page loads.
 
 GitHub confirmed the three commits through `2841bf3e` on `codex/framework-cleanup-plan` on 2026-12-19. Main was `8c605704` at push verification. Keep the [baseline](../../evidence/m3-projections.md) at `125d7c11` and [candidate](../../evidence/m3-incremental.md) at `e3094651` separate for review. The branch includes the candidate. Exclude it from a rollout of unrelated work unless it qualifies separately.
 
@@ -14,9 +14,20 @@ GitHub confirmed the three commits through `2841bf3e` on `codex/framework-cleanu
 
 ### 1. Hosted publication review
 
-**Budget exhausted. Recommend keeping the prior writer.** [Hosted results and per-call data](../../evidence/m3-hosted-publication.md) cover two independent runs, each with five warmups and 40 timed pairs per scenario. All 320 timed pairs matched on release hash. Single-page prepare median and p95 moved in opposite directions across runs. Storage spans also reversed during identical activation work. The benchmark cannot separate writer cost from store placement. CPU traces were incomplete.
+**What changed for an editor.** Imagine editing the homepage of a six-page site and clicking Publish. The existing writer recompiles all six pages. The candidate checks whether it can safely reuse the other five. On this fixture it rebuilt one page, reduced insert attempts from seven to three and sent 34,409 bytes instead of 162,401. That 79% saving measures data sent to storage. Checking for reusable work also increased reads from 11 to 13.
 
-The account had no free D1 database slot. These results cover the synthetic starter on separate Cloudflare SQLite Durable Objects, with role and tenant denials, binding validation, upload policy, older reader compatibility, damaged data and guarded rollback. D1 and the exact Study-in-USA workload remain unqualified. The only proposed follow-up, if separately authorized, is to cross the writer assignments on each store with fresh equivalent state. Do not start another tuning pass by default.
+**What the clock showed.** These are median preparation times for the same edit, with 40 comparisons per run. Activation is measured separately. Neither timer measures visitor page loads.
+
+| Hosted run | Existing writer | Incremental writer | Change in preparation time | Time spent waiting on storage calls during activation, existing → incremental |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 227 ms | 265.5 ms | 17% slower | 30 → 51 ms |
+| 2 | 340 ms | 217.5 ms | 36% faster | 86 → 43 ms |
+
+Even activation, where the two writers read the same amounts of data and made the same number of reads, changed direction. We alternated which writer went first, but each writer kept its own database within a run. Switching to fresh databases for run 2 changed the comparison. We cannot tell how much of the difference came from the writer, the stores or the network. Only one of the 80 single-page comparisons had CPU readings for both writers.
+
+**Decision.** [All 320 timed pairs](../../evidence/m3-hosted-publication.md) produced matching releases. Permissions, bindings, older readers and rollback passed. The only scenario that consistently improved both median and p95 was publishing without edits. The single-page target below was missed. Stop here and keep the candidate out of unrelated releases. This decision does not block item 7.
+
+**If the owner reopens this question**, use fresh equivalent data on two isolated stores. Run the existing writer on A and the candidate on B, then swap them. Compare both writers on A and both on B, keeping the same workload and timing rules. Check that CPU traces cover both sides before drawing CPU conclusions. Prefer disposable D1 for a D1 rollout. The account had no available D1 slot, so the completed tests used Cloudflare SQLite Durable Objects with synthetic layouts. Production performance remains unverified.
 
 #### Earlier local results
 
