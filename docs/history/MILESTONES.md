@@ -1,3 +1,5 @@
+2026-12-19 · **M3 open for hosted restoration only.** [Verification](../evidence/m3-staging-checks.md) completed tickets and startup. Hosted revocation and replacement passed. The first restored page exhausted CPU. Require a separate restore check or explicit deferral before closure. Keep items 6 and 8 on hold and M4 queued.
+
 2026-12-19 · **M3 reviewed, verification remains open.** [Exit review](../evidence/m3-exit-review.md) confirms fixture publication safety and visible EN/AR parity. Keep item 6 on hold, item 7 complete and item 8 Saved View reuse on the review branch only. Next verify a returned staging ticket without submitting, then check policy-heavy provider reads, revocation and cold startup. M4 stays queued.
 
 2026-12-19 · **M3 item 8 follow-up measured, rollout on hold.** [Scoped Saved View reads](../evidence/m3-view-reuse.md) at `c09017b0` reduced metadata work and elapsed time in 27 of 32 hosted pairs. CPU improved in 16, tied in four and rose in 12. The baseline hit 1102. Review this candidate separately from the paused item 6 writer. Production unchanged.
