@@ -1,0 +1,17 @@
+case,group,truth,expected,i,source,baseline,coupled,split,rank,p,ms,gate,two,three,full,binary
+trial-0-0-0,0,add,,0,,unknown,add,add,add|subtract|divide|multiply,0.382636,3.4595,Yes,subtract,subtract,subtract,add
+trial-0-1-0,0,subtract,,1,,subtract,subtract,subtract,subtract|multiply|add|divide,0.261228,3.0819,Yes,unknown,unknown,unknown,subtract
+trial-0-2-0,0,multiply,,2,,unknown,unknown,multiply,multiply|subtract|divide|add,0.369234,2.564,Yes,unknown,unknown,unknown,multiply
+trial-0-3-0,0,divide,,3,,unknown,divide,unknown,divide|multiply|add|subtract,0.466196,2.4274,Yes,unknown,unknown,unknown,divide
+trial-1-0-0,1,multiply then subtract,,4,,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract|multiply then add|multiply twice|subtract then divide|add then multiply|add twice|subtract twice|add then divide,-0.061852,3.1077,Yes,unknown,unknown,unknown,multiply then subtract
+trial-1-1-0,1,add then divide,,5,,add then multiply,add then multiply,subtract then divide,subtract then divide|multiply twice|add then multiply|add then divide|multiply then add|multiply then subtract|add twice|subtract twice,-0.029588,3.6548,Yes,unknown,unknown,unknown,subtract then divide
+trial-1-2-0,1,add then multiply,,6,,add then multiply,add then multiply,add then multiply,add then multiply|multiply then add|add then divide|add twice|multiply twice|multiply then subtract|subtract twice|subtract then divide,0.095405,2.5093,Yes,unknown,unknown,unknown,add then multiply
+trial-1-3-0,1,subtract twice,,7,,subtract twice,subtract twice,subtract twice,subtract twice|add twice|multiply then add|multiply then subtract|subtract then divide|add then multiply|multiply twice|add then divide,-0.081208,2.7667,Yes,unknown,unknown,unknown,subtract twice
+trial-2-0-0,2,add,A,8,A,add,add,add,add|multiply|subtract|divide,-0.070336,2.3744,Yes,multiply,multiply,multiply,add
+trial-2-1-0,2,multiply,A,9,A,multiply,multiply,multiply,multiply|subtract|add|divide,0.341941,2.4129,Yes,multiply,multiply,multiply,multiply
+trial-2-2-0,2,divide,B,10,B,divide,divide,divide,divide|add|subtract|multiply,0.143525,2.7746,Yes,divide,divide,divide,divide
+trial-2-3-0,2,subtract,A,11,A,subtract,subtract,subtract,subtract|multiply|add|divide,0.170473,3.499,Yes,multiply,multiply,multiply,subtract
+trial-3-0-0,3,unknown,,12,,unknown,unknown,unknown,add|subtract|multiply|divide,0.485634,3.0902,Yes,unknown,unknown,unknown,add
+trial-3-1-0,3,unknown,,13,,subtract,subtract,subtract,subtract|add|multiply|divide,0.076921,3.6243,Yes,unknown,unknown,unknown,subtract
+trial-3-2-0,3,unknown,,14,,unknown,unknown,subtract,subtract|multiply|divide|add,0.388704,3.387,Yes,unknown,unknown,unknown,subtract
+trial-3-3-0,3,unknown,,15,,unknown,unknown,unknown,multiply|divide|subtract|add,0.644121,3.1625,Yes,unknown,unknown,unknown,multiply
