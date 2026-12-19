@@ -64,7 +64,7 @@
     "test:conformance-fixtures": "node test/conformance-fixture-mutation.mjs",
     "behavior": "node test/compat-conformance.mjs --gate --behavior --diagnostic-integrity && node test/behavior-outcomes-controls.mjs && node test/behavior-isolated-orders.mjs",
     "behavior:auth": "node test/compat-behavior-auth.mjs --gate",
-    "test:publication-integration": "node test/site-publication-chunk-integration.mjs",
+    "test:publication-integration": "node test/publication-chunk-boundary.mjs && node test/site-publication-chunk-integration.mjs",
     "test:publication-integration-mutation": "node test/site-publication-chunk-integration-mutation.mjs",
     "test:translation-storage": "node test/translation-storage.mjs",
     "test:translation-storage-mutation": "node test/translation-storage-mutation.mjs",
