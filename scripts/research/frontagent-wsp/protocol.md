@@ -1,0 +1,17 @@
+# FrontAgent 3.0A+ | Protocol and study notes
+
+## Scope
+
+Local research only. Compare small CPU models for selecting exact arithmetic expressions and abstaining on questions missing a fact. Avoid user data and side effects. No production release, fine-tuning, or automatic change to the agent. No publishable general reasoning or production reliability claim follows from these synthetic cases.
+
+The named-record test uses the existing source selector before model inference. The decoder only sees the permitted row and the request. The arithmetic executor restricts the menu to supported integers. No natural-language solver selects the relationship. It is possible to score 100% on source isolation while getting the operation wrong. An invalid output, wrong operation yielding the right number or a needless abstention fails.
+
+## Order and independence
+
+- First reproduce P1 on the old validation bank with the same 3.0A runner and P4 immediately afterward. Treat all 336 old questions as development. Compare the published GGUF and the provenance of the original checkpoints separately.
+- Screen layer edits and free generation on the 16 old pilot items. The initial direct grammar pilot leaves non-integer alternatives in the menu for all arms. Keep its comparisons internal. Free generation requires an exact machine-readable expression or UNKNOWN after removing spaces. Invalid format does not establish mathematical failure.
+- Restore the original integer-filtered candidate set for the matched 40 questions and every subsequent decoder trial. Use constrained expressions with a 32-token cap, cached weights, cold prompt cache, identical tokenization and deterministic temperature. Change only one factor per control. Six verified CPU threads at context 4,096. Each decoder gets a private browser. One encoder or decoder at a time. Stop or defer a trial when RAM falls below 2,304 MiB. No intermediate prose traces saved.
+- Match published weights by date and unquantized tensors. In FP32 use a proxy for two-operand questions. Compare the first operand versus the start of UNKNOWN, then compare the four operator logits at a forced first operand. Every query has the same legal prefix across arms. This probe ignores other tokenizations and alternate first tokens. Its numbers do not substitute for browser accuracy.
+- Test edits to stock Mini on the old development set. Separately vary the MiniLM index, transformer layer and decision policy. Use the 40 questions for candidate selection, earlier banks for development controls and support, and the same untouched test cases across final comparisons. Evaluate a single selected edit against stock. Avoid rewarding general suppression of UNKNOWN.
+- Do not optimize on final outcomes. The 400-case test has 25 synthetic templates per category with four domain variants. Report per-category proportions and paired changes, cluster bootstrap by template with a fixed seed, and errors on identical-answer rivals. Case-level binomial intervals and paired p-values are descriptive only. Templates and domains are correlated. The formal target is at least 95/100 per category with no wrong sources. Strong evidence of generalization will require independently authored cases, open answer formats and a second machine.
+- Candidate promotion also requires unchanged permissions, adjacent task regressions, memory and conversational checks. If the main accuracy gate fails, leave the model registry, embeddings and settings untouched. Missing gates remain open.
