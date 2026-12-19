@@ -213,10 +213,10 @@ The `@frontbase/*` names below are workspace packages. For npm installation and 
 |---|---|
 | [`@frontbase/edge-core`](packages/edge-core) | The engine — unified priority router, SSR renderer, DataProvider DI, workflow engine, client behaviors runtime, SW primitives |
 | [`@frontbase/compiler`](packages/compiler) | Zod schema extraction → manifests/types, query registrar, SW bundle emitter, CLI (`init`/`check`/`lint`/`simulate`/`deploy`) |
-| [`@frontbase/ui-components`](packages/ui-components) | The single set of isomorphic page components (no React on published pages) |
+| [`@frontbase/ui-components`](packages/ui-components) | Reserved package marker. Published component rendering currently lives in [edge-core SSR](packages/edge-core/src/ssr) |
 | [`@frontbase/edge-infra`](packages/edge-infra) | Concrete DataProviders (SQLite/D1/Turso/Supabase/Postgres), Edge Data Proxy auth, cache/queue/vault, CF + Supabase resource provisioning. Server-only |
 | [`@frontbase/backend`](packages/backend) | The in-worker tenant-scoped `/api/*` admin API plus retained first-run setup/health routes. Server-only |
-| [`@frontbase/builder`](packages/builder) | The visual canvas primitives — drag/drop model, preview↔published parity. Browser-only; never imports server code |
+| [`@frontbase/builder`](packages/builder) | Component registry, editing client and Hono routes for authoring and preview. The host supplies authentication and preview uses edge-core rendering |
 | [`@frontbase/console`](packages/console) | The admin console SPA — self-host build at `/frontbase-admin`, cloud build at `/admin` |
 | [`@frontbase/hydrate`](packages/hydrate) | The client hydration runtime for published pages |
 | [`@frontbase/admin-console`](packages/admin-console) | The setup-only React SPA served at `/setup`. Browser-only |
