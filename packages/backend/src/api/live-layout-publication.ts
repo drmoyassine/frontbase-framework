@@ -55,7 +55,9 @@ const renderInstructions = z.object({
     version:z.literal(1),
     nodes:z.array(z.tuple([z.string(),z.object({type:z.string(),classification:z.enum(['static','interactive','data','layout','landing','unknown']),styleInput:z.string(),responsiveCss:z.string(),visibilityCss:z.string()}).strict()])).max(20000),
     lists:z.array(z.tuple([z.string(),z.object({input:z.string(),columns:z.array(z.string()).optional(),
-        row:z.array(z.tuple([z.number().int().min(1).max(512),z.boolean()])).min(1).max(512).optional()}).strict()])).max(20000),
+        row:z.array(z.tuple([z.number().int().min(1).max(512),z.boolean()])).min(1).max(512).optional(),
+        shells:z.array(z.tuple([z.enum(['children','text','badges']),z.string().max(128),
+            z.string().max(8192),z.string().max(8192),z.string().max(8192)]).nullable()).min(1).max(512).optional()}).strict()])).max(20000),
     forms:z.array(z.tuple([z.string(),z.object({input:z.string(),form:z.custom<PublicFormDraft>(value=>!!value&&typeof value==='object'&&Array.isArray((value as PublicFormDraft).fields)),en:z.record(z.string()),ar:z.record(z.string())}).strict()])).max(20000).optional(),
     liquid:z.array(z.tuple([z.string(),z.object({engine:z.string(),tokens:z.array(z.tuple([z.number().int(),z.number().int().nonnegative(),z.number().int().nonnegative(),z.number().int().nonnegative(),z.number().int().nonnegative()]))}).strict()])).max(20000).optional(),
 }).strict();

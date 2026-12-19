@@ -85,3 +85,41 @@ changedRows[11].title = '<Updated>';
 const changedHtml = await parity(template,changedRows);
 assert.ok(changedHtml.includes('&lt;Updated&gt;') && !changedHtml.includes('<Updated>'));
 console.log('Published Repeater instructions: 12 rows, localized values, conditions, ID offsets and fallbacks passed');
+
+// Exercise the optimized path against the clone-only path on the same draft.
+const cards = [{id:'card', type:'Container', props:{}, styles:{display:'flex'}, children:[
+    {id:'heading',type:'Heading',props:{text:'{{ record.title }}'}},
+    {id:'description',type:'Paragraph',props:{text:'Learn more'}},
+    {id:'intakes',type:'Badge',props:{splitValues:true,text:'{{ record.intakes }}',variant:'outline'}},
+    {id:'label',type:'Text',props:{text:'{{ record.title }}'},visibilityCondition:'record.show == true'},
+]}];
+const published = JSON.parse(JSON.stringify(compilePublishedRenderPlan(layout(cards))));
+const units = published.lists[0][1];
+assert.deepEqual(units.shells.map(p=>p.slice(0,2)),[['children',''],['text','title'],['text',''],['badges','intakes'],['text','title']]);
+for (const p of units.shells) Object.freeze(p);
+assert.ok(linkRowInstructions(units.row,cards,units.shells).every(n=>n.shell));
+const courses = rows.map((r,i)=>({...r,intakes:i%2 ? 'يناير،فبراير' : '["June","<July>"]'}));
+const rendered = await parity(cards,courses,published);
+assert.match(rendered,/list--row-11-4--value-1/);
+assert.ok(rendered.includes('&lt;July&gt;') && rendered.includes('فبراير'));
+const updated = structuredClone(cards);
+updated[0].children[1].props.text = 'المزيد <تفاصيل>';
+courses[11].title = 'عنوان & {{ record.id }}';
+const next = await parity(updated,courses,published);
+assert.ok(next.includes('المزيد &lt;تفاصيل&gt;') && next.includes('عنوان &amp; {{ record.id }}'));
+assert.equal(next.includes('Learn more'),false);
+const stale = structuredClone(cards);
+stale[0].styles.display='grid';
+stale[0].children[0].props.text='{{ record.amount }}';
+stale[0].children[1].props.inlineBefore='New';
+const linked = linkRowInstructions(units.row,stale,units.shells);
+assert.ok(linked.slice(0,3).every(n=>!n.shell));
+await parity(stale,courses,published);
+const forged=structuredClone(published);
+forged.lists[0][1].shells[1][2]='<script>bad()</script>';
+assert.ok(!(await parity(cards,courses,forged)).includes('bad()'));
+const unsupported=[{id:'protected',type:'Text',props:{text:'{{ record.constructor }}'}}];
+assert.equal(compilePublishedRenderPlan(layout(unsupported)).lists[0][1].shells,undefined);
+const collision=[{id:'collision',type:'Text',props:{text:'Plain',className:'FBROWIDPLACEHOLDER'}}];
+assert.equal(compilePublishedRenderPlan(layout(collision)).lists[0][1].shells,undefined);
+console.log('Row HTML shells: live slots, badge splitting, localized edits, stale and forged plans passed');

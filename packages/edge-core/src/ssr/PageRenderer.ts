@@ -1,4 +1,4 @@
-import type {CompiledInterpolation} from '../liquid-core/sync.js';
+import {renderCompiledInterpolation, type CompiledInterpolation} from '../liquid-core/sync.js';
 import {publicationPageContext} from '../template-policy.js';
 import {linkRowInstructions, type LinkedRowNode} from './row-instructions.js';
 import {publishedRowInstructions, publishedFormSkeleton,publishedLiquidPrograms,publishedRenderSkeleton,type PublishedRenderPlan} from './publication-plan.js';
@@ -27,7 +27,7 @@ import { templateMenuLabels } from '../localization/surfaces.js';
  *   - landingDispatcher.ts  Hero/Features/Pricing/CTA/Navbar/FAQ/...
  */
 
-import { renderStaticComponent } from './components/static.js';
+import { renderStaticComponent, renderBadgeValues } from './components/static.js';
 import { renderInteractiveComponent } from './components/interactive.js';
 import { renderDataComponent } from './components/data.js';
 import { nativeFormDisplayCopy, localizedPublicForm, publicFormDraftSchema, type PublicFormDraft, type FormChoiceOptions } from '../forms/public-form.js';
@@ -43,7 +43,7 @@ export type { PageComponent, PageLayoutData } from './types.js';
 
 import type { PageComponent, PageLayoutData } from './types.js';
 import { classifyComponent } from './classification.js';
-import { propHrefResolver, resolvePropsValue, resolveHiddenFiltersSSR } from './resolve.js';
+import { interpolationScope, propHrefResolver, resolvePropsValue, resolveHiddenFiltersSSR } from './resolve.js';
 import { evaluateVisibilityCondition, applyClientVisibilityInjection, clientVisibilityAttributes } from './visibility.js';
 import { applyNavbarFavicon } from './navbarFavicon.js';
 import { resolveRootStyles } from './rootStyles.js';
@@ -87,6 +87,7 @@ function joinRendered(parts: RenderResult[]): RenderResult {
 
 type RowFrame = {
     nodes: LinkedRowNode[];
+    scope?: ReturnType<typeof interpolationScope>;
     prefix: string;
     read: ReturnType<typeof contextReader>;
 };
@@ -97,9 +98,32 @@ type RowStep = {frame: RowFrame; index: number};
 function renderRowRange(frame: RowFrame, start: number, end: number, context: TemplateContext, budget: RenderBudget): RenderResult {
     const parts: RenderResult[] = [];
     for (let i = start; i < end; i = frame.nodes[i]!.end) {
-        const {source} = frame.nodes[i]!;
+        const {source, shell, condition, end: stop} = frame.nodes[i]!;
+        const id = frame.prefix + (i + 1);
+        if (shell) {
+            if (--budget.remaining < 0) throw Error('Block render budget exceeded');
+            if (condition && !evaluateCondition(condition, frame.read)) continue;
+            const [slot,,head,middle,tail] = shell.parts;
+            const wrap = (html: string) => `<div data-fb-template-source="${escapeHtml(source.id)}" data-fb-template-instance="${escapeHtml(id)}" style="display:contents">${html}</div>`;
+            if (slot === 'children') {
+                const children = renderRowRange(frame, i + 1, stop, context, budget);
+                const render = (inner: string) => wrap(head + id + middle + inner + tail);
+                parts.push(typeof children === 'string' ? render(children) : children.then(render));
+            } else {
+                // A live label may have been translated since publication. Never
+                // reinterpret a resolved value as template source or HTML.
+                const text = shell.interpolation
+                    ? renderCompiledInterpolation(shell.interpolation, frame.scope ??= interpolationScope(context, budget.recordScopes))
+                    : source.props!.text as string;
+                const render = (key: string, value: string) => head + key + middle + escapeHtml(value) + tail;
+                parts.push(wrap(slot === 'badges'
+                    ? renderBadgeValues(id, {...source.props,text}, render)
+                    : render(id,text)));
+            }
+            continue;
+        }
         const component = {
-            ...source, id: frame.prefix + (i + 1),
+            ...source, id,
             props: {...source.props, _templateSourceId: source.id},
         };
         parts.push(renderComponent(component, context, budget, {frame, index: i}));
@@ -214,7 +238,9 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
             const initialRows=(type==='Repeater'||type==='Card'&&props?.binding)&&Array.isArray(props?.initialRows)?props.initialRows as Record<string,unknown>[]:undefined;
             const code = type === 'Repeater' && initialRows && initialRows.length > 1 && budget.renderPlan && !budget.observe
                 ? publishedRowInstructions(budget.renderPlan, component) : undefined;
-            const rowNodes = code && children ? linkRowInstructions(code, children) : undefined;
+            const rowNodes = code?.row && children
+                ? linkRowInstructions(code.row, children, /^[a-zA-Z0-9_.:-]+$/.test(id) ? code.shells : undefined)
+                : undefined;
             const renderedChildren = step
                 ? renderRowRange(step.frame, step.index + 1, step.frame.nodes[step.index]!.end, context, budget)
                 : initialRows ? joinRendered((type === 'Card' ? initialRows.slice(0, 1) : initialRows).map((row, index) => {

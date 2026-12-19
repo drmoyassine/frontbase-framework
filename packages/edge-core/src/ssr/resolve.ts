@@ -42,6 +42,14 @@ function resolveNavigation(props: Record<string, unknown>, navigate: ((href: str
     return props;
 }
 
+export function interpolationScope(context: TemplateContext, recordScopes?: WeakMap<object,Record<string,any>>) {
+    const base={...context,...((context as Record<string,any>).system||{})},record=base.record;
+    const cached=record&&typeof record==='object'?recordScopes?.get(record):undefined;
+    const normalized:Record<string,any>=cached?{...base,record:cached}:bindingContext(base);
+    if(!cached&&record&&typeof record==='object'&&normalized.record)recordScopes?.set(record,normalized.record);
+    return normalized;
+}
+
 export function resolvePropsValue(
     props: Record<string, unknown> | undefined,
     context: TemplateContext,
@@ -65,11 +73,7 @@ export function resolvePropsValue(
             assign(key, actions.some(action => action instanceof Promise) ? Promise.all(actions) : actions);
         } else if (typeof value === 'string' && (value.includes('{{') || value.includes('{%'))) {
             if(!scope){
-                const base={...context,...((context as Record<string,any>).system||{})},record=base.record;
-                const cached=record&&typeof record==='object'?recordScopes?.get(record):undefined;
-                const normalized:Record<string,any>=cached?{...base,record:cached}:bindingContext(base);
-                scope=normalized;
-                if(!cached&&record&&typeof record==='object'&&normalized.record)recordScopes?.set(record,normalized.record);
+                scope=interpolationScope(context,recordScopes);
             }
             const failed = (error: unknown) => { console.error(`Template error in prop "${key}":`, error); return value; };
             try {

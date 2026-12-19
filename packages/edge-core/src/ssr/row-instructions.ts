@@ -1,3 +1,4 @@
+import {linkRowShell, type LinkedShell, type RowShell} from './row-shell.js';
 import {conditionUsesClient, parseCondition, type Condition} from '../conditions.js';
 import type {PageComponent} from './types.js';
 
@@ -9,6 +10,7 @@ export type LinkedRowNode = {
     end: number;
     resolveProps: boolean;
     condition: Condition | null;
+    shell?: LinkedShell;
 };
 
 const rowTypes = new Set(['Container','Heading','Text','Paragraph','Image','Link','Badge','Divider','Spacer']);
@@ -53,7 +55,7 @@ export function compileRowInstructions(children: PageComponent[]): RowInstructio
 
 // Link once per request against the actual localized tree. Never retain row
 // values, language, navigation or visibility decisions in a published plan.
-export function linkRowInstructions(code: RowInstruction[], children: PageComponent[]): LinkedRowNode[] | undefined {
+export function linkRowInstructions(code: RowInstruction[], children: PageComponent[], shells?: (RowShell | null)[]): LinkedRowNode[] | undefined {
     const nodes: LinkedRowNode[] = [];
     const ids = new Set<string>();
     function link(source: PageComponent): boolean {
@@ -64,7 +66,8 @@ export function linkRowInstructions(code: RowInstruction[], children: PageCompon
         if (!resolveProps && dynamicProps(source.props)) return false;
         const condition = source.visibilityCondition ? parseCondition(source.visibilityCondition) : null;
         if (source.visibilityCondition && !condition) return false;
-        nodes.push({source,end,resolveProps,condition});
+        const parts = shells?.[nodes.length];
+        nodes.push({source,end,resolveProps,condition, shell: parts ? linkRowShell(parts, source) : undefined});
         return (!source.children || source.children.every(link)) && end === nodes.length;
     }
     return children.every(link) && nodes.length === code.length ? nodes : undefined;
