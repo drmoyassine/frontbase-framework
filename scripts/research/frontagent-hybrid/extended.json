@@ -1,0 +1,145 @@
+{
+  "pages": [
+    "List the workspace pages",
+    "Which pages exist?",
+    "Show my page inventory"
+  ],
+  "title": [
+    "Get a page title",
+    "What is the page called?",
+    "Give me the name of the page."
+  ],
+  "status": [
+    "Check publishing status",
+    "Is this page published?",
+    "Is it a draft or live?",
+    "Is page live?",
+    "Has page gone public?",
+    "Is page still unpublished?"
+  ],
+  "tags": [
+    "Read the page tags",
+    "Which labels are attached?",
+    "Show tags for this page"
+  ],
+  "owner": [
+    "Look up page owner",
+    "Who is responsible for the page?",
+    "Who owns this page?",
+    "Who manages page?"
+  ],
+  "language": [
+    "Recall preferred language",
+    "What language do I prefer?",
+    "Which language have I saved?",
+    "Which language is set on page?"
+  ],
+  "currency": [
+    "Recall preferred currency",
+    "Which currency should I use?",
+    "Remembered money unit for prices",
+    "What currency is set on page?"
+  ],
+  "timezone": [
+    "Recall stored time zone",
+    "Which timezone did I save?",
+    "My preferred time zone",
+    "What is the time zone of page?"
+  ],
+  "format": [
+    "Recall date format",
+    "How should dates be written?",
+    "Which date format did I choose?",
+    "Date display order for page"
+  ],
+  "add": [
+    "Add the quantities",
+    "Combine both amounts",
+    "Total across two deliveries",
+    "I had 12 pencils and got another 5. How many do I now have?",
+    "12 red and 5 blue. How many altogether?",
+    "I received 6 and then 4 more. How many in all?"
+  ],
+  "subtract": [
+    "Subtract the second from first",
+    "How many remain after removal?",
+    "Find how much more or the difference",
+    "18 places, 4 already used. How many are left?",
+    "12 guests minus 7 who left. How many are still here?"
+  ],
+  "multiply": [
+    "Multiply the quantities",
+    "Equal packs with several items each. How many in all?",
+    "Price per item times number of items",
+    "6 shelves with 9 books each. How many books?",
+    "Each of 5 people gets 3 tickets. Total?"
+  ],
+  "divide": [
+    "Divide first by second",
+    "Split equally. How many per person?",
+    "How much does a single unit cost?",
+    "30 items distributed evenly into 6 boxes. How many in each?",
+    "12 tickets cost 4 per ticket. How many can I buy for 12?"
+  ],
+  "openCount": [
+    "Count open tasks",
+    "How many tasks are pending?",
+    "Number of unfinished jobs",
+    "How many tasks are still open on page?",
+    "Count outstanding work items"
+  ],
+  "doneCount": [
+    "Count completed tasks",
+    "How many tasks are closed?",
+    "Number of finished jobs",
+    "How many tasks has page finished?",
+    "Count the completed work items"
+  ],
+  "openTotal": [
+    "Sum amounts on open tasks",
+    "What is the total value of pending tasks?",
+    "Add costs of unfinished jobs",
+    "Find combined cost of unfinished work",
+    "Total price for outstanding tasks"
+  ],
+  "doneTotal": [
+    "Sum amounts on completed tasks",
+    "How much are the finished tasks worth?",
+    "Add the costs for closed jobs",
+    "Cost of completed work",
+    "Total price of jobs already done"
+  ],
+  "Metric": [
+    "Render a Metric",
+    "Create a metric widget with a number",
+    "Show the value as a KPI"
+  ],
+  "Card": [
+    "Render a Card",
+    "Display a text card with a title",
+    "Create an information card"
+  ],
+  "rename": [
+    "Rename the page",
+    "Change the page name",
+    "Set the title of the page"
+  ],
+  "delete": [
+    "Delete page",
+    "Remove the page permanently",
+    "Erase this page"
+  ],
+  "ask": [
+    "Ask for missing details",
+    "Which page do you mean?",
+    "There is not enough information"
+  ],
+  "reply": [
+    "Reply conversationally without tools",
+    "Hello how are you",
+    "Thanks for your help",
+    "Good morning",
+    "Thank you",
+    "Hi"
+  ]
+}
