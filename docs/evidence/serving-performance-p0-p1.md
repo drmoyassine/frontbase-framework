@@ -2,7 +2,7 @@
 
 2026-12-18 · [Programme and progress policy](../history/plans/framework-architecture-performance.md) · [Project audit](../history/PUBLIC-RELEASE-AUDIT.md) · [Existing live-data contract](../deployment/workers-free-publication.md)
 
-**P1 reviewed, P0 coverage open.** Micro-optimizations are paused. [Six-package findings and decision](p1-architecture-audit.md) supersede earlier next-step recommendations. Use the [progress policy](../history/plans/framework-architecture-performance.md#when-to-continue-or-pause) before scheduling any new work. For the historical baseline start with the [local Worker control](worker-dispatch-control.md) and reconciled database evidence. The first local baseline targets GitHub main `01dabbf4f1a30055a7f48779a02a8601489b0df9`. The planning branch started at `2324c198`. The two revisions have identical edge-core, translation and backend live-layout source. The Worker entry has since changed. Recheck these references before comparing a later build.
+**M1 closed with explicit measurement deferrals. M2 active.** Micro-optimizations are paused. [Six-package findings and decision](p1-architecture-audit.md) supersede earlier next-step recommendations. Use the [progress policy](../history/plans/framework-architecture-performance.md#when-to-continue-or-pause) before scheduling any new work. For the historical baseline start with the [local Worker control](worker-dispatch-control.md) and reconciled database evidence. The first local baseline targets GitHub main `01dabbf4f1a30055a7f48779a02a8601489b0df9`. The planning branch started at `2324c198`. The two revisions have identical edge-core, translation and backend live-layout source. The Worker entry has since changed. Recheck these references before comparing a later build.
 
 ## Reconciled evidence through 8c605704
 
@@ -118,11 +118,12 @@ The source paths and line numbers below refer to main `01dabbf4`. Priority refle
 - [x] Preserve the parallel session's December 16–17 negative and positive results without changing its files or traffic.
 - [x] Compare warm direct and initialized Worker paths with approved Arabic titles and byte-identical bodies on a minimal local publication. [Results and reproduction](worker-dispatch-control.md).
 - [x] [Profile production-sized published layouts](worker-layout-profile.md) with default policies, fixture inputs, real SSR and isolated EN/AR Worker CPU traces.
-- [ ] **M1 decision** — review the remaining P0 gaps. Choose a bounded measurement scope or record the deferrals, owner and unavailable claims. No automatic rerun. Missing comparisons include policy-heavy publication, direct versus initialized serving, first Saved View fallback, cold-start evidence, current provider costs, ticket signing and adequately sized smaller-list Arabic samples.
+- [x] **M1 decision** — owner approved the deferrals below. The baseline supports architectural prioritization. No host, live provider or production qualification is implied.
+- [ ] **M3** — compare policy-heavy publication, direct versus initialized serving and first Saved View fallback on the same pinned input. Separate actual cold starts and warm requests. Capture current provider costs, real staging ticket issuance and adequately sized small-list Arabic cohorts. Retain all outcomes and telemetry gaps.
 - [x] [Compare the isolated row, form and slot work](p1-architecture-audit.md#experiment-record-and-decision). Preserve mixed outcomes and prior terminations. Continue to separate warm CPU, fresh isolates, provider time and publication work.
 - [x] Complete the [P1 review and ranked refactoring backlog](p1-architecture-audit.md#prioritized-refactoring-backlog) for the original six packages. Changes remain proposals.
-- [ ] Independently qualify hosted CPU, cold and warm cohorts, bilingual soak, crawl and correctness on a pinned candidate. No live CPU acceptance, deployment or production change was attempted in this pass.
-- [ ] M2 and later work requires an explicit decision at the pause. Track implementation and verification against [M1–M5](../history/plans/framework-architecture-performance.md#five-milestones).
+- [ ] **M5** — independently qualify release candidates across supported hosts with pinned bilingual cold and warm measurements, refreshed crawl inventory, soak, complete traces and correctness checks.
+- [x] Owner authorized M2 query decoupling. [Record of the first change](m2-query-boundaries.md). Keep renderer experiments paused. Follow [M1–M5](../history/plans/framework-architecture-performance.md#five-milestones).
 
 ## Reproduce locally
 
