@@ -1,3 +1,5 @@
+2026-12-19 · [Form validation and dynamic rendering](../evidence/form-render-cpu.md) measured on a1fd3c8a. All 504 responses verified on one isolated Free Worker with HTML caching off. Washington State kept 12 cards. EN p95 15 ms and AR p95 19 ms remain above 8 ms. Hold promotion. The Worker was removed. Production and DNS unchanged.
+
 2026-12-19 · [Published Repeater HTML skeletons](../evidence/repeater-html-shell.md) qualified for HTML parity on the isolated branch. All 12 cards retained, record and Arabic approval changes verified without republishing. Mean CPU improved. p95 remains above target and smaller lists require follow-up.
 
 2026-12-19 · [Same-isolate comparison](../evidence/repeater-same-worker.md) preserved 12 cards. The compiled path was faster in 24/34 matched warm pairs. The original path reproduced error 1102. Keep promotion on hold and profile the remaining component and binding work locally.

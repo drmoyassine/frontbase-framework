@@ -1,3 +1,5 @@
+2026-12-19 · [Form validation and dynamic rendering](../evidence/form-render-cpu.md) measured on a1fd3c8a. All 504 responses verified on one isolated Free Worker with HTML caching off. Washington State kept 12 cards. EN p95 15 ms and AR p95 19 ms remain above 8 ms. Hold promotion. The Worker was removed. Production and DNS unchanged.
+
 2026-12-19 · [P1/P7/P9 HTML skeleton comparison](../evidence/repeater-html-shell.md) completed on d544fcb1. 504/504 verified uncached fixture requests. Washington State mean CPU fell 11.8% EN and 7.7% AR. Both p95 values were 19 ms. Hold adoption pending the 8 ms gate and small-list verification. Temporary Worker removed. Production and DNS unchanged.
 
 2026-12-19 · [Same-Worker Repeater control](../evidence/repeater-same-worker.md) stopped on a confirmed CPU termination in the original Arabic Washington State cloning path. 183 complete responses, 1 error, 159 CPU traces. All 97 timed Washington State successes exceeded 10 ms. Both paths remain above target. No reliable p95 or production qualification. Temporary Worker removed.
