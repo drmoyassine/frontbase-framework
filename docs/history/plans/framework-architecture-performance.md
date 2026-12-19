@@ -1,10 +1,10 @@
 # Frontbase architecture, engineering quality and performance
 
-Updated 2026-12-18 · [Audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [Engineering decision](../DECISIONS.md) · [P0/P1 evidence](../../evidence/serving-performance-p0-p1.md)
+Reconciled 2026-12-19 against main `8c605704` · [Audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [Engineering decision](../DECISIONS.md) · [P0/P1 evidence](../../evidence/serving-performance-p0-p1.md)
 
 ## Resume here
 
-**P0 and P1 are active. P2–P14 are planned.** [Resume at the first unchecked task](../../evidence/serving-performance-p0-p1.md#next-actions). The initial local controls and audit are recorded. Next, reproduce translated, policy-heavy pages and compare Worker entry paths. This programme takes priority over [cleanup phases 9–12](framework-cleanup-and-optimization.md), which remain parked. The first objective is reliable uncached public page serving within Workers Free CPU limits. A/B.3 stays complete. C–G, existing-user cross-tenant membership and secondary publication routing stay on hold.
+**P0 and P1 are active. P2–P14 retain separate exit criteria.** [Resume at the first unchecked task](../../evidence/serving-performance-p0-p1.md#next-actions). The initial local controls and audit are recorded. Extend the local entry comparison to policy-heavy layouts on an isolated host. This programme takes priority over [cleanup phases 9–12](framework-cleanup-and-optimization.md), which remain parked. The first objective is reliable uncached public page serving within Workers Free CPU limits. A/B.3 stays complete. C–G, existing-user cross-tenant membership and secondary publication routing stay on hold.
 
 **Move every computation that can safely happen before the request to the earliest point where its inputs are known.** Require a reason for each operation left on the request path. For each proposed move, name the inputs, trust boundary, artifact owner and version, invalidation event, fallback and equivalence test. Count work added to builds, edits and publication. Never trade correctness or freshness for a lower CPU number.
 
@@ -17,23 +17,25 @@ Updated 2026-12-18 · [Audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MIL
 
 Diagnose from the failing route down to its dependencies. Refactor from measured primitives up through the compiler and runtime. Run a representative end-to-end comparison after every change. A phase can end with a documented decision to keep the current implementation.
 
-| Phase | Work | Required result |
-| --- | --- | --- |
-| P0 active | Performance observability and baselines | Reproducible local fixture and independent hosted baselines by route, locale, execution state and version. Identify missing telemetry. |
-| P1 active | Architecture and engineering quality audit | Map dependencies, owners, repeated work, change boundaries and potential failure modes. Rank findings by measured cost, confidence and regression risk. |
-| P2 | Core primitives | Benchmark normalization, hashing, escaping, cloning, parsing and lookup helpers on observed input sizes. Prove identity and escaping parity. |
-| P3 | Schemas and representations | Separate ingress checks from trusted internal operations. Measure allocation and serialization. Reject invalid, stale and cross-tenant inputs. |
-| P4 | Component engine | Index dependencies for visibility, variants, expressions and bindings. Verify hidden content, client variants and nested repeaters. |
-| P5 | Data and queries | Compare scoped projections, route lookup, query fan-out, batches and request reuse. Verify Saved Views, filters, sort, pagination, relationships and deleted records. |
-| P6 | Localization and copy | Compare approved-head lookups, identity reuse and source projection. Prove per-field freshness, fallback, RTL, SEO, edits and revocation. |
-| P7 | Compiler | Emit deterministic, typed execution instructions. Compare legacy and compiled paths and record compilation cost. |
-| P8 | Publication | Measure prepare, validate, store and activate separately. Prove version integrity, invalidation, old-layout fallback and atomic rollback. |
-| P9 | SSR and HTML | Measure tree passes, dynamic slots, form work, allocations and bytes. Compare escaped HTML, hydration, metadata and interaction behavior. |
-| P10 | Worker and runtime | Profile dispatch, startup, bindings, middleware and response assembly. Pass the hosted CPU and correctness gates below. Check Node/Docker and Vercel for regressions. |
-| P11 | Published browser experience | Measure transfer, hydration, LCP, INP and CLS separately from Worker CPU. Compare desktop/mobile and translated pages. |
-| P12 | Builder and console | Measure startup, large layout interactions, editing, save and preview. Verify undo, permissions and offline recovery. |
-| P13 | Build and distribution | Measure frozen install, checks, compilation, archive bytes, Docker layers, startup and deployment. Reuse the existing size policy and record platform differences. |
-| P14 | Continuous verification | Establish repeatable benchmarks, noise limits, alert ownership and reproducible reports. Keep all regression and security gates. |
+| Phase | Work | Required result | Evidence and next check |
+| --- | --- | --- | --- |
+| P0 active | Performance observability and baselines | Reproducible local fixture and independent hosted baselines by route, locale, execution state and version. Identify missing telemetry. | Active. Pin 8c605704. 2,400 local responses passed. Keep prior hosted samples separate. Repeat on full-size isolates with complete CPU coverage. |
+| P1 active | Architecture and engineering quality audit | Map dependencies, owners, repeated work, change boundaries and potential failure modes. Rank findings by measured cost, confidence and regression risk. | Active. Direct and initialized modes share the renderer and showed mixed local CPU results. Trace policy inputs, repeated visits and exclusive costs before changing ownership. |
+| P2 | Core primitives | Benchmark normalization, hashing, escaping, cloning, parsing and lookup helpers on observed input sizes. Prove identity and escaping parity. | Open. Replay observed ID, string and escape workloads. Compare allocations at 133 and 215 translation keys. |
+| P3 | Schemas and representations | Separate ingress checks from trusted internal operations. Measure allocation and serialization. Reject invalid, stale and cross-tenant inputs. | Open. Separate trusted artifact reuse from ingress validation. Measure decode cost and keep rejection tests. |
+| P4 | Component engine | Index dependencies for visibility, variants, expressions and bindings. Verify hidden content, client variants and nested repeaters. | Partial. Existing indexes and policy reuse need divergent-record and condition tests. Two evaluations alone prove no duplicate parse. |
+| P5 | Data and queries | Compare scoped projections, route lookup, query fan-out, batches and request reuse. Verify Saved Views, filters, sort, pagination, relationships and deleted records. | Partial. Scoped detail and list operations verified in #78. Measure page fan-out and totals. Restrict joined experiments to co-located stores. |
+| P6 | Localization and copy | Compare approved-head lookups, identity reuse and source projection. Prove per-field freshness, fallback, RTL, SEO, edits and revocation. | Partial. #77–79 preserve approved heads and history. SQL p95 improved in fixtures. Verify live revocation and measure Arabic preparation separately. |
+| P7 | Compiler | Emit deterministic, typed execution instructions. Compare legacy and compiled paths and record compilation cost. | Partial. Existing binding and row plans are a starting point. Compare individual slot changes with the compatible renderer and cold compile cost. |
+| P8 | Publication | Measure prepare, validate, store and activate separately. Prove version integrity, invalidation, old-layout fallback and atomic rollback. | Partial. Test activation, older publications and rollback separately. Combined shell experiments were reverted after mixed results. |
+| P9 | SSR and HTML | Measure tree passes, dynamic slots, form work, allocations and bytes. Compare escaped HTML, hydration, metadata and interaction behavior. | Open. Trace projection, copy, forms and HTML in both modes. Reproduce large bodies and ticket issuance before optimizing. |
+| P10 | Worker and runtime | Profile dispatch, startup, bindings, middleware and response assembly. Pass the hosted CPU and correctness gates below. Check Node/Docker and Vercel for regressions. | Open. Local means of 18.64 and 18.70 ms give no universal winner. Measure hosted entry, lazy boot and established engine separately. Hosted 8 ms and zero errors remain unproven. |
+| P11 | Published browser experience | Measure transfer, hydration, LCP, INP and CLS separately from Worker CPU. Compare desktop/mobile and translated pages. | Open. Measure assets and hydration independently. Browser load and Worker CPU have separate causes. |
+| P12 | Builder and console | Measure startup, large layout interactions, editing, save and preview. Verify undo, permissions and offline recovery. | Open. Retain Builder controls, shared drafts and live edits. Time interactive use on large projects. |
+| P13 | Build and distribution | Measure frozen install, checks, compilation, archive bytes, Docker layers, startup and deployment. Reuse the existing size policy and record platform differences. | Partial. Reuse cleanup 0–8 evidence. Refresh install, package and build metrics when the parked CI work resumes. |
+| P14 | Continuous verification | Establish repeatable benchmarks, noise limits, alert ownership and reproducible reports. Keep all regression and security gates. | Partial. Keep existing mutation and routing gates. Repeat matched controls, count failures and missing traces, qualify with the refreshed crawl and soak. |
+
+[Evidence through #79](../../evidence/serving-performance-p0-p1.md#reconciled-evidence-through-8c605704) · [Worker dispatch control](../../evidence/worker-dispatch-control.md). Partial means existing work contributes evidence while the exit criteria remain open.
 
 ## P0 measurement contract
 

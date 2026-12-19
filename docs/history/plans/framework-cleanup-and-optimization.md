@@ -1,10 +1,12 @@
 # Framework cleanup and optimization
 
-Updated 2026-12-17 against main `2324c198`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
+Initial inventory from `2324c198`. Reconciled 2026-12-19 against main `8c605704`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
 
 ## Resume here
 
 **2026-12-18 · A/B.3 complete. Cleanup phases 9–12 are parked.** Resume [the architecture and performance programme](framework-architecture-performance.md) first. P0 and P1 are active. Retain the cleanup backlog and its holds. When cleanup resumes, refresh the Phase 9 CI baseline, maintain Phase 12 documentation throughout, then continue with Phase 10 measurement and Phase 11 verification. Avoid duplicating package and regression work already covered by P13 and P14.
+
+The [serving controls](../../evidence/serving-performance-p0-p1.md#reconciled-evidence-through-8c605704) belong to P0/P1. Keep database, Worker and browser measurements separate from CI timings. Carry packaging and regression evidence into P13/P14 without restarting the parked work.
 
 The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
 

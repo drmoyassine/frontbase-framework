@@ -2,7 +2,41 @@
 
 2026-12-18 · [Programme and acceptance criteria](../history/plans/framework-architecture-performance.md) · [Project audit](../history/PUBLIC-RELEASE-AUDIT.md) · [Existing live-data contract](../deployment/workers-free-publication.md)
 
-**Status: open.** The first local baseline targets GitHub main `01dabbf4f1a30055a7f48779a02a8601489b0df9`. The planning branch started at `2324c198`. The two revisions have identical edge-core, translation and backend live-layout source. The Worker entry has since changed. Recheck these references before comparing a later build.
+**Open.** Start with the [local Worker control](worker-dispatch-control.md) and reconciled database evidence. The first local baseline targets GitHub main `01dabbf4f1a30055a7f48779a02a8601489b0df9`. The planning branch started at `2324c198`. The two revisions have identical edge-core, translation and backend live-layout source. The Worker entry has since changed. Recheck these references before comparing a later build.
+
+## Reconciled evidence through 8c605704
+
+The original measurements below remain pinned to their own revisions. [PR #77](https://github.com/drmoyassine/frontbase-framework/pull/77) introduced record localization. [PR #78](https://github.com/drmoyassine/frontbase-framework/pull/78) added the separate-store reader and [PR #79](https://github.com/drmoyassine/frontbase-framework/pull/79) materialized requested slots and approvals. See the [migration and proof boundaries](../plans/frontbase-record-localization-migration-20261218.md#separate-postgresql-translation-store). Preserve the user-selected storage topology. A joined query remains a candidate for co-located stores only. Study-in-USA uses separate PostgreSQL databases.
+
+For the verified source operations, EN performs one scoped read. AR adds one sparse translation batch for a detail or list operation. Whole pages can contain multiple operations. Preserve tenant and project scope, field policies, history and revocation. A source edit can mark an approved value stale while keeping it visible. Shared fields still follow the live source. Never bake current values into the layout.
+
+### What improved
+
+The first isolated comparison had 800 successful responses, 488 CPU traces and 91 complete pairs. The PostgreSQL 17 replay exposed a regression in the small eight-ID case. The subsequent SQL comparison paired 100 requests per route and language, with one warm-up pair per group. The test client obtained fresh local database results and supplied them to the same isolated hosted Worker. Washington State used 215 requested IDs and Dominican 133, with eight approvals per fixture. All 800 measured responses were 200, no-store and byte-identical within pairs. Of 603 available CPU traces, 205 pairs were complete.
+
+| Institution | Arabic SQL p95 before → after (ms) | EN Worker p95 (ms) | AR Worker p95 (ms) |
+| --- | ---: | ---: | ---: |
+| Washington State | 19.70 → 4.55 | 27 → 21 | 33 → 23 |
+| Dominican | 13.24 → 3.70 | 12 → 14 | 20 → 19 |
+
+The paired SQL improvement was significant (permutation p < .001). Whole-page CPU differences were inconclusive. Worker percentiles summarize available traces. That experiment excluded direct hosted database transport.
+
+### Prior production observation
+
+The later translation database rollout applied the reviewed SQL block only because the installed function differed elsewhere. The earlier isolated-only receipt describes the PR checks. Post-change comparison preserved 891 approvals, 920 revisions, 912 history entries and 564 projected fields across 185 records. Eight EN/AR URLs and the sitemap passed the separate smoke check. This reconciliation made no provider changes.
+
+Paced production observations used Worker `c8ed22c3-0e71-4be9-b234-667c0498db62`, publication `1dc107103bbb6c889bec7ad2a6c7228c637892d335ad313fe41d6e47a6780e23`, KWI and no HTML caching. Groups ran sequentially. Stop after three errors, then a separate cooled-down Dominican AR probe. Values below are nearest-rank CPU ms for successes only. Each fraction counts successes over attempts. Every failure was `exceededCpu`.
+
+| Route | Before n and p50 / p95 / max | After n and p50 / p95 / max |
+| --- | --- | --- |
+| Washington State EN | 20/20 · 36 / 57 / 86 | 20/20 · 35 / 52 / 52 |
+| Washington State AR | 20/20 · 49 / 79 / 102 | 20/20 · 45 / 59 / 61 |
+| Dominican EN | 20/20 · 22 / 32 / 36 | 17/20 · 23 / 45 / 45 |
+| Dominican AR | 2/20 · 37 and 44 only | 0/1 · unavailable |
+
+All 57 successes after the change were over 8 ms. Three of four failures occurred on English pages. These small, ordered samples cannot establish causality or a valid Dominican AR comparison. Translation-only changes cannot address every failure. Post-change client-to-API round trips over 20 warm calls each were 254/351 and 227/353 ms p50/p95 respectively, with 58/215 and 57/133 approvals. This includes transport. Production SQL-only latency and pre-change API latency are unknown.
+
+Provenance for these historical aggregates is the operator's private `local-live-evidence.csv`, `local-live-results.json`, `local-live-sensitivity.json`, `opt-cpu-comparison.csv` and `opt-api-timings.csv`. Do not commit provider payloads. Reproduce with isolated data before attributing cost. [Dispatch control and reproduction](worker-dispatch-control.md) covers a different, smaller fixture.
 
 ## Prior measurements to preserve
 
@@ -16,9 +50,9 @@ Read-only review of the unmerged `codex/study-usa-503-follow-up` audit and decis
 | December 17 Arabic institution traces | Washington State p50/p95 25/43 ms, Dominican 23/48 ms. A repeat produced 27 errors 1102 in 60 attempts. Sampled terminations showed exceededCpu at 9–10 ms. Phone options, time-zone validation, projected conditions and compiled form copy failed screening or confirmation. | Retain these pages as separate stress cases. No reliable single-function attribution. A 48/48 marker run did not capture the failure. |
 | Hosted compatibility path | The intended SQL route was unavailable (PGRST106). Fetching existing approval history for a column-oriented projection matched content and SEO in 100 pairs, but repeat p95 rose from 48 to 78 ms and 31 to 88 ms respectively. | This fallback did not test the direct database join. Avoid using it as the candidate. |
 | Separate institution SQL read on local workerd | Across 1,296 measured requests, Washington State control/SQL mean process CPU was 4.18/5.32 ms and Dominican 5.05/5.05 ms. | A specialized translation read alone had no consistent advantage. |
-| Joined source and approved heads on local workerd | Across a separate 1,296 requests, split/joined process CPU means were 7.49/4.34 ms and 6.94/4.56 ms. Response p95 was 19.73/18.74 ms and 18.01/17.47 ms. The scoped fixture preserved output and revision history. | About 42% and 34% lower local process CPU within that trial. This is the leading data-path hypothesis. Hosted invocation p95, other providers and generality remain open. |
+| Joined source and approved heads on local workerd | Across a separate 1,296 requests, split/joined process CPU means were 7.49/4.34 ms and 6.94/4.56 ms. Response p95 was 19.73/18.74 ms and 18.01/17.47 ms. The scoped fixture preserved output and revision history. | About 42% and 34% lower local process CPU within that trial. This hypothesis applies to co-located stores. Hosted invocation p95, other providers and generality remain open. |
 
-Keep the source view, live record membership, column restrictions, approval history, project scope and **per-field** fingerprint checks. Compare against records with no approved translation, edited source, revoked approval, deleted records, duplicate slugs and unrelated tenants. Verify all fallback and denial cases against the current writer. The direct join needs a co-located, isolated test dataset. Use synthetic fixtures. Do not export private history, create a tunnel or change the live schema.
+Keep the source view, live record membership, column restrictions, approval history, project scope and **per-field** approval and freshness rules. Compare against records with no approved translation, edited source, revoked approval, deleted records, duplicate slugs and unrelated tenants. Verify all fallback and denial cases against the current writer. The direct join needs a co-located, isolated test dataset. Use synthetic fixtures. Do not export private history, create a tunnel or change the live schema.
 
 The same review reported mobile LCP around 6–8 s and desktop around 1.4 s with large lazy-loaded cover images. Address this in P11 independently of server CPU.
 
@@ -82,8 +116,9 @@ The source paths and line numbers below refer to main `01dabbf4`. Priority refle
 
 - [x] Capture independent main-revision controls, compare surface and HTML, collect a local profile and audit current reuse.
 - [x] Preserve the parallel session's December 16–17 negative and positive results without changing its files or traffic.
-- [ ] **Next P0 task** — build a synthetic, production-shaped pair for each institution and program in EN and AR. Include approved translations and misses, a real template policy, forms, menus and visibility rules. Add a provider-shaped test double for deterministic read counts before live testing. Compare the same artifact on direct and full-engine routes. Record fixture size, bytes, query and row counts, isolate state, and missing telemetry.
-- [ ] **Next P1 task** — trace policy input equality, resolver fan-out and layout visits on those fixtures. Compare the joined-read candidate when available on an isolated co-located dataset. Rank exclusive costs against complexity and verify the counter-tests above. Keep any experimental changes separate from the parallel session.
+- [x] Compare warm direct and initialized Worker paths with approved Arabic titles and byte-identical bodies on a minimal local publication. [Results and reproduction](worker-dispatch-control.md).
+- [ ] **Next P0 task** — build a synthetic, production-shaped pair for each institution and program in EN and AR. Include approved translations and misses, a real template policy, forms, menus and visibility rules. Add a provider-shaped test double for deterministic read counts before live testing. On an isolated host, compare the same artifact on direct and initialized routes, then exercise the first Saved View fallback that triggers engine boot. Separate cold and warm cohorts. Keep HTML caching disabled. Record fixture size, bytes, query and row counts, isolate state, and missing telemetry.
+- [ ] **Next P1 task** — trace policy input equality, resolver fan-out and layout visits on those fixtures. Prioritize shared work in both languages and distinguish separate-store reads from optional co-located joins. Rank exclusive costs against complexity and verify the counter-tests above. Keep any experimental changes separate from the parallel session.
 - [ ] Independently qualify hosted CPU, cold and warm cohorts, bilingual soak, crawl and correctness on a pinned candidate. No live CPU acceptance, deployment or production change was attempted in this pass.
 - [ ] Audit remaining compiler, data, publication, runtime and UI modules before marking P1 complete. Close P0 only after the measurement gaps are resolved or explicitly accepted.
 
