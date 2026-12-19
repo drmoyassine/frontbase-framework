@@ -42,6 +42,8 @@ No circular package chain appeared among the six. Three internal source cycles w
 
 ## Prioritized refactoring backlog
 
+**M3 item 7, 2026-12-19.** The [publication error refactor](m3-publication-errors.md) removed the last of the three cycles identified above. The backend scan now covers 303 modules. The initial backlog below preserves the original assessment.
+
 **M2 closed, 2026-12-19.** The dependency graphs above describe the audit baseline. Items 2–5 have local evidence on the planning branch. See [query boundaries](m2-query-boundaries.md), [directory boundaries](m2-directory-boundaries.md) and the [localized read profile](m2-localized-reads.md). Retain the existing localized reader. [Item 5](m2-row-ownership.md) corrected nested row sharing. See [exit review and item 6 measurements](m3-projections.md) and the [incremental writer comparison](m3-incremental.md). Keep the 104 pre-existing compatibility differences open. The table below records the initial findings.
 
 Rank is the suggested sequence within each milestone. Start with characterization tests. Each change needs an independent rollback and a declared outcome. Confidence refers to the evidence for the problem. CPU savings are unknown unless separately measured. No item here authorizes implementation.
