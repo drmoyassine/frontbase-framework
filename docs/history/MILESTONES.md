@@ -1,3 +1,5 @@
+2026-12-19 · [FrontAgent 3.0B.8](../evidence/frontagent-planning-3-0b8.md) completed locally after b8f6065b. Typed Mini plans scored 24/80 on historical questions and 52/80 on fresh questions with zero wrong-source selections. No category reached 19/20. All eight fresh abstentions came from preflight. Keep current defaults.
+
 2026-12-19 · [FrontAgent 3.0B.7](../evidence/frontagent-transfer-3-0b7.md) completed locally against frozen bf519176. The candidate achieved 1,349/3,520 with existing record isolation and 60/93 correct catalog decisions. One unrelated reasoning read and six unrelated catalog reads. All 93 real local browser turns passed the existing call and reply checks. Keep current defaults.
 
 2026-12-19 · [FrontAgent 3.0B.6](../evidence/frontagent-hybrid-3-0b6.md) locally tested after d8ce41c4. MiniLM with Mini and tools reached 124/140 and one more review scored 122/140. Both missed arithmetic and workflow criteria. The separate MiniLM, English rules and tools candidate reached 140/140 on the final fresh scoped tasks with zero wrong records. Independent testing remains open. Keep production unchanged.
