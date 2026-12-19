@@ -2,7 +2,7 @@
 
 2026-12-19 · [Plan](../history/plans/framework-architecture-performance.md#m3-exit-review) · [Pinned branch](https://github.com/drmoyassine/frontbase-framework/commit/fe03c875c4deec89180805e4e0be727c59ea244f) · [Sanitized observations](m3-staging-checks.csv)
 
-**Keep M3 open for hosted restoration.** The ticket and startup checks are complete within the limits below. The provider check passed locally. Cloudflare confirmed CPU exhaustion on the first page after restoring the isolated data. Stop there. Keep both candidates under review and the previous deployment unchanged.
+**Initial run stopped on hosted restoration.** Ticket and startup checks passed within the limits below. A [separate restoration run](#final-hosted-restoration) subsequently passed and closed M3. The original CPU failure remains in the evidence.
 
 ## 1. Public tickets and private previews
 
@@ -71,4 +71,23 @@ Two scheduled reused requests landed on new isolates and booted the CMS. Count t
 - Routes 0–2 are Washington State, Dominican and Advertising in EN. Routes 3–5 repeat in AR. D uses direct dispatch, I the initialized path, F a fresh entry requiring fallback and R the intended reused entry. W, Y and Z change fixture state. A disables request-scoped reuse. B keeps it. Only F and R have an A/B comparison.
 - For each phase run D and I per route plus F and R with each arm for both institutions in each language. For paired timing, match phase, route and mode, require identical isolate and fresh state and exclude first hits. Take the median of per-pair B minus A. Compare hashes within publication, route and phase. Compare restore with base. Missing counters on failures are unknown.
 - The temporary Worker version `0dc68c9c-57eb-4d1d-b7e8-0d34b0cba739` was removed after the stop. Its settings returned 404 and zero fixture namespaces remained. Production, billing and DNS were unchanged.
-- Next decision for the Worker owner is whether to run a separate restore-only check with a pinned before/after fixture or defer that cohort explicitly to M5. Keep tuning paused. Require 28/28 restored outputs, fresh tickets, unchanged scope, approvals and publication hashes, and no resource failures. Preserve this failed observation in either case.
+- The owner authorized a separate restore check against pinned outputs. Require 28/28 restored pages, fresh tickets, unchanged scope, approvals and publication hashes, and no resource failures.
+
+## Final hosted restoration
+
+**M3 closed on the planning branch on 2026-12-19.** All 28 restored pages matched the pinned baseline. The [37 observations](m3-hosted-restoration.csv) cover a separate run on a fresh isolated Worker. The previous 503/1102 above remains a reliability finding. No code change or retry was needed in this run.
+
+We reused the diagnostic bundle (SHA-256 `86f9710e69f9117645b14ec3e7216dfad449b36cd0ffa62fe463bd3ca0bbc868`) with a new secret and dedicated SQLite objects. Worker version `eb8e9189-d08d-4654-ad67-eda25fd76840` used synthetic data only. All 37 responses returned HTTP 200 and all 37 Cloudflare traces reported `ok`. All 34 rendered pages returned `no-store` and used live reads.
+
+| Requests | Purpose | Result |
+| --- | --- | --- |
+| 1–2 | Seed both pinned publications, scoped data and three translation keys shared with a second tenant, then change a fee and approved Arabic titles | Both publication hashes matched and the edit succeeded |
+| 3–8 | Read each edited route in EN and AR | 6/6 matched the saved changed-state markup and visible text |
+| 9 | Restore the original fee and approvals without republishing | Write acknowledged |
+| 10–37 | Read the restored routes and both Saved View arms | 28/28 matched their original publication, normalized markup and text hashes. All 60 tickets validated |
+
+To reproduce the comparison, join by route, scheduled mode and arm to the [pinned Worker observations](https://github.com/drmoyassine/frontbase-framework/blob/2e566d46baa3064010fc9fcdc3442a4128fccca6/docs/evidence/m3-staging-checks.csv). Select `changed` for edited controls and `base` for restored pages. Compare publication version, markup, digest, localized metadata, visible titles, edit flags, cards and scope sentinels. Each language contributed 14 restored responses. English made zero translation batches and Arabic one per page. All per-response ticket sets were distinct across controls and restored pages. No ticket contents or credentials are included.
+
+Six direct and six initialized pages agreed in pairs. Eight first fallbacks ran as scheduled. Seven of eight intended reuse requests reached an initialized entry. Washington State EN on arm B took another fallback when routed to a different isolate. Only four F/R pairs shared the same isolate. The check establishes restored output across the scheduled cases. It cannot establish a paired speedup.
+
+The 28 restored probes had a median 37 ms CPU and 1,379 ms wall time including diagnostics. None met 8 ms CPU. Retain the current rollout baseline and the earlier CPU stops for M5 qualification. The temporary service returned 404 on its settings endpoint after removal and had no remaining fixture namespace. Production, billing and DNS stayed unchanged. No forms were submitted.

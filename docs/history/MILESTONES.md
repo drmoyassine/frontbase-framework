@@ -1,3 +1,5 @@
+2026-12-19 · **M3 closed. M4 item 9 next.** [Separate hosted restoration](../evidence/m3-staging-checks.md#final-hosted-restoration) matched the pinned outputs for six edited controls and 28 restored EN/AR pages. Keep incremental publication and scoped Saved View reuse on hold. Preserve earlier CPU failures for M5. Start the next review with Builder, host and offline descriptor parity.
+
 2026-12-19 · **M3 open for hosted restoration only.** [Verification](../evidence/m3-staging-checks.md) completed tickets and startup. Hosted revocation and replacement passed. The first restored page exhausted CPU. Require a separate restore check or explicit deferral before closure. Keep items 6 and 8 on hold and M4 queued.
 
 2026-12-19 · **M3 reviewed, verification remains open.** [Exit review](../evidence/m3-exit-review.md) confirms fixture publication safety and visible EN/AR parity. Keep item 6 on hold, item 7 complete and item 8 Saved View reuse on the review branch only. Next verify a returned staging ticket without submitting, then check policy-heavy provider reads, revocation and cold startup. M4 stays queued.
