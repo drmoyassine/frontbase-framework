@@ -1,15 +1,31 @@
 # Frontbase agent consolidation plan
 
-Reviewed 18 December 2026 against [main at `2123fa5a`](https://github.com/drmoyassine/frontbase-framework/commit/2123fa5a738530470e71ae3403e5216fdc364dc2). [PR #77](https://github.com/drmoyassine/frontbase-framework/pull/77) changed record localization. [Main CI passed](https://github.com/drmoyassine/frontbase-framework/actions/runs/50375757932). The FrontAgent deployment evidence below is tied to the builds actually tested.
+Reviewed 19 December 2026 at `aa3a2143` on `codex/visitor-proof-evidence`. [Execution order](#execution-order) · [All modules](#agent-capability-status) · [Next experiment](#30c-correction-screen) · [Offline and release work](#immediate-open-tasks) · [Delivery history](#december-15-delivery-checkpoint)
 
 ## Current position
 
-**Sprint 2K.5 passed the [disposable software checks](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b). Physical phone verification remains open.** The candidate includes a recovery fix for a failed WASM cache write. It has not been deployed. [Remaining checks](#immediate-open-tasks) · [Module status](#agent-capability-status) · [Module 3.0 experiments](#next-agent-features)
+**Next is 3.0C. Close the 3.0B experiments here.** Keep the current Smart loop, stock models, MiniLM discovery and source isolation. The [3.0B.8 planner](../evidence/frontagent-planning-3-0b8.md) missed 95% in every category on both sets. It scored 24/80 on historical questions and 52/80 on fresh questions, with zero wrong sources. Mini guessed on all 32 incomplete questions sent to inference. The eight correct clarifications came from an input check.
+
+### Execution order
+
+| Order | Work | Decision |
+| --- | --- | --- |
+| Maintain | [Phases A and B](#where-we-are) and [Modules 0–2](#agent-capability-status) | Keep the shared profile, Studio, offline storage, memory and permission contracts. Recheck affected behavior when a change touches it. |
+| Next | [3.0C · Correction](#30c-correction-screen) | Run one short comparison. Include missing facts and changed quantities in the existing test. Skip a separate 3.0B.9. |
+| Then | [3.0D · Strategies and 3.0E · Selection](#next-agent-features) | Compare approaches against the unchanged harness. If correction fails, exclude it and proceed. |
+| Implement | [3A–3H · Smart reasoning](#module-3-delivery) | Start with routing and clarification. Expose only methods that pass for the selected runtime. Preserve direct answers and authorized tools throughout. |
+| Build next | [Modules 4–8](#acceptance-exercises) | Generative UI → visual loop → browser actions → hybrid execution → multi-agent orchestration. Each extends the same published profile. |
+| Separate release work | [Offline acceptance and packaging](#immediate-open-tasks) | Repeat on the chosen release candidate. Physical mobile tests remain open by request. Keep [training](frontagent-training.md) and [consumer cutover](#phase-c--consumer-cutover) deferred. |
+
+### Deployment evidence
+
+The local [2K.5 recovery change](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) at `e6fc56d6` and Module 3 experiments are separate from the deployments below. This checkout and the local `origin/main` snapshot at [`8c605704`](https://github.com/drmoyassine/frontbase-framework/commit/8c6057044040984e861f9f66e7bef0e9304f6c5c) diverged at `6ba2120f`. The following entries are dated evidence. No live status or registry checks were made during this review.
 
 | Surface | Last verified state | Scope |
 | --- | --- | --- |
 | VPS | [PR #76 · `6ba2120f`](../evidence/frontagent-offline-2k5.md#vps-visitor-installation-at-6ba2120f) | Six healthy services. Dedicated read-only files for Nano, Mini, Vision, Qwen and MiniLM. Only the files granted by the published profile are available. The live Qwen visitor answered after a full offline restart. A separate copy of the same image installed on loopback alone and used the clock after its server stopped. |
-| Study in USA and Frontbase Cloud | [PR #75 · `7cab94a7`](../evidence/frontagent-offline-2k5.md#deployment-and-offline-checks-at-7cab94a7) | Last recorded Worker rollout. The isolated installer used deployed assets. Neither Worker received the VPS directory or the #76 browser fix. |
+| Study in USA | [FrontAgent tests at `7cab94a7`](../evidence/frontagent-offline-2k5.md#deployment-and-offline-checks-at-7cab94a7) | The [main audit](https://github.com/drmoyassine/frontbase-framework/blob/8c6057044040984e861f9f66e7bef0e9304f6c5c/docs/history/PUBLIC-RELEASE-AUDIT.md) records a later deployment of `88fe95d8` for record localization. Repeat FrontAgent acceptance on a pinned candidate. |
+| Frontbase Cloud | [Last recorded FrontAgent rollout at `7cab94a7`](../evidence/frontagent-offline-2k5.md#deployment-and-offline-checks-at-7cab94a7) | Deployed assets were tested in isolation. The dedicated public model directory is a VPS feature. |
 | npm | [0.6.0 Developer Preview](../evidence/frontagent-browser-profiles.md#public-npm-release) | All 11 registry `latest` tags rechecked on 18 December. The recent memory and offline changes are available from source. Package preparation and hosted starter checks remain separate. |
 
 **Supported paths.** A new visitor needs a reachable local site for installation. Prepared browser chat can continue when that site goes offline. [Visitor chat is text only](../guides/offline.md#install-a-published-visitor-agent-without-internet-access), including the Vision profile. [Workspace image input](../evidence/frontagent-offline-2k5.md#local-qualification-before-promotion) has separate coverage. Visitor image support would require an approved projector, a profile grant and a fresh offline image test. Keep it separate from acceptance of the current text installer.
@@ -20,7 +36,7 @@ Reviewed 18 December 2026 against [main at `2123fa5a`](https://github.com/drmoya
 | --- | --- | --- |
 | Framework and hosts | Phases A and B delivered. [Independent Windows and Linux clients](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed normal Supabase Auth sign-in, PostgreSQL conflict resolution, retry and deletion on a temporary VPS site. | Physical phone tests and release-candidate rollout. Other identity providers and customer accounts were outside this exercise. |
 | Discovery and memory | Modules 1.1a–d and 2A–2J have implementation and results. The browser uses wllama and defaults to MiniLM. Docker defaults to Qwen3.5-0.8B. | Experimental note ranking and sealed vector reuse need a promotion decision. Shared records require host enrollment. The learning example covers synthetic application events. Each host still supplies its own review process and outcome evidence. |
-| Product roadmap | [Modules 0A–8](#agent-capability-status) have working pieces with different levels of proof. | Run 3.0A–E before selecting any new reasoning architecture. Keep physical device verification on the release checklist. [Training](frontagent-training.md), video, multilingual expansion and [consumer cutover](#phase-c--consumer-cutover) stay deferred. |
+| Product roadmap | [3.0A through 3.0B.8](#next-agent-features) completed locally. No candidate qualified for promotion. | Finish 3.0C–E. Keep training, video, multilingual expansion and consumer cutover deferred. |
 
 **Ownership.** Frontbase owns the common harness, memory contracts and authorization checks. Applications own the assignments, success criteria, data sources and their editors. Keep one published profile per agent. Resolve capabilities at the selected runtime. Use the existing Prompt, Loop, Settings and Test surfaces for new controls.
 
@@ -68,7 +84,7 @@ The following table defines acceptance criteria. Read the [verification matrix](
 
 ## December 15 delivery checkpoint
 
-Historical evidence. Use [Current position](#current-position) for the live version.
+Historical evidence. Use [deployment evidence](#deployment-evidence) for the last recorded tests on each host.
 
 **Rollout.** [#68](https://github.com/drmoyassine/frontbase-framework/pull/68), [#69](https://github.com/drmoyassine/frontbase-framework/pull/69) and [#70](https://github.com/drmoyassine/frontbase-framework/pull/70) shipped at `2324c198` after [main checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/49524837882). [Production and local evidence](../evidence/frontagent-studio.md#production-at-2324c198) separates the deployment from the subsequent discovery changes.
 
@@ -82,7 +98,7 @@ Historical evidence. Use [Current position](#current-position) for the live vers
 
 ## Where we are
 
-The package names below record the initial handoff. Use the [distribution guide](../../packages/frontbase/README.md) for new installs.
+The package names below record the initial handoff. The current distribution uses `@frontbase-framework`. Follow the [distribution guide](../../packages/frontbase/README.md) for new installs.
 
 | Phase | Status | Evidence and remaining work |
 | --- | --- | --- |
@@ -97,7 +113,7 @@ The package names below record the initial handoff. Use the [distribution guide]
 
 ## Current rollout
 
-**Phase B is complete.** [PR #41](https://github.com/drmoyassine/frontbase-framework/pull/41) merged as `3183b0e9`. The consumer handoff passed in isolated staging. **Phase C remains on hold.** The original consumer notes below use the historic npm scope. Recheck consumer pins against the current distribution before any cutover.
+**Phase B is complete.** [PR #41](https://github.com/drmoyassine/frontbase-framework/pull/41) merged as `3183b0e9`. The consumer handoff passed in isolated staging. **Phase C remains on hold.** The original consumer notes below use the historic npm scope. Recheck consumer pins against the current distribution before any cutover. This section records earlier rollouts. See [deployment evidence](#deployment-evidence) for later checkpoints.
 
 | Surface | Verified | Boundary |
 | --- | --- | --- |
@@ -115,7 +131,7 @@ The package names below record the initial handoff. Use the [distribution guide]
 
 ### Immediate open tasks
 
-**After [3.0B.8](../evidence/frontagent-planning-3-0b8.md).** Keep the current harness and record isolation. Typed calculation is feasible, but the tested planner guesses on incomplete evidence and loses the second operation. Before adding correction rounds, test whether a model can identify missing evidence in paired problems and bind each proposed step to a supporting fact. Measure answers lost through unnecessary clarification. Preserve existing routes for unsupported requests. Keep standalone MiniLM reasoning and weight programming off the release path. Require 95% per category and zero wrong sources on old and independently authored cases, including the 93-turn suite. The [initial screen](../evidence/frontagent-reasoning-3-0a.md) and [MiniLM, Nano and Mini comparison](../evidence/frontagent-selection-3-0a.md) separate model selection, rule checks and calculator execution. Keep current defaults. Retain the historical checker as a diagnostic control. Its unresolved cases and the MiniLM low-margin cases are separate cohorts. Test new policies on fresh questions and preserve the earlier bank as a regression set. Carry unresolved and invalid choices as failures. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) used synthetic data and disposable identities. Physical phone verification is deferred by request. Keep the current production versions separate from the candidate.
+**The next engineering task is [3.0C](#30c-correction-screen).** The table below tracks independent release work. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed the scoped software checks using disposable identities. Before rollout, reconcile the local recovery fix with main, pin the candidate and rerun affected checks. Keep experimental planning, weight edits and standalone MiniLM reasoning out of the defaults.
 
 | Order | Verified in 2K.5 | Remaining work or limits |
 | --- | --- | --- |
@@ -133,19 +149,19 @@ Use this table for current status. The [Studio verification record](../evidence/
 
 | Module | Status | Available today | Remaining acceptance |
 | --- | --- | --- | --- |
-| 0A · Shared harness | Integrated | Versioned profiles, published grants, drafts and rollback across browser, Docker and remote. | Same-profile visitor, workspace and provider tests with equivalent effective policies. |
+| 0A · Shared harness | Integrated | Versioned profiles, grants, drafts and rollback. [2K.5](#offline-verification-checkpoint) verified a shared policy for approved records across browser, Docker and Workers AI. | Repeat supported visitor and workspace paths on the release candidate. Remote visitor inference is unavailable. |
 | 0B · Prompt | Integrated | Reorderable rich blocks, H2 preview titles, approved context and tool guidance. | Wider dynamic placement, effective hosted input preview and validated overrides on supporting adapters. |
 | 0C · Loop | Integrated | Direct, Tool loop and Smart, independent pass and tool limits, bounded read batches, transient retry and failure settings. | Exercise each branch, timeout and failure path against the published revision. Keep transfer destinations subject to review. |
 | 0D · Inference | Integrated | Shared sampling and output settings, browser-specific controls and ordered destinations for reviewed handoffs. | Validate provider limits and effective samplers. Automatic model failover belongs to 7. |
-| 0E · Safeguards | Integrated | Scoped grants, single-use approvals, denial on changed assignment and revoked replay. | Live cancellation and permission changes during tool execution, including connected installations and visitors. |
+| 0E · Safeguards | Integrated | Scoped approvals and replay denial. The disposable 2K.5 tests covered cancellation, grant removal and rollback. | Verify mid-action revocation on supported visitor and connected-provider paths before expanding access. |
 | 1 · Semantic discovery | Integrated with experiments | [Browser catalog](../evidence/frontagent-studio.md#module-1-discovery), granted tools and skills, optional notes, pages, components and saved views. Hosted selection uses keywords. | Measure cold and partial indexes, mixed reads, latency, catalog changes and revocation under real identities. Decide on private note ranking and vector sync separately. |
 | 2 · Context, memory and learning | Integrated with host-specific paths | Smart and Custom budgets, rolling explicit state, history, scoped evidence, reviewed guidance and application-defined outcomes. [Two-machine sync and a live remote read](../evidence/frontagent-memory.md#deployment-at-6f95fe71) passed in isolation. | [2K.5 software checks](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed. Physical device behavior remains open. Open-ended extraction and consistent learning gains on unseen tasks remain unproven. |
-| 3 · Smart reasoning | Limited | MiniLM signals, clarification guidance and the [adaptive browser Qwen switch](../../packages/console/src/components/agent/deviceInference.ts). | Calibrate ambiguity and complexity, bound reasoning on capable models, and verify simpler models can clarify without unsupported thinking controls. |
-| 4 · Generative UI | Limited | Restricted OpenUI Card and Metric output, local title edits and saved views. | Approved component catalog, validated properties, reactive data, persistent edits and authorized offline reopening. |
-| 5 · Visual loop | Limited | A conditional branch, event times and browser context traces. | Executable React Flow branches with per-node time, tokens, rollback and equivalent simple controls. |
-| 6 · Browser actions | Limited | Opt-in, revocable WebMCP screen read. | Scoped actions, DevTools integration, consent, denial and visual verification. |
-| 7 · Hybrid execution | Limited | Reviewed second opinion and isolated transfer of an approved reference. | Opt-in escalation, model fallback, durable runs, resume, cancellation and exactly-once effects on retries. |
-| 8 · Multi-agent orchestration | Limited | Reviewed one-message delegation to a published Docker visitor persona. | Child runs, permission limits, traceable results, collaboration, scheduling and autonomous management. |
+| 3 · Smart reasoning | Limited, experiments through 3.0B.8 | MiniLM signals, clarification guidance and the [adaptive browser Qwen switch](../../packages/console/src/components/agent/deviceInference.ts). | [3.0C–E](#30c-correction-screen) evaluate correction, strategy and routing. [3A–H](#module-3-delivery) cover implementation and runtime acceptance. |
+| 4 · Generative UI | Limited | Restricted OpenUI Card and Metric output, title edits and saved views. | Retrieve an authorized saved view or stream a validated spec. Bind approved queries, preserve user edits and reopen offline under current permissions. |
+| 5 · Visual loop | Limited | Conditional branch, event times and browser context traces. | Compile React Flow branches to the same Loop settings. Verify identical decisions, node timings, token use and rollback from either editor. |
+| 6 · Browser actions | Limited | Opt-in, revocable WebMCP screen read. | Test consent, scoped WebMCP and DevTools actions, revocation and visual confirmation of the resulting page state. |
+| 7 · Hybrid execution | Limited | Reviewed second opinion and transfer of one approved reference. | Verify opt-in escalation, per-agent fallbacks, background runs, cancellation and restart with no duplicate effects. Preserve offline operation without automatic data transfer. |
+| 8 · Multi-agent orchestration | Limited | Reviewed one-message delegation to a published Docker visitor persona. | Secure and trace a child run with bounded permissions and cost. Then test collaboration, scheduling, cancellation and autonomous management. |
 
 ### Module 0 · Unified FrontAgent configuration
 
@@ -167,13 +183,24 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 
 ### Next agent features
 
-**[3.0A results](../evidence/frontagent-reasoning-3-0a.md#fresh-comparison).** Nano completed the eight-way screen. On 48 fresh tasks, independent checks improved calculator results from 13 to 20. MiniLM selected 20 correct operations or abstentions. Calling Nano for a close top pair improved this to 23. No candidate passed. Include MiniLM-only selection, conditional Nano and matched keyword and Nano controls in subsequent experiments. Measure operation recall separately from final answers. Where the shortlist omits the correct action, improve retrieval or clarify before spending extra tokens.
+**Progress.** [3.0A](../evidence/frontagent-reasoning-3-0a.md#fresh-comparison) through [3.0B.8](../evidence/frontagent-planning-3-0b8.md) are complete as experiments. Preserve the original failures and the [MiniLM, Nano and Mini controls](../evidence/frontagent-selection-3-0a.md). Separate retrieval misses from bad decisions and execution errors. Continue with the following screen.
+
+#### 3.0C correction screen
+
+**Question.** Does one independent check improve the same model’s first answer enough to justify the added latency?
+
+1. Freeze 12–16 English cases, expected actions, source IDs and scoring before the run. Include correct first answers, two-step errors, missing facts and competing records. Pair a change of numbers with unchanged intent, and a removed fact with unchanged numbers. Include a new task outside arithmetic. Count paired variants separately from independent questions.
+2. Start with stock Mini at 4K and six threads. Save the first decision as the one-pass control. On the same inputs allow one additional check against authorized evidence and the tool receipt. Ask for a missing fact when necessary. Give the model no answer key. Keep the old rule checker diagnostic only. Never retry a write with an uncertain outcome.
+3. Count fixes, regressions, unsupported guesses, unnecessary questions, source errors, tokens, latency and RAM. Stop a branch on a source or permission violation, no net gain or exhausted budget. Only a promising branch gets a third round and, if gain continues, up to five rounds total.
+4. Record the decision and proceed to 3.0D with the best eligible baseline. A failed screen retires that candidate. A promising screen needs the independent qualification below before promotion. No separate weight-edit or arithmetic sprint is scheduled.
+
+#### Experiment register
 
 **Module 3.0 · Experiments first.** Diagnose the effect of task decomposition, verification and extra inference separately. Keep current production behavior. No training or new editor settings until results warrant them.
 
 | Experiment | Question and controls |
 | --- | --- |
-| 3.0A · Nano screening | Compare E0 direct, E1 conventional step-by-step prompt, E2 short structured draft, E3 least-to-most, E4 original Plan–Do–Check–Act (PDCA) prompt, E5 compact PDCA, E6 harness PDCA with independent validation and E7 the same tools without correction. Compare E6 with E7 to isolate the benefit of feedback. |
+| 3.0A · Nano screening | [Completed locally](../evidence/frontagent-reasoning-3-0a.md#fresh-comparison). Compared E0 direct, E1 conventional step-by-step prompt, E2 short structured draft, E3 least-to-most, E4 original Plan–Do–Check–Act (PDCA) prompt, E5 compact PDCA, E6 harness PDCA with independent validation and E7 the same tools without correction. Compare E6 with E7 to isolate the benefit of feedback. |
 | 3.0A · Operation selection | [Local screening](../evidence/frontagent-selection-3-0a.md#final-evaluation) reached 78/80 on the final bank for the verifier alone and both checked hybrids, with no source errors. MiniLM plus Nano reached 48 and MiniLM plus Mini reached 46 before checks. Retain the verified arithmetic path as a research control. Preserve source swaps, identical-answer rivals, unsupported dimensions and fixed-number counterexamples. Keep the two models separate. A screening pass on one bank does not qualify a default. |
 | 3.0A+ · Mini and MiniLM | [Local experiments](../evidence/frontagent-wsp-3-0a-plus.md) complete, accuracy gate failed. The [follow-up](../evidence/frontagent-budget-3-0b.md) improved selection on archived candidates from 227 to 265 correct. Do not run the ten archived variants in production. See the [research protocol](#module-30a-research-protocol). |
 | 3.0B · Scratchpad cost | [Stock Mini budget screen](../evidence/frontagent-budget-3-0b.md) complete at 4K and six threads. Tested 0, 16, 32, 64, 128, 256 and 500 extra tokens, two fixed biases and a matched acknowledgment. On 400 new questions a 16-token second opinion fixed 15 answers and broke 17. No production promotion or wider model rollout. |
@@ -185,13 +212,15 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 | 3.0B.6 · Hybrid experiment | [Five arms measured locally](../evidence/frontagent-hybrid-3-0b6.md). Best executable pair 124/140. PDCA fixed one decision and broke three. The separate MiniLM, English rules and tools candidate reached 140/140 on the final fresh scoped tasks with zero wrong records. See the transfer test below. No production changes. |
 | 3.0B.7 · Transfer | [Local evaluation](../evidence/frontagent-transfer-3-0b7.md) complete. Frozen bf519176 recovered 311 old misses and lost 1,134 earlier successes on 3,120 matched cases. The unchanged harness passed all 93 catalog turns. Frozen routing passed 60/93 with six wrong reads. Do not promote. |
 | 3.0B.8 · Typed planning | [Local comparison](../evidence/frontagent-planning-3-0b8.md) complete. Mini solved 2/20 historical and 16/20 fresh two-step questions. No wrong sources. The model guessed on 32/32 incomplete questions reaching inference. Keep the executor experimental. |
-| 3.0C · Correction | Compare 1, 2, 3 and up to 5 rounds. Measure errors fixed minus correct answers broken, persistent failures and cost. Stop on no progress. Never replay an uncertain write. |
+| 3.0C · Correction | **Next.** [Compare one pass with one checked revision](#30c-correction-screen). Extend only while verified outcomes improve. |
 | 3.0D · Strategies | Test sequential, analytical, deductive, diagnostic (Five Whys and branching causes), Socratic inquiry, divergent generation, convergent comparison, analogical recall and visual grounding on eligible tasks. Require evidence for causes. Use blinded rubrics for creative and dialogue quality. |
 | 3.0E · Selection | Compare fixed, deterministic, MiniLM, active model and hybrid routing with retrospective best-per-case performance as an unattainable reference. Keep model selection and authorization independent. |
 
-**Experiment protocol.** Freeze prompts and scoring before screening 12–16 cases. Refine on fresh 40–60 case sets, preserve failures, then compare viable approaches on Nano, Mini, Vision and Qwen sequentially. Reserve at least 100 unseen cases per applicable category for qualification. Begin at 4K and six CPU threads with at least 2 GiB available. Capture correctness, invalid or missing output, tool accuracy, first usable answer and total latency, prompt and decode tokens, KV reuse, RAM and cost per success. Require at least 95% on each objectively scored bank and zero wrong sources, unauthorized disclosures or actions. Screening is exploratory. No promotion from tuning results. Retain final answers and compact verifiable outcomes only. Do not store raw reasoning traces.
+**Experiment protocol.** Freeze prompts and scoring before screening 12–16 cases. Refine on fresh 40–60 case sets, preserve failures, then compare viable approaches on Nano, Mini, Vision and Qwen sequentially. Reserve at least 100 unseen cases per applicable category for qualification. Begin at 4K and six CPU threads with at least 2 GiB available. Capture correctness, invalid or missing output, tool accuracy, first usable answer and total latency, prompt and decode tokens, KV reuse, RAM and cost per success. Require at least 95% on each objectively scored bank and zero wrong sources, unauthorized disclosures or actions. Screening is exploratory. No promotion from tuning results. Retain final answers and compact verifiable outcomes only. Do not store raw reasoning traces. Keep the 93-turn suite as a separate regression check. Score tool choice, reply quality and unwanted calls separately. Distinguish a new browser run from an archived replay. Pause on memory pressure, allow headroom for browser startup and avoid concurrent builds.
 
 #### Module 3.0A+ research protocol
+
+**Archived protocol.** The following P1–P4 work documents the comparison design. Future training and publication require separate decisions.
 
 **19 December 2026, [paired results](../evidence/frontagent-wsp-3-0a-plus.md).** Stock Mini 186/400, edited Mini 218/400, primary MiniLM routing with stock 198/400 and with edited Mini 227/400. No path reached 95% in every category. Zero wrong-source selections with row isolation before inference. The owner stopped further Thinking Mini interventions following P1 and the donor pilot. Stock-only edits and MiniLM experiments continued. Keep development and final cases separate from future independent evaluation. The [3.0B comparison](../evidence/frontagent-budget-3-0b.md) records stock Mini, fixed decoding biases, draft costs, tool correctness and false abstentions. See [two study proposals](../evidence/frontagent-research-studies.md).
 
@@ -200,6 +229,8 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 3. Keep the shared MiniLM encoder frozen first. Test representation edits on its outputs, scoring and decision heads, then combined routing including deferral and wider menus. Isolate improvements from catalog, prompt, grammar, token budget and verifier effects. Compare raw and assisted paths. Never let a handwritten semantic solver count as model accuracy.
 4. Freeze choices before qualification, with at least 100 unseen cases per applicable category, 95% per category and zero wrong sources or unauthorized actions. Include rival records, missing facts and paraphrases. Keep old questions as development and regression controls. Check conversation, memory, tool use, latency and RAM before any promotion. Preserve permissions, numeric execution checks and source scoping. No model training, user data, deployment or publication in this experiment.
 5. Prepare reproducible evidence for two possible papers. FrontAgent addresses selective inference, causal interventions, edit transfer and quantization. The memory study addresses partial indexes, evidence selection, context budgets, continuity and isolation. Archive versions, seeds, splits, hashes, baselines, timing protocol, paired effects, confidence intervals, failures, limitations and reproducibility instructions. Separate exploratory evidence from independently replicated results. Review licensing and privacy before dissemination.
+
+### Module 3 delivery
 
 **Candidate architecture.** Separate the decision policy, execution loop, strategy and capability. Direct means no explicit reasoning overhead. Use bounded tools for calculations. PDCA defines a goal and test, performs one authorized operation, checks against independent evidence, then finishes, revises, clarifies or abstains. A self-reported score alone proves nothing. Keep scratchpads ephemeral and scoped. Only verified outcomes may enter the existing reviewed learning process.
 
@@ -219,9 +250,9 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 
 ### Memory sprints
 
-**Through 17 December 2026.** The [architecture](frontbase-memory.md) describes the target. The [experiment log](../evidence/frontagent-memory.md) records failures, controls and reruns. Use the current acceptance backlog above for next steps.
+**Evidence through 2K.5.** The [architecture](frontbase-memory.md) describes the target. The [experiment log](../evidence/frontagent-memory.md) records failures, controls and reruns. Use the [2K acceptance matrix](#offline-verification-checkpoint) and [remaining release work](#immediate-open-tasks) for later verification.
 
-**1.1a–b · Controls and selection.** The first policy missed transfer paraphrases. Keep it as a control. The [scale experiments](../evidence/frontagent-memory.md#sprint-11b--16-december-2026) covered 24, 64 and 1,000 notes. [Partial indexes](../evidence/frontagent-memory.md#final-11b-ranking-sprint) exposed subject and field competition. The [failure analysis](../evidence/frontagent-memory.md#11b-accuracy-and-failure-analysis) separated retrieval, stale substitutions and generation errors. The final unseen sample selected 24/24 sources, answered 23/24 cases correctly and withheld all 24 unsupported excerpts. Keep mixed tool and private retrieval tests in 2K.4.
+**1.1a–b · Controls and selection.** The first policy missed transfer paraphrases. Keep it as a control. The [scale experiments](../evidence/frontagent-memory.md#sprint-11b--16-december-2026) covered 24, 64 and 1,000 notes. [Partial indexes](../evidence/frontagent-memory.md#final-11b-ranking-sprint) exposed subject and field competition. The [failure analysis](../evidence/frontagent-memory.md#11b-accuracy-and-failure-analysis) separated retrieval, stale substitutions and generation errors. The final unseen sample selected 24/24 sources, answered 23/24 cases correctly and withheld all 24 unsupported excerpts. Retain the [2K.4 mixed tests](../evidence/frontagent-memory.md#2k4-follow-up) for release regression.
 
 **1.1c private note synchronization.** [Two-profile tests](../evidence/frontagent-memory.md#sprint-11c) passed locally on SQLite and PostgreSQL 17. Both reused 24/24 compatible vectors without a second encoding pass, rebuilt one offline edit, removed the deleted vector and blocked a revoked search. The opt-in experiment keeps the account's sealed index separate from the public catalog. Existing defaults are unchanged.
 
@@ -319,4 +350,4 @@ For a Supabase function with gateway JWT verification enabled, add "supabaseAnon
 2. **C2 · Agent Runtime CRM.** Pin the same shared engine in Agent Runtime. Retain its CRM API, policy mirror, console and data ownership. Run CRM and agent regressions before switching the consumer.
 3. **C3 · Cleanup.** Remove duplicated engine code after both consumers pass acceptance and have a verified rollback path.
 
-Durable runs, configured handoff, delegation, scheduling and video remain follow-up work.
+Framework work on hybrid execution and delegation follows [Modules 7 and 8](#acceptance-exercises). Consumer migration and video remain deferred.
