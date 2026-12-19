@@ -107,7 +107,7 @@
     "prepack": "node ../../scripts/pack-backend.mjs --require-release-packer",
     "test:translation-live-list-mutation": "node test/translation-live-list-mutation.mjs",
     "test:read-failure": "node test/read-failure.mjs && node test/published-live-query.mjs",
-    "test:saved-view-query": "node test/saved-view-query.mjs",
+    "test:saved-view-query": "node test/query-primitives.mjs && node test/saved-view-query.mjs",
     "test:saved-view-query-mutation": "node test/saved-view-query-mutation.mjs",
     "test:account-refresh": "node test/account-refresh.mjs",
     "test:account-refresh:mutation": "node test/account-refresh-mutation.mjs",

@@ -1,6 +1,6 @@
 import {publicationSource} from '@frontbase/edge-core/directory/configuration';
 import type {DbRunner} from '@frontbase/edge-infra';
-import {inspectTable,listRelationships} from './routes/sync.js';
+import { inspectTable, listRelationships } from './query/inspection.js';
 import {SitePublicationStore} from './site-publication-store.js';
 import {liveViewBindings} from '@frontbase/edge-core/directory/configuration';
 
