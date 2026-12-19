@@ -1,0 +1,9 @@
+locale,scenario,direction,old_heading_visible,sync_paused,write_accepted_while_changed,retry_center_covered,exact_recovery_after_reopen
+en,changed_user,ltr,True,True,False,True,True
+en,changed_workspace,ltr,True,True,False,True,True
+en,new_viewer_session,ltr,True,True,False,True,True
+en,retained_session_after_role_change,ltr,True,False,True,,
+ar,changed_user,rtl,True,True,False,True,True
+ar,changed_workspace,rtl,True,True,False,True,True
+ar,new_viewer_session,rtl,True,True,False,True,True
+ar,retained_session_after_role_change,rtl,True,False,True,,
