@@ -1,4 +1,4 @@
-import { directoryQueryBindingSchema, type DirectoryQueryBinding } from './configuration.js';
+import { directoryQueryBindingSchema, type DirectoryQueryBinding } from './bindings.js';
 import type { PageLayoutData, PageComponent } from '../ssr/types.js';
 export { createBookingDetail, upgradeBookingDetail } from './booking-detail.js';
 export { addBookingDetailActions } from './booking-actions.js';
