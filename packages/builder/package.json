@@ -11,6 +11,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./descriptor/builtins": {
+      "types": "./dist/registry/builtins.d.ts",
+      "import": "./dist/registry/builtins.js"
+    },
+    "./descriptor": {
+      "types": "./dist/registry/descriptor.d.ts",
+      "import": "./dist/registry/descriptor.js"
+    },
     "./registry": {
       "types": "./dist/registry/index.d.ts",
       "import": "./dist/registry/index.js"
@@ -36,9 +44,9 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/build-descriptor.mjs",
     "check": "tsc -p tsconfig.json --noEmit",
-    "test": "node test/registry.mjs"
+    "test": "node test/registry.mjs && node test/panel.mjs && node test/canvas-perf.mjs && node test/no-leak.mjs"
   },
   "dependencies": {
     "@frontbase/edge-core": "workspace:*",

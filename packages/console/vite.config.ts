@@ -294,7 +294,7 @@ export default defineConfig(({ mode }) => {
         // Source-aliased local packages — deliberately NOT workspace packages
         // (see README.md). No "@frontbase/builder" entry either: the framework
         // workspace ships a real @frontbase/builder package and this console
-        // never imports one; an alias here would shadow the framework's.
+        // imports its browser-safe descriptor exports through package resolution.
         "@": path.resolve(__dirname, "./src"),
         "@frontbase/agent/browser-turn": path.resolve(__dirname, "../agent/src/browser-turn.ts"),
         "@frontbase/agent/browser-models": path.resolve(__dirname, "../agent/src/browser-models.ts"),

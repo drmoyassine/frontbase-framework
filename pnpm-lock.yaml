@@ -272,6 +272,9 @@ importers:
       '@frontbase/agent':
         specifier: workspace:*
         version: link:../agent
+      '@frontbase/builder':
+        specifier: workspace:*
+        version: link:../builder
       '@frontbase/edge-core':
         specifier: workspace:*
         version: link:../edge-core

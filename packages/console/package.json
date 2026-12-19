@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@frontbase/agent": "workspace:*",
+    "@frontbase/builder": "workspace:*",
     "@frontbase/edge-core": "workspace:*",
     "@frontbase/liteparse": "workspace:*",
     "@huggingface/tokenizers": "0.2.0",
