@@ -27,7 +27,7 @@ def wait_ready(ctx):
 @contextlib.contextmanager
 def serve(model,ctx):
     wait_ready(ctx)
-    assert ctx in (4096,8192,16384,32768)
+    assert ctx in (4096,8192,16384,32768,65536)
     with socket.socket() as s:
         s.bind(('127.0.0.1',0))
         port=s.getsockname()[1]
@@ -50,12 +50,12 @@ def serve(model,ctx):
                 return
     threading.Thread(target=read,daemon=True).start()
     threading.Thread(target=watchdog,daemon=True).start()
-    def request(path,body=None):
+    def request(path,body=None,consume=None):
         assert proc.poll() is None and available()>2550,'RAM guard or server exit'
         url='http://127.0.0.1:'+str(port)+path
         req=http.Request(url,None if body is None else json.dumps(body).encode(),headers={'Authorization':'Bearer '+api,'Content-Type':'application/json'})
         with http.build_opener(http.ProxyHandler({})).open(req,timeout=220) as r:
-            return json.load(r)
+            return consume(r) if consume else json.load(r)
     try:
         for _ in range(160):
             try:
