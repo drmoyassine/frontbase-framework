@@ -1,3 +1,5 @@
+2026-12-19 · [P1 layout profile](../evidence/worker-layout-profile.md) measured published-size Institution and Program EN/AR with no HTML cache and fixture reads. Optimize the 12-row rendering path first. Test form validation independently. Leave template policy semantics intact. P0 hosted qualification remains open.
+
 2026-12-19 · [P0/P1](plans/framework-architecture-performance.md) remain active after reconciling main through #79. The [local Worker entry comparison](../evidence/worker-dispatch-control.md) passed all 2,400 measured EN/AR requests. CPU results varied by route and language. Keep eligibility unchanged. Next, measure the fallback transition and shared rendering stages with isolated, production-sized data. The hosted 8 ms target, crawl and soak remain open. Cleanup 9–12 stay parked.
 
 2026-12-18 · [Architecture and performance P0–P14](plans/framework-architecture-performance.md) takes precedence over cleanup 9–12. P0 baselines and P1 engineering review started. Keep the uncached live CPU gate open. See [initial evidence and next actions](../evidence/serving-performance-p0-p1.md). No change to deployment scope or the C–G holds.
