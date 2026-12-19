@@ -1,0 +1,17 @@
+i,base,memory,calibrated,second,margin,ms
+0,unknown,unknown,add,add,0.054895,5.147
+1,subtract,subtract,subtract,unknown,0.206432,2.985
+2,unknown,unknown,subtract,subtract,0.094478,2.711
+3,divide,divide,divide,subtract,0.501844,2.608
+4,multiply then add,multiply then add,multiply then add,add twice,0.267882,5.021
+5,unknown,multiply twice,multiply twice,multiply then subtract,0.028078,3.511
+6,add then multiply,add then multiply,add then multiply,multiply then subtract,0.390984,3.068
+7,subtract then divide,subtract then divide,subtract then divide,unknown,0.365201,2.634
+8,add,add,add,unknown,0.269676,1.73
+9,subtract,subtract,subtract,multiply,0.300508,2.061
+10,multiply,multiply,multiply,add,0.258956,3.54
+11,divide,divide,divide,multiply,0.391633,2.977
+12,unknown,unknown,unknown,multiply,0.164592,2.92
+13,unknown,unknown,unknown,subtract,0.694809,2.221
+14,unknown,unknown,unknown,add,0.859674,2.553
+15,multiply,multiply,multiply,unknown,0.033761,3.058
