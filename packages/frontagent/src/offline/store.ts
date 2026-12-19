@@ -1,3 +1,5 @@
+import {noteSourceDigest, noteVectorFormat, packNoteVector, unpackNoteVector,
+    type NoteVectorBatch, type NoteVectorItem, type PackedNoteVector} from '@frontbase/agent/browser-models';
 import type { PGliteWorker } from '@electric-sql/pglite/worker';
 
 const kinds = ['conversation','memory','submission','preference','record'] as const;
@@ -5,18 +7,21 @@ export type OfflineKind = typeof kinds[number];
 export type SyncRecord = { kind: OfflineKind; key:string; value:unknown; version:number; deleted:boolean; op:string };
 export type Change = Omit<SyncRecord,'version'> & {base:number};
 export interface Page {
+    noteVectorFormat?:string; noteVectors?:NoteVectorItem[];
     scope:string; storageKey?:string; records:SyncRecord[]; accepted:string[]; conflicts:string[]; cursor?:string; more?:boolean;
 }
 export interface LocalEntry<T> {key:string; value:T}
 type Row = {kind:OfflineKind; id:string; payload:string; op:string; version:number; deleted:boolean};
 export type Codec = {seal:(context:string, value:unknown)=>Promise<string>; unseal:(context:string, value:string)=>Promise<unknown>};
-type Exchange = (changes:Change[], cursor:string)=>Promise<Page>;
+type Exchange = (changes:Change[], cursor:string, vectors?:NoteVectorBatch)=>Promise<Page>;
 const size = (s:string) => new TextEncoder().encode(s).length;
 function safeJson(value:unknown,depth=0):boolean {
     if(depth>32 || value===undefined)return false;
     if(!value||typeof value!=='object')return true;
     return Object.entries(value).every(([key,v])=>key!=='__proto__'&&safeJson(v,depth+1));
 }
+// Never silently select the server copy while the owner is reviewing a conflict.
+const settledOnly=' AND NOT EXISTS(SELECT 1 FROM conflicts c WHERE c.kind=replicated.kind AND c.id=replicated.id)';
 const keyPattern=/^[a-zA-Z0-9_:.@/-]{1,200}$/;
 const channel = (kind:string,id:string) => JSON.stringify([kind,id]);
 
@@ -30,6 +35,8 @@ CREATE TABLE IF NOT EXISTS replicated (
     op text NOT NULL,version integer NOT NULL,deleted boolean NOT NULL,dirty boolean NOT NULL,
     PRIMARY KEY(kind,id)
 );
+ALTER TABLE replicated ADD COLUMN IF NOT EXISTS note_vector text;
+ALTER TABLE replicated ADD COLUMN IF NOT EXISTS vector_dirty boolean NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS sending (
     kind text NOT NULL,id text NOT NULL,payload text NOT NULL,
     op text NOT NULL,version integer NOT NULL,deleted boolean NOT NULL,
@@ -54,7 +61,8 @@ export class OfflineStore {
         if (!this.active) throw Error('Offline data is locked.');
     }
     constructor(readonly scope:string, private db:PGliteWorker, private codec:Codec,
-        private exchange: Exchange, private track:(s:OfflineStore)=>void = ()=>{}) {}
+        private exchange: Exchange, private track:(s:OfflineStore)=>void = ()=>{},
+        private readonly protectedWorkspace=false) {}
     close() {
         this.active=false; this.verified=false;
         clearTimeout(this.syncTimer);
@@ -79,14 +87,14 @@ export class OfflineStore {
         const rows = (await this.db.query<{id:string;payload:string}>('SELECT * FROM device_items WHERE starts_with(id,$1) ORDER BY id',[prefix])).rows;
         return Promise.all(rows.map(async r=>({key:r.id,value:await this.codec.unseal(channel('local',r.id),r.payload) as T})));
     }
-    async get<T>(kind:OfflineKind,key:string):Promise<T|undefined> {
+    async get<T>(kind:OfflineKind,key:string,mode?:'recall'):Promise<T|undefined> {
         this.guard();
-        const row = (await this.db.query<Row>('SELECT payload FROM replicated WHERE kind=$1 AND id=$2 AND NOT deleted',[kind,key])).rows[0];
+        const row = (await this.db.query<Row>('SELECT payload FROM replicated WHERE kind=$1 AND id=$2 AND NOT deleted'+(mode==='recall'?settledOnly:''),[kind,key])).rows[0];
         if(row) return await this.codec.unseal(channel(kind,key),row.payload) as T;
     }
-    async list<T>(kind:OfflineKind):Promise<LocalEntry<T>[]> {
+    async list<T>(kind:OfflineKind,mode?:'recall'):Promise<LocalEntry<T>[]> {
         this.guard();
-        const {rows}=await this.db.query<Row>('SELECT id,payload FROM replicated WHERE kind=$1 AND NOT deleted ORDER BY id',[kind]);
+        const {rows}=await this.db.query<Row>('SELECT id,payload FROM replicated WHERE kind=$1 AND NOT deleted'+(mode==='recall'?settledOnly:'')+' ORDER BY id',[kind]);
         return Promise.all(rows.map(async r=>({key:r.id,value:await this.codec.unseal(channel(kind,r.id),r.payload) as T})));
     }
     async recordPending(key:string) {
@@ -120,8 +128,8 @@ export class OfflineStore {
         // Two tabs can submit the same form before either reads the other.
         // Only the first insertion may allocate a pending operation for an ID.
         const collision = insertOnly ? 'DO NOTHING' :
-            'DO UPDATE SET payload=EXCLUDED.payload,op=EXCLUDED.op,deleted=EXCLUDED.deleted,dirty=true';
-        const result = await this.db.query(`INSERT INTO replicated VALUES($1,$2,$3,$4,0,$5,true)
+            'DO UPDATE SET payload=EXCLUDED.payload,op=EXCLUDED.op,deleted=EXCLUDED.deleted,dirty=true,note_vector=NULL,vector_dirty=false';
+        const result = await this.db.query(`INSERT INTO replicated(kind,id,payload,op,version,deleted,dirty) VALUES($1,$2,$3,$4,0,$5,true)
           ON CONFLICT(kind,id) ${collision} RETURNING id`,
           [kind,key,payload,crypto.randomUUID(),deleted]);
         if (!result.rows.length) return false;
@@ -130,6 +138,29 @@ export class OfflineStore {
     }
     async put(kind:OfflineKind,key:string,value:unknown) { await this.change(kind,key,value,false); }
     async remove(kind:OfflineKind,key:string) { await this.change(kind,key,null,true); }
+
+
+    /** Compare both the displayed value and the stored operation. An edit from
+     * another tab cannot be lost between decrypting and committing this change. */
+    async replaceNote(key:string,expected:unknown,value:unknown) {
+        this.guard();
+        const {rows:[row]}=await this.db.query<Row>(
+            "SELECT op,payload FROM replicated WHERE kind='memory' AND id=$1 AND NOT deleted",[key]);
+        if(!row)return false;
+        const context=channel('memory',key);
+        if(JSON.stringify(await this.codec.unseal(context,row.payload))!==JSON.stringify(expected))return false;
+        const raw=JSON.stringify(value);
+        if(!raw||!safeJson(JSON.parse(raw))||size(raw)>120*1024)throw Error('Invalid note.');
+        const payload=await this.codec.seal(context,value);
+        this.guard();
+        const result=await this.db.query(`UPDATE replicated SET payload=$3,op=$4,deleted=$5,dirty=true,
+            note_vector=NULL,vector_dirty=false WHERE kind='memory' AND id=$1 AND op=$2 AND NOT deleted
+            AND NOT EXISTS(SELECT 1 FROM conflicts WHERE kind='memory' AND id=$1) RETURNING id`,
+            [key,row.op,payload,crypto.randomUUID(),value===null]);
+        if(!result.rows.length)return false;
+        this.schedule();
+        return true;
+    }
 
     /** Keep the first in-flight mutation intact across dropped replies and edits made during sync. */
     private async batch() {
@@ -186,8 +217,8 @@ export class OfflineStore {
                 const old=(await tx.query<Row & {dirty:boolean}>('SELECT version,op,dirty FROM replicated WHERE kind=$1 AND id=$2',[kind,key])).rows[0];
                 if(old && old.version>=version)continue;
                 if(old?.dirty && old.op!==op)await preserve(kind,key);
-                await tx.query(`INSERT INTO replicated VALUES($1,$2,$3,$4,$5,$6,false) ON CONFLICT(kind,id) DO UPDATE
-                    SET payload=EXCLUDED.payload,version=EXCLUDED.version,deleted=EXCLUDED.deleted,op=EXCLUDED.op,dirty=false`,
+                await tx.query(`INSERT INTO replicated(kind,id,payload,op,version,deleted,dirty) VALUES($1,$2,$3,$4,$5,$6,false) ON CONFLICT(kind,id) DO UPDATE
+                    SET payload=EXCLUDED.payload,version=EXCLUDED.version,deleted=EXCLUDED.deleted,op=EXCLUDED.op,dirty=false,note_vector=NULL,vector_dirty=false`,
                     [kind,key,payload,op,version,deleted]);
             }
             if(page.cursor!==undefined)await tx.query('INSERT INTO checkpoints VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET position=EXCLUDED.position',[page.cursor]);
@@ -221,8 +252,15 @@ export class OfflineStore {
             try {
                 const page=await this.exchange(batch,cursor);
                 await this.apply(page,batch);
+                this.guard();
                 this.verified=true;
-                if(!page.more && !(await this.pending()))return;
+                this.compatible=page.noteVectorFormat===noteVectorFormat;
+                if(!page.more && !(await this.pending())){
+                    // Cache transport failures cannot roll back committed source data.
+                    if(this.vectorsEnabled)await this.syncNoteVectors().catch(()=>this.guard());
+                    this.guard();
+                    return;
+                }
             } catch(err){ this.verified=false;throw err; }
         }
         this.schedule();
@@ -237,6 +275,137 @@ export class OfflineStore {
             .finally(()=>{this.running=undefined;this.track(this)});
         return this.running;
     }
+    // Explicit private index experiment. Only the workspace client holding the
+    // account encryption key may opt in. No query, prompt or KV state is stored.
+    private vectorsEnabled=false;
+    private compatible=false;
+    private vectorCursor='';
+    private vectorQueue=Promise.resolve();
+    get noteVectorSyncEnabled(){return this.active && this.vectorsEnabled;}
+    enableNoteVectors(){
+        this.guard();
+        if(!this.protectedWorkspace)throw Error('Protected workspace required.');
+        this.vectorsEnabled=true;
+    }
+    private async decodeVector(op:string,ciphertext:string){
+        try {
+            const saved=await this.codec.unseal(channel('note-vector',op),ciphertext) as
+                {format:string;embedding:PackedNoteVector};
+            if(saved.format!==noteVectorFormat)return;
+            const vector=unpackNoteVector(saved.embedding);
+            if(vector)return {vector,embedding:saved.embedding};
+        } catch { /* A damaged derived cache is a miss. */ }
+    }
+    async readNoteVectors(keys:string[]){
+        this.guard();
+        const result=new Map<string,{digest:string;vector:Float32Array}>();
+        if(!this.vectorsEnabled || !keys.length)return result;
+        const {rows}=await this.db.query<{id:string;op:string;note_vector:string}>(
+            `SELECT id,op,note_vector FROM replicated WHERE kind='memory' AND NOT deleted
+             AND note_vector IS NOT NULL AND id=ANY($1::text[])`,[keys]);
+        for(const row of rows){
+            const saved=await this.decodeVector(row.op,row.note_vector);
+            if(saved)result.set(row.id,{digest:saved.embedding.digest,vector:saved.vector});
+        }
+        this.guard();
+        return result;
+    }
+    // Validate against the specific source before sealing. A single database
+    // write per page keeps IndexedDB from flushing the full WAL for every note.
+    private async putVectors(rows:(Pick<Row,'op'|'payload'|'id'>&{note_vector?:string|null})[],
+        values:Map<string,PackedNoteVector>,dirty:boolean,signal?:AbortSignal,submitted?:NoteVectorItem[]){
+        this.guard();
+        const args:(string|null)[]=[];
+        const tuples:string[]=[];
+        for(const row of rows){
+            const embedding=values.get(row.op);
+            if(!embedding || !unpackNoteVector(embedding))continue;
+            const source=await this.codec.unseal(channel('memory',row.id),row.payload) as {text?:unknown};
+            if(typeof source?.text!=='string'|| !source.text.trim() ||
+                await noteSourceDigest(source.text)!==embedding.digest)continue;
+            const sent=submitted?.find(item=>item.op===row.op)?.embedding;
+            // Matching receipts only clear the pending flag. If another
+            // device supplied a different encoding, prefer the server copy.
+            const ack=sent?.digest===embedding.digest && sent.data===embedding.data;
+            const packed=ack?null:await this.codec.seal(channel('note-vector',row.op),{format:noteVectorFormat,embedding});
+            const n=args.length;
+            tuples.push('($'+(n+1)+'::text,$'+(n+2)+'::text,$'+(n+3)+'::text)');
+            args.push(row.id,row.op,packed);
+        }
+        this.guard();
+        signal?.throwIfAborted();
+        if(!tuples.length)return 0;
+        // A concurrent edit or deletion must win, including during encryption.
+        const written=await this.db.query(`UPDATE replicated r SET note_vector=COALESCE(v.blob,r.note_vector),vector_dirty=$${args.length+1}
+            FROM (VALUES ${tuples.join(',')}) AS v(id,op,blob)
+            WHERE r.kind='memory' AND r.id=v.id AND r.op=v.op AND NOT r.deleted RETURNING r.id`,[...args,dirty]);
+        return written.rows.length;
+    }
+    async saveNoteVectors(entries:{key:string;digest:string;vector:Float32Array}[],signal?:AbortSignal){
+        this.guard();
+        if(!this.vectorsEnabled || !entries.length)return;
+        if(entries.length>16)throw Error('Private index page too large.');
+        const byKey=new Map(entries.map(e=>[e.key,e]));
+        const {rows}=await this.db.query<Row>(
+            "SELECT op,id,payload FROM replicated WHERE kind='memory' AND NOT deleted AND id=ANY($1::text[])",
+            [[...byKey.keys()]]);
+        const values=new Map<string,PackedNoteVector>();
+        for(const row of rows){
+            const entry=byKey.get(row.id)!;
+            values.set(row.op,packNoteVector(entry.digest,entry.vector));
+        }
+        if(await this.putVectors(rows,values,true,signal))this.schedule();
+    }
+
+    /** One bounded page per regular sync. Explicit preparation may request
+     * more, one page at a time. Missing server vectors must not starve later IDs. */
+    syncNoteVectors(pages=1,signal?:AbortSignal){
+        // Explicit preparation, the autosave timer and reconnect can coincide.
+        // Re-read pending rows after the in-flight receipt is applied.
+        const task=this.vectorQueue.then(()=>this.exchangeNoteVectors(pages,signal));
+        this.vectorQueue=task.then(()=>{},()=>{});
+        return task;
+    }
+    private async exchangeNoteVectors(pages:number,signal?:AbortSignal){
+        this.guard();
+        if(!this.vectorsEnabled || !this.compatible || !this.verified)return 0;
+        let received=0;
+        let after=pages>1?'':this.vectorCursor;
+        for(let page=0;page<Math.min(pages,64);page++){
+            signal?.throwIfAborted();
+            this.guard();
+            const {rows}=await this.db.query<Row & {note_vector:string|null;vector_dirty:boolean}>(
+                `SELECT id,op,payload,note_vector,vector_dirty FROM replicated
+                 WHERE kind='memory' AND NOT deleted AND NOT dirty AND (vector_dirty OR note_vector IS NULL)
+                   AND (id>$1 OR vector_dirty) ORDER BY vector_dirty DESC,id LIMIT 16`,[after]);
+            if(!rows.length){this.vectorCursor='';break;}
+            const items:NoteVectorItem[]=[];
+            for(const row of rows){
+                const saved=row.note_vector ? await this.decodeVector(row.op,row.note_vector) : undefined;
+                items.push({op:row.op,embedding:saved?.embedding});
+            }
+            this.guard();
+            signal?.throwIfAborted();
+            const response=await this.exchange([],'',{format:noteVectorFormat,items});
+            this.guard();
+            signal?.throwIfAborted();
+            if(response.scope!==this.scope)throw Error('Unexpected sync response.');
+            if(response.noteVectorFormat!==noteVectorFormat || !Array.isArray(response.noteVectors))break;
+            const replies=new Map<string,PackedNoteVector>();
+            for(const {op,embedding} of response.noteVectors)if(embedding)replies.set(op,embedding);
+            const stored=await this.putVectors(rows,replies,false,signal,items);
+            received+=stored;
+            for(const row of rows)if(!row.vector_dirty)after=row.id;
+            // A stale or rejected upload must wait for a fresh source sync.
+            // Never retry a whole page of it in a tight loop.
+            if(!stored && rows.every(r=>r.vector_dirty))break;
+            this.vectorCursor=rows.length===16?after:'';
+            if(rows.length<16)break;
+        }
+        this.guard();
+        return received;
+    }
+
     async vectors(keys:string[]){
         this.guard();
         if(!keys.length)return {};

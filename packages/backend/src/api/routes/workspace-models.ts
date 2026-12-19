@@ -47,6 +47,7 @@ type App = Hono<{Variables:ConsoleAuthVars}>;
 type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
 export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
+    contextWindow?: number;
     model?: string;
     label?: string;
     hosted?: boolean;
@@ -80,7 +81,8 @@ export async function cloudflareConnection(config:Record<string,unknown>, reques
     return {account,token};
 }
 export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
-    request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas) {
+    request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas,
+    connect?: import('../memory-bridge.js').WorkspaceLink, modelFetch:ApiFetch=request) {
     async function inventory(tenant:string) {
         const store=stores(tenant);
         const [accounts, notebooks, runtimes, attachments, engines, deployments, spaces]=await Promise.all(
@@ -186,6 +188,34 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             return [{id,revision:current.revision,name:bundle.name,instructions:bundle.instructions}];
         });
     }
+    // No request-supplied record or arbitrary lookup. Read live on every
+    // browser turn. Never put these values in the cacheable profile.
+    app.get(list+'/linked-memory',async c=>{
+        c.header('Cache-Control','private, no-store');
+        const unavailable=()=>c.json({detail:'Linked memory is unavailable.'},403);
+        try{
+            if(c.req.query('choices')==='1'){
+                const choices=await connect?.choices?.(c.req.raw,c.get('tenant'))??[];
+                return c.json({choices});
+            }
+            // Server destinations expose a status only. The browser grant
+            // remains mandatory for both raw evidence and review history.
+            const check=c.req.query('check')==='1';
+            const destination=c.req.query('destination') ?? 'browser';
+            if(destination!=='browser' && !check) return unavailable();
+            if(check && c.req.query('history'))return unavailable();
+            if(destination!=='browser' && destination!=='docker' && destination!=='remote')return unavailable();
+            const link=await connect?.(c.req.raw,c.get('tenant'),destination);
+            if(!link)return unavailable();
+            if(c.req.query('history')==='1')return c.json({history:await link.history()});
+            const {recipient,source}=link.memory;
+            const fact=await source.read(recipient,destination,c.req.raw.signal);
+            if(!fact)return unavailable();
+            // Return no field, record ID or grant.
+            if(check)return c.json({revision:recipient.agent.revision});
+            return c.json({recipient,fact});
+        }catch{return unavailable();}
+    });
     app.get(list+'/reviewers',async c=>{
         c.header('Cache-Control','no-store');
         const tenant=c.get('tenant');
@@ -227,7 +257,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 throw new Error('unexpected_workspace_weights_host');
             }
             target = url;
-            return request(url, init);
+            return modelFetch(url, init);
         };
         try {
             const headers = new Headers({'Content-Type':'application/octet-stream','Content-Length':String(bytes),
@@ -243,7 +273,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             if (!metadata.ok || Number(metadata.headers.get('content-length')) !== bytes) return c.body(null,502);
             if (c.req.method === 'HEAD') return new Response(null,{headers});
             if (range) assetHeaders.set('Range',range);
-            const weights = await guardedExternalFetch(request,target,{headers:assetHeaders,signal},{streamingDownload:true});
+            const weights = await guardedExternalFetch(modelFetch,target,{headers:assetHeaders,signal},{streamingDownload:true});
             if (!weights.ok || (range && weights.status !== 206)) {
                 await weights.body?.cancel();
                 return c.body(null,weights.status === 416 ? 416 : 502);
@@ -352,10 +382,23 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 const { normalizeWorkspaceTextStream, runHostedWorkspaceHarness, workspaceModelStream } = await import('./workspace-harness.js');
                 const key=endpoint?.headers['x-api-key'];
                 if (anthropic && !key) return c.json({detail:'The connected Anthropic account has no API key.'},502);
+                const destination=source.provider==='binding' && source.hosted ? 'docker' : 'remote';
+                const preset=!body.data.handoff&&!preview
+                    ?(await workspaceAgentProfile(c.get('principal'),kv(t),t))?.context?.memory:undefined;
+                const linked=preset&&preset.preset!=='personal';
+                const link=linked?await connect?.(c.req.raw,t,destination):undefined;
+                // Reject a deleted or missing field before committing a successful stream.
+                // The harness reads it again with live authorization just before inference.
+                if(linked && (!link || imageCount ||
+                    !await link.memory.source.read(link.memory.recipient,destination,c.req.raw.signal).catch(()=>null)))
+                    return c.json({detail:'Linked memory is unavailable.'},403);
                 return await runHostedWorkspaceHarness({
+                    ...(link&&{memory:link.memory,linked:true}),
                     request:c.req.raw, dispatch:request=>app.fetch(request),
+                    modelWindow:source.provider==='binding' ? binding?.contextWindow ?? (source.hosted ? 4096 : undefined) : undefined,
+                    inferenceDestination:destination,
                     role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,
-                    preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, sourceId:source.id, reviewer, modelId:model, messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
+                    preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, sourceId:source.id, reviewer, modelId:model, messages:link?messages.slice(-1):messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
                     anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
                     complete:async (input, init)=>{
                         const completion=new Request(input,init);

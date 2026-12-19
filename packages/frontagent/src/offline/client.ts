@@ -1,3 +1,4 @@
+import type { NoteVectorBatch } from '@frontbase/agent/browser-models';
 import { openDatabase } from './database';
 import { OfflineStore, type Page, type Change, type Codec } from './store';
 export { OfflineStore };
@@ -86,11 +87,11 @@ export function setWorkspaceOfflineEnabled(enabled:boolean){
     }
 }
 class Denied extends Error{}
-async function exchange(surface:string,scope?:string,changes:Change[]=[],cursor?:string):Promise<Page>{
+async function exchange(surface:string,scope?:string,changes:Change[]=[],cursor?:string,noteVectors?:NoteVectorBatch):Promise<Page>{
     const res=await fetch('/api/offline/'+surface,{
         method:'POST',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',
         headers:{'content-type':'application/json'},signal:AbortSignal.timeout(12000),
-        body:JSON.stringify({scope,changes,cursor:cursor||undefined}),
+        body:JSON.stringify({scope,changes,cursor:cursor||undefined,noteVectors}),
     });
     if(!res.ok){
         if([401,403,404,409,410].includes(res.status))throw new Denied('Offline identity or permission changed. Sign in again.');
@@ -108,10 +109,10 @@ async function connect(surface:string,p:Pointer,storageKey:string|undefined,veri
     const codec:Codec=storageKey?encryptedCodec(await crypto.subtle.importKey('raw',fromHex(storageKey),'AES-GCM',false,['encrypt','decrypt'])):
         {async seal(_,v){return JSON.stringify(v)},async unseal(_,v){return JSON.parse(v)}};
     const db=await openDatabase(p.scope);
-    const store=new OfflineStore(p.scope,db,codec,async(changes,cursor)=>{
+    const store=new OfflineStore(p.scope,db,codec,async(changes,cursor,vectors)=>{
         try{
             if(pointer(surface)?.scope!==p.scope)throw new Denied('Device profile changed.');
-            const page=await exchange(surface,p.scope,changes,cursor);
+            const page=await exchange(surface,p.scope,changes,cursor,vectors);
             if(pointer(surface)?.scope!==p.scope || live.get(surface)?.store!==store)throw new Denied('Device profile changed.');
             return page;
         } catch(err){
@@ -122,7 +123,7 @@ async function connect(surface:string,p:Pointer,storageKey:string|undefined,veri
             }
             throw err;
         }
-    },()=>window.dispatchEvent(new Event('frontbase:offline-sync')));
+    },()=>window.dispatchEvent(new Event('frontbase:offline-sync')),surface===workspace);
     store.verified=verified;
     const sync=()=>void store.sync().catch(()=>{});
     const isVisitor=surface.startsWith('visitor/');

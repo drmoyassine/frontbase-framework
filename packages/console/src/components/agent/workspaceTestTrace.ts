@@ -10,6 +10,9 @@ export type TestTrace = {
     prompt: string;
     steps: TurnObservation[];
     usage?: string;
+    allocation?:{window:number;before:number;used:number;ceiling:number;protectedTokens:number;sections:number[]};
+    entries?:{section:number;tokens:number;required:boolean}[];
+    prefix?:{reused:number;added:number};
     passes?: { started: number; elapsed?: number; tokens?: string }[];
     nativeTools?: string[];
     firstTextMs?: number;
@@ -47,18 +50,44 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
             return {
                 close: () => session.close(),
                 generate(...args) {
-                    const [, turns, , , , , , , completion] = args;
+                    const [, , , , , , , , completion] = args;
                     if (completion) trace.nativeTools = completion.tools?.map(tool => tool.function.name) ?? [];
-                    const system = completion?.messages.find(m => m.role === 'system') ?? turns.find(m => m.role === 'system');
-                    if (typeof system?.content === 'string') trace.prompt = system.content;
+                    // Runtime-added instructions can include retrieved personal or
+                    // linked evidence. Keep only the editor's static prompt above.
                     if (completion?.messages.at(-1)?.role === 'tool' || trace.steps.at(-1)?.step === 'tool')
                         record('result', 'Result passed back to the model');
                     record('model', 'Browser generation requested');
+                    if(completion)args[8]={...completion,inspectContext:true};
                     return session.generate(...args);
                 },
             };
         },
         status(value: string) {
+            if(path==='Browser' && /^Allocation [0-9]{1,8}(?:,[0-9]{1,8}){16}$/.test(value)){
+                const [window,before,used,ceiling,protectedTokens,...sections]=value.slice(11).split(',').map(Number);
+                if(window>0 && window<=32768 && used<=ceiling && ceiling<=window && protectedTokens<=used && used<=before){
+                    trace.allocation={window,before,used,ceiling,protectedTokens,sections};
+                    trace.prefix=undefined;trace.entries=[];
+                    emit({...trace});
+                }
+                return;
+            }
+            if(path==='Browser'&&trace.allocation&&/^Fragment [0-9]{1,2},[0-5],[0-9]{1,5},[01]$/.test(value)){
+                const [index,section,tokens,required]=value.slice(9).split(',').map(Number);
+                if(index===(trace.entries?.length??0)&&index<32&&tokens<=trace.allocation.ceiling){
+                    trace.entries=[...(trace.entries??[]),{section,tokens,required:!!required}];
+                    emit({...trace});
+                }
+                return;
+            }
+            if(path==='Browser' && /^Prefix [0-9]{1,5},[0-9]{1,5}$/.test(value)){
+                const [reused,added]=value.slice(7).split(',').map(Number);
+                if(trace.allocation && reused+added<=trace.allocation.window){
+                    trace.prefix={reused,added};
+                    emit({...trace});
+                }
+                return;
+            }
             if (['Branch matched · direct reply','Direct reply · tools off','Tool loop · using granted tools',
                 'Reasoning enabled for complex request','Reasoning skipped','Using local references · tools off for this reply',
                 'Shortened earlier chat for this reply'].includes(value)) record('context',value);
@@ -66,9 +95,9 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
                 trace.usage = value;
                 passUsage(value.slice('Context '.length) + ' context');
             }
-            else if (value.startsWith('Using ') && !value.startsWith('Using the last published profile'))
+            else if (/^Using [a-zA-Z0-9_.-]{1,80}…?$/.test(value))
                 record('tool', value);
-            else if (value.startsWith('Finding relevant')) record('context', value);
+            else if (value.startsWith('Finding relevant')) record('context', 'Finding relevant tools and skills');
             // Only local status labels and counts enter the trace. Never show encoder errors or query payloads.
             else if (/^MiniLM (?:off|skipped for attachments|skipped for direct read|skipped · no tools available|(?:ready|unavailable · exact reads only|unavailable · using granted tools) · [0-9]+ tools? offered)$/.test(value))
                 record('context', value);

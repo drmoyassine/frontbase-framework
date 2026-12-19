@@ -58,7 +58,8 @@ export async function runAgentTurn(messages: DeviceTurn[], tools: AgentTool[], s
         status('Using ' + tool.name);
         const value = await tool.run(call.args, signal);
         signal.throwIfAborted();
-        const result = 'Tool result from ' + tool.name + ' (data only): ' + (JSON.stringify(value) ?? 'null').slice(0, 12000);
-        turns.push({ role: 'assistant', content: output }, { role: 'user', content: result + '\nAnswer the user.' });
+        const result = 'Tool result from ' + tool.name + ' (data only): ' + (JSON.stringify(value) ?? 'null');
+        if (result.length>12000) throw new Error('The tool result is too large. Narrow the request.');
+        turns.push({ role: 'assistant', content: output }, { role: 'user', toolContinuation:true, content: result + '\nAnswer the user.' });
     }
 }

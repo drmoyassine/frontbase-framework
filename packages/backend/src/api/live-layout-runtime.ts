@@ -9,6 +9,7 @@ import {directorySources,directoryViewRole,compileDirectoryProjection,restorePub
 import {publicationPathSchema} from '@frontbase/edge-core/directory/publication';
 import {localeDirection} from '@frontbase/edge-core/localization';
 import {projectPublicationListRows,type PublishedLiveQuery,type LiveListRequest} from './publication-list-source.js';
+import {recordLocalizationLegacy} from './record-localization-policy.js';
 import {templatePolicyPresentation} from './template-policy-runtime.js';
 import type {LiveLayoutIndex, LoadLiveLayout} from './live-layout-publication.js';
 
@@ -54,6 +55,9 @@ export interface LivePageReader{
     liveQuery:PublishedLiveQuery;
     titleMatches?(collection:string,q:string,match:string):Promise<readonly (readonly [string,string])[]>;
     detailColumns?:import('@frontbase/edge-core').DetailBindingColumns;
+    joinedDirectoryRole?(role:'institution'|'program'|'article'):boolean;
+    directoryPage?(role:'institution'|'program'|'article',params:Record<string,unknown>):Promise<{rows:Record<string,unknown>[];total:number}|undefined>;
+    recordTranslation?(record:{connectionId:string;collection:string},field:string):'source'|'retain'|undefined;
     /** Current eligible records only, with ambiguity refusal. No saved route index. */
     resolveRoute(path:string):Promise<LiveRoute|null>;
 }
@@ -94,7 +98,7 @@ export async function resolveLiveLayoutPage(
     const read=async(id:string,params:Record<string,unknown>)=>{
         const query=reader.queries[id];if(!query)throw Error('live_query_unavailable');
         const [,role,mode]=id.split('.');
-        if(reader.titleMatches&&typeof params.q==='string'&&params.q&&['count','list'].includes(mode!)&&!params.choices){
+        if(reader.titleMatches&&!reader.joinedDirectoryRole?.(role as 'institution'|'program'|'article')&&typeof params.q==='string'&&params.q&&['count','list'].includes(mode!)&&!params.choices){
             const collection=role==='article'?'articles':role==='institution'?'institutions':role==='program'?'programs':undefined;
             if(collection){
                 const match=String(params.match??'contains'),key=JSON.stringify([collection,params.q,match]);
@@ -118,8 +122,21 @@ export async function resolveLiveLayoutPage(
         if (Object.isFrozen(layout)) listCountPlans.set(layout, counts);
     }
     const totals=new Map<string,number>();
+    type ListRole='institution'|'program'|'article';
+    const directoryPages=new Map<string,ReturnType<NonNullable<LivePageReader['directoryPage']>>>();
+    const readDirectoryPage=(collection:ListRole,params:Record<string,unknown>)=>{
+        if(!reader.directoryPage)return;
+        const key=JSON.stringify([collection,Object.entries(params).sort(([a],[b])=>a<b?-1:a>b?1:0)]);
+        let pending=directoryPages.get(key);
+        if(!pending){pending=reader.directoryPage(collection,params);directoryPages.set(key,pending);}
+        return pending;
+    };
+    const listingCollection=(listing==='article-index'?'article':type) as ListRole;
     const needsDirectoryCount = listing && (!layout.root?.standardListComponents || plan.queries.some(query => query.binding.queryId.endsWith('.list')));
-    const count = needsDirectoryCount ? read('directory.' + (listing === 'article-index' ? 'article' : type) + '.count', { q: search, match, sort, limit }) : undefined;
+    const count = needsDirectoryCount ? (async()=>{
+        const combined=await readDirectoryPage(listingCollection,{q:search,match,sort,offset,limit});
+        return combined?[{total:combined.total}]:read('directory.'+listingCollection+'.count',{q:search,match,sort,limit});
+    })() : undefined;
     const [countRows] = await Promise.all([count, ...plan.queries.map(async query=>{
         const [,collection,mode]=query.binding.queryId.split('.');
         if(listing==='directory'&&mode==='list'&&['institution','program'].includes(collection!)&&collection!==type){inactive.add(query.id);return;}
@@ -133,6 +150,10 @@ export async function resolveLiveLayoutPage(
             // A related parent comes from a live relationship lookup, never a saved catalog.
             const parent=await read('directory.institution.detail',{id:row!.institutionId});
             records.set(query.id,parent);return;
+        }
+        if(mode==='list'){
+            const combined=await readDirectoryPage(collection as ListRole,params);
+            if(combined){totals.set(query.id,combined.total);records.set(query.id,combined.rows);return;}
         }
         if(mode==='list' && counts?.required.has(query.id)){
             const countRequest = listing && (listing==='article-index'?'article':type)===collection && count
@@ -168,10 +189,12 @@ export async function resolveLiveLayoutPage(
             const rows=await read('directory.'+collection+'.list',{...params,choices:query.choices});
             return {rows,total:rows.length};
         }
+        const joined=await readDirectoryPage(collection as ListRole,params);
+        if(joined)return joined;
         const [rows,count]=await Promise.all([read('directory.'+collection+'.list',params),read('directory.'+collection+'.count',params)]);
         return {rows:rows.slice(0,size),total:Number(count[0]!.total)};
     };
-    projected=await projectPublicationListRows(projected,db,owner,request,user,reader.liveQuery,undefined,context,{renderPlan:artifact?.renderPlan,sourceQuery,list,directoryListing:listing==='directory',onListTotal:(id,total)=>totals.set(id,total),
+    projected=await projectPublicationListRows(projected,db,owner,request,user,reader.liveQuery,undefined,context,{renderPlan:artifact?.renderPlan,sourceQuery,list,recordLocale:locale===c.site.locale?null:locale,recordLegacy:binding=>recordLocalizationLegacy(c,binding),directoryListing:listing==='directory',onListTotal:(id,total)=>totals.set(id,total),
         useDirectoryProjection:binding=>!!c.directoryViewProjection&&!!directoryViewRole(c,binding as any),
         translationCollection:binding=>{
             const role=directoryViewRole(c,binding as any);

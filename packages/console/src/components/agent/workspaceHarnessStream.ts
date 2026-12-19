@@ -8,6 +8,7 @@ export async function streamWorkspaceHarnessReply(response: Response, signal: Ab
         throw new Error(failure?.detail || failure?.error || 'The Workspace Agent could not start this reply.');
     }
     let text = '';
+    let complete=false;
     let buffer = '';
     const reviews: {name:string;args:unknown}[] = [];
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -20,9 +21,15 @@ export async function streamWorkspaceHarnessReply(response: Response, signal: Ab
             const lines = buffer.split('\n');
             buffer = lines.pop() ?? '';
             for (const line of lines) {
-                if (!line.startsWith('data: ') || line.trimEnd() === 'data: [DONE]') continue;
+                if (line.trimEnd() === 'data: [DONE]') { complete=true; continue; }
+                if (!line.startsWith('data: ')) continue;
                 const event = JSON.parse(line.slice(6));
                 if (event.type === 'error') throw new Error(event.errorText);
+                if (event.type === 'abort') throw new Error('Workspace reply interrupted.');
+                if (event.type === 'finish') {
+                    if (['error','length','content-filter'].includes(event.finishReason)) throw new Error('Workspace reply incomplete.');
+                    complete=true;
+                }
                 if (event.type === 'message-metadata' && observeUsage) {
                     const counts = event.messageMetadata?.passUsage;
                     if (Number.isSafeInteger(counts?.input) && counts.input >= 0 &&
@@ -45,6 +52,8 @@ export async function streamWorkspaceHarnessReply(response: Response, signal: Ab
             }
         }
         signal.throwIfAborted();
+        // Never offer a write or archive a partial reply after a broken stream.
+        if (!complete) throw new Error('Workspace reply interrupted.');
         if (reviews.length && reviewWorkspaceWrite) {
             for (const {name,args} of reviews) {
                 signal.throwIfAborted();

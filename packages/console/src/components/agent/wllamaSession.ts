@@ -1,4 +1,4 @@
-import { browserTuning, type BrowserTuning, workspaceSampling, type WorkspaceGeneration } from '@frontbase/agent/control-plane';
+import { contextSections, fitChatContext, ContextBudgetError, browserTuning, type BrowserTuning, workspaceSampling, type WorkspaceGeneration } from '@frontbase/agent/control-plane';
 import { Wllama, type ChatCompletionMessage, type ResultTimings } from '../../../wllama/index.mjs';
 import wasmUrl from '../../../wllama/wllama.wasm?url';
 
@@ -157,23 +157,53 @@ export class WllamaSession {
             }
             signal.throwIfAborted();
             const runtime = this.runtime!;
-            const canReuse = await this.selectConversation(runtime, conversation);
-            const cachePrompt = (options.cachePrompt ?? tuning.reusePrefix ?? true) && canReuse;
-            signal.throwIfAborted();
             const activeThreads = runtime.getNumThreads();
             options.status?.(`Reading prompt on CPU · ${activeThreads} thread${activeThreads === 1 ? '' : 's'}`);
             let text = '';
             let timings: ResultTimings | undefined;
             const sampling = workspaceSampling(options.completion?.generation ??
                 (options.messages[0] as {generation?: WorkspaceGeneration} | undefined)?.generation);
+            const output=sampling.maxOutputTokens ?? options.maxTokens ?? 256;
+            const first=options.messages[0] as {contextLimits?: WllamaCompletion['contextLimits']} | undefined;
+            const limits=options.completion?.contextLimits ?? first?.contextLimits;
+            // Nano sometimes adds an invented condition in a second paragraph.
+            // Only single-line lookups can safely stop at the first newline.
+            const record=limits?.fragments?.length===1 ? limits.fragments[0] : undefined;
+            const stops=[...(tuning.stopSequences ?? [])];
+            const field=selected?.id==='nano' && record?.section==='working' && record.required && record.fieldRead &&
+                !record.text.includes('\n');
+            if((field || options.completion?.singleLine===true) && !options.completion?.tools?.length) stops.push('\n');
+            const {messages,plan,measurement,fragmentCosts}=await fitChatContext(options.messages,{
+                ...limits,window:Math.min(options.context,runtime.getLoadedContextInfo().n_ctx),output,
+                modelId:selected?.model,template:pinned?.id==='nano'?'nano-text':undefined,
+                tools:options.completion?.tools,signal,
+                toolsActive:!!options.completion?.tools?.length && options.completion.tool_choice!=='none',
+                countText:typeof runtime.tokenize==='function'
+                    ? async text=>(await runtime.tokenize(text,{parseSpecial:false})).length : undefined,
+            });
+            options.status?.('Input '+plan.before+' → '+plan.used+' / '+plan.ceiling+' · '+measurement);
+            if(options.completion?.inspectContext){
+                // Fixed numeric fields only. No identifiers, inputs or excerpts cross the worker.
+                options.status?.('Allocation '+[plan.window,plan.before,plan.used,plan.ceiling,plan.protectedTokens,
+                    ...contextSections.flatMap(name=>{
+                        const row=plan.sections.find(p=>p.section===name)!;
+                        return [row.allocated,row.omitted];
+                    })].join(','));
+                limits?.fragments?.slice(0,32).forEach((item,i)=>{
+                    options.status?.('Fragment '+[i,contextSections.indexOf(item.section),fragmentCosts[i],Number(!!item.required)].join(','));
+                });
+            }
+            const canReuse=await this.selectConversation(runtime,conversation);
+            const cachePrompt=(options.cachePrompt ?? tuning.reusePrefix ?? true) && canReuse;
+            signal.throwIfAborted();
             await runtime.createChatCompletion({
-                messages: options.messages, temperature: sampling.temperature ?? 0,
+                messages, temperature: sampling.temperature ?? 0,
                 ...(tuning.browserTopK != null && { top_k: tuning.browserTopK }),
                 ...(tuning.browserMinP != null && { min_p: tuning.browserMinP }),
-                ...(tuning.stopSequences?.length && {stop: tuning.stopSequences}),
+                ...(stops.length && {stop:stops}),
                 ...(tuning.browserRepetitionPenalty != null && { repeat_penalty: tuning.browserRepetitionPenalty }),
                 ...(sampling.topP != null && {top_p:sampling.topP}),
-                max_tokens: sampling.maxOutputTokens ?? options.maxTokens ?? 256,
+                max_tokens: output,
                 tools: options.completion?.tools, tool_choice: options.completion?.tool_choice,
                 chat_template_kwargs: { enable_thinking: options.thinking === true && (!selected || selected.id === 'qwen') }, cache_prompt: cachePrompt,
                 stream: true, abortSignal: signal,
@@ -188,6 +218,9 @@ export class WllamaSession {
             });
             signal.throwIfAborted();
             if (!options.completion && !text.trim()) throw new Error(label + ' finished without a text reply.');
+            const sample=timings as ResultTimings|undefined;
+            if(options.completion?.inspectContext && sample)
+                options.status?.('Prefix '+sample.cache_n+','+sample.prompt_n);
             const info = runtime.getLoadedContextInfo();
             const compact = cachePrompt && eligible && info.n_ctx === 4096 && !info.has_image_input;
             this.resident = {
@@ -195,8 +228,10 @@ export class WllamaSession {
                 sharedPrefixTokens: compact ? confirmedPrefix(this.resident?.sharedPrefixTokens, timings) : undefined,
             };
             return { text, threads: activeThreads, context: info.n_ctx, batch: info.n_batch,
-                microBatch: info.n_ubatch, warm, timings };
+                microBatch: info.n_ubatch, warm, timings, plan, measurement };
         } catch (error) {
+            // Preflight has not selected or changed any conversation slot.
+            if (error instanceof ContextBudgetError) throw error;
             // Native getResponse cancels and removes the pending request before it rejects.
             // Drop partially evaluated state without evicting an unrelated saved conversation.
             if (signal.aborted && this.configuration) {

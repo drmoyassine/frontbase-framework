@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkspaceAdvice } from './miniLMRanking';
-import { planQwenTurn, selectLfmTools } from './system1Policy';
+import { noWorkspaceMatch, planQwenTurn, selectLfmTools } from './system1Policy';
 
 const tools = ['styles_list', 'list_engines', 'pages_list', 'local_date']
     .map(name => ({ name, label: name, description: name, write: false }));
@@ -40,6 +40,17 @@ describe('LFM MiniLM cutoff', () => {
 });
 
 describe('Qwen System 1 routing policy', () => {
+    it('requires complete weak matches and a negative vote to skip the built-in catalog', () => {
+        const catalog = [...tools,{...tools[0], name:'pages_update', write:true}];
+        const low = { ranking:catalog.map(t=>({name:t.name,score:0.28,similarity:0.28})),
+            decision:{...decision,intent:'none',can:false} };
+        expect(noWorkspaceMatch(low,catalog)).toBe(true);
+        expect(noWorkspaceMatch({...low,decision},catalog)).toBe(false);
+        expect(noWorkspaceMatch({...low,ranking:low.ranking.slice(1)},catalog)).toBe(false);
+        expect(noWorkspaceMatch({...low,ranking:[...low.ranking,{name:'extra',score:1,similarity:1}]},catalog)).toBe(false);
+        expect(noWorkspaceMatch(low,[...catalog,{...tools[0],name:'connected'}])).toBe(false);
+    });
+
     it('keeps grants in their original order and skips reasoning on a clear simple read', () => {
         expect(planQwenTurn(advice, tools, true, true)).toEqual({tools:tools.slice(0,3), thinking:false});
     });

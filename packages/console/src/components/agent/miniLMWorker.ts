@@ -32,7 +32,7 @@ self.onmessage = async ({ data }: MessageEvent<MiniLMJob>) => {
     try {
         if (!rank && data.assets) rank = await loadRanker(data.assets);
         if (!rank) throw new Error('Missing MiniLM assets');
-        self.postMessage(await rank(data.query, data.tools, data.vectors));
+        self.postMessage(await rank(data.query, data.tools, data.vectors, data.queryVector, data.ephemeral));
     } catch {
         // The caller releases the worker and applies the runtime fallback.
         self.postMessage([]);

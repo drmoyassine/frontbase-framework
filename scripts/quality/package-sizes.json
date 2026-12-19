@@ -20,8 +20,8 @@
     "unpacked": 17040367
   },
   "@frontbase-framework/compiler": {
-    "packed": 109055,
-    "unpacked": 397988
+    "packed": 114944,
+    "unpacked": 418476
   },
   "@frontbase-framework/edge-core": {
     "packed": 501402,
@@ -36,8 +36,8 @@
     "unpacked": 13302
   },
   "@frontbase-framework/translation": {
-    "packed": 62428,
-    "unpacked": 373230
+    "packed": 64833,
+    "unpacked": 384927
   },
   "@frontbase-framework/console": {
     "packed": 19700702,

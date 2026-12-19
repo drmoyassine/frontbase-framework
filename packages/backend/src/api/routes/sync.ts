@@ -8,6 +8,8 @@ import {savedViewFilters} from '@frontbase/edge-core/saved-view-filters';
 import {LiveLayoutPublicationStore} from '../live-layout-publication.js';
 import {savedViewUsage} from '../view-usage.js';
 import {executeSingleTableRpc} from '../single-table-rpc.js';
+import {recordFieldKind, RecordLocalizationPolicies, recordLocalizationSaveSchema} from '../record-localization-policy.js';
+import {TranslationStorageStore} from '../translation-storage.js';
 /**
  * CF-22 Work A — Full implementation of all 48 `/api/sync/*` DB-Synchronizer operations.
  *
@@ -1171,6 +1173,63 @@ export function registerSyncRoutes(
         const selection=(await controlRunner.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',[c.get('tenant'),`view_selection_storage:v1:${view.id}`]))[0]?.value;
         return c.json({...serializeDatasourceView(view),...((await detailViews(c.get('tenant'))).has(viewId)?{detail_binding:true}:{}),
             selection_storage:!view.target_table.startsWith('fb_live_')||selection==='saved-filters'?'saved-filters':'legacy-sql'});
+    });
+
+    // Per-table policy is shared by every Saved View scoped to this table.
+    const localizationTarget = async (tenant:string, viewId:string) => {
+        const store=syncStoreFor(tenant);
+        const view=await store.getView(viewId);
+        const source=view && await store.getDatasource(view.datasource_id);
+        if (!view || !source) return null;
+        const schema=datasourceSchema(source.kind, source.config, view.source_schema)??'public';
+        return {view,source,target:{datasourceId:source.id,schema,table:view.target_table}};
+    };
+    app.get('/api/sync/views/:view_id/localization/',async c=>{
+        if (!consoleDataAdministrator(c.get('principal'))) return c.json({detail:'Administrator access required'},403);
+        const owner=c.get('tenant'), resolved=await localizationTarget(owner,c.req.param('view_id'));
+        if (!resolved) return c.json({detail:'Saved View not found'},404);
+        const policy=await new RecordLocalizationPolicies(controlRunner,owner).get(resolved.target);
+        return c.json({revision:policy?.revision??0,fields:policy?.fields??[],joined:!!policy?.joinedProjectId,supported:resolved.source.kind==='supabase'});
+    });
+    app.put('/api/sync/views/:view_id/localization/',async c=>{
+        if (!consoleDataAdministrator(c.get('principal'))) return c.json({detail:'Administrator access required'},403);
+        const request=recordLocalizationSaveSchema.safeParse(await c.req.json().catch(()=>null));
+        if (!request.success) return c.json({detail:'Invalid localization fields'},422);
+        const owner=c.get('tenant'), resolved=await localizationTarget(owner,c.req.param('view_id'));
+        if (!resolved) return c.json({detail:'Saved View not found'},404);
+        const {source,target,view}=resolved;
+        if (source.kind!=='supabase') return c.json({detail:'Field localization requires a Supabase Saved View'},422);
+        try {
+            const config=scopedDatasourceConfig(source.kind,await mergeAccount(owner,source.kind,source.config),view.source_schema);
+            const schema=source.kind==='supabase' && (isNativePostgrest(source)||view.source_schema!=null)
+                ? (await nativePostgrestInspector(config,externalFetch)).schema(target.table)
+                : await inspectTable(datasourceRunner(source.kind,config,externalFetch),dialectOf(source.kind),target.table,{foreignKeys:false});
+            const keys=schema.columns.filter(column=>column.primary_key).map(column=>column.name).sort();
+            if (!keys.length) return c.json({detail:'The table needs a primary key to localize records'},422);
+            const fields=request.data.fields.map(field=>{
+                const column=schema.columns.find(item=>item.name===field.name);
+                const kind=column&&recordFieldKind(column.type);
+                if (!kind||keys.includes(field.name))
+                    throw Error('invalid_localization_column');
+                return {...field,kind};
+            });
+            const storage=source.kind==='supabase'?await new TranslationStorageStore(controlRunner,owner).get():undefined;
+            let joinedProjectId:string|null=null;
+            if(storage?.projectId&&storage.configuration?.datasourceId===source.id&&fields.some(field=>field.mode==='localized')){
+                const sqlRunner=datasourceRunner(source.kind,config,externalFetch);
+                try {
+                    const ready=await sqlRunner.query('SELECT project_id FROM translations.record_localization_ready_v1 WHERE tenant_id=$1 AND project_id=$2',[owner,storage.projectId]);
+                    if(ready.length===1&&ready[0]?.project_id===storage.projectId)joinedProjectId=storage.projectId;
+                }catch{ /* A legacy or separate store uses the approved-head fallback. */ }
+                finally{await sqlRunner.close?.();}
+            }
+            const columns=schema.columns.filter(column=>/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(column.name)
+                &&!['__proto__','prototype','constructor'].includes(column.name)).map(({name,type,nullable,primary_key})=>({name,type,nullable,primary_key}));
+            const saved=await new RecordLocalizationPolicies(controlRunner,owner).save(target,{keys,fields,columns,joinedProjectId},request.data.expectedRevision,now());
+            return saved ? c.json({revision:saved.revision,fields:saved.fields,joined:!!saved.joinedProjectId}) : c.json({detail:'Localization settings changed. Reload before saving.'},409);
+        } catch {
+            return c.json({detail:'Check the field types and primary key configuration.'},422);
+        }
     });
 
     // PATCH /api/sync/views/{view_id}/

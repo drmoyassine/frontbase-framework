@@ -1,3 +1,5 @@
+import {MemoryLoop,MemorySettings} from './MemorySettings';
+import {validMemoryPreset} from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bot, History, PanelsTopLeft, Play, Settings2, Workflow, X } from 'lucide-react';
@@ -8,11 +10,12 @@ import { cn } from '@/lib/utils';
 import { WorkspacePromptOrder } from './WorkspacePromptOrder';
 import { PromptSectionsEditor } from './PromptSectionsEditor';
 import { WorkspaceCapabilities } from './WorkspaceCapabilities';
-import { workspaceGrants, generationError, defaultGeneration } from '@frontbase/agent/control-plane';
+import { ContextAllocationSettings } from './ContextAllocationSettings';
+import { workspaceGrants, generationError, defaultGeneration, validContextAllocation } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
 import { assemblePrompt, defaultWorkspaceDraft, editProfile, runtimeProfile } from './promptSections';
 import { useAuthStore } from '@/stores/auth';
-import { modelRequest } from './workspaceModels';
+import { deviceId, deviceModel, modelRequest, sourceLabel, useModelCatalog } from './workspaceModels';
 import { profileApi, useWorkspaceAgentProfile, type WorkspaceAgentDraft, type WorkspaceAgentProfile } from './workspaceAgentProfile';
 import type { LoopStep } from './workspaceTestTrace';
 
@@ -20,10 +23,22 @@ const TestPanel = lazy(() => import('./WorkspaceTestPanel').then(module => ({ de
 const tabs = [['Prompt', PanelsTopLeft], ['Loop', Workflow], ['Settings', Settings2]] as const;
 type Tab = typeof tabs[number][0];
 
-export function WorkspacePromptEditor({ settings, accountSettings }: { settings?: ReactNode; accountSettings?: ReactNode }) {
+function PublishedRuntime({ readiness }: { readiness?: string }) {
+    const { catalog, preferred, sources } = useModelCatalog(true);
+    const source = sources.find(item => item.id === (preferred?.source ?? deviceId));
+    const model = preferred?.model ?? deviceModel;
+    if (catalog.isLoading) return <>Checking runtime…</>;
+    if (!source || catalog.error) return <>Runtime unavailable</>;
+    return <>{source.id === deviceId ? ['Browser', sourceLabel(source, model), readiness].filter(Boolean).join(' · ')
+        : source.hosted ? 'Docker · ' + model : sourceLabel(source) + ' · ' + model}</>;
+}
+
+export function WorkspacePromptEditor({ settings, accountSettings, readiness, studio }: {
+    settings?: ReactNode; accountSettings?: ReactNode; readiness?: string; studio?: Tab;
+}) {
     const role = useAuthStore(s => s.user?.role);
     const allowed = !!role && ['master', 'master_admin', 'owner', 'tenant_admin', 'admin'].includes(role);
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(!!studio);
     const title = useRef<HTMLHeadingElement>(null);
     const registry = useWorkspaceAgentProfile(allowed && open, true);
     useEffect(() => {
@@ -43,23 +58,28 @@ export function WorkspacePromptEditor({ settings, accountSettings }: { settings?
         window.addEventListener('keydown', keydown);
         return () => window.removeEventListener('keydown', keydown);
     }, [allowed]);
-    useEffect(() => { if (open) title.current?.focus(); }, [open]);
-    if (!allowed || !open) return <>{settings}{accountSettings && <details className="rounded-md border p-3">
+    useEffect(() => { if (open && !studio) title.current?.focus(); }, [open, studio]);
+    const defaults = accountSettings && <details className="rounded-md border p-3">
         <summary className="cursor-pointer text-sm font-medium">Account defaults for other agents</summary>
         <p className="my-2 text-sm text-muted-foreground">Workspace Agent uses its own published prompt, response settings and tool grants.</p>
         {accountSettings}
-    </details>}</>;
+    </details>;
+    if (!allowed || !open) return <>{studio && allowed && <Button onClick={() => setOpen(true)}>Open editor</Button>}{settings}{defaults}</>;
     return <section className="min-w-0 rounded-xl border bg-card text-card-foreground" aria-label="FrontAgent editor">
         <h2 tabIndex={-1} ref={title} className="sr-only">Workspace Agent Prompt Editor</h2>
-        {registry.data ? <Editor key={JSON.stringify(registry.queryKey)} registry={registry.data}
-            queryKey={registry.queryKey} settings={settings} /> :
-            <p className="p-4" role="status">{registry.isError ? 'Could not load your prompt editor.' : 'Loading your workspace prompt…'}</p>}
+        {registry.data?.revisions ? <Editor key={JSON.stringify(registry.queryKey)} registry={registry.data}
+            queryKey={registry.queryKey} settings={<>{settings}{defaults}</>} studio={studio} readiness={readiness} /> :
+            registry.isError || registry.data ? <div className="space-y-4 p-4">
+                <p role="alert">Workspace editor unavailable. Check your connection and administrator access.</p>
+                {settings}{defaults}
+            </div> : <p className="p-4" role="status">Loading your workspace prompt…</p>}
     </section>;
 }
 
-function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProfile; queryKey: unknown[]; settings?: ReactNode }) {
+function Editor({ registry, queryKey, settings, studio, readiness }: { studio: Tab | undefined; readiness?: string; registry: WorkspaceAgentProfile; queryKey: unknown[]; settings?: ReactNode }) {
     const client = useQueryClient();
-    const [tab, setTab] = useState<Tab>('Prompt');
+    const [tab, setTab] = useState<Tab>(studio ?? 'Prompt');
+    useEffect(() => { if (studio) setTab(studio); }, [studio]);
     const [history, setHistory] = useState(false);
     const [test, setTest] = useState(false);
     const [activeStep, setActiveStep] = useState<LoopStep>();
@@ -80,7 +100,8 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
     const dirty = JSON.stringify(draft) !== JSON.stringify(savedForm(revision));
     const { sections, ...fields } = draft;
     const { systemPrompt, promptSections, error: promptError } = assemblePrompt(sections);
-    const error = promptError || workspaceLoopError(draft.loop) || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
+    const error = promptError || (draft.context?.memory&&!validMemoryPreset(draft.context.memory)?'Complete the memory identifiers in Settings.':'') || workspaceLoopError(draft.loop) ||
+        (draft.context?.allocation && !validContextAllocation(draft.context.allocation) ? 'Check section minimums, maximums and reserves in Settings.' : '') || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
     const grants = revision.active?.tools ?? defaultDraft.tools;
     const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
     const published = { ...publicFields, profile: runtimeProfile(revision.active) };
@@ -132,6 +153,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                     <h3 className="break-words text-base font-semibold">{draft.name || 'Workspace Agent'}</h3>
                     <p className="text-xs text-muted-foreground">
                         {revision.activeRevision == null ? 'Unpublished' : 'Published revision ' + revision.activeRevision}
+                        {studio && <> · <PublishedRuntime readiness={readiness} /></>}
                         {dirty ? ' · Unsaved edits' : revision.hasDraft ? ' · Saved draft' : ''}
                     </p>
                 </div>
@@ -182,7 +204,8 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                         updateLoop={loop => setDraft(current => ({...current, loop}))} />
                                 </>} />
                         </div>
-                        <div id={id + 'Loop'} hidden={tab !== 'Loop'}>
+                        <div id={id + 'Loop'} hidden={tab !== 'Loop'} className="space-y-3">
+                            <MemoryLoop context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep}
                                 updateLoop={patch => setDraft(current => ({ ...current, loop: { ...current.loop, ...patch } }))}
                                 openTools={showTools} openSettings={() => setTab('Settings')} />
@@ -192,6 +215,8 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                                 <Input name="name" required value={draft.name} maxLength={100}
                                     onChange={e => setDraft({ ...draft, name: e.target.value })} />
                             </label>
+                            <MemorySettings published={dirty || revision.hasDraft ? null : revision.activeRevision} context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
+                            <ContextAllocationSettings context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <details className="rounded-lg border p-3 text-sm">
                                 <summary className="cursor-pointer font-medium">Response settings</summary>
                                 <label className="my-3 flex items-center gap-2">
@@ -260,7 +285,7 @@ function Editor({ registry, queryKey, settings }: { registry: WorkspaceAgentProf
                     </fieldset>
                 </form>
                 <div hidden={tab !== 'Settings'} className="mt-4 space-y-4">
-                    <p className="text-xs text-muted-foreground">Model and key settings below save separately from prompt revisions.</p>
+                    <p className="text-xs text-muted-foreground">Model settings save separately from prompt revisions.</p>
                     {settings}
                 </div>
             </div>

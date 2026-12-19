@@ -1,3 +1,4 @@
+import { browserModels, miniLMAssets, visitorMediaPath } from '@frontbase/agent/browser-models';
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { migrateUp } from '../dist/db/migrations.js';
@@ -257,3 +258,64 @@ const guestAfter = await call(guestPath);
 assert.deepEqual(await guestAfter.json(), { name: 'Visitor', instructions: 'New visitor persona', runtime: 'browser', clock: false });
 assert.equal((await call(guestPath + '?tenant=other')).status, 404);
 console.log('Separate editor and serving instances propagated published workspace and visitor personas to the next turn and reload.');
+
+{
+// Only the default site's active browser definition selects public, operator-staged media.
+const reads = [];
+const local = await createApiApp({...deps,
+    workspaceModelFetch: async()=>{throw Error('private route');},
+    externalFetch: async()=>{throw Error('external route');},
+    visitorModelFetch:async(url,init)=>{
+        const r = new Request(url,init);
+        reads.push(r.url);
+        assert(!r.headers.has('cookie') && !r.headers.has('authorization'));
+        if (r.headers.has('range')) return new Response('GGUF',{status:206,headers:{'Content-Range':'bytes 0-3/20','Set-Cookie':'forbidden'}});
+        return new Response(null,{headers:{'Content-Length':'20'}});
+    },
+});
+const visit = (path,headers={},method='GET')=>local.fetch(new Request('https://demo.example.workers.dev'+path,{method,headers}));
+const [nano,mini,vision,qwen] = browserModels;
+const asset = item=>visitorMediaPath(guest.id,item);
+assert.equal((await (await visit(guestPath)).json()).localMedia,true);
+const head = await visit(asset(qwen),{},'HEAD');
+assert.equal(head.status,200);
+assert.equal(head.headers.get('content-length'),'20');
+assert.equal(await head.text(),'');
+assert.deepEqual(reads,[qwen.upstreamUrl]);
+for(const path of [asset(nano),asset(miniLMAssets.tokenizer),asset(miniLMAssets.encoder),asset(qwen)+'?tenant=other',
+    guestPath+'/media/unknown.gguf',asset(qwen).replace(guest.id,crypto.randomUUID())])
+    assert.equal((await visit(path)).status,404,path);
+for (const headers of [{'Sec-Fetch-Site':'cross-site'},{'X-Project-Id':'other'}])
+    assert.equal((await visit(asset(qwen),headers)).status,404);
+assert.equal(reads.length,1);
+const disabled=await author.fetch(new Request('https://demo.example.workers.dev'+asset(qwen)));
+assert(!disabled.ok);
+const cloud = await createApiApp({...deps,cloudMode:true,requestTenant:async()=>'_root',
+    visitorModelFetch:async()=>{throw Error('no local files in cloud');}});
+assert(!((await cloud.fetch(new Request('https://demo.example.workers.dev'+asset(qwen)))).ok));
+let revision=(await guestPublish.clone().json()).revisionState;
+for(const selected of [nano,mini,vision,qwen]){
+    const draft=await edit(visitorPath+'/'+guest.id+'/revisions','PUT',{
+        version:revision.version, profile:{visitor_runtime:'browser',visitor_model:selected.id,visitor_clock:true},
+    });
+    assert.equal(draft.status,200,await draft.clone().text());
+    assert.equal((await visit(asset(selected))).status,404);
+    revision=(await draft.json()).revisionState;
+    const published=await edit(visitorPath+'/'+guest.id+'/revisions','POST',{version:revision.version,action:'publish'});
+    assert.equal(published.status,200);
+    revision=(await published.json()).revisionState;
+    assert.equal((await (await visit(guestPath)).json()).browserModel,selected.id);
+    for(const other of browserModels.filter(m=>m!==selected))assert.equal((await visit(asset(other))).status,404);
+    for(const file of [selected,miniLMAssets.encoder,miniLMAssets.tokenizer]){
+        const reply=await visit(asset(file),{Range:'bytes=0-3',Cookie:'private-cookie',Authorization:'Bearer test'});
+        assert.equal(reply.status,206);
+        assert.equal(reply.headers.get('cache-control'),'no-store');
+        assert.equal(reply.headers.get('cross-origin-resource-policy'),'same-origin');
+        assert.equal(reply.headers.get('content-range'),'bytes 0-3/20');
+        assert(!reply.headers.has('set-cookie'));
+        assert.equal(await reply.text(),'GGUF');
+        assert.equal(reads.at(-1),file.upstreamUrl);
+    }
+}
+console.log('Local visitor model grants, revisions, range forwarding and isolation passed.');
+}

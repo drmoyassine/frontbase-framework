@@ -79,6 +79,12 @@ export const qwenModel = Object.freeze({
 
 export const browserModels: readonly BrowserModel[] = Object.freeze([nanoModel, miniModel, visionModel, qwenModel]);
 
+/** A public installation may select a published profile, never a custom source URL. */
+export function visitorMediaPath(profileId: string, asset: Pick<BrowserModel, 'path'>): string {
+    if (!/^[\da-f-]{36}$/i.test(profileId)) throw Error('Invalid visitor profile.');
+    return '/api/frontagent/visitor/' + profileId + '/media/' + asset.path.slice(weights.length);
+}
+
 export function isBrowserModelId(value: unknown): value is BrowserModel['id'] {
     return browserModels.some(entry => entry.id === value);
 }
@@ -90,4 +96,42 @@ export function browserModel(model: string): BrowserModel | undefined {
 /** Accept only decoder paths. Projectors must belong to the selected decoder. */
 export function browserModelByPath(pathname: string): BrowserModel | undefined {
     return browserModels.find(entry => entry.path === pathname);
+}
+
+// Version the exact private-note input pipeline independently of chat models.
+// A model, vocabulary, preprocessing or representation change requires a rebuild.
+export const noteVectorFormat = ['private-note-v1', 'body200', '384-f32le-unit',
+    miniLMAssets.encoder.sha256, miniLMAssets.tokenizer.sha256].join(':');
+export type PackedNoteVector = {digest:string; data:string};
+export type NoteVectorItem = {op:string; embedding?:PackedNoteVector};
+export type NoteVectorBatch = {format:string; items:NoteVectorItem[]};
+
+export async function noteSourceDigest(text:string) {
+    // Preserve the pre-sync MiniLM private-note identity byte for byte.
+    // It also breaks ties when selecting the next notes to encode. Wire or
+    // storage changes invalidate the envelope without reshuffling that queue.
+    const input = new TextEncoder().encode(JSON.stringify([
+        'v1',miniLMAssets.encoder.sha256,miniLMAssets.tokenizer.sha256,'private-note','',text,
+    ]));
+    const hash = await crypto.subtle.digest('SHA-256',input);
+    return Array.from(new Uint8Array(hash), n=>n.toString(16).padStart(2,'0')).join('');
+}
+
+function unitVector(v:Float32Array) {
+    return v.length===384 && Math.abs(Math.hypot(...v)-1)<0.001;
+}
+export function packNoteVector(digest:string, v:Float32Array):PackedNoteVector {
+    if (!/^[a-f0-9]{64}$/.test(digest) || !unitVector(v)) throw Error('Invalid private note vector.');
+    const view = new DataView(new ArrayBuffer(384*4));
+    v.forEach((value,i)=>view.setFloat32(i*4,value,true));
+    return {digest,data:btoa(String.fromCharCode(...new Uint8Array(view.buffer)))};
+}
+
+export function unpackNoteVector(value:unknown):Float32Array|undefined {
+    const v=value as Partial<PackedNoteVector>|undefined;
+    if (typeof v?.digest!=='string' || !/^[a-f0-9]{64}$/.test(v.digest) ||
+        typeof v.data!=='string' || !/^[A-Za-z0-9+/]{2048}$/.test(v.data)) return;
+    const view = new DataView(Uint8Array.from(atob(v.data), c=>c.charCodeAt(0)).buffer);
+    const vector = Float32Array.from({length:384}, (_,i)=>view.getFloat32(i*4,true));
+    return unitVector(vector) ? vector : undefined;
 }

@@ -121,5 +121,31 @@ it('adds only opted-in context labels and limits inference history without clear
             { role: 'user', content: 'Current' },
         ]);
         expect(screen.getByText('Earlier')).toBeVisible();
+        click('Input');
+        expect(screen.getByText('Draft prompt')).toBeVisible();
+        expect(screen.queryByText(/Workspace role: owner|Current screen: settings/)).toBeNull();
     } finally { Object.assign(location, original); }
+});
+
+it('explains omitted entries and available tokens without copying injected content', async()=>{
+    vi.stubGlobal('fetch',vi.fn(async()=>Response.json({sources:[],selection:{source:deviceId,model:deviceModel}})));
+    generate.mockImplementationOnce((...args:unknown[])=>{
+        const status=args[5] as (value:string)=>void;
+        status('Allocation 4096,2800,2000,3072,500,100,0,100,0,0,2,200,0,0,0,0,0');
+        status('Fragment 0,2,0,0');
+        status('Prefix 1500,500');
+        status('Using leaked private value');
+        status('Finding relevant private value');
+    });
+    mount({});
+    await send('Question');
+    await screen.findByText('Browser reply');
+    click('Stats');
+    expect(screen.getByText(/1072 tokens available/)).toBeVisible();
+    expect(screen.getByText(/2 items omitted for budget/)).toBeVisible();
+    expect(screen.getByText(/Reused 1500 tokens/)).toBeVisible();
+    expect(screen.getByText(/Saved data stays intact/)).toBeVisible();
+    click('Steps');
+    expect(screen.getByText('Finding relevant tools and skills')).toBeVisible();
+    expect(screen.queryByText(/private value/)).toBeNull();
 });

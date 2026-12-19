@@ -55,14 +55,17 @@ export function OfflineWorkspacePanel({model,local,semantic,disabled}:{
         const {ModelManager}=await import('../../../wllama/index.mjs');
         const url=new URL(model.path,location.origin).href;
         const manager=new ModelManager({allowOffline:true});
-        const projector=model.projectorPath?new URL(model.projectorPath,location.origin).href:undefined;
-        const existing=(await manager.getModels()).find(item=>item.url===url&&(!projector||item.mmprojUrl===projector)
-            &&item.size===model.bytes+(item.mmprojUrl?(model.projectorBytes??0):0));
-        if(!existing){
-            const downloaded=await manager.getModelOrDownload({url,...(projector?{mmprojUrl:projector}:{})},{
+        const projector=new URL(model.projectorPath,location.origin).href;
+        // Match the runtime's exact cache keys. loadLiquidVision opens two
+        // independent GGUF files, while Qwen opens one combined model.
+        const downloads=model.id==='vision'
+            ? [{source:{url},bytes:model.bytes},{source:{url:projector},bytes:model.projectorBytes!}]
+            : [{source:{url,mmprojUrl:projector},bytes:model.bytes+model.projectorBytes!}];
+        for(const {source,bytes} of downloads){
+            const downloaded=await manager.getModelOrDownload(source,{
                 connections:1,progressCallback:({loaded,total})=>setMessage(total?'Preparing model '+Math.floor(100*loaded/total)+'%':'Preparing model…')
             });
-            if(downloaded.size!==model.bytes+(projector?model.projectorBytes!:0))throw Error('Incomplete model download.');
+            if(downloaded.size!==bytes)throw Error('Incomplete model download.');
         }
         if(semantic){
             setMessage('Preparing semantic search…');
@@ -86,7 +89,7 @@ export function OfflineWorkspacePanel({model,local,semantic,disabled}:{
             Save on this device and sync automatically
         </label>
         {enabled&&<>
-            <p className="text-muted-foreground">Page drafts, text chats and notes save here and sync to this workspace when connected. New pages and conflicting edits require review.</p>
+            <p className="text-muted-foreground">Page drafts, text chats and notes save here and sync when connected. New pages and conflicts require review. Clearing site data before sync permanently loses unsynced changes.</p>
             {persistent!==undefined && <p className="text-xs text-muted-foreground">
                 {persistent ? 'This browser granted persistent storage. Clearing site data still removes offline copies.' :
                     <>The browser may remove offline copies when space is low. <button type="button" className="underline" disabled={busy}

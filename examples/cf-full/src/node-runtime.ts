@@ -17,6 +17,7 @@
  * Secrets are RUNTIME env only — never baked into an image (repo rule).
  */
 import { mkdirSync } from 'node:fs';
+import { modelMedia } from '../../../scripts/self-host/model-media.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { s3StorageProvider, bullmqDriver, type DbRunner } from '@frontbase/edge-infra';
@@ -122,6 +123,10 @@ const engine = await createCmsEngine({
     storageProvider,
     storageProviderFor: garage?.providerFor,
     workspaceAI: compose?.workspaceAI,
+    workspaceModelFetch: env.FRONTBASE_OFFLINE_MODELS_DIR?.trim()
+        ? await modelMedia(env.FRONTBASE_OFFLINE_MODELS_DIR.trim()) : undefined,
+    visitorModelFetch: env.FRONTBASE_VISITOR_MODELS_DIR?.trim()
+        ? await modelMedia(env.FRONTBASE_VISITOR_MODELS_DIR.trim(), env.FRONTBASE_OFFLINE_MODELS_DIR?.trim()) : undefined,
     agentControlPlane: { source: env.FRONTBASE_AGENT_CONTROL_PLANE, key: env.FRONTBASE_AGENT_CONTROL_PLANE_KEY },
     hostedFrontAgentModel: hostedModel,
     // The edge-engines system card must describe THIS host, not Cloudflare —

@@ -1,6 +1,7 @@
 import { clockTool, createFrontagent, disconnectOfflineApp, visitorSavingEnabled } from './index';
 import { enableVisitorSaving, prepareVisitor, previousTurns, saveTurn, visitorPreferenceKey } from './visitor-offline';
 import { browserModels, isBrowserModelId, qwenModel } from '@frontbase/agent/browser-models';
+import notices from '../THIRD-PARTY-NOTICES.txt?raw';
 import { streamChatCompletion } from './chat-stream';
 import { resolveVisitorProfile, type VisitorProfile } from './visitor-profile';
 import type { OfflineStore } from './offline/client';
@@ -85,7 +86,8 @@ async function start() {
     document.querySelector('h1')!.textContent = profile.name;
     const dockerProfile = profile.runtime === 'docker' ? profileId || config.get('docker') : null;
     const browser = browserModels.find(entry => entry.id === profile.browserModel) ?? qwenModel;
-    const newAgent = () => dockerProfile ? undefined : createFrontagent({ model: browser.id, tools: profile.clock ? [clockTool] : [] });
+    const localProfileId = profile.localMedia ? profileId ?? undefined : undefined;
+    const newAgent = () => dockerProfile ? undefined : createFrontagent({ model: browser.id, localProfileId, tools: profile.clock ? [clockTool] : [] });
     let agent = newAgent();
     const history: DeviceTurn[] = [{ role: 'system', content: (profile.instructions || 'Help the visitor. Answer briefly.').slice(0, 2000) }];
     if (dockerProfile) {
@@ -94,7 +96,12 @@ async function start() {
     } else {
         document.getElementById('runtime-help')!.textContent =
             browser.label + ' runs on your device. First use downloads ' + Math.round(browser.bytes / 1048576) + ' MiB.' +
-            (profile.clock ? ' Local tool selection uses another 23 MiB once.' : '');
+            (profile.clock ? ' Local tool selection uses another 23 MiB once.' : '') +
+            (localProfileId ? ' Files come from this site.' : '');
+        // Bundle the notices with the visitor so they remain available after disconnection.
+        const licenses = document.getElementById('licenses')!;
+        licenses.querySelector('small')!.textContent = notices;
+        licenses.hidden = false;
     }
     const stop = document.querySelector<HTMLButtonElement>('#stop')!;
     function line(text: string) {
@@ -144,6 +151,23 @@ async function start() {
                 (event.key === 'fb.offline.v1.visitor/' + profileId && event.oldValue !== null)))) invalidate();
     });
     window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+    // Sync can replace or delete a note while the tab stays open. Refresh
+    // the saved value without overwriting an unsaved edit in the textarea.
+    let noteVersion = 0;
+    async function refreshNote() {
+        const db = storage;
+        if (!db || invalidated || dockerProfile || !save.checked) return '';
+        const version = ++noteVersion;
+        const stored = await db.get<unknown>('memory', 'visitor-note');
+        if (version !== noteVersion || invalidated || storage !== db || !save.checked) return '';
+        const latest = typeof stored === 'string' ? stored.slice(0,500) : '';
+        if (memory.value === note) memory.value = latest;
+        note = latest;
+        return latest;
+    }
+    window.addEventListener('frontbase:offline-sync', () => {
+        void refreshNote().catch(() => { /* Never use a failed lookup for inference. */ });
+    });
     const enableDevice = async (db: OfflineStore, restore: boolean) => {
         const stored = dockerProfile ? undefined : await db.get<unknown>('memory', 'visitor-note');
         if (invalidated || storage !== db) return;
@@ -159,8 +183,11 @@ async function start() {
         }
         disconnect.hidden = false;
         document.getElementById('visitor-note')!.hidden = !!dockerProfile;
-        install.textContent = 'Refresh offline files';
-        deviceStatus.textContent = 'Saved on this browser. Sync resumes when connected.';
+        // A reopened store can contain a profile even if the download was
+        // interrupted. Only explicit preparation verifies the model files.
+        install.textContent = dockerProfile ? 'Refresh offline files' : 'Prepare this device';
+        deviceStatus.textContent = dockerProfile ? 'Chat saving is on. Replies require a connection.' :
+            'Chat saving is on. Use Prepare this device to check offline files.';
     };
     let prepare: ((manual:boolean) => Promise<void>) | undefined;
     if (profileId && endpoint && offlineEligible) {
@@ -184,14 +211,20 @@ async function start() {
             if (invalidated) return;
             if (manual && !dockerProfile && profile.clock) {
                 const { prepareVisitorRouter } = await import('./visitor-tools');
-                await prepareVisitorRouter(active.signal, text => { deviceStatus.textContent = text; });
+                await prepareVisitorRouter(active.signal, text => { deviceStatus.textContent = text; }, localProfileId);
                 if (invalidated) return;
             }
             const changed = storage !== store;
             storage = store;
             if (changed) await enableDevice(store, history.length === 1);
             if (invalidated) return;
-            deviceStatus.textContent = 'Saved on this browser. Sync resumes when connected.';
+            if (manual) {
+                install.textContent = 'Refresh offline files';
+                deviceStatus.textContent = dockerProfile ? 'Chat saving is on. Replies require a connection.' :
+                    'Saved on this browser. Offline model ready.';
+            } else {
+                deviceStatus.textContent = 'Chat saving is on. Sync resumes when connected.';
+            }
             prepared = true;
         };
         install.onclick = async () => {
@@ -202,8 +235,11 @@ async function start() {
             busy(true);
             try { await prepare!(true); }
             catch (error) {
+                const http = error instanceof Error && error.message.match(/\bHTTP [45]\d{2}\b/)?.[0];
                 deviceStatus.textContent = active.signal.aborted ? 'Stopped' :
-                    error instanceof Error ? error.message : 'Could not prepare this device.';
+                    error instanceof DOMException && error.name === 'QuotaExceededError' ?
+                    'Storage is full. Free space on this device and retry.' :
+                    'Offline setup failed' + (http ? ' (' + http + ')' : '') + (localProfileId ? '. Check this site’s model files and retry.' : '. Check your connection and retry.');
             } finally { active = undefined; busy(false); }
         };
         async function chooseSaving(enabled: boolean) {
@@ -252,7 +288,8 @@ async function start() {
                 if (value) await storage.put('memory', 'visitor-note', value);
                 else await storage.remove('memory', 'visitor-note');
                 if (invalidated) return;
-                note = value;
+                ++noteVersion;
+                note = memory.value = value;
                 deviceStatus.textContent = 'Note saved. Changes sync when connected.';
             } catch { deviceStatus.textContent = 'Could not save the note.'; }
         };
@@ -283,7 +320,15 @@ async function start() {
         history.push({ role: 'user', content: question });
         line(question); prompt.value = '';
         const answer = line('');
+        const turn={id:crypto.randomUUID(),time:Date.now()};
+        let finished=false;
         try {
+            if(storage&&save.checked){
+                try { await saveTurn(storage,question,'',profile.runtime,turn); }
+                catch { deviceStatus.textContent='Could not save this question.'; }
+                active.signal.throwIfAborted();
+                if(invalidated)return;
+            }
             const render = (text: string) => { answer.textContent = text; };
             if (dockerProfile) {
                 const response = await fetch('/api/frontagent/visitor/' + encodeURIComponent(dockerProfile), {
@@ -294,17 +339,21 @@ async function start() {
                 await streamChatCompletion(response, active.signal, render);
             } else {
                 const turns = history.length > 31 ? [history[0], ...history.slice(-29)] : [...history];
-                if (note) turns[turns.length - 1] = {role:'user', content:'Saved visitor note: ' + note + '\n' + question};
+                const savedNote = await refreshNote().catch(() => '');
+                active.signal.throwIfAborted();
+                if (invalidated) return;
+                if (savedNote) turns[turns.length - 1] = {role:'user', content:'Saved visitor note: ' + savedNote + '\n' + question};
                 await agent!.generate(turns, active.signal, render, text => { status.textContent = text; }, question);
             }
+            finished=!active.signal.aborted;
             status.textContent = '';
         } catch (error) { status.textContent = active.signal.aborted ? 'Stopped' : String(error); }
         finally {
-            if (!invalidated && answer.textContent) {
+            if (finished && !invalidated && answer.textContent?.trim()) {
                 history.push({ role: 'assistant', content: answer.textContent });
                 if (storage && save.checked) {
                     try {
-                        await saveTurn(storage, question, answer.textContent,profile.runtime);
+                        await saveTurn(storage, question, answer.textContent,profile.runtime,turn);
                         deviceStatus.textContent = 'Conversation saved. Changes sync when connected.';
                     } catch { deviceStatus.textContent = 'Could not save this turn. Check device storage and sign-in.'; }
                 }

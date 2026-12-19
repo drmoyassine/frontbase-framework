@@ -1,3 +1,4 @@
+import {noteSourceDigest,noteVectorFormat,packNoteVector} from '@frontbase/agent/browser-models';
 import assert from 'node:assert/strict';
 import {offlineDatabase} from './offline-database.mjs';
 import {createApiApp} from '../dist/api/app.js';
@@ -222,6 +223,64 @@ const otherSite = await json(post(visitor,empty,{cookie},cloud));
 assert.notEqual(otherSite.scope,guest.scope);
 assert.deepEqual(otherSite.records,[]);
 await json(post(workspace,empty,{...owner,'x-project-id':'unverified'},cloud),403);
+// Private vectors are encrypted metadata, never a note revision or a read grant.
+assert.equal(session.noteVectorFormat,noteVectorFormat);
+const note=change('note-sync',{text:'PRIVATE_note_test'},0,'memory');
+const digest=await noteSourceDigest(note.value.text);
+const unit=new Float32Array(384);
+unit[0]=1;
+const embedding=packNoteVector(digest,unit);
+const batch=(items,format=noteVectorFormat)=>({scope,changes:[],noteVectors:{format,items}});
+const write=batch([{op:note.op,embedding}]);
+const pull=batch([{op:note.op}]);
+const syncVectors=async data=>(await json(post(workspace,data))).noteVectors;
+await json(post(workspace,{scope,changes:[note]}));
+const original=(await db.query('SELECT COUNT(*) AS n FROM offline_changes'))[0].n;
+for(const data of [{...write,scope:undefined},{...write,changes:[note]},{...write,cursor:'1'},
+    batch([{op:note.op},{op:note.op}]),batch(Array.from({length:17},()=>({op:crypto.randomUUID()}))),
+    ...['bad','A'.repeat(2048),'!'.repeat(2048),Buffer.alloc(1536,255).toString('base64')].map(data=>
+        batch([{op:note.op,embedding:{...embedding,data}}]))])await json(post(workspace,data),400);
+assert.deepEqual(await syncVectors(batch([{op:note.op,embedding:{...embedding,digest:'0'.repeat(64)}}])),[]);
+assert.deepEqual(await syncVectors(batch([{op:first.op,embedding}])),[]);
+assert.deepEqual(await syncVectors(batch(write.noteVectors.items,'previous-model')),[]);
+assert.deepEqual(await syncVectors(pull),[]);
+assert.deepEqual(await syncVectors(write),write.noteVectors.items);
+assert.deepEqual(await syncVectors(write),write.noteVectors.items);
+assert.deepEqual(await syncVectors(pull),write.noteVectors.items);
+assert.deepEqual(await syncVectors(batch(pull.noteVectors.items,'old-tokenizer')),[]);
+assert.equal((await db.query('SELECT COUNT(*) AS n FROM offline_changes'))[0].n,original);
+const rowFor=async op=>(await reconnect().query('SELECT * FROM offline_changes WHERE op=?',[op]))[0];
+const encrypted=(await rowFor(note.op)).encrypted_embedding;
+assert(cipher.isEncrypted(encrypted));
+assert(!JSON.stringify(await rowFor(note.op)).includes(digest));
+assert(!encrypted.includes(embedding.data));
+if(db.dialect!=='postgres')assert.equal((await exportStateBackup(db,now(),true)).encCounts['offline_changes.encrypted_embedding'],1);
+await json(post(workspace,pull,{...owner,role:'viewer'}),403);
+await json(post(workspace,pull,{}),401);
+await json(post(workspace,pull,{user:'account-b'}),409);
+await json(post(workspace,pull,{...owner,tenant:'tenant-b'}),409);
+await json(post(visitor,{...pull,scope:guest.scope},{cookie}),403);
+const otherScope=(await json(post(workspace,empty,{user:'account-b'}))).scope;
+assert.deepEqual((await json(post(workspace,{...pull,scope:otherScope},{user:'account-b'}))).noteVectors,[]);
+// Simulate a valid ciphertext moved to the wrong operation, then damage it.
+const peerNote=change('note-peer',note.value,0,'memory');
+await json(post(workspace,{scope,changes:[peerNote]}));
+await db.exec('UPDATE offline_changes SET encrypted_embedding=? WHERE op=?',[encrypted,peerNote.op]);
+assert.deepEqual(await syncVectors(batch([{op:peerNote.op}])),[]);
+await db.exec('UPDATE offline_changes SET encrypted_embedding=? WHERE op=?',['enc:broken',note.op]);
+assert.deepEqual(await syncVectors(pull),[]);
+assert.deepEqual(await syncVectors(write),write.noteVectors.items);
+const revision=change(note.key,{text:'PRIVATE_edited'},1,'memory');
+await json(post(workspace,{scope,changes:[revision]}));
+assert.deepEqual(await syncVectors(write),[]);
+assert.equal((await rowFor(note.op)).encrypted_embedding,null);
+assert.deepEqual(await syncVectors(batch([{op:revision.op,embedding}])),[]);
+const updated=batch([{op:revision.op,embedding:packNoteVector(await noteSourceDigest(revision.value.text),unit)}]);
+assert.deepEqual(await syncVectors(updated),updated.noteVectors.items);
+await json(post(workspace,{scope,changes:[change(note.key,null,2,'memory')]}));
+assert.deepEqual(await syncVectors(updated),[]);
+assert.equal((await rowFor(revision.op)).encrypted_embedding,null);
+console.log('Private note vector API passed. Scope, role, visitor, model, replay, encryption, damage, source revision and deletion.');
 await db.exec('INSERT INTO rate_limit_counters (bucket_key, window_start, count) VALUES (?,?,?) ON CONFLICT(bucket_key) DO UPDATE SET count=excluded.count,window_start=excluded.window_start',
     ['rl:offline-sync:'+scope, now(), 120]);
 await json(post(workspace),429);

@@ -1,6 +1,10 @@
 import type { ChatCompletionParams } from '@wllama/wllama';
 
 export type WllamaCompletion = Pick<ChatCompletionParams, 'messages' | 'tools' | 'tool_choice'> & {
+    contextLimits?: import('@frontbase/agent/workspace-turn').WorkspaceBudget;
+    /** Explicit host request for one machine-readable decision, never the chat default. */
+    singleLine?: boolean;
+    inspectContext?: boolean;
     tuning?: import('@frontbase/agent/control-plane').BrowserTuning;
     generation?: import('@frontbase/agent/control-plane').WorkspaceGeneration;
     model?: string;

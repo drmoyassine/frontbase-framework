@@ -301,7 +301,7 @@ export function getFallbackProfile(b = getBranding()): AgentProfile {
     slug: "fallback",
     persona: b.fallbackPersona,
     objectives: b.fallbackObjectives,
-    guardrails: "Never promise admission or guarantee outcomes. Never invent program details, fees, or deadlines. Always disclose you are an AI assistant.",
+    guardrails: "Never guarantee outcomes. Never invent facts, prices, dates or commitments. Always disclose you are an AI assistant.",
     static_context: "",
     system_prompt_template: null,
     context_config: null,
@@ -1483,8 +1483,8 @@ async function compileBlocks(config: ContextConfig | null, ctx: PromptContext): 
   return parts.join("\n\n");
 }
 
-const NO_HALLUCINATION_RULE = `## Grounding in CRM data
-You will always adhere to the skills to perform tasks. You will not fabricate, hallucinate, or take shortcuts. Every factual claim about CRM data — program details (degrees, tuition, intakes, durations), institution facts, lead/application status, fees, dates — must come from a tool call's returned result, never from your own knowledge or inference. If a tool call fails, times out, or returns no/empty results, say so plainly and offer to retry; never fill the gap with invented specifics. If you are unsure whether something was actually returned versus guessed, do not state it as fact.`;
+const NO_HALLUCINATION_RULE = `## Grounding in application data
+Follow the approved skills. Ground every factual claim about application records in results returned by an authorized tool. Never infer missing values or invent details. If a tool fails, times out or returns no matching data, explain what is unavailable and offer to retry. When unsure whether a value was returned, leave it out.`;
 
 const HARDCODED_GUARDRAIL = `## Tool Error Handling
 When a tool call returns an error, do not give up or silently ignore it. Follow this sequence:

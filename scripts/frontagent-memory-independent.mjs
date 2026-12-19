@@ -1,0 +1,28 @@
+// Second frozen bank. First use follows the schedule and subject corrections.
+// Paired requests target the same or competing entity at a different attribute.
+export const independent=[
+    ['Where is the night market?', 'When does the night market open?', 'The night market is beside Cedar Bridge.', 'The farmers market opens at 6 am.', 'Cedar Bridge'],
+    ['When is the yearly inspection?', 'Who schedules the yearly inspection?', 'Our annual inspection takes place in October.', 'Gina schedules the monthly cleanup.', 'October'],
+    ['Who approves travel expenses?', 'Who approves training expenses?', 'Travel expenses are approved by Howard.', 'Grace approves training requests.', 'Howard'],
+    ['How much does a family ticket cost?', 'How much does a group ticket cost?', 'Family tickets cost 62 dollars.', 'Each group ticket covers 10 people.', '62'],
+    ['How long do we retain access logs?', 'How long do we retain repair logs?', 'Access logs are kept for 90 days.', 'Repair logs are in filing cabinet B.', '90 days'],
+    ['What time does the evening class start?', 'What time does the morning class start?', 'The evening class begins at 7 pm.', 'The morning class includes two breaks.', '7 pm'],
+    ['What is my favorite color?', 'What is my favorite sport?', 'My preferred color is violet.', 'My friend plays tennis.', 'violet'],
+    ['What is the status of shipment PX-604?', 'Who owns shipment PX-604?', 'Shipment PX-604 is approved.', 'Rita owns shipment PX-6041.', 'approved'],
+    ['Who is in charge of dispatch?', 'Who is in charge of collection?', 'Dylan owns dispatch.', 'Anna used to arrange collection.', 'Dylan'],
+    ['How many seats are in the gallery?', 'How many seats are in the foyer?', 'The gallery has 68 seats.', 'The foyer is near exit A.', '68'],
+    ['When does the express train leave?', 'When does the local train leave?', 'The express train departs at 9 am.', 'Local trains leave from track 4.', '9 am'],
+    ['How long can I rent a truck?', 'How much does it cost to rent a truck?', 'Truck rental lasts two days.', 'Van rental costs 43 dollars.', 'two days'],
+    ['How much is my monthly internet bill?', 'When is my internet bill due?', 'I pay 29 euros per month for broadband.', 'The water bill is due on Monday.', '29'],
+    ['Where is the design team meeting?', 'Where is the marketing team meeting?', 'The design team meets in suite S7.', 'The marketing team meets at noon.', 'S7'],
+    ['What day is the budget review?', 'What day is the staffing review?', 'The budget review is on Tuesday.', 'The staffing review is in suite S9.', 'Tuesday'],
+    ['Who repairs the red van?', 'Who repairs the red bicycle?', 'Louis repairs the red van.', 'Yuri repairs the blue bicycle.', 'Louis'],
+    ['What is the cost of the river tour?', 'Where does the river tour start?', 'The river tour costs 45 pounds.', 'The walking tour starts at Hill Square.', '45'],
+    ['Where did I park my car?', 'Who owns my car?', 'I left my vehicle in space C8.', 'My motorcycle is parked in the garage.', 'C8'],
+    ['How many rooms are in the Willow hotel?', 'How much is a room at the Willow hotel?', 'The Willow hotel has 86 rooms.', 'Rooms at Maple hotel cost 73 dollars.', '86'],
+    ['Where are the spare batteries kept?', 'Who supplies the spare batteries?', 'Extra batteries are stored inside locker N5.', 'Bill supplies chargers.', 'N5'],
+    ['How long is the safety course?', 'How long is the accounting course?', 'The safety course lasts 12 hours.', 'The accounting course costs 98 dollars.', '12 hours'],
+    ['When does the west office open?', 'When does the north office open?', 'The west office opens at 8 am.', 'The north office has 4 desks.', '8 am'],
+    ['Who coordinates volunteer shifts?', 'Who coordinates catering shifts?', 'Volunteer shifts are coordinated by Jenna.', 'Paul coordinates catering orders.', 'Jenna'],
+    ['How much did I spend on my flight?', 'How long was my flight?', 'My plane ticket cost 241 euros.', 'The train journey took 6 hours.', '241'],
+];

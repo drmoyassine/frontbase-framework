@@ -340,7 +340,7 @@ export const offlineChanges = sqliteTable('offline_changes', {
     tenantSlug: text('tenant_slug').notNull(), scopeHash: text('scope_hash').notNull(),
     seq: integer('seq').notNull(), op: text('op').notNull(), requestHash: text('request_hash').notNull(),
     itemHash: text('item_hash').notNull(), itemVersion: integer('item_version').notNull(),
-    encryptedPayload: text('encrypted_payload'), createdAt: text('created_at').notNull(),
+    encryptedPayload: text('encrypted_payload'), encryptedEmbedding: text('encrypted_embedding'), createdAt: text('created_at').notNull(),
 }, t => ({
     pk: primaryKey({columns:[t.tenantSlug,t.scopeHash,t.seq]}),
     operation: unique().on(t.tenantSlug,t.scopeHash,t.op),

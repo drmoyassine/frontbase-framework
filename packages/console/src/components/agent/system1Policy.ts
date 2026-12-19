@@ -18,6 +18,16 @@ export function selectLfmTools<T extends { name: string }>(advice: WorkspaceAdvi
     return candidates.filter(tool => selected.has(tool.name));
 }
 
+// An empty candidate set avoids a large, irrelevant tool prefill on a
+// standalone browser turn. A partial ranking or a connected tool opts out.
+const builtIns = new Set(['local_date','list_engines','engine_info','engine_status','pages_list','pages_get',
+    'pages_update','styles_list','styles_get','styles_update','styles_create','queryDatasource','triggerWorkflow']);
+export function noWorkspaceMatch(advice: WorkspaceAdvice, tools: Catalog) {
+    return advice.decision.intent === 'none' && !advice.decision.can && tools.length > 0 &&
+        tools.every(tool => builtIns.has(tool.name) && advice.ranking.some(row => row.name === tool.name)) &&
+        advice.ranking.every(row => row.similarity < LFM_TOOL_CUTOFF);
+}
+
 // Softmax and cosine measure different things. Neither one is a grant or an
 // estimate of the probability that a tool will execute successfully.
 const knownReads = new Set(['pages_list', 'list_engines', 'styles_list', 'engine_status', 'local_date']);

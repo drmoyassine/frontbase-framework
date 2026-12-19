@@ -225,6 +225,8 @@ jobs:
           node packages/backend/test/api-registration.mjs
       - name: Verify saved-view sorting, live queries and tenant isolation
         run: node packages/backend/test/pilot-live-lists.mjs
+      - name: Verify record localization migration and single-query reads
+        run: node scripts/record-localization-staging.mjs
       - name: Check community refusal rules and exact rendered bodies
         run: |
           node --test packages/backend/test/community-refusals.test.mjs

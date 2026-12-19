@@ -184,7 +184,7 @@ credentials together. The database holds custom bucket settings.
 
 ## Hosted FrontAgent
 
-Select **FrontAgent · Docker Hosted · Qwen3.5-0.8B** in **Settings → FrontAgent** to
+Select **FrontAgent · Docker Hosted · Qwen3.5-0.8B** in **AI Agents → Workspace agent → Settings** to
 use the VPS model in Workspace Agent. The browser model is still available.
 Cloudflare and Vercel use the browser FrontAgent for this feature.
 
@@ -209,8 +209,7 @@ memory. SQLite is sufficient for this setup. PostgreSQL and Redis are
 independent choices for the rest of Frontbase.
 [llama.cpp Docker images](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md)
 
-On **Settings → FrontAgent**, hold **Ctrl+Shift** and press **Plus**, then
-**Minus**, to open the administrator prompt editor. Saved settings follow
+Open **AI Agents → Workspace agent** as an administrator. To toggle the editor, hold **Ctrl+Shift** and press **Plus**, then **Minus**. Saved settings follow
 your account in the workspace. Enable tools individually. Tools marked
 **write** can change workspace data or run a workflow.
 
@@ -234,7 +233,7 @@ VPS. It uses public visitor instructions and has no workspace tools.
 
 ### External API and MCP clients
 
-In **Settings → FrontAgent**, create a key under **FrontAgent API keys**.
+In **AI Agents → API keys**, create a key under **FrontAgent API keys**.
 Copy the key and endpoint URLs from the same screen.
 The key works with both transports and can be disabled or revoked from the
 key list. Workspace owners manage these keys. Each request uses the

@@ -1,4 +1,4 @@
-import { miniLMAssets } from '@frontbase/agent/browser-models';
+import { miniLMAssets, noteSourceDigest } from '@frontbase/agent/browser-models';
 import type { WorkspaceAdvice } from './miniLMRanking';
 import { onDeviceScopeRevoked } from './deviceScope';
 import { loadMiniLMAsset, loadVisitorMiniLMAsset } from './miniLMAssets';
@@ -6,6 +6,7 @@ import workerUrl from './miniLMWorker.ts?worker&url';
 import { currentWorkspaceOffline as activeStore } from '../../../../frontagent/src/offline/client';
 
 export async function catalogDigest(category:string,entry:ToolCandidate){
+    if(category==='private-note')return noteSourceDigest(entry.description);
     const bytes=new TextEncoder().encode(JSON.stringify(['v1',miniLMAssets.encoder.sha256,miniLMAssets.tokenizer.sha256,category,entry.name,entry.description]));
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
 }
@@ -13,8 +14,13 @@ export async function catalogDigest(category:string,entry:ToolCandidate){
 import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 
-export type ToolCandidate = { name: string; description: string };
+export type ToolCandidate = { name: string; description: string; contentOnly?: boolean };
+// One object per dispatch. Reuse one query embedding across the granted
+// catalog, skills and device references, never between users or turns.
+export type TurnQuery = {text:string; vector?:Float32Array};
 export type MiniLMJob = {
+    queryVector?:Float32Array;
+    ephemeral?:boolean;
     query: string;
     tools: ToolCandidate[];
     vectors?:(Float32Array|null)[];
@@ -57,15 +63,24 @@ export async function rankWorkspaceTools(query: string, tools: ToolCandidate[], 
 }
 
 /** No execution here. Undefined means advice is unavailable. The caller chooses a fallback. */
-export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal, category='tool', status?: (text: string) => void): Promise<WorkspaceAdvice | undefined> {
+export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[], signal: AbortSignal, category='tool', status?: (text: string) => void, turn?:TurnQuery, localProfileId?:string): Promise<WorkspaceAdvice | undefined> {
+    const indexed = category==='private-index';
+    const privateInput = category==='private' || indexed;
     // Avoid a second session, queueing another prompt, or partial input truncation.
     if (active || signal.aborted || typeof Worker === 'undefined' || !query.trim() || query.length > 2048 ||
-        !tools.length || tools.length > 80 || tools.some(t => !t.name || t.name.length > 180 ||
+        (!indexed && !tools.length) || tools.length > 80 || tools.some(t => !t.name || t.name.length > 180 ||
             typeof t.description !== 'string' || t.description.length > 1024)) return;
     const names = new Set(tools.map(t => t.name));
     if (names.size !== tools.length) return;
 
-    const job: MiniLMJob = { query, tools: tools.map(({name, description}) => ({name, description})) };
+    const job: MiniLMJob = { query, tools: tools.map(({name, description, contentOnly}) => ({
+        name, description, ...(privateInput && contentOnly ? {contentOnly: true} : {}),
+    })) };
+    if (turn?.text===query && turn.vector) job.queryVector=turn.vector;
+    if (privateInput) job.ephemeral=true;
+    // A null slot requests the encoded entry back for the store-scoped RAM index.
+    // An empty batch requests just the current query vector.
+    if (indexed) job.vectors = tools.map(()=>null);
     clearTimeout(idle);
     const operation = active = new AbortController();
     const visitor = category === 'visitor';
@@ -73,7 +88,7 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
     signal.addEventListener('abort', disposeMiniLM, {once: true});
     try {
         // Only catalog entries persist. A query vector is used for this request alone.
-        const db = visitor || category==='private' ? undefined : activeStore();
+        const db = visitor || privateInput ? undefined : activeStore();
         const keys=db ? await Promise.all(tools.map(tool=>catalogDigest(category,tool))) : [];
         const saved=await db?.vectors(keys).catch(()=>undefined);
         if(saved)job.vectors=keys.map(key=>saved[key]??null);
@@ -99,7 +114,7 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
                             percent = next;
                             status('Downloading MiniLM ' + key + ' ' + percent + '%');
                         };
-                        return visitor ? loadVisitorMiniLMAsset(key, operation.signal, false, progress)
+                        return visitor ? loadVisitorMiniLMAsset(key, operation.signal, false, progress, localProfileId)
                             : loadMiniLMAsset(file, operation.signal, false, progress);
                     };
                     const tokenizer = await bytes('tokenizer');
@@ -120,6 +135,9 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
             }
             void run().catch(reject);
         });
+        if (db && db !== activeStore()) return;
+        if (turn?.text===query && advice?.queryVector?.length===384 && advice.queryVector.every(Number.isFinite))
+            turn.vector=advice.queryVector;
         const persisted=advice?.persisted;
         if(db && saved && persisted && persisted.entries.length===keys.length){
             const fresh=keys.flatMap((digest,i)=>saved[digest]?[]:[{digest,category,value:persisted.entries[i]}]);
@@ -139,3 +157,12 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
         }
     }
 }
+
+/** Use the private, ephemeral path. Never persist audience-specific search text. */
+export const rankKnowledge:import('@frontbase/agent/control-plane').KnowledgeRanker=async(query,labels,signal)=>{
+    const choices=labels.map((description,i)=>({name:String(i),description,contentOnly:true}));
+    const result=await adviseWorkspaceTurn(query,choices,signal,'private');
+    if (!result) return undefined;
+    const scores=new Map(result.ranking.map(row=>[row.name,row.similarity]));
+    return choices.map(row=>scores.get(row.name)??NaN);
+};

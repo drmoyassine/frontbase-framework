@@ -39,6 +39,27 @@ function formatRead(read: Read, value: unknown): string {
     let rows: unknown;
     let total: number | undefined;
     try { rows = JSON.parse(value); } catch { unreadable(); }
+    if (read.name === 'pages_get') {
+        if (!rows || typeof rows !== 'object' || !('success' in rows) || rows.success !== true || !('data' in rows)) unreadable();
+        const page = rows.data;
+        if (!page || typeof page !== 'object' || !('id' in page) || page.id !== read.id || !('title' in page)) unreadable();
+        if (typeof page.title !== 'string' || !page.title.trim() || page.title.length > 300 ||
+            /[\p{Cc}\p{Zl}\p{Zp}]/u.test(page.title)) unreadable();
+        return page.title;
+    }
+    if (read.name === 'engine_status') {
+        // The service can be reachable while the state database is down.
+        // Never echo provider details, connection errors or arbitrary fields.
+        if (!rows || typeof rows !== 'object' || !('service' in rows) || rows.service !== 'frontbase-edge' ||
+            !('status' in rows) || rows.status !== 'ok' || !('bindings' in rows)) unreadable();
+        const bindings = rows.bindings;
+        if (!bindings || typeof bindings !== 'object' || !('stateDb' in bindings)) unreadable();
+        const state = bindings.stateDb;
+        if (!state || typeof state !== 'object' || !('status' in state)) unreadable();
+        if (state.status === 'error') return 'Local Edge is reachable. The database check failed.';
+        if (state.status !== 'ok') unreadable();
+        return 'Local Edge is reachable. The database check passed.';
+    }
     if (read.name === 'pages_list') {
         if (!rows || typeof rows !== 'object' || !('success' in rows) || rows.success !== true ||
             !('data' in rows) || !('total' in rows) || typeof rows.total !== 'number' || !Number.isSafeInteger(rows.total)) unreadable();
@@ -77,7 +98,8 @@ export async function tryWorkspaceRead(text: string, profile: WorkspaceAgentProf
     const [tool] = workspaceTurnConfig({ ...profile, tools: [authorized] }, []).available;
     const budget = Math.min(turnBudgetMs ?? WORKSPACE_MAX_TURN_MS, WORKSPACE_MAX_TURN_MS);
     const scoped = AbortSignal.any([signal, AbortSignal.timeout(budget)]);
-    const value = await tool.run({}, scoped);
+    const args = read.name === 'pages_get' ? {id:read.id} : {};
+    const value = await tool.run(args, scoped);
     scoped.throwIfAborted();
     if (grant() !== authorized) throw new Error('Workspace tool permissions changed during the request.');
     return formatRead(read, value);

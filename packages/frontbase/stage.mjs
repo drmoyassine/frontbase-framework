@@ -185,7 +185,7 @@ for (const path of [
     'docker-compose.yml', '.env.example',
     ...['compose-init.mjs', 'garage-state.mjs', 'install-secrets.mjs', 'init-env.mjs',
         'Garage.Dockerfile', 'garage.toml', 'FrontAgent.Dockerfile', 'start-frontagent.sh',
-        'postgres-init.sql'].map(file => 'scripts/self-host/' + file),
+        'postgres-init.sql', 'tools-service.mjs', 'tools-execute.mjs'].map(file => 'scripts/self-host/' + file),
 ]) {
     templates[path === 'docker-compose.yml' ? 'compose.yaml' : path] =
         readFileSync(resolve(root, path), 'utf8').replace(/\r\n/g, '\n');

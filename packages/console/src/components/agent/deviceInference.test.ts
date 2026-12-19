@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import { browserModels, miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 import { generateOnDevice, type DeviceSession } from './deviceInference';
 import { validJob, type DeviceJob } from './deviceSharedBroker';
@@ -21,6 +22,112 @@ const profile: WorkspaceAgentProfile = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Workspace Agent browser profile dispatch', () => {
+    it('keeps a reviewed update separate from generated text and never records a declined write', async () => {
+        const changed = vi.fn();
+        const request = vi.fn(async (_url:unknown,init:RequestInit) => Response.json(
+            JSON.parse(String(init.body)).review ? {token:'once'} : {result:'Updated'}));
+        vi.stubGlobal('fetch',request);
+        const confirm=vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+        vi.stubGlobal('confirm',confirm);
+        const { reviewWorkspaceWrite }=await import('./workspaceWriteReview');
+        const signal=new AbortController().signal;
+        const update=()=>reviewWorkspaceWrite('pages_update',{id:'pg_382',title:'New title'},signal,'Review',changed);
+        await update();
+        expect(changed).not.toHaveBeenCalled();
+        expect(await update()).toBe('Updated');
+        expect(changed.mock.calls).toEqual([['pg_382']]);
+        request.mockRejectedValueOnce(new Error('Unavailable'));
+        await expect(update()).rejects.toThrow();
+        expect(changed).toHaveBeenCalledTimes(1);
+    });
+
+
+    it('uses only the currently linked reference with a published online profile',async()=>{
+        const memory={space:'jobs',preset:'record',source:'inventory',entity:'request'} as const;
+        const recipient={scope:{...memory,record:'internal-5412',tenant:'_root',workspace:'_root'},
+            actor:{kind:'user',issuer:'frontbase',id:'account-9'},agent:{id:'workspace',revision:'1'}};
+        let revoked=false, revokeDuringGeneration=false;
+        const request=vi.fn(async()=>revoked ? Response.json({}, {status:403}) :
+            Response.json({recipient,fact:{kind:'fact',text:'Work item 7224'}}));
+        vi.stubGlobal('fetch',request);
+        const requests:string[]=[];
+        const session:DeviceSession={close(){},async generate(_runtime,_messages,_context,_url,_signal,_status,send,_id,completion){
+            requests.push(JSON.stringify(completion));
+            if(revokeDuringGeneration) revoked=true;
+            send(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
+                choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
+        }};
+        const render=vi.fn();
+        const run=(allowLinkedMemory:boolean)=>generateOnDevice(session,[{role:'user',content:'Earlier question'},
+            {role:'assistant',content:'Earlier answer'},message],4096,false,new AbortController().signal,vi.fn(),render,
+            'wllama',false,{...profile,allowLinkedMemory,profile:{...profile.profile!,context:{memory}}},nanoModel.model,true);
+        await expect(run(false)).rejects.toThrow('online text');
+        expect(request).not.toHaveBeenCalled();
+        await run(true);
+        expect(requests[0]).toContain('Work item 7224');
+        expect(requests[0]).not.toMatch(/Earlier|internal-5412|account-9|inventory|pages_list/);
+        request.mockImplementationOnce(async()=>Response.json({detail:'Revoked'},{status:403}));
+        await expect(run(true)).rejects.toThrow('Revoked');
+        expect(requests).toHaveLength(1);
+        render.mockClear();
+        revokeDuringGeneration=true;
+        await expect(run(true)).rejects.toThrow(/unavailable/i);
+        expect(requests).toHaveLength(2);
+        expect(JSON.stringify(render.mock.calls)).not.toContain('Done');
+    });
+    it('selects only a published skill, in a read-only browser request, without leaking its receipt',async()=>{
+        const recipient={scope:{tenant:'_root',workspace:'west',preset:'shared',space:'lessons',audience:'staff'},
+            actor:{kind:'user',issuer:'local',id:'staff'},agent:{id:'workspace',revision:'3'}} as const;
+        const onUse=vi.fn();
+        const knowledge:import('@frontbase/agent/control-plane').KnowledgeDiscovery={
+            destination:'browser',recipient,skills:['rent'],onUse,catalog:async()=>[{
+                stamp:'fixture',matches:()=>true,qualifiers:[],topic:'reviewed-private',revision:9,kind:'skill',
+                skillId:'rent',appliesWhen:'Student rent',
+                source:{read:async()=>({kind:'fact',text:'Action: Check deposit\nWhen: Student rent'})},
+            }]};
+        const requests:string[]=[];
+        const session:DeviceSession={close(){},async generate(_runtime,_messages,_context,_url,_signal,_status,send,_id,completion){
+            requests.push(JSON.stringify(completion));
+            send(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
+                choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
+        }};
+        const run=(skills:string[])=>generateOnDevice(session,[{role:'user',content:'Student rent?'}],4096,false,
+            new AbortController().signal,vi.fn(),vi.fn(),'wllama',false,
+            {...profile,profile:{...profile.profile!,skills},skills:[{id:'rent',name:'Rent',description:'Static content'}]},
+            nanoModel.model,false,knowledge);
+        await expect(run([])).rejects.toThrow('No verified guidance');
+        await run(['rent']);
+        expect(requests).toHaveLength(1);
+        expect(requests[0]).toContain('Check deposit');
+        expect(requests[0]).not.toMatch(/pages_list|reviewed-private|Static content/);
+        expect(onUse).toHaveBeenCalledWith(expect.objectContaining({revision:9,topic:'reviewed-private'}));
+    });
+
+    it('passes the latest stated limit to the browser allocator only within allowed history', async () => {
+        const run=async(historyTurns?:number)=>{
+            let payload = '';
+            const session:DeviceSession={
+                close(){},
+                async generate(_runtime,_messages,_context,_url,_signal,_status,send,_id,completion){
+                    payload=JSON.stringify(completion);
+                    send(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
+                        choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
+                }
+            };
+            await generateOnDevice(session,[
+                {role:'user',content:'Budget: GBP 15000.'},{role:'assistant',content:'OK.'},
+                {role:'user',content:'Set the budget to GBP 24000.'},{role:'assistant',content:'Budget: GBP 90000.'},
+                {role:'user',content:'What is my budget?'}
+            ],4096,false,new AbortController().signal,vi.fn(),vi.fn(),'wllama',false,
+                {...profile,profile:{...profile.profile!,context:{historyTurns},loop:{mode:'direct'}}},nanoModel.model,false);
+            return payload;
+        };
+        const answer=await run();
+        expect(answer).toContain('budget: GBP 24000');
+        expect(answer).not.toMatch(/15000|90000/);
+        expect(await run(0)).not.toMatch(/15000|24000|90000/);
+    });
+
     it('ranks only granted skills and omits weak matches without changing a published profile', async () => {
         const skills = ['Reading','Writing','Private'].map(name=>({id:name,name,description:name+' instructions'}));
         const active:WorkspaceAgentProfile={...profile,skills,profile:{...profile.profile!,
@@ -62,7 +169,7 @@ describe('Workspace Agent browser profile dispatch', () => {
         };
         const signal = new AbortController().signal;
         await generateOnDevice(session, [message], 4096, false, signal, vi.fn(), vi.fn(), 'wllama', false, active, nanoModel.model, true);
-        expect(rank).toHaveBeenCalledWith(message.content, names.map(name => ({ name, description:name })), signal, 'tool', expect.any(Function));
+        expect(rank).toHaveBeenCalledWith(message.content, names.map(name => ({ name, description:name })), signal, 'tool', expect.any(Function), {text:message.content});
         expect(received).toEqual([failed ? ['pages_list'] : ['pages_list', 'engine_status', 'list_engines']]);
     });
     it.each([nanoModel, miniModel, visionModel])('uses only local fallback tools until a profile is saved on $id', async model => {
@@ -181,6 +288,36 @@ describe('Workspace Agent browser profile dispatch', () => {
             4096, false, new AbortController().signal, vi.fn(), render, 'wllama', false, active, miniModel.model, true);
         expect(rank).toHaveBeenCalledOnce();
         expect(render).toHaveBeenCalledWith('You are welcome.');
+    });
+
+    it.each([nanoModel,qwenModel])('uses factory conversation only for an isolated, unmodified smart turn on $id', async model => {
+        const base = { ...profile.profile!, systemPrompt:WORKSPACE_DEFAULT_PROMPT, tools:[] };
+        const published:WorkspaceAgentProfile = {...profile, defaultPrompt:WORKSPACE_DEFAULT_PROMPT,profile:base};
+        const sent:unknown[] = [];
+        const session:DeviceSession = {close(){},async generate(_engine,_messages,_context,_url,_signal,_status,write,_id,completion){
+            sent.push(completion!.messages[0].content);
+            write(JSON.stringify({id:'answer',model:model.model,created:1,object:'chat.completion.chunk',
+                choices:[{index:0,delta:{content:'Reply'},finish_reason:'stop'}]}));
+        }};
+        const run = async (content:string, active=published, followup=false) => {
+            const render=vi.fn();
+            const history = followup ? [message,{role:'assistant' as const,content:'Done'}] : [];
+            await generateOnDevice(session,[...history,{role:'user',content}],4096,false,new AbortController().signal,
+                vi.fn(),render,'wllama',false,active,model.model,true);
+            return render.mock.lastCall?.[0];
+        };
+        expect(await run('Count from 3 to 5.')).toBe('3, 4, 5');
+        expect(sent).toHaveLength(0);
+        await run('How are you?');
+        expect(sent[0]).toContain('helpful assistant');
+        expect(await run('Count to 4',published,true)).toBe('Reply');
+        expect(sent[1]).toBe(WORKSPACE_DEFAULT_PROMPT);
+        await run('Count to 4',{...published,profile:{...base,systemPrompt:'Reply in German.'}});
+        expect(sent[2]).toBe('Reply in German.');
+        await run('Count to 4',{...published,liveSuffix:'Current page is Settings'});
+        expect(sent[3]).toContain('Current page is Settings');
+        await run('Count to 4',{...published,profile:{...base,loop:{mode:'direct'}}});
+        expect(sent[4]).toBe(WORKSPACE_DEFAULT_PROMPT);
     });
 
     it('answers a granted exact read once before either model runs, even with one published tool', async () => {

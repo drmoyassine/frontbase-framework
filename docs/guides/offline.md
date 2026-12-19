@@ -4,19 +4,77 @@ This guide describes the **source implementation under test**. The published 0.6
 
 **Saving and sync are on by default.** Sign in once while online, or open an eligible public app. Large language model files are separate and load when you first use or explicitly download the browser model. On a shared device, turn off saving before starting a conversation. Guest text also syncs to this deployment.
 
+### Prepare the workspace from local media
+
+Use this option with a built source checkout on Node or the source Docker Compose stack. It replaces the download source only for authenticated workspace model assets. The browser still installs its own copy. A public visitor embed has a separate installer. This option does not provision a public visitor, a Cloudflare Worker, Vercel, another identity provider or remote inference.
+
+1. On a build machine, build the framework and stage the application, dependencies or container images for transfer. Keep the model directory outside the repository and web root. Use the exact revisions and files in [the browser catalog](../../packages/agent/src/browser-models.ts). Obtain the weights, encoder and tokenizer under their applicable licenses.
+2. From the repository root, create a new directory. Paths below are examples. The script checks byte sizes and SHA-256 pins. It never downloads files or overwrites an existing directory.
+
+```sh
+node scripts/self-host/prepare-models.mjs /srv/frontbase-models \
+  encoder=/media/model_int8.onnx tokenizer=/media/tokenizer.json \
+  nano=/media/LFM2.5-230M-Q4_K_M.gguf mini=/media/LFM2.5-350M-Q4_K_M.gguf \
+  vision=/media/LFM2.5-VL-450M-Q4_K_M.gguf \
+  vision-projector=/media/mmproj-LFM2.5-VL-450m-Q8_0.gguf \
+  qwen=/media/Qwen3.5-0.8B-Q4_K_M.gguf
+```
+
+3. Include both MiniLM files and at least one browser decoder. Omit models you will not use. Include the matching projector for images. Docker Hosted requires Qwen and, with `FRONTAGENT_VISION=1`, also `qwen-projector=/media/mmproj-F16.gguf`. After transfer, mount the verified directory read-only. Never modify active media in place.
+4. For Node set `FRONTBASE_OFFLINE_MODELS_DIR` to the absolute directory seen by the Node process. For Compose set `FRONTBASE_MODEL_MEDIA` to the absolute **host** directory in `.env`. With all images preloaded, run `docker compose -f docker-compose.yml -f docker-compose.offline.yml up -d --no-build --pull never`. The overlay replaces the hosted model volume with a read-only bind mount. Remove the overlay to return to the normal model volume. Configure internet isolation separately at the deployment boundary.
+5. Reach the local application on localhost or trusted HTTPS. Sign in locally, select the provisioned browser profile under **AI Agents**, download the model and optional image support, then enable offline reopening below. Keep the host accessible until both installation and offline reopening are ready. A missing or corrupt model fails locally. Correct the media and retry. The server will not contact the Hub as a fallback.
+
+To search only personal notes in a browser chat, enable notes in the published profile and start the question with `/notes `. This uses the current question, excludes other chat turns, attachments and tools, and asks for more information if no evidence qualifies. The answer still uses the agent's instructions and local model. For automatic retrieval from one personal note, enable notes as the only reference source and choose a reference limit of one. Check important answers against the source.
+
+### Install a published visitor agent without internet access
+
+A first visit needs access to the local Frontbase site. The site and the visitor can be isolated from the internet throughout. After preparation the visitor can close the browser and reopen the saved chat even when the site is unreachable. Use the single-site Node or source Compose deployment and trusted HTTPS or localhost.
+
+1. Choose the browser model in a published visitor profile. Use only files you have permission to redistribute. Anyone with that profile link can download its selected model. With the local clock tool enabled, visitors can also download the two MiniLM files. Visitor chat is text only, including on Vision.
+2. On a built checkout, stage a **new, separate** directory outside the web root and Docker build context. For example, prepare Nano with the following command. The helper checks sizes and SHA-256 digests without calling the Hub.
+
+```sh
+node scripts/self-host/prepare-models.mjs /srv/frontbase-visitor-models \
+  encoder=/media/model_int8.onnx tokenizer=/media/tokenizer.json \
+  nano=/media/LFM2.5-230M-Q4_K_M.gguf
+```
+
+3. Transfer the directory to the isolated host. For Node, set `FRONTBASE_VISITOR_MODELS_DIR=/srv/frontbase-visitor-models` and restart the server. For Compose, set `FRONTBASE_VISITOR_MODEL_MEDIA=/srv/frontbase-visitor-models` in `.env` and add `-f docker-compose.visitor.yml` to the existing Compose command. The following example keeps both public and private media on the local network. It assumes the private media above and all container images have already been prepared.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.offline.yml \
+  -f docker-compose.visitor.yml up -d --no-build --pull never
+```
+
+   If your host accepts only one Compose file, select **docker-compose.visitor-host.yml** and set the same `FRONTBASE_VISITOR_MODEL_MEDIA` variable. This entry point includes the regular stack and the public visitor overlay. It requires Compose support for a list of paths in `include`. Check the resolved mount with `docker compose -f docker-compose.visitor-host.yml config` before deployment. The directory must already exist on the Docker host. Private models still use the regular defaults.
+
+4. Open `/frontbase-admin/frontagent/visitor.html#profile=<published-profile-id>` on the same site. Check for **Files come from this site**. Choose **Offline access → Prepare this device** and wait for **Offline model ready**. Reopen the same link in the same browser profile with the network off and send a message. Preparing the device enables saved chat and sync. First use can also download files on demand.
+
+Browser visitors can expand **Model licenses** without connecting to a third party. The notices cover the available families. Review redistribution terms for the files you select, including the LFM commercial use conditions. For initial installation the browser must reach this site over HTTPS or loopback. A device can report no internet connectivity even when that local origin is reachable.
+
+The visitor overlay mounts only the approved public directory read-only. It can run alone if other services are already provisioned or disabled. It does not disable internet access or prepare hosted inference. Without the overlay or Node option, the regular public download source remains in use. Private workspace media is never a fallback. Keep the two mounts distinct.
+
+If preparation fails, check the published model, the file set and free browser storage. Correct the media offline, mount a verified replacement and retry. Never edit active media in place. Missing or invalid files fail locally. Publishing a different model changes new downloads immediately. A device that already received public files can keep them while disconnected. Reconnect and prepare again after changing the published profile.
+
 ### Use the builder
 
-1. Sign in as a workspace manager. Frontbase opens encrypted local storage, starts sync and saves the page list, published agent configuration and app files in the background. In **Settings → FrontAgent → Offline access**, check for **Saving locally and syncing**. Use **Save** as usual. With local storage available the builder journals an existing page before sending the edit to the server.
+1. Sign in as a workspace manager. Frontbase opens encrypted local storage, starts sync and saves the page list, published agent configuration and app files in the background. In **AI Agents → Workspace agent → Settings → Offline access**, check for **Saving locally and syncing**. Use **Save** as usual. With local storage available the builder journals an existing page before sending the edit to the server.
 2. The open session can keep working during a connection loss. To reopen private pages after closing the tab or reloading offline, set a unique offline passphrase of at least ten characters and select **Enable offline reopening**. Wait for **Ready for offline reopening**. For offline replies use a Browser Hosted model on wllama once online or download it from settings first. If needed, download image support separately.
 3. While disconnected, reopen `/frontbase-admin/pages` in the same browser and unlock it with the passphrase. You can edit layouts, preview using the local renderer, create drafts, and **Save offline**. Live data previews, translation and publication need the server.
-4. Open Workspace Agent from the offline pages list. **Saved chats, notes and search** restores chats for the selected model, saves or forgets notes, and searches enabled capabilities, components, saved page names or notes. Choose a result to insert it into your message. Selection never runs a tool. A prepared profile can use the local clock and list up to ten saved page names if those read-only tools are enabled. Remote tools, server writes, remote providers and server-only skills stay unavailable offline.
+4. Open Workspace Agent from the offline pages list. **Saved chats, notes and search** restores chats for the selected model, saves or forgets notes, and searches enabled capabilities, components, saved page names, saved view titles or notes. Choose a result to insert it into your message. Selection never runs a tool. A prepared profile can use the local clock and list up to ten saved page names if those read-only tools are enabled. Remote tools, server writes, remote providers and server-only skills stay unavailable offline.
 5. Save outstanding edits before reconnecting. Sign back into the original workspace if needed. Existing drafts sync after authorization and revision checks. Open **Review offline drafts** to create a private server draft for a new page, save a conflicting version as a separate private copy, download JSON or discard a local copy. Check Pages before retrying any interrupted creation. Publishing remains a separate action.
 
-**Settings → FrontAgent → Offline access** also offers **Sync now**, conflict review and **Refresh offline copy**. Uncheck **Save on this device and sync automatically** to stop saving and unlink the workspace on this device. This preference survives a reload. Refresh after changing the model, instructions, page set or app version. For concurrent edits to personal records, the current server value is retained with an offline copy to review. Choose **Keep synced version** or **Use my offline change**. Model weights, KV state, raw files, auth tokens and tool execution traces are excluded from replication. Messages can contain sensitive text, including any results the assistant quotes. Browser, Docker and connected provider chats save text under separate model identities. History does not turn a hosted provider into an offline model. Start a new thread before a serialized conversation grows past 120 KiB.
+**AI Agents → Workspace agent → Settings → Offline access** also offers **Sync now**, conflict review and **Refresh offline copy**. Uncheck **Save on this device and sync automatically** to stop saving and unlink the workspace on this device. This preference survives a reload. Refresh after changing the model, instructions, page set or app version. For concurrent edits to personal records, the current server value is retained with an offline copy to review. Choose **Keep synced version** or **Use my offline change**. Model weights, KV state, raw files, auth tokens and tool execution traces are excluded from replication. Messages can contain sensitive text, including any results the assistant quotes. Browser, Docker and connected provider chats save text under separate model identities. History does not turn a hosted provider into an offline model. Start a new thread before a serialized conversation grows past 120 KiB.
+
+### Choose what browser chat can look up
+
+In the profile editor, open **Prompt → Live context → Look up on this device**. Select the sources the browser may search automatically and set a limit of 1–8 matches. Leave a source unchecked to keep it out of automatic lookup. Manual search remains available. Selecting a result puts it in your message, which can be sent to the selected provider when you press Send.
+
+The browser considers up to 24 entries per private source and 80 components, prioritizing matching words. With MiniLM available it compares the query with candidate descriptions. At most two matches per source enter a reply. Automatic excerpts stay in the latest browser request. The agent turns off tools for that reply. A model can still quote an excerpt in its answer, which may sync with chat history.
 
 ### Use a published app or visitor chat
 
-- In an eligible same-site visitor chat, sending the first message starts local storage and sync. The visible saving checkbox lets visitors opt out before sending. For a browser model, first use also prepares the offline runtime. You can save a memory under **Remember for future conversations**. Reopen the same URL to use the saved browser model offline. The visitor restores up to 15 recent pairs. Offline chat is text only. Docker visitor history can sync, but new replies require a connection.
+- In an eligible same-site visitor chat, sending the first message starts local storage and sync. The visible saving checkbox lets visitors opt out before sending. For a browser model, first use also prepares the offline runtime. You can save a memory under **Remember for future conversations**. Saving a blank note clears it. Other open browser chats refresh saved notes after sync and check again before replying. Disconnected devices can still use their last saved copy until they reconnect. Reopen the same URL to use the saved browser model offline. The visitor restores up to 15 recent pairs. Offline chat is text only. Docker visitor history can sync, but new replies require a connection.
 - Visiting an eligible published page with hydration saves an anonymous copy of just that page. Ordinary page visits do not download PGlite or model weights. A page can opt out with `<meta name="frontbase-offline" content="off">`. To stop automatic public snapshots for this browser origin, set `localStorage.setItem('fb.offline.v1.public.disabled', '1')`. This is separate from saving personal records.
 - The live layout renderer can save simple anonymous static pages containing headings, plain text, layout containers and separators. Signed-in responses, forms, live records, lists, dynamic templates and custom widgets remain excluded. The saved representation has no frontend editor. Check a clean browser visit and then reopen the same URL offline before relying on it.
 - For explicit preloading, link to `/frontbase-admin/frontagent/visitor.html#page=/my-page`. Confirm **Save offline** while online. A same-origin embedded agent also tries to save its containing page. You can nominate up to 31 additional public links on the first page with `<a href="/help" data-frontbase-offline>Help</a>`.
