@@ -3,6 +3,7 @@ import {isSimpleInterpolation} from '../liquid-core/sync.js';
 import {compilePublishedLiquid, type PublishedLiquid} from './lib/published-liquid.js';
 import {applyBlockVersion, walkBlockTree} from '../block-versions.js';
 import {bindingWithTemplateFields, liveViewBindingSchema, templateRecordFields} from '../directory/live-list.js';
+import {compileRowInstructions, type RowInstruction} from './row-instructions.js';
 import {classifyComponent} from './classification.js';
 import {buildResponsiveCSS, buildVisibilityCSS} from './styleHelpers.js';
 import type {PageComponent, PageLayoutData} from './types.js';
@@ -19,7 +20,7 @@ export type PublishedRenderPlan = {
     nodes: Array<[string, Skeleton]>;
     forms?: Array<[string, {input:string; form:PublicFormDraft; en:Record<string,string>; ar:Record<string,string>}]>;
     liquid?: Array<[string,PublishedLiquid]>;
-    lists: Array<[string, {input: string; columns?: string[]}]>;
+    lists: Array<[string, {input: string; columns?: string[]; row?: RowInstruction[]}]>;
 };
 
 type Binding = {columnOrder?: string[]};
@@ -71,7 +72,8 @@ export function compilePublishedRenderPlan(layout: PageLayoutData): PublishedRen
                 const projected = publicationListColumns(layout, effective, binding as Binding);
                 if (!('source' in binding) || !binding.source) liveViewBindingSchema.parse(projected);
                 const columns = projected.columnOrder;
-                lists.push([nodeKey, {input: JSON.stringify(binding), ...(columns && {columns})}]);
+                const row = effective.type === 'Repeater' ? compileRowInstructions(effective.children ?? []) : undefined;
+                lists.push([nodeKey, {input: JSON.stringify(binding), ...(columns && {columns}), ...(row && {row})}]);
             }
             const styles = effective.stylesData || effective.styles;
             const responsiveCss = styles ? buildResponsiveCSS(effective.id, styles) : '';
@@ -100,6 +102,10 @@ function index(plan: PublishedRenderPlan) {
         indexes.set(plan, indexesForPlan);
     }
     return indexesForPlan;
+}
+
+export function publishedRowInstructions(plan: PublishedRenderPlan, node: PageComponent) {
+    return index(plan).lists.get(key(node.id, node.props?._blockVersionId as string | undefined))?.row;
 }
 
 export function publishedRenderSkeleton(plan: PublishedRenderPlan | undefined, node: PageComponent) {

@@ -1,8 +1,9 @@
 import type {CompiledInterpolation} from '../liquid-core/sync.js';
 import {publicationPageContext} from '../template-policy.js';
-import {publishedFormSkeleton,publishedLiquidPrograms,publishedRenderSkeleton,type PublishedRenderPlan} from './publication-plan.js';
+import {linkRowInstructions, type LinkedRowNode} from './row-instructions.js';
+import {publishedRowInstructions, publishedFormSkeleton,publishedLiquidPrograms,publishedRenderSkeleton,type PublishedRenderPlan} from './publication-plan.js';
 import {bindingWithTemplateFields} from '../directory/live-list.js';
-import {publicConditionContext, contextReader} from '../conditions.js';
+import {publicConditionContext, contextReader, evaluateCondition} from '../conditions.js';
 import { applyBlockVersion, selectBlockVersion, validateBlockVersions, blockVersionPossible, cloneBlockTree } from '../block-versions.js';
 import { escapeHtml } from './components/lib/utils.js';
 import { templateMenuLabels } from '../localization/surfaces.js';
@@ -84,9 +85,31 @@ function joinRendered(parts: RenderResult[]): RenderResult {
         : parts.join('');
 }
 
-function renderComponent(component: PageComponent, context: TemplateContext, budget: RenderBudget = { remaining: 20000 }): RenderResult {
+type RowFrame = {
+    nodes: LinkedRowNode[];
+    prefix: string;
+    read: ReturnType<typeof contextReader>;
+};
+type RowStep = {frame: RowFrame; index: number};
+
+// Use the same component renderer and binding context as the ordinary path.
+// Only materialize the current instance. Its children stay in the linked plan.
+function renderRowRange(frame: RowFrame, start: number, end: number, context: TemplateContext, budget: RenderBudget): RenderResult {
+    const parts: RenderResult[] = [];
+    for (let i = start; i < end; i = frame.nodes[i]!.end) {
+        const {source} = frame.nodes[i]!;
+        const component = {
+            ...source, id: frame.prefix + (i + 1),
+            props: {...source.props, _templateSourceId: source.id},
+        };
+        parts.push(renderComponent(component, context, budget, {frame, index: i}));
+    }
+    return joinRendered(parts);
+}
+
+function renderComponent(component: PageComponent, context: TemplateContext, budget: RenderBudget = { remaining: 20000 }, step?: RowStep): RenderResult {
     let rendered: RenderResult;
-    try { rendered = renderComponentImpl(component, context, budget); }
+    try { rendered = renderComponentImpl(component, context, budget, step); }
     catch (error) { return Promise.reject(error); }
     const source = component.props?._templateSourceId;
     if (!budget.observe && (typeof source !== 'string' || !!component.versions?.length)) return rendered;
@@ -100,7 +123,7 @@ function renderComponent(component: PageComponent, context: TemplateContext, bud
     return typeof rendered === 'string' ? wrap(rendered) : rendered.then(wrap);
 }
 
-function renderComponentImpl(component: PageComponent, context: TemplateContext, budget: RenderBudget): RenderResult {
+function renderComponentImpl(component: PageComponent, context: TemplateContext, budget: RenderBudget, step?: RowStep): RenderResult {
     if (--budget.remaining < 0) throw Error('Block render budget exceeded');
     if(component.stylesData?.values)component={...component,styles:stylesWithOverrides(component.styles,component.stylesData.values)};
     const versions = component.versions;
@@ -137,7 +160,7 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
 
     const renderVisible = (isClientSideCondition: boolean, visibilityResult: boolean): RenderResult => {
         if (!isClientSideCondition && !visibilityResult) return '';
-        const propsValue = resolvePropsValue(props, context, budget.interpolations, budget.recordScopes, budget.navigate, publishedLiquidPrograms(budget.renderPlan));
+        const propsValue = step && !step.frame.nodes[step.index]!.resolveProps ? {...props} : resolvePropsValue(props, context, budget.interpolations, budget.recordScopes, budget.navigate, publishedLiquidPrograms(budget.renderPlan));
         const renderResolved = (resolvedProps: Record<string, unknown>): RenderResult => {
             if (type === 'Navbar' && resolvedProps.logo) {
                 const favicon = typeof context.app?.faviconUrl === 'string' ? context.app.faviconUrl : undefined;
@@ -184,15 +207,24 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
                 return renderLayoutComponent(type,id,resolvedProps,styles||{},html,component.visibility);
             }
 
-            const skeleton = publishedRenderSkeleton(budget.renderPlan, component);
+            const skeleton = step ? undefined : publishedRenderSkeleton(budget.renderPlan, component);
             const classification = skeleton?.classification ?? classifyComponent(type);
 
             // Render children recursively (async)
             const initialRows=(type==='Repeater'||type==='Card'&&props?.binding)&&Array.isArray(props?.initialRows)?props.initialRows as Record<string,unknown>[]:undefined;
-            const renderedChildren = initialRows ? joinRendered((type === 'Card' ? initialRows.slice(0, 1) : initialRows).map((row, index) => {
+            const code = type === 'Repeater' && initialRows && initialRows.length > 1 && budget.renderPlan && !budget.observe
+                ? publishedRowInstructions(budget.renderPlan, component) : undefined;
+            const rowNodes = code && children ? linkRowInstructions(code, children) : undefined;
+            const renderedChildren = step
+                ? renderRowRange(step.frame, step.index + 1, step.frame.nodes[step.index]!.end, context, budget)
+                : initialRows ? joinRendered((type === 'Card' ? initialRows.slice(0, 1) : initialRows).map((row, index) => {
+                const rowContext = { ...context, record: row };
+                if (index > 0 && rowNodes) {
+                    const frame = {nodes: rowNodes, prefix: `${id}--row-${index}-`, read: contextReader(rowContext)};
+                    return renderRowRange(frame, 0, rowNodes.length, rowContext, budget);
+                }
                 let counter = 0;
                 const unit = index === 0 ? children ?? [] : cloneBlockTree(children ?? [], () => `${id}--row-${index}-${++counter}`, true);
-                const rowContext = { ...context, record: row };
                 return joinRendered(unit.map(child => renderComponent(child, rowContext, budget)));
             })) : children ? joinRendered(children.map(child => renderComponent(child, context, budget))) : '';
 
@@ -275,6 +307,7 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
         return propsValue instanceof Promise ? propsValue.then(renderResolved) : renderResolved(propsValue);
     };
     if (!visibilityCondition) return renderVisible(false, true);
+    if (step) return renderVisible(false, evaluateCondition(step.frame.nodes[step.index]!.condition, step.frame.read));
     return evaluateVisibilityCondition(visibilityCondition, context)
         .then(({ isClientSideCondition, visibilityResult }) => renderVisible(isClientSideCondition, visibilityResult));
 }
