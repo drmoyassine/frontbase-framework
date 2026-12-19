@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./browser/service-worker": {"types":"./dist/sw.d.ts","import":"./dist/sw.js"},
+    "./layout-enrichment": {"types":"./dist/layout-enrichment.d.ts","import":"./dist/layout-enrichment.js"},
     "./query-rows": {"types":"./dist/query-rows.d.ts","import":"./dist/query-rows.js"},
     "./directory/starter": {"types":"./dist/directory/starter.d.ts","import":"./dist/directory/starter.js"},
     "./deployment-bootstrap": {"types":"./dist/deployment-bootstrap.d.ts","import":"./dist/deployment-bootstrap.js"},
