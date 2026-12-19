@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {sqliteRunner} from '@frontbase/edge-infra';
+import {NATIVE_R2_PROVIDER_ID,sqliteRunner} from '@frontbase/edge-infra';
+import {createBookingDetail} from '../../edge-core/dist/directory/booking-detail.js';
 import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createApiApp} from '../dist/api/app.js';
@@ -10,7 +11,11 @@ import {PagesStore} from '../dist/api/pages-store.js';
 import {SiteConfigurationStore} from '../dist/api/site-configuration-store.js';
 const db=sqliteRunner(':memory:');await migrateUp(db);
 const now='2026-11-15T00:00:00Z',owner='alpha';let tenant=owner,role='owner',authed=true;
-const app=await createApiApp({makeRunner:async()=>db,resolvePrincipal:async()=>({user:authed?{id:'admin',role}:null,tenant}),sessionSecret:'isolated-layout-test',now:()=>now});
+let privateBucket=true;
+const app=await createApiApp({makeRunner:async()=>db,
+    formSecurity:{scannerUrl:'https://scanner.example.test/scan',scannerToken:'synthetic-scanner-access-token-only'},
+    storageProviderFor:()=>({async listBuckets(){return [{id:'private',public:!privateBucket}]},async getBucket(){return {public:!privateBucket}}}),
+    resolvePrincipal:async()=>({user:authed?{id:'admin',role}:null,tenant}),sessionSecret:'isolated-layout-test',now:()=>now});
 const pages=new PagesStore(db,owner);
 const page=await pages.create({name:'Home',slug:'home',layout_data:{root:{},content:[{id:'title',type:'Heading',props:{text:'Layout only'}}]}},crypto.randomUUID(),now);
 await pages.update(page.id,{isHomepage:true},now);await pages.publish(page.id,'local',now);
@@ -46,6 +51,14 @@ try{
  const other=await pages.create({name:'About',slug:'about',layout_data:{root:{},content:[]}},crypto.randomUUID(),now);
  await pages.publish(other.id,'local',now);
  const single={...input,pageIds:[other.id],baseHash:prepared.hash};
+ // Reuse never substitutes for route authorization, even with a known active hash.
+ role='viewer';
+ assert.equal((await post('prepare',single)).status,403);
+ assert.equal((await post('publish',{hash:prepared.hash,expected:null})).status,403);
+ role='owner';
+ tenant='other';
+ assert.equal((await post('prepare',single)).status,409);
+ tenant=owner;
  const reviewed=await post('prepare',single);
  assert.equal(reviewed.status,200,await reviewed.clone().text());
  const result=await liveStore.get((await reviewed.json()).hash);
@@ -56,6 +69,29 @@ try{
   const retired=await app.request('/api/project/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   assert.equal(retired.status,410);assert.equal((await retired.json()).code,'snapshot_publication_retired');
  }
+ // A reused application form must still pass the current upload policy at activation.
+ const content=JSON.parse(JSON.stringify(createBookingDetail('program'),(key,value)=>
+   key==='upload' && value ? {...value,providerId:NATIVE_R2_PROVIDER_ID,bucket:'private'} : value));
+ const flatten=nodes=>nodes.flatMap(node=>[node,...flatten(node.children??[])]);
+ const form=flatten(content).filter(node=>node.id==='bfx-program-contact-tabs-application-form');
+ assert.equal(form.length,1);
+ const uploadPage=await pages.create({name:'Registration',slug:'registration',layout_data:{
+   root:{},content:form}},crypto.randomUUID(),now);
+ await pages.publish(uploadPage.id,'local',now);
+ const activeBefore=await liveStore.active();
+ const application=await post('prepare',{...input,pageIds:[uploadPage.id,other.id]});
+ assert.equal(application.status,200,await application.clone().text());
+ const applicationHash=(await application.json()).hash;
+ const appPointer=await liveStore.publish(applicationHash,activeBefore.pointer,now);
+ const proposal=await post('prepare',{...single,baseHash:applicationHash});
+ assert.equal(proposal.status,200);
+ privateBucket=false;
+ const refused=await post('publish',{hash:(await proposal.json()).hash,expected:appPointer});
+ assert.equal(refused.status,422);
+ assert.equal((await refused.json()).elementIssues[0].code,'form_scanner_required');
+ assert.deepEqual((await liveStore.active()).pointer,appPointer);
+ privateBucket=true;
+ await liveStore.publish(activeBefore.pointer.hash,appPointer,now);
  const workspace=await app.request('/api/project/translation-batches/homepage/workspace/');assert.equal((await workspace.json()).mode,'live');
  const history=await app.request('/api/project/site-configuration/publication/read/',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
  assert.equal(history.status,422,'historical read keeps its existing validation instead of being retired');

@@ -8,7 +8,7 @@ import {validateDetailBindings} from '@frontbase/edge-core';
 import {directorySources,sitePageReferenceSchema,liveViewBindings,bookingPaletteSchema} from '@frontbase/edge-core/directory/configuration';
 import {PagesStore} from '../pages-store.js';
 import {SiteConfigurationStore} from '../site-configuration-store.js';
-import {LiveLayoutPublicationStore,liveLayoutPublicationSchema} from '../live-layout-publication.js';
+import {LiveLayoutPublicationStore} from '../live-layout-publication.js';
 import {consoleDataAdministrator,protectPublishedLiveSource} from '../published-live-access.js';
 import {TranslationGenerationStore} from '../translation-generation.js';
 import {liveLayoutReader,resolveDirectoryViewScope,type LiveLayoutHost} from '../live-layout-reader.js';
@@ -173,15 +173,10 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
                     if(replacement&&!saved.some(page=>page.pageId===selected))pending.push(replacement);
                 }
             }
-            const layout=liveLayoutPublicationSchema.parse({schemaVersion:3,runtimeVersion:'live-layout-v1',configuration:draft.configuration,templates,staticPages,locales:previous?.layout.locales??parsed.data.locales});
-            const institutionColumns=new Set<string>(),programColumns=new Set<string>();
-            for(const page of [...layout.templates,...layout.staticPages])if(JSON.stringify(page.layout).includes('record.columns.')){
-                const used=validateDetailBindings(page.layout as unknown as PageLayoutData,viewScope?.selectedBindingColumns);
-                for(const name of used.institution)institutionColumns.add(name);
-                for(const name of used.program)programColumns.add(name);
-            }
-            const id=await store.prepare({...layout,...(institutionColumns.size?{institutionBindingColumns:[...institutionColumns].sort()}: {}),
-                ...(programColumns.size?{programBindingColumns:[...programColumns].sort()}: {})},now());
+            const id=await store.prepareSelection({
+                schemaVersion:3,runtimeVersion:'live-layout-v1',configuration:draft.configuration,
+                templates,staticPages,locales:previous?.layout.locales??parsed.data.locales,
+            },viewScope?.selectedBindingColumns,now());
             return c.json({hash:id,mode:'live',pageCount:templates.length+staticPages.length});
         }catch{return c.json({detail:'Layout publication could not be completed. Check its bindings and configuration.'},422);}
     });

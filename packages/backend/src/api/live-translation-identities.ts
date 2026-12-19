@@ -32,9 +32,9 @@ export function preparedTranslationIds(plan:TranslationIdentityPlan|undefined,sc
     return entries;
 }
 
-/** Persist only the canonical identity hashes. The running request still inventories
- * visible fields, reads current heads and compares the current source text. */
-export async function compileTranslationIds(layout:PageLayoutData,displayPlan:DisplaySurfacePlan,scope:LocalizationScope,pageId:string):Promise<TranslationIdentityPlan|undefined>{
+// Preserve discovery order, including nested props and Block Versions. The writer
+// fingerprints exactly the same ordered inputs that the identity compiler uses.
+export function translationIdentityInputs(layout:PageLayoutData,displayPlan:DisplaySurfacePlan,pageId:string){
     let fields:DisplayField[];
     try{fields=homepageDisplayFields(homepageDisplayLayout(layout),displayPlan);}
     catch(error){
@@ -43,8 +43,16 @@ export async function compileTranslationIds(layout:PageLayoutData,displayPlan:Di
         if(error instanceof Error&&['locale_surface_limit','locale_text_limit'].includes(error.message))return;
         throw error;
     }
-    const entries=await Promise.all(fields.filter(field=>!field.record).map(async(field):Promise<[string,string]|null>=>{
-        try{return [displayFieldKey(field),await translationUnitId(scope,displayResource(field,pageId))];}
+    return fields.filter(field=>!field.record).map(field=>[displayFieldKey(field),displayResource(field,pageId)] as const);
+}
+
+/** Persist only the canonical identity hashes. The running request still inventories
+ * visible fields, reads current heads and compares the current source text. */
+export async function compileTranslationIds(layout:PageLayoutData,displayPlan:DisplaySurfacePlan,scope:LocalizationScope,pageId:string,
+    inputs=translationIdentityInputs(layout,displayPlan,pageId)):Promise<TranslationIdentityPlan|undefined>{
+    if(!inputs)return;
+    const entries=await Promise.all(inputs.map(async([key,resource]):Promise<[string,string]|null>=>{
+        try{return [key,await translationUnitId(scope,resource)];}
         catch(error){if(error instanceof z.ZodError)return null;throw error;}
     }));
     const valid=entries.filter(entry=>entry!==null);

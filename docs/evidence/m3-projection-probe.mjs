@@ -54,7 +54,7 @@ if (tracing) {
     loaded.add(file);
     let source = String(result.source);
     for (const name of targets[file]) {
-      const pattern = new RegExp((['get','save'].includes(name) ? 'async ' : 'function ') + name + '\\([^)]*\\) \\{', 'g');
+      const pattern = new RegExp((['get','save'].includes(name) ? 'async ' : 'function ') + name + '\\([^\\n{]*\\) \\{', 'g');
       assert.equal(source.match(pattern)?.length, 1, name);
       source = source.replace(pattern, '$& globalThis.__m3Count("' + name + '");');
     }
@@ -214,7 +214,8 @@ try {
       assert.equal(prepared.pageCount,6);
       if (stages && iteration >= 0) {
         const metrics = records.at(-1);
-        for (const key of ['rawParse','plannedParse','homeIds','templateIds','save']) assert.ok(metrics[key] > 0, key);
+        metrics.templateIds ??= 0; // An incremental writer can skip every unchanged template.
+        for (const key of ['rawParse','plannedParse','homeIds','save']) assert.ok(metrics[key] > 0, key);
       }
       assert.notEqual(prepared.hash,pointer?.hash);
       const next = await sample(mode+'Activate', () => post('publish',{hash:prepared.hash,expected:pointer}));

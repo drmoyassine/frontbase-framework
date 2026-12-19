@@ -4,10 +4,10 @@ import {stableStringify} from '@frontbase/compiler/manifest';
 import {directoryConfigurationSchema,immutableDirectoryConfiguration,liveViewBindings,projectSharedDirectoryPreview,projectTemplatePresentation,compilePublishedDirectoryProjection,type PublishedDirectoryProjectionPlan} from '@frontbase/edge-core/directory/configuration';
 import {publicationTemplateSchema,publicationPathSchema} from '@frontbase/edge-core/directory/publication';
 import {compilePublishedRenderPlan,type PageLayoutData,type PublishedRenderPlan,type PublicFormDraft} from '@frontbase/edge-core';
-import {detailBindingColumnsSchema,validateDetailBindings} from '@frontbase/edge-core';
+import {detailBindingColumnsSchema,validateDetailBindings,type DetailBindingColumns} from '@frontbase/edge-core';
 import {compileDisplaySurfacePlan,type DisplaySurfacePlan} from '@frontbase/edge-core/localization';
 import {publicationHash,publicationBytesHash} from './publication-hash.js';
-import {compileTranslationIds,translationIdentityPlanSchema,type TranslationIdentityPlan} from './live-translation-identities.js';
+import {compileTranslationIds,translationIdentityInputs,translationIdentityPlanSchema,type TranslationIdentityPlan} from './live-translation-identities.js';
 import {TranslationStorageStore} from './translation-storage.js';
 import {compilePublishedRoutes} from './published-route-bindings.js';
 
@@ -105,6 +105,11 @@ export const LIVE_LAYOUT_ACTIVE='live_layout:active:v1';
 const versionKey=(value:string)=>'live_layout:version:v1:'+hash.parse(value);
 const manifestKey = (id: string) => 'live_layout:index:v1:' + hash.parse(id);
 const artifactKey = (id: string) => 'live_layout:artifact:v1:' + hash.parse(id);
+// Writer-only receipts. Bump this namespace when compiler semantics or schemas
+// change. Old readers see exactly the same index, artifacts and pointer.
+const compilerRevision = 'live_layout:inputs:v1:';
+const receiptKey = (id:string) => compilerRevision + hash.parse(id);
+type ReuseCandidate = {artifact:string; proof:string};
 const manifests = new WeakMap<DbRunner, Map<string, z.infer<typeof manifestSchema>>>();
 const artifacts = new WeakMap<DbRunner, Map<string, LayoutArtifact>>();
 function remember<T>(cache: WeakMap<DbRunner, Map<string, T>>, db: DbRunner, key: string, value: T, max: number): T {
@@ -115,6 +120,9 @@ function remember<T>(cache: WeakMap<DbRunner, Map<string, T>>, db: DbRunner, key
     return value;
 }
 const bytesHash = (raw: string) => publicationBytesHash(new TextEncoder().encode(raw));
+// Bind the ordered input hashes to the verified index, which includes every
+// output digest. A changed page needs just one input hash, regardless of output.
+const receiptChecksum = (id:string,proofs:unknown[]) => bytesHash(compilerRevision + id + JSON.stringify(proofs));
 async function decodeVerified(raw: string, digest: string, max: number): Promise<unknown> {
     if (raw.length > max || await bytesHash(raw) !== digest) throw Error('layout_integrity_failed');
     return JSON.parse(raw);
@@ -203,12 +211,67 @@ export class LiveLayoutPublicationStore{
         await this.db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?) ON CONFLICT(tenant_slug,key) DO NOTHING',[this.owner,key,raw,now]);
         if (await this.raw(key) !== raw) throw Error('layout_write_failed');
     }
+    // Only the tenant's active release may supply candidates. A receipt alone
+    // cannot select a digest. Old releases and missing hints use the full path.
+    private async candidates() {
+        const candidates = new Map<string, ReuseCandidate>();
+        // The full writer can still repair an unavailable or older publication.
+        // Partial requests have already checked the active base in the route.
+        let manifest: z.infer<typeof manifestSchema>;
+        let proofs: unknown;
+        try {
+            const raw = await this.raw(LIVE_LAYOUT_ACTIVE);
+            if (raw === null) return candidates;
+            const {hash:id} = liveLayoutPointer(JSON.parse(raw));
+            const rows = await this.db.query('SELECT key,value FROM settings WHERE tenant_slug = ? AND key IN (?,?)',
+                [this.owner,receiptKey(id),manifestKey(id)]);
+            const receipt = rows.find(row=>row.key===receiptKey(id))?.value;
+            const index = rows.find(row=>row.key===manifestKey(id))?.value;
+            if (typeof receipt !== 'string' || receipt.length > 70_000 || typeof index !== 'string') return candidates;
+            const hint = JSON.parse(receipt);
+            proofs = hint?.proofs;
+            if (!Array.isArray(proofs) || hint.checksum !== await receiptChecksum(id,proofs)) return candidates;
+            manifest = manifestSchema.parse(await decodeVerified(index,id,8_000_000));
+        } catch {
+            // No trusted reference can be used. Every new blob must pass save().
+            return candidates;
+        }
+        const refs = [...manifest.templates,...manifest.staticPages];
+        if (proofs.length !== refs.length) return candidates;
+        refs.forEach(({pageId,artifact},i)=>{
+            const proof = proofs[i];
+            if (typeof proof === 'string' && proof.length === 64) candidates.set(pageId,{artifact,proof});
+        });
+        return candidates;
+    }
+
+    /** Route input is untrusted. Select columns only from the current view scope.
+     * Parse the assembled pages once here, then validate the projected result below. */
+    async prepareSelection(input:unknown,columns:DetailBindingColumns|undefined,now:string) {
+        const layout=liveLayoutPublicationSchema.parse(input);
+        if (layout.institutionBindingColumns || layout.programBindingColumns)
+            throw Error('unexpected_binding_columns');
+        const institution=new Set<string>(),program=new Set<string>();
+        for(const page of [...layout.templates,...layout.staticPages])if(JSON.stringify(page.layout).includes('record.columns.')){
+            const used=validateDetailBindings(page.layout as unknown as PageLayoutData,columns);
+            for(const name of used.institution)institution.add(name);
+            for(const name of used.program)program.add(name);
+        }
+        if(institution.size)layout.institutionBindingColumns=detailBindingColumnsSchema.parse([...institution].sort());
+        if(program.size)layout.programBindingColumns=detailBindingColumnsSchema.parse([...program].sort());
+        return this.prepareValidated(layout,now);
+    }
+
     async prepare(input:LiveLayoutPublication,now:string){
         const parsed=liveLayoutPublicationSchema.parse(input);
         for(const page of [...parsed.templates,...parsed.staticPages]){
             if(JSON.stringify(page.layout).includes('record.columns.'))
                 validateDetailBindings(page.layout as unknown as PageLayoutData,{institution:parsed.institutionBindingColumns,program:parsed.programBindingColumns});
         }
+        return this.prepareValidated(parsed,now);
+    }
+
+    private async prepareValidated(parsed:LiveLayoutPublication,now:string) {
         const compile=<T extends {layout:unknown}>(page:T):T=>({...page,layout:projectSharedDirectoryPreview(page.layout as PageLayoutData,parsed.configuration)});
         const templates=parsed.templates.map(compile),staticPages=parsed.staticPages.map(compile);
         const displayPlans=Object.fromEntries([...templates,...staticPages].map(page=>[page.pageId,compileDisplaySurfacePlan(page.layout as unknown as PageLayoutData)]));
@@ -219,30 +282,68 @@ export class LiveLayoutPublicationStore{
                 if(error instanceof Error&&error.message==='translation_storage_unavailable')return null;
                 throw error;
             }):null;
+        const previous = await this.candidates();
+        const proofs: (string|null)[] = [];
+        const scope = await publicationHash({
+            owner:this.owner,projectId,locales:validated.locales,configuration:validated.configuration,
+            institution:validated.institutionBindingColumns,program:validated.programBindingColumns,
+            schema:validated.schemaVersion,runtime:validated.runtimeVersion,
+        });
         const indexPage = async <T extends Template | StaticPage>(page: T) => {
             const {layout, ...metadata} = page;
             const displayPlan=displayPlans[page.pageId]!;
+            const canonical = stableStringify(layout);
+            let presentation:PageLayoutData|undefined;
+            let inputs:ReturnType<typeof translationIdentityInputs>;
+            if (projectId) {
+                try {
+                    presentation = projectTemplatePresentation(layout as unknown as PageLayoutData,validated.configuration);
+                    inputs = translationIdentityInputs(presentation,displayPlan,page.pageId);
+                } catch(error) {
+                    if (!(error instanceof z.ZodError)) throw error;
+                }
+            }
+
+            // The canonical layout alone loses discovery order. Include the checked
+            // display plan and ordered translation resources. Both JSON segments
+            // are compact, with literal newlines escaped by the serializer.
+            const proof = await bytesHash(scope + canonical + '\n' + JSON.stringify([metadata,displayPlan,inputs]));
+            const candidate = previous.get(page.pageId);
+            if (candidate && candidate.proof === proof) {
+                // Bypass the serving cache. A missing blob can be regenerated.
+                // Corrupt bytes must never enter a new release.
+                const stored = await this.raw(artifactKey(candidate.artifact));
+                if (stored !== null) {
+                    const prior = await decodeVerified(stored,candidate.artifact,4_000_000) as LayoutArtifact;
+                    const ids = prior.translationIds;
+                    if (prior.version === 1 && prior.renderPlan?.version === 1 && prior.directoryPlan?.version === 1
+                        && JSON.stringify(prior.layout) === canonical
+                        && (!projectId || (ids?.pageId === page.pageId && ids.scope.tenantId === this.owner && ids.scope.projectId === projectId))) {
+                        proofs.push(candidate.proof);
+                        return {...metadata,artifact:candidate.artifact};
+                    }
+                }
+            }
             const directoryPlan=compilePublishedDirectoryProjection(layout as unknown as PageLayoutData);
             // Compile from the canonical bytes the loader will restore. CSS declaration order is significant.
-            const renderPlan=compilePublishedRenderPlan(JSON.parse(stableStringify(layout)) as PageLayoutData);
+            const renderPlan=compilePublishedRenderPlan(JSON.parse(canonical) as PageLayoutData);
             let translationIds:TranslationIdentityPlan|undefined;
-            if(projectId){
+            if(projectId && presentation && inputs){
                 try{
-                    translationIds=await compileTranslationIds(projectTemplatePresentation(layout as unknown as PageLayoutData,validated.configuration),
-                        displayPlan,{tenantId:this.owner,projectId},page.pageId);
+                    translationIds=await compileTranslationIds(presentation,displayPlan,{tenantId:this.owner,projectId},page.pageId,inputs);
                 }catch(error){
-                    // Compatibility layouts that only fail derived presentation validation
-                    // must still be storable. Rendering already validates their presentation.
                     if(!(error instanceof z.ZodError))throw error;
                 }
             }
             let raw = stableStringify({version: 1, layout, displayPlan, translationIds, directoryPlan, renderPlan});
             // Preserve the existing size allowance for layout/binding content.
+            const complete = raw.length <= 4_000_000 && (!projectId || !!translationIds);
             if (raw.length > 4_000_000) raw = stableStringify({version: 1, layout, displayPlan, translationIds});
             if (translationIds && raw.length > 4_000_000) raw = stableStringify({version: 1, layout, displayPlan});
             if (raw.length > 4_000_000) throw Error('layout_artifact_size');
             const artifact = await bytesHash(raw);
             await this.save(artifactKey(artifact), raw, now);
+            proofs.push(complete ? proof : null);
             return {...metadata, artifact};
         };
         const {displayPlans: _plans, ...metadata} = validated;
@@ -256,6 +357,12 @@ export class LiveLayoutPublicationStore{
         if (raw.length > 8_000_000) throw Error('layout_manifest_size');
         const id = await bytesHash(raw);
         await this.save(manifestKey(id), raw, now);
+        // Receipts are disposable hints. Never replace immutable publication data
+        // or make activation depend on a successful hint write.
+        try {
+            await this.db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?) ON CONFLICT(tenant_slug,key) DO NOTHING',
+                [this.owner,receiptKey(id),JSON.stringify({proofs,checksum:await receiptChecksum(id,proofs)}),now]);
+        } catch { /* A later prepare will compile from validated inputs. */ }
         return id;
     }
     async activeForServing() {

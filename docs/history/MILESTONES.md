@@ -1,3 +1,5 @@
+2026-12-19 · **M3 item 6 implemented locally.** [Paired comparison](../evidence/m3-incremental.md) against 125d7c11 covers single-page, unchanged, full selection and all-changed releases. Local evidence only. Item 7 is next. Compare remote persistence costs before rollout. Hosted serving and M5 qualification remain open.
+
 2026-12-19 · **M2 closed. M3 item 6 measured locally.** Nine commits through b3bce85c pushed to codex/framework-cleanup-plan. [Exit checks and publication baseline](../evidence/m3-projections.md) cover both manifest projections and the live writer. Next measure safe artifact reuse on representative partial publications. The 104 existing ledger differences, hosted measurements and M5 qualification remain open. No runtime change in this review.
 
 2026-12-19 · **M2 ready for exit review.** [Item 5](../evidence/m2-row-ownership.md) keeps defensive copies and isolates nested data. Raw runner interfaces are unchanged. Items 2–5 have local evidence. Review the milestone before M3 item 6 on publication projections. Include the new copy cost in the M3 serving comparison. M5 retains independent qualification.
