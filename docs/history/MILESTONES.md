@@ -1,3 +1,5 @@
+2026-12-19 · **M2 active.** [Item 4](../evidence/m2-localized-reads.md) completed local read profiling and approval checks. Retain the reader and both storage modes. Next is item 5, adapter row ownership and nested mutation. Hosted measurements and isolated live revocation remain with M3, independent qualification with M5.
+
 2026-12-19 · **M2 active.** [Directory isolation](../evidence/m2-directory-boundaries.md) completes backlog item 3 at 764c338f. The four-file cycle is gone and the existing configuration entry remains available. Next, separate localized query counts from approval processing costs. Hosted comparisons stay in M3 and M5.
 
 2026-12-19 · **M1 closed. M2 active.** Owner deferred remaining hosted comparisons to M3 and independent qualification to M5. [First M2 change](../evidence/m2-query-boundaries.md) at 61dcdbb0 removes the six-file query cycle. Workspace build, type checks, targeted tests and contract gate passed. Both revisions have the same 104 stored-ledger mismatches across 334 operations. Review those separately. Next M2 candidate is directory schema isolation. No rollout.
