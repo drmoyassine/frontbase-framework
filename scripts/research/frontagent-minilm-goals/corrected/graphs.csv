@@ -1,0 +1,5 @@
+tag,sha,changes,spec,free,median_ms
+baseline,afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1,{},{},3995,15.9421
+stock,afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1,{},{},4178,20.1141
+edited,06243f70022e5ec86276a4d51bf1bfa40a1436c27c68fd5b8d88c9167f4b3d17,"{'onnx::MatMul_836_quantized': 111688, 'onnx::MatMul_862_quantized': 103000, 'encoder.layer.5.output.LayerNorm.weight': 384}","{'att': 0.2, 'mode': 'independent', 'strength': 0.31, 'shuffle': False}",3960,12.7748
+shuffled,45e7a9d4ae878b5100bf01ef5c55873776f26ce7eaedb825cd1497afbed10d76,"{'onnx::MatMul_836_quantized': 111726, 'onnx::MatMul_862_quantized': 102511, 'encoder.layer.5.output.LayerNorm.weight': 384}","{'att': 0.2, 'mode': 'independent', 'strength': 0.31, 'shuffle': True}",4070,12.5364
