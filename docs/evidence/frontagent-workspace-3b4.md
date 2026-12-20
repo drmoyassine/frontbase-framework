@@ -57,6 +57,38 @@ The Qwen Horizon comparison hit the memory guard at 2,671 MiB available. It resu
 - All 11 local npm archives passed the existing size budgets. Backend used 2,481,309 of 2,482,624 compressed bytes. Recheck the 1,315-byte margin after integrating with main.
 - No credentials or live providers were used. No production workspace was modified. The local research base and the PR #80 merge differ by 27 and 11 commits respectively. Offline files and documentation overlap.
 
+## Live checks at `12dc2e7e`
+
+[PR #81](https://github.com/drmoyassine/frontbase-framework/pull/81) reconciled the 3B.4 changes with recovery, record localization and the other main-branch work. [All 13 PR checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/50625508390) and the [post-merge contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/50626829800) passed. The Git trees of the CI head `4bb2bff9` and merge `12dc2e7e` were identical.
+
+### Production surfaces
+
+| Target | Revision evidence | Checks |
+| --- | --- | --- |
+| Study in USA | Worker `1c224cb4-24fb-43c1-bfe3-63e49bc54580` | 23 bindings preserved. Published page and workspace shell passed. |
+| Frontbase Cloud | Worker `2b04e89f-1e8d-45e1-8e4e-7e19bcdf45bd` | 17 bindings preserved. Root redirect and both admin shells passed. |
+| VPS | EasyPanel pulled the #81 merge from main | Six healthy services including FrontAgent. |
+
+Both Workers used the CI Worker (SHA-256 `7e719b98cfe3c8383f9069750120ae4a6fb361bd1347c33c9189326209fdad1a`). The additional cloud console was built from that tree. Each Worker passed zero-traffic checks before promotion and live checks afterward. All three sites served matching workspace JavaScript and offline manifest bytes, reported setup complete and returned HTTP 401 for anonymous workspace chat.
+
+### Live providers in isolated workspaces
+
+The [SQLite fixture](../../scripts/research/frontagent-workspace/workspace.mjs) used production migrations, 20 synthetic pages (seed 6), the published default prompt, actual page routes and a test principal. The chat endpoint received `harness: true`, the local-edge binding identifier and the current provider model. All 75 compiled agent and workspace-route JavaScript files matched the CI archive after line-ending normalization. Authentication on the three production dashboards remains a separate boundary. No private production records or profiles were used.
+
+The local Docker test used stock Qwen3.5-0.8B Q4_K_M on llama-server, 4,096 tokens, six threads, a 2,304 MiB container limit and a read-only model mount. The remote test used the live Workers AI binding with `@cf/google/gemma-4-26b-a4b-it`. Runs were serial. No service was provisioned on the VPS for this test.
+
+Each binding passed the same ten routing and continuation checks with **zero model calls**. List pages, request a slug, reject a different owner, accept the original owner's option 1 (`reed-ledger`), reject replay, request another slug, reject after a role change, extract the second word of “Ink Cedar Linen” (`Cedar`), request a slug without a list and reject the continuation after reducing the profile to `pages_list`. All four rejected requests per binding returned 409. No wrong-source selection was observed.
+
+The three remaining requests reached each real provider. The table lists streamed text deltas and elapsed time through the final event. It describes one run per provider, with the Docker copy retry shown. Timing includes transport and orchestration.
+
+| Prompt | Docker Qwen | Workers AI Gemma |
+| --- | --- | --- |
+| Repeat only “Blue Lantern Silver River” | 18 deltas, 3.92 s. Added a preamble. On the initial attempt it refused and invented a franchise explanation. | 5 deltas, 1.41 s. Returned the four words with a period. |
+| Explain a URL slug and its location | 30 deltas, 2.70 s. Incorrectly located it in the page title. | 32 deltas, 1.62 s. Located it in the URL. |
+| Write a heading containing “workshops” | 16 deltas, 2.11 s. Used singular “Workshop” in the heading. | 4 deltas, 0.82 s. Returned “Weekly Workshops”. |
+
+Transport, authorization and answer quality have separate outcomes. A simple substring check would have accepted the incorrect Qwen explanation and the plural in the introductory text. Inspect the answer itself when evaluating short formatting tasks. This sample does not establish a per-category accuracy rate.
+
 ## Remaining qualification
 
-The 95% per-category target is directional. Keep zero unauthorized disclosures, wrong-source selections, duplicate effects and wrong approvals as blocking requirements. Check fresh, unscripted workspace tasks, real Docker and remote inference, live role changes and settings preserved through a release-branch integration. Carry raw word-selection errors into the next evaluation. Do not infer general reasoning accuracy from a targeted operation.
+The 95% per-category target is directional. Keep zero unauthorized disclosures, wrong-source selections, duplicate effects and wrong approvals as blocking requirements. Expand the natural-language bank, test actual account revocation and session recovery through signed-in clients, and retain the raw generation errors. Do not infer general reasoning accuracy from a targeted operation.
