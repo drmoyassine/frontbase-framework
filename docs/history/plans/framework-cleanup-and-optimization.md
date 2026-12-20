@@ -1,10 +1,10 @@
 # Framework cleanup and optimization
 
-Initial inventory from `2324c198`. Reviewed 2026-12-20 · main `c3405c00` · planning branch pushed through `8e71bf92` · integration code `fc666b62`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
+Initial inventory from `2324c198`. Reviewed 2026-12-20 · main `17a000c8` · pre-merge control `c3405c00` · integration head `f76d916a`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
 
 ## Resume here
 
-**2026-12-20 · Cleanup 0–8 and A/B.3 complete.** M1–M3 remain closed on the planning branch. M4 has a [local combined candidate](framework-architecture-performance.md#integration-check) with 14 selected patches. The held publication writer, Saved View reuse and optional edit index stay out. Cleanup 9–12 remains parked for implementation. M5 qualification is queued.
+**2026-12-20 · Cleanup 0–8 and A/B.3 complete.** M1–M3 remain closed. The [M4 integration](framework-architecture-performance.md#integration-check) merged in [PR #83](https://github.com/drmoyassine/frontbase-framework/pull/83). The publication writer trial, Saved View reuse and optional edit index remain out. Cleanup 9–12 remains parked for implementation. M5 qualification is queued.
 
 ### How the plans fit together
 
@@ -17,7 +17,7 @@ Cleanup phases 9–12 remain parked for implementation. Continue maintaining evi
 | 11 · Integrations | [A/B.3](../../evidence/cloud-scope-ab.md#ab3-hosted-verification) and matching P14 provider evidence | Recheck invitation and project-switch failures. Exercise remaining real provider and cross-tenant operations. Simulated checks remain labeled separately. |
 | 12 · Records | [Roadmap status](framework-architecture-performance.md#execution-order-and-exit-evidence), [audit](../PUBLIC-RELEASE-AUDIT.md) and [milestones](../MILESTONES.md) | Refresh inventories, compatibility exceptions, package sizes and support boundaries. Record unresolved decisions before closeout. |
 
-**Current next action.** Compare the isolated branch with the latest main and run clean CI before merging. Follow the [M4 checks](framework-architecture-performance.md#remaining-m4-work). Keep main and integrated performance measurements separate. When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
+**Current next action.** Use the merged tree for the next EN/AR browser baseline, paired with `c3405c00`. Measure simple, KPI, chart and mixed pages before deciding whether to split chart loading. Follow the [M4 checks](framework-architecture-performance.md#remaining-m4-work). When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
 
 The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
 
@@ -77,7 +77,8 @@ Historical control only. The [reference PR run](https://github.com/drmoyassine/f
 - [x] Record A/B.3 completion, scope, limitations and links in the audit, milestones and Cloud evidence.
 - [x] Reconcile M1–M5 and P0–P14 through `e3b9f856` against main `12dc2e7e`. Record branch overlap, review groups, experiments on hold and missing qualification.
 - [x] Check the combined package inventory, permission changes, timer recovery and Smart routing on the isolated candidate. See [coverage and limitations](framework-architecture-performance.md#integration-check).
-- [ ] Repeat equivalent main and candidate build and browser measurements. Match revision, provider and scenario before reusing [M5 results](framework-architecture-performance.md#qualification-checklist).
+- [x] Verify the integrated tree through [PR verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/50646137879) and [main verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/50647695074). All 14 PR jobs passed on the first attempt in 13 min 30 s. Main verified the same tree in 30 s and reused those results. Both figures measure wall time.
+- [ ] Pair build and browser measurements at `c3405c00` and `17a000c8`. Match revision, provider and scenario before reusing [M5 results](framework-architecture-performance.md#qualification-checklist).
 - [ ] Reconcile older API inventories with current coverage while preserving historical counts. Refresh CI timings and archive measurements after the other phases. Explain changes from offline and FrontAgent development.
 - [ ] Check links and reconcile open items with the audit and milestones. Record final evidence, unresolved risks and the next owner action. Keep release claims within the [release strategy](../PUBLIC-RELEASE-STRATEGY.md).
 
