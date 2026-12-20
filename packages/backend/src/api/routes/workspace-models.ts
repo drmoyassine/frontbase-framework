@@ -10,7 +10,7 @@ import type { KeyValueStore } from '../store.js';
 import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
-import { canPreviewWorkspaceDraft, defaultWorkspaceAgentPrompt, workspaceAgentProfile } from './workspace-agent-profile.js';
+import { canPreviewWorkspaceDraft, defaultWorkspaceAgentPrompt, workspaceAgentProfile, profileKey } from './workspace-agent-profile.js';
 
 import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
@@ -395,6 +395,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                 return await runHostedWorkspaceHarness({
                     ...(link&&{memory:link.memory,linked:true}),
                     request:c.req.raw, dispatch:request=>app.fetch(request),
+                    identity:{store:kv(t),tenant:t,owner:profileKey(c.get('principal'))??'',source:source.id,model},
                     modelWindow:source.provider==='binding' ? binding?.contextWindow ?? (source.hosted ? 4096 : undefined) : undefined,
                     inferenceDestination:destination,
                     role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,

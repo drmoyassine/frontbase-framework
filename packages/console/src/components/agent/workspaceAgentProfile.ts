@@ -15,6 +15,8 @@ export type WorkspaceAgentProfile = {
     revisions?: AgentRevisionState<WorkspaceAgentDraft>;
     defaultPrompt: string;
     devicePages?: boolean;
+    /** User, authentication session and current published revision. */
+    routingTag?:string;
     /** Per-turn flag. Never persisted with offline profiles. */
     allowLinkedMemory?:boolean;
     /** In-memory only. Called after an approved built-in page edit succeeded. */

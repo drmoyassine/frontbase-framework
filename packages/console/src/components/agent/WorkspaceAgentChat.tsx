@@ -72,6 +72,10 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     const [usage, setUsage] = useState('');
     const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
+    // Keep the pending choice outside the transcript. Edits, regeneration, history
+    // restores, cancellation and a change of agent all discard the previous cursor.
+    const dialogue=useRef<import('./workspaceDialogue').BrowserDialogue>({chat:crypto.randomUUID()});
+    const continuation=useRef<string|undefined>(undefined);
     const retentionMinutes = useRef<number | undefined>(undefined);
     const [deviceSession] = useState(createDeviceSessionRetention);
     const semantic = !!device && usesMiniLM(device.model, device);
@@ -83,6 +87,10 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     const testRef = useRef(handlers?.startTest);
     testRef.current = handlers?.startTest;
     const append = useCallback(async (message: { role: string; content: string; attachments?: WorkspaceAttachment[]; files?: File[]; vision?: boolean }, history: ChatMessage[] = messages) => {
+        const token=history===messages?continuation.current:undefined;
+        continuation.current=undefined;
+        const active={chat:dialogue.current.chat,cursor:history===messages?dialogue.current.cursor:undefined};
+        dialogue.current={chat:active.chat};
         const userMsg: ChatMessage = {
             id: crypto.randomUUID(),
             role: 'user',
@@ -163,13 +171,15 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 const input = noteQuery ? [{role:'user' as const, content:question}]
                     : workspaceHistoryWindow(allMessages, turn?.settings.profile?.context);
                 await generateOnDevice(observer?.device(session) ?? session, input, device.context, device.inventory && !turn?.localOnly && !noteQuery,
-                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined);
+                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active);
+                controller.signal.throwIfAborted();
+                dialogue.current=active;
                 return;
             }
             const historyForProvider=workspaceHistoryWindow(allMessages,context);
             const response = await fetch(apiUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json',...(token&&bodyPayload.harness===true?{'x-frontbase-continuation':token}:{}) },
                 body: JSON.stringify({ ...bodyPayload, messages: bodyPayload.harness ? workingTransport(historyForProvider) : historyForProvider,
                     ...(bodyPayload.harness && context?.screen && { screen: screenLabel() }) }),
                 signal: controller.signal,
@@ -178,8 +188,16 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (bodyPayload.harness === true) {
                 const { streamWorkspaceHarnessReply } = await import('./workspaceHarnessStream');
                 const { reviewWorkspaceWrite } = await import('./workspaceWriteReview');
+                const tag=response.headers.get('x-frontbase-routing-tag')??undefined;
+                let keepDraft=true;
                 await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record,
-                    (name,args,signal)=>reviewWorkspaceWrite(name,args,signal,name,updated), observer?.passUsage);
+                    async (name,args,signal)=>{
+                        const result=await reviewWorkspaceWrite(name,args,signal,name,updated,tag);
+                        keepDraft=result.startsWith('The user declined');
+                        return result;
+                    }, observer?.passUsage);
+                controller.signal.throwIfAborted();
+                continuation.current=keepDraft?response.headers.get('x-frontbase-continuation')??undefined:undefined;
                 return;
             }
             if (!response.ok) {
@@ -304,6 +322,8 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     }, [apiUrl, bodyPayload, messages, device, deviceSession, loadProfile, acceptsAttachments, acceptsImages, semantic, context]);
 
     const reset = useCallback(() => {
+        dialogue.current={chat:crypto.randomUUID()};
+        continuation.current=undefined;
         abortRef.current?.abort();
         deviceSession.close();
         setMessages([]); setUsage(''); setProgress('');

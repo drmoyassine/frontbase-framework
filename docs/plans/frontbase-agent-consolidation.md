@@ -1,10 +1,10 @@
 # Frontbase agent consolidation plan
 
-Reviewed 20 December 2026 against the [merged recovery work](https://github.com/drmoyassine/frontbase-framework/pull/80) at `20678034` and the local 3B.3 experiment based on `f554c021`. [Priorities](#execution-order) · [Runtime coverage](#runtime-coverage) · [All 13 modules](#agent-capability-status) · [3B.3 results](#sprint-3b3-results) · [Offline checks](#offline-verification-checkpoint) · [Release work](#immediate-open-tasks)
+Reviewed 20 December 2026 against the [merged recovery work](https://github.com/drmoyassine/frontbase-framework/pull/80) at `20678034` and the [local 3B.4 integration](#sprint-3b4-results) based on `27034d55`. [Priorities](#execution-order) · [Runtime coverage](#runtime-coverage) · [All 13 modules](#agent-capability-status) · [3B.3 results](#sprint-3b3-results) · [Offline checks](#offline-verification-checkpoint) · [Release work](#immediate-open-tasks)
 
 ## Current position
 
-**Keep the parser experimental.** The [3B.3 read adapter](#sprint-3b3-results) recovered all 50 earlier list misses per profile and passed all 12 fresh routing categories. A separate paired test found 530/800 correct word answers. Three profiles received shorter instructions after an interruption. Keep the current attribution limits and test the instructions independently. The [2K.5 integration](#immediate-open-tasks) merged separately. Production, npm and the Smart defaults were unchanged by these tests.
+**3A and 3B are integrated locally.** The shared Smart policy now handles authorized workspace reads, follow-up questions, corrections, cancellations and permission changes in the browser and hosted paths. [3B.4](#sprint-3b4-results) isolated the effect of prompt wording and added a narrow literal-text operation. The four browser profiles passed the targeted product checks. Broader generated answer quality is still below the directional target. No merge, deployment or npm promotion in this sprint.
 
 | What we learned | What it changes |
 | --- | --- |
@@ -17,7 +17,7 @@ Reviewed 20 December 2026 against the [merged recovery work](https://github.com/
 
 | Priority | Deliverable | Decision to make |
 | --- | --- | --- |
-| Now · Quality | [3B.3 results](#sprint-3b3-results) | Separate the effect of short-answer instructions from interruptions. Compare both prompts in both conversation states, including new position and exact-word requests. Keep the same grader and preserve read safety. |
+| Now · Quality | [3B.4 results](#sprint-3b4-results) | Check the combined branch on isolated hosted workspaces with real providers, fresh natural conversations, a restricted account and permission changes. Keep raw answer and tool-source scores separate. |
 | In parallel · Reliability | [2K.5 integration](#immediate-open-tasks) | [PR #80](https://github.com/drmoyassine/frontbase-framework/pull/80) merged at `20678034`. [Post-merge checks passed](https://github.com/drmoyassine/frontbase-framework/actions/runs/50607365998). Host, rollback and physical device checks remain open. |
 | Before promotion | [Independent and host checks](#independent-and-host-checks) | Freeze one candidate, run fresh cases and verify profiles, grants, cancellation and restart at the host boundary. Review each supported runtime separately. |
 | Then · Module 3 | [3C–3H](#remaining-module-3-work) | Investigate strategies with a measurable gain, then calibrate, test switching, verify outcomes, expose proven controls and qualify the runtimes. Retain existing Smart if the router fails. |
@@ -41,7 +41,7 @@ Reviewed 20 December 2026 against the [merged recovery work](https://github.com/
 
 ### Deployment evidence
 
-On 20 December, [PR #80](https://github.com/drmoyassine/frontbase-framework/pull/80) merged the isolated [2K.5 recovery work](https://github.com/drmoyassine/frontbase-framework/blob/20678034d6669aacd89ad065e15dd262f5406556/docs/evidence/frontagent-2k5-integration.md) at `20678034`. [Contracts passed](https://github.com/drmoyassine/frontbase-framework/actions/runs/50607365998). That commit and research base `f554c021` have 11 and 26 commits respectively outside their common history. The [3B coordinator](../../packages/agent/src/control-plane/clarification.ts) has no product caller. The [3B.1 intent policy](../../scripts/research/frontagent-intent/intent.mjs) and [3B.3 read adapter](../../scripts/research/frontagent-phrasing/route.mjs) run in the research harness. The site entries below describe past checks. This review did not probe production.
+On 20 December, [PR #80](https://github.com/drmoyassine/frontbase-framework/pull/80) merged the isolated [2K.5 recovery work](https://github.com/drmoyassine/frontbase-framework/blob/20678034d6669aacd89ad065e15dd262f5406556/docs/evidence/frontagent-2k5-integration.md) at `20678034`. [Contracts passed](https://github.com/drmoyassine/frontbase-framework/actions/runs/50607365998). The [shared policy](../../packages/agent/src/control-plane/workspace-routing.ts) now calls the clarification coordinator on the local research branch. Reconcile the branch with main before rollout. The site entries below describe past checks. This sprint used local test accounts.
 
 | Surface | Last verified state | Scope |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ On 20 December, [PR #80](https://github.com/drmoyassine/frontbase-framework/pull
 | --- | --- | --- |
 | Framework and hosts | Phases A and B delivered. [Independent Windows and Linux clients](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed normal Supabase Auth sign-in, PostgreSQL conflict resolution, retry and deletion on a temporary VPS site. | Physical phone tests and release-candidate rollout. Other identity providers and customer accounts were outside this exercise. |
 | Discovery and memory | Modules 1.1a–d and 2A–2J have implementation and results. The browser uses wllama and defaults to MiniLM. Docker defaults to Qwen3.5-0.8B. | Experimental note ranking and sealed vector reuse need a promotion decision. Shared records require host enrollment. The learning example covers synthetic application events. Each host still supplies its own review process and outcome evidence. |
-| Product roadmap | [3.0A through 3B.3](#next-agent-features) screened locally. [The clarification coordinator](../../packages/agent/src/control-plane/clarification.ts) has lab coverage. | Verify the combined policy, host integration and cross-runtime behavior before changing defaults. Training, video, multilingual expansion and consumer cutover remain deferred. |
+| Product roadmap | [3A and 3B](#sprint-3b4-results) integrated in the local workspace harness. | Qualify real hosts and generalization before rollout. Training, video, multilingual expansion and consumer cutover remain deferred. |
 
 **Ownership.** Frontbase owns the common harness, memory contracts and authorization checks. Applications own the assignments, success criteria, data sources and their editors. Keep one published profile per agent. Resolve capabilities at the selected runtime. Use the existing Prompt, Loop, Settings and Test surfaces for new controls.
 
@@ -180,7 +180,7 @@ Use this table for current status. The [Studio verification record](../evidence/
 | 0E · Safeguards | Integrated | Scoped approvals and replay denial. The disposable 2K.5 tests covered cancellation, grant removal and rollback. | Verify mid-action revocation on supported visitor and connected-provider paths before expanding access. |
 | 1 · Semantic discovery | Integrated with experiments | [Browser catalog](../evidence/frontagent-studio.md#module-1-discovery) covers granted tools and skills, optional notes, pages, components and saved views. Hosted selection uses keywords. [Private note trials](#memory-sprints) cover partial indexes and synchronized vectors. | Recheck mixed reads, cold starts, catalog churn and access changes with real identities. Decide separately whether to enable private note ranking and vector reuse. |
 | 2 · Context, memory and learning | Integrated with host-specific paths | Smart and Custom allocation, explicit working state, scoped history, reviewed knowledge and application-defined outcomes. [2K.5 software checks](#offline-verification-checkpoint) covered two clients, conflict recovery and shared records. | Repeat on the integrated candidate. Physical eviction, reliable extraction from open conversation and consistent learning gains on unseen tasks remain unproven. |
-| 3 · Smart reasoning | 3B.3 screened locally | MiniLM relevance, clarification guidance and the [browser Qwen switch](../../packages/console/src/components/agent/deviceInference.ts) are available. The new routing and clarification policies remain experimental. | The [3B.3 experiment](#sprint-3b3-results) improved read coverage. Capability questions, word selection, arithmetic and real host checks remain open. [3C–3H](#remaining-module-3-work) cover reasoning and runtime acceptance. No Qwen edit qualified for promotion. |
+| 3 · Smart reasoning | [3B.4 integrated locally](#sprint-3b4-results) | Smart workspace routing, scoped clarification and bounded text operations. Open-ended answers, real provider qualification and [3C–3H](#remaining-module-3-work) remain open. No Qwen weight edit was promoted. |
 | 4 · Generative UI | Limited | Restricted OpenUI Card and Metric output, title edits and saved views. | Retrieve an authorized saved view or stream a validated spec. Bind approved queries, preserve user edits and reopen offline under current permissions. |
 | 5 · Visual loop | Limited | Conditional branch, event times and browser context traces. | Compile React Flow branches to the same Loop settings. Verify identical decisions, node timings, token use and rollback from either editor. |
 | 6 · Browser actions | Limited | Opt-in, revocable WebMCP screen read. | Test consent, scoped WebMCP and DevTools actions, revocation and visual confirmation of the resulting page state. |
@@ -207,7 +207,7 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 
 ### Next agent features
 
-**Progress.** [3.0A through 3.0Q.5](#experiment-register) concluded the first reasoning experiments. [3A](../evidence/frontagent-routing-3a.md) and [3B](#3b-multi-turn-clarification) screened first-turn routing and follow-ups. The first independent run failed. [3B.1](#qualification-before-promotion) addressed stale intent and definition-triggered reads. The [3B.2 experiment](#sprint-3b2-results) screened explicit reads on all four profiles. [3B.3](#sprint-3b3-results) tested broader requests and paired questions. Keep the [MiniLM, Nano and Mini controls](../evidence/frontagent-selection-3-0a.md) and unsupported Cove status regression.
+**Progress.** [3.0A through 3.0Q.5](#experiment-register) concluded the first reasoning experiments. [3A](../evidence/frontagent-routing-3a.md) and [3B](#3b-multi-turn-clarification) screened first-turn routing and follow-ups. The first independent run failed. [3B.1](#qualification-before-promotion) addressed stale intent and definition-triggered reads. The [3B.2 experiment](#sprint-3b2-results) screened explicit reads on all four profiles. [3B.3](#sprint-3b3-results) tested broader requests and paired questions. [3B.4](#sprint-3b4-results) brought the selected policies into the workspace harness. Keep the [MiniLM, Nano and Mini controls](../evidence/frontagent-selection-3-0a.md) and unsupported Cove status regression.
 
 The following research record preserves the original thresholds and stopping rules. Apply the [current Module 3 criteria](#qualification-before-promotion) to new runs.
 
@@ -373,13 +373,22 @@ On 20 December, a read-only replay used Node 26.7.0 and the [same parser](../../
 
 To reproduce, load the `prior` and `extra` arrays from `followup()` in the list experiment. Compare `parseRead(q)?.name` with each expected key. In a temporary copy try `(?:all of |all )?` in the subject matcher, then add the two opening phrases to the command matcher. Repeat the [six counterexamples](../../scripts/research/frontagent-intent/lists.test.mjs) per request. These are narrow, related examples. A parser miss can still lead to a correct generated tool call. A match alone never authorizes a read.
 
+#### Sprint 3B.4 results
+
+[Detailed evidence](../evidence/frontagent-workspace-3b4.md) · [Reproduction](../../scripts/research/frontagent-workspace/README.md)
+
+- Across 320 matched pairs, switching away from a pending picker produced the same reply as starting fresh under the same prompt. Standard instructions scored 228/320, alternate instructions 188/320. Keep the standard prompts and preserve the raw failures.
+- On a disposable SQLite workspace the integrated product path resolved 80/80 page reads and 320/320 literal transformations across Nano, Mini, Vision and stock Qwen. These actions finish without model generation. Browser tests used 4K, six threads and one model at a time.
+- The earlier 2,000 policy scenarios and 1,200 list regressions passed after two corrections. No wrong-source tool selection was observed. Provider transports were simulated. This evidence does not qualify a live deployment, unrestricted language or arithmetic accuracy.
+- Next, run fresh natural requests and authenticated remote-provider checks on the combined release candidate. Preserve approval, replay and isolation tests alongside the 95% directional target per category.
+
 #### Sprint 3B.3 results
 
 [Browser report](../evidence/frontagent-phrasing-3b3.md) · [Replay](../../scripts/research/frontagent-phrasing/README.md) · [Categories](../../scripts/research/frontagent-phrasing/results/verified/results.csv)
 
 - **Read routing.** Five revisions broadened English requests for complete lists while preserving scope, grant and cancellation checks. Nano, Mini, Vision and Horizon each passed 100/100 in all 12 fresh categories and 831/831 prior controls at 4K and six threads. All 2,000 new tool calls matched the expected destination. No wrong sources, unauthorized actions, duplicate effects or detected leaks across 18,524 final scripts. The first transfer set still scores 90/100 on indirect reads because the policy asks for clarification on “Is it possible to list…”. Keep that failure visible.
 - **Answer accuracy.** The 100 paired questions per model scored 87/87, 38/52, 79/77 and 56/54 percent respectively in direct and interrupted chats. The generator did no work on the fresh routing bank. Separately, all 400 topic switches cleared the pending action. Direction errors and single-letter outputs remain. The harness shortened the system instruction for Mini, Vision and Horizon after a switch.
-- **Next experiment.** Cross ordinary and short-answer instructions with both direct and interrupted requests. Use new examples with the same expected answer for each condition. Record actual input and prefix length, competing choices, answer completeness, latency and tool calls. Verify the same policy against open-ended prompts and live permissions before promotion. Keep MiniLM available for semantic discovery. The extra vote for exact commands missed five requests in a Nano development set.
+- **Follow-up.** [3B.4](#sprint-3b4-results) separated the two effects. MiniLM remains available for discovery. The extra vote for exact commands missed five requests in a Nano development set.
 
 #### Sprint 3B.2 results
 
