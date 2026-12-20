@@ -8,7 +8,7 @@ base_dir = "./dist"
 
 [[rules]]
 type = "ESModule"
-globs = ["**/*.mjs"]
+globs = ["pg-worker.mjs"]
 fallthrough = true
 
 # Admin console. Exact files under /frontbase-admin/* are served

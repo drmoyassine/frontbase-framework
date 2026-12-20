@@ -8,7 +8,7 @@
 #
 # Self-contained from a clean checkout (git archive / CI / a VPS): the staged
 # console + hydration artifacts under examples/cf-full/console-dist/ are
-# gitignored build outputs, and `pnpm -r build` below stages them from
+# gitignored build outputs, and `pnpm build --target docker` below stages them from
 # in-repo source (cf-full's build.mjs self-heals a missing stage).
 # scripts/docker-gate.mjs runs AFTER the build, verifying the tree the image
 # actually ships — the same post-build check scripts/deploy.mjs runs.
@@ -33,16 +33,8 @@ RUN test -x packages/backend/node_modules/.bin/frontbase
 FROM build-deps AS build
 # Keep the launcher permissions set by pnpm when merging the remaining files.
 COPY --exclude=packages/compiler/bin/frontbase.mjs . .
-# -r runs every workspace package's build (root excluded by default), including
-# examples/cf-full's build.mjs → dist/node.mjs + the staged console-dist/react
-# (hydration bundle from packages/hydrate). On a clean checkout this also
-# builds + stages the console artifact (console-dist/frontbase-admin).
-RUN pnpm -r build
-# Post-build gate on the tree the runtime stage copies — the same check
-# scripts/deploy.mjs runs post-build. A staging failure already exited inside
-# `pnpm -r build` above; this is the final assertion before the artifacts
-# leave the build stage (it adds the hydration-staged check — build.mjs
-# validates the console stage before hydration is copied in).
+# Build the host dependency closure, browser assets, Node entry and notices.
+RUN pnpm build --target docker
 RUN node scripts/docker-gate.mjs
 
 # ---- runtime: prod deps + built artifacts, non-root -------------------------
@@ -58,8 +50,7 @@ FROM runtime-deps AS runtime
 # The Node server resolves workspace modules and native bindings at runtime.
 # Skip npm release staging and the duplicate Console build before layer creation.
 COPY --from=build --exclude=frontbase/dist --exclude=console/dist /app/packages/ ./packages/
-COPY --from=build --parents /app/packages/frontbase/dist/./**/LICENSE* \
-    /app/packages/frontbase/dist/./**/NOTICE* /app/packages/frontbase/dist/./**/THIRD-PARTY-NOTICES* ./notices/
+COPY --from=build /app/examples/cf-full/dist/notices/ ./notices/
 # Only the Node entry and its disk-backed assets belong in this host image.
 COPY --from=build /app/examples/cf-full/dist/node.mjs ./examples/cf-full/dist/
 COPY --from=build /app/examples/cf-full/console-dist/ ./examples/cf-full/console-dist/
