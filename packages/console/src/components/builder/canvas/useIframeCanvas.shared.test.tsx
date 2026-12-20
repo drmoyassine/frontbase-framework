@@ -5,6 +5,8 @@ import { useIframeCanvas } from './useIframeCanvas';
 import { fetchReRender, fetchBuilderRender } from '@/lib/builder/builderApi';
 vi.mock('@/lib/builder/builderApi', () => ({ fetchReRender: vi.fn().mockResolvedValue({ html: '<p>Preview</p>' }), fetchBuilderRender: vi.fn().mockResolvedValue({ html: '<p>Preview</p>' }) }));
 vi.mock('@/components/dashboard/menus/api', () => ({ menuPublicationRequest: vi.fn(async (_url: string, init: any) => ({ ok: true, json: async () => ({ layout: JSON.parse(String(init.body)).layout }) })) }));
+import { restoredPreviewLocale } from '@/lib/offline-builder/previewLocale';
+vi.mock('@/lib/offline-builder/previewLocale', () => ({ restoredPreviewLocale: vi.fn(async () => undefined), rememberPreviewLocale: vi.fn(async () => {}) }));
 import { localPagesActive } from '@/lib/offline-builder/drafts';
 import { renderOfflineDraft } from '@/lib/offline-builder/render';
 import { useAuthStore } from '@/stores/auth';
@@ -117,6 +119,23 @@ describe('record preview and offline continuity', () => {
         }
     });
 
+    it.each([['ar', 'rtl'], ['en', 'ltr']])('uses the same implicit origin on cold %s reopen', async (locale, direction) => {
+        vi.mocked(localPagesActive).mockReturnValue(true);
+        vi.mocked(restoredPreviewLocale).mockResolvedValueOnce(locale);
+        const { result } = renderHook(() => useIframeCanvas(page, undefined, false, undefined, '/record/'));
+        await waitFor(() => expect(result.current.status).toBe('ready'));
+        expect(restoredPreviewLocale).toHaveBeenCalledWith(page.id, JSON.stringify([location.origin, '/record/']));
+        expect(vi.mocked(renderOfflineDraft).mock.calls[0][0]).toMatchObject({pageData:{locale,direction}});
+        expect(fetchReRender).not.toHaveBeenCalled();
+    });
+    it('does not infer locale from the pathname of an untagged ordinary page', async () => {
+        vi.mocked(localPagesActive).mockReturnValue(true);
+        const plain = { ...page, layoutData:{ ...page.layoutData, root:{} } };
+        const { result } = renderHook(() => useIframeCanvas(plain, undefined, false, undefined, '/ar/'));
+        await waitFor(() => expect(result.current.status).toBe('ready'));
+        expect(restoredPreviewLocale).not.toHaveBeenCalled();
+        expect(vi.mocked(renderOfflineDraft).mock.calls[0][0]).not.toHaveProperty('pageData.locale');
+    });
     it('uses the authored locale for a fresh offline page without a live response', async () => {
         vi.mocked(localPagesActive).mockReturnValue(true);
         const draft = { ...page, layoutData: { ...page.layoutData, root: { localeNavigation: { locale: 'ar' } } } };
