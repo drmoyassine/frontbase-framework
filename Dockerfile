@@ -13,13 +13,26 @@
 # scripts/docker-gate.mjs runs AFTER the build, verifying the tree the image
 # actually ships — the same post-build check scripts/deploy.mjs runs.
 
-# ---- build: full workspace, all packages compiled ---------------------------
-FROM node:22-slim AS build
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+# Keep dependency layers independent of source edits. Mirror pnpm-workspace.yaml
+# and preserve each manifest's path so pnpm can resolve workspace links.
+FROM node:22-slim AS manifests
 RUN corepack enable
 WORKDIR /app
-COPY . .
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY patches ./patches
+# pnpm reads the compiler's bin entry while creating workspace CLI links.
+COPY --parents packages/*/package.json packages/compiler/bin/frontbase.mjs ./
+
+# ---- build: all packages and examples --------------------------------------
+FROM manifests AS build-deps
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+COPY --parents examples/*/package.json ./
 RUN pnpm install --frozen-lockfile
+RUN test -x packages/backend/node_modules/.bin/frontbase
+
+FROM build-deps AS build
+# Keep the launcher permissions set by pnpm when merging the remaining files.
+COPY --exclude=packages/compiler/bin/frontbase.mjs . .
 # -r runs every workspace package's build (root excluded by default), including
 # examples/cf-full's build.mjs → dist/node.mjs + the staged console-dist/react
 # (hydration bundle from packages/hydrate). On a clean checkout this also
@@ -33,20 +46,17 @@ RUN pnpm -r build
 RUN node scripts/docker-gate.mjs
 
 # ---- runtime: prod deps + built artifacts, non-root -------------------------
-FROM node:22-slim AS runtime
+FROM manifests AS runtime-deps
 ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0 APP_DB_URL=file:/data/app.db
-RUN corepack enable && mkdir -p /data && chown node:node /data
-WORKDIR /app
-# Fresh prod-only install (deterministic from the lockfile). pnpm deploy is NOT
-# used: cf-full has no `files` field, so npm-packing it would strip dist/ and
-# the console payload via the .gitignore fallback.
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
-COPY patches ./patches
-COPY packages ./packages
+RUN mkdir -p /data && chown node:node /data
+# Only cf-full joins the packages in the runtime workspace.
 COPY examples/cf-full/package.json ./examples/cf-full/package.json
 RUN pnpm install --prod --frozen-lockfile
-# COPY merges rather than replaces — the prod node_modules laid down above
-# survive; these layers bring the compiled dist + console payload.
+RUN test -x packages/backend/node_modules/.bin/frontbase
+
+FROM runtime-deps AS runtime
+# Merge the compiled workspace into the production install. The build stage
+# already contains the package sources, so no earlier source copy is needed.
 COPY --from=build /app/packages ./packages
 COPY --from=build /app/examples/cf-full ./examples/cf-full
 RUN test -f examples/cf-full/dist/node.mjs && test -f examples/cf-full/console-dist/react/hydrate.js \
