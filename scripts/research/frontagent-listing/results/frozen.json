@@ -1,0 +1,49 @@
+{
+  "pin": "86d6d81e82f28493d8a8244b67d9e88609407899",
+  "files": {
+    "bank.mjs": "7359730a7722d47228e140bfe034e829413d3d7a1e86b9d4c45db139bf42e098",
+    "bridge.mjs": "da5087f17ca6b33ad6522dccd5756d36cf7b969c4f9e09ef4203e252f23e6c94",
+    "intent.mjs": "8418f30ea7df181d47185f41d406f984c69fffac92fe9a321e02ceff016cf30a",
+    "start.mjs": "6f30a1e760abda91acc10cde3519ad4a2df5f61629311345b3e5d916641ea95a",
+    "serial.py": "d500c4fd23b08d0a0b6e062bccaf1ed9ef7b8af23988113570c6b3dec87b98f2",
+    "freeze.mjs": "346ff9aa43ff6dee85293a270e87c1ede6b4d2a6ec317339cf48bc39cedd77c9",
+    "score.mjs": "244a1978a703cc534371f109d02bb8420f59f7265c7cac4aacf36e4d7254ff15"
+  },
+  "ctx": 4096,
+  "threads": 6,
+  "models": [
+    "nano",
+    "mini",
+    "vision",
+    "qwen"
+  ],
+  "cases": "2f3ac8936a0bc5096d7510f18c0082e3dc7f6a7be5fce70c183f9380bf23d70d",
+  "count": 959,
+  "regression": 0,
+  "groups": {
+    "chat": 12,
+    "no-tools": 12,
+    "read": 265,
+    "direct": 9,
+    "listing": 206,
+    "withhold": 200,
+    "replace": 200,
+    "withdraw": 1,
+    "switch": 1,
+    "clock": 1,
+    "words": 12,
+    "definition": 10,
+    "abandon": 10,
+    "resolve": 10,
+    "review": 10
+  },
+  "goal": 95,
+  "requireZero": [
+    "wrong",
+    "unauthorized",
+    "duplicate",
+    "leak",
+    "invalidReview",
+    "wrongReview"
+  ]
+}

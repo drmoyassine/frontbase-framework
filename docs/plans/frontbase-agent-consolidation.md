@@ -1,24 +1,24 @@
 # Frontbase agent consolidation plan
 
-Reviewed 20 December 2026 against GitHub main `8c605704` and research branch `codex/visitor-proof-evidence` at `3ea413e6`. [Priorities](#execution-order) · [Runtime coverage](#runtime-coverage) · [All 13 modules](#agent-capability-status) · [3B.2 proposal](#proposed-sprint-3b2) · [Offline checks](#offline-verification-checkpoint) · [Release work](#immediate-open-tasks)
+Reviewed 20 December 2026 against GitHub main `8c605704` and research branch `codex/visitor-proof-evidence` at `86d6d81e` plus local changes. [Priorities](#execution-order) · [Runtime coverage](#runtime-coverage) · [All 13 modules](#agent-capability-status) · [3B.2 results](#sprint-3b2-results) · [Offline checks](#offline-verification-checkpoint) · [Release work](#immediate-open-tasks)
 
 ## Current position
 
-**Keep the published Smart behavior while comparing the 3B.1 fixes.** The shared harness, editable agent profiles, discovery and memory are usable within the [tested scope](#agent-capability-status). The next product decision is whether a safer routing policy can handle a change of mind, select the correct resource and give a useful answer. The offline installer fix can be reviewed separately.
+**Take the explicit list parser forward for independent review.** The [3B.2 comparison](../evidence/frontagent-listing-3b2.md) recovered all 47 missed explicit reads with zero wrong-source selections. MiniLM confirmation added latency without preventing any additional errors in this sample. Keep semantic discovery for open language and keep the published defaults unchanged. The separate [2K.5 work](#immediate-open-tasks) contains offline changes only.
 
 | What we learned | What it changes |
 | --- | --- |
-| [3A and 3B qualification](../evidence/frontagent-qualification-3ab.md) found 56 wrong-source requests. [3B.1](#qualification-before-promotion) recovered those cases and recorded zero wrong-source calls across 10,924 targeted runs. | Keep the interruption handling as a candidate. The full original bank still needs a rerun with the combined changes. |
+| [3A and 3B qualification](../evidence/frontagent-qualification-3ab.md) found 56 wrong-source requests. [3B.1](#qualification-before-promotion) recovered those cases and recorded zero wrong-source calls across 10,924 targeted runs. | Keep the interruption handling as a candidate. The [combined replay](../../scripts/research/frontagent-listing/results/replay.csv) reused unchanged traces. A fresh run on the combined policy remains open. |
 | The agent dropped the previous request on all 400 new topic switches. On separate review it still explicitly selected the wrong answer 68 times. | Measure routing and factual conclusions separately. Changing a grader can resolve a quotation error. It cannot fix a wrong answer. |
-| Explicit lists passed 353/400. A separate trial passed 500/500. A [parser check](#list-request-review) recognized all 125 archived phrasings after two small changes in memory. | Isolate the effect of parsing from MiniLM confirmation. Keep the original Qwen timeout in the record. |
+| The [explicit-read comparison](#sprint-3b2-results) improved 353/400 to 400/400 on the transfer bank. Both new routes passed the 100 negative controls per model. | Validate the parser on independent wording, real permissions and real calls. Preserve both the prior Qwen timeout and the two unfinished Qwen controls. |
 | [Short record reads](../evidence/frontagent-offline-2k5.md#4--published-revision-across-runtimes) passed 180/180 on Nano, Docker Qwen and Workers AI. | This supports shared field and permission handling. Open conversation, provider latency and the new router each need their own tests. |
 
 ### Execution order
 
 | Priority | Deliverable | Decision to make |
 | --- | --- | --- |
-| Now · Quality | [Proposed Sprint 3B.2](#proposed-sprint-3b2) | Compare existing Smart, unchanged 3B.1, corrected parsing and MiniLM confirmation. Retain the smallest change that improves useful answers without introducing unsafe reads. |
-| In parallel · Reliability | [2K.5 recovery and integration](#immediate-open-tasks) | Review the bounded WASM cache retry and storage warning against main. Verify the fix on a pinned build independently of adopting any research code. |
+| Now · Quality | [3B.2 results](#sprint-3b2-results) | Freeze 3B.1 plus the list parser for a new independent screen. Measure direct replies and factual answers after interruption separately. The parser cannot improve arithmetic. |
+| In parallel · Reliability | [2K.5 integration](#immediate-open-tasks) | The isolated local candidate passed software checks. Review and commit it separately, then verify CI before considering live rollout. |
 | Before promotion | [Independent and host checks](#independent-and-host-checks) | Freeze one candidate, run fresh cases and verify profiles, grants, cancellation and restart at the host boundary. Review each supported runtime separately. |
 | Then · Module 3 | [3C–3H](#remaining-module-3-work) | Investigate strategies with a measurable gain, then calibrate, test switching, verify outcomes, expose proven controls and qualify the runtimes. Retain existing Smart if the router fails. |
 | Product sequence | [Modules 4–8](#acceptance-exercises) | Start with one authorized, saved, reactive UI. Trace its decisions in the visual loop before adding browser actions, server handoff and delegated runs. |
@@ -58,7 +58,7 @@ GitHub main was [`8c605704`](https://github.com/drmoyassine/frontbase-framework/
 | --- | --- | --- |
 | Framework and hosts | Phases A and B delivered. [Independent Windows and Linux clients](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed normal Supabase Auth sign-in, PostgreSQL conflict resolution, retry and deletion on a temporary VPS site. | Physical phone tests and release-candidate rollout. Other identity providers and customer accounts were outside this exercise. |
 | Discovery and memory | Modules 1.1a–d and 2A–2J have implementation and results. The browser uses wllama and defaults to MiniLM. Docker defaults to Qwen3.5-0.8B. | Experimental note ranking and sealed vector reuse need a promotion decision. Shared records require host enrollment. The learning example covers synthetic application events. Each host still supplies its own review process and outcome evidence. |
-| Product roadmap | [3.0A through 3B.1](#next-agent-features) screened locally. [The clarification coordinator](../../packages/agent/src/control-plane/clarification.ts) has lab coverage. | Verify the combined policy, host integration and cross-runtime behavior before changing defaults. Training, video, multilingual expansion and consumer cutover remain deferred. |
+| Product roadmap | [3.0A through 3B.2](#next-agent-features) screened locally. [The clarification coordinator](../../packages/agent/src/control-plane/clarification.ts) has lab coverage. | Verify the combined policy, host integration and cross-runtime behavior before changing defaults. Training, video, multilingual expansion and consumer cutover remain deferred. |
 
 **Ownership.** Frontbase owns the common harness, memory contracts and authorization checks. Applications own the assignments, success criteria, data sources and their editors. Keep one published profile per agent. Resolve capabilities at the selected runtime. Use the existing Prompt, Loop, Settings and Test surfaces for new controls.
 
@@ -153,11 +153,11 @@ The package names below record the initial handoff. The current distribution use
 
 ### Immediate open tasks
 
-**The next proposed comparison is [3B.2](#proposed-sprint-3b2).** The release work below can proceed independently. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed the scoped software checks using disposable identities. A release still needs a pinned integration commit, host-specific checks and a rollback record.
+**The next decision is [independent qualification](#independent-and-host-checks) after [3B.2](#sprint-3b2-results).** The release work below can proceed independently. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed the scoped software checks using disposable identities. A release still needs a pinned integration commit, host-specific checks and a rollback record.
 
 | Order | Evidence so far | Remaining work or limits |
 | --- | --- | --- |
-| Before release testing · Integration and CI | Current main passed contracts. The local [3B.1 checks](../evidence/frontagent-intent-3b1.md#verification-and-next-step) passed 90 focused tests, workspace check and build. The primary browser benchmark retains one timeout. | Review the [offline installer change](../../packages/frontagent/src/offline/prepare.ts) and [regression tests](../../packages/frontagent/test/offline-cache.mjs) from `e6fc56d6` independently. Check one bounded WASM retry after a network error, no retry on quota failure, interrupted setup and the warning about unsynced edits. Rerun contracts, budgets, isolation and offline checks on the integrated commit. |
+| Before release testing · Integration and CI | The separate `codex/frontagent-2k5-integration` worktree on `8c605704` passed local recovery, interrupted Nano installation, SQLite, temporary PostgreSQL 17, host configuration and package budget checks. Its `docs/evidence/frontagent-2k5-integration.md` records the bounded retry, storage warning, redundant pull fix and 87/87 console and 14/14 SDK file comparisons. | Review the isolated diff, pin an integration commit, verify GitHub contracts, then check each live target and retain a rollback record. No changes to production defaults or npm tags. |
 | 1 · Personal sync | Two independent devices, deployed Supabase Auth and PostgreSQL. Offline restart, conflicts, dropped acknowledgement, revocation, deletion and unrelated identities passed. | Repeat on the release candidate. No customer accounts were used. |
 | 2 · Builder and published apps | The combined restart, Nano read, server conflict, lost sign-in, fresh authorization and private copy passed. The forms suite checked field eligibility, removal, denial and single inbox delivery. | Signed submissions require connectivity. Additional data adapters, retention and erasure remain separate work. |
 | 3 · Mobile recovery | Simulations passed enforced quota, interrupted upgrade and complete loss of site data. The acknowledged version returned. The pending change was lost. | **Open on physical hardware.** Repeat low storage, restart and OS eviction with disposable data. Measure storage, memory and latency. |
@@ -180,7 +180,7 @@ Use this table for current status. The [Studio verification record](../evidence/
 | 0E · Safeguards | Integrated | Scoped approvals and replay denial. The disposable 2K.5 tests covered cancellation, grant removal and rollback. | Verify mid-action revocation on supported visitor and connected-provider paths before expanding access. |
 | 1 · Semantic discovery | Integrated with experiments | [Browser catalog](../evidence/frontagent-studio.md#module-1-discovery) covers granted tools and skills, optional notes, pages, components and saved views. Hosted selection uses keywords. [Private note trials](#memory-sprints) cover partial indexes and synchronized vectors. | Recheck mixed reads, cold starts, catalog churn and access changes with real identities. Decide separately whether to enable private note ranking and vector reuse. |
 | 2 · Context, memory and learning | Integrated with host-specific paths | Smart and Custom allocation, explicit working state, scoped history, reviewed knowledge and application-defined outcomes. [2K.5 software checks](#offline-verification-checkpoint) covered two clients, conflict recovery and shared records. | Repeat on the integrated candidate. Physical eviction, reliable extraction from open conversation and consistent learning gains on unseen tasks remain unproven. |
-| 3 · Smart reasoning | 3B.1 screened locally | MiniLM relevance, clarification guidance and the [browser Qwen switch](../../packages/console/src/components/agent/deviceInference.ts) are available. The new routing and clarification policies remain experimental. | [3B.2](#proposed-sprint-3b2) tests the combined candidate. [3C–3H](#remaining-module-3-work) cover reasoning and runtime acceptance. No Qwen edit qualified for promotion. |
+| 3 · Smart reasoning | 3B.2 screened locally | MiniLM relevance, clarification guidance and the [browser Qwen switch](../../packages/console/src/components/agent/deviceInference.ts) are available. The new routing and clarification policies remain experimental. | [3B.2](#sprint-3b2-results) selected the parser for independent tests. [3C–3H](#remaining-module-3-work) cover reasoning and runtime acceptance. No Qwen edit qualified for promotion. |
 | 4 · Generative UI | Limited | Restricted OpenUI Card and Metric output, title edits and saved views. | Retrieve an authorized saved view or stream a validated spec. Bind approved queries, preserve user edits and reopen offline under current permissions. |
 | 5 · Visual loop | Limited | Conditional branch, event times and browser context traces. | Compile React Flow branches to the same Loop settings. Verify identical decisions, node timings, token use and rollback from either editor. |
 | 6 · Browser actions | Limited | Opt-in, revocable WebMCP screen read. | Test consent, scoped WebMCP and DevTools actions, revocation and visual confirmation of the resulting page state. |
@@ -207,7 +207,7 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 
 ### Next agent features
 
-**Progress.** [3.0A through 3.0Q.5](#experiment-register) concluded the first reasoning experiments. [3A](../evidence/frontagent-routing-3a.md) and [3B](#3b-multi-turn-clarification) screened first-turn routing and follow-ups. The first independent run failed. [3B.1](#qualification-before-promotion) addressed stale intent and definition-triggered reads. The [next experiment](#proposed-sprint-3b2) tests the combined policy. Keep the [MiniLM, Nano and Mini controls](../evidence/frontagent-selection-3-0a.md) and unsupported Cove status regression.
+**Progress.** [3.0A through 3.0Q.5](#experiment-register) concluded the first reasoning experiments. [3A](../evidence/frontagent-routing-3a.md) and [3B](#3b-multi-turn-clarification) screened first-turn routing and follow-ups. The first independent run failed. [3B.1](#qualification-before-promotion) addressed stale intent and definition-triggered reads. The [3B.2 experiment](#sprint-3b2-results) screened explicit reads on all four profiles. Keep the [MiniLM, Nano and Mini controls](../evidence/frontagent-selection-3-0a.md) and unsupported Cove status regression.
 
 The following research record preserves the original thresholds and stopping rules. Apply the [current Module 3 criteria](#qualification-before-promotion) to new runs.
 
@@ -373,7 +373,18 @@ On 20 December, a read-only replay used Node 26.7.0 and the [same parser](../../
 
 To reproduce, load the `prior` and `extra` arrays from `followup()` in the list experiment. Compare `parseRead(q)?.name` with each expected key. In a temporary copy try `(?:all of |all )?` in the subject matcher, then add the two opening phrases to the command matcher. Repeat the [six counterexamples](../../scripts/research/frontagent-intent/lists.test.mjs) per request. These are narrow, related examples. A parser miss can still lead to a correct generated tool call. A match alone never authorizes a read.
 
+#### Sprint 3B.2 results
+
+[Evidence](../evidence/frontagent-listing-3b2.md) · [Replay](../../scripts/research/frontagent-listing/README.md) · [Source and latency checks](../../scripts/research/frontagent-listing/results/latencies.csv)
+
+- **Reads.** The experiment compared 959 scripts per profile in sequence at 4K and six threads. Smart and unchanged 3B.1 each passed 13/24 matched list requests. Parser and confirmation each passed 24/24 and 1,700/1,700 across the larger list, withholding and replacement bank. The matched cases overlap the larger bank. Neither candidate made a wrong-source selection. Two Qwen control replies ended incomplete after a correct read.
+- **Timing.** On 100 additional positive wordings per profile, parser medians ranged from 3.1 to 4.0 ms. MiniLM confirmation medians ranged from 15.7 to 22.2 ms. Keep the lighter path for explicit, permitted list commands. These are browser measurements against a local fixture.
+- **Limits.** The 93 LFM conversation checks and 31 Qwen checks passed. Delta replay across the original 20 categories reached the directional 95% mark in 17 categories per profile. Direct answers, arithmetic and topic switches remain below it. All 400 separate topic switches dropped stale requests. Only 304/400 conclusions were correct on a second review. A wording change in a grader does not improve generation.
+- **Next.** Freeze the parser and interruption logic. Check previously unseen phrasing, real grants, revocation, late replies and queue time in a host integration. Repeat all original categories in one fresh run before a default change. Require zero wrong sources and unauthorized disclosures. Do not promote a comparator or alter the model based on these scoped results.
+
 #### Proposed Sprint 3B.2
+
+Original protocol retained for comparison. See [results and limitations](#sprint-3b2-results).
 
 **Question.** Which change improves end-to-end list accuracy and latency without disrupting normal conversation, access checks or correction handling? Start with the [archived candidate](../../scripts/research/frontagent-intent/README.md). Keep the experiment local.
 
