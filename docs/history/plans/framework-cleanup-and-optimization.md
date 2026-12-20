@@ -1,10 +1,10 @@
 # Framework cleanup and optimization
 
-Initial inventory from `2324c198`. Reviewed 2026-12-20 at main `12dc2e7e` and planning snapshot `e3b9f856`. Common base `8c605704`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
+Initial inventory from `2324c198`. Reviewed 2026-12-20 · main `c3405c00` · planning branch pushed through `8e71bf92` · integration code `fc666b62`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
 
 ## Resume here
 
-**2026-12-20 · Cleanup 0–8 and A/B.3 complete.** Phases 9–12 remain parked for implementation. The [engineering roadmap](framework-architecture-performance.md#resume-here) owns the current work. M1–M3 closed on the planning branch. M4 has local Builder, recovery and distribution evidence. M5 qualification is queued. Keep the [two held implementations](framework-architecture-performance.md#what-can-move-forward) outside the integration candidate. Neither a successful patch simulation nor a prior benchmark qualifies the combined build.
+**2026-12-20 · Cleanup 0–8 and A/B.3 complete.** M1–M3 remain closed on the planning branch. M4 has a [local combined candidate](framework-architecture-performance.md#integration-check) with 14 selected patches. The held publication writer, Saved View reuse and optional edit index stay out. Cleanup 9–12 remains parked for implementation. M5 qualification is queued.
 
 ### How the plans fit together
 
@@ -17,7 +17,7 @@ Cleanup phases 9–12 remain parked for implementation. Continue maintaining evi
 | 11 · Integrations | [A/B.3](../../evidence/cloud-scope-ab.md#ab3-hosted-verification) and matching P14 provider evidence | Recheck invitation and project-switch failures. Exercise remaining real provider and cross-tenant operations. Simulated checks remain labeled separately. |
 | 12 · Records | [Roadmap status](framework-architecture-performance.md#execution-order-and-exit-evidence), [audit](../PUBLIC-RELEASE-AUDIT.md) and [milestones](../MILESTONES.md) | Refresh inventories, compatibility exceptions, package sizes and support boundaries. Record unresolved decisions before closeout. |
 
-**Current next action.** Follow the [M4 integration sequence](framework-architecture-performance.md#integration-check) and [remaining checks](framework-architecture-performance.md#remaining-m4-work). Record clean main and combined measurements separately. When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
+**Current next action.** Compare the isolated branch with the latest main and run clean CI before merging. Follow the [M4 checks](framework-architecture-performance.md#remaining-m4-work). Keep main and integrated performance measurements separate. When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
 
 The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
 
@@ -76,7 +76,8 @@ Historical control only. The [reference PR run](https://github.com/drmoyassine/f
 
 - [x] Record A/B.3 completion, scope, limitations and links in the audit, milestones and Cloud evidence.
 - [x] Reconcile M1–M5 and P0–P14 through `e3b9f856` against main `12dc2e7e`. Record branch overlap, review groups, experiments on hold and missing qualification.
-- [ ] After integration, refresh the archive and dependency inventory and verify authorization, timer recovery and current FrontAgent behavior on the combined tree. Reuse [M5 results](framework-architecture-performance.md#qualification-checklist) only for the identical revision, provider and scenario.
+- [x] Check the combined package inventory, permission changes, timer recovery and Smart routing on the isolated candidate. See [coverage and limitations](framework-architecture-performance.md#integration-check).
+- [ ] Repeat equivalent main and candidate build and browser measurements. Match revision, provider and scenario before reusing [M5 results](framework-architecture-performance.md#qualification-checklist).
 - [ ] Reconcile older API inventories with current coverage while preserving historical counts. Refresh CI timings and archive measurements after the other phases. Explain changes from offline and FrontAgent development.
 - [ ] Check links and reconcile open items with the audit and milestones. Record final evidence, unresolved risks and the next owner action. Keep release claims within the [release strategy](../PUBLIC-RELEASE-STRATEGY.md).
 
