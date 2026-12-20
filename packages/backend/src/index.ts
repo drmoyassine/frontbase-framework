@@ -142,7 +142,9 @@ export async function createConsole(deps: CreateConsoleDeps): Promise<Hono<{ Var
     const resolvePrincipal = deps.sessionSecret
         ? withSessionVersion(
             baseResolvePrincipal,
-            (tenant, userId) => userStoreFor(tenant).getSessionVersion(userId),
+            (tenant, userId, role, versioned) => deps.resolvePrincipal && !versioned
+                ? userStoreFor(tenant).getSessionVersion(userId)
+                : userStoreFor(tenant).currentSessionVersion(userId, role),
         )
         : baseResolvePrincipal;
     // Phase 2 stores per tenant (automations, edge resources, storage, settings, variables).

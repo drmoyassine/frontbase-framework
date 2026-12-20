@@ -195,11 +195,12 @@ const AdminApp = () => {
             {/* GDPR consent banner — EU users only, dismissible (Sprint 3D) */}
             <ConsentBanner />
             {/* Global Chat Overlay (Protected via state) */}
-            {isAuthenticated && enrollment === 'ready' && (
+            {isAuthenticated && enrollment === 'ready' && recovery.status === 'idle' && (
               <>
                 <GlobalAgentChat key={deviceScope} deviceScope={deviceScope} />
-                {!isCloud() && !impersonated && user?.id && <AutomaticWorkspace key={'auto-'+deviceScope} userId={user.id} />}
-                {!isCloud() && !impersonated && <BuilderDraftSync key={'drafts-' + deviceScope} />}
+                {!isCloud() && !impersonated && user?.id && <AutomaticWorkspace tenant={user.tenant_slug} key={'auto-'+deviceScope} userId={user.id} />}
+                {!isCloud() && !impersonated && user?.id && user.tenant_slug && <BuilderDraftSync
+                  userId={user.id} tenant={user.tenant_slug} role={user.role ?? ''} key={'drafts-' + deviceScope} />}
                 <MasterAdminImpersonator />
               </>
             )}

@@ -17,14 +17,14 @@ export interface ConsoleAuthVars { principal: Principal; tenant: string; publicF
  */
 export function withSessionVersion(
     resolvePrincipal: (req: Request) => Promise<Principal>,
-    currentVersion: (tenant: string, userId: string) => Promise<number>,
+    currentVersion: (tenant: string, userId: string, role?: string, versioned?: boolean) => Promise<number | null>,
 ): (req: Request) => Promise<Principal> {
     return async (req) => {
         const principal = await resolvePrincipal(req);
-        const user = principal.user as { id?: string; sub?: string; session_version?: number } | null;
+        const user = principal.user as { id?: string; sub?: string; role?: string; session_version?: number } | null;
         const userId = user?.id ?? user?.sub;
         if (!userId || !principal.tenant) return principal;
-        const stored = await currentVersion(principal.tenant, userId);
+        const stored = await currentVersion(principal.tenant, userId, user?.role, user?.session_version != null);
         const claimed = Number(user?.session_version ?? 0);
         return stored === claimed ? principal : { user: null, tenant: undefined };
     };

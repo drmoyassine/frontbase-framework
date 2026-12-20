@@ -27,6 +27,14 @@ export class SessionRecoveryController {
     snapshot=()=>this.state;
     subscribe=(listener:()=>void)=>{this.listeners.add(listener);return()=>{this.listeners.delete(listener);};};
     private publish(status:RecoveryState['status'],message=''){this.state={status,message};this.listeners.forEach(listener=>listener());}
+    // A successful /me may belong to another login. Pin the identity of
+    // the open tab before clearing auth state, just as we do for a 401.
+    lock=(expected:RecoveryIdentity)=>{
+        if(this.state.status!=='idle')return;
+        this.expected={...expected};
+        this.publish('account-changed','Workspace locked. Sign in with the original account, workspace and permission level.');
+        this.deps.invalid();
+    };
     report=():Promise<boolean>=>{
         if(this.pending)return this.pending;
         if(this.state.status!=='idle')return Promise.resolve(true);
@@ -55,6 +63,7 @@ const empty:RecoveryState={status:'idle',message:''};
 export const recoverySnapshot=()=>controller?.snapshot()??empty;
 export const subscribeRecovery=(listener:()=>void)=>controller?.subscribe(listener)??(()=>{});
 export function configureSessionRecovery(value:SessionRecoveryController){controller=value;}
+export const lockSession=(expected:RecoveryIdentity)=>controller?.lock(expected);
 export const retrySession=()=>controller?.retry();
 export function isProtectedAdminRequest(url:unknown):boolean {
     if(typeof window==='undefined'||!/^\/(?:frontbase-admin|admin)(?:\/|$)/.test(window.location.pathname)||/\/(?:login|signup|forgot-password|reset-password)(?:\/|$)/.test(window.location.pathname))return false;

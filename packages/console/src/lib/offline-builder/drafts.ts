@@ -1,3 +1,4 @@
+import type { RecoveryIdentity } from '@/lib/sessionRecovery';
 import type { Page } from '@/types/builder';
 import { isAxiosError } from 'axios';
 import { createPage, getPages, updatePage } from '@/services/pages-api';
@@ -26,7 +27,7 @@ export function isConnectionFailure(error: unknown) {
     return isAxiosError(error) && !error.response && error.code === 'ERR_NETWORK';
 }
 
-export async function probeBuilderSession(): Promise<DraftIdentity | 'offline' | 'denied' | 'unavailable'> {
+export async function probeBuilderSession(expected?: RecoveryIdentity): Promise<DraftIdentity | 'offline' | 'denied' | 'unavailable'> {
     let response: Response;
     try {
         response = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store',
@@ -39,6 +40,8 @@ export async function probeBuilderSession(): Promise<DraftIdentity | 'offline' |
     if (!response.ok) return 'unavailable';
     const { user } = await response.json();
     if (!user?.id || !user.tenant_slug || !['master','master_admin','owner','tenant_admin','admin'].includes(user.role))
+        return 'denied';
+    if (expected && (expected.id !== user.id || expected.tenant !== user.tenant_slug || expected.role !== user.role))
         return 'denied';
     return { tenant: user.tenant_slug, user: user.id };
 }
@@ -267,11 +270,11 @@ export async function createBuilderPage(input: NewPage, actor?: DraftIdentity) {
     }
 }
 
-async function verified(store: BuilderStore) {
+async function verified(store: BuilderStore, expected?: RecoveryIdentity) {
     const current = await openWorkspaceOffline();
     if (!current?.verified || current.scope !== store.scope) throw Error('Reconnect with the original workspace to sync.');
     const { account } = await snapshot(store);
-    const identity = await probeBuilderSession();
+    const identity = await probeBuilderSession(expected);
     if (typeof identity === 'string' || !same(identity, account)) throw Error('Sign in with the original workspace to sync.');
     return account;
 }
@@ -294,9 +297,9 @@ export async function reviewableDrafts(store: BuilderStore) {
     });
 }
 
-export async function syncBuilderDrafts(store: BuilderStore) {
+export async function syncBuilderDrafts(store: BuilderStore, expected?: RecoveryIdentity) {
     return lock(store, async () => {
-        const account = await verified(store);
+        const account = await verified(store,expected);
         const pages = await getPages(false, account);
         const byId = new Map(pages.map(page => [page.id, page]));
         const remaining: Draft[] = [];

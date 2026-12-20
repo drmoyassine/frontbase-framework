@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { lockSession, recoveryIdentity } from '@/lib/sessionRecovery';
 import { BASE_PATH } from '@/lib/edition';
 import { useBuilderStore } from '@/stores/builder';
 import { useAuthStore } from '@/stores/auth';
@@ -106,7 +107,12 @@ export function OfflineAccess({children}: {children: ReactNode}) {
     const [error,setError] = useState('');
     const [busy,setBusy] = useState(false);
     useEffect(() => useAuthStore.subscribe((next, previous) => {
-        if (mustLockWorkspace(next, previous)) clearWorkspaceOffline();
+        if (!mustLockWorkspace(next, previous)) return;
+        clearWorkspaceOffline();
+        // A switch in this tab can arrive before a reconnect probe.
+        if (!location.pathname.startsWith(BASE_PATH+'/builder/')) return;
+        const expected = recoveryIdentity(previous._realUser ?? previous.user, previous._realTenant ?? previous.tenant);
+        if (expected && next.isAuthenticated && useBuilderStore.getState().currentPageId) lockSession(expected);
     }), []);
     useEffect(() => {
         if (state !== 'checking') return;

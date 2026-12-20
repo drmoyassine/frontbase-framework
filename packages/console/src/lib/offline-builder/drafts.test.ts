@@ -47,8 +47,16 @@ describe('offline workspace drafts',()=>{
     it('locks on logout, account switch, tenant switch or impersonation',()=>{
         const signed = { isAuthenticated:true, isImpersonating:false, user:{id:'a',tenant_slug:'one'} };
         expect(mustLockWorkspace(signed,signed)).toBe(false);
-        for (const change of [{isAuthenticated:false},{isImpersonating:true},{user:{id:'b',tenant_slug:'one'}},{user:{id:'a',tenant_slug:'two'}}])
+        for (const change of [{isAuthenticated:false},{isImpersonating:true},{user:{id:'a',tenant_slug:'one',role:'viewer'}},{user:{id:'b',tenant_slug:'one'}},{user:{id:'a',tenant_slug:'two'}}])
             expect(mustLockWorkspace({...signed,...change},signed)).toBe(true);
+    });
+    it('rejects a replacement login before opening the workspace, including a different manager role', async()=>{
+        const expected={id:'a',tenant:'workspace',role:'admin'};
+        expect(await probeBuilderSession(expected)).toEqual({user:'a',tenant:'workspace'});
+        for (const changed of [{id:'b'},{tenant_slug:'two'},{role:'owner'},{role:'viewer'}]) {
+            session={id:'a',tenant_slug:'workspace',role:'admin',...changed};
+            expect(await probeBuilderSession(expected)).toBe('denied');
+        }
     });
     it('cannot use offline unlock to write to the dashboard',()=>{
         const path = location.pathname;
@@ -111,6 +119,14 @@ describe('offline workspace drafts',()=>{
         await expect(recordOfflineDraft(page)).rejects.toThrow(/another tab/);
         await expect(resolveDraft(store,item,'discard')).rejects.toThrow(/newest/);
         expect((await preparedPages(store))[0]?.title).toBe('Offline');
+    });
+    it('rechecks the original tab role inside the sync lock before reading pages',async()=>{
+        await recordOfflineDraft(edited);
+        api.mockClear();
+        session.role='owner';
+        await expect(syncBuilderDrafts(store,{id:'a',tenant:'workspace',role:'admin'})).rejects.toThrow(/original/);
+        expect(api).not.toHaveBeenCalled();
+        expect(update).not.toHaveBeenCalled();
     });
     it('does not replay under another account or after a permission change',async()=>{
         await recordOfflineDraft(edited);

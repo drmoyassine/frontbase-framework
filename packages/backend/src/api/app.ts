@@ -306,7 +306,11 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const resolvePrincipal = deps.userStoreFor && !deps.resolvePrincipalChecksSessionVersion
         ? withSessionVersion(
             deps.resolvePrincipal as (req: Request) => Promise<any>,
-            (tenant, userId) => deps.userStoreFor!(tenant).getSessionVersion(userId),
+            // Versioned sessions come from framework login. Injected principals
+            // without a session claim may belong to an external identity store.
+            (tenant, userId, role, versioned) => versioned
+                ? deps.userStoreFor!(tenant).currentSessionVersion(userId, role)
+                : deps.userStoreFor!(tenant).getSessionVersion(userId),
         )
         : deps.resolvePrincipal;
 
