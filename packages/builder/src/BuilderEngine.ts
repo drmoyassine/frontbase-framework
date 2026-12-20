@@ -516,7 +516,8 @@ export function createBuilderEngine(opts: BuilderEngineOptions): Hono {
                 local: {},
                 session: {},
                 records: [],
-                app: { environment: 'builder', manifestVersion: 1 },
+                app: { environment: 'builder', manifestVersion: 1,
+                    ...(typeof pageData?.locale === 'string' && pageData.locale ? { navigationLocale: pageData.locale } : {}) },
             };
 
             const bodyHtml = await renderPage(layout, ctx);

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Page } from '@/types/builder';
-import { mustLockWorkspace, setOfflineBuilderActive } from './mode';
+import { rememberPreviewLocale, restoredPreviewLocale } from './previewLocale';
+import { offlineAuthChanged, mustLockWorkspace, setOfflineBuilderActive } from './mode';
 import { assertAdminSessionRequest } from '@/lib/sessionRecovery';
 import { createPage, getPages, updatePage } from '@/services/pages-api';
 import { openWorkspaceOffline } from '../../../../frontagent/src/offline/client';
@@ -10,7 +11,7 @@ import { assertPublicationReady, createBuilderPage, pageRevision, reviewableDraf
 vi.mock('@/services/pages-api', () => ({ getPages:vi.fn(), createPage:vi.fn(), updatePage:vi.fn() }));
 vi.mock('@/sw/registerBuilderSw', () => ({ registerBuilderSw:async () => ({ok:true}) }));
 vi.mock('../../../../frontagent/src/offline/client', () => ({
-    hasWorkspaceOffline:()=>true, openWorkspaceOffline:vi.fn(),
+    hasWorkspaceOffline:()=>true, openWorkspaceOffline:vi.fn(), currentWorkspaceOffline:()=>store,
 }));
 const page: Page = {
     id:'one', name:'News', slug:'news', isPublic:false, isHomepage:false, createdAt:'a', updatedAt:'b',
@@ -44,6 +45,49 @@ beforeEach(async () => {
 });
 
 describe('offline workspace drafts',()=>{
+    it('stores only route-scoped locale hints with the prepared owner and reads them after cold unlock', async()=>{
+        const owner={user:'a',tenant:'workspace'};
+        await rememberPreviewLocale(page.id,'/one/','ar',owner);
+        await rememberPreviewLocale(page.id,'/two/','en',owner);
+        await rememberPreviewLocale(page.id,'/one/','en',{...owner,user:'other'});
+        await rememberPreviewLocale(page.id,'/one/','en',{...owner,tenant:'other'});
+        expect(await restoredPreviewLocale(page.id,'/one/')).toBeUndefined();
+        setOfflineBuilderActive(true);
+        try {
+            store.verified=false;
+            await rememberPreviewLocale(page.id,'/one/','en',owner);
+            expect(await restoredPreviewLocale(page.id,'/one/')).toBe('ar');
+            expect(await restoredPreviewLocale(page.id,'/two/')).toBe('en');
+            expect(await restoredPreviewLocale('other','/one/')).toBeUndefined();
+            expect(await restoredPreviewLocale(page.id,'/ar/unknown/')).toBeUndefined();
+            expect([...data.keys()].some(k=>k.includes('/one/'))).toBe(false);
+            expect(await preparedPages(store)).toEqual([page]);
+            expect(update).not.toHaveBeenCalled();
+        } finally {setOfflineBuilderActive(false);}
+    });
+    it('bounds remembered routes per page and ignores invalid saved locales',async()=>{
+        const owner={user:'a',tenant:'workspace'};
+        for(let i=0;i<18;i++) await rememberPreviewLocale(page.id,String(i),'ar',owner);
+        await rememberPreviewLocale(page.id,'18','<invalid>',owner);
+        setOfflineBuilderActive(true);
+        try {
+            expect(await restoredPreviewLocale(page.id,'2')).toBeUndefined();
+            expect(await restoredPreviewLocale(page.id,'3')).toBe('ar');
+            expect(await restoredPreviewLocale(page.id,'18')).toBeUndefined();
+        } finally {setOfflineBuilderActive(false);}
+    });
+    it('relocks a cold editor on impersonation entry, exit, role change and logout',()=>{
+        const user={id:'a',tenant_slug:'workspace',role:'admin'};
+        const auth=JSON.stringify({state:{user,isImpersonating:false,isAuthenticated:true}});
+        const imp=JSON.stringify({state:{user,isImpersonating:true,isAuthenticated:true}});
+        const changed=(oldValue:string,newValue:string|null)=>offlineAuthChanged({key:'frontbase-auth',oldValue,newValue});
+        expect(changed(auth,auth)).toBe(false);
+        expect(changed(auth,imp)).toBe(true);
+        expect(changed(imp,auth)).toBe(true);
+        expect(changed(auth,auth.replace('admin','viewer'))).toBe(true);
+        expect(changed(auth,null)).toBe(true);
+        expect(changed(auth,'malformed')).toBe(true);
+    });
     it('locks on logout, account switch, tenant switch or impersonation',()=>{
         const signed = { isAuthenticated:true, isImpersonating:false, user:{id:'a',tenant_slug:'one'} };
         expect(mustLockWorkspace(signed,signed)).toBe(false);

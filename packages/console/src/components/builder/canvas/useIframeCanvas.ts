@@ -27,7 +27,7 @@
  * this hook only owns the fetch lifecycle and the resulting HTML string.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Page } from '@/types/builder';
 import { buildReRenderRequest } from '@/lib/builder/iframeBridge';
 import { sitePageReferenceSchema, siteConfigurationDraftSchema, projectSharedDirectoryPreview } from '@frontbase/edge-core/directory/configuration';
@@ -37,6 +37,8 @@ import { stripLayoutEnrichment } from '@frontbase/edge-core/layout-enrichment';
 import { localeDirection, localeSchema } from '@frontbase/edge-core/localization';
 import { loadDirectoryCanvas, selectedDirectoryCollection } from '../directory/loadDirectoryCanvas';
 import {loadMenuCanvas} from './loadMenuCanvas';
+import { rememberPreviewLocale, restoredPreviewLocale } from '@/lib/offline-builder/previewLocale';
+import { isCloud } from '@/lib/edition';
 import { localPagesActive } from '@/lib/offline-builder/drafts';
 import { renderOfflineDraft } from '@/lib/offline-builder/render';
 import {resolveBlockTree} from '@frontbase/edge-core/block-versions';
@@ -63,9 +65,26 @@ export function useIframeCanvas(page: Page, systemEdgeUrl?: string, defaultOnly 
     // Carry only the resolved language across a disconnect, never projected records.
     const actor = useAuthStore(state => state.user?.id);
     const tenant = useAuthStore(state => state.tenant?.id ?? state.user?.tenant_slug);
+    const workspace = useAuthStore(state => state.user?.tenant_slug);
     const impersonating = useAuthStore(state => state.isImpersonating);
-    const scope = JSON.stringify([tenant, actor, impersonating, systemEdgeUrl, page.id, previewPath]);
+    const scope = JSON.stringify([tenant, workspace, actor, impersonating, systemEdgeUrl, page.id, previewPath]);
     const resolved = useRef<{ scope: string; locale: string } | null>(null);
+    // A cold local shell has no engine inventory. Its implicit engine is
+    // same-origin, exactly as it is after online discovery.
+    const route = JSON.stringify([systemEdgeUrl || location.origin, previewPath ?? null]);
+    const persist = useCallback((locale: string) => {
+        if (!isCloud() && !impersonating && actor && workspace) {
+            // A quota or device failure must never block editing.
+            void rememberPreviewLocale(page.id, route, locale, {user: actor, tenant: workspace}).catch(() => {});
+        }
+    }, [actor, workspace, impersonating, page.id, route]);
+    useEffect(() => {
+        const ready = () => {
+            if (resolved.current?.scope === scope) persist(resolved.current.locale);
+        };
+        window.addEventListener('frontbase:workspace-prepared', ready);
+        return () => window.removeEventListener('frontbase:workspace-prepared', ready);
+    }, [scope, persist]);
     const selectedId=useBuilderStore(state=>state.selectedComponentId);
     const editingVersions=useBuilderStore(state=>state.editingVersions);
     const previewConditions=useBuilderStore(state=>state.previewVersionConditions);
@@ -136,6 +155,11 @@ export function useIframeCanvas(page: Page, systemEdgeUrl?: string, defaultOnly 
             }
             if(!local&&!liveRecord)try{body.layout=await loadMenuCanvas(body.layout,page.id,page.isHomepage?'/':`/${page.slug.replace(/^\/+|\/+$/g,'')}/`,controller.signal);}catch{if(!cancelled&&!controller.signal.aborted){setHtml('');setStatus('error');setError('Shared menu references are unavailable. Reload their saved version in Page Settings.');}return;}
             if (cancelled) return;
+            if (local && !locale && !impersonating && !isCloud() && (role || root.directoryLanding !== undefined)) {
+                locale = await restoredPreviewLocale(page.id, route).catch(() => undefined);
+                if (cancelled) return;
+                if (locale) resolved.current = { scope, locale };
+            }
             locale ??= authored.data;
             if (locale) {
                 body.pageData.locale = locale;
@@ -154,7 +178,10 @@ export function useIframeCanvas(page: Page, systemEdgeUrl?: string, defaultOnly 
             // Commit a successful { html } from EITHER path identically.
             const commit = (html: string) => {
                 if (cancelled) return;
-                if (!local) resolved.current = locale ? { scope, locale } : null;
+                if (!local) {
+                    if (locale && resolved.current?.locale !== locale && (role || root.directoryLanding !== undefined)) persist(locale);
+                    resolved.current = locale ? { scope, locale } : null;
+                }
                 setHtml(html);
                 setStatus('ready');
             };
@@ -227,6 +254,8 @@ export function useIframeCanvas(page: Page, systemEdgeUrl?: string, defaultOnly 
         // participates in shared menu reference validation.
     }, [
         scope,
+        route,
+        persist,
         defaultOnly,
         force,
         page.layoutData,

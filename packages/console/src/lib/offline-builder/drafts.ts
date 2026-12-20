@@ -59,6 +59,13 @@ async function snapshot(store: BuilderStore) {
     return saved;
 }
 
+// Bind auxiliary preview metadata only to a successfully prepared store.
+const preparedOwners = new WeakMap<BuilderStore, DraftIdentity>();
+export function preparedFor(store: BuilderStore, actor: DraftIdentity) {
+    const owner = preparedOwners.get(store);
+    return !!owner && store.verified && same(owner, actor);
+}
+
 export async function prepareBuilderOffline(store: BuilderStore) {
     if (!store.verified) throw Error('Verify the workspace before preparing offline pages.');
     const account = await probeBuilderSession();
@@ -70,6 +77,7 @@ export async function prepareBuilderOffline(store: BuilderStore) {
         const current = await openWorkspaceOffline();
         if (!current?.verified || store.scope !== current.scope) throw Error('The workspace changed during preparation.');
         await store.putLocal(cacheKey, { account, pages });
+        preparedOwners.set(store,account);
     });
 }
 
