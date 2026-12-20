@@ -48,7 +48,7 @@ export async function snapshotWorkspace(store:OfflineStore, signal:AbortSignal){
 }
 
 /** The workspace is admitted only after the normal sign-in and enrollment checks. */
-export function AutomaticWorkspace({userId}:{userId:string}) {
+export function AutomaticWorkspace({userId,tenant}:{userId:string;tenant?:string}) {
     useEffect(()=>{
         let operation:AbortController|undefined;
         let retry: ReturnType<typeof setTimeout>|undefined;
@@ -71,7 +71,7 @@ export function AutomaticWorkspace({userId}:{userId:string}) {
             try{
                 const who=await probeBuilderSession();
                 signal.throwIfAborted();
-                if (typeof who==='string' || who.user!==userId) {
+                if (typeof who==='string' || who.user!==userId || who.tenant!==tenant) {
                     if(who==='offline'||who==='unavailable')throw Error('Workspace unavailable');
                     update('unavailable');return;
                 }
@@ -116,7 +116,7 @@ export function AutomaticWorkspace({userId}:{userId:string}) {
             window.removeEventListener('frontbase:offline-retry',retryNow);
             window.removeEventListener('frontbase:session-recovered',retryNow);
         };
-    },[userId]);
+    },[userId,tenant]);
     return null;
 }
 

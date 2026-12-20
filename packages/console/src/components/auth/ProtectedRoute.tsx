@@ -42,7 +42,14 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     }
 
     // Render children or outlet
-    return <>{children ?? <Outlet />}<SessionRecoveryDialog/></>;
+    // Keep in-memory edits during the probe. Never expose the canvas or
+    // inspector behind a translucent modal while another account is active.
+    return <>
+        <div style={{ display: recovering ? 'none' : 'contents' }} inert={recovering || undefined}>
+            {children ?? <Outlet />}
+        </div>
+        <SessionRecoveryDialog/>
+    </>;
 }
 
 export default ProtectedRoute;

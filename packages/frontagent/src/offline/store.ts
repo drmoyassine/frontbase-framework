@@ -64,9 +64,15 @@ export class OfflineStore {
         private exchange: Exchange, private track:(s:OfflineStore)=>void = ()=>{},
         private readonly protectedWorkspace=false) {}
     close() {
+        if (!this.active) return;
         this.active=false; this.verified=false;
         clearTimeout(this.syncTimer);
-        void this.db.close().catch(()=>{});
+        // Terminating PGlite mid-RPC strands the promise holding fb-sync
+        // and blocks the next enrollment in this tab. Deny access now,
+        // but let the current sync release its Web Lock before terminating.
+        const close = () => this.db.close().catch(()=>{});
+        if (this.running) void this.running.then(close, close);
+        else void close();
     }
     async getLocal<T>(key:string):Promise<T|undefined> {
         this.guard();
@@ -248,7 +254,9 @@ export class OfflineStore {
         this.guard();
         for(let step=0;step<24;step++){
             const cursor=(await this.db.query<{position:string}>('SELECT position FROM checkpoints WHERE id=1')).rows[0]?.position ?? '';
+            this.guard();
             const batch=await this.batch();
+            this.guard();
             try {
                 const page=await this.exchange(batch,cursor);
                 await this.apply(page,batch);
@@ -266,6 +274,7 @@ export class OfflineStore {
         this.schedule();
     }
     sync():Promise<void>{
+        if(!this.active)return Promise.reject(Error('Offline data is locked.'));
         if(this.running)return this.running;
         const run=async()=>{
             if(globalThis.navigator?.locks)await navigator.locks.request('fb-sync-'+this.scope,()=>this.flush());

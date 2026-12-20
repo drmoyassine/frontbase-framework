@@ -3,8 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useBuilderStore } from '@/stores/builder';
-import { hasWorkspaceOffline, openWorkspaceOffline } from '../../../../frontagent/src/offline/client';
-import { changedEvent, resolveDraft, reviewableDrafts, syncBuilderDrafts, type Draft } from './drafts';
+import { lockSession, recoveryIdentity } from '@/lib/sessionRecovery';
+import { ensureWorkspaceOffline, hasWorkspaceOffline, openWorkspaceOffline, workspaceDenied } from '../../../../frontagent/src/offline/client';
+import { probeBuilderSession, changedEvent, resolveDraft, reviewableDrafts, syncBuilderDrafts, type Draft } from './drafts';
 
 function DraftRow({draft, busy, review}: {draft:Draft; busy:boolean;
     review:(draft:Draft,action:'copy'|'discard',slug:string)=>void}) {
@@ -34,7 +35,7 @@ function DraftRow({draft, busy, review}: {draft:Draft; busy:boolean;
 }
 
 // Mounted only after the normal online authentication + enrollment gates.
-export function BuilderDraftSync() {
+export function BuilderDraftSync({userId,tenant,role}:{userId:string;tenant:string;role:string}) {
     const [pending, setPending] = useState<Draft[]>([]);
     const [open, setOpen] = useState(false);
     const [problem, setProblem] = useState('');
@@ -58,19 +59,51 @@ export function BuilderDraftSync() {
                 if (active) setProblem('Could not read the saved drafts.');
             }
         };
-        const sync = async () => {
-            if (running || !hasWorkspaceOffline()) return;
+        const expected = {id:userId,tenant,role};
+        const verify = async () => {
+            const result = await probeBuilderSession(expected);
+            if (!active) return false;
+            if (result === 'denied') lockSession(expected);
+            return typeof result === 'object';
+        };
+        const recheck = () => {
+            if (navigator.onLine && location.pathname.includes('/builder/'))
+                void verify().catch(() => setProblem('Could not check your session. Retry when connected.'));
+        };
+        const storage = (event:StorageEvent) => {
+            if (event.key === 'frontbase-auth' && event.newValue && location.pathname.includes('/builder/')) {
+                // Cross-tab storage can only lock the editor. Unlock always
+                // requires a server check, even after a second storage event.
+                try {
+                    const state = JSON.parse(event.newValue)?.state;
+                    const incoming = recoveryIdentity(state?.user,state?.tenant);
+                    if (incoming && (incoming.id !== userId || incoming.tenant !== tenant ||
+                        incoming.role !== role || state.isImpersonating)) {
+                        lockSession(expected);
+                        return;
+                    }
+                } catch { /* A malformed notification cannot establish identity. */ }
+            }
+            if (!event.key || event.key === 'frontbase-auth' || event.key === 'fb.offline.v1.workspace') recheck();
+        };
+        const sync = async (retry = false) => {
+            if (running || (!retry && !hasWorkspaceOffline())) return;
             if (navigator.onLine === false) {
                 setProblem('Offline. Saved changes will sync after reconnecting.');
                 return;
             }
             running = true;
+            setBusy(true);
             try {
-                const store = await openWorkspaceOffline();
-                if (!store || !active) return;
+                if (!await verify()) throw Error('Verify the original session.');
+                // A denied sync removes the device pointer. Re-enroll only
+                // after checking this tab's identity, never on a local edit.
+                const store = retry ? await ensureWorkspaceOffline() : await openWorkspaceOffline();
+                if (!active) return;
+                if (!store) throw Error('Reconnect to the original workspace.');
                 if (!store.verified) await store.sync();
                 if (!active) return;
-                const { remaining, synced } = await syncBuilderDrafts(store);
+                const { remaining, synced } = await syncBuilderDrafts(store,expected);
                 if (!active) return;
                 setPending(remaining);
                 setProblem('');
@@ -78,23 +111,38 @@ export function BuilderDraftSync() {
                     await useBuilderStore.getState().loadPagesFromDatabase(false,true);
             } catch {
                 if (active) setProblem('Could not sync saved drafts. Reconnect with the original account to try again.');
-            } finally { running = false; }
+            } finally {
+                running = false;
+                if (active) setBusy(false);
+            }
         };
-        void sync();
-        window.addEventListener('frontbase:workspace-prepared',sync);
-        window.addEventListener('online',sync);
-        window.addEventListener('offline',sync);
-        window.addEventListener('frontbase:session-recovered',sync);
+        const reconnect = () => {
+            if (hasWorkspaceOffline()) void sync();
+            else recheck();
+        };
+        void sync(refresh > 0);
+        window.addEventListener('focus',recheck);
+        window.addEventListener('storage',storage);
+        window.addEventListener(workspaceDenied,recheck);
+        document.addEventListener('visibilitychange',recheck);
+        window.addEventListener('frontbase:workspace-prepared',reconnect);
+        window.addEventListener('online',reconnect);
+        window.addEventListener('offline',reconnect);
+        window.addEventListener('frontbase:session-recovered',reconnect);
         window.addEventListener(changedEvent,changed);
         return () => {
             active=false;
-            window.removeEventListener('frontbase:workspace-prepared',sync);
-            window.removeEventListener('online',sync);
-            window.removeEventListener('offline',sync);
-            window.removeEventListener('frontbase:session-recovered',sync);
+            window.removeEventListener('focus',recheck);
+            window.removeEventListener('storage',storage);
+            window.removeEventListener(workspaceDenied,recheck);
+            document.removeEventListener('visibilitychange',recheck);
+            window.removeEventListener('frontbase:workspace-prepared',reconnect);
+            window.removeEventListener('online',reconnect);
+            window.removeEventListener('offline',reconnect);
+            window.removeEventListener('frontbase:session-recovered',reconnect);
             window.removeEventListener(changedEvent,changed);
         };
-    }, [refresh]);
+    }, [refresh,userId,tenant,role]);
     async function review(draft:Draft, action:'discard'|'copy', slug:string) {
         setBusy(true);
         try {
@@ -110,7 +158,7 @@ export function BuilderDraftSync() {
     }
     if (!pending.length && !problem) return null;
     return <>
-        <Button size="sm" variant="outline" className="fixed bottom-6 left-4 lg:left-[17.5rem] z-40 bg-background shadow" onClick={() => setOpen(true)}>
+        <Button size="sm" variant="outline" className="fixed bottom-14 left-4 lg:left-[17.5rem] z-50 bg-background shadow" onClick={() => setOpen(true)}>
             {pending.length ? 'Review offline drafts (' + pending.length + ')' : 'Offline drafts · Sync paused'}
         </Button>
         <Dialog open={open} onOpenChange={setOpen}>
