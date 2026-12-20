@@ -49,7 +49,8 @@ RUN test -x packages/backend/node_modules/.bin/frontbase
 FROM runtime-deps AS runtime
 # The Node server resolves workspace modules and native bindings at runtime.
 # Skip npm release staging and the duplicate Console build before layer creation.
-COPY --from=build --exclude=frontbase/dist --exclude=console/dist /app/packages/ ./packages/
+# Browser inference uses staged files. Leave build-only ONNX links in the build stage.
+COPY --from=build --exclude=frontbase/dist --exclude=console/dist --exclude=*/node_modules/onnxruntime-web /app/packages/ ./packages/
 COPY --from=build /app/examples/cf-full/dist/notices/ ./notices/
 # Only the Node entry and its disk-backed assets belong in this host image.
 COPY --from=build /app/examples/cf-full/dist/node.mjs ./examples/cf-full/dist/
