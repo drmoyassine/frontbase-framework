@@ -109,9 +109,25 @@ export function stampEditableText(
 ): void {
     if (isPreviewMode || !doc || !doc.body) return;
     ensureAffordanceStyle(doc);
+    // Index lazily, once per pass. Hydration and version switches can replace
+    // instances without changing the document or the authored component ID.
+    let instances: Map<string, HTMLElement[]> | undefined;
+    const matches = (id: string) => {
+        if (!instances) {
+            instances = new Map();
+            for (const el of doc.querySelectorAll<HTMLElement>('[data-fb-id]')) {
+                const source = el.getAttribute('data-fb-id');
+                if (!source) continue;
+                const group = instances.get(source);
+                if (group) group.push(el);
+                else instances.set(source, [el]);
+            }
+        }
+        return instances.get(id);
+    };
     walkLayout(nodes, (node) => {
         if (!node.id) return;
-        stampComponent(doc, node);
+        stampComponent(doc, node, matches);
     });
 }
 
@@ -143,7 +159,7 @@ export function clearEditableText(doc: Document): void {
     });
 }
 
-function stampComponent(doc: Document, node: ComponentData): void {
+function stampComponent(doc: Document, node: ComponentData, matches: (id: string) => HTMLElement[] | undefined): void {
     const id = node.id;
     const type = node.type;
     const props = (node.props || {}) as Record<string, any>;
@@ -165,9 +181,7 @@ function stampComponent(doc: Document, node: ComponentData): void {
             // addition to its data-fb-id makes the click→edit escalation in
             // useIframeSelection uniform with compound text.
             // Every rendered record instance edits the same authored template.
-            for (const el of doc.querySelectorAll<HTMLElement>('[data-fb-id]')) {
-                if (el.getAttribute('data-fb-id') === id) mark(el, id, property);
-            }
+            for (const el of matches(id) ?? []) mark(el, id, property);
             mark(root, id, property);
             break;
 

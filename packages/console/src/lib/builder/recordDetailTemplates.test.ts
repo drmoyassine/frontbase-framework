@@ -73,7 +73,19 @@ it('upgrades existing detail wrappers without changing translations, child IDs o
  const tree=createRecordDetailTemplate({role:'institution',binding,mapping,previewPath:'/campus/',programBinding:binding});tree[1].type='Repeater';const before=JSON.stringify(tree),upgraded=useSingleRecordCards(tree);expect(upgraded[1].type).toBe('Card');expect(upgraded[1].id).toBe(tree[1].id);expect(upgraded[1].children).toEqual(tree[1].children);expect(upgraded[2]).toEqual(tree[2]);expect(JSON.stringify(tree)).toBe(before);
 });
 it('inventories bound Card fields by the same record identity and excludes unrelated row columns',()=>{
- const tree=createRecordDetailTemplate({role:'program',binding,mapping,previewPath:'/campus/'});tree[1].props.initialRows=[{id:7,title:'History',duration:4,unit:'Year',secret:'UNAUTHORED'}];tree[1].children!.push({id:'conditional-label',type:'Link',props:{text:'Only a label'},visibilityCondition:'record.secret != empty'});const layout=homepageDisplayLayout({root:{},content:tree} as any),fields=homepageDisplayFields(layout);expect(fields.some(field=>(field.fieldKey??field.path.at(-1))==='duration'&&field.record?.connectionId==='ds')).toBe(true);expect(fields.some(field=>field.text==='UNAUTHORED')).toBe(false);expect(layout.content[1].props.localeReadOnly).not.toBe(true);
+ const tree=createRecordDetailTemplate({role:'program',binding,mapping,previewPath:'/campus/'});tree[1].props.initialRows=[{id:7,title:'History',duration:4,unit:'Year',secret:'UNAUTHORED'}];tree[1].children!.push({id:'conditional-label',type:'Link',props:{text:'Only a label'},visibilityCondition:'record.secret != empty'});
+ const layout=homepageDisplayLayout({root:{},content:tree} as any);
+ const translationFields=homepageDisplayFields(layout);
+ const editorFields=homepageDisplayFields(layout,undefined,{includeSourceRecordScalars:true});
+ const isDuration=(field:typeof editorFields[number])=>(field.fieldKey??field.path.at(-1))==='duration';
+ expect(translationFields.some(isDuration)).toBe(false);
+ expect(editorFields.find(isDuration)).toMatchObject({
+  sourceOnly:true, text:'4', record:{connectionId:'ds',key:[{value:7}]},
+ });
+ for(const fields of [translationFields,editorFields]){
+  expect(fields.some(field=>field.text==='UNAUTHORED')).toBe(false);
+ }
+ expect(layout.content[1].props.localeReadOnly).not.toBe(true);
 });
 
 it('repairs the saved v2 header width without replacing record, text or action identities',()=>{
