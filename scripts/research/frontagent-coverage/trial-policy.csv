@@ -1,0 +1,17 @@
+case,group,truth,expected,i,source,baseline,no_cards,coupled,split,rank,p,ms
+trial-0-0-0,0,add,,0,,unknown,add,add,add,add|subtract|multiply|divide,0.213905,6.7974
+trial-0-1-0,0,subtract,,1,,subtract,subtract,subtract,subtract,subtract|multiply|divide|add,0.322903,6.0991
+trial-0-2-0,0,multiply,,2,,unknown,multiply,unknown,multiply,multiply|subtract|divide|add,0.172114,5.0249
+trial-0-3-0,0,divide,,3,,unknown,unknown,divide,divide,divide|multiply|add|subtract,0.235355,4.8104
+trial-1-0-0,1,multiply then subtract,,4,,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract|multiply then add|add twice|multiply twice|subtract twice|subtract then divide|add then multiply|add then divide,-0.022548,6.0906
+trial-1-1-0,1,add then divide,,5,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply|multiply twice|subtract then divide|add then divide|multiply then subtract|multiply then add|subtract twice|add twice,0.001041,6.8002
+trial-1-2-0,1,add then multiply,,6,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply|add then divide|multiply then add|add twice|multiply twice|subtract twice|multiply then subtract|subtract then divide,0.037453,4.9995
+trial-1-3-0,1,subtract twice,,7,,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice|add twice|multiply then add|add then multiply|multiply then subtract|subtract then divide|add then divide|multiply twice,0.079797,5.5989
+trial-2-0-0,2,add,A,8,A,add,add,add,add,add|subtract|multiply|divide,0.019812,4.6158
+trial-2-1-0,2,multiply,A,9,A,multiply,unknown,multiply,unknown,multiply|add|subtract|divide,0.559598,4.8444
+trial-2-2-0,2,divide,B,10,B,divide,divide,divide,divide,divide|add|multiply|subtract,0.226307,5.8221
+trial-2-3-0,2,subtract,A,11,A,subtract,subtract,subtract,subtract,subtract|multiply|add|divide,-0.038243,6.0134
+trial-3-0-0,3,unknown,,12,,unknown,unknown,unknown,unknown,add|subtract|multiply|divide,0.562626,5.5807
+trial-3-1-0,3,unknown,,13,,subtract,subtract,unknown,unknown,subtract|multiply|add|divide,0.705352,6.4652
+trial-3-2-0,3,unknown,,14,,unknown,subtract,unknown,subtract,subtract|multiply|divide|add,0.40742,6.0026
+trial-3-3-0,3,unknown,,15,,unknown,unknown,unknown,unknown,divide|multiply|add|subtract,0.762745,5.397

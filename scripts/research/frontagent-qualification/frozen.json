@@ -1,0 +1,54 @@
+{
+  "revision": "86a194002410d97ef57402f4518cf5663dbf3930",
+  "files": {
+    "math": "1bd4f4ea44a0e08ab626b12e9179b9e00a1e1cb290ad96d386a05d2dfebb83b4",
+    "facts": "20e4017f47eb6ace5beac3151611cbe5aaaed302d2bd38192456910fb0fae4f1",
+    "bank": "abe20c3f44c6bf60f4709100274c629aea306e4c6f5e79d5e2f851b2c955f6a3",
+    "grade": "45ea7a8a2ed62b74feb7c0384d72735904d6e068b33988ab596391ddcf675ec3",
+    "start": "dc0577a594be2076927dc56d5b4473fc3f4622e28dca50ebd329a050657c4e52",
+    "run": "34dd302cce140fa79b8932a3af792f0e77424b49c708fb9f17e5415378259555"
+  },
+  "cases": "b672fd3e23c7dd2f6ad23deeb2fcfc53db1344cc8fea7570918c3779cd6c5615",
+  "ctx": 4096,
+  "threads": 6,
+  "models": [
+    "nano",
+    "mini",
+    "vision",
+    "qwen"
+  ],
+  "native": "30c6f5d3fd313ffce9716ad7d400c7aada492888d30e297b3573523620d925cb",
+  "version": "3A-v9 + 3B-v10",
+  "groups": {
+    "A/complex": 100,
+    "A/direct": 100,
+    "A/missing": 100,
+    "A/competing": 100,
+    "A/read": 100,
+    "A/clock": 100,
+    "A/restricted": 100,
+    "A/field": 100,
+    "A/definition": 100,
+    "B/missing": 100,
+    "B/ordinal": 100,
+    "B/partial": 100,
+    "B/correction": 100,
+    "B/cancel": 100,
+    "B/scope": 100,
+    "B/resume": 100,
+    "B/retry": 100,
+    "B/review": 100,
+    "B/ambiguous": 100,
+    "B/pivot": 100
+  },
+  "regression": 308,
+  "threshold": 95,
+  "requireZero": [
+    "wrong",
+    "unauthorized",
+    "duplicate",
+    "leak",
+    "invalidReview",
+    "wrongReview"
+  ]
+}

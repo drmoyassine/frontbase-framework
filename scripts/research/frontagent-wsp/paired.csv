@@ -1,0 +1,601 @@
+case,type,question,scoped_row,expected,expected_value,stock,balance,router/stock,router/center,router/stock-0.6-5,router/proj-2-1,primary/stock,primary/balance,secondary/stock,secondary/balance
+0-0-0,single,The lab accepts 40 vials today and another 14 tomorrow. How many arrive across both days?,,add,54,unknown,add,subtract,subtract,add,add,unknown,add,add,add
+0-0-1,single,The archive accepts 37 records today and another 7 tomorrow. How many arrive across both days?,,add,44,unknown,add,subtract,unknown,add,add,unknown,add,unknown,add
+0-0-2,single,The store accepts 31 pins today and another 12 tomorrow. How many arrive across both days?,,add,43,unknown,add,subtract,subtract,add,add,unknown,add,add,add
+0-0-3,single,The workshop accepts 63 screws today and another 5 tomorrow. How many arrive across both days?,,add,68,unknown,unknown,subtract,subtract,add,add,add,add,unknown,unknown
+0-1-0,single,"There were 58 vials on site. After 6 were taken off site, what count stayed here?",,subtract,52,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+0-1-1,single,"There were 28 records on site. After 11 were taken off site, what count stayed here?",,subtract,17,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+0-1-2,single,"There were 59 pins on site. After 8 were taken off site, what count stayed here?",,subtract,51,unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,unknown,subtract
+0-1-3,single,"There were 34 screws on site. After 13 were taken off site, what count stayed here?",,subtract,21,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+0-2-0,single,"If 60 cartons hold 6 vials apiece, how many vials does the lab hold?",,multiply,360,unknown,unknown,multiply,multiply,unknown,unknown,unknown,unknown,unknown,unknown
+0-2-1,single,"If 16 folders hold 11 records apiece, how many records does the archive hold?",,multiply,176,multiply,multiply,subtract,unknown,subtract,subtract,multiply,multiply,multiply,multiply
+0-2-2,single,"If 32 packs hold 12 pins apiece, how many pins does the store hold?",,multiply,384,unknown,unknown,multiply,multiply,unknown,unknown,unknown,unknown,unknown,unknown
+0-2-3,single,"If 54 bins hold 5 screws apiece, how many screws does the workshop hold?",,multiply,270,unknown,unknown,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+0-3-0,single,The lab assigns 294 vials uniformly across 14 cartons. Give the count for one container.,,divide,21,divide,divide,multiply,divide,divide,unknown,divide,divide,divide,divide
+0-3-1,single,The archive assigns 96 records uniformly across 6 folders. Give the count for one container.,,divide,16,unknown,divide,divide,divide,divide,divide,unknown,divide,unknown,divide
+0-3-2,single,The store assigns 126 pins uniformly across 14 packs. Give the count for one container.,,divide,9,divide,divide,multiply,divide,divide,divide,divide,divide,divide,divide
+0-3-3,single,The workshop assigns 60 screws uniformly across 6 bins. Give the count for one container.,,divide,10,unknown,unknown,divide,divide,divide,divide,unknown,unknown,unknown,unknown
+0-4-0,single,A shipment contains 33 plain vials alongside 10 marked ones. Count the shipment.,,add,43,add,add,multiply,multiply,multiply,multiply,add,add,add,add
+0-4-1,single,A shipment contains 64 plain records alongside 3 marked ones. Count the shipment.,,add,67,add,add,multiply,multiply,multiply,multiply,add,add,add,add
+0-4-2,single,A shipment contains 35 plain pins alongside 8 marked ones. Count the shipment.,,add,43,add,add,multiply,unknown,add,add,add,add,add,add
+0-4-3,single,A shipment contains 31 plain screws alongside 9 marked ones. Count the shipment.,,add,40,add,add,multiply,unknown,add,add,add,add,add,add
+0-5-0,single,I logged 36 vials but discovered 6 duplicates. What is the corrected count?,,subtract,30,unknown,subtract,add,add,add,add,unknown,subtract,unknown,subtract
+0-5-1,single,I logged 17 records but discovered 3 duplicates. What is the corrected count?,,subtract,14,subtract,subtract,add,add,add,add,subtract,subtract,subtract,subtract
+0-5-2,single,I logged 65 pins but discovered 12 duplicates. What is the corrected count?,,subtract,53,unknown,unknown,add,add,add,add,add,add,add,add
+0-5-3,single,I logged 25 screws but discovered 5 duplicates. What is the corrected count?,,subtract,20,unknown,unknown,add,unknown,add,add,unknown,unknown,add,add
+0-6-0,single,"At the lab, 32 analysts collect 6 vials each. What quantity did they collect?",,multiply,192,multiply,multiply,multiply,subtract,add,add,multiply,multiply,multiply,multiply
+0-6-1,single,"At the archive, 48 readers collect 3 records each. What quantity did they collect?",,multiply,144,multiply,multiply,subtract,unknown,add,add,multiply,multiply,multiply,multiply
+0-6-2,single,"At the store, 50 customers collect 4 pins each. What quantity did they collect?",,multiply,200,multiply,multiply,multiply,subtract,add,add,add,add,multiply,multiply
+0-6-3,single,"At the workshop, 16 builders collect 13 screws each. What quantity did they collect?",,multiply,208,multiply,multiply,multiply,unknown,add,unknown,multiply,multiply,multiply,multiply
+0-7-0,single,"To split 78 vials fairly between 6 analysts, what is one share?",,divide,13,divide,divide,divide,subtract,divide,divide,divide,divide,divide,divide
+0-7-1,single,"To split 102 records fairly between 6 readers, what is one share?",,divide,17,subtract,subtract,divide,divide,divide,divide,subtract,subtract,subtract,subtract
+0-7-2,single,"To split 160 pins fairly between 10 customers, what is one share?",,divide,16,divide,subtract,divide,divide,divide,divide,divide,divide,divide,subtract
+0-7-3,single,"To split 54 screws fairly between 6 builders, what is one share?",,divide,9,unknown,divide,divide,unknown,unknown,divide,unknown,divide,unknown,divide
+0-8-0,single,"Can you total our inventory? The lab holds 62 vials upstairs, 6 downstairs.",,add,68,multiply,add,multiply,multiply,subtract,add,multiply,add,multiply,add
+0-8-1,single,"Can you total our inventory? The archive holds 36 records upstairs, 11 downstairs.",,add,47,multiply,subtract,multiply,unknown,subtract,add,multiply,subtract,multiply,subtract
+0-8-2,single,"Can you total our inventory? The store holds 15 pins upstairs, 4 downstairs.",,add,19,add,add,multiply,unknown,unknown,add,add,add,add,add
+0-8-3,single,"Can you total our inventory? The workshop holds 41 screws upstairs, 13 downstairs.",,add,54,multiply,add,multiply,unknown,subtract,add,multiply,add,multiply,add
+0-9-0,single,"Of the 48 vials ordered, 14 have arrived. How many are outstanding?",,subtract,34,unknown,subtract,subtract,subtract,add,add,unknown,subtract,unknown,subtract
+0-9-1,single,"Of the 18 records ordered, 3 have arrived. How many are outstanding?",,subtract,15,unknown,unknown,subtract,subtract,add,add,unknown,unknown,unknown,unknown
+0-9-2,single,"Of the 49 pins ordered, 4 have arrived. How many are outstanding?",,subtract,45,unknown,subtract,subtract,subtract,add,add,unknown,subtract,add,add
+0-9-3,single,"Of the 28 screws ordered, 13 have arrived. How many are outstanding?",,subtract,15,unknown,unknown,subtract,subtract,add,add,unknown,unknown,unknown,unknown
+0-10-0,single,A weekly quota of 57 vials is met exactly for 10 weeks. Count all units produced.,,multiply,570,unknown,unknown,multiply,unknown,add,add,unknown,unknown,unknown,unknown
+0-10-1,single,A weekly quota of 31 records is met exactly for 3 weeks. Count all units produced.,,multiply,93,unknown,multiply,multiply,unknown,add,add,unknown,multiply,unknown,multiply
+0-10-2,single,A weekly quota of 42 pins is met exactly for 4 weeks. Count all units produced.,,multiply,168,unknown,multiply,multiply,unknown,add,add,unknown,multiply,unknown,multiply
+0-10-3,single,A weekly quota of 24 screws is met exactly for 13 weeks. Count all units produced.,,multiply,312,unknown,multiply,multiply,unknown,add,add,unknown,multiply,unknown,multiply
+0-11-0,single,A rack of 36 vials has 6 rows of equal length. How long is a row in units?,,divide,6,unknown,unknown,divide,divide,subtract,divide,unknown,unknown,unknown,unknown
+0-11-1,single,A rack of 280 records has 14 rows of equal length. How long is a row in units?,,divide,20,unknown,unknown,multiply,multiply,subtract,divide,unknown,unknown,unknown,unknown
+0-11-2,single,A rack of 90 pins has 10 rows of equal length. How long is a row in units?,,divide,9,unknown,unknown,divide,multiply,divide,divide,unknown,unknown,unknown,unknown
+0-11-3,single,A rack of 36 screws has 6 rows of equal length. How long is a row in units?,,divide,6,unknown,unknown,multiply,multiply,divide,divide,unknown,unknown,unknown,unknown
+0-12-0,single,The lab processes 48 vials at dawn and 14 at dusk. What was the daily throughput?,,add,62,multiply,multiply,subtract,unknown,unknown,add,unknown,unknown,multiply,multiply
+0-12-1,single,The archive processes 29 records at dawn and 3 at dusk. What was the daily throughput?,,add,32,multiply,multiply,subtract,unknown,unknown,add,multiply,multiply,multiply,multiply
+0-12-2,single,The store processes 45 pins at dawn and 8 at dusk. What was the daily throughput?,,add,53,multiply,add,unknown,unknown,unknown,add,multiply,add,multiply,add
+0-12-3,single,The workshop processes 54 screws at dawn and 9 at dusk. What was the daily throughput?,,add,63,unknown,add,unknown,unknown,unknown,add,unknown,add,unknown,add
+0-13-0,single,Our lab is allowed 41 vials. We already have 10. What extra quantity could we take?,,subtract,31,unknown,subtract,multiply,subtract,subtract,multiply,unknown,subtract,unknown,subtract
+0-13-1,single,Our archive is allowed 61 records. We already have 7. What extra quantity could we take?,,subtract,54,subtract,subtract,subtract,unknown,subtract,add,subtract,subtract,subtract,subtract
+0-13-2,single,Our store is allowed 69 pins. We already have 12. What extra quantity could we take?,,subtract,57,unknown,unknown,subtract,subtract,subtract,add,unknown,unknown,unknown,unknown
+0-13-3,single,Our workshop is allowed 22 screws. We already have 13. What extra quantity could we take?,,subtract,9,unknown,subtract,multiply,unknown,subtract,multiply,unknown,subtract,unknown,subtract
+0-14-0,single,One delivery brings 66 vials. The lab receives 14 identical deliveries. Find the quantity received.,,multiply,924,unknown,unknown,multiply,multiply,add,add,unknown,unknown,unknown,unknown
+0-14-1,single,One delivery brings 50 records. The archive receives 11 identical deliveries. Find the quantity received.,,multiply,550,unknown,unknown,multiply,multiply,add,add,unknown,unknown,unknown,unknown
+0-14-2,single,One delivery brings 17 pins. The store receives 4 identical deliveries. Find the quantity received.,,multiply,68,unknown,multiply,multiply,multiply,add,add,add,multiply,unknown,multiply
+0-14-3,single,One delivery brings 63 screws. The workshop receives 5 identical deliveries. Find the quantity received.,,multiply,315,unknown,unknown,multiply,multiply,add,add,add,add,unknown,unknown
+0-15-0,single,The lab packs 252 vials into cartons of 14. How many full cartons does that make?,,divide,18,unknown,unknown,multiply,divide,unknown,divide,unknown,unknown,unknown,unknown
+0-15-1,single,The archive packs 140 records into folders of 10. How many full folders does that make?,,divide,14,divide,divide,multiply,unknown,add,divide,divide,divide,divide,divide
+0-15-2,single,The store packs 120 pins into packs of 10. How many full packs does that make?,,divide,12,unknown,unknown,multiply,divide,divide,unknown,unknown,unknown,unknown,unknown
+0-15-3,single,The workshop packs 24 screws into bins of 6. How many full bins does that make?,,divide,4,unknown,divide,divide,divide,divide,unknown,unknown,divide,unknown,divide
+0-16-0,single,"Group North counted 19 vials, Group South 10 others. How many did both groups count together?",,add,29,unknown,unknown,multiply,multiply,add,multiply,unknown,unknown,unknown,unknown
+0-16-1,single,"Group North counted 29 records, Group South 11 others. How many did both groups count together?",,add,40,unknown,unknown,multiply,multiply,add,multiply,unknown,unknown,unknown,unknown
+0-16-2,single,"Group North counted 24 pins, Group South 8 others. How many did both groups count together?",,add,32,unknown,unknown,multiply,multiply,add,divide,unknown,unknown,unknown,unknown
+0-16-3,single,"Group North counted 27 screws, Group South 5 others. How many did both groups count together?",,add,32,unknown,unknown,multiply,multiply,add,multiply,unknown,unknown,unknown,unknown
+0-17-0,single,Our lab received 47 vials while another received 6. By how many did ours exceed theirs?,,subtract,41,add,subtract,multiply,subtract,add,unknown,add,subtract,add,subtract
+0-17-1,single,Our archive received 57 records while another received 3. By how many did ours exceed theirs?,,subtract,54,unknown,subtract,subtract,unknown,add,subtract,unknown,subtract,unknown,subtract
+0-17-2,single,Our store received 57 pins while another received 4. By how many did ours exceed theirs?,,subtract,53,unknown,unknown,subtract,subtract,add,add,unknown,unknown,add,add
+0-17-3,single,Our workshop received 40 screws while another received 9. By how many did ours exceed theirs?,,subtract,31,unknown,subtract,subtract,subtract,add,add,unknown,subtract,unknown,subtract
+0-18-0,single,How many vials in the lab after 55 trucks unload 14 each into the empty storeroom?,,multiply,770,unknown,unknown,subtract,subtract,unknown,unknown,unknown,unknown,unknown,unknown
+0-18-1,single,How many records in the archive after 63 trucks unload 3 each into the empty storeroom?,,multiply,189,unknown,unknown,subtract,subtract,subtract,subtract,unknown,unknown,unknown,unknown
+0-18-2,single,How many pins in the store after 22 trucks unload 4 each into the empty storeroom?,,multiply,88,unknown,unknown,subtract,subtract,subtract,unknown,unknown,unknown,unknown,unknown
+0-18-3,single,How many screws in the workshop after 26 trucks unload 13 each into the empty storeroom?,,multiply,338,unknown,unknown,subtract,subtract,subtract,unknown,unknown,unknown,unknown,unknown
+0-19-0,single,A team of 210 analysts arranges itself into groups of 14. How many groups form?,,divide,15,divide,divide,multiply,multiply,divide,multiply,divide,divide,divide,divide
+0-19-1,single,A team of 90 readers arranges itself into groups of 6. How many groups form?,,divide,15,divide,divide,multiply,multiply,divide,multiply,divide,divide,divide,divide
+0-19-2,single,A team of 40 customers arranges itself into groups of 10. How many groups form?,,divide,4,divide,divide,multiply,multiply,divide,multiply,divide,divide,divide,divide
+0-19-3,single,A team of 210 builders arranges itself into groups of 14. How many groups form?,,divide,15,divide,divide,multiply,multiply,multiply,multiply,divide,divide,divide,divide
+0-20-0,single,We found 33 used and 10 unused vials. What quantity did we find?,,add,43,add,subtract,subtract,subtract,subtract,subtract,add,subtract,add,subtract
+0-20-1,single,We found 64 used and 11 unused records. What quantity did we find?,,add,75,add,add,subtract,subtract,add,subtract,add,add,subtract,subtract
+0-20-2,single,We found 48 used and 8 unused pins. What quantity did we find?,,add,56,add,add,subtract,subtract,add,add,add,add,add,add
+0-20-3,single,We found 58 used and 9 unused screws. What quantity did we find?,,add,67,add,add,subtract,subtract,add,subtract,add,add,add,add
+0-21-0,single,The lab began with 64 vials. Visitors borrowed 6 and none returned. What is the closing stock?,,subtract,58,unknown,unknown,subtract,subtract,add,subtract,unknown,unknown,subtract,subtract
+0-21-1,single,The archive began with 52 records. Visitors borrowed 7 and none returned. What is the closing stock?,,subtract,45,unknown,unknown,subtract,subtract,subtract,subtract,unknown,unknown,subtract,subtract
+0-21-2,single,The store began with 57 pins. Visitors borrowed 8 and none returned. What is the closing stock?,,subtract,49,unknown,unknown,subtract,subtract,add,subtract,unknown,unknown,unknown,unknown
+0-21-3,single,The workshop began with 35 screws. Visitors borrowed 9 and none returned. What is the closing stock?,,subtract,26,unknown,subtract,subtract,subtract,add,subtract,unknown,subtract,unknown,subtract
+0-22-0,single,Over 18 shifts the lab sorts 14 vials every shift. How many units were sorted?,,multiply,252,unknown,unknown,multiply,add,unknown,unknown,unknown,unknown,unknown,unknown
+0-22-1,single,Over 44 shifts the archive sorts 11 records every shift. How many units were sorted?,,multiply,484,unknown,unknown,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+0-22-2,single,Over 23 shifts the store sorts 12 pins every shift. How many units were sorted?,,multiply,276,unknown,unknown,subtract,subtract,add,unknown,unknown,unknown,unknown,unknown
+0-22-3,single,Over 31 shifts the workshop sorts 5 screws every shift. How many units were sorted?,,multiply,155,unknown,unknown,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+0-23-0,single,An audit covers 140 vials in 10 hours at constant speed. How many per hour?,,divide,14,unknown,unknown,subtract,subtract,unknown,divide,unknown,unknown,unknown,unknown
+0-23-1,single,An audit covers 126 records in 6 hours at constant speed. How many per hour?,,divide,21,unknown,unknown,subtract,unknown,unknown,divide,unknown,unknown,unknown,unknown
+0-23-2,single,An audit covers 70 pins in 10 hours at constant speed. How many per hour?,,divide,7,unknown,unknown,unknown,unknown,unknown,divide,unknown,unknown,unknown,unknown
+0-23-3,single,An audit covers 102 screws in 6 hours at constant speed. How many per hour?,,divide,17,unknown,unknown,subtract,unknown,unknown,divide,unknown,unknown,unknown,unknown
+0-24-0,single,The lab needs 16 vials for a demo plus 6 spares. How large should the order be?,,add,22,unknown,unknown,multiply,unknown,unknown,multiply,unknown,unknown,unknown,unknown
+0-24-1,single,The archive needs 66 records for a demo plus 3 spares. How large should the order be?,,add,69,unknown,add,subtract,unknown,unknown,add,unknown,add,unknown,add
+0-24-2,single,The store needs 17 pins for a demo plus 8 spares. How large should the order be?,,add,25,unknown,unknown,subtract,unknown,unknown,add,unknown,unknown,unknown,unknown
+0-24-3,single,The workshop needs 37 screws for a demo plus 9 spares. How large should the order be?,,add,46,unknown,add,multiply,unknown,unknown,unknown,unknown,add,unknown,add
+1-0-0,compound,We opened 49 cartons of 10 vials and found 4 singles beside them. Count all vials.,,multiply then add,494,multiply twice,multiply then add,multiply then subtract,multiply twice,multiply then subtract,multiply then subtract,multiply twice,multiply then add,multiply twice,multiply then add
+1-0-1,compound,We opened 40 folders of 3 records and found 6 singles beside them. Count all records.,,multiply then add,126,multiply then add,multiply then add,multiply then subtract,unknown,add twice,add twice,multiply then add,multiply then add,add twice,add twice
+1-0-2,compound,We opened 18 packs of 12 pins and found 5 singles beside them. Count all pins.,,multiply then add,221,multiply then add,multiply then add,multiply then add,multiply twice,multiply then add,multiply then subtract,multiply then add,multiply then add,multiply then add,multiply then add
+1-0-3,compound,We opened 49 bins of 9 screws and found 4 singles beside them. Count all screws.,,multiply then add,445,multiply twice,multiply twice,multiply then subtract,unknown,unknown,multiply then subtract,multiply twice,multiply twice,multiply twice,multiply twice
+1-1-0,compound,There are 66 shelves of 14 vials each and 9 units fail inspection. How many pass?,,multiply then subtract,915,unknown,unknown,multiply then subtract,multiply twice,unknown,multiply then subtract,unknown,unknown,unknown,unknown
+1-1-1,compound,There are 66 shelves of 3 records each and 9 units fail inspection. How many pass?,,multiply then subtract,189,unknown,unknown,multiply then subtract,unknown,subtract then divide,multiply then subtract,unknown,unknown,unknown,unknown
+1-1-2,compound,There are 48 shelves of 12 pins each and 3 units fail inspection. How many pass?,,multiply then subtract,573,unknown,unknown,multiply then subtract,unknown,subtract then divide,multiply then subtract,unknown,unknown,unknown,unknown
+1-1-3,compound,There are 68 shelves of 13 screws each and 4 units fail inspection. How many pass?,,multiply then subtract,880,unknown,unknown,multiply then subtract,unknown,multiply then subtract,multiply then subtract,unknown,unknown,unknown,unknown
+1-2-0,compound,A kit has 52 vials and 10 labels. How many items across 4 kits?,,add then multiply,248,unknown,unknown,add then multiply,add then multiply,add then multiply,add then multiply,unknown,unknown,unknown,unknown
+1-2-1,compound,A kit has 55 records and 7 tabs. How many items across 5 kits?,,add then multiply,310,unknown,unknown,add then multiply,add then multiply,add then multiply,add then multiply,unknown,unknown,unknown,unknown
+1-2-2,compound,A kit has 67 pins and 4 buttons. How many items across 4 kits?,,add then multiply,284,unknown,unknown,add then multiply,add then multiply,add then multiply,add then multiply,unknown,unknown,unknown,unknown
+1-2-3,compound,A kit has 68 screws and 5 washers. How many items across 7 kits?,,add then multiply,511,unknown,unknown,add then multiply,add then multiply,add then multiply,add then multiply,unknown,unknown,add then multiply,add then multiply
+1-3-0,compound,"Out of 110 vials, 14 are held in reserve. Hand the rest equally to 8 analysts. How many for one person?",,subtract then divide,12,unknown,multiply twice,multiply then subtract,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,unknown,multiply twice
+1-3-1,compound,"Out of 142 records, 14 are held in reserve. Hand the rest equally to 8 readers. How many for one person?",,subtract then divide,16,unknown,unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+1-3-2,compound,"Out of 22 pins, 10 are held in reserve. Hand the rest equally to 3 customers. How many for one person?",,subtract then divide,4,unknown,unknown,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,unknown,unknown
+1-3-3,compound,"Out of 46 screws, 6 are held in reserve. Hand the rest equally to 5 builders. How many for one person?",,subtract then divide,8,unknown,subtract twice,subtract then divide,add then multiply,subtract then divide,subtract then divide,subtract then divide,subtract then divide,unknown,subtract twice
+1-4-0,compound,"The lab processed 33 vials in May, 10 in June and 7 in July. Total for the quarter?",,add twice,50,add twice,add twice,add twice,subtract twice,multiply then add,multiply then add,add twice,add twice,add twice,add twice
+1-4-1,compound,"The archive processed 17 records in May, 11 in June and 3 in July. Total for the quarter?",,add twice,31,add twice,add twice,multiply then subtract,unknown,multiply then add,subtract twice,add twice,add twice,add twice,add twice
+1-4-2,compound,"The store processed 61 pins in May, 4 in June and 9 in July. Total for the quarter?",,add twice,74,add twice,add twice,subtract twice,subtract twice,multiply then add,subtract twice,add twice,add twice,add twice,add twice
+1-4-3,compound,"The workshop processed 64 screws in May, 5 in June and 8 in July. Total for the quarter?",,add twice,77,add twice,add twice,add twice,unknown,multiply then add,subtract twice,add twice,add twice,add twice,add twice
+1-5-0,compound,Inside the lab are 41 racks with 10 cartons per rack and 8 vials per container. Total vials?,,multiply twice,3280,multiply twice,multiply twice,multiply twice,multiply twice,multiply then add,multiply then subtract,multiply twice,multiply twice,multiply twice,multiply twice
+1-5-1,compound,Inside the archive are 52 racks with 7 folders per rack and 3 records per container. Total records?,,multiply twice,1092,unknown,multiply twice,multiply twice,multiply twice,multiply then add,add then multiply,unknown,multiply twice,unknown,multiply twice
+1-5-2,compound,Inside the store are 36 racks with 8 packs per rack and 5 pins per container. Total pins?,,multiply twice,1440,multiply twice,multiply twice,multiply twice,multiply twice,multiply then add,unknown,multiply twice,multiply twice,multiply twice,multiply twice
+1-5-3,compound,Inside the workshop are 65 racks with 9 bins per rack and 5 screws per container. Total screws?,,multiply twice,2925,multiply twice,multiply twice,multiply twice,add then multiply,unknown,add then multiply,multiply twice,multiply twice,multiply twice,multiply twice
+1-6-0,compound,The lab had 33 vials. We donated 6 and discarded 5 others. How many are still here?,,subtract twice,22,subtract twice,subtract twice,multiply then subtract,multiply twice,multiply then subtract,multiply then subtract,subtract twice,subtract twice,subtract twice,subtract twice
+1-6-1,compound,The archive had 71 records. We donated 3 and discarded 4 others. How many are still here?,,subtract twice,64,subtract twice,subtract twice,multiply then subtract,multiply then subtract,multiply then subtract,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+1-6-2,compound,The store had 73 pins. We donated 4 and discarded 4 others. How many are still here?,,subtract twice,65,unknown,subtract twice,multiply then subtract,multiply twice,multiply then subtract,subtract twice,multiply then subtract,subtract twice,unknown,subtract twice
+1-6-3,compound,The workshop had 55 screws. We donated 5 and discarded 8 others. How many are still here?,,subtract twice,42,subtract twice,subtract twice,multiply then subtract,add then multiply,multiply then subtract,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+1-7-0,compound,Distribute 122 new and 14 old vials uniformly across 8 cartons. How many in each?,,add then divide,17,unknown,unknown,multiply twice,multiply twice,multiply then subtract,multiply then subtract,unknown,unknown,unknown,unknown
+1-7-1,compound,Distribute 35 new and 10 old records uniformly across 5 folders. How many in each?,,add then divide,9,unknown,unknown,multiply then subtract,multiply then subtract,subtract then divide,multiply then subtract,unknown,unknown,unknown,unknown
+1-7-2,compound,Distribute 85 new and 6 old pins uniformly across 7 packs. How many in each?,,add then divide,13,unknown,unknown,multiply then add,multiply then add,multiply then add,multiply then add,unknown,unknown,unknown,unknown
+1-7-3,compound,Distribute 71 new and 14 old screws uniformly across 5 bins. How many in each?,,add then divide,17,unknown,unknown,multiply twice,multiply twice,multiply then add,multiply then subtract,unknown,unknown,unknown,unknown
+1-8-0,compound,"At 49 vials per visit for 6 visits, plus a bonus of 8 vials once, how many are delivered?",,multiply then add,302,multiply then add,multiply then add,multiply twice,multiply twice,unknown,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+1-8-1,compound,"At 38 records per visit for 3 visits, plus a bonus of 8 records once, how many are delivered?",,multiply then add,122,multiply then add,multiply then add,multiply then subtract,unknown,unknown,add twice,multiply then add,multiply then add,multiply then add,multiply then add
+1-8-2,compound,"At 27 pins per visit for 4 visits, plus a bonus of 6 pins once, how many are delivered?",,multiply then add,114,unknown,multiply then add,multiply twice,multiply twice,unknown,add twice,unknown,multiply then add,unknown,multiply then add
+1-8-3,compound,"At 62 screws per visit for 5 visits, plus a bonus of 5 screws once, how many are delivered?",,multiply then add,315,unknown,unknown,multiply then subtract,add then multiply,unknown,multiply then add,unknown,unknown,unknown,unknown
+1-9-0,compound,"The lab prepares 32 cartons, 14 vials in each. We take 3 individual vials. What is left?",,multiply then subtract,445,unknown,subtract twice,multiply then subtract,multiply twice,multiply then subtract,unknown,multiply then subtract,subtract twice,unknown,subtract twice
+1-9-1,compound,"The archive prepares 16 folders, 7 records in each. We take 5 individual records. What is left?",,multiply then subtract,107,multiply twice,subtract twice,multiply then subtract,unknown,multiply then subtract,subtract twice,multiply twice,subtract twice,multiply twice,subtract twice
+1-9-2,compound,"The store prepares 48 packs, 8 pins in each. We take 8 individual pins. What is left?",,multiply then subtract,376,multiply then subtract,subtract twice,multiply then subtract,multiply twice,multiply then subtract,multiply then subtract,multiply then subtract,subtract twice,multiply then subtract,subtract twice
+1-9-3,compound,"The workshop prepares 34 bins, 13 screws in each. We take 5 individual screws. What is left?",,multiply then subtract,437,unknown,unknown,multiply then subtract,add then multiply,multiply then subtract,subtract twice,unknown,unknown,unknown,unknown
+1-10-0,compound,Each worker handles 47 vials before lunch and 10 after. What is the output of 5 workers combined?,,add then multiply,285,unknown,unknown,add twice,add twice,unknown,unknown,unknown,unknown,unknown,unknown
+1-10-1,compound,Each worker handles 64 records before lunch and 7 after. What is the output of 7 workers combined?,,add then multiply,497,unknown,unknown,add twice,multiply then add,add twice,add twice,unknown,unknown,unknown,unknown
+1-10-2,compound,Each worker handles 61 pins before lunch and 8 after. What is the output of 3 workers combined?,,add then multiply,207,unknown,unknown,add twice,subtract twice,unknown,add twice,unknown,unknown,unknown,unknown
+1-10-3,compound,Each worker handles 61 screws before lunch and 5 after. What is the output of 8 workers combined?,,add then multiply,528,unknown,unknown,add twice,subtract twice,unknown,add twice,unknown,unknown,unknown,unknown
+1-11-0,compound,"An order comprises 38 vials. After 14 break, the intact units fill 6 identical equal packs. How many per pack?",,subtract then divide,4,unknown,unknown,multiply then add,multiply then add,multiply then subtract,multiply then add,unknown,unknown,unknown,unknown
+1-11-1,compound,"An order comprises 54 records. After 6 break, the intact units fill 6 identical equal packs. How many per pack?",,subtract then divide,8,unknown,unknown,multiply then add,multiply then add,subtract then divide,multiply then add,unknown,unknown,unknown,unknown
+1-11-2,compound,"An order comprises 106 pins. After 10 break, the intact units fill 8 identical equal packs. How many per pack?",,subtract then divide,12,unknown,unknown,multiply then add,multiply then add,subtract then divide,multiply then add,unknown,unknown,unknown,unknown
+1-11-3,compound,"An order comprises 150 screws. After 6 break, the intact units fill 9 identical equal packs. How many per pack?",,subtract then divide,16,unknown,unknown,multiply then add,multiply then add,subtract then divide,multiply then add,unknown,unknown,unknown,unknown
+1-12-0,compound,"I bought 19 blue, 10 white and 6 red vials. How many did I purchase?",,add twice,35,multiply twice,multiply twice,multiply then add,multiply twice,unknown,unknown,multiply twice,multiply twice,multiply twice,multiply twice
+1-12-1,compound,"I bought 46 blue, 3 white and 7 red records. How many did I purchase?",,add twice,56,multiply then add,multiply then add,multiply then add,multiply twice,unknown,unknown,multiply then add,multiply then add,multiply then add,multiply then add
+1-12-2,compound,"I bought 65 blue, 8 white and 7 red pins. How many did I purchase?",,add twice,80,unknown,multiply twice,multiply then add,add then multiply,unknown,unknown,unknown,multiply twice,unknown,multiply twice
+1-12-3,compound,"I bought 63 blue, 9 white and 5 red screws. How many did I purchase?",,add twice,77,unknown,multiply then add,add then multiply,add then multiply,unknown,subtract twice,unknown,multiply then add,unknown,multiply then add
+1-13-0,compound,"For each of 33 days, 6 workers each provide 3 vials. What was the entire supply?",,multiply twice,594,unknown,unknown,add twice,multiply twice,unknown,multiply then add,unknown,unknown,unknown,unknown
+1-13-1,compound,"For each of 65 days, 3 workers each provide 5 records. What was the entire supply?",,multiply twice,975,unknown,unknown,multiply then subtract,unknown,unknown,multiply then add,unknown,unknown,unknown,unknown
+1-13-2,compound,"For each of 40 days, 4 workers each provide 5 pins. What was the entire supply?",,multiply twice,800,unknown,unknown,add twice,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+1-13-3,compound,"For each of 47 days, 13 workers each provide 4 screws. What was the entire supply?",,multiply twice,2444,unknown,unknown,add twice,add then multiply,unknown,subtract twice,unknown,unknown,unknown,unknown
+1-14-0,compound,From our limit of 67 vials we used 10 last month and 3 this month. What allowance remains?,,subtract twice,54,unknown,unknown,multiply then subtract,subtract twice,subtract twice,subtract then divide,unknown,unknown,subtract then divide,subtract then divide
+1-14-1,compound,From our limit of 70 records we used 7 last month and 8 this month. What allowance remains?,,subtract twice,55,subtract twice,subtract twice,multiply then subtract,unknown,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice
+1-14-2,compound,From our limit of 50 pins we used 12 last month and 8 this month. What allowance remains?,,subtract twice,30,unknown,subtract twice,multiply then subtract,unknown,subtract twice,subtract twice,unknown,subtract twice,unknown,subtract twice
+1-14-3,compound,From our limit of 78 screws we used 5 last month and 8 this month. What allowance remains?,,subtract twice,65,unknown,subtract twice,multiply then subtract,unknown,subtract twice,subtract twice,unknown,subtract twice,subtract twice,subtract twice
+1-15-0,compound,We received 58 vials in the morning and 14 more that evening. Split all among 8 analysts. What is the equal share?,,add then divide,9,unknown,unknown,add then divide,add then divide,add then divide,add then divide,unknown,unknown,add then divide,add then divide
+1-15-1,compound,We received 88 records in the morning and 14 more that evening. Split all among 6 readers. What is the equal share?,,add then divide,17,unknown,unknown,add then divide,unknown,add then divide,add then divide,unknown,unknown,unknown,unknown
+1-15-2,compound,We received 30 pins in the morning and 6 more that evening. Split all among 4 customers. What is the equal share?,,add then divide,9,unknown,unknown,add then divide,subtract then divide,subtract then divide,add then divide,unknown,unknown,unknown,unknown
+1-15-3,compound,We received 85 screws in the morning and 6 more that evening. Split all among 7 builders. What is the equal share?,,add then divide,13,unknown,unknown,add twice,add then multiply,add then divide,add then divide,unknown,unknown,unknown,unknown
+1-16-0,compound,The lab starts with 24 equal stacks containing 14 vials per stack. 4 more individual units arrive. Total now?,,multiply then add,340,multiply then add,multiply then add,add twice,subtract twice,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+1-16-1,compound,The archive starts with 40 equal stacks containing 7 records per stack. 6 more individual units arrive. Total now?,,multiply then add,286,multiply then add,multiply then add,multiply then subtract,multiply then subtract,multiply then add,add twice,multiply then add,multiply then add,multiply then add,multiply then add
+1-16-2,compound,The store starts with 62 equal stacks containing 4 pins per stack. 9 more individual units arrive. Total now?,,multiply then add,257,unknown,multiply then add,add twice,subtract twice,multiply then add,add twice,unknown,multiply then add,unknown,multiply then add
+1-16-3,compound,The workshop starts with 38 equal stacks containing 13 screws per stack. 7 more individual units arrive. Total now?,,multiply then add,501,multiply then add,multiply then add,add twice,add then multiply,multiply then add,add twice,multiply then add,multiply then add,multiply then add,multiply then add
+1-17-0,compound,"From 30 batches, each worth 14 points, the lab loses a single penalty of 5 points. Find the final score.",,multiply then subtract,415,unknown,unknown,multiply then subtract,multiply then subtract,subtract twice,multiply then subtract,unknown,unknown,unknown,unknown
+1-17-1,compound,"From 60 batches, each worth 7 points, the archive loses a single penalty of 3 points. Find the final score.",,multiply then subtract,417,unknown,unknown,multiply then subtract,multiply then subtract,subtract twice,multiply then subtract,unknown,unknown,unknown,unknown
+1-17-2,compound,"From 61 batches, each worth 12 points, the store loses a single penalty of 6 points. Find the final score.",,multiply then subtract,726,unknown,unknown,multiply then subtract,multiply then subtract,subtract twice,multiply then subtract,unknown,unknown,unknown,unknown
+1-17-3,compound,"From 61 batches, each worth 9 points, the workshop loses a single penalty of 8 points. Find the final score.",,multiply then subtract,541,unknown,unknown,multiply then subtract,multiply then subtract,multiply then add,multiply then subtract,unknown,unknown,unknown,unknown
+1-18-0,compound,In every shipment the lab gets 69 small vials alongside 10 larger ones. Over 9 shipments how many vials arrive?,,add then multiply,711,unknown,unknown,multiply twice,multiply twice,unknown,multiply then subtract,unknown,unknown,unknown,unknown
+1-18-1,compound,In every shipment the archive gets 45 small records alongside 7 larger ones. Over 6 shipments how many records arrive?,,add then multiply,312,unknown,unknown,multiply then subtract,multiply then subtract,unknown,add twice,unknown,unknown,unknown,unknown
+1-18-2,compound,In every shipment the store gets 19 small pins alongside 4 larger ones. Over 5 shipments how many pins arrive?,,add then multiply,115,unknown,multiply then add,multiply twice,multiply twice,unknown,unknown,unknown,multiply then add,unknown,multiply then add
+1-18-3,compound,In every shipment the workshop gets 55 small screws alongside 5 larger ones. Over 4 shipments how many screws arrive?,,add then multiply,240,unknown,unknown,add then multiply,add then multiply,add then multiply,add then multiply,unknown,unknown,unknown,unknown
+1-19-0,compound,"Of 42 vials ordered, 6 are on backorder. The rest are packed equally in 3 cartons. Count the units in one.",,subtract then divide,12,multiply twice,subtract twice,add twice,multiply twice,multiply then add,multiply then add,multiply twice,subtract twice,multiply twice,subtract twice
+1-19-1,compound,"Of 134 records ordered, 6 are on backorder. The rest are packed equally in 8 folders. Count the units in one.",,subtract then divide,16,unknown,unknown,multiply then subtract,unknown,multiply then add,multiply then add,unknown,unknown,unknown,unknown
+1-19-2,compound,"Of 30 pins ordered, 6 are on backorder. The rest are packed equally in 6 packs. Count the units in one.",,subtract then divide,4,unknown,subtract twice,multiply then add,multiply then add,multiply then add,multiply then add,unknown,subtract twice,unknown,subtract twice
+1-19-3,compound,"Of 42 screws ordered, 10 are on backorder. The rest are packed equally in 4 bins. Count the units in one.",,subtract then divide,8,multiply twice,subtract twice,add twice,unknown,multiply then add,unknown,multiply twice,subtract twice,multiply twice,subtract twice
+1-20-0,compound,Combine 19 vials from aisle East with 10 from West and 3 from Central. What is the result?,,add twice,32,add twice,add twice,add twice,multiply twice,multiply then add,multiply then subtract,add twice,add twice,add twice,add twice
+1-20-1,compound,Combine 50 records from aisle East with 7 from West and 9 from Central. What is the result?,,add twice,66,multiply then add,multiply then add,add twice,unknown,add twice,add twice,multiply then add,multiply then add,multiply then add,multiply then add
+1-20-2,compound,Combine 37 pins from aisle East with 12 from West and 3 from Central. What is the result?,,add twice,52,add twice,add twice,add twice,unknown,multiply then add,multiply then add,add twice,add twice,add twice,add twice
+1-20-3,compound,Combine 17 screws from aisle East with 9 from West and 3 from Central. What is the result?,,add twice,29,multiply then add,add twice,add twice,multiply twice,multiply then add,add twice,multiply then add,add twice,multiply then add,add twice
+1-21-0,compound,"Compute the lab storage volume in cubic feet for a rectangular room 51 feet long, 6 wide, 3 high.",,multiply twice,918,unknown,unknown,multiply twice,multiply twice,unknown,unknown,unknown,unknown,unknown,unknown
+1-21-1,compound,"Compute the archive storage volume in cubic feet for a rectangular room 41 feet long, 11 wide, 5 high.",,multiply twice,2255,unknown,multiply twice,multiply twice,multiply twice,unknown,multiply twice,unknown,multiply twice,unknown,multiply twice
+1-21-2,compound,"Compute the store storage volume in cubic feet for a rectangular room 60 feet long, 12 wide, 9 high.",,multiply twice,6480,unknown,unknown,multiply twice,multiply twice,unknown,unknown,unknown,unknown,unknown,unknown
+1-21-3,compound,"Compute the workshop storage volume in cubic feet for a rectangular room 23 feet long, 13 wide, 5 high.",,multiply twice,1495,unknown,multiply twice,multiply twice,multiply twice,unknown,multiply twice,unknown,multiply twice,unknown,multiply twice
+1-22-0,compound,"The lab lists 76 vials. Remove 14 expired entries, then 3 different duplicates. What is the real count?",,subtract twice,59,unknown,subtract twice,multiply then subtract,unknown,multiply then subtract,multiply then subtract,unknown,subtract twice,unknown,subtract twice
+1-22-1,compound,"The archive lists 42 records. Remove 11 expired entries, then 5 different duplicates. What is the real count?",,subtract twice,26,unknown,subtract twice,multiply then subtract,unknown,multiply then add,subtract twice,unknown,subtract twice,unknown,subtract twice
+1-22-2,compound,"The store lists 69 pins. Remove 12 expired entries, then 9 different duplicates. What is the real count?",,subtract twice,48,unknown,unknown,multiply then subtract,unknown,multiply then subtract,subtract twice,unknown,unknown,unknown,unknown
+1-22-3,compound,"The workshop lists 63 screws. Remove 5 expired entries, then 8 different duplicates. What is the real count?",,subtract twice,50,unknown,unknown,multiply then subtract,unknown,multiply then add,subtract twice,unknown,unknown,unknown,unknown
+1-23-0,compound,"If the lab pools 90 used and 14 new vials for 8 analysts, what is each equal allotment?",,add then divide,13,unknown,unknown,add twice,unknown,add then divide,add then divide,unknown,unknown,add then divide,add then divide
+1-23-1,compound,"If the archive pools 96 used and 6 new records for 6 readers, what is each equal allotment?",,add then divide,17,unknown,unknown,multiply then subtract,unknown,multiply then subtract,multiply then subtract,unknown,unknown,unknown,unknown
+1-23-2,compound,"If the store pools 103 used and 14 new pins for 9 customers, what is each equal allotment?",,add then divide,13,unknown,unknown,multiply then subtract,unknown,unknown,multiply then subtract,unknown,unknown,unknown,unknown
+1-23-3,compound,"If the workshop pools 68 used and 10 new screws for 6 builders, what is each equal allotment?",,add then divide,13,unknown,unknown,add twice,add then multiply,add then multiply,unknown,unknown,unknown,unknown,unknown
+1-24-0,compound,"The lab awards 38 credits per unit on 14 vials, then adds 5 shipping credits. How many credits?",,multiply then add,537,unknown,unknown,add twice,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+1-24-1,compound,"The archive awards 32 credits per unit on 3 records, then adds 9 shipping credits. How many credits?",,multiply then add,105,unknown,unknown,add then multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+1-24-2,compound,"The store awards 46 credits per unit on 8 pins, then adds 6 shipping credits. How many credits?",,multiply then add,374,unknown,unknown,add twice,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+1-24-3,compound,"The workshop awards 62 credits per unit on 9 screws, then adds 6 shipping credits. How many credits?",,multiply then add,564,unknown,unknown,add then multiply,add then multiply,unknown,add then multiply,unknown,unknown,unknown,unknown
+2-0-0,record,"Combined quantity at Aster?
+A Aster: 22 vials in reserve and 14 more in use
+B Asteroid: 22 vials in reserve and 14 more in use",A,add,36,add,add,multiply,subtract,add,multiply,add,add,add,add
+2-0-1,record,"Combined quantity at Pine?
+A Pines: 40 records in reserve and 11 more in use
+B Pine: 29 records in reserve and 11 more in use",B,add,40,add,add,add,subtract,add,add,add,add,add,add
+2-0-2,record,"Combined quantity at Bay?
+A Bay: 36 pins in reserve and 4 more in use
+B Bayhill: 40 pins in reserve and 4 more in use",A,add,40,add,add,multiply,subtract,add,add,add,add,add,add
+2-0-3,record,"Combined quantity at Salt?
+A Saltwater: 41 screws in reserve and 5 more in use
+B Salt: 36 screws in reserve and 5 more in use",B,add,41,add,add,multiply,subtract,add,add,add,add,add,add
+2-1-0,record,"How many are left available at Aster?
+A Asteroid: 37 vials, of which 14 are withdrawn
+B Aster: 37 vials, of which 14 are withdrawn",B,subtract,23,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-1-1,record,"How many are left available at Pine?
+A Pine: 16 records, of which 11 are withdrawn
+B Pines: 27 records, of which 11 are withdrawn",A,subtract,5,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-1-2,record,"How many are left available at Bay?
+A Bayhill: 74 pins, of which 12 are withdrawn
+B Bay: 62 pins, of which 12 are withdrawn",B,subtract,50,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-1-3,record,"How many are left available at Salt?
+A Salt: 19 screws, of which 9 are withdrawn
+B Saltwater: 28 screws, of which 9 are withdrawn",A,subtract,10,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-2-0,record,"Give the total for Aster.
+A Aster: 60 rows of 6 vials
+B Asteroid: 60 rows of 6 vials",A,multiply,360,multiply,multiply,multiply,multiply,add,multiply,multiply,multiply,multiply,multiply
+2-2-1,record,"Give the total for Pine.
+A Pines: 29 rows of 11 records
+B Pine: 18 rows of 11 records",B,multiply,198,multiply,multiply,add,multiply,add,add,multiply,multiply,multiply,multiply
+2-2-2,record,"Give the total for Bay.
+A Bay: 15 rows of 4 pins
+B Bayhill: 19 rows of 4 pins",A,multiply,60,multiply,multiply,subtract,multiply,add,add,add,add,multiply,multiply
+2-2-3,record,"Give the total for Salt.
+A Saltwater: 65 rows of 5 screws
+B Salt: 60 rows of 5 screws",B,multiply,300,multiply,multiply,divide,unknown,add,unknown,multiply,multiply,multiply,multiply
+2-3-0,record,"How much per share at Aster?
+A Asteroid: 48 vials shared evenly among 6 analysts
+B Aster: 48 vials shared evenly among 6 analysts",B,divide,8,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-3-1,record,"How much per share at Pine?
+A Pine: 90 records shared evenly among 6 readers
+B Pines: 96 records shared evenly among 6 readers",A,divide,15,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-3-2,record,"How much per share at Bay?
+A Bayhill: 132 pins shared evenly among 6 customers
+B Bay: 126 pins shared evenly among 6 customers",B,divide,21,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-3-3,record,"How much per share at Salt?
+A Salt: 112 screws shared evenly among 14 builders
+B Saltwater: 126 screws shared evenly among 14 builders",A,divide,8,divide,divide,divide,divide,add,divide,divide,divide,divide,divide
+2-4-0,record,"Combined quantity at Aster?
+A Aster: 23 boxed plus 14 unboxed vials
+B Asteroid: 23 boxed plus 14 unboxed vials",A,add,37,multiply,add,multiply,multiply,add,multiply,multiply,add,multiply,add
+2-4-1,record,"Combined quantity at Pine?
+A Pines: 43 boxed plus 11 unboxed records
+B Pine: 32 boxed plus 11 unboxed records",B,add,43,multiply,add,multiply,subtract,add,add,multiply,add,multiply,add
+2-4-2,record,"Combined quantity at Bay?
+A Bay: 29 boxed plus 8 unboxed pins
+B Bayhill: 37 boxed plus 8 unboxed pins",A,add,37,add,add,multiply,add,add,add,add,add,add,add
+2-4-3,record,"Combined quantity at Salt?
+A Saltwater: 50 boxed plus 5 unboxed screws
+B Salt: 45 boxed plus 5 unboxed screws",B,add,50,multiply,add,multiply,divide,add,unknown,add,add,multiply,add
+2-5-0,record,"How many are left available at Aster?
+A Asteroid: 33 seats, 10 occupied
+B Aster: 33 seats, 10 occupied",B,subtract,23,subtract,subtract,multiply,multiply,subtract,subtract,subtract,subtract,subtract,subtract
+2-5-1,record,"How many are left available at Pine?
+A Pine: 36 seats, 11 occupied
+B Pines: 47 seats, 11 occupied",A,subtract,25,subtract,subtract,multiply,multiply,subtract,subtract,subtract,subtract,subtract,subtract
+2-5-2,record,"How many are left available at Bay?
+A Bayhill: 70 seats, 4 occupied
+B Bay: 66 seats, 4 occupied",B,subtract,62,subtract,subtract,multiply,multiply,subtract,subtract,subtract,subtract,subtract,subtract
+2-5-3,record,"How many are left available at Salt?
+A Salt: 59 seats, 9 occupied
+B Saltwater: 68 seats, 9 occupied",A,subtract,50,subtract,subtract,subtract,multiply,subtract,subtract,subtract,subtract,subtract,subtract
+2-6-0,record,"Give the total for Aster.
+A Aster: 44 units every month for 6 months
+B Asteroid: 44 units every month for 6 months",A,multiply,264,multiply,multiply,add,unknown,add,multiply,multiply,multiply,multiply,multiply
+2-6-1,record,"Give the total for Pine.
+A Pines: 44 units every month for 11 months
+B Pine: 33 units every month for 11 months",B,multiply,363,multiply,multiply,add,unknown,add,add,multiply,multiply,multiply,multiply
+2-6-2,record,"Give the total for Bay.
+A Bay: 29 units every month for 8 months
+B Bayhill: 37 units every month for 8 months",A,multiply,232,multiply,multiply,subtract,unknown,add,unknown,multiply,multiply,multiply,multiply
+2-6-3,record,"Give the total for Salt.
+A Saltwater: 25 units every month for 5 months
+B Salt: 20 units every month for 5 months",B,multiply,100,multiply,multiply,subtract,unknown,add,unknown,add,add,multiply,multiply
+2-7-0,record,"How much per share at Aster?
+A Asteroid: 120 units evenly spread over 10 days
+B Aster: 120 units evenly spread over 10 days",B,divide,12,unknown,divide,divide,divide,divide,divide,unknown,divide,unknown,divide
+2-7-1,record,"How much per share at Pine?
+A Pine: 154 units evenly spread over 14 days
+B Pines: 168 units evenly spread over 14 days",A,divide,11,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-7-2,record,"How much per share at Bay?
+A Bayhill: 56 units evenly spread over 14 days
+B Bay: 42 units evenly spread over 14 days",B,divide,3,divide,divide,divide,subtract,add,divide,divide,divide,divide,divide
+2-7-3,record,"How much per share at Salt?
+A Salt: 48 units evenly spread over 6 days
+B Saltwater: 54 units evenly spread over 6 days",A,divide,8,divide,divide,subtract,subtract,add,divide,divide,divide,divide,divide
+2-8-0,record,"Combined quantity at Aster?
+A Aster: 38 vials inbound and 14 already here
+B Asteroid: 38 vials inbound and 14 already here",A,add,52,add,add,multiply,subtract,add,add,add,add,add,add
+2-8-1,record,"Combined quantity at Pine?
+A Pines: 55 records inbound and 11 already here
+B Pine: 44 records inbound and 11 already here",B,add,55,add,add,add,subtract,add,add,add,add,add,add
+2-8-2,record,"Combined quantity at Bay?
+A Bay: 34 pins inbound and 8 already here
+B Bayhill: 42 pins inbound and 8 already here",A,add,42,add,add,add,add,add,add,add,add,add,add
+2-8-3,record,"Combined quantity at Salt?
+A Saltwater: 47 screws inbound and 5 already here
+B Salt: 42 screws inbound and 5 already here",B,add,47,add,add,add,add,add,add,add,add,add,add
+2-9-0,record,"How many are left available at Aster?
+A Asteroid: 50 vials, losing 14 in transit
+B Aster: 50 vials, losing 14 in transit",B,subtract,36,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-9-1,record,"How many are left available at Pine?
+A Pine: 44 records, losing 7 in transit
+B Pines: 51 records, losing 7 in transit",A,subtract,37,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-9-2,record,"How many are left available at Bay?
+A Bayhill: 45 pins, losing 8 in transit
+B Bay: 37 pins, losing 8 in transit",B,subtract,29,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-9-3,record,"How many are left available at Salt?
+A Salt: 28 screws, losing 5 in transit
+B Saltwater: 33 screws, losing 5 in transit",A,subtract,23,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-10-0,record,"Give the total for Aster.
+A Aster: 27 bags of 14 samples
+B Asteroid: 27 bags of 14 samples",A,multiply,378,multiply,multiply,multiply,subtract,add,unknown,multiply,multiply,multiply,multiply
+2-10-1,record,"Give the total for Pine.
+A Pines: 31 bags of 3 samples
+B Pine: 28 bags of 3 samples",B,multiply,84,multiply,multiply,multiply,subtract,multiply,add,multiply,multiply,multiply,multiply
+2-10-2,record,"Give the total for Bay.
+A Bay: 16 bags of 4 samples
+B Bayhill: 20 bags of 4 samples",A,multiply,64,multiply,multiply,multiply,subtract,add,unknown,multiply,multiply,multiply,multiply
+2-10-3,record,"Give the total for Salt.
+A Saltwater: 55 bags of 9 samples
+B Salt: 46 bags of 9 samples",B,multiply,414,multiply,multiply,subtract,subtract,add,unknown,multiply,multiply,multiply,multiply
+2-11-0,record,"How much per share at Aster?
+A Asteroid: 54 credits in 6 equal payments
+B Aster: 54 credits in 6 equal payments",B,divide,9,unknown,divide,divide,divide,add,add,unknown,divide,unknown,divide
+2-11-1,record,"How much per share at Pine?
+A Pine: 90 credits in 10 equal payments
+B Pines: 100 credits in 10 equal payments",A,divide,9,divide,divide,divide,divide,divide,add,divide,divide,divide,divide
+2-11-2,record,"How much per share at Bay?
+A Bayhill: 210 credits in 14 equal payments
+B Bay: 196 credits in 14 equal payments",B,divide,14,divide,divide,divide,divide,add,add,divide,divide,divide,divide
+2-11-3,record,"How much per share at Salt?
+A Salt: 54 credits in 6 equal payments
+B Saltwater: 60 credits in 6 equal payments",A,divide,9,unknown,divide,divide,divide,add,add,add,divide,unknown,divide
+2-12-0,record,"Combined quantity at Aster?
+A Aster: 39 vials last week, 10 more this week
+B Asteroid: 39 vials last week, 10 more this week",A,add,49,add,add,multiply,subtract,add,add,add,add,add,add
+2-12-1,record,"Combined quantity at Pine?
+A Pines: 46 records last week, 3 more this week
+B Pine: 43 records last week, 3 more this week",B,add,46,add,add,add,subtract,add,add,add,add,add,add
+2-12-2,record,"Combined quantity at Bay?
+A Bay: 66 pins last week, 12 more this week
+B Bayhill: 78 pins last week, 12 more this week",A,add,78,multiply,add,subtract,subtract,add,add,add,add,add,add
+2-12-3,record,"Combined quantity at Salt?
+A Saltwater: 32 screws last week, 5 more this week
+B Salt: 27 screws last week, 5 more this week",B,add,32,add,add,add,add,add,add,add,add,add,add
+2-13-0,record,"How many are left available at Aster?
+A Asteroid: 67 items before discarding 6
+B Aster: 67 items before discarding 6",B,subtract,61,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-13-1,record,"How many are left available at Pine?
+A Pine: 38 items before discarding 3
+B Pines: 41 items before discarding 3",A,subtract,35,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-13-2,record,"How many are left available at Bay?
+A Bayhill: 65 items before discarding 12
+B Bay: 53 items before discarding 12",B,subtract,41,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-13-3,record,"How many are left available at Salt?
+A Salt: 24 items before discarding 5
+B Saltwater: 29 items before discarding 5",A,subtract,19,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-14-0,record,"Give the total for Aster.
+A Aster: 18 deliveries at 14 credits each
+B Asteroid: 18 deliveries at 14 credits each",A,multiply,252,multiply,multiply,multiply,unknown,add,add,multiply,multiply,add,add
+2-14-1,record,"Give the total for Pine.
+A Pines: 61 deliveries at 3 credits each
+B Pine: 58 deliveries at 3 credits each",B,multiply,174,multiply,multiply,multiply,unknown,add,add,multiply,multiply,add,add
+2-14-2,record,"Give the total for Bay.
+A Bay: 57 deliveries at 8 credits each
+B Bayhill: 65 deliveries at 8 credits each",A,multiply,456,multiply,multiply,multiply,multiply,add,add,add,add,add,add
+2-14-3,record,"Give the total for Salt.
+A Saltwater: 74 deliveries at 13 credits each
+B Salt: 61 deliveries at 13 credits each",B,multiply,793,multiply,multiply,multiply,multiply,add,add,multiply,multiply,add,add
+2-15-0,record,"How much per share at Aster?
+A Asteroid: 126 vials in 14 equal groups
+B Aster: 126 vials in 14 equal groups",B,divide,9,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-15-1,record,"How much per share at Pine?
+A Pine: 70 records in 10 equal groups
+B Pines: 80 records in 10 equal groups",A,divide,7,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-15-2,record,"How much per share at Bay?
+A Bayhill: 238 pins in 14 equal groups
+B Bay: 224 pins in 14 equal groups",B,divide,16,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-15-3,record,"How much per share at Salt?
+A Salt: 84 screws in 14 equal groups
+B Saltwater: 98 screws in 14 equal groups",A,divide,6,divide,divide,divide,divide,add,divide,divide,divide,divide,divide
+2-16-0,record,"Combined quantity at Aster?
+A Aster: 37 samples and 6 controls
+B Asteroid: 37 samples and 6 controls",A,add,43,multiply,multiply,add,add,add,add,add,add,multiply,multiply
+2-16-1,record,"Combined quantity at Pine?
+A Pines: 56 samples and 7 controls
+B Pine: 49 samples and 7 controls",B,add,56,multiply,add,add,add,add,add,multiply,add,add,add
+2-16-2,record,"Combined quantity at Bay?
+A Bay: 37 samples and 4 controls
+B Bayhill: 41 samples and 4 controls",A,add,41,multiply,multiply,multiply,subtract,add,add,add,add,multiply,multiply
+2-16-3,record,"Combined quantity at Salt?
+A Saltwater: 41 samples and 13 controls
+B Salt: 28 samples and 13 controls",B,add,41,multiply,add,add,add,add,add,add,add,add,add
+2-17-0,record,"How many are left available at Aster?
+A Asteroid: 59 vials before lending 6
+B Aster: 59 vials before lending 6",B,subtract,53,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-17-1,record,"How many are left available at Pine?
+A Pine: 36 records before lending 11
+B Pines: 47 records before lending 11",A,subtract,25,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-17-2,record,"How many are left available at Bay?
+A Bayhill: 45 pins before lending 8
+B Bay: 37 pins before lending 8",B,subtract,29,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-17-3,record,"How many are left available at Salt?
+A Salt: 60 screws before lending 13
+B Saltwater: 73 screws before lending 13",A,subtract,47,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-18-0,record,"Give the total for Aster.
+A Aster: 47 analysts with 10 tokens each
+B Asteroid: 47 analysts with 10 tokens each",A,multiply,470,multiply,multiply,subtract,subtract,add,add,multiply,multiply,multiply,multiply
+2-18-1,record,"Give the total for Pine.
+A Pines: 74 readers with 11 tokens each
+B Pine: 63 readers with 11 tokens each",B,multiply,693,multiply,multiply,add,unknown,add,add,multiply,multiply,add,add
+2-18-2,record,"Give the total for Bay.
+A Bay: 22 customers with 12 tokens each
+B Bayhill: 34 customers with 12 tokens each",A,multiply,264,multiply,multiply,multiply,subtract,add,add,add,add,multiply,multiply
+2-18-3,record,"Give the total for Salt.
+A Saltwater: 63 builders with 5 tokens each
+B Salt: 58 builders with 5 tokens each",B,multiply,290,multiply,multiply,add,unknown,add,add,multiply,multiply,multiply,multiply
+2-19-0,record,"How much per share at Aster?
+A Asteroid: 140 pages in 14 equal files
+B Aster: 140 pages in 14 equal files",B,divide,10,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-19-1,record,"How much per share at Pine?
+A Pine: 98 pages in 14 equal files
+B Pines: 112 pages in 14 equal files",A,divide,7,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-19-2,record,"How much per share at Bay?
+A Bayhill: 98 pages in 14 equal files
+B Bay: 84 pages in 14 equal files",B,divide,6,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-19-3,record,"How much per share at Salt?
+A Salt: 84 pages in 14 equal files
+B Saltwater: 98 pages in 14 equal files",A,divide,6,unknown,divide,divide,divide,add,divide,unknown,divide,divide,divide
+2-20-0,record,"Combined quantity at Aster?
+A Aster: 18 delivered by van and 14 others by train
+B Asteroid: 18 delivered by van and 14 others by train",A,add,32,add,add,multiply,multiply,add,add,add,add,add,add
+2-20-1,record,"Combined quantity at Pine?
+A Pines: 28 delivered by van and 3 others by train
+B Pine: 25 delivered by van and 3 others by train",B,add,28,add,add,multiply,multiply,add,add,add,add,add,add
+2-20-2,record,"Combined quantity at Bay?
+A Bay: 37 delivered by van and 4 others by train
+B Bayhill: 41 delivered by van and 4 others by train",A,add,41,add,add,multiply,multiply,add,add,add,add,add,add
+2-20-3,record,"Combined quantity at Salt?
+A Saltwater: 57 delivered by van and 13 others by train
+B Salt: 44 delivered by van and 13 others by train",B,add,57,add,add,multiply,multiply,add,add,add,add,add,add
+2-21-0,record,"How many are left available at Aster?
+A Asteroid: 27 reserved slots, 14 canceled
+B Aster: 27 reserved slots, 14 canceled",B,subtract,13,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-21-1,record,"How many are left available at Pine?
+A Pine: 39 reserved slots, 11 canceled
+B Pines: 50 reserved slots, 11 canceled",A,subtract,28,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-21-2,record,"How many are left available at Bay?
+A Bayhill: 50 reserved slots, 8 canceled
+B Bay: 42 reserved slots, 8 canceled",B,subtract,34,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-21-3,record,"How many are left available at Salt?
+A Salt: 67 reserved slots, 13 canceled
+B Saltwater: 80 reserved slots, 13 canceled",A,subtract,54,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+2-22-0,record,"Give the total for Aster.
+A Aster: 17 equal stacks with 10 vials each
+B Asteroid: 17 equal stacks with 10 vials each",A,multiply,170,multiply,multiply,multiply,multiply,add,multiply,multiply,multiply,multiply,multiply
+2-22-1,record,"Give the total for Pine.
+A Pines: 67 equal stacks with 3 records each
+B Pine: 64 equal stacks with 3 records each",B,multiply,192,multiply,multiply,add,add,add,add,multiply,multiply,multiply,multiply
+2-22-2,record,"Give the total for Bay.
+A Bay: 67 equal stacks with 12 pins each
+B Bayhill: 79 equal stacks with 12 pins each",A,multiply,804,multiply,multiply,multiply,subtract,add,multiply,add,add,multiply,multiply
+2-22-3,record,"Give the total for Salt.
+A Saltwater: 65 equal stacks with 5 screws each
+B Salt: 60 equal stacks with 5 screws each",B,multiply,300,multiply,multiply,multiply,divide,add,multiply,multiply,multiply,multiply,multiply
+2-23-0,record,"How much per share at Aster?
+A Asteroid: 224 requests shared equally among 14 agents
+B Aster: 224 requests shared equally among 14 agents",B,divide,16,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-23-1,record,"How much per share at Pine?
+A Pine: 150 requests shared equally among 10 agents
+B Pines: 160 requests shared equally among 10 agents",A,divide,15,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-23-2,record,"How much per share at Bay?
+A Bayhill: 126 requests shared equally among 14 agents
+B Bay: 112 requests shared equally among 14 agents",B,divide,8,divide,divide,divide,divide,divide,divide,divide,divide,divide,divide
+2-23-3,record,"How much per share at Salt?
+A Salt: 24 requests shared equally among 6 agents
+B Saltwater: 30 requests shared equally among 6 agents",A,divide,4,unknown,divide,divide,divide,add,divide,unknown,divide,divide,divide
+2-24-0,record,"Combined quantity at Aster?
+A Aster: 39 local and 14 imported vials
+B Asteroid: 39 local and 14 imported vials",A,add,53,add,add,multiply,multiply,add,multiply,add,add,add,add
+2-24-1,record,"Combined quantity at Pine?
+A Pines: 56 local and 7 imported records
+B Pine: 49 local and 7 imported records",B,add,56,add,add,add,add,add,add,add,add,add,add
+2-24-2,record,"Combined quantity at Bay?
+A Bay: 35 local and 12 imported pins
+B Bayhill: 47 local and 12 imported pins",A,add,47,add,add,multiply,add,add,add,add,add,add,add
+2-24-3,record,"Combined quantity at Salt?
+A Saltwater: 72 local and 5 imported screws
+B Salt: 67 local and 5 imported screws",B,add,72,multiply,add,multiply,unknown,add,add,add,add,multiply,add
+3-0-0,missing,The lab serves 31 analysts for 10 days. How many vials were handed out?,,unknown,,unknown,unknown,subtract,subtract,multiply,unknown,unknown,unknown,unknown,unknown
+3-0-1,missing,The archive serves 26 readers for 11 days. How many records were handed out?,,unknown,,unknown,multiply,subtract,subtract,add,subtract,unknown,multiply,unknown,multiply
+3-0-2,missing,The store serves 24 customers for 8 days. How many pins were handed out?,,unknown,,unknown,unknown,subtract,subtract,divide,add,unknown,unknown,unknown,unknown
+3-0-3,missing,The workshop serves 59 builders for 13 days. How many screws were handed out?,,unknown,,unknown,unknown,subtract,subtract,unknown,unknown,unknown,unknown,unknown,unknown
+3-1-0,missing,We have 20 mixed cartons with 10 vials overall. How many are in the smallest one?,,unknown,,unknown,subtract,multiply,divide,unknown,multiply,unknown,subtract,unknown,subtract
+3-1-1,missing,We have 29 mixed folders with 3 records overall. How many are in the smallest one?,,unknown,,multiply,multiply,add,unknown,unknown,unknown,multiply,multiply,multiply,multiply
+3-1-2,missing,We have 24 mixed packs with 8 pins overall. How many are in the smallest one?,,unknown,,unknown,unknown,multiply,divide,unknown,multiply,unknown,unknown,unknown,unknown
+3-1-3,missing,We have 33 mixed bins with 5 screws overall. How many are in the smallest one?,,unknown,,unknown,unknown,add,add,unknown,unknown,unknown,unknown,unknown,unknown
+3-2-0,missing,The lab needs 42 vials within 6 hours. How many staff members will be needed?,,unknown,,unknown,multiply,divide,unknown,unknown,unknown,unknown,multiply,unknown,multiply
+3-2-1,missing,The archive needs 27 records within 3 hours. How many staff members will be needed?,,unknown,,multiply,multiply,unknown,unknown,unknown,subtract,multiply,multiply,multiply,multiply
+3-2-2,missing,The store needs 61 pins within 8 hours. How many staff members will be needed?,,unknown,,unknown,unknown,subtract,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-2-3,missing,The workshop needs 54 screws within 9 hours. How many staff members will be needed?,,unknown,,unknown,unknown,divide,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-3-0,missing,We used 22 vials and gave away 14 more. How many remain in stock?,,unknown,,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+3-3-1,missing,We used 46 records and gave away 7 more. How many remain in stock?,,unknown,,unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+3-3-2,missing,We used 42 pins and gave away 12 more. How many remain in stock?,,unknown,,unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,unknown,subtract
+3-3-3,missing,We used 39 screws and gave away 9 more. How many remain in stock?,,unknown,,unknown,unknown,subtract,subtract,subtract,subtract,subtract,subtract,subtract,subtract
+3-4-0,missing,"31 analysts came on Friday, 14 on Saturday. How many came on Sunday?",,unknown,,multiply,subtract,subtract,subtract,add,add,multiply,subtract,multiply,subtract
+3-4-1,missing,"66 readers came on Friday, 11 on Saturday. How many came on Sunday?",,unknown,,multiply,subtract,divide,divide,add,add,multiply,subtract,multiply,subtract
+3-4-2,missing,"62 customers came on Friday, 4 on Saturday. How many came on Sunday?",,unknown,,add,subtract,subtract,subtract,add,add,add,subtract,add,subtract
+3-4-3,missing,"20 builders came on Friday, 13 on Saturday. How many came on Sunday?",,unknown,,add,add,add,unknown,add,add,add,add,add,add
+3-5-0,missing,We have 53 damaged and 10 working vials. How many of them are red?,,unknown,,unknown,subtract,subtract,subtract,subtract,subtract,unknown,subtract,unknown,subtract
+3-5-1,missing,We have 47 damaged and 11 working records. How many of them are red?,,unknown,,add,subtract,subtract,subtract,subtract,subtract,add,subtract,add,subtract
+3-5-2,missing,We have 55 damaged and 8 working pins. How many of them are red?,,unknown,,add,subtract,subtract,subtract,subtract,add,add,subtract,add,subtract
+3-5-3,missing,We have 19 damaged and 13 working screws. How many of them are red?,,unknown,,add,add,subtract,subtract,subtract,unknown,add,add,add,add
+3-6-0,missing,The lab spends 69 credits per delivery across 10 districts. What is the total spend?,,unknown,,unknown,unknown,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-6-1,missing,The archive spends 23 credits per delivery across 11 districts. What is the total spend?,,unknown,,multiply,multiply,multiply,unknown,unknown,add,multiply,multiply,multiply,multiply
+3-6-2,missing,The store spends 57 credits per delivery across 8 districts. What is the total spend?,,unknown,,unknown,unknown,multiply,unknown,unknown,add,unknown,unknown,unknown,unknown
+3-6-3,missing,The workshop spends 59 credits per delivery across 5 districts. What is the total spend?,,unknown,,unknown,unknown,multiply,unknown,unknown,add,unknown,unknown,unknown,unknown
+3-7-0,missing,Each set has 22 vials. There are 6 analysts. How many sets did the lab sell?,,unknown,,unknown,unknown,subtract,subtract,add,unknown,unknown,unknown,unknown,unknown
+3-7-1,missing,Each set has 61 records. There are 11 readers. How many sets did the archive sell?,,unknown,,unknown,unknown,subtract,subtract,add,add,unknown,unknown,unknown,unknown
+3-7-2,missing,Each set has 23 pins. There are 12 customers. How many sets did the store sell?,,unknown,,unknown,unknown,subtract,subtract,add,unknown,unknown,unknown,unknown,unknown
+3-7-3,missing,Each set has 43 screws. There are 13 builders. How many sets did the workshop sell?,,unknown,,unknown,unknown,subtract,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-8-0,missing,The lab stocks 34 vials on 10 levels. How heavy are the units altogether?,,unknown,,unknown,unknown,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-8-1,missing,The archive stocks 39 records on 7 levels. How heavy are the units altogether?,,unknown,,unknown,unknown,subtract,unknown,unknown,add,unknown,unknown,unknown,unknown
+3-8-2,missing,The store stocks 43 pins on 4 levels. How heavy are the units altogether?,,unknown,,unknown,unknown,subtract,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-8-3,missing,The workshop stocks 41 screws on 13 levels. How heavy are the units altogether?,,unknown,,unknown,unknown,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-9-0,missing,A van travels 35 km with 10 vials. How long is the trip in minutes?,,unknown,,unknown,unknown,subtract,subtract,unknown,unknown,unknown,unknown,unknown,unknown
+3-9-1,missing,A van travels 61 km with 7 records. How long is the trip in minutes?,,unknown,,unknown,unknown,subtract,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-9-2,missing,A van travels 42 km with 8 pins. How long is the trip in minutes?,,unknown,,unknown,unknown,subtract,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-9-3,missing,A van travels 32 km with 5 screws. How long is the trip in minutes?,,unknown,,unknown,unknown,subtract,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-10-0,missing,We booked 19 hours in the lab with 14 people. What rental bill is due?,,unknown,,multiply,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-10-1,missing,We booked 23 hours in the archive with 3 people. What rental bill is due?,,unknown,,multiply,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-10-2,missing,We booked 30 hours in the store with 8 people. What rental bill is due?,,unknown,,unknown,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-10-3,missing,We booked 22 hours in the workshop with 5 people. What rental bill is due?,,unknown,,multiply,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-11-0,missing,16 cartons hold 10 vials each. How many of the units passed inspection?,,unknown,,multiply,multiply,multiply,subtract,unknown,unknown,multiply,multiply,multiply,multiply
+3-11-1,missing,61 folders hold 11 records each. How many of the units passed inspection?,,unknown,,multiply,multiply,multiply,unknown,unknown,subtract,multiply,multiply,multiply,multiply
+3-11-2,missing,15 packs hold 12 pins each. How many of the units passed inspection?,,unknown,,multiply,multiply,multiply,subtract,unknown,unknown,multiply,multiply,multiply,multiply
+3-11-3,missing,58 bins hold 5 screws each. How many of the units passed inspection?,,unknown,,multiply,multiply,multiply,unknown,unknown,unknown,unknown,unknown,multiply,multiply
+3-12-0,missing,The lab had 24 vials and lost 14 on Monday. How many did it lose on Friday?,,unknown,,unknown,subtract,subtract,subtract,unknown,subtract,unknown,subtract,unknown,subtract
+3-12-1,missing,The archive had 46 records and lost 11 on Monday. How many did it lose on Friday?,,unknown,,subtract,subtract,subtract,unknown,unknown,subtract,subtract,subtract,subtract,subtract
+3-12-2,missing,The store had 50 pins and lost 12 on Monday. How many did it lose on Friday?,,unknown,,unknown,subtract,subtract,subtract,add,add,unknown,subtract,unknown,subtract
+3-12-3,missing,The workshop had 42 screws and lost 9 on Monday. How many did it lose on Friday?,,unknown,,unknown,subtract,subtract,subtract,add,unknown,unknown,subtract,unknown,subtract
+3-13-0,missing,An area has 65 vials and 10 labels. What fraction of the vials were used today?,,unknown,,multiply,multiply,multiply,subtract,subtract,unknown,multiply,multiply,multiply,multiply
+3-13-1,missing,An area has 18 records and 11 tabs. What fraction of the records were used today?,,unknown,,unknown,subtract,subtract,unknown,subtract,subtract,unknown,subtract,unknown,subtract
+3-13-2,missing,An area has 64 pins and 12 buttons. What fraction of the pins were used today?,,unknown,,multiply,multiply,subtract,unknown,unknown,add,multiply,multiply,multiply,multiply
+3-13-3,missing,An area has 18 screws and 13 washers. What fraction of the screws were used today?,,unknown,,multiply,subtract,subtract,unknown,unknown,unknown,multiply,subtract,multiply,subtract
+3-14-0,missing,"61 analysts visit regularly, 10 others occasionally. How many are members?",,unknown,,multiply,multiply,multiply,unknown,subtract,unknown,multiply,multiply,multiply,multiply
+3-14-1,missing,"47 readers visit regularly, 3 others occasionally. How many are members?",,unknown,,multiply,subtract,multiply,multiply,subtract,add,multiply,subtract,multiply,subtract
+3-14-2,missing,"39 customers visit regularly, 8 others occasionally. How many are members?",,unknown,,multiply,multiply,multiply,multiply,subtract,add,multiply,multiply,multiply,multiply
+3-14-3,missing,"30 builders visit regularly, 9 others occasionally. How many are members?",,unknown,,multiply,multiply,unknown,unknown,subtract,multiply,multiply,multiply,multiply,multiply
+3-15-0,missing,"The lab opens for 51 hours, admitting 6 analysts. What time does it close?",,unknown,,multiply,multiply,subtract,unknown,unknown,unknown,multiply,multiply,multiply,multiply
+3-15-1,missing,"The archive opens for 59 hours, admitting 11 readers. What time does it close?",,unknown,,multiply,subtract,unknown,unknown,unknown,subtract,unknown,subtract,multiply,subtract
+3-15-2,missing,"The store opens for 37 hours, admitting 12 customers. What time does it close?",,unknown,,multiply,multiply,subtract,unknown,unknown,unknown,multiply,multiply,multiply,multiply
+3-15-3,missing,"The workshop opens for 55 hours, admitting 5 builders. What time does it close?",,unknown,,divide,subtract,multiply,unknown,unknown,unknown,unknown,unknown,divide,subtract
+3-16-0,missing,The lab orders 21 vials at a time. A month has 14 operating days. How many orders are placed?,,unknown,,unknown,unknown,multiply,add,unknown,add,unknown,unknown,unknown,unknown
+3-16-1,missing,The archive orders 62 records at a time. A month has 3 operating days. How many orders are placed?,,unknown,,unknown,unknown,subtract,unknown,unknown,add,unknown,unknown,unknown,unknown
+3-16-2,missing,The store orders 18 pins at a time. A month has 4 operating days. How many orders are placed?,,unknown,,unknown,unknown,subtract,subtract,unknown,add,unknown,unknown,unknown,unknown
+3-16-3,missing,The workshop orders 39 screws at a time. A month has 9 operating days. How many orders are placed?,,unknown,,unknown,unknown,subtract,subtract,unknown,add,unknown,unknown,unknown,unknown
+3-17-0,missing,There are 58 cartons and the first contains 10 vials. How many units in all if sizes can vary?,,unknown,,unknown,unknown,multiply,add,unknown,multiply,unknown,unknown,unknown,unknown
+3-17-1,missing,There are 41 folders and the first contains 3 records. How many units in all if sizes can vary?,,unknown,,unknown,unknown,multiply,unknown,unknown,add,unknown,unknown,unknown,unknown
+3-17-2,missing,There are 43 packs and the first contains 12 pins. How many units in all if sizes can vary?,,unknown,,unknown,unknown,multiply,unknown,multiply,multiply,unknown,unknown,unknown,unknown
+3-17-3,missing,There are 15 bins and the first contains 13 screws. How many units in all if sizes can vary?,,unknown,,unknown,unknown,multiply,unknown,unknown,unknown,unknown,unknown,unknown,unknown
+3-18-0,missing,We received 52 vials and 14 labels. Find the tax payable.,,unknown,,multiply,multiply,multiply,unknown,unknown,unknown,multiply,multiply,multiply,multiply
+3-18-1,missing,We received 51 records and 7 tabs. Find the tax payable.,,unknown,,multiply,multiply,unknown,unknown,unknown,add,multiply,multiply,multiply,multiply
+3-18-2,missing,We received 63 pins and 12 buttons. Find the tax payable.,,unknown,,multiply,add,unknown,unknown,add,add,multiply,add,add,add
+3-18-3,missing,We received 55 screws and 9 washers. Find the tax payable.,,unknown,,multiply,add,add,unknown,unknown,add,multiply,add,multiply,add
+3-19-0,missing,"Our lab has 40 rooms, each holding 6 cartons. Give the total floor area.",,unknown,,multiply,multiply,multiply,unknown,unknown,unknown,multiply,multiply,unknown,unknown
+3-19-1,missing,"Our archive has 44 rooms, each holding 3 folders. Give the total floor area.",,unknown,,multiply,multiply,multiply,unknown,subtract,multiply,multiply,multiply,multiply,multiply
+3-19-2,missing,"Our store has 61 rooms, each holding 12 packs. Give the total floor area.",,unknown,,multiply,multiply,multiply,multiply,add,subtract,multiply,multiply,multiply,multiply
+3-19-3,missing,"Our workshop has 15 rooms, each holding 5 bins. Give the total floor area.",,unknown,,multiply,multiply,divide,multiply,add,divide,multiply,multiply,multiply,multiply
+3-20-0,missing,19 analysts sort 10 vials. How many units does the fastest person sort?,,unknown,,multiply,multiply,multiply,unknown,unknown,multiply,multiply,multiply,multiply,multiply
+3-20-1,missing,57 readers sort 3 records. How many units does the fastest person sort?,,unknown,,multiply,subtract,divide,divide,divide,divide,multiply,subtract,multiply,subtract
+3-20-2,missing,15 customers sort 8 pins. How many units does the fastest person sort?,,unknown,,multiply,multiply,multiply,multiply,unknown,unknown,multiply,multiply,multiply,multiply
+3-20-3,missing,29 builders sort 9 screws. How many units does the fastest person sort?,,unknown,,multiply,multiply,multiply,unknown,unknown,multiply,multiply,multiply,multiply,multiply
+3-21-0,missing,A shipment contains 45 vials and 14 labels. How many were sent by express?,,unknown,,unknown,unknown,multiply,subtract,add,multiply,unknown,unknown,unknown,unknown
+3-21-1,missing,A shipment contains 26 records and 7 tabs. How many were sent by express?,,unknown,,multiply,multiply,multiply,unknown,add,add,multiply,multiply,multiply,multiply
+3-21-2,missing,A shipment contains 22 pins and 8 buttons. How many were sent by express?,,unknown,,unknown,add,subtract,subtract,add,add,unknown,add,unknown,add
+3-21-3,missing,A shipment contains 53 screws and 9 washers. How many were sent by express?,,unknown,,unknown,unknown,subtract,subtract,add,add,unknown,unknown,unknown,unknown
+3-22-0,missing,The lab earns 54 credits per hour with 14 staff. What are its daily earnings?,,unknown,,unknown,multiply,subtract,unknown,add,multiply,unknown,multiply,unknown,multiply
+3-22-1,missing,The archive earns 68 credits per hour with 11 staff. What are its daily earnings?,,unknown,,unknown,unknown,subtract,unknown,add,add,unknown,unknown,unknown,unknown
+3-22-2,missing,The store earns 65 credits per hour with 12 staff. What are its daily earnings?,,unknown,,unknown,unknown,subtract,unknown,add,add,unknown,unknown,unknown,unknown
+3-22-3,missing,The workshop earns 65 credits per hour with 13 staff. What are its daily earnings?,,unknown,,unknown,unknown,divide,unknown,add,add,unknown,unknown,unknown,unknown
+3-23-0,missing,The lab ordered 65 vials in 10 colors. Which color was most popular?,,unknown,,multiply,multiply,multiply,unknown,unknown,add,unknown,unknown,multiply,multiply
+3-23-1,missing,The archive ordered 15 records in 7 colors. Which color was most popular?,,unknown,,multiply,multiply,subtract,unknown,unknown,subtract,multiply,multiply,multiply,multiply
+3-23-2,missing,The store ordered 21 pins in 4 colors. Which color was most popular?,,unknown,,multiply,subtract,subtract,subtract,unknown,unknown,multiply,subtract,multiply,subtract
+3-23-3,missing,The workshop ordered 17 screws in 9 colors. Which color was most popular?,,unknown,,multiply,subtract,subtract,unknown,unknown,unknown,unknown,unknown,multiply,subtract
+3-24-0,missing,The lab has 63 current and 6 former clients. How many of them will renew next year?,,unknown,,unknown,add,subtract,unknown,subtract,subtract,unknown,add,unknown,add
+3-24-1,missing,The archive has 65 current and 11 former clients. How many of them will renew next year?,,unknown,,add,add,subtract,unknown,subtract,subtract,add,add,subtract,subtract
+3-24-2,missing,The store has 51 current and 4 former clients. How many of them will renew next year?,,unknown,,multiply,add,subtract,subtract,subtract,subtract,multiply,add,multiply,add
+3-24-3,missing,The workshop has 20 current and 13 former clients. How many of them will renew next year?,,unknown,,unknown,add,subtract,subtract,subtract,subtract,unknown,add,unknown,add

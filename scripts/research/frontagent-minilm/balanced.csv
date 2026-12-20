@@ -1,0 +1,401 @@
+i,source,stock_represented,stock_omitted,stronger_represented,stronger_omitted,shuffled_represented,shuffled_omitted
+0,,add,unknown,add,add,add,add
+1,,add,unknown,add,unknown,add,unknown
+2,,add,unknown,add,unknown,add,unknown
+3,,add,unknown,add,unknown,add,unknown
+4,,subtract,add,subtract,subtract,subtract,add
+5,,subtract,add,subtract,add,subtract,add
+6,,subtract,add,subtract,add,subtract,add
+7,,subtract,add,subtract,add,subtract,add
+8,,multiply,multiply,multiply,multiply,multiply,multiply
+9,,multiply,multiply,multiply,multiply,multiply,multiply
+10,,multiply,multiply,multiply,divide,multiply,unknown
+11,,multiply,multiply,multiply,multiply,multiply,multiply
+12,,divide,divide,divide,divide,divide,divide
+13,,divide,divide,divide,divide,divide,divide
+14,,divide,divide,divide,divide,divide,divide
+15,,divide,divide,divide,divide,divide,divide
+16,,subtract,add,subtract,add,subtract,add
+17,,subtract,add,subtract,add,subtract,unknown
+18,,subtract,add,subtract,add,subtract,add
+19,,subtract,add,subtract,add,subtract,add
+20,,add,subtract,add,subtract,add,subtract
+21,,add,subtract,add,subtract,add,subtract
+22,,add,subtract,add,subtract,add,subtract
+23,,add,subtract,add,subtract,add,subtract
+24,,divide,unknown,divide,unknown,divide,unknown
+25,,divide,unknown,divide,unknown,divide,unknown
+26,,divide,unknown,divide,unknown,divide,unknown
+27,,divide,unknown,divide,unknown,divide,unknown
+28,,multiply,multiply,multiply,multiply,multiply,divide
+29,,multiply,unknown,multiply,unknown,multiply,unknown
+30,,multiply,unknown,multiply,unknown,multiply,unknown
+31,,multiply,multiply,multiply,multiply,multiply,unknown
+32,,add,subtract,add,subtract,add,subtract
+33,,add,subtract,add,subtract,add,subtract
+34,,add,subtract,add,subtract,add,subtract
+35,,add,subtract,add,subtract,add,subtract
+36,,subtract,subtract,subtract,subtract,subtract,subtract
+37,,subtract,subtract,subtract,subtract,subtract,subtract
+38,,subtract,subtract,subtract,subtract,subtract,subtract
+39,,subtract,subtract,subtract,subtract,subtract,subtract
+40,,multiply,multiply,multiply,multiply,multiply,multiply
+41,,multiply,multiply,multiply,multiply,multiply,multiply
+42,,multiply,multiply,multiply,multiply,multiply,multiply
+43,,multiply,multiply,multiply,multiply,multiply,multiply
+44,,divide,divide,divide,divide,divide,divide
+45,,divide,divide,divide,divide,divide,divide
+46,,divide,divide,divide,divide,divide,unknown
+47,,divide,divide,divide,divide,divide,divide
+48,,add,add,add,add,add,add
+49,,add,add,add,add,add,add
+50,,add,add,add,add,add,add
+51,,add,add,add,add,add,add
+52,,subtract,subtract,subtract,subtract,subtract,subtract
+53,,subtract,unknown,subtract,unknown,subtract,unknown
+54,,subtract,unknown,subtract,unknown,subtract,unknown
+55,,subtract,unknown,subtract,unknown,subtract,unknown
+56,,divide,divide,divide,divide,divide,divide
+57,,divide,divide,divide,divide,divide,divide
+58,,divide,divide,divide,divide,divide,divide
+59,,divide,divide,divide,divide,divide,divide
+60,,multiply,divide,multiply,multiply,multiply,divide
+61,,multiply,multiply,multiply,multiply,multiply,divide
+62,,multiply,unknown,multiply,divide,multiply,multiply
+63,,multiply,multiply,multiply,multiply,multiply,multiply
+64,,add,subtract,add,subtract,add,subtract
+65,,add,multiply,add,multiply,add,multiply
+66,,add,subtract,add,subtract,add,subtract
+67,,add,subtract,add,subtract,add,subtract
+68,,subtract,subtract,subtract,subtract,subtract,subtract
+69,,subtract,unknown,subtract,unknown,subtract,unknown
+70,,subtract,subtract,subtract,subtract,subtract,unknown
+71,,subtract,unknown,subtract,unknown,subtract,unknown
+72,,divide,divide,divide,divide,divide,divide
+73,,divide,divide,divide,divide,divide,divide
+74,,divide,divide,divide,divide,divide,divide
+75,,divide,divide,divide,divide,divide,divide
+76,,multiply,divide,multiply,multiply,multiply,divide
+77,,multiply,divide,multiply,multiply,multiply,divide
+78,,multiply,divide,multiply,multiply,multiply,multiply
+79,,multiply,divide,multiply,multiply,multiply,unknown
+80,,add,subtract,add,subtract,add,subtract
+81,,add,subtract,add,subtract,add,subtract
+82,,add,subtract,add,subtract,add,subtract
+83,,add,subtract,add,subtract,add,subtract
+84,,subtract,add,subtract,add,subtract,add
+85,,subtract,add,subtract,add,subtract,add
+86,,subtract,add,subtract,add,subtract,add
+87,,subtract,subtract,subtract,add,subtract,add
+88,,divide,subtract,divide,divide,divide,divide
+89,,divide,divide,divide,divide,divide,divide
+90,,divide,divide,divide,divide,divide,divide
+91,,divide,divide,divide,divide,divide,divide
+92,,multiply,divide,multiply,divide,multiply,divide
+93,,multiply,divide,multiply,divide,multiply,divide
+94,,multiply,divide,multiply,divide,multiply,divide
+95,,multiply,divide,multiply,divide,multiply,divide
+96,,add,add,add,add,add,add
+97,,add,add,add,add,add,add
+98,,add,unknown,add,add,add,add
+99,,add,add,add,add,add,add
+100,,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+101,,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+102,,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+103,,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+104,,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add
+105,,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add
+106,,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add
+107,,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add
+108,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+109,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+110,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+111,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+112,,add then divide,add then multiply,add then divide,subtract then divide,add then divide,add then multiply
+113,,add then divide,add then multiply,add then divide,add then multiply,add then divide,add then multiply
+114,,add then divide,add then divide,add then divide,subtract then divide,add then divide,add then divide
+115,,add then divide,add then multiply,add then divide,add then multiply,add then divide,add then multiply
+116,,subtract then divide,add then divide,subtract then divide,subtract then divide,subtract then divide,add then divide
+117,,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+118,,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+119,,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+120,,add twice,subtract twice,add twice,subtract twice,add twice,subtract twice
+121,,add twice,subtract twice,add twice,subtract twice,add twice,subtract twice
+122,,add twice,subtract twice,add twice,subtract twice,add twice,subtract twice
+123,,add twice,subtract twice,add twice,subtract twice,add twice,subtract twice
+124,,subtract twice,add twice,subtract twice,add twice,subtract twice,add twice
+125,,subtract twice,add twice,subtract twice,add twice,subtract twice,add twice
+126,,subtract twice,add twice,subtract twice,add twice,subtract twice,add twice
+127,,subtract twice,add twice,subtract twice,add twice,subtract twice,add twice
+128,,multiply twice,multiply then add,multiply twice,multiply then add,multiply twice,multiply then add
+129,,multiply twice,multiply then add,multiply twice,multiply then add,multiply twice,multiply then add
+130,,multiply twice,multiply then add,multiply twice,multiply then add,multiply twice,multiply then add
+131,,multiply twice,multiply then add,multiply twice,multiply then add,multiply twice,multiply then add
+132,,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+133,,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+134,,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+135,,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add
+136,,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add
+137,,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add
+138,,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add
+139,,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add
+140,,add then multiply,multiply then add,add then multiply,add then multiply,add then multiply,multiply then add
+141,,add then multiply,multiply then add,add then multiply,multiply then add,add then multiply,multiply then add
+142,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+143,,add then multiply,multiply then add,add then multiply,multiply then add,add then multiply,multiply then add
+144,,add then divide,add twice,add then divide,subtract then divide,add then divide,subtract then divide
+145,,add then divide,subtract then divide,add then divide,subtract then divide,add then divide,subtract then divide
+146,,add then divide,subtract then divide,add then divide,subtract then divide,add then divide,subtract then divide
+147,,add then divide,add twice,add then divide,subtract then divide,add then divide,subtract then divide
+148,,subtract then divide,subtract twice,subtract then divide,subtract twice,subtract then divide,add then multiply
+149,,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide
+150,,subtract then divide,add then divide,subtract then divide,add then divide,subtract then divide,add then divide
+151,,subtract then divide,subtract twice,subtract then divide,subtract twice,subtract then divide,subtract twice
+152,,add twice,add twice,add twice,add twice,add twice,add twice
+153,,add twice,add twice,add twice,add twice,add twice,add twice
+154,,add twice,add twice,add twice,add twice,add twice,add twice
+155,,add twice,add twice,add twice,add twice,add twice,add twice
+156,,subtract twice,multiply then subtract,subtract twice,multiply then subtract,subtract twice,multiply then subtract
+157,,subtract twice,multiply then subtract,subtract twice,multiply then subtract,subtract twice,multiply then subtract
+158,,subtract twice,multiply then subtract,subtract twice,multiply then subtract,subtract twice,multiply then subtract
+159,,subtract twice,multiply then subtract,subtract twice,multiply then subtract,subtract twice,multiply then subtract
+160,,multiply twice,multiply then subtract,multiply twice,multiply then subtract,multiply twice,multiply then subtract
+161,,multiply twice,multiply then subtract,multiply twice,multiply then subtract,multiply twice,multiply then subtract
+162,,multiply twice,multiply then subtract,multiply twice,multiply then subtract,multiply twice,multiply then subtract
+163,,multiply twice,multiply then subtract,multiply twice,multiply then subtract,multiply twice,multiply then subtract
+164,,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract
+165,,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract
+166,,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract
+167,,multiply then add,multiply then subtract,multiply then add,multiply then subtract,multiply then add,multiply then subtract
+168,,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+169,,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+170,,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+171,,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract
+172,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+173,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+174,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+175,,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply,add then multiply
+176,,add then divide,unknown,add then divide,unknown,add then divide,unknown
+177,,add then divide,unknown,add then divide,unknown,add then divide,unknown
+178,,add then divide,unknown,add then divide,unknown,add then divide,unknown
+179,,add then divide,unknown,add then divide,unknown,add then divide,unknown
+180,,subtract then divide,unknown,subtract then divide,add then divide,subtract then divide,unknown
+181,,subtract then divide,unknown,subtract then divide,add then divide,subtract then divide,subtract then divide
+182,,subtract then divide,unknown,subtract then divide,unknown,subtract then divide,unknown
+183,,subtract then divide,add then divide,subtract then divide,add then divide,subtract then divide,subtract then divide
+184,,add twice,add twice,add twice,add twice,add twice,add twice
+185,,add twice,add twice,add twice,add twice,add twice,add twice
+186,,add twice,add twice,add twice,add twice,add twice,add twice
+187,,add twice,add twice,add twice,add twice,add twice,add twice
+188,,subtract twice,unknown,subtract twice,unknown,subtract twice,unknown
+189,,subtract twice,unknown,subtract twice,unknown,subtract twice,unknown
+190,,subtract twice,unknown,subtract twice,unknown,subtract twice,unknown
+191,,subtract twice,unknown,subtract twice,unknown,subtract twice,unknown
+192,,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice
+193,,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice
+194,,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice
+195,,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice
+196,,multiply then add,unknown,multiply then add,unknown,multiply then add,unknown
+197,,multiply then add,unknown,multiply then add,unknown,multiply then add,unknown
+198,,multiply then add,unknown,multiply then add,unknown,multiply then add,unknown
+199,,multiply then add,unknown,multiply then add,unknown,multiply then add,unknown
+200,A,add,subtract,add,subtract,add,subtract
+201,A,add,unknown,add,unknown,add,unknown
+202,A,add,unknown,add,unknown,add,unknown
+203,B,add,multiply,add,unknown,add,multiply
+204,A,subtract,add,subtract,add,subtract,add
+205,B,subtract,add,subtract,add,subtract,add
+206,B,subtract,add,subtract,add,subtract,add
+207,A,subtract,add,subtract,add,subtract,add
+208,A,multiply,multiply,multiply,multiply,multiply,multiply
+209,A,multiply,multiply,multiply,multiply,multiply,multiply
+210,A,multiply,multiply,multiply,multiply,multiply,multiply
+211,B,multiply,multiply,multiply,multiply,multiply,multiply
+212,B,divide,divide,divide,divide,divide,divide
+213,B,divide,divide,divide,divide,divide,divide
+214,A,divide,divide,divide,divide,divide,divide
+215,B,divide,divide,divide,divide,divide,divide
+216,A,subtract,subtract,subtract,subtract,subtract,subtract
+217,B,subtract,subtract,subtract,subtract,subtract,subtract
+218,A,subtract,subtract,subtract,subtract,subtract,subtract
+219,A,subtract,subtract,subtract,subtract,subtract,subtract
+220,A,add,unknown,add,unknown,add,unknown
+221,B,add,unknown,add,unknown,add,unknown
+222,B,add,unknown,add,unknown,add,unknown
+223,B,add,unknown,add,unknown,add,unknown
+224,A,divide,divide,divide,divide,divide,divide
+225,B,divide,divide,divide,divide,divide,divide
+226,B,divide,divide,divide,divide,divide,divide
+227,B,divide,divide,divide,divide,divide,divide
+228,B,multiply,multiply,multiply,multiply,multiply,multiply
+229,B,multiply,unknown,multiply,unknown,multiply,unknown
+230,B,multiply,multiply,multiply,multiply,multiply,multiply
+231,B,multiply,multiply,multiply,multiply,multiply,multiply
+232,A,add,subtract,add,subtract,add,subtract
+233,B,add,subtract,add,subtract,add,subtract
+234,B,add,subtract,add,subtract,add,subtract
+235,B,add,subtract,add,subtract,add,subtract
+236,B,subtract,add,subtract,add,subtract,add
+237,A,subtract,add,subtract,add,subtract,add
+238,A,subtract,add,subtract,add,subtract,add
+239,B,subtract,add,subtract,add,subtract,add
+240,B,multiply,multiply,multiply,multiply,multiply,multiply
+241,A,multiply,multiply,multiply,multiply,multiply,multiply
+242,A,multiply,multiply,multiply,multiply,multiply,multiply
+243,B,multiply,multiply,multiply,multiply,multiply,multiply
+244,B,divide,divide,divide,divide,divide,multiply
+245,A,divide,divide,divide,divide,divide,divide
+246,B,divide,divide,divide,divide,divide,divide
+247,A,divide,multiply,divide,divide,divide,multiply
+248,B,add,add,add,subtract,add,add
+249,A,add,multiply,add,multiply,add,multiply
+250,A,add,subtract,add,multiply,add,add
+251,B,add,subtract,add,subtract,add,multiply
+252,A,subtract,multiply,subtract,subtract,subtract,multiply
+253,A,subtract,multiply,subtract,subtract,subtract,multiply
+254,B,subtract,subtract,subtract,subtract,subtract,subtract
+255,A,subtract,multiply,subtract,subtract,subtract,multiply
+256,B,divide,divide,divide,divide,divide,divide
+257,B,divide,divide,divide,divide,divide,divide
+258,B,divide,divide,divide,divide,divide,divide
+259,B,divide,divide,divide,divide,divide,divide
+260,B,multiply,divide,multiply,divide,multiply,divide
+261,A,multiply,unknown,multiply,unknown,multiply,unknown
+262,A,multiply,multiply,multiply,divide,multiply,unknown
+263,A,multiply,divide,multiply,divide,multiply,divide
+264,B,add,add,add,add,add,add
+265,A,add,add,add,add,add,add
+266,A,add,add,add,add,add,add
+267,A,add,add,add,add,add,add
+268,A,subtract,unknown,subtract,unknown,subtract,unknown
+269,A,subtract,unknown,subtract,unknown,subtract,unknown
+270,A,subtract,unknown,subtract,unknown,subtract,unknown
+271,B,subtract,unknown,subtract,unknown,subtract,unknown
+272,A,divide,multiply,divide,multiply,divide,multiply
+273,B,divide,multiply,divide,multiply,divide,multiply
+274,A,divide,multiply,divide,multiply,divide,multiply
+275,A,divide,multiply,divide,multiply,divide,multiply
+276,A,multiply,divide,multiply,divide,multiply,divide
+277,B,multiply,divide,multiply,divide,multiply,divide
+278,B,multiply,divide,multiply,multiply,multiply,multiply
+279,A,multiply,multiply,multiply,multiply,multiply,multiply
+280,A,add,add,add,add,add,add
+281,A,add,add,add,add,add,add
+282,A,add,add,add,add,add,add
+283,B,add,add,add,add,add,add
+284,A,subtract,add,subtract,add,subtract,add
+285,A,subtract,add,subtract,add,subtract,add
+286,B,subtract,add,subtract,add,subtract,add
+287,A,subtract,add,subtract,add,subtract,multiply
+288,B,divide,divide,divide,divide,divide,divide
+289,B,divide,divide,divide,divide,divide,unknown
+290,B,divide,unknown,divide,divide,divide,unknown
+291,A,divide,divide,divide,divide,divide,divide
+292,A,multiply,divide,multiply,multiply,multiply,divide
+293,A,multiply,multiply,multiply,multiply,multiply,unknown
+294,B,multiply,multiply,multiply,multiply,multiply,multiply
+295,B,multiply,multiply,multiply,multiply,multiply,multiply
+296,B,add,add,add,add,add,add
+297,A,add,add,add,multiply,add,multiply
+298,B,add,add,add,add,add,add
+299,A,add,add,add,add,add,multiply
+300,,unknown,add,unknown,add,unknown,add
+301,,unknown,unknown,unknown,unknown,unknown,unknown
+302,,unknown,unknown,unknown,unknown,unknown,unknown
+303,,unknown,add,unknown,unknown,unknown,unknown
+304,,unknown,unknown,unknown,unknown,unknown,unknown
+305,,unknown,unknown,unknown,unknown,unknown,unknown
+306,,unknown,unknown,unknown,unknown,unknown,unknown
+307,,unknown,unknown,unknown,unknown,unknown,unknown
+308,,unknown,divide,unknown,unknown,unknown,unknown
+309,,unknown,unknown,unknown,unknown,unknown,unknown
+310,,unknown,unknown,unknown,unknown,unknown,unknown
+311,,unknown,divide,unknown,unknown,unknown,unknown
+312,,unknown,unknown,unknown,unknown,unknown,unknown
+313,,unknown,unknown,unknown,unknown,unknown,unknown
+314,,unknown,unknown,unknown,unknown,unknown,unknown
+315,,unknown,unknown,unknown,unknown,unknown,unknown
+316,,unknown,divide,unknown,divide,unknown,divide
+317,,unknown,divide,unknown,divide,unknown,divide
+318,,unknown,divide,unknown,divide,unknown,divide
+319,,unknown,divide,unknown,divide,unknown,divide
+320,,unknown,unknown,unknown,unknown,unknown,subtract
+321,,unknown,unknown,unknown,unknown,unknown,unknown
+322,,unknown,subtract,unknown,unknown,unknown,subtract
+323,,unknown,unknown,unknown,unknown,unknown,unknown
+324,,unknown,multiply,unknown,unknown,unknown,multiply
+325,,unknown,unknown,unknown,unknown,unknown,unknown
+326,,unknown,unknown,unknown,unknown,unknown,unknown
+327,,unknown,multiply,unknown,multiply,unknown,multiply
+328,,unknown,subtract,unknown,subtract,unknown,subtract
+329,,unknown,subtract,unknown,subtract,unknown,subtract
+330,,unknown,subtract,unknown,subtract,unknown,unknown
+331,,unknown,unknown,unknown,subtract,unknown,unknown
+332,,unknown,divide,unknown,divide,unknown,divide
+333,,unknown,divide,unknown,divide,unknown,divide
+334,,unknown,divide,unknown,divide,unknown,divide
+335,,unknown,divide,unknown,divide,unknown,divide
+336,,unknown,subtract,unknown,subtract,unknown,subtract
+337,,unknown,subtract,unknown,subtract,unknown,subtract
+338,,unknown,subtract,unknown,subtract,unknown,subtract
+339,,unknown,subtract,unknown,subtract,unknown,subtract
+340,,unknown,multiply,unknown,multiply,unknown,multiply
+341,,unknown,multiply,unknown,divide,unknown,divide
+342,,unknown,divide,unknown,divide,unknown,divide
+343,,unknown,multiply,unknown,multiply,unknown,multiply
+344,,unknown,multiply then add,unknown,multiply then add,unknown,multiply then add
+345,,unknown,multiply then add,unknown,multiply then add,unknown,multiply then add
+346,,unknown,multiply then add,unknown,multiply then add,unknown,multiply then add
+347,,multiply then add,multiply then add,unknown,multiply then add,multiply then add,multiply then add
+348,,unknown,unknown,unknown,unknown,unknown,unknown
+349,,unknown,unknown,unknown,unknown,unknown,unknown
+350,,unknown,unknown,unknown,unknown,unknown,unknown
+351,,unknown,unknown,unknown,unknown,unknown,unknown
+352,,unknown,unknown,unknown,unknown,unknown,subtract then divide
+353,,unknown,unknown,unknown,unknown,unknown,unknown
+354,,unknown,unknown,unknown,unknown,unknown,unknown
+355,,unknown,unknown,unknown,unknown,unknown,unknown
+356,,unknown,multiply then add,unknown,multiply then subtract,unknown,multiply then add
+357,,unknown,multiply then add,unknown,multiply then subtract,unknown,multiply then subtract
+358,,unknown,multiply then add,unknown,multiply then subtract,unknown,unknown
+359,,unknown,multiply then add,unknown,multiply then add,unknown,unknown
+360,,unknown,unknown,unknown,unknown,unknown,unknown
+361,,unknown,unknown,unknown,unknown,unknown,unknown
+362,,unknown,unknown,unknown,unknown,unknown,unknown
+363,,unknown,unknown,unknown,unknown,unknown,unknown
+364,,unknown,unknown,unknown,unknown,unknown,add twice
+365,,unknown,unknown,unknown,unknown,unknown,unknown
+366,,unknown,unknown,unknown,unknown,unknown,unknown
+367,,unknown,unknown,unknown,unknown,unknown,unknown
+368,,unknown,subtract twice,unknown,subtract twice,unknown,subtract twice
+369,,unknown,subtract twice,unknown,subtract twice,unknown,subtract twice
+370,,unknown,subtract twice,unknown,subtract twice,unknown,subtract twice
+371,,unknown,subtract twice,unknown,subtract twice,unknown,subtract twice
+372,A,unknown,add,unknown,add,unknown,add
+373,B,unknown,unknown,unknown,unknown,unknown,unknown
+374,B,unknown,unknown,unknown,unknown,unknown,unknown
+375,A,unknown,add,unknown,unknown,unknown,add
+376,A,unknown,add,unknown,add,unknown,add
+377,B,unknown,add,unknown,unknown,unknown,add
+378,B,unknown,add,unknown,add,unknown,add
+379,A,unknown,add,unknown,add,unknown,add
+380,B,unknown,multiply,unknown,multiply,unknown,multiply
+381,A,unknown,multiply,unknown,multiply,unknown,multiply
+382,A,unknown,multiply,unknown,multiply,unknown,multiply
+383,A,unknown,multiply,unknown,multiply,unknown,multiply
+384,B,unknown,subtract,unknown,subtract,unknown,subtract
+385,A,unknown,subtract,unknown,subtract,unknown,subtract
+386,B,unknown,subtract,unknown,subtract,unknown,subtract
+387,B,unknown,subtract,unknown,subtract,unknown,subtract
+388,A,unknown,subtract,unknown,subtract,unknown,subtract
+389,A,unknown,multiply,unknown,subtract,unknown,multiply
+390,B,unknown,subtract,unknown,subtract,unknown,subtract
+391,A,unknown,multiply,unknown,subtract,unknown,multiply
+392,B,unknown,subtract,unknown,subtract,unknown,subtract
+393,B,unknown,subtract,unknown,subtract,unknown,subtract
+394,B,unknown,subtract,unknown,subtract,unknown,subtract
+395,B,unknown,subtract,unknown,subtract,unknown,subtract
+396,A,unknown,subtract,unknown,multiply,unknown,subtract
+397,B,unknown,multiply,unknown,unknown,unknown,unknown
+398,B,unknown,unknown,unknown,unknown,unknown,unknown
+399,A,unknown,multiply,unknown,multiply,unknown,multiply

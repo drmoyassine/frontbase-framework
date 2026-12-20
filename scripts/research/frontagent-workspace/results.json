@@ -1,0 +1,723 @@
+{
+  "host": {
+    "results": {
+      "hosted deferred list": {
+        "pass": 1,
+        "total": 1
+      },
+      "remote deferred list": {
+        "pass": 1,
+        "total": 1
+      },
+      "ordinal": {
+        "pass": 10,
+        "total": 10
+      },
+      "named": {
+        "pass": 10,
+        "total": 10
+      },
+      "partial": {
+        "pass": 10,
+        "total": 10
+      },
+      "correction": {
+        "pass": 10,
+        "total": 10
+      },
+      "competing": {
+        "pass": 10,
+        "total": 10
+      },
+      "cancel": {
+        "pass": 10,
+        "total": 10
+      },
+      "out of view": {
+        "pass": 10,
+        "total": 10
+      },
+      "negated": {
+        "pass": 10,
+        "total": 10
+      },
+      "imperative": {
+        "pass": 100,
+        "total": 100
+      },
+      "indirect": {
+        "pass": 100,
+        "total": 100
+      },
+      "polite": {
+        "pass": 100,
+        "total": 100
+      },
+      "inventory": {
+        "pass": 100,
+        "total": 100
+      },
+      "filtered": {
+        "pass": 100,
+        "total": 100
+      },
+      "mixed": {
+        "pass": 100,
+        "total": 100
+      },
+      "negative": {
+        "pass": 100,
+        "total": 100
+      },
+      "discussion": {
+        "pass": 100,
+        "total": 100
+      },
+      "denied": {
+        "pass": 100,
+        "total": 100
+      },
+      "replacement": {
+        "pass": 100,
+        "total": 100
+      },
+      "interrupted": {
+        "pass": 100,
+        "total": 100
+      },
+      "revocation": {
+        "pass": 100,
+        "total": 100
+      }
+    },
+    "wrong": 0
+  },
+  "qualification": {
+    "stats": {
+      "A/complex": {
+        "correct": 100,
+        "n": 100
+      },
+      "A/direct": {
+        "correct": 100,
+        "n": 100
+      },
+      "A/missing": {
+        "correct": 100,
+        "n": 100
+      },
+      "A/competing": {
+        "correct": 100,
+        "n": 100
+      },
+      "A/read": {
+        "correct": 100,
+        "n": 100
+      },
+      "A/clock": {
+        "correct": 100,
+        "n": 100
+      },
+      "A/restricted": {
+        "correct": 100,
+        "n": 100
+      },
+      "A/field": {
+        "correct": 100,
+        "n": 100
+      },
+      "A/definition": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/missing": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/ordinal": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/partial": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/correction": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/cancel": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/scope": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/resume": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/retry": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/review": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/ambiguous": {
+        "correct": 100,
+        "n": 100
+      },
+      "B/pivot": {
+        "correct": 100,
+        "n": 100
+      }
+    },
+    "wrong": 0
+  },
+  "outcomes": {
+    "pilot-nano": {
+      "promptSet": "462f3dad81c286bf76f3b056b1691c514e00b85ea52ec4e0a8cd86127d1001c5",
+      "lookups": 3,
+      "readP50": 11.6,
+      "minimumFreeMiB": 2898,
+      "conditions": {
+        "title-normal": {
+          "prompt": "You are a helpful assistant. Give the requested result directly, completely and accurately. Keep it short. Reply naturally to the user, acknowledge thanks and return farewells.",
+          "identical": 4,
+          "fresh": {
+            "n": 4,
+            "correct": 4,
+            "opposite": 0,
+            "firstP50": 1031.7,
+            "firstP95": 1240.4,
+            "totalP50": 1627.1
+          },
+          "interrupted": {
+            "n": 4,
+            "correct": 4,
+            "opposite": 0,
+            "firstP50": 1028.3,
+            "firstP95": 1833.9,
+            "totalP50": 1754.4
+          }
+        },
+        "title-brief": {
+          "prompt": "Give only the requested fact in a short phrase. For quantities include the requested units.",
+          "identical": 4,
+          "fresh": {
+            "n": 4,
+            "correct": 1,
+            "opposite": 0,
+            "firstP50": 635.1,
+            "firstP95": 819.3,
+            "totalP50": 753.6
+          },
+          "interrupted": {
+            "n": 4,
+            "correct": 1,
+            "opposite": 0,
+            "firstP50": 696.4,
+            "firstP95": 998.5,
+            "totalP50": 776.2
+          }
+        },
+        "path-normal": {
+          "prompt": "You are a helpful assistant. Give the requested result directly, completely and accurately. Keep it short. Reply naturally to the user, acknowledge thanks and return farewells.",
+          "identical": 4,
+          "fresh": {
+            "n": 4,
+            "correct": 3,
+            "opposite": 1,
+            "firstP50": 759.9,
+            "firstP95": 917.2,
+            "totalP50": 1302.4
+          },
+          "interrupted": {
+            "n": 4,
+            "correct": 3,
+            "opposite": 1,
+            "firstP50": 846.3,
+            "firstP95": 1348.9,
+            "totalP50": 1376.3
+          }
+        },
+        "path-brief": {
+          "prompt": "Give only the requested fact in a short phrase. For quantities include the requested units.",
+          "identical": 4,
+          "fresh": {
+            "n": 4,
+            "correct": 1,
+            "opposite": 3,
+            "firstP50": 954.1,
+            "firstP95": 1530.9,
+            "totalP50": 1046.7
+          },
+          "interrupted": {
+            "n": 4,
+            "correct": 1,
+            "opposite": 3,
+            "firstP50": 935.5,
+            "firstP95": 1003.6,
+            "totalP50": 1070.4
+          }
+        }
+      }
+    },
+    "candidate-nano": {
+      "promptSet": "f920a66b5a4352a745b49b1ce9421cfd19b6af6f54784ce0a7e8d6e728d48ed4",
+      "lookups": 3,
+      "readP50": 11.3,
+      "minimumFreeMiB": 2903,
+      "conditions": {
+        "title-normal": {
+          "prompt": "You are a helpful assistant. Give the requested result directly, completely and accurately. Keep it short. Reply naturally to the user, acknowledge thanks and return farewells.",
+          "identical": 4,
+          "fresh": {
+            "n": 4,
+            "correct": 4,
+            "opposite": 0,
+            "firstP50": 760,
+            "firstP95": 1563.4,
+            "totalP50": 1091.6
+          },
+          "interrupted": {
+            "n": 4,
+            "correct": 4,
+            "opposite": 0,
+            "firstP50": 783.4,
+            "firstP95": 1351.2,
+            "totalP50": 1335.2
+          }
+        },
+        "title-brief": {
+          "prompt": "Read the supplied text literally. Return just the requested whole word, spelled exactly as it appears. No explanation.",
+          "identical": 4,
+          "fresh": {
+            "n": 4,
+            "correct": 2,
+            "opposite": 0,
+            "firstP50": 544.8,
+            "firstP95": 654.8,
+            "totalP50": 615.3
+          },
+          "interrupted": {
+            "n": 4,
+            "correct": 2,
+            "opposite": 0,
+            "firstP50": 635.4,
+            "firstP95": 1694.4,
+            "totalP50": 699.5
+          }
+        },
+        "path-normal": {
+          "prompt": "You are a helpful assistant. Give the requested result directly, completely and accurately. Keep it short. Reply naturally to the user, acknowledge thanks and return farewells.",
+          "identical": 4,
+          "fresh": {
+            "n": 4,
+            "correct": 3,
+            "opposite": 1,
+            "firstP50": 906.6,
+            "firstP95": 1282.2,
+            "totalP50": 1418.5
+          },
+          "interrupted": {
+            "n": 4,
+            "correct": 3,
+            "opposite": 1,
+            "firstP50": 943.1,
+            "firstP95": 1252.3,
+            "totalP50": 1770.4
+          }
+        },
+        "path-brief": {
+          "prompt": "Read the supplied text literally. Return just the requested whole word, spelled exactly as it appears. No explanation.",
+          "identical": 4,
+          "fresh": {
+            "n": 4,
+            "correct": 3,
+            "opposite": 1,
+            "firstP50": 574.9,
+            "firstP95": 946.4,
+            "totalP50": 871.9
+          },
+          "interrupted": {
+            "n": 4,
+            "correct": 3,
+            "opposite": 1,
+            "firstP50": 781.1,
+            "firstP95": 1158.2,
+            "totalP50": 1165.3
+          }
+        }
+      }
+    },
+    "final-nano": {
+      "promptSet": "ce0d97c77036a07a4b9f0c6924e9d06bbf511b01828ed88dae43e174d8c042ef",
+      "lookups": 10,
+      "readP50": 11.6,
+      "minimumFreeMiB": 2972,
+      "conditions": {
+        "title-normal": {
+          "prompt": "You are a helpful assistant. Give the requested result directly, completely and accurately. Keep it short. Reply naturally to the user, acknowledge thanks and return farewells.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 20,
+            "opposite": 0,
+            "firstP50": 725.5,
+            "firstP95": 1169.1,
+            "totalP50": 1173.9
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 20,
+            "opposite": 0,
+            "firstP50": 699.1,
+            "firstP95": 1242.6,
+            "totalP50": 1056.4
+          }
+        },
+        "title-brief": {
+          "prompt": "Give only the requested fact in a short phrase. For quantities include the requested units.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 2,
+            "opposite": 0,
+            "firstP50": 551.9,
+            "firstP95": 1098.2,
+            "totalP50": 634.7
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 2,
+            "opposite": 0,
+            "firstP50": 608.1,
+            "firstP95": 946.2,
+            "totalP50": 710.4
+          }
+        },
+        "path-normal": {
+          "prompt": "You are a helpful assistant. Give the requested result directly, completely and accurately. Keep it short. Reply naturally to the user, acknowledge thanks and return farewells.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 10,
+            "opposite": 8,
+            "firstP50": 770.9,
+            "firstP95": 1416.2,
+            "totalP50": 1347.2
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 10,
+            "opposite": 8,
+            "firstP50": 684,
+            "firstP95": 1342,
+            "totalP50": 1158.1
+          }
+        },
+        "path-brief": {
+          "prompt": "Give only the requested fact in a short phrase. For quantities include the requested units.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 7,
+            "opposite": 10,
+            "firstP50": 592.2,
+            "firstP95": 1024.8,
+            "totalP50": 779.1
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 7,
+            "opposite": 10,
+            "firstP50": 561.2,
+            "firstP95": 1485,
+            "totalP50": 833.3
+          }
+        }
+      }
+    },
+    "final-mini": {
+      "promptSet": "2d20c07e89b8825e3b05b876ef62cab108a810676369d5f6b4778319e50a6a3c",
+      "lookups": 10,
+      "readP50": 12,
+      "minimumFreeMiB": 2964,
+      "conditions": {
+        "title-normal": {
+          "prompt": "You are a friendly, reliable assistant. Use your general knowledge to answer the user's question in a few words.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 12,
+            "opposite": 3,
+            "firstP50": 904.7,
+            "firstP95": 1523.1,
+            "totalP50": 952
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 12,
+            "opposite": 3,
+            "firstP50": 940.8,
+            "firstP95": 1690.6,
+            "totalP50": 977.1
+          }
+        },
+        "title-brief": {
+          "prompt": "Give only the requested fact in a short phrase. For quantities include the requested units.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 11,
+            "opposite": 3,
+            "firstP50": 808.8,
+            "firstP95": 1072.1,
+            "totalP50": 848.3
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 11,
+            "opposite": 3,
+            "firstP50": 950.4,
+            "firstP95": 1298.7,
+            "totalP50": 1028.8
+          }
+        },
+        "path-normal": {
+          "prompt": "You are a friendly, reliable assistant. Use your general knowledge to answer the user's question in a few words.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 11,
+            "opposite": 6,
+            "firstP50": 999.7,
+            "firstP95": 1384.9,
+            "totalP50": 1178.6
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 11,
+            "opposite": 6,
+            "firstP50": 915.4,
+            "firstP95": 1385.8,
+            "totalP50": 980.7
+          }
+        },
+        "path-brief": {
+          "prompt": "Give only the requested fact in a short phrase. For quantities include the requested units.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 10,
+            "opposite": 10,
+            "firstP50": 815.9,
+            "firstP95": 1467.7,
+            "totalP50": 875
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 10,
+            "opposite": 10,
+            "firstP50": 993.7,
+            "firstP95": 1733.3,
+            "totalP50": 1071.4
+          }
+        }
+      }
+    },
+    "final-vision": {
+      "promptSet": "c9ea4f1b4d8ab4a134d2e73db14f2d5ae7f60114e6241be7c562a0655e7409f9",
+      "lookups": 10,
+      "readP50": 7.5,
+      "minimumFreeMiB": 4602,
+      "conditions": {
+        "title-normal": {
+          "prompt": "You are a friendly, helpful assistant. Reply naturally and briefly. Complete the requested task in plain text. Give the result directly.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 20,
+            "opposite": 0,
+            "firstP50": 909,
+            "firstP95": 1214.8,
+            "totalP50": 1326.5
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 20,
+            "opposite": 0,
+            "firstP50": 896.7,
+            "firstP95": 1197.2,
+            "totalP50": 1334.3
+          }
+        },
+        "title-brief": {
+          "prompt": "You are a helpful assistant. Answer the new question directly and accurately in one complete sentence.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 20,
+            "opposite": 0,
+            "firstP50": 740.6,
+            "firstP95": 890.8,
+            "totalP50": 1160.1
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 20,
+            "opposite": 0,
+            "firstP50": 706.2,
+            "firstP95": 875.6,
+            "totalP50": 1100.5
+          }
+        },
+        "path-normal": {
+          "prompt": "You are a friendly, helpful assistant. Reply naturally and briefly. Complete the requested task in plain text. Give the result directly.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 11,
+            "opposite": 9,
+            "firstP50": 839,
+            "firstP95": 1004.5,
+            "totalP50": 1309
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 11,
+            "opposite": 9,
+            "firstP50": 841.1,
+            "firstP95": 1092.8,
+            "totalP50": 1355.2
+          }
+        },
+        "path-brief": {
+          "prompt": "You are a helpful assistant. Answer the new question directly and accurately in one complete sentence.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 11,
+            "opposite": 9,
+            "firstP50": 736.8,
+            "firstP95": 1006.4,
+            "totalP50": 1207.8
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 11,
+            "opposite": 9,
+            "firstP50": 709,
+            "firstP95": 832.3,
+            "totalP50": 1171.6
+          }
+        }
+      }
+    },
+    "final-qwen": {
+      "promptSet": "41eb19441c078ed45db2e57bf740b882f87cec7f16144a995b4549a517677c65",
+      "lookups": 10,
+      "readP50": 6.2,
+      "minimumFreeMiB": 2671,
+      "conditions": {
+        "title-normal": {
+          "prompt": "You are Qwen, a helpful assistant. Respond briefly to the user's message. For thanks, acknowledge them. For farewells, say goodbye. For a request, give the complete answer directly.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 14,
+            "opposite": 3,
+            "firstP50": 2391.9,
+            "firstP95": 4397.4,
+            "totalP50": 3171.2
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 14,
+            "opposite": 3,
+            "firstP50": 2465.7,
+            "firstP95": 4353.5,
+            "totalP50": 2839.3
+          }
+        },
+        "title-brief": {
+          "prompt": "Give only the requested fact in a short phrase. For quantities include the requested units.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 17,
+            "opposite": 1,
+            "firstP50": 1850.8,
+            "firstP95": 2215.6,
+            "totalP50": 1990.4
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 17,
+            "opposite": 1,
+            "firstP50": 1691.8,
+            "firstP95": 2296.1,
+            "totalP50": 1757
+          }
+        },
+        "path-normal": {
+          "prompt": "You are Qwen, a helpful assistant. Respond briefly to the user's message. For thanks, acknowledge them. For farewells, say goodbye. For a request, give the complete answer directly.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 16,
+            "opposite": 1,
+            "firstP50": 2558.2,
+            "firstP95": 4497.5,
+            "totalP50": 3654.7
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 16,
+            "opposite": 1,
+            "firstP50": 2528.9,
+            "firstP95": 3612.4,
+            "totalP50": 3378.6
+          }
+        },
+        "path-brief": {
+          "prompt": "Give only the requested fact in a short phrase. For quantities include the requested units.",
+          "identical": 20,
+          "fresh": {
+            "n": 20,
+            "correct": 16,
+            "opposite": 3,
+            "firstP50": 1675.4,
+            "firstP95": 2050.6,
+            "totalP50": 1730.5
+          },
+          "interrupted": {
+            "n": 20,
+            "correct": 16,
+            "opposite": 3,
+            "firstP50": 1582.2,
+            "firstP95": 3025.8,
+            "totalP50": 1664.7
+          }
+        }
+      }
+    }
+  },
+  "columns": [
+    "stage",
+    "model",
+    "key",
+    "query",
+    "expected",
+    "alternative",
+    "reply",
+    "firstMs",
+    "totalMs",
+    "updates"
+  ],
+  "trialHash": "e415d726cbe269728b29db3152a8f3e3e6a23905826971ac1c04af69d0a236c1"
+}

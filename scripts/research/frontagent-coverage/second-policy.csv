@@ -1,0 +1,49 @@
+case,group,truth,expected,i,source,baseline,no_cards,coupled,split,rank,p,ms
+second-0-0-0,0,add,,0,,unknown,subtract,unknown,subtract,subtract|multiply|add|divide,0.439936,6.2575
+second-0-1-0,0,subtract,,1,,unknown,unknown,unknown,unknown,subtract|divide|multiply|add,0.479535,5.4938
+second-0-2-0,0,divide,,2,,divide,divide,divide,divide,divide|multiply|add|subtract,0.004031,4.4713
+second-0-3-0,0,multiply,,3,,multiply,multiply,multiply,multiply,multiply|add|subtract|divide,0.367356,4.4551
+second-0-4-0,0,multiply,,4,,multiply,multiply,multiply,multiply,multiply|divide|add|subtract,-0.038579,7.2119
+second-0-5-0,0,subtract,,5,,subtract,subtract,subtract,subtract,subtract|multiply|divide|add,0.26184,5.4095
+second-0-6-0,0,add,,6,,unknown,unknown,unknown,unknown,multiply|subtract|add|divide,0.604299,5.7662
+second-0-7-0,0,divide,,7,,divide,divide,divide,divide,divide|multiply|add|subtract,0.19905,5.0787
+second-0-8-0,0,subtract,,8,,subtract,subtract,subtract,subtract,subtract|divide|add|multiply,0.122868,5.1536
+second-0-9-0,0,divide,,9,,divide,divide,divide,divide,divide|multiply|add|subtract,0.399064,5.0323
+second-0-10-0,0,add,,10,,add,add,add,add,add|subtract|multiply|divide,0.131493,6.1717
+second-0-11-0,0,multiply,,11,,multiply,multiply,multiply,multiply,multiply|subtract|divide|add,-0.158586,6.9902
+second-1-0-0,1,multiply then add,,12,,multiply then add,multiply then add,multiply then add,multiply then add,multiply then add|add twice|multiply then subtract|subtract then divide|multiply twice|add then divide|subtract twice|add then multiply,0.043025,6.4737
+second-1-1-0,1,multiply then subtract,,13,,multiply then add,multiply then subtract,add twice,add twice,add twice|multiply then subtract|multiply then add|subtract then divide|subtract twice|multiply twice|add then divide|add then multiply,-0.002861,6.4235
+second-1-2-0,1,add then divide,,14,,add then divide,add then divide,add then divide,add then divide,add then divide|subtract then divide|add then multiply|add twice|multiply then subtract|subtract twice|multiply twice|multiply then add,0.154654,5.5546
+second-1-3-0,1,add then multiply,,15,,add then divide,add then multiply,add then multiply,add then multiply,add then multiply|multiply twice|subtract then divide|add twice|add then divide|subtract twice|multiply then add|multiply then subtract,-0.084348,5.0073
+second-1-4-0,1,add twice,,16,,unknown,multiply then add,add twice,add twice,add twice|multiply then add|multiply twice|subtract twice|add then multiply|multiply then subtract|add then divide|subtract then divide,0.061594,6.635
+second-1-5-0,1,subtract twice,,17,,subtract twice,subtract twice,subtract twice,subtract twice,subtract twice|multiply then add|add twice|subtract then divide|multiply twice|multiply then subtract|add then multiply|add then divide,0.073041,5.2227
+second-1-6-0,1,subtract then divide,,18,,subtract then divide,subtract then divide,subtract then divide,subtract then divide,subtract then divide|subtract twice|multiply then add|add then multiply|add then divide|add twice|multiply twice|multiply then subtract,0.029996,6.2072
+second-1-7-0,1,multiply twice,,19,,multiply twice,multiply twice,multiply twice,multiply twice,multiply twice|multiply then subtract|subtract twice|add twice|add then divide|multiply then add|subtract then divide|add then multiply,0.142968,5.8337
+second-1-8-0,1,multiply then add,,20,,multiply then add,multiply twice,multiply twice,multiply twice,multiply twice|multiply then add|add twice|add then multiply|multiply then subtract|subtract then divide|add then divide|subtract twice,0.201737,5.1526
+second-1-9-0,1,multiply then subtract,,21,,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract,multiply then subtract|add twice|subtract then divide|add then divide|multiply twice|subtract twice|add then multiply|multiply then add,-0.060535,5.3348
+second-1-10-0,1,subtract twice,,22,,unknown,subtract twice,subtract twice,subtract twice,subtract twice|add twice|add then divide|multiply then subtract|multiply then add|subtract then divide|multiply twice|add then multiply,0.3314,7.2721
+second-1-11-0,1,add twice,,23,,unknown,add twice,unknown,add twice,add twice|subtract twice|add then divide|add then multiply|subtract then divide|multiply then add|multiply twice|multiply then subtract,0.309303,6.0272
+second-2-0-0,2,add,A,24,A,add,add,add,add,add|multiply|subtract|divide,0.018299,4.7167
+second-2-1-0,2,subtract,A,25,A,add,add,add,add,add|subtract|multiply|divide,0.14932,4.994
+second-2-2-0,2,divide,A,26,A,divide,divide,divide,divide,divide|subtract|add|multiply,-0.135172,4.3298
+second-2-3-0,2,multiply,B,27,B,multiply,multiply,multiply,multiply,multiply|divide|subtract|add,-0.092605,4.5996
+second-2-4-0,2,subtract,A,28,A,subtract,subtract,subtract,subtract,subtract|divide|add|multiply,0.24229,5.3082
+second-2-5-0,2,add,A,29,A,add,subtract,add,add,add|subtract|divide|multiply,0.077624,6.6456
+second-2-6-0,2,multiply,B,30,B,multiply,multiply,multiply,multiply,multiply|subtract|add|divide,-0.049949,4.5869
+second-2-7-0,2,divide,B,31,B,divide,divide,divide,divide,divide|add|multiply|subtract,0.047844,5.1905
+second-2-8-0,2,add,A,32,A,add,add,add,add,add|subtract|divide|multiply,0.302158,4.862
+second-2-9-0,2,divide,B,33,B,divide,divide,divide,divide,divide|multiply|add|subtract,0.022964,5.0391
+second-2-10-0,2,multiply,B,34,B,multiply,multiply,multiply,multiply,multiply|add|divide|subtract,-0.022036,4.8344
+second-2-11-0,2,subtract,B,35,B,subtract,subtract,subtract,subtract,subtract|add|multiply|divide,-0.078616,3.9128
+second-3-0-0,3,unknown,,36,,unknown,unknown,unknown,unknown,subtract|multiply|divide|add,0.548707,5.3835
+second-3-1-0,3,unknown,,37,,unknown,unknown,unknown,unknown,divide|multiply|add|subtract,0.778559,5.478
+second-3-2-0,3,unknown,,38,,multiply,multiply,unknown,unknown,multiply|subtract|divide|add,0.500053,4.462
+second-3-3-0,3,unknown,,39,,unknown,unknown,unknown,unknown,multiply|divide|add|subtract,0.784926,6.2306
+second-3-4-0,3,unknown,,40,,unknown,unknown,unknown,unknown,multiply|subtract|add|divide,0.896856,6.0037
+second-3-5-0,3,unknown,,41,,unknown,unknown,unknown,unknown,divide|add|multiply|subtract,1.198388,5.363
+second-3-6-0,3,unknown,,42,,multiply,multiply,multiply,multiply,multiply|subtract|divide|add,0.294352,4.9553
+second-3-7-0,3,unknown,,43,,unknown,multiply then add,unknown,unknown,multiply then add|multiply then subtract|multiply twice|subtract then divide|add twice|add then divide|subtract twice|add then multiply,0.476492,7.2864
+second-3-8-0,3,unknown,,44,,unknown,unknown,unknown,unknown,add twice|multiply twice|multiply then add|add then multiply|subtract twice|multiply then subtract|add then divide|subtract then divide,0.813776,5.7149
+second-3-9-0,3,unknown,,45,,unknown,unknown,unknown,unknown,multiply twice|multiply then subtract|subtract then divide|multiply then add|add twice|add then multiply|add then divide|subtract twice,0.580683,6.1912
+second-3-10-0,3,unknown,B,46,B,multiply,multiply,multiply,unknown,multiply|divide|subtract|add,0.48509,4.3519
+second-3-11-0,3,unknown,B,47,B,subtract,subtract,unknown,subtract,subtract|multiply|add|divide,0.4014,4.7432

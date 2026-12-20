@@ -1,0 +1,3 @@
+2026-12-20T10:17:07 Starting nano 0 4787
+2026-12-20T10:17:50 Exit nano 0 400 minMiB 3694
+2026-12-20T10:17:50 Complete ['nano']

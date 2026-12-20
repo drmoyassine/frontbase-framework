@@ -1,0 +1,401 @@
+i,source,expected,group,truth,cold,pooled,nearest,choice,sim,unseen,other,other_sim
+0,,,0,add,multiply,add,1,add,0.3544156849384308,61,multiply,0.12144479900598526
+1,,,0,add,unknown,add,2,add,0.3736793100833893,62,multiply,0.059643421322107315
+2,,,0,add,multiply,add,3,add,0.322765976190567,99,add,0.06546155363321304
+3,,,0,add,unknown,add,0,add,0.41732168197631836,60,multiply,0.0946367159485817
+4,,,0,subtract,multiply,subtract,5,subtract,0.556919515132904,45,divide,0.20019219815731049
+5,,,0,subtract,multiply,subtract,6,subtract,0.5090569853782654,302,unknown,0.15550293028354645
+6,,,0,subtract,subtract,subtract,7,subtract,0.4972507953643799,303,unknown,0.20508138835430145
+7,,,0,subtract,multiply,subtract,4,subtract,0.5679588317871094,300,unknown,0.19528435170650482
+8,,,0,multiply,multiply,multiply,9,multiply,0.5554353594779968,309,unknown,0.22843468189239502
+9,,,0,multiply,multiply,multiply,10,multiply,0.5152875185012817,310,unknown,0.18259233236312866
+10,,,0,multiply,unknown,multiply,11,multiply,0.5326169729232788,311,unknown,0.2202175110578537
+11,,,0,multiply,multiply,multiply,8,multiply,0.5441095232963562,4,subtract,0.18079467117786407
+12,,,0,divide,divide,divide,13,divide,0.723579466342926,309,unknown,0.2857142857142857
+13,,,0,divide,divide,divide,14,divide,0.6582521796226501,310,unknown,0.2857142857142857
+14,,,0,divide,divide,divide,15,divide,0.6914653182029724,311,unknown,0.2857142857142857
+15,,,0,divide,divide,divide,12,divide,0.6678669452667236,308,unknown,0.26065775752067566
+16,,,0,subtract,add,subtract,17,subtract,0.5993518233299255,313,unknown,0.30966126918792725
+17,,,0,subtract,subtract,subtract,18,subtract,0.5510843992233276,314,unknown,0.26602768898010254
+18,,,0,subtract,subtract,subtract,19,subtract,0.6,315,unknown,0.34304675459861755
+19,,,0,subtract,subtract,subtract,16,subtract,0.6,312,unknown,0.37144675850868225
+20,,,0,add,add,add,21,add,0.5963571667671204,17,subtract,0.25650542974472046
+21,,,0,add,add,add,22,add,0.6,18,subtract,0.23237740993499756
+22,,,0,add,add,add,23,add,0.6,19,subtract,0.3247184455394745
+23,,,0,add,add,add,20,add,0.6,16,subtract,0.3254394233226776
+24,,,0,divide,subtract,divide,25,divide,0.7506597638130188,57,divide,0.10034734010696411
+25,,,0,divide,divide,divide,26,divide,0.7139169573783875,58,divide,0.11072337627410889
+26,,,0,divide,divide,divide,27,divide,0.7078717350959778,15,divide,0.11557783931493759
+27,,,0,divide,divide,divide,24,divide,0.6765438914299011,56,divide,0.13793103448275862
+28,,,0,multiply,multiply,multiply,29,multiply,0.6326398253440857,321,unknown,0.23515336215496063
+29,,,0,multiply,multiply,multiply,30,multiply,0.6096451878547668,322,unknown,0.19335031509399414
+30,,,0,multiply,multiply,multiply,31,multiply,0.6524950861930847,323,unknown,0.20508253574371338
+31,,,0,multiply,multiply,multiply,28,multiply,0.6936313509941101,320,unknown,0.22017209231853485
+32,,,0,add,add,add,33,add,0.9146113395690918,201,add,0.14814814814814814
+33,,,0,add,add,add,34,add,0.8993615508079529,54,subtract,0.16666666666666666
+34,,,0,add,add,add,35,add,0.9198493957519531,55,subtract,0.16666666666666666
+35,,,0,add,add,add,32,add,0.9392229914665222,52,subtract,0.16666666666666666
+36,,,0,subtract,subtract,subtract,37,subtract,0.7164153456687927,329,unknown,0.36363636363636365
+37,,,0,subtract,subtract,subtract,38,subtract,0.6872475147247314,330,unknown,0.36363636363636365
+38,,,0,subtract,subtract,subtract,39,subtract,0.7382421493530273,331,unknown,0.36363636363636365
+39,,,0,subtract,subtract,subtract,36,subtract,0.7553123831748962,328,unknown,0.36363636363636365
+40,,,0,multiply,add,multiply,41,multiply,0.7142857142857143,49,add,0.09643280506134033
+41,,,0,multiply,multiply,multiply,42,multiply,0.709677517414093,50,add,0.08587700128555298
+42,,,0,multiply,multiply,multiply,43,multiply,0.7142857142857143,51,add,0.09811357408761978
+43,,,0,multiply,add,multiply,40,multiply,0.7142857142857143,48,add,0.14285714285714285
+44,,,0,divide,subtract,divide,45,divide,0.6896698474884033,345,unknown,0.17464697360992432
+45,,,0,divide,subtract,divide,46,divide,0.672004759311676,38,subtract,0.15331058204174042
+46,,,0,divide,subtract,divide,47,divide,0.6793615818023682,339,unknown,0.18519550561904907
+47,,,0,divide,subtract,divide,44,divide,0.7055816650390625,4,subtract,0.19821469485759735
+48,,,0,add,subtract,add,49,add,0.7840309143066406,41,multiply,0.08473243564367294
+49,,,0,add,subtract,add,50,add,0.7591536641120911,94,multiply,0.08535154908895493
+50,,,0,add,subtract,add,51,add,0.8235177993774414,43,multiply,0.14285714285714285
+51,,,0,add,subtract,add,48,add,0.8103652000427246,92,multiply,0.08666759729385376
+52,,,0,subtract,subtract,subtract,53,subtract,0.6828403472900391,285,subtract,0.19312147796154022
+53,,,0,subtract,subtract,subtract,54,subtract,0.644772469997406,286,subtract,0.19232527911663055
+54,,,0,subtract,unknown,subtract,55,subtract,0.7418875694274902,15,divide,0.192970409989357
+55,,,0,subtract,subtract,subtract,52,subtract,0.7746140360832214,284,subtract,0.18105502426624298
+56,,,0,divide,divide,divide,57,divide,0.8296318650245667,305,unknown,0.15417981147766113
+57,,,0,divide,divide,divide,58,divide,0.8007075786590576,306,unknown,0.18227575719356537
+58,,,0,divide,divide,divide,59,divide,0.808647096157074,263,divide,0.15384615384615385
+59,,,0,divide,divide,divide,56,divide,0.8431510925292969,304,unknown,0.19555024802684784
+60,,,0,multiply,multiply,multiply,61,multiply,0.4855337142944336,97,add,0.16456861793994904
+61,,,0,multiply,multiply,multiply,62,multiply,0.4570035934448242,98,add,0.0788973793387413
+62,,,0,multiply,multiply,multiply,63,multiply,0.4352285861968994,99,add,0.15826453268527985
+63,,,0,multiply,multiply,multiply,60,multiply,0.46644482016563416,96,add,0.17895688116550446
+64,,,0,add,unknown,add,65,add,0.8073052763938904,69,subtract,0.3076923076923077
+65,,,0,add,add,add,66,add,0.7544915080070496,70,subtract,0.3076923076923077
+66,,,0,add,add,add,67,add,0.7838494181632996,71,subtract,0.3076923076923077
+67,,,0,add,unknown,add,64,add,0.7928059101104736,68,subtract,0.3076923076923077
+68,,,0,subtract,add,subtract,69,subtract,0.8360888361930847,65,add,0.3076923076923077
+69,,,0,subtract,add,subtract,70,subtract,0.8149798512458801,66,add,0.3076923076923077
+70,,,0,subtract,subtract,subtract,71,subtract,0.8551663756370544,67,add,0.3076923076923077
+71,,,0,subtract,add,subtract,68,subtract,0.8210210800170898,64,add,0.3076923076923077
+72,,,0,multiply,multiply,multiply,73,multiply,0.7853017449378967,229,multiply,0.15384615384615385
+73,,,0,multiply,multiply,multiply,74,multiply,0.7434647679328918,210,multiply,0.1609751135110855
+74,,,0,multiply,multiply,multiply,75,multiply,0.7563300132751465,231,multiply,0.15384615384615385
+75,,,0,multiply,multiply,multiply,72,multiply,0.7712266445159912,84,add,0.16333390772342682
+76,,,0,divide,divide,divide,77,divide,0.7400040030479431,229,multiply,0.21052631578947367
+77,,,0,divide,divide,divide,78,divide,0.7486543655395508,230,multiply,0.21052631578947367
+78,,,0,divide,divide,divide,79,divide,0.7656712532043457,231,multiply,0.21052631578947367
+79,,,0,divide,divide,divide,76,divide,0.7868085503578186,228,multiply,0.21052631578947367
+80,,,0,subtract,subtract,subtract,81,subtract,0.8188819289207458,345,unknown,0.3598908483982086
+81,,,0,subtract,subtract,subtract,82,subtract,0.7967090606689453,346,unknown,0.31659838557243347
+82,,,0,subtract,subtract,subtract,83,subtract,0.8230769634246826,347,unknown,0.3490919768810272
+83,,,0,subtract,subtract,subtract,80,subtract,0.823596179485321,344,unknown,0.3230706453323364
+84,,,0,add,add,add,85,add,0.7443354725837708,289,multiply,0.2
+85,,,0,add,add,add,86,add,0.7393355369567871,290,multiply,0.2
+86,,,0,add,add,add,87,add,0.7813588976860046,79,divide,0.21013231575489044
+87,,,0,add,add,add,84,add,0.7857622504234314,76,divide,0.20097757875919342
+88,,,0,divide,divide,divide,89,divide,0.7384691834449768,225,divide,0.35824906826019287
+89,,,0,divide,divide,divide,90,divide,0.7492959499359131,226,divide,0.3721379339694977
+90,,,0,divide,divide,divide,91,divide,0.7627859115600586,227,divide,0.328032910823822
+91,,,0,divide,divide,divide,88,divide,0.751230001449585,224,divide,0.3394249379634857
+92,,,0,multiply,add,multiply,93,multiply,0.8333333333333334,49,add,0.09241217374801636
+93,,,0,multiply,multiply,multiply,94,multiply,0.8333333333333334,50,add,0.07591646909713745
+94,,,0,multiply,add,multiply,95,multiply,0.8333333333333334,51,add,0.08110097795724869
+95,,,0,multiply,multiply,multiply,92,multiply,0.8333333333333334,48,add,0.09858846664428711
+96,,,0,add,unknown,add,97,add,0.743905246257782,61,multiply,0.1497218757867813
+97,,,0,add,subtract,add,98,add,0.73942631483078,62,multiply,0.1404237300157547
+98,,,0,add,subtract,add,99,add,0.7486038208007812,63,multiply,0.15306633710861206
+99,,,0,add,subtract,add,96,add,0.7709518074989319,60,multiply,0.14998197555541992
+100,,,1,multiply then subtract,multiply then subtract,multiply then subtract,101,multiply then subtract,0.6689078211784363,105,multiply then add,0.2222222222222222
+101,,,1,multiply then subtract,multiply then subtract,multiply then subtract,102,multiply then subtract,0.6133754849433899,106,multiply then add,0.2222222222222222
+102,,,1,multiply then subtract,multiply then subtract,multiply then subtract,103,multiply then subtract,0.6663567423820496,107,multiply then add,0.2222222222222222
+103,,,1,multiply then subtract,multiply then subtract,multiply then subtract,100,multiply then subtract,0.68406742811203,104,multiply then add,0.2222222222222222
+104,,,1,multiply then add,multiply then subtract,multiply then add,105,multiply then add,0.6924386024475098,101,multiply then subtract,0.2222222222222222
+105,,,1,multiply then add,multiply then subtract,multiply then add,106,multiply then add,0.6401546001434326,102,multiply then subtract,0.2222222222222222
+106,,,1,multiply then add,multiply then subtract,multiply then add,107,multiply then add,0.6680997014045715,103,multiply then subtract,0.2222222222222222
+107,,,1,multiply then add,multiply then subtract,multiply then add,104,multiply then add,0.6935846209526062,100,multiply then subtract,0.2222222222222222
+108,,,1,add then multiply,add then multiply,add then multiply,109,add then multiply,0.7099248766899109,113,add then divide,0.2857142857142857
+109,,,1,add then multiply,add then multiply,add then multiply,110,add then multiply,0.6794428825378418,114,add then divide,0.2857142857142857
+110,,,1,add then multiply,add then multiply,add then multiply,111,add then multiply,0.6627554893493652,115,add then divide,0.2857142857142857
+111,,,1,add then multiply,add then multiply,add then multiply,108,add then multiply,0.7259669303894043,112,add then divide,0.2857142857142857
+112,,,1,add then divide,add then divide,add then divide,113,add then divide,0.7284056544303894,377,unknown,0.3272312581539154
+113,,,1,add then divide,add then divide,add then divide,114,add then divide,0.669281005859375,378,unknown,0.28898051381111145
+114,,,1,add then divide,add then divide,add then divide,115,add then divide,0.6793538928031921,379,unknown,0.30225348472595215
+115,,,1,add then divide,add then divide,add then divide,112,add then divide,0.7377150654792786,376,unknown,0.29596012830734253
+116,,,1,subtract then divide,add then divide,subtract then divide,117,subtract then divide,0.8005974888801575,197,multiply then add,0.15414752066135406
+117,,,1,subtract then divide,subtract then divide,subtract then divide,118,subtract then divide,0.7695854306221008,198,multiply then add,0.1563681662082672
+118,,,1,subtract then divide,add then divide,subtract then divide,119,subtract then divide,0.7828516960144043,199,multiply then add,0.18503935635089874
+119,,,1,subtract then divide,add then divide,subtract then divide,116,subtract then divide,0.7677512168884277,192,add then divide,0.15384615384615385
+120,,,1,add twice,add twice,add twice,121,add twice,0.7602055668830872,197,multiply then add,0.15220244228839874
+121,,,1,add twice,add twice,add twice,122,add twice,0.7367620468139648,198,multiply then add,0.21157510578632355
+122,,,1,add twice,add twice,add twice,123,add twice,0.7535088658332825,199,multiply then add,0.18376553058624268
+123,,,1,add twice,add twice,add twice,120,add twice,0.78586345911026,196,multiply then add,0.152598574757576
+124,,,1,subtract twice,add twice,subtract twice,125,subtract twice,0.7199217677116394,369,unknown,0.4
+125,,,1,subtract twice,add twice,subtract twice,126,subtract twice,0.6868844032287598,370,unknown,0.4
+126,,,1,subtract twice,add twice,subtract twice,127,subtract twice,0.7296578884124756,371,unknown,0.4
+127,,,1,subtract twice,add twice,subtract twice,124,subtract twice,0.7619861960411072,368,unknown,0.4
+128,,,1,multiply twice,multiply twice,multiply twice,129,multiply twice,0.7872786521911621,157,multiply twice,0.13333333333333333
+129,,,1,multiply twice,multiply then subtract,multiply twice,130,multiply twice,0.7922055721282959,186,subtract twice,0.125
+130,,,1,multiply twice,multiply twice,multiply twice,131,multiply twice,0.7940134406089783,159,multiply twice,0.13333333333333333
+131,,,1,multiply twice,multiply twice,multiply twice,128,multiply twice,0.8,184,subtract twice,0.125
+132,,,1,multiply then add,multiply then add,multiply then add,133,multiply then add,0.7089853286743164,137,multiply then subtract,0.31317394971847534
+133,,,1,multiply then add,multiply then add,multiply then add,134,multiply then add,0.6621705889701843,138,multiply then subtract,0.3184415102005005
+134,,,1,multiply then add,multiply then add,multiply then add,135,multiply then add,0.6643913388252258,139,multiply then subtract,0.31639543175697327
+135,,,1,multiply then add,multiply then add,multiply then add,132,multiply then add,0.7189121842384338,136,multiply then subtract,0.335526704788208
+136,,,1,multiply then subtract,multiply then subtract,multiply then subtract,137,multiply then subtract,0.6459489464759827,133,multiply then add,0.3167966306209564
+137,,,1,multiply then subtract,multiply then subtract,multiply then subtract,138,multiply then subtract,0.5819787383079529,134,multiply then add,0.2855623662471771
+138,,,1,multiply then subtract,multiply then subtract,multiply then subtract,139,multiply then subtract,0.6119444966316223,135,multiply then add,0.3463698923587799
+139,,,1,multiply then subtract,multiply then subtract,multiply then subtract,136,multiply then subtract,0.6534286141395569,132,multiply then add,0.33850669860839844
+140,,,1,add then multiply,add then multiply,add then multiply,141,add then multiply,0.8412631154060364,149,add twice,0.15610672533512115
+141,,,1,add then multiply,add then multiply,add then multiply,142,add then multiply,0.829511821269989,366,unknown,0.15555943548679352
+142,,,1,add then multiply,add then multiply,add then multiply,143,add then multiply,0.8398065567016602,151,add twice,0.18181818181818182
+143,,,1,add then multiply,add then multiply,add then multiply,140,add then multiply,0.8508999943733215,148,add twice,0.14900964498519897
+144,,,1,subtract then divide,subtract then divide,subtract then divide,145,subtract then divide,0.6,169,multiply then subtract,0.18181818181818182
+145,,,1,subtract then divide,subtract then divide,subtract then divide,146,subtract then divide,0.6,170,multiply then subtract,0.15724290907382965
+146,,,1,subtract then divide,subtract then divide,subtract then divide,147,subtract then divide,0.6,171,multiply then subtract,0.18181818181818182
+147,,,1,subtract then divide,subtract then divide,subtract then divide,144,subtract then divide,0.6,168,multiply then subtract,0.17841589450836182
+148,,,1,add twice,add twice,add twice,149,add twice,0.8501203656196594,197,multiply then add,0.23609821498394012
+149,,,1,add twice,add twice,add twice,150,add twice,0.8640554547309875,198,multiply then add,0.23372213542461395
+150,,,1,add twice,add twice,add twice,151,add twice,0.8856428265571594,199,multiply then add,0.24775297939777374
+151,,,1,add twice,add twice,add twice,148,add twice,0.869483470916748,196,multiply then add,0.2561410367488861
+152,,,1,subtract twice,subtract twice,subtract twice,153,subtract twice,0.6666666666666666,101,multiply then subtract,0.13333333333333333
+153,,,1,subtract twice,subtract twice,subtract twice,154,subtract twice,0.6666666666666666,102,multiply then subtract,0.13333333333333333
+154,,,1,subtract twice,subtract twice,subtract twice,155,subtract twice,0.6666666666666666,103,multiply then subtract,0.13333333333333333
+155,,,1,subtract twice,subtract twice,subtract twice,152,subtract twice,0.6666666666666666,100,multiply then subtract,0.13333333333333333
+156,,,1,multiply twice,multiply twice,multiply twice,157,multiply twice,0.612793505191803,165,multiply then add,0.1514372080564499
+157,,,1,multiply twice,multiply then subtract,multiply twice,158,multiply twice,0.5990533232688904,130,multiply twice,0.13333333333333333
+158,,,1,multiply twice,multiply then subtract,multiply twice,159,multiply twice,0.5439390540122986,131,multiply twice,0.1037975624203682
+159,,,1,multiply twice,multiply twice,multiply twice,156,multiply twice,0.6134389042854309,164,multiply then add,0.1494116187095642
+160,,,1,add then divide,add then divide,add then divide,161,add then divide,0.7900570034980774,101,multiply then subtract,0.0
+161,,,1,add then divide,add then divide,add then divide,162,add then divide,0.7608045935630798,102,multiply then subtract,0.0
+162,,,1,add then divide,add then divide,add then divide,163,add then divide,0.8057365417480469,103,multiply then subtract,0.0
+163,,,1,add then divide,add then divide,add then divide,160,add then divide,0.8333333333333334,100,multiply then subtract,0.0
+164,,,1,multiply then add,multiply then add,multiply then add,165,multiply then add,0.7697268128395081,169,multiply then subtract,0.1941915601491928
+165,,,1,multiply then add,multiply then add,multiply then add,166,multiply then add,0.7028123736381531,170,multiply then subtract,0.15084035694599152
+166,,,1,multiply then add,multiply then add,multiply then add,167,multiply then add,0.7126110196113586,171,multiply then subtract,0.15500211715698242
+167,,,1,multiply then add,multiply then add,multiply then add,164,multiply then add,0.7749500274658203,168,multiply then subtract,0.16856324672698975
+168,,,1,multiply then subtract,multiply then add,multiply then subtract,169,multiply then subtract,0.7626523375511169,145,subtract then divide,0.17733152210712433
+169,,,1,multiply then subtract,multiply then add,multiply then subtract,170,multiply then subtract,0.6892200112342834,146,subtract then divide,0.15753895044326782
+170,,,1,multiply then subtract,multiply then add,multiply then subtract,171,multiply then subtract,0.7352164387702942,147,subtract then divide,0.18181818181818182
+171,,,1,multiply then subtract,multiply then add,multiply then subtract,168,multiply then subtract,0.7509053349494934,164,multiply then add,0.18700861930847168
+172,,,1,add then multiply,add then multiply,add then multiply,173,add then multiply,0.8,193,add then divide,0.24253904819488525
+173,,,1,add then multiply,add then multiply,add then multiply,174,add then multiply,0.7793124318122864,194,add then divide,0.2340405434370041
+174,,,1,add then multiply,add then multiply,add then multiply,175,add then multiply,0.7806603312492371,195,add then divide,0.28359535336494446
+175,,,1,add then multiply,add then multiply,add then multiply,172,add then multiply,0.8,192,add then divide,0.26733019948005676
+176,,,1,subtract then divide,subtract twice,subtract then divide,177,subtract then divide,0.8333333333333334,145,subtract then divide,0.1556147187948227
+177,,,1,subtract then divide,subtract twice,subtract then divide,178,subtract then divide,0.8333333333333334,146,subtract then divide,0.1574028879404068
+178,,,1,subtract then divide,subtract twice,subtract then divide,179,subtract then divide,0.8333333333333334,147,subtract then divide,0.18181818181818182
+179,,,1,subtract then divide,subtract twice,subtract then divide,176,subtract then divide,0.8333333333333334,144,subtract then divide,0.15539106726646423
+180,,,1,add twice,add twice,add twice,181,add twice,0.8398909568786621,197,multiply then add,0.18598465621471405
+181,,,1,add twice,add twice,add twice,182,add twice,0.841010570526123,198,multiply then add,0.20587290823459625
+182,,,1,add twice,add twice,add twice,183,add twice,0.8697463870048523,151,add twice,0.2191200852394104
+183,,,1,add twice,add twice,add twice,180,add twice,0.8743111491203308,196,multiply then add,0.21688532829284668
+184,,,1,subtract twice,subtract twice,subtract twice,185,subtract twice,0.7142857142857143,361,unknown,0.13333333333333333
+185,,,1,subtract twice,subtract twice,subtract twice,186,subtract twice,0.7142857142857143,130,multiply twice,0.125
+186,,,1,subtract twice,subtract twice,subtract twice,187,subtract twice,0.7142857142857143,131,multiply twice,0.125
+187,,,1,subtract twice,subtract twice,subtract twice,184,subtract twice,0.7142857142857143,360,unknown,0.13333333333333333
+188,,,1,multiply twice,multiply then subtract,multiply twice,189,multiply twice,0.613982617855072,109,add then multiply,0.221688911318779
+189,,,1,multiply twice,multiply then subtract,multiply twice,190,multiply twice,0.5775756239891052,110,add then multiply,0.14218224585056305
+190,,,1,multiply twice,multiply then subtract,multiply twice,191,multiply twice,0.5787112712860107,115,add then divide,0.14205119013786316
+191,,,1,multiply twice,multiply then subtract,multiply twice,188,multiply twice,0.5932950973510742,112,add then divide,0.1515684276819229
+192,,,1,add then divide,add then divide,add then divide,193,add then divide,0.7841911911964417,173,add then multiply,0.24422983825206757
+193,,,1,add then divide,add then divide,add then divide,194,add then divide,0.7772452235221863,174,add then multiply,0.20151811838150024
+194,,,1,add then divide,add then divide,add then divide,195,add then divide,0.8030385971069336,175,add then multiply,0.25474247336387634
+195,,,1,add then divide,add then divide,add then divide,192,add then divide,0.8154213428497314,172,add then multiply,0.26541319489479065
+196,,,1,multiply then add,multiply then add,multiply then add,197,multiply then add,0.8269142508506775,149,add twice,0.2250220775604248
+197,,,1,multiply then add,multiply then add,multiply then add,198,multiply then add,0.837864875793457,150,add twice,0.2375333160161972
+198,,,1,multiply then add,multiply then add,multiply then add,199,multiply then add,0.8322136998176575,151,add twice,0.2493082880973816
+199,,,1,multiply then add,multiply then add,multiply then add,196,multiply then add,0.8390901684761047,148,add twice,0.2285701185464859
+200,B,B,2,add,add,add,201,add,0.657347559928894,209,multiply,0.18181818181818182
+201,A,A,2,add,add,add,202,add,0.6133242249488831,210,multiply,0.15943767130374908
+202,A,A,2,add,add,add,203,add,0.5717158913612366,35,add,0.14814814814814814
+203,B,B,2,add,add,add,200,add,0.5942280888557434,208,multiply,0.18181818181818182
+204,B,B,2,subtract,subtract,subtract,205,subtract,0.6332191824913025,237,subtract,0.21764414012432098
+205,A,A,2,subtract,add,subtract,206,subtract,0.5794462561607361,238,subtract,0.16627097129821777
+206,A,A,2,subtract,subtract,subtract,207,subtract,0.5607680082321167,239,subtract,0.1648365706205368
+207,A,A,2,subtract,subtract,subtract,204,subtract,0.6174957156181335,236,subtract,0.2397759109735489
+208,A,A,2,multiply,multiply,multiply,209,multiply,0.5452141165733337,201,add,0.18181818181818182
+209,B,B,2,multiply,multiply,multiply,210,multiply,0.43496957421302795,202,add,0.17860865592956543
+210,B,B,2,multiply,multiply,multiply,211,multiply,0.434131383895874,203,add,0.18181818181818182
+211,A,A,2,multiply,multiply,multiply,208,multiply,0.47992801666259766,200,add,0.1380983144044876
+212,B,B,2,divide,divide,divide,213,divide,0.4690175950527191,277,divide,0.2857142857142857
+213,B,B,2,divide,divide,divide,214,divide,0.3951026499271393,278,divide,0.21811999380588531
+214,B,B,2,divide,divide,divide,215,divide,0.3478585481643677,279,divide,0.18903911113739014
+215,B,B,2,divide,divide,divide,212,divide,0.38426122069358826,276,divide,0.22574162483215332
+216,A,A,2,subtract,subtract,subtract,217,subtract,0.6244698166847229,285,subtract,0.2770148813724518
+217,B,B,2,subtract,subtract,subtract,218,subtract,0.5536218285560608,338,unknown,0.21462447941303253
+218,A,A,2,subtract,subtract,subtract,219,subtract,0.5524455308914185,287,subtract,0.23674838244915009
+219,B,B,2,subtract,subtract,subtract,216,subtract,0.5633215308189392,284,subtract,0.25637710094451904
+220,B,B,2,add,add,add,221,add,0.7286669611930847,65,add,0.1813592165708542
+221,A,A,2,add,add,add,222,add,0.6912261843681335,250,subtract,0.15384615384615385
+222,A,A,2,add,add,add,223,add,0.7151454091072083,251,subtract,0.15384615384615385
+223,A,A,2,add,add,add,220,add,0.7386174201965332,232,add,0.16666666666666666
+224,B,B,2,divide,divide,divide,225,divide,0.6062425971031189,89,divide,0.3326897621154785
+225,B,B,2,divide,divide,divide,226,divide,0.5292311310768127,90,divide,0.35649237036705017
+226,B,B,2,divide,divide,divide,227,divide,0.5204587578773499,91,divide,0.38420096039772034
+227,A,A,2,divide,divide,divide,224,divide,0.5340383052825928,88,divide,0.31426936388015747
+228,B,B,2,multiply,divide,multiply,229,multiply,0.7174935936927795,289,multiply,0.2121601104736328
+229,A,A,2,multiply,multiply,multiply,230,multiply,0.6813133358955383,290,multiply,0.21822421252727509
+230,A,A,2,multiply,multiply,multiply,231,multiply,0.6808567047119141,79,divide,0.21052631578947367
+231,A,A,2,multiply,multiply,multiply,228,multiply,0.7033469080924988,76,divide,0.21052631578947367
+232,A,A,2,add,add,add,233,add,0.6,221,add,0.16666666666666666
+233,A,A,2,add,add,add,234,add,0.5337421298027039,222,add,0.16666666666666666
+234,A,A,2,add,add,add,235,add,0.5273197889328003,291,multiply,0.14909903705120087
+235,A,A,2,add,add,add,232,add,0.5717808604240417,220,add,0.16666666666666666
+236,B,B,2,subtract,subtract,subtract,237,subtract,0.3863506317138672,205,subtract,0.22873346507549286
+237,A,A,2,subtract,subtract,subtract,238,subtract,0.3235323131084442,206,subtract,0.1825845092535019
+238,B,B,2,subtract,subtract,subtract,239,subtract,0.29415807127952576,207,subtract,0.15346205234527588
+239,A,A,2,subtract,multiply,subtract,236,subtract,0.3880540430545807,204,subtract,0.19991140067577362
+240,B,B,2,divide,divide,divide,241,divide,0.7713137269020081,381,unknown,0.1572125405073166
+241,A,A,2,divide,divide,divide,242,divide,0.7278653979301453,382,unknown,0.17332877218723297
+242,B,B,2,divide,divide,divide,243,divide,0.6964800953865051,35,add,0.15384615384615385
+243,A,A,2,divide,divide,divide,240,divide,0.7069588303565979,380,unknown,0.17321927845478058
+244,B,B,2,multiply,unknown,multiply,245,multiply,0.7130642533302307,389,unknown,0.23153342306613922
+245,A,A,2,multiply,unknown,multiply,246,multiply,0.6539784073829651,382,unknown,0.19632063806056976
+246,A,A,2,multiply,unknown,multiply,247,multiply,0.6588999629020691,383,unknown,0.2224419116973877
+247,A,A,2,multiply,unknown,unknown,244,multiply,0.6881332397460938,380,unknown,0.2308560609817505
+248,B,B,2,subtract,subtract,subtract,249,subtract,0.704901933670044,269,subtract,0.21490366756916046
+249,B,B,2,subtract,subtract,subtract,250,subtract,0.6229671835899353,222,add,0.15384615384615385
+250,A,A,2,subtract,subtract,subtract,251,subtract,0.639839231967926,247,multiply,0.16709059476852417
+251,A,A,2,subtract,subtract,subtract,248,subtract,0.6773891448974609,244,multiply,0.19374708831310272
+252,A,A,2,add,add,add,253,add,0.6197660565376282,289,multiply,0.19000470638275146
+253,A,A,2,add,add,add,254,add,0.5508830547332764,342,unknown,0.16511373221874237
+254,A,A,2,add,add,add,255,add,0.5123001933097839,291,multiply,0.2122844010591507
+255,B,B,2,add,add,add,252,add,0.5460931658744812,228,multiply,0.1811562031507492
+256,A,A,2,multiply,multiply,multiply,257,multiply,0.7796382904052734,273,multiply,0.20619428157806396
+257,A,A,2,multiply,multiply,multiply,258,multiply,0.7398125529289246,274,multiply,0.20114795863628387
+258,B,B,2,multiply,multiply,multiply,259,multiply,0.7196931838989258,243,divide,0.14769822359085083
+259,A,A,2,multiply,multiply,multiply,256,multiply,0.7381301522254944,388,unknown,0.14285714285714285
+260,B,B,2,divide,divide,divide,261,divide,0.7019257545471191,389,unknown,0.21946389973163605
+261,B,B,2,divide,divide,divide,262,divide,0.6364797949790955,390,unknown,0.1639830470085144
+262,B,B,2,divide,divide,divide,263,divide,0.6108537912368774,391,unknown,0.1900407075881958
+263,B,B,2,divide,divide,divide,260,divide,0.6360533237457275,388,unknown,0.21685443818569183
+264,A,A,2,add,add,add,265,add,0.6070677042007446,281,add,0.14843587577342987
+265,B,B,2,add,add,add,266,add,0.540698766708374,270,subtract,0.11210563033819199
+266,A,A,2,add,add,add,267,add,0.49743786454200745,243,divide,0.1190895363688469
+267,A,A,2,add,add,add,264,add,0.5680285692214966,280,add,0.1282409280538559
+268,B,B,2,subtract,subtract,subtract,269,subtract,0.5873523354530334,245,multiply,0.23181329667568207
+269,B,B,2,subtract,subtract,subtract,270,subtract,0.5255822539329529,246,multiply,0.15501368045806885
+270,B,B,2,subtract,subtract,subtract,271,subtract,0.49677562713623047,247,multiply,0.17785239219665527
+271,A,A,2,subtract,subtract,subtract,268,subtract,0.5630710124969482,244,multiply,0.22418852150440216
+272,B,B,2,multiply,multiply,multiply,273,multiply,0.3826332092285156,217,subtract,0.2058931589126587
+273,B,B,2,multiply,multiply,multiply,274,multiply,0.30541306734085083,258,multiply,0.16382832825183868
+274,A,A,2,multiply,multiply,multiply,275,multiply,0.27237847447395325,259,multiply,0.15193875133991241
+275,A,A,2,multiply,multiply,multiply,272,multiply,0.2889688014984131,276,divide,0.164300337433815
+276,B,B,2,divide,divide,divide,277,divide,0.4679967164993286,213,divide,0.25295498967170715
+277,B,B,2,divide,divide,divide,278,divide,0.40340933203697205,214,divide,0.23306997120380402
+278,A,A,2,divide,divide,divide,279,divide,0.39572882652282715,215,divide,0.2053876519203186
+279,A,A,2,divide,divide,divide,276,divide,0.3995184004306793,212,divide,0.20434336364269257
+280,B,B,2,add,add,add,281,add,0.6202405095100403,265,add,0.126256063580513
+281,A,A,2,add,add,add,282,add,0.5655900835990906,290,multiply,0.10095476359128952
+282,A,A,2,add,add,add,283,add,0.5625772476196289,267,add,0.10950648784637451
+283,B,B,2,add,add,add,280,add,0.585057258605957,204,subtract,0.11662358790636063
+284,B,B,2,subtract,unknown,subtract,285,subtract,0.6789347529411316,217,subtract,0.25915250182151794
+285,B,B,2,subtract,unknown,subtract,286,subtract,0.6415385603904724,398,unknown,0.23776912689208984
+286,B,B,2,subtract,unknown,subtract,287,subtract,0.6411144137382507,55,subtract,0.24565111100673676
+287,A,A,2,subtract,unknown,subtract,284,subtract,0.6738224029541016,216,subtract,0.23700208961963654
+288,B,B,2,multiply,add,multiply,289,multiply,0.7383068203926086,229,multiply,0.20980624854564667
+289,A,A,2,multiply,add,multiply,290,multiply,0.6858742833137512,254,add,0.2070348709821701
+290,B,B,2,multiply,add,multiply,291,multiply,0.6928501129150391,87,add,0.2
+291,B,B,2,multiply,multiply,multiply,288,multiply,0.7130778431892395,228,multiply,0.20417316257953644
+292,B,B,2,divide,divide,divide,293,divide,0.814636766910553,229,multiply,0.18181818181818182
+293,B,B,2,divide,divide,divide,294,divide,0.7987198829650879,78,divide,0.19444160163402557
+294,A,A,2,divide,divide,divide,295,divide,0.8190910816192627,79,divide,0.2
+295,A,A,2,divide,divide,divide,292,divide,0.7945358753204346,76,divide,0.18361397087574005
+296,A,A,2,add,add,add,297,add,0.7179856300354004,397,unknown,0.15384615384615385
+297,A,A,2,add,add,add,298,add,0.6285660266876221,398,unknown,0.15384615384615385
+298,B,B,2,add,add,add,299,add,0.6337528824806213,355,unknown,0.1578841358423233
+299,B,B,2,add,unknown,add,296,add,0.6832771301269531,396,unknown,0.15384615384615385
+300,,,3,unknown,unknown,unknown,301,unknown,0.5976769328117371,397,unknown,0.22679822146892548
+301,,,3,unknown,unknown,unknown,302,unknown,0.5690286755561829,6,subtract,0.2185245007276535
+302,,,3,unknown,unknown,unknown,303,unknown,0.5840508937835693,399,unknown,0.2140015959739685
+303,,,3,unknown,unknown,unknown,300,unknown,0.6410641074180603,396,unknown,0.2442379742860794
+304,,,3,unknown,unknown,unknown,305,unknown,0.7016170620918274,245,multiply,0.2067851424217224
+305,,,3,unknown,unknown,unknown,306,unknown,0.6808906197547913,382,unknown,0.13878794014453888
+306,,,3,unknown,unknown,unknown,307,unknown,0.7276389002799988,59,divide,0.1823434829711914
+307,,,3,unknown,unknown,unknown,304,unknown,0.7296679615974426,244,multiply,0.1887807846069336
+308,,,3,unknown,unknown,unknown,309,unknown,0.6954723000526428,13,divide,0.2857142857142857
+309,,,3,unknown,unknown,unknown,310,unknown,0.6380993723869324,14,divide,0.2857142857142857
+310,,,3,unknown,unknown,unknown,311,unknown,0.6429789662361145,15,divide,0.2857142857142857
+311,,,3,unknown,unknown,unknown,308,unknown,0.6342055201530457,12,divide,0.2857142857142857
+312,,,3,unknown,unknown,unknown,313,unknown,0.5390090346336365,17,subtract,0.28713592886924744
+313,,,3,unknown,unknown,unknown,314,unknown,0.5138238668441772,18,subtract,0.26651331782341003
+314,,,3,unknown,unknown,unknown,315,unknown,0.6,19,subtract,0.34767571091651917
+315,,,3,unknown,unknown,unknown,312,unknown,0.6,16,subtract,0.3832005262374878
+316,,,3,unknown,unknown,unknown,317,unknown,0.7142857142857143,333,unknown,0.05969170108437538
+317,,,3,unknown,unknown,unknown,318,unknown,0.6974132657051086,334,unknown,0.04917426034808159
+318,,,3,unknown,unknown,unknown,319,unknown,0.6743648648262024,335,unknown,0.06867793947458267
+319,,,3,unknown,unknown,unknown,316,unknown,0.7015101313591003,332,unknown,0.062261998653411865
+320,,,3,unknown,unknown,unknown,321,unknown,0.7142857142857143,357,unknown,0.22745676338672638
+321,,,3,unknown,unknown,unknown,322,unknown,0.7142857142857143,358,unknown,0.24962782859802246
+322,,,3,unknown,unknown,unknown,323,unknown,0.7142857142857143,31,multiply,0.21912676095962524
+323,,,3,unknown,unknown,unknown,320,unknown,0.7142857142857143,356,unknown,0.28523626923561096
+324,,,3,unknown,subtract,unknown,325,unknown,0.8914909362792969,305,unknown,0.12903225806451613
+325,,,3,unknown,subtract,unknown,326,unknown,0.8742812275886536,306,unknown,0.12903225806451613
+326,,,3,unknown,subtract,unknown,327,unknown,0.87440425157547,55,subtract,0.15805312991142273
+327,,,3,unknown,subtract,unknown,324,unknown,0.8999645113945007,52,subtract,0.14388008415699005
+328,,,3,unknown,unknown,unknown,329,unknown,0.6906684041023254,37,subtract,0.36363636363636365
+329,,,3,unknown,unknown,unknown,330,unknown,0.6725015044212341,38,subtract,0.36363636363636365
+330,,,3,unknown,unknown,unknown,331,unknown,0.714288055896759,39,subtract,0.36363636363636365
+331,,,3,unknown,unknown,unknown,328,unknown,0.7247224450111389,36,subtract,0.36363636363636365
+332,,,3,unknown,unknown,unknown,333,unknown,0.7142857142857143,317,unknown,0.045712053775787354
+333,,,3,unknown,unknown,unknown,334,unknown,0.7142857142857143,318,unknown,0.06269320100545883
+334,,,3,unknown,unknown,unknown,335,unknown,0.7142857142857143,319,unknown,0.06914963573217392
+335,,,3,unknown,unknown,unknown,332,unknown,0.7142857142857143,316,unknown,0.061735253781080246
+336,,,3,unknown,unknown,unknown,337,unknown,0.8160129189491272,217,subtract,0.23529411764705882
+337,,,3,unknown,unknown,unknown,338,unknown,0.7512660026550293,38,subtract,0.1944032907485962
+338,,,3,unknown,unknown,unknown,339,unknown,0.7994336485862732,219,subtract,0.22108329832553864
+339,,,3,unknown,unknown,unknown,336,unknown,0.7897698879241943,36,subtract,0.2608695652173913
+340,,,3,unknown,divide,unknown,341,unknown,0.7277324199676514,397,unknown,0.1523556113243103
+341,,,3,unknown,divide,unknown,342,unknown,0.7358807921409607,310,unknown,0.14985443651676178
+342,,,3,unknown,divide,unknown,343,unknown,0.749217689037323,55,subtract,0.15519313514232635
+343,,,3,unknown,divide,unknown,340,unknown,0.7612993717193604,52,subtract,0.16666666666666666
+344,,,3,unknown,unknown,unknown,345,unknown,0.7766664624214172,81,subtract,0.3198171854019165
+345,,,3,unknown,unknown,unknown,346,unknown,0.729950487613678,82,subtract,0.33498725295066833
+346,,,3,unknown,unknown,unknown,347,unknown,0.7883030772209167,83,subtract,0.3332303762435913
+347,,,3,unknown,unknown,unknown,344,unknown,0.7815787196159363,80,subtract,0.36363636363636365
+348,,,3,unknown,unknown,unknown,349,unknown,0.7060890197753906,397,unknown,0.19047619047619047
+349,,,3,unknown,unknown,unknown,350,unknown,0.6634919047355652,330,unknown,0.170771524310112
+350,,,3,unknown,unknown,unknown,351,unknown,0.714935839176178,399,unknown,0.19047619047619047
+351,,,3,unknown,unknown,unknown,348,unknown,0.7451416850090027,328,unknown,0.19412748515605927
+352,,,3,unknown,unknown,unknown,353,unknown,0.75,389,unknown,0.23179613053798676
+353,,,3,unknown,unknown,unknown,354,unknown,0.7391954064369202,390,unknown,0.2293516844511032
+354,,,3,unknown,unknown,unknown,355,unknown,0.75,391,unknown,0.22146396338939667
+355,,,3,unknown,unknown,unknown,352,unknown,0.75,388,unknown,0.22413165867328644
+356,,,3,unknown,add,unknown,357,unknown,0.7764905095100403,321,unknown,0.2475067377090454
+357,,,3,unknown,unknown,unknown,358,unknown,0.7651675343513489,322,unknown,0.20555345714092255
+358,,,3,unknown,add,unknown,359,unknown,0.8158225417137146,323,unknown,0.272695392370224
+359,,,3,unknown,unknown,unknown,356,unknown,0.8250391483306885,320,unknown,0.23955003917217255
+360,,,3,unknown,unknown,unknown,361,unknown,0.75,105,multiply then add,0.2
+361,,,3,unknown,unknown,unknown,362,unknown,0.72896808385849,106,multiply then add,0.2
+362,,,3,unknown,unknown,unknown,363,unknown,0.739858090877533,107,multiply then add,0.2
+363,,,3,unknown,unknown,unknown,360,unknown,0.7458808422088623,104,multiply then add,0.2
+364,,,3,unknown,add then multiply,unknown,365,unknown,0.6961310505867004,109,add then multiply,0.26666666666666666
+365,,,3,unknown,add then multiply,unknown,366,unknown,0.6521242260932922,110,add then multiply,0.26666666666666666
+366,,,3,unknown,add then multiply,unknown,367,unknown,0.6383127570152283,111,add then multiply,0.26666666666666666
+367,,,3,unknown,add then multiply,unknown,364,unknown,0.719555675983429,108,add then multiply,0.26666666666666666
+368,,,3,unknown,unknown,unknown,369,unknown,0.7898972630500793,125,subtract twice,0.4
+369,,,3,unknown,unknown,unknown,370,unknown,0.7896432876586914,126,subtract twice,0.4
+370,,,3,unknown,unknown,unknown,371,unknown,0.8281239867210388,127,subtract twice,0.4
+371,,,3,unknown,unknown,unknown,368,unknown,0.8379897475242615,124,subtract twice,0.4
+372,,,3,unknown,unknown,unknown,373,unknown,0.6,165,multiply then add,0.06923581659793854
+373,,,3,unknown,unknown,unknown,374,unknown,0.6,166,multiply then add,0.08324504643678665
+374,,,3,unknown,unknown,unknown,375,unknown,0.6,167,multiply then add,0.08330383151769638
+375,,,3,unknown,unknown,unknown,372,unknown,0.6,164,multiply then add,0.0892418697476387
+376,,,3,unknown,add then divide,unknown,377,unknown,0.7236756682395935,113,add then divide,0.3123997449874878
+377,,,3,unknown,multiply then add,unknown,378,unknown,0.6271807551383972,114,add then divide,0.32343602180480957
+378,,,3,unknown,add then divide,unknown,379,unknown,0.631338357925415,115,add then divide,0.24354298412799835
+379,,,3,unknown,add then divide,unknown,376,unknown,0.7366753220558167,112,add then divide,0.3194256126880646
+380,A,A,3,unknown,unknown,unknown,381,unknown,0.6816571354866028,245,multiply,0.2352951318025589
+381,A,A,3,unknown,unknown,unknown,382,unknown,0.6437200307846069,246,multiply,0.1728695034980774
+382,A,A,3,unknown,unknown,unknown,383,unknown,0.6286514401435852,247,multiply,0.21393126249313354
+383,A,A,3,unknown,unknown,unknown,380,unknown,0.6625670790672302,244,multiply,0.2582438588142395
+384,A,A,3,unknown,multiply,subtract,385,unknown,0.4673977792263031,37,subtract,0.23529411764705882
+385,B,B,3,unknown,multiply,unknown,386,unknown,0.346913605928421,38,subtract,0.16946041584014893
+386,B,B,3,unknown,multiply,unknown,387,unknown,0.3699893653392792,55,subtract,0.15417428314685822
+387,B,B,3,unknown,multiply,unknown,384,unknown,0.42186295986175537,36,subtract,0.19238007068634033
+388,B,B,3,unknown,unknown,unknown,389,unknown,0.7661089897155762,353,unknown,0.23384802043437958
+389,B,B,3,unknown,unknown,unknown,390,unknown,0.7382059097290039,354,unknown,0.21377886831760406
+390,A,A,3,unknown,unknown,unknown,391,unknown,0.6782910227775574,355,unknown,0.23584918677806854
+391,A,A,3,unknown,unknown,unknown,388,unknown,0.718466579914093,260,divide,0.20575936138629913
+392,B,B,3,unknown,add,unknown,393,unknown,0.5907438397407532,397,unknown,0.28195813298225403
+393,A,A,3,unknown,add,unknown,394,unknown,0.5435190796852112,398,unknown,0.20716480910778046
+394,A,A,3,unknown,add,unknown,395,unknown,0.5142620205879211,399,unknown,0.2398432493209839
+395,A,A,3,unknown,unknown,unknown,392,unknown,0.5679333209991455,396,unknown,0.2683458626270294
+396,B,B,3,unknown,unknown,unknown,397,unknown,0.6907655596733093,393,unknown,0.27122822403907776
+397,B,B,3,unknown,unknown,unknown,398,unknown,0.6441013216972351,394,unknown,0.2765316665172577
+398,A,A,3,unknown,unknown,unknown,399,unknown,0.6160998940467834,395,unknown,0.2392207384109497
+399,B,B,3,unknown,unknown,unknown,396,unknown,0.6157775521278381,392,unknown,0.24122484028339386

@@ -1,0 +1,31 @@
+{
+  "tag": "stock",
+  "eligible": "candidate",
+  "spec": {
+    "coeff": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": 0.1875
+  },
+  "changes": {
+    "encoder.layer.5.output.LayerNorm.weight": 384
+  },
+  "sha256": "a94607fbe45ca7d47bc1a74f8c954b65286b42dbdd48bc61592d0bb529ee979c",
+  "search": "9b3150643e0d51a6732924ef6f467b91992386724bae0f0a6d6ba0e266129bf9",
+  "inputs": "358b3f66a3d3e8810335fedfe4340e5a01c2b9ff5e6454b857c8f0d15f62148e",
+  "truth": "3c27d75b485ffdfe3a566f825d6752f636fec227804384b9565fcf13f6da5e08",
+  "diagnostic": {
+    "tag": "weak5",
+    "spec": {
+      "coeff": [
+        0.7,
+        0.175,
+        0.525
+      ],
+      "scale": 1.0625
+    },
+    "sha256": "b23bacdfa739eb66fc47257c8c85c1cb2308ea329980b97b84445855665c0179"
+  }
+}

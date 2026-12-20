@@ -1,0 +1,62 @@
+2026-12-20T07:36:21 Waiting ['nano', 'mini', 'vision', 'qwen'] 5243
+2026-12-20T07:36:28 Starting nano 0 4814
+2026-12-20T07:37:26 Exit nano 1 0 minMiB 2477
+2026-12-20T07:37:26 Memory pause nano
+2026-12-20T07:37:51 Waiting ['mini', 'vision', 'qwen', 'nano'] 2332
+2026-12-20T07:39:47 Starting mini 0 4212
+2026-12-20T07:49:30 Exit mini 0 2731 minMiB 2423
+2026-12-20T07:49:30 Waiting ['vision', 'qwen', 'nano'] 6033
+2026-12-20T07:49:37 Starting vision 0 6063
+2026-12-20T07:55:53 Exit vision 0 2731 minMiB 4635
+2026-12-20T07:55:53 Waiting ['qwen', 'nano'] 6136
+2026-12-20T07:56:00 Starting qwen 0 6115
+2026-12-20T08:07:55 Exit qwen 1 894 minMiB 2659
+2026-12-20T08:07:55 Memory pause qwen
+2026-12-20T08:08:20 Waiting ['nano', 'qwen'] 5543
+2026-12-20T08:08:27 Starting nano 0 5365
+2026-12-20T08:09:26 Exit nano 1 31 minMiB 2698
+2026-12-20T08:09:26 Memory pause nano
+2026-12-20T08:09:51 Waiting ['qwen', 'nano'] 3982
+2026-12-20T08:10:11 Starting nano 31 4913
+2026-12-20T08:14:51 Exit nano 1 1572 minMiB 2700
+2026-12-20T08:14:51 Memory pause nano
+2026-12-20T08:15:16 Waiting ['qwen', 'nano'] 5345
+2026-12-20T08:15:23 Starting nano 1572 4518
+2026-12-20T08:17:43 Exit nano 1 1572 minMiB 1148
+2026-12-20T08:17:43 Memory pause nano
+2026-12-20T08:18:08 Waiting ['qwen', 'nano'] 2243
+2026-12-20T08:20:09 Waiting ['qwen', 'nano'] 1363
+2026-12-20T08:20:51 Starting nano 1572 4835
+2026-12-20T08:25:16 Exit nano 1 1572 minMiB 1138
+2026-12-20T08:25:16 Memory pause nano
+2026-12-20T08:25:41 Waiting ['qwen', 'nano'] 1655
+2026-12-20T08:27:44 Waiting ['qwen', 'nano'] 380
+2026-12-20T08:28:44 Starting nano 1572 5640
+2026-12-20T08:30:19 Exit nano 1 1583 minMiB 1932
+2026-12-20T08:30:19 Memory pause nano
+2026-12-20T08:30:44 Waiting ['qwen', 'nano'] 5826
+2026-12-20T08:30:51 Starting qwen 894 5229
+2026-12-20T08:33:59 Exit qwen 1 1186 minMiB 2699
+2026-12-20T08:33:59 Memory pause qwen
+2026-12-20T08:34:24 Waiting ['nano', 'qwen'] 3896
+2026-12-20T08:36:26 Waiting ['nano', 'qwen'] 2042
+2026-12-20T08:37:29 Starting nano 1583 4638
+2026-12-20T08:39:00 Exit nano 1 1583 minMiB 2583
+2026-12-20T08:39:00 Memory pause nano
+2026-12-20T08:39:25 Waiting ['qwen', 'nano'] 3256
+2026-12-20T08:40:22 Starting nano 1583 4496
+2026-12-20T08:45:39 Exit nano 0 2731 minMiB 3002
+2026-12-20T08:45:39 Waiting ['qwen'] 4738
+2026-12-20T08:47:29 Starting qwen 1186 6390
+2026-12-20T08:48:07 Exit qwen 1 1186 minMiB 2712
+2026-12-20T08:48:07 Memory pause qwen
+2026-12-20T08:48:32 Waiting ['qwen'] 4462
+2026-12-20T08:50:34 Waiting ['qwen'] 3621
+2026-12-20T08:52:34 Waiting ['qwen'] 3545
+2026-12-20T08:53:56 Starting qwen 1186 6613
+2026-12-20T08:57:11 Exit qwen 1 1555 minMiB 2526
+2026-12-20T08:57:11 Memory pause qwen
+2026-12-20T08:57:36 Waiting ['qwen'] 4302
+2026-12-20T08:58:08 Starting qwen 1555 5337
+2026-12-20T09:09:43 Exit qwen 0 2731 minMiB 2907
+2026-12-20T09:09:43 Complete ['nano', 'mini', 'vision', 'qwen']

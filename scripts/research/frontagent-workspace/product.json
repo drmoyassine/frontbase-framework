@@ -1,0 +1,118 @@
+{
+  "nano": {
+    "updates": 2,
+    "coldMs": 5132,
+    "minimumFreeMiB": 4632,
+    "lookup": {
+      "correct": 10,
+      "total": 10,
+      "medianMs": 9.149999999999999,
+      "p95Ms": 15.2
+    },
+    "ordinal": {
+      "correct": 10,
+      "total": 10,
+      "medianMs": 8.25,
+      "p95Ms": 10.5
+    },
+    "title": {
+      "correct": 40,
+      "total": 40,
+      "medianMs": 0.4,
+      "p95Ms": 0.7
+    },
+    "path": {
+      "correct": 40,
+      "total": 40,
+      "medianMs": 0.4,
+      "p95Ms": 0.6
+    }
+  },
+  "mini": {
+    "updates": 1,
+    "coldMs": 5764.1,
+    "minimumFreeMiB": 4985,
+    "lookup": {
+      "correct": 10,
+      "total": 10,
+      "medianMs": 10.600000000000001,
+      "p95Ms": 13.7
+    },
+    "ordinal": {
+      "correct": 10,
+      "total": 10,
+      "medianMs": 7.55,
+      "p95Ms": 9.3
+    },
+    "title": {
+      "correct": 40,
+      "total": 40,
+      "medianMs": 0.4,
+      "p95Ms": 0.5
+    },
+    "path": {
+      "correct": 40,
+      "total": 40,
+      "medianMs": 0.3,
+      "p95Ms": 0.7
+    }
+  },
+  "vision": {
+    "updates": 2,
+    "coldMs": 6194.3,
+    "minimumFreeMiB": 4824,
+    "lookup": {
+      "correct": 10,
+      "total": 10,
+      "medianMs": 7.4,
+      "p95Ms": 12.6
+    },
+    "ordinal": {
+      "correct": 10,
+      "total": 10,
+      "medianMs": 5.95,
+      "p95Ms": 7.7
+    },
+    "title": {
+      "correct": 40,
+      "total": 40,
+      "medianMs": 0.3,
+      "p95Ms": 0.4
+    },
+    "path": {
+      "correct": 40,
+      "total": 40,
+      "medianMs": 0.3,
+      "p95Ms": 0.3
+    }
+  },
+  "qwen": {
+    "updates": 2,
+    "coldMs": 12025.9,
+    "minimumFreeMiB": 4133,
+    "lookup": {
+      "correct": 10,
+      "total": 10,
+      "medianMs": 7.15,
+      "p95Ms": 11.2
+    },
+    "ordinal": {
+      "correct": 10,
+      "total": 10,
+      "medianMs": 6.15,
+      "p95Ms": 7.3
+    },
+    "title": {
+      "correct": 40,
+      "total": 40,
+      "medianMs": 0.3,
+      "p95Ms": 0.6
+    },
+    "path": {
+      "correct": 40,
+      "total": 40,
+      "medianMs": 0.3,
+      "p95Ms": 0.5
+    }
+  }
+}

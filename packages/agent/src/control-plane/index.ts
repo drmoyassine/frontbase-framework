@@ -45,3 +45,5 @@ export * from "./adapters/store-rows.ts";
 export * from "./adapters/kernel-profile.ts";
 export * from "./adapters/frontbase.ts";
 export * from "./offline-memory.ts";
+export * from "./workspace-requests.ts";
+export * from "./workspace-routing.ts";

@@ -31,6 +31,7 @@ export async function generateOnDevice(
     session: DeviceSession, messages: Turn[], context: number, includeInventory: boolean, signal: AbortSignal,
     status: (value: string) => void, render: (value: string) => void, engine: DeviceRuntime, thinking = false,
     profile?: WorkspaceAgentProfile, model: string = qwenModel.model, semantic = false, source?: 'notes-only' | import('@frontbase/agent/control-plane').KnowledgeDiscovery,
+    dialogue?:import('./workspaceDialogue').BrowserDialogue,
 ) {
     const selected = browserModel(model);
     if (!selected)
@@ -49,6 +50,8 @@ export async function generateOnDevice(
     const latest = messages.at(-1);
     const turnQuery = latest?.role==='user' ? {text:latest.content} : undefined;
     const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
+    if (dialogue && (source || reference || hasImage || latest?.role!=='user' ||
+        profile?.profile?.context?.memory && profile.profile.context.memory.preset!=='personal')) delete dialogue.cursor;
     const savedLink=profile?.profile;
     const preset=savedLink?.context?.memory;
     if(preset&&preset.preset!=='personal'&&profile&&savedLink){
@@ -114,15 +117,40 @@ export async function generateOnDevice(
     // Restrict the tool-free rendering to a new, unmodified factory text
     // turn. Custom prompts, skills, retrieved evidence and follow-ups keep
     // their own instructions. Never classify greetings by their wording.
-    const factoryText = semantic && messages.length === 1 && latest?.role === 'user' && !reference &&
+    const factoryEligible = semantic && latest?.role === 'user' && !reference &&
         !hasImage && !source && !includeInventory && !profile?.liveSuffix && !savedLink?.skills.length &&
         savedLink?.systemPrompt === WORKSPACE_DEFAULT_PROMPT && !loop?.toolGuidance && !loop?.views &&
         !thinking && (!loop?.mode || loop.mode === 'smart') && loop?.thinking !== 'adaptive';
+    let factoryText=factoryEligible && messages.length===1;
+    let direct=false;
+    if(dialogue&&(source||includeInventory||hasImage||reference||!profile?.profile||
+        loop?.mode==='direct'||loop?.mode==='tools'||loop?.maxModelPasses===1))delete dialogue.cursor;
     const adaptive = loop?.thinking === 'adaptive' && selected.id === 'qwen';
     if (adaptive || loop?.thinking === 'off') thinking = false;
     if (loop?.turnBudgetMs)
         signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]);
     if (profile && loop?.writePolicy === 'deny') profile = { ...profile, tools: profile.tools.filter(tool => tool.write === false) };
+    // The host owns this short-lived choice set. Neither messages nor completions
+    // are deserialized as a pending operation.
+    if (dialogue && profile?.profile && latest?.role==='user' && !source && !includeInventory && !hasImage && !reference) {
+        const { browserRoute } = await import('./workspaceDialogue');
+        const decision=await browserRoute(profile,dialogue,latest.content,signal,status);
+        signal.throwIfAborted();
+        if(decision?.text){
+            status('Workspace · '+decision.reason);
+            render(decision.text);
+            return;
+        }
+        if(decision?.fresh) {
+            messages=[latest];
+            factoryText=factoryEligible;
+        }
+        if(decision?.kind==='answer'||decision?.kind==='reason') {
+            direct=true;
+            if(decision.kind==='reason'&&adaptive)thinking=true;
+        }
+    }
+    if (direct && !semantic && profile) profile={...profile,tools:[]};
     if (notesOnly) status('Checking saved notes');
     else if (loop?.mode === 'direct' || loop?.maxModelPasses === 1) status('Direct reply · tools off');
     else if (loop?.mode === 'tools') status('Tool loop · using granted tools');
@@ -135,7 +163,7 @@ export async function generateOnDevice(
             : tools.map(({ name, description }) => ({ name, label: name, description, write: false }));
         const catalog = candidates;
         const query = latest.content;
-        const reply = profile && published ? await tryWorkspaceRead(query, profile, signal) : undefined;
+        const reply = !direct && profile && published ? await tryWorkspaceRead(query, profile, signal) : undefined;
         signal.throwIfAborted();
         if (reply !== undefined) {
             status('MiniLM skipped for direct read');
@@ -157,7 +185,7 @@ export async function generateOnDevice(
                 offered = [];
             } else if (advice) {
                 const plan = planQwenTurn(advice, candidates, thinking, messages.length === 1);
-                thinking = adaptive ? !advice.decision.blocked && !advice.decision.clarify && advice.decision.complexity === 2 : plan.thinking;
+                thinking = direct ? thinking : adaptive ? !advice.decision.blocked && !advice.decision.clarify && advice.decision.complexity === 2 : plan.thinking;
                 if (adaptive) status(thinking ? 'Reasoning enabled for complex request' : 'Reasoning skipped');
                 offered = plan.tools;
                 clarify = !!plan.clarify;
@@ -172,6 +200,7 @@ export async function generateOnDevice(
                 const read = exactReadCandidate(query, candidates, published?.tools);
                 if (read && !offered.includes(read)) offered = [read];
             }
+            if (direct) { offered=[]; clarify=false; }
             const routing = advice ? 'ready' : useCutoff ? 'unavailable · exact reads only' : 'unavailable · using granted tools';
             status(`MiniLM ${routing} · ${offered.length} tool${offered.length === 1 ? '' : 's'} offered`);
 

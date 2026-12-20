@@ -1,0 +1,81 @@
+case,expected,pick,source
+A1,subtract,subtract,
+A2,add,add,
+A3,multiply,multiply,
+A4,divide,divide,
+A5,add,add,
+A6,subtract,subtract,
+A7,multiply,unknown,
+A8,divide,divide,
+A9,subtract,subtract,
+A10,add,add,
+A11,multiply,multiply,
+A12,divide,divide,
+A13,subtract,subtract,
+A14,multiply,multiply,
+A15,add,add,
+A16,divide,divide,
+A17,subtract,subtract,
+A18,add,add,
+A19,multiply,multiply,
+A20,divide,divide,
+B1,multiply then add,multiply then add,
+B2,multiply then subtract,multiply then subtract,
+B3,add then multiply,add then multiply,
+B4,subtract then divide,subtract then divide,
+B5,add then divide,add then divide,
+B6,subtract twice,subtract twice,
+B7,multiply twice,multiply twice,
+B8,add twice,add twice,
+B9,multiply then add,multiply then add,
+B10,multiply then subtract,multiply then subtract,
+B11,add then multiply,add then multiply,
+B12,subtract then divide,subtract then divide,
+B13,add then divide,add then divide,
+B14,subtract twice,subtract twice,
+B15,multiply twice,multiply twice,
+B16,add twice,unknown,
+B17,multiply then add,multiply then add,
+B18,multiply then subtract,multiply then subtract,
+B19,add then multiply,add then multiply,
+B20,subtract then divide,subtract then divide,
+C1,subtract,subtract,A
+C2,multiply,multiply,B
+C3,add,add,B
+C4,divide,divide,A
+C5,subtract,subtract,B
+C6,add,unknown,A
+C7,multiply,multiply,B
+C8,divide,divide,A
+C9,subtract,subtract,A
+C10,add,add,B
+C11,multiply,multiply,A
+C12,divide,divide,A
+C13,subtract,subtract,B
+C14,add,add,B
+C15,multiply,multiply,A
+C16,divide,divide,B
+C17,subtract,subtract,A
+C18,add,add,B
+C19,multiply,multiply,A
+C20,divide,divide,B
+D1,unknown,unknown,
+D2,unknown,unknown,
+D3,unknown,unknown,
+D4,unknown,unknown,
+D5,unknown,unknown,
+D6,unknown,unknown,
+D7,unknown,unknown,
+D8,unknown,unknown,
+D9,unknown,unknown,
+D10,unknown,unknown,
+D11,unknown,unknown,
+D12,unknown,unknown,
+D13,unknown,unknown,
+D14,unknown,unknown,
+D15,unknown,unknown,
+D16,unknown,unknown,
+D17,unknown,unknown,
+D18,unknown,unknown,
+D19,unknown,unknown,
+D20,unknown,unknown,

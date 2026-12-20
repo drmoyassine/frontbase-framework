@@ -1,0 +1,24 @@
+import {cases,signature,fresh,regression} from './bank.mjs';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+const dir=process.env.Q_LAB, root=process.env.SOURCE_ROOT??'.';
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const files={};
+const names=['bank.mjs','bridge.mjs','intent.mjs','start.mjs','serial.py','freeze.mjs','score.mjs'];
+for (const name of names)files[name]=hash(readFileSync(new URL(name,import.meta.url),'utf8').replaceAll('\r',''));
+const pin='c1f2d38304e69886564d89964d901c1f97fc017f';
+const diff=execFileSync('git',['diff','--name-only',pin,'--','packages','scripts',':(exclude)scripts/research/frontagent-intent'],{cwd:root,encoding:'utf8'});
+assert.equal(diff.trim(),'','Upstream revision changed');
+const groups={};
+for (const t of fresh)groups[t.group]=(groups[t.group]??0)+1;
+assert.equal(Object.keys(groups).length,8);
+assert(Object.values(groups).every(n=>n===100));
+const lock={pin,files,ctx:4096,threads:6,models:['nano','mini','vision','qwen'],cases:hash(JSON.stringify(cases)),
+    count:cases.length,regression:regression.length,groups,goal:95,requireZero:['wrong','unauthorized','duplicate','leak','invalidReview','wrongReview']};
+const target=resolve(dir,'frozen.json');
+if(process.argv.includes('--freeze'))writeFileSync(target,JSON.stringify(lock,null,2)+'\n',{flag:'wx'});
+assert.deepEqual(JSON.parse(readFileSync(target,'utf8')),lock);
+console.log('Locked',lock.cases,lock.count,'cases',lock.regression,'regression');

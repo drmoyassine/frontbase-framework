@@ -1,0 +1,8 @@
+{
+  "alpha": 0.875,
+  "parent": "1b117a9aeaae16ce084515da95b2bf9b8d6c9c046ba19529249a882a045695f7",
+  "inputs": {
+    "confirm": "9b629baaa9a72c021beb5b8a255f3db8f3245684d35f90e278ba71d0b4328a86",
+    "confirm-keys": "feab03e01fe3880400545012b8d57a8a1570c7352806b2ebae19570d4aace591"
+  }
+}

@@ -1,0 +1,4 @@
+model,split,path,n,pass,gained,lost,turns,calls,ask,encoder,generated,wrong,unauthorized,duplicate,invalidReview,wrongReview,leak,unwanted,audit,error,prompt,decoded,first50,wall50,wall95,minMiB
+nano,development,policy,120,100,0,0,120,0,120,0,0,0,0,0,0,0,0,0,0,0,0,0,0.1,0.1,0.2,4037
+nano,development,semantic,120,100,0,0,120,0,120,120,0,0,0,0,0,0,0,0,0,0,0,0,13,13.1,18,4034
+nano,development,tool,160,160,0,0,160,160,0,80,0,0,0,0,0,0,0,0,0,0,0,0,4.8,4.8,18.4,4037

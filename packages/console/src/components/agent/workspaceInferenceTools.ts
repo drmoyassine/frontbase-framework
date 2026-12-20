@@ -24,9 +24,9 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
         return { ...tool, run: async (args, signal) => {
             signal.throwIfAborted();
             // A published tool grant makes a write available. The user still reviews each proposed mutation.
-            if (tool.write !== false) return reviewWorkspaceWrite(tool.name, args, signal, tool.label, settings?.onPageUpdated);
+            if (tool.write !== false) return reviewWorkspaceWrite(tool.name, args, signal, tool.label, settings?.onPageUpdated, settings?.routingTag);
             return workspaceReadResult(tool, profile.loop, signal, async () => (await modelRequest<{ result: string }>(profileApi + '/tool', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST', headers: { 'Content-Type': 'application/json', ...(settings?.routingTag && {'x-frontbase-routing-tag':settings.routingTag}) },
                 body: JSON.stringify({ name: tool.name, args }), signal,
             })).result);
         }};

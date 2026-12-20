@@ -1,0 +1,61 @@
+{
+  "params": {
+    "rank": [
+      "order",
+      "supported",
+      0.08,
+      0
+    ],
+    "gate": [
+      "semantic",
+      "gate",
+      0.35,
+      4
+    ],
+    "beta": 0,
+    "cut": 0.44
+  },
+  "mix": [
+    0.25,
+    1,
+    0.44
+  ],
+  "edit": {
+    "att": 0.2,
+    "mode": "independent",
+    "strength": 0.31
+  },
+  "first": {
+    "att": 0.2,
+    "mode": "independent",
+    "strength": 0.31
+  },
+  "hashes": {
+    "trial": "828e5cf680388751955ced404c6b2e84a3fcffb61d097866b237c9b36b2d42c2",
+    "trial-keys": "bb0f361455461e44d947c8683c57fb902a0d88b019b7c46bbd007296eed12661",
+    "donor": "fb2e4e05f4febfe485f81bd9c715a9f78e269aa71a2066f6932292b55599856b",
+    "donor-keys": "5f8aa1a10938ba343ca4cebc9ebeda6bf076bca6e44d5dcfabdd309521350386"
+  },
+  "graphs": {
+    "stock": {
+      "sha": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+      "changes": {}
+    },
+    "edited": {
+      "sha": "06243f70022e5ec86276a4d51bf1bfa40a1436c27c68fd5b8d88c9167f4b3d17",
+      "changes": {
+        "onnx::MatMul_836_quantized": 111688,
+        "onnx::MatMul_862_quantized": 103000,
+        "encoder.layer.5.output.LayerNorm.weight": 384
+      }
+    },
+    "shuffled": {
+      "sha": "45e7a9d4ae878b5100bf01ef5c55873776f26ce7eaedb825cd1497afbed10d76",
+      "changes": {
+        "onnx::MatMul_836_quantized": 111726,
+        "onnx::MatMul_862_quantized": 102511,
+        "encoder.layer.5.output.LayerNorm.weight": 384
+      }
+    }
+  }
+}

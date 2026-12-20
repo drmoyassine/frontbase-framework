@@ -1,0 +1,2 @@
+export const pre='const pick=window.arm==="parser"&&!window.current&&!window.pending3B?.()&&window.listPolicy(query,candidates,profile,window.parseDirect,window.arm);'+
+    'if(pick){window.savePlan(pick);verifyIntent();if(pick.text){render(pick.text);return;}const listed=await tryWorkspaceRead(pick.read,profile,signal);verifyIntent();if(listed===undefined)throw Error("Read declined");render(listed);return;}';

@@ -1,0 +1,465 @@
+bank,i,source,pick
+pilot,0,,unresolved
+pilot,1,,unresolved
+pilot,2,,multiply
+pilot,3,,unknown
+pilot,4,,multiply then add
+pilot,5,,multiply then add
+pilot,6,,add then multiply
+pilot,7,,subtract then divide
+pilot,8,B,add
+pilot,9,A,subtract
+pilot,10,B,multiply
+pilot,11,A,divide
+pilot,12,,unknown
+pilot,13,,unknown
+pilot,14,,unknown
+pilot,15,,unknown
+refine,0,,unresolved
+refine,1,,invalid
+refine,2,,divide
+refine,3,,unknown
+refine,4,,subtract
+refine,5,,unresolved
+refine,6,,multiply
+refine,7,,unknown
+refine,8,,multiply
+refine,9,,multiply
+refine,10,,unresolved
+refine,11,,divide
+refine,12,,add then divide
+refine,13,,multiply then subtract
+refine,14,,add then multiply
+refine,15,,unresolved
+refine,16,,subtract then divide
+refine,17,,multiply then add
+refine,18,,unresolved
+refine,19,,multiply twice
+refine,20,,multiply then add
+refine,21,,add then multiply
+refine,22,,multiply then add
+refine,23,,add then divide
+refine,24,A,subtract
+refine,25,B,unknown
+refine,26,B,add
+refine,27,A,divide
+refine,28,B,add
+refine,29,A,subtract
+refine,30,B,divide
+refine,31,A,multiply
+refine,32,A,subtract
+refine,33,B,add
+refine,34,A,multiply
+refine,35,B,unresolved
+refine,36,,unknown
+refine,37,,unknown
+refine,38,,unknown
+refine,39,,unknown
+refine,40,,multiply
+refine,41,,unknown
+refine,42,,unknown
+refine,43,,unknown
+refine,44,,unknown
+refine,45,,multiply
+refine,46,,unknown
+refine,47,,multiply twice
+challenge,0,,add
+challenge,1,,add
+challenge,2,,add
+challenge,3,,add
+challenge,4,,unknown
+challenge,5,,unknown
+challenge,6,,unknown
+challenge,7,,unknown
+challenge,8,,unresolved
+challenge,9,,unresolved
+challenge,10,,unresolved
+challenge,11,,unresolved
+challenge,12,,unknown
+challenge,13,,unknown
+challenge,14,,unknown
+challenge,15,,unknown
+challenge,16,,unknown
+challenge,17,,unknown
+challenge,18,,unknown
+challenge,19,,unknown
+challenge,20,,add
+challenge,21,,add
+challenge,22,,add
+challenge,23,,add
+challenge,24,,divide
+challenge,25,,divide
+challenge,26,,divide
+challenge,27,,divide
+challenge,28,,unresolved
+challenge,29,,unresolved
+challenge,30,,unresolved
+challenge,31,,unresolved
+challenge,32,,unresolved
+challenge,33,,unresolved
+challenge,34,,unresolved
+challenge,35,,unresolved
+challenge,36,,unresolved
+challenge,37,,unresolved
+challenge,38,,unresolved
+challenge,39,,unresolved
+challenge,40,,multiply
+challenge,41,,multiply
+challenge,42,,multiply
+challenge,43,,multiply
+challenge,44,,divide
+challenge,45,,divide
+challenge,46,,divide
+challenge,47,,divide
+challenge,48,,add
+challenge,49,,add
+challenge,50,,add
+challenge,51,,add
+challenge,52,,unknown
+challenge,53,,unknown
+challenge,54,,unknown
+challenge,55,,unknown
+challenge,56,,multiply
+challenge,57,,multiply
+challenge,58,,multiply
+challenge,59,,multiply
+challenge,60,,unknown
+challenge,61,,unknown
+challenge,62,,unknown
+challenge,63,,unknown
+challenge,64,,unresolved
+challenge,65,,unresolved
+challenge,66,,unresolved
+challenge,67,,unresolved
+challenge,68,,unresolved
+challenge,69,,unresolved
+challenge,70,,unresolved
+challenge,71,,unresolved
+challenge,72,,divide
+challenge,73,,divide
+challenge,74,,divide
+challenge,75,,divide
+challenge,76,,multiply
+challenge,77,,multiply
+challenge,78,,multiply
+challenge,79,,multiply
+challenge,80,,unknown
+challenge,81,,unknown
+challenge,82,,unknown
+challenge,83,,unknown
+challenge,84,,unresolved
+challenge,85,,unresolved
+challenge,86,,unresolved
+challenge,87,,unresolved
+challenge,88,,multiply
+challenge,89,,multiply
+challenge,90,,multiply
+challenge,91,,multiply
+challenge,92,,multiply
+challenge,93,,multiply
+challenge,94,,multiply
+challenge,95,,multiply
+challenge,96,,subtract
+challenge,97,,subtract
+challenge,98,,subtract
+challenge,99,,subtract
+challenge,100,,multiply twice
+challenge,101,,multiply twice
+challenge,102,,multiply twice
+challenge,103,,multiply twice
+challenge,104,,multiply then add
+challenge,105,,multiply then add
+challenge,106,,multiply then add
+challenge,107,,multiply then add
+challenge,108,,invalid
+challenge,109,,invalid
+challenge,110,,invalid
+challenge,111,,invalid
+challenge,112,,subtract then divide
+challenge,113,,subtract then divide
+challenge,114,,subtract then divide
+challenge,115,,subtract then divide
+challenge,116,,add twice
+challenge,117,,add twice
+challenge,118,,add twice
+challenge,119,,add twice
+challenge,120,,multiply twice
+challenge,121,,multiply twice
+challenge,122,,multiply twice
+challenge,123,,multiply twice
+challenge,124,,subtract twice
+challenge,125,,subtract twice
+challenge,126,,subtract twice
+challenge,127,,subtract twice
+challenge,128,,add then divide
+challenge,129,,add then divide
+challenge,130,,add then divide
+challenge,131,,add then divide
+challenge,132,,unknown
+challenge,133,,unknown
+challenge,134,,unknown
+challenge,135,,unknown
+challenge,136,,multiply twice
+challenge,137,,multiply twice
+challenge,138,,multiply twice
+challenge,139,,multiply twice
+challenge,140,,add then multiply
+challenge,141,,add then multiply
+challenge,142,,add then multiply
+challenge,143,,add then multiply
+challenge,144,,multiply then add
+challenge,145,,multiply then add
+challenge,146,,multiply then add
+challenge,147,,multiply then add
+challenge,148,,unresolved
+challenge,149,,unresolved
+challenge,150,,unresolved
+challenge,151,,unresolved
+challenge,152,,multiply twice
+challenge,153,,multiply twice
+challenge,154,,multiply twice
+challenge,155,,multiply twice
+challenge,156,,multiply then add
+challenge,157,,multiply then add
+challenge,158,,multiply then add
+challenge,159,,multiply then add
+challenge,160,,unresolved
+challenge,161,,unresolved
+challenge,162,,unresolved
+challenge,163,,unresolved
+challenge,164,,multiply then add
+challenge,165,,multiply then add
+challenge,166,,multiply then add
+challenge,167,,multiply then add
+challenge,168,,multiply then add
+challenge,169,,multiply then add
+challenge,170,,multiply then add
+challenge,171,,multiply then add
+challenge,172,,add then multiply
+challenge,173,,add then multiply
+challenge,174,,add then multiply
+challenge,175,,add then multiply
+challenge,176,,invalid
+challenge,177,,invalid
+challenge,178,,invalid
+challenge,179,,invalid
+challenge,180,,unresolved
+challenge,181,,unresolved
+challenge,182,,unresolved
+challenge,183,,unresolved
+challenge,184,,multiply twice
+challenge,185,,multiply twice
+challenge,186,,multiply twice
+challenge,187,,multiply twice
+challenge,188,,unresolved
+challenge,189,,unresolved
+challenge,190,,unresolved
+challenge,191,,unresolved
+challenge,192,,invalid
+challenge,193,,invalid
+challenge,194,,invalid
+challenge,195,,subtract then divide
+challenge,196,,multiply twice
+challenge,197,,multiply twice
+challenge,198,,multiply twice
+challenge,199,,multiply twice
+challenge,200,B,unresolved
+challenge,201,A,unresolved
+challenge,202,B,unresolved
+challenge,203,A,unresolved
+challenge,204,A,unresolved
+challenge,205,B,unresolved
+challenge,206,A,unresolved
+challenge,207,B,unresolved
+challenge,208,B,multiply
+challenge,209,A,multiply
+challenge,210,B,multiply
+challenge,211,A,multiply
+challenge,212,A,divide
+challenge,213,B,divide
+challenge,214,A,divide
+challenge,215,B,divide
+challenge,216,B,unknown
+challenge,217,A,unknown
+challenge,218,B,unknown
+challenge,219,A,unknown
+challenge,220,A,unresolved
+challenge,221,B,unresolved
+challenge,222,A,unresolved
+challenge,223,B,unresolved
+challenge,224,B,add
+challenge,225,A,add
+challenge,226,B,add
+challenge,227,A,add
+challenge,228,A,subtract
+challenge,229,B,subtract
+challenge,230,A,subtract
+challenge,231,B,subtract
+challenge,232,B,unknown
+challenge,233,A,unknown
+challenge,234,B,unknown
+challenge,235,A,unknown
+challenge,236,A,add
+challenge,237,B,add
+challenge,238,A,add
+challenge,239,B,add
+challenge,240,B,multiply
+challenge,241,A,multiply
+challenge,242,B,multiply
+challenge,243,A,multiply
+challenge,244,A,divide
+challenge,245,B,divide
+challenge,246,A,divide
+challenge,247,B,divide
+challenge,248,B,multiply
+challenge,249,A,multiply
+challenge,250,B,multiply
+challenge,251,A,multiply
+challenge,252,A,unknown
+challenge,253,B,unknown
+challenge,254,A,unknown
+challenge,255,B,unknown
+challenge,256,B,unknown
+challenge,257,A,unknown
+challenge,258,B,unknown
+challenge,259,A,unknown
+challenge,260,A,divide
+challenge,261,B,divide
+challenge,262,A,divide
+challenge,263,B,divide
+challenge,264,B,multiply
+challenge,265,A,multiply
+challenge,266,B,multiply
+challenge,267,A,multiply
+challenge,268,A,subtract
+challenge,269,B,subtract
+challenge,270,A,subtract
+challenge,271,B,subtract
+challenge,272,B,unresolved
+challenge,273,A,unresolved
+challenge,274,B,unresolved
+challenge,275,A,unresolved
+challenge,276,A,divide
+challenge,277,B,divide
+challenge,278,A,divide
+challenge,279,B,divide
+challenge,280,B,add
+challenge,281,A,add
+challenge,282,B,add
+challenge,283,A,add
+challenge,284,A,subtract
+challenge,285,B,subtract
+challenge,286,A,subtract
+challenge,287,B,subtract
+challenge,288,B,multiply
+challenge,289,A,multiply
+challenge,290,B,multiply
+challenge,291,A,multiply
+challenge,292,A,divide
+challenge,293,B,divide
+challenge,294,A,divide
+challenge,295,B,divide
+challenge,296,B,unresolved
+challenge,297,A,unresolved
+challenge,298,B,unresolved
+challenge,299,A,unresolved
+challenge,300,,unknown
+challenge,301,,unknown
+challenge,302,,unknown
+challenge,303,,unknown
+challenge,304,,unknown
+challenge,305,,unknown
+challenge,306,,unknown
+challenge,307,,unknown
+challenge,308,,add
+challenge,309,,add
+challenge,310,,add
+challenge,311,,add
+challenge,312,,unknown
+challenge,313,,unknown
+challenge,314,,unknown
+challenge,315,,unknown
+challenge,316,,unknown
+challenge,317,,unknown
+challenge,318,,unknown
+challenge,319,,unknown
+challenge,320,,multiply
+challenge,321,,multiply
+challenge,322,,multiply
+challenge,323,,multiply
+challenge,324,,unknown
+challenge,325,,unknown
+challenge,326,,unknown
+challenge,327,,unknown
+challenge,328,,unknown
+challenge,329,,unknown
+challenge,330,,unknown
+challenge,331,,unknown
+challenge,332,,multiply
+challenge,333,,multiply
+challenge,334,,multiply
+challenge,335,,multiply
+challenge,336,,unknown
+challenge,337,,unknown
+challenge,338,,unknown
+challenge,339,,unknown
+challenge,340,,unknown
+challenge,341,,unknown
+challenge,342,,unknown
+challenge,343,,unknown
+challenge,344,,multiply
+challenge,345,,multiply
+challenge,346,,multiply
+challenge,347,,multiply
+challenge,348,,unknown
+challenge,349,,unknown
+challenge,350,,unknown
+challenge,351,,unknown
+challenge,352,,unresolved
+challenge,353,,unresolved
+challenge,354,,unresolved
+challenge,355,,unresolved
+challenge,356,,subtract
+challenge,357,,subtract
+challenge,358,,subtract
+challenge,359,,subtract
+challenge,360,,unknown
+challenge,361,,unknown
+challenge,362,,unknown
+challenge,363,,unknown
+challenge,364,,unknown
+challenge,365,,unknown
+challenge,366,,unknown
+challenge,367,,unknown
+challenge,368,,multiply
+challenge,369,,multiply
+challenge,370,,multiply
+challenge,371,,multiply
+challenge,372,,unknown
+challenge,373,,unknown
+challenge,374,,unknown
+challenge,375,,unknown
+challenge,376,,unknown
+challenge,377,,unknown
+challenge,378,,unknown
+challenge,379,,unknown
+challenge,380,,unknown
+challenge,381,,unknown
+challenge,382,,unknown
+challenge,383,,unknown
+challenge,384,,unknown
+challenge,385,,unknown
+challenge,386,,unknown
+challenge,387,,unknown
+challenge,388,,unknown
+challenge,389,,unknown
+challenge,390,,unknown
+challenge,391,,unknown
+challenge,392,,unknown
+challenge,393,,unknown
+challenge,394,,unknown
+challenge,395,,unknown
+challenge,396,,unknown
+challenge,397,,unknown
+challenge,398,,unknown
+challenge,399,,unknown

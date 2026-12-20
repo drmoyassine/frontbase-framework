@@ -1,0 +1,10 @@
+2026-12-20T08:44:53 Starting nano 0 4279
+2026-12-20T08:49:45 Exit nano 0 3220 minMiB 3210
+2026-12-20T08:49:52 Starting mini 0 8164
+2026-12-20T08:54:05 Exit mini 0 3220 minMiB 6856
+2026-12-20T08:54:12 Starting vision 0 8140
+2026-12-20T08:59:49 Exit vision 0 3220 minMiB 6822
+2026-12-20T08:59:49 Complete ['nano', 'mini', 'vision']
+2026-12-20T09:00:11 Starting qwen 0 8024
+2026-12-20T09:10:48 Exit qwen 0 3220 minMiB 5420
+2026-12-20T09:10:48 Complete ['qwen']

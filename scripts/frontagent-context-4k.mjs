@@ -7,12 +7,16 @@ import {statSync,createReadStream} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const capacity=process.argv.includes('--capacity')?await import('./frontagent-capacity.mjs'):null;
+const reasoning=process.argv.includes('--reasoning');
+const semantic=reasoning&&process.argv.includes('--semantic');
 const discovery=process.argv.includes('--discover');
 const continuity=process.argv.includes('--continuity');
-import {miniLMAssets,nanoModel} from '../packages/agent/dist/browser-models.js';
+import {miniLMAssets,nanoModel,miniModel} from '../packages/agent/dist/browser-models.js';
 
-const model=resolve(process.argv[2],'lfm230.gguf');
-assert.equal(statSync(model).size,nanoModel.bytes);
+const selection=semantic&&process.argv.includes('--selection');
+const profile=selection&&process.argv.includes('--mini')?miniModel:nanoModel;
+const model=resolve(process.argv[2],profile===miniModel?'lfm350.gguf':'lfm230.gguf');
+assert.equal(statSync(model).size,profile.bytes);
 const free=()=>Math.floor(freemem()/1048576);
 assert(free()>=2600,'Wait until 2600 MiB of physical memory is free.');
 const root=resolve('packages/console');
@@ -25,6 +29,17 @@ const out=await build({root,configFile:false,publicDir:false,logLevel:'error',wo
         load(id){ if(id.endsWith('/context4k.ts')) return [
             'import {WllamaSession} from "./src/components/agent/wllamaSession";',
             'window.session=new WllamaSession();',
+            ...(reasoning?[
+                'import {execute,answerLine,chooseMath,explicitResult} from "../../scripts/frontagent-reasoning-tool.mjs";',
+                'import {integerArithmetic} from "./src/components/agent/system1Requests";',
+                'window.explicitResult=explicitResult;',
+                'window.chooseMath=chooseMath;window.executeMath=execute;window.arithmetic=integerArithmetic;window.answerLine=answerLine;',
+            ]:[]),
+            ...(semantic?[
+                'import {adviseWorkspaceTurn,disposeMiniLM} from "./src/components/agent/miniLM";',
+                'import {rank} from "../../scripts/frontagent-reasoning-semantic.mjs";',
+                'window.advise=adviseWorkspaceTurn;window.disposeMiniLM=disposeMiniLM;window.rankMath=rank;',
+            ]:[]),
             ...(discovery?[
                 'import {rankKnowledge} from "./src/components/agent/miniLM";',
                 'import {readWllamaCompletion} from "./src/components/agent/wllamaCompletion";',
@@ -47,7 +62,7 @@ const server=createServer((req,res)=>{
     res.setHeader('Cross-Origin-Embedder-Policy','require-corp');
     if(p==='/')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><script type="module" src="/run.js"></script>');
     if(bundle.has(p)) return res.writeHead(200,{'content-type':p.endsWith('.wasm')?'application/wasm':'text/javascript'}).end(bundle.get(p));
-    if(continuity||discovery){
+    if(continuity||discovery||semantic){
         const file=p===miniLMAssets.encoder.path?'mini.onnx':p===miniLMAssets.tokenizer.path?'mini.tokenizer.json':'';
         if(file){
             const asset=resolve(process.argv[2],file);
@@ -60,7 +75,7 @@ const server=createServer((req,res)=>{
             return createReadStream(asset).on('error',()=>res.writeHead(404).end()).pipe(res);
         }
     }
-    const entry=capacity?capacity.matrix.find(m=>m.path===p):p===nanoModel.path?{...nanoModel,file:model}:null;
+    const entry=capacity?capacity.matrix.find(m=>m.path===p):p===profile.path?{...profile,file:model}:null;
     if(!entry)return res.writeHead(404).end();
     const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
     const start=range?Number(range[1]):0,end=range?.[2]?Number(range[2]):entry.bytes-1;
@@ -93,7 +108,13 @@ try{
     page.on('pageerror',error=>console.error(error.message));
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.waitForFunction(()=>window.session&&window.crossOriginIsolated,undefined,{timeout:12000});
-    if (process.argv.includes('--refresh')) {
+    if (selection) {
+        const {compareSelection}=await import('./frontagent-selection.mjs');
+        await compareSelection(page,profile,free);
+    } else if (reasoning) {
+        const {runReasoning}=await import('./frontagent-reasoning.mjs');
+        await runReasoning(page,nanoModel.path,free);
+    } else if (process.argv.includes('--refresh')) {
         const {compareRefresh}=await import('./frontagent-context-refresh.mjs');
         await compareRefresh(page,nanoModel.path,free,assert,process.argv.includes('--held-out'));
     } else for(const test of ['short','overflow','custom','smart','retry']){

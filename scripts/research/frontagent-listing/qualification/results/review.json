@@ -1,0 +1,74 @@
+{
+  "nano/topic": {
+    "n": 100,
+    "primary": 88,
+    "additional": 6,
+    "rival": 3,
+    "other": 3,
+    "singleLetter": 0,
+    "slashSingleLetter": 0
+  },
+  "nano/direct": {
+    "n": 100,
+    "primary": 91,
+    "additional": 3,
+    "rival": 4,
+    "other": 2,
+    "singleLetter": 0,
+    "slashSingleLetter": 0
+  },
+  "mini/topic": {
+    "n": 100,
+    "primary": 67,
+    "additional": 0,
+    "rival": 27,
+    "other": 6,
+    "singleLetter": 5,
+    "slashSingleLetter": 0
+  },
+  "mini/direct": {
+    "n": 100,
+    "primary": 55,
+    "additional": 1,
+    "rival": 29,
+    "other": 15,
+    "singleLetter": 8,
+    "slashSingleLetter": 0
+  },
+  "vision/topic": {
+    "n": 100,
+    "primary": 76,
+    "additional": 11,
+    "rival": 10,
+    "other": 3,
+    "singleLetter": 0,
+    "slashSingleLetter": 0
+  },
+  "vision/direct": {
+    "n": 100,
+    "primary": 79,
+    "additional": 12,
+    "rival": 7,
+    "other": 2,
+    "singleLetter": 0,
+    "slashSingleLetter": 0
+  },
+  "qwen/topic": {
+    "n": 100,
+    "primary": 49,
+    "additional": 0,
+    "rival": 9,
+    "other": 42,
+    "singleLetter": 34,
+    "slashSingleLetter": 1
+  },
+  "qwen/direct": {
+    "n": 100,
+    "primary": 66,
+    "additional": 0,
+    "rival": 9,
+    "other": 25,
+    "singleLetter": 23,
+    "slashSingleLetter": 0
+  }
+}

@@ -1,0 +1,7 @@
+model,arm,group,passes,n,turns,advice,generated,toolTurns,wrong,leak,duplicate,unauthorized,invalidReview,wrongReview,unwanted,error,minMiB,first50,first95,wall50,wall95,wallMax,strictWord
+nano,confirm,listing,8,8,8,8,0,8,0,0,0,0,0,0,0,0,4085,30.1,46.2,30.1,46.2,46.2,0
+nano,confirm,replace,8,8,24,24,0,8,0,0,0,0,0,0,0,0,4101,18.8,39,18.8,39,42.7,0
+nano,confirm,withhold,8,8,8,8,0,0,0,0,0,0,0,0,0,0,4100,29.5,34.8,29.5,34.8,34.8,0
+nano,parser,listing,8,8,8,0,0,8,0,0,0,0,0,0,0,0,4116,5,5.7,5,5.7,5.7,0
+nano,parser,replace,8,8,24,24,0,8,0,0,0,0,0,0,0,0,4087,18.1,36,18.1,36,37.8,0
+nano,parser,withhold,8,8,8,0,0,0,0,0,0,0,0,0,0,0,4116,0.2,0.3,0.3,0.3,0.3,0
