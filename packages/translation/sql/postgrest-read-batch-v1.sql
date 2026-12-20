@@ -24,6 +24,56 @@ BEGIN
       IF jsonb_typeof(p_input->'unitIds') IS DISTINCT FROM 'array' OR jsonb_array_length(p_input->'unitIds') NOT BETWEEN 1 AND 500 THEN RAISE EXCEPTION 'invalid_translation_batch'; END IF;
       IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_input->'unitIds') x WHERE jsonb_typeof(x)<>'string' OR (x#>>'{}') !~ '^[a-f0-9]{64}$') THEN RAISE EXCEPTION 'invalid_translation_key'; END IF;
       IF p_operation='read-current-many' THEN
+        IF to_regclass('translations.record_localizations_v1') IS NOT NULL THEN
+        -- One set of record keys per visible page. Keep the approved head as the
+        -- authority for scope, withdrawal and freshness, even during a backfill.
+        WITH requested AS MATERIALIZED (
+          SELECT k.id,u.version,u.source,h.revision_id,
+            u.source#>>'{unit,resource,connectionId}' AS conn,
+            u.source#>>'{unit,resource,collection}' AS coll,
+            u.source#>>'{unit,resource,propertyPath,0}' AS field,
+            CASE WHEN u.source#>>'{unit,resource,kind}'='record' THEN
+              (SELECT jsonb_agg(part ORDER BY (part->>'column') COLLATE "C")
+               FROM jsonb_array_elements(u.source#>'{unit,resource,key}') part) END AS parts
+          FROM jsonb_array_elements_text(p_input->'unitIds') k(id)
+          JOIN translations.units u ON u.tenant_id=v_t AND u.project_id=v_p AND u.unit_id=k.id
+          JOIN translations.heads h ON h.tenant_id=v_t AND h.project_id=v_p AND h.unit_id=k.id AND h.locale=v_l
+        ), records AS MATERIALIZED (
+          SELECT d.conn,d.coll,d.parts,l.fields FROM
+            (SELECT DISTINCT conn,coll,parts FROM requested WHERE parts IS NOT NULL) d
+          JOIN translations.record_localizations_v1 l ON l.tenant_id=v_t AND l.project_id=v_p
+            AND l.connection_id=d.conn AND l.collection=d.coll AND l.locale=v_l
+            AND l.record_hash=sha256(convert_to(d.parts::text,'UTF8')) AND l.record_key=d.parts
+        -- A projected record can contain long values. Extract its requested slot
+        -- once. Otherwise PostgreSQL can inline the checks into every output key.
+        ), slots AS MATERIALIZED (
+          SELECT q.id,q.version,q.source,q.revision_id,l.fields->q.field AS slot
+          FROM requested q LEFT JOIN records l USING(conn,coll,parts)
+        ), resolved AS MATERIALIZED (
+          SELECT id,version,source,revision_id,CASE WHEN slot->>'unitId'=id
+              AND slot->>'revisionId'=revision_id AND NOT (slot ? 'withdrawn')
+              AND jsonb_typeof(slot->'value')='string' AND slot ? 'contextFingerprint'
+              AND slot->'scope'=p_scope AND slot->>'locale'=v_l
+            THEN slot END AS f
+          FROM slots
+        ), approved AS MATERIALIZED (
+          -- Keep the sparse RPC contract without copying a whole field into
+          -- a synthetic revision or accepting a fallback revision's value key.
+          SELECT a.id,a.version,a.source,coalesce(a.f,r.revision) AS revision,
+            CASE WHEN a.f IS NULL THEN r.revision->'text' ELSE a.f->'value' END AS approved_text
+          FROM resolved a LEFT JOIN translations.revisions r ON a.f IS NULL
+            AND r.tenant_id=v_t AND r.project_id=v_p AND r.unit_id=a.id
+            AND r.locale=v_l AND r.revision_id=a.revision_id
+        )
+        SELECT coalesce(jsonb_agg(jsonb_build_object('unitId',id,'snapshot',jsonb_build_object(
+          'version',version,
+          'source',jsonb_build_object('unit',jsonb_build_object('scope',source->'unit'->'scope'),
+            'sourceVersion',source->'sourceVersion','fingerprint',source->'fingerprint','contextFingerprint',source->'contextFingerprint'),
+          'head',jsonb_build_object('scope',revision->'scope','unitId',revision->'unitId','locale',revision->'locale',
+            'sourceVersion',revision->'sourceVersion','sourceFingerprint',revision->'sourceFingerprint',
+            'contextFingerprint',revision->'contextFingerprint','text',approved_text)))), '[]'::jsonb)
+        INTO v_result FROM approved;
+        ELSE
         SELECT coalesce(jsonb_agg(jsonb_build_object('unitId',k.id,'snapshot',jsonb_build_object(
           'version',u.version,
           'source',jsonb_build_object('unit',jsonb_build_object('scope',u.source->'unit'->'scope'),
@@ -35,6 +85,7 @@ BEGIN
         JOIN translations.units u ON u.tenant_id=v_t AND u.project_id=v_p AND u.unit_id=k.id
         JOIN translations.heads h ON h.tenant_id=u.tenant_id AND h.project_id=u.project_id AND h.unit_id=u.unit_id AND h.locale=v_l
         JOIN translations.revisions r ON r.tenant_id=h.tenant_id AND r.project_id=h.project_id AND r.unit_id=h.unit_id AND r.locale=h.locale AND r.revision_id=h.revision_id;
+        END IF;
       ELSE
       SELECT jsonb_agg(jsonb_build_object('unitId',k.id,'snapshot',jsonb_build_object('version',coalesce(u.version,0),'source',u.source,'head',r.revision)) ORDER BY k.n)
         INTO v_result FROM jsonb_array_elements_text(p_input->'unitIds') WITH ORDINALITY k(id,n)

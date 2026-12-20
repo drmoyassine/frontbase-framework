@@ -12,7 +12,7 @@ export {displayTranslationUnit,type LiveDisplayField} from './live-translation-i
 const identityIds=new Map<string,string>();
 
 /** Bounded current-head read. No page release, capture hash, pinned revision or saved text fallback.
- * Source edits immediately invalidate stale translations while retaining their history in storage. */
+ * Fields configured to retain approval survive source edits. Other copy requires a fresh fingerprint. */
 export async function localizeLiveLayout(input:PageLayoutData,options:{
     scope:LocalizationScope;pageId:string;sourceLocale:string;locale:string;
     reader:Pick<TranslationBatchReader,'readMany'|'readCurrentMany'|'readCurrentHeads'>;menuFields?:LiveDisplayField[];plan?:DisplaySurfacePlan;identityPlan?:TranslationIdentityPlan;
@@ -21,15 +21,19 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
     fieldsOnly?:boolean;
     /** The published directory maps its institution summary and tagline to one column. */
     preferInstitutionTagline?:boolean;
+    /** Authored record field policy provided by the tenant-scoped reader. */
+    recordTranslation?:(record:NonNullable<DisplayField['record']>,field:string)=>'source'|'retain'|undefined;
 }):Promise<PageLayoutData>{
     const layout=homepageDisplayLayout(input);
     if(options.locale===options.sourceLocale)return layout;
     const menuFields=options.menuFields??[];
-    let fields:LiveDisplayField[]=options.fieldsOnly ? [] : homepageDisplayFields(layout,options.plan,{includeInlineRecordTitles:true});
+    let fields:LiveDisplayField[]=options.fieldsOnly ? [] : homepageDisplayFields(layout,options.plan,{includeInlineRecordTitles:true,applyRecordReadPolicies:true});
     if(menuFields.length){
         const claimed=new Set(menuFields.map(field=>JSON.stringify([field.blockId,field.path])));
         fields=fields.filter(field=>!claimed.has(JSON.stringify([field.blockId,field.path]))).concat(menuFields);
     }
+    const disposition=(field:LiveDisplayField)=>field.record&&options.recordTranslation?.(field.record,field.fieldKey??field.path.at(-1)??'');
+    if(options.recordTranslation)fields=fields.filter(field=>disposition(field)!=='source');
     if(fields.length>500)throw Error('live_translation_surface_limit');
     if(!fields.length){options.resolvedFields?.(fields);return layout;}
     const prepared=preparedTranslationIds(options.identityPlan,options.scope,options.pageId);
@@ -94,12 +98,21 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
         if (head.scope.tenantId !== options.scope.tenantId || head.scope.projectId !== options.scope.projectId
             || source.unit.scope.tenantId !== options.scope.tenantId || source.unit.scope.projectId !== options.scope.projectId
             || head.unitId !== id || head.locale !== options.locale) throw Error('live_translation_scope_mismatch');
-        if (head.sourceFingerprint !== source.fingerprint || head.sourceVersion !== source.sourceVersion
-            || head.contextFingerprint !== source.contextFingerprint) continue;
+        const currentProof=head.sourceFingerprint===source.fingerprint && head.sourceVersion===source.sourceVersion
+            && head.contextFingerprint===source.contextFingerprint;
         // Matching occurrences of the same unit can share the current source proof.
         const fingerprints=new Map<string,Promise<string>>();
         for(const index of typeof indexes==='number'?[indexes]:indexes){
             const field=fields[index]!;
+            if(disposition(field)==='retain'||field.retainRecordApproval){
+                // Current approval reads are scope-checked above. Preserve approved
+                // literal values while source reviewers prepare a replacement.
+                const preferred=preferredIds.get(index)===id;
+                if((preferred||!matches.has(index))&&typeof head.text==='string'&&head.text.length<=12000&&!/[{}<>]/.test(head.text))
+                    matches.set(index,head.text);
+                continue;
+            }
+            if(!currentProof)continue;
             let fingerprint=fingerprints.get(field.text);
             if(!fingerprint){
                 // Identity was validated above (or compiled in the verified

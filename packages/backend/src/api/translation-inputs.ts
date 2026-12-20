@@ -8,6 +8,7 @@ import type { MenuItem, MenuDocument } from '@frontbase/edge-core/menus';
 import { MenusStore } from './menus-store.js';
 import { resolveOwnedTranslationConnection, type TranslationStorageHost } from './translation-storage.js';
 import { savedViewHttpPredicate } from './saved-view-http.js';
+import { RecordLocalizationPolicies,recordLocalizationCollection,type RecordLocalizationPolicy } from './record-localization-policy.js';
 import type { SyncStore } from './sync-store.js';
 export type TranslationViewHost = Omit<TranslationStorageHost, 'syncFor'> & { syncFor(tenant: string): Pick<SyncStore, 'getDatasource' | 'getView'> };
 
@@ -29,7 +30,12 @@ export function translationDisplayText(source: string, text: unknown): string {
     if (/[{}]/.test(text.replace(composedToken, ''))) throw Error('translation_text_invalid');
     return text;
 }
-export interface TranslationInput { unit: MessageUnit; context: TranslationContext; pageHash: string }
+export interface TranslationInput {
+    unit:MessageUnit;
+    context:TranslationContext;
+    pageHash:string;
+    localizedField?:{kind:RecordLocalizationPolicy['fields'][number]['kind'];nullable:boolean};
+}
 /** Determinate source invalidation; transport failures must remain distinguishable. */
 export class TranslationInputChanged extends Error {}
 type Pin = { storage: { scope: LocalizationScope }; generation: { sourceLocale: string } };
@@ -87,26 +93,29 @@ export async function translationMenuFields(db: DbRunner, tenant: string, menuId
 }
 /** Read exactly the selected key/text projection; ambiguous keys fail instead of selecting an arbitrary row. */
 export async function extractRecordInput(host: TranslationStorageHost, tenant: string, raw: unknown, pin: Pin,
-    view?: { predicate: string | undefined; checkpoint: unknown }): Promise<TranslationInput> {
+    view?: { predicate: string | undefined; checkpoint: unknown; schema?:string; localizedField?:TranslationInput['localizedField'] }): Promise<TranslationInput> {
     const selection = batchRecordSelectionSchema.parse(raw);
     const parts = selection.keyColumns ?? [{ column: selection.keyColumn!, value: selection.keyValue! }];
     const connection = await resolveOwnedTranslationConnection(host, tenant, { version: 1, datasourceId: selection.datasourceId, endpoint: selection.endpoint, namespace: 'translations' }, pin.storage.scope.projectId);
-    const client = supabasePostgrestClient({ ...connection.options, schema: 'public' });
+    const client = supabasePostgrestClient({ ...connection.options, schema:view?.schema??'public' });
     const load = () => { let query = client.from(selection.table).select(parts.map(part => part.column).join(',') + ',' + selection.field); for (const part of parts) query = query.eq(part.column, part.value); return query.limit(2); };
     const { data, error } = await load();
     if (error || !Array.isArray(data) || data.length !== 1) throw Error();
     const row = z.record(z.unknown()).parse(data[0]);
     const key = parts.map(part => { const value = z.union([z.string().max(4000), z.number().int().safe(), z.boolean()]).parse(row[part.column]); if (String(value) !== String(part.value)) throw Error(); return { column: part.column, value }; });
-    const text = translationPlainText(row[selection.field]);
+    const source=row[selection.field];
+    const text=view?.localizedField && (source===null||typeof source==='number'||typeof source==='boolean'||source==='')
+        ? (source===''?'':JSON.stringify(source))
+        : translationPlainText(source);
     if (view) {
         const base = load();
         const member = await (view.predicate ? base.or(view.predicate) : base);
         if (member.error || !Array.isArray(member.data)) throw Error();
         if (member.data.length !== 1) throw new TranslationInputChanged();
         const checked = z.record(z.unknown()).parse(member.data[0]);
-        if (!key.every(part => checked[part.column] === part.value) || checked[selection.field] !== text) throw new TranslationInputChanged();
+        if (!key.every(part => checked[part.column] === part.value) || checked[selection.field] !== source) throw new TranslationInputChanged();
     }
-    return { unit: { version: 1, scope: pin.storage.scope, resource: { kind: 'record', connectionId: selection.datasourceId, collection: selection.table,
+    return { localizedField:view?.localizedField,unit: { version: 1, scope: pin.storage.scope, resource: { kind: 'record', connectionId: selection.datasourceId, collection: recordLocalizationCollection(view?.schema??'public',selection.table),
         key, propertyPath: [selection.field] }, sourceLocale: pin.generation.sourceLocale, format: 'plain', text, segmenterVersion: 1, placeholders: [] },
         context: { version: 1, role: 'record-field', resourceLabel: ('Record ' + selection.table + ' / ' + selection.field).slice(0, 200) },
         pageHash: await translationInputHash({ destination: connection.destination,
@@ -115,14 +124,18 @@ export async function extractRecordInput(host: TranslationStorageHost, tenant: s
 }
 export async function extractViewRecordInput(host: TranslationViewHost, db: DbRunner, tenant: string, raw: unknown, pin: Pin): Promise<TranslationInput> {
     const selection = batchViewSelectionSchema.parse(raw), store = host.syncFor(tenant), view = await store.getView(selection.viewId);
-    if (!view || view.source_schema!=null&&view.source_schema!=='public') throw new TranslationInputChanged();
+    if (!view) throw new TranslationInputChanged();
     // Legacy SQL-restricted pilot views must first be converted in Data Inspector.
     if (view.target_table.startsWith('fb_live_') && (await db.query('SELECT value FROM settings WHERE tenant_slug = ? AND key = ?', [tenant, 'view_selection_storage:v1:' + view.id]))[0]?.value !== 'saved-filters') throw Error();
     const parts = selection.keyColumns ?? [{ column: selection.keyColumn!, value: selection.keyValue! }];
     if (!view.visible_columns?.includes(selection.field) || !parts.every(part => view.visible_columns!.includes(part.column))) throw Error();
     const predicate = savedViewHttpPredicate(view.filters);
+    const policy=await new RecordLocalizationPolicies(db,tenant).get({datasourceId:view.datasource_id,schema:view.source_schema??'public',table:view.target_table});
+    const field=policy?.fields.find(value=>value.name===selection.field);
+    if(field?.mode==='source')throw new TranslationInputChanged();
+    const localizedField=field?.mode==='localized'?{kind:field.kind,nullable:policy?.columns.find(column=>column.name===selection.field)?.nullable===true}:undefined;
     const input = await extractRecordInput(host, tenant, { kind: 'record', datasourceId: view.datasource_id, endpoint: selection.endpoint,
-        table: view.target_table, ...(selection.keyColumns ? { keyColumns: selection.keyColumns } : { keyColumn: selection.keyColumn, keyValue: selection.keyValue }), field: selection.field }, pin, { predicate, checkpoint: view });
+        table: view.target_table, ...(selection.keyColumns ? { keyColumns: selection.keyColumns } : { keyColumn: selection.keyColumn, keyValue: selection.keyValue }), field: selection.field }, pin, { predicate,schema:view.source_schema??'public',checkpoint:policy?{view,localizationRevision:policy.revision}:view,localizedField });
     // Re-read the owned definition after HTTP I/O to catch edits during extraction.
     if (await translationInputHash(await store.getView(selection.viewId)) !== await translationInputHash(view)) throw Error();
     return input;

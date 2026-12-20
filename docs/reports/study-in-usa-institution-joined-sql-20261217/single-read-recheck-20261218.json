@@ -1,0 +1,91 @@
+{
+  "observedAt": "2026-12-18T06:59:34.141Z",
+  "scope": "existing institution fixture using field-level revisions",
+  "fixture": "https://study-usa-ar-join-staging.frontbase.workers.dev",
+  "unauthenticatedStatus": 404,
+  "complete": 8,
+  "stagedHistoryUnchanged": true,
+  "cache": "off",
+  "rows": [
+    {
+      "path": "/washington-state-university/",
+      "locale": "en",
+      "mode": "split",
+      "status": 200,
+      "primaryRecordReads": 1,
+      "translatedFields": 0,
+      "htmlHash": "e33dab1cd9b58b169af9071cf4b60767d9d2a275f1c83407a207aab3821b4631",
+      "ray": "a6bc4900ab264e4e-KWI"
+    },
+    {
+      "path": "/washington-state-university/",
+      "locale": "en",
+      "mode": "joined",
+      "status": 200,
+      "primaryRecordReads": 1,
+      "translatedFields": 0,
+      "htmlHash": "e33dab1cd9b58b169af9071cf4b60767d9d2a275f1c83407a207aab3821b4631",
+      "ray": "a6bc490989c34e4e-KWI"
+    },
+    {
+      "path": "/washington-state-university/",
+      "locale": "ar",
+      "mode": "split",
+      "status": 200,
+      "primaryRecordReads": 2,
+      "translatedFields": 3,
+      "htmlHash": "03398a8233f6013364f5ae29c92e6a148ca6ff97402ca0b9a68ebde69c07e051",
+      "ray": "a6bc490b4ac24e4e-KWI"
+    },
+    {
+      "path": "/washington-state-university/",
+      "locale": "ar",
+      "mode": "joined",
+      "status": 200,
+      "primaryRecordReads": 1,
+      "translatedFields": 3,
+      "htmlHash": "03398a8233f6013364f5ae29c92e6a148ca6ff97402ca0b9a68ebde69c07e051",
+      "ray": "a6bc490f2d344e4e-KWI"
+    },
+    {
+      "path": "/dominican-university-of-california/",
+      "locale": "en",
+      "mode": "split",
+      "status": 200,
+      "primaryRecordReads": 1,
+      "translatedFields": 0,
+      "htmlHash": "7a67375e709a0351de0805867cb82a008a9562f008123ad71d7753f505345574",
+      "ray": "a6bc49112e3e4e4e-KWI"
+    },
+    {
+      "path": "/dominican-university-of-california/",
+      "locale": "en",
+      "mode": "joined",
+      "status": 200,
+      "primaryRecordReads": 1,
+      "translatedFields": 0,
+      "htmlHash": "7a67375e709a0351de0805867cb82a008a9562f008123ad71d7753f505345574",
+      "ray": "a6bc49126ef74e4e-KWI"
+    },
+    {
+      "path": "/dominican-university-of-california/",
+      "locale": "ar",
+      "mode": "split",
+      "status": 200,
+      "primaryRecordReads": 2,
+      "translatedFields": 3,
+      "htmlHash": "c5910eeb24277f0caa8a84c298a6777967bca7c4ca3f64b023bcc7765b7d9505",
+      "ray": "a6bc49144ff44e4e-KWI"
+    },
+    {
+      "path": "/dominican-university-of-california/",
+      "locale": "ar",
+      "mode": "joined",
+      "status": 200,
+      "primaryRecordReads": 1,
+      "translatedFields": 3,
+      "htmlHash": "c5910eeb24277f0caa8a84c298a6777967bca7c4ca3f64b023bcc7765b7d9505",
+      "ray": "a6bc4916c9d94e4e-KWI"
+    }
+  ]
+}

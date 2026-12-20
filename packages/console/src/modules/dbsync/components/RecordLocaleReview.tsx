@@ -8,12 +8,20 @@ import type { ViewAsset } from './SavedViewInspector';
 type Preview = z.infer<typeof translationRecordPreviewSchema>;
 const root = '/api/project/translation-batches/';
 let generation = 0;
-/** Live rows are addressed by their `id`; records without one cannot carry a stable translation identity. */
-const keyed = (rows: Record<string, unknown>[]) => rows.filter(row => row.id !== undefined && row.id !== null);
+type KeyPart={column:string;value:string|number|boolean};
+function recordKey(row:Record<string,unknown>,columns:string[]):KeyPart[]|undefined{
+    const parts:KeyPart[]=[];
+    for(const column of columns){
+        const value=row[column];
+        if(typeof value!=='string'&&typeof value!=='number'&&typeof value!=='boolean')return;
+        parts.push({column,value});
+    }
+    return parts.length?parts:undefined;
+}
 
 /** Selected-field/per-record locale review inside the Data Inspector: the server re-reads every
  *  record through the owned connection, so this panel only addresses rows and edits translations. */
-export function RecordLocaleReview({ view, rows }: { view: ViewAsset; rows: Record<string, unknown>[] }) {
+export function RecordLocaleReview({ view, rows, primaryKeys }: { view: ViewAsset; rows: Record<string, unknown>[];primaryKeys?:string[] }) {
     const [configuration, setConfiguration] = useState<z.infer<typeof translationGenerationConfigurationSchema> | null>(null);
     const [locale, setLocale] = useState('');
     const [field, setField] = useState('');
@@ -34,9 +42,11 @@ export function RecordLocaleReview({ view, rows }: { view: ViewAsset; rows: Reco
         return () => controller.abort();
     }, []);
     const columns = useMemo(() => (view.visible_columns?.length ? view.visible_columns : view.column_order).filter(name => name !== 'id'), [view.visible_columns, view.column_order]);
-    const selections = useMemo(() => field && configuration ? keyed(rows).map(row => ({
-        kind: 'view-record' as const, viewId: view.id, endpoint: 'supabase' as const, keyColumn: 'id', keyValue: row.id as string | number, field })) : [],
-        [field, configuration, rows, view.id]);
+    const selections = useMemo(() => field && configuration ? rows.flatMap(row=>{
+        const key=recordKey(row,primaryKeys?.length?primaryKeys:['id']);
+        return key?[{kind:'view-record' as const,viewId:view.id,endpoint:'supabase' as const,field,
+            ...(key.length===1?{keyColumn:key[0]!.column,keyValue:key[0]!.value}:{keyColumns:key})}]:[];
+    }):[],[field,configuration,rows,view.id,primaryKeys]);
     useEffect(() => {
         const controller = new AbortController(), current = ++generation;
         setPreview(null); setSelected(''); setText(''); setError('');
@@ -56,13 +66,13 @@ export function RecordLocaleReview({ view, rows }: { view: ViewAsset; rows: Reco
         return () => controller.abort();
     }, [locale, selections, refresh]);
     const active = preview?.fields.find(item => JSON.stringify(item.selection) === selected);
-    async function save() {
+    async function save(clearValue=false) {
         if (!active || !preview || busy) return;
         const current = generation;
         setBusy(true); setError('');
         try {
             const response = await fetch(root + 'record-preview/save/', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ selection: active.selection, locale, token: active.token, text }) });
+                body: JSON.stringify({ selection: active.selection, locale, token: active.token, text, ...(clearValue&&{clearValue:true}) }) });
             if (!response.ok) throw Error();
             const value = translationRecordPreviewSchema.parse(await response.json());
             if (current !== generation) return;
@@ -88,7 +98,7 @@ export function RecordLocaleReview({ view, rows }: { view: ViewAsset; rows: Reco
             <button type="button" className="underline text-sm self-end" disabled={busy || !locale || !field} onClick={() => setRefresh(value => value + 1)}>Reload translations</button>
         </div>
         {error && <p role="alert" className="text-sm">{error}</p>}
-        {locale && field && keyed(rows).length === 0 && <p className="text-sm">Records need a visible <code>id</code> column to carry a stable translation identity.</p>}
+        {locale && field && selections.length === 0 && <p className="text-sm">Records need visible primary key columns to carry a stable translation identity.</p>}
         {busy && !preview && <p role="status">Loading record translations…</p>}
         {preview && <div className="space-y-2">
             <p className="text-xs text-muted-foreground">{preview.fields.length} of {selections.length} records reviewable on this page of results; source text stays untouched.</p>
@@ -102,19 +112,21 @@ export function RecordLocaleReview({ view, rows }: { view: ViewAsset; rows: Reco
                                 Record {identity}
                             </button>
                             <span dir="auto" className="text-sm max-w-md truncate">{item.source}</span>
-                            <span className="text-sm">{translationStateLabels[item.state]} · {item.provenance ? translationProvenanceLabels[item.provenance] : 'no translation'}</span>
+                            <span className="text-sm">{item.localizedField&&item.state==='outdated'?'Needs review':translationStateLabels[item.state]} · {item.provenance ? translationProvenanceLabels[item.provenance] : 'no translation'}</span>
                         </div>
                         {selected === key && <div className="space-y-2">
                             <label>Translation<textarea className="block w-full min-h-24 border rounded" dir="auto" lang={locale} value={text} maxLength={4000}
                                 disabled={busy} onChange={event => setText(event.target.value)} /></label>
-                            <button type="button" className="rounded bg-primary text-primary-foreground px-3 py-1 text-sm" disabled={busy || !text.trim() || text === item.translation}
-                                onClick={() => void save()}>Save translation draft</button>
+                            <button type="button" className="rounded bg-primary text-primary-foreground px-3 py-1 text-sm" disabled={busy || (!item.localizedField&&!text.trim()) || (text===item.translation&&item.state!=='outdated')}
+                                onClick={() => void save()}>{item.localizedField?'Save approved value':'Save translation draft'}</button>
+                            {item.localizedField?.nullable&&<button type="button" className="ml-2 underline text-sm" disabled={busy}
+                                onClick={()=>void save(true)}>Set localized value to null</button>}
                             <p className="text-xs text-muted-foreground">Manual corrections are protected from generated replacements; the record itself never changes.</p>
                         </div>}
                     </li>;
                 })}
             </ul>
-            {preview.fields.length === 0 && <p className="text-sm">No reviewable plain-text values on this page of records.</p>}
+            {preview.fields.length === 0 && <p className="text-sm">No reviewable values on this page of records.</p>}
         </div>}
     </section>;
 }

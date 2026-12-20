@@ -345,6 +345,10 @@ try {
     // changing the client database. Pull until more=false and advance once.
     const foreign = Array.from({length:21},(_,i)=>edit('memory','remote:'+i,{i}));
     await serverPage(foreign.slice(0,16));
+    // A manual flush already drained the last local write. Let its 650 ms
+    // timer expire between the two remote writes. No extra pull should run.
+    await new Promise(resolve=>setTimeout(resolve,850));
+    assert.deepEqual(exchanges.map(row=>row.count),[2,1]);
     await serverPage(foreign.slice(16));
     exchanges.length = 0;
     await client.sync();

@@ -267,9 +267,17 @@ export class OfflineStore {
     }
     sync():Promise<void>{
         if(this.running)return this.running;
+        // Successful manual sync consumes only the debounce it started with.
+        // A later edit or continuation owns a different timer. Keep that timer
+        // and keep the original retry if the exchange fails.
+        const scheduled=this.syncTimer;
         const run=async()=>{
             if(globalThis.navigator?.locks)await navigator.locks.request('fb-sync-'+this.scope,()=>this.flush());
             else await this.flush();
+            if(scheduled!==undefined && this.syncTimer===scheduled){
+                clearTimeout(scheduled);
+                this.syncTimer=undefined;
+            }
         };
         this.running=run()
             .finally(()=>{this.running=undefined;this.track(this)});
