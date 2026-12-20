@@ -1,3 +1,5 @@
+2026-12-20 · **M4 item 10 shared bundles profiled locally.** Pushed through `8b800f22`. [Four-host baseline](../evidence/m4-shared-bundles.md) measured browser transfers, script execution, common backend modules and host-specific costs. Worker, host and configuration gates passed. Next isolate chart loading on public pages. No rollout or DNS change.
+
 2026-12-20 · **M4 item 10 ONNX change qualified locally.** Pushed through `e66167de`. [Full image verification](../evidence/m4-onnx-image.md) at `c430e96c` reduced Docker size by 16.6% unpacked and 12.6% compressed. Real MiniLM, LiteParse OCR and speech passed in Chrome before and after an offline restart. Shared bundle profiling is next. No deployment or DNS change.
 
 2026-12-20 · **M4 item 10 dependency ownership audited locally.** Pushed through `9d6e3791`. [Four host outputs and Docker comparison](../evidence/m4-dependency-ownership.md) identify 33.17 MB compressed savings in the isolated production install layer. Keep the shared browser runtime and LiteParse peers. Full image and offline qualification are pending. No dependency, production or DNS changes.
