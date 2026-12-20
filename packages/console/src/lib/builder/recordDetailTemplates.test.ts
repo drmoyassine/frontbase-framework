@@ -72,8 +72,22 @@ it('uses the existing bound single-record Card hydration for composed field edit
 it('upgrades existing detail wrappers without changing translations, child IDs or related-list behavior',()=>{
  const tree=createRecordDetailTemplate({role:'institution',binding,mapping,previewPath:'/campus/',programBinding:binding});tree[1].type='Repeater';const before=JSON.stringify(tree),upgraded=useSingleRecordCards(tree);expect(upgraded[1].type).toBe('Card');expect(upgraded[1].id).toBe(tree[1].id);expect(upgraded[1].children).toEqual(tree[1].children);expect(upgraded[2]).toEqual(tree[2]);expect(JSON.stringify(tree)).toBe(before);
 });
-it('inventories bound Card fields by the same record identity and excludes unrelated row columns',()=>{
- const tree=createRecordDetailTemplate({role:'program',binding,mapping,previewPath:'/campus/'});tree[1].props.initialRows=[{id:7,title:'History',duration:4,unit:'Year',secret:'UNAUTHORED'}];tree[1].children!.push({id:'conditional-label',type:'Link',props:{text:'Only a label'},visibilityCondition:'record.secret != empty'});const layout=homepageDisplayLayout({root:{},content:tree} as any),fields=homepageDisplayFields(layout);expect(fields.some(field=>(field.fieldKey??field.path.at(-1))==='duration'&&field.record?.connectionId==='ds')).toBe(true);expect(fields.some(field=>field.text==='UNAUTHORED')).toBe(false);expect(layout.content[1].props.localeReadOnly).not.toBe(true);
+it('keeps source-only Card values editable under the same record and hides unrelated columns',()=>{
+ const tree=createRecordDetailTemplate({role:'program',binding,mapping,previewPath:'/campus/'});
+ tree[1].props.initialRows=[{id:7,title:'History',duration:4,unit:'Year',secret:'UNAUTHORED'}];
+ tree[1].children!.push({id:'conditional-label',type:'Link',props:{text:'Only a label'},visibilityCondition:'record.secret != empty'});
+ const layout=homepageDisplayLayout({root:{},content:tree} as any);
+ const translations=homepageDisplayFields(layout);
+ const editable=homepageDisplayFields(layout,undefined,{includeSourceRecordScalars:true});
+ const duration=(field:typeof editable[number])=>(field.fieldKey??field.path.at(-1))==='duration';
+ expect(translations.filter(duration)).toHaveLength(0);
+ expect(editable.find(duration)).toMatchObject({
+  record:{connectionId:'ds',key:[{value:7}]},sourceOnly:true,text:'4'
+ });
+ for(const inventory of [translations,editable]){
+  expect(inventory.some(field=>field.text==='UNAUTHORED')).toBe(false);
+ }
+ expect(layout.content[1].props.localeReadOnly).not.toBe(true);
 });
 
 it('repairs the saved v2 header width without replacing record, text or action identities',()=>{
