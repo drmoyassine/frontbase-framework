@@ -1,42 +1,54 @@
 # Frontbase agent consolidation plan
 
-Reviewed 20 December 2026 through `adc346ea` on `codex/visitor-proof-evidence`. [Execution order](#execution-order) · [All 13 modules](#agent-capability-status) · [3B.1 results](#qualification-before-promotion) · [Next experiment](#proposed-sprint-3b2) · [Reasoning roadmap](#remaining-module-3-work) · [Offline and release work](#immediate-open-tasks) · [Last deployment evidence](#deployment-evidence)
+Reviewed 20 December 2026 against GitHub main `8c605704` and research branch `codex/visitor-proof-evidence` at `3ea413e6`. [Priorities](#execution-order) · [Runtime coverage](#runtime-coverage) · [All 13 modules](#agent-capability-status) · [3B.2 proposal](#proposed-sprint-3b2) · [Offline checks](#offline-verification-checkpoint) · [Release work](#immediate-open-tasks)
 
 ## Current position
 
-**3B.1 is complete in the browser lab. Smart remains unchanged.** The [independent 3A and 3B run](../evidence/frontagent-qualification-3ab.md) exposed 56 wrong-source calls. The [3B.1 rerun](../evidence/frontagent-intent-3b1.md) eliminated all 56 on the tested cases. The remaining problems are a timed-out Qwen request, missed list requests and incorrect answers after a change of subject. A separate 500-run list experiment passed. Its interaction with the full router is still unknown.
+**Keep the published Smart behavior while comparing the 3B.1 fixes.** The shared harness, editable agent profiles, discovery and memory are usable within the [tested scope](#agent-capability-status). The next product decision is whether a safer routing policy can handle a change of mind, select the correct resource and give a useful answer. The offline installer fix can be reviewed separately.
 
-**Next decision.** Use [proposed Sprint 3B.2](#proposed-sprint-3b2) to decide whether one combined candidate merits host testing. Keep the current defaults while gathering evidence. For Module 3, aim for 95% in each category and investigate every regression. A wrong source, unauthorized action, disclosure or duplicate effect disqualifies the candidate. The [memory criteria](#memory-sprints) and [public release requirements](../history/PUBLIC-RELEASE-STRATEGY.md) retain their own thresholds.
+| What we learned | What it changes |
+| --- | --- |
+| [3A and 3B qualification](../evidence/frontagent-qualification-3ab.md) found 56 wrong-source requests. [3B.1](#qualification-before-promotion) recovered those cases and recorded zero wrong-source calls across 10,924 targeted runs. | Keep the interruption handling as a candidate. The full original bank still needs a rerun with the combined changes. |
+| The agent dropped the previous request on all 400 new topic switches. On separate review it still explicitly selected the wrong answer 68 times. | Measure routing and factual conclusions separately. Changing a grader can resolve a quotation error. It cannot fix a wrong answer. |
+| Explicit lists passed 353/400. A separate trial passed 500/500. A [parser check](#list-request-review) recognized all 125 archived phrasings after two small changes in memory. | Isolate the effect of parsing from MiniLM confirmation. Keep the original Qwen timeout in the record. |
+| [Short record reads](../evidence/frontagent-offline-2k5.md#4--published-revision-across-runtimes) passed 180/180 on Nano, Docker Qwen and Workers AI. | This supports shared field and permission handling. Open conversation, provider latency and the new router each need their own tests. |
 
 ### Execution order
 
-| Order | Work | Decision |
+| Priority | Deliverable | Decision to make |
 | --- | --- | --- |
-| Maintain | [Phases A and B](#where-we-are) and [Modules 0–2](#agent-capability-status) | Keep the shared profile, Studio, offline storage, memory and permission contracts. Recheck affected behavior when a change touches it. |
-| Completed | [3.0A through 3.0B.8](#experiment-register) | Keep the direct, tool, MiniLM and LFM comparisons as controls. Pause dedicated LFM reasoning and weight edits. |
-| Completed | [3.0C and 3.0D](../evidence/frontagent-correction-strategies.md) | Retire the extra review pass and preserve the paired tests. The initial diagnostic improvement failed to repeat. |
-| Completed | [3.0E](#30e-selection) and [3.0Q.1 through 3.0Q.4](#30q-quantized-qwen) | Close the Mini selector screen. Retain stock Qwen for comparisons and keep the failure cases. |
-| Completed | [3.0Q.5](#30q5-extended-thinking) | Compare natural completion with a reserved answer budget, including larger windows through 64K. |
-| Screened locally | [3A · First-turn routing](../evidence/frontagent-routing-3a.md) | Keep the first-turn results, the definition versus read failures and the frozen v9 regression run. |
-| Screened locally | [3B · Multi-turn clarification](#3b-multi-turn-clarification) | Keep the synthetic page-picker experiment separate from production. Preserve correction, abandonment, stale-reference and factual failures. |
-| Failed | [3A and 3B independent qualification](../evidence/frontagent-qualification-3ab.md) | All four profiles passed 11 of 20 categories at 95% or above. Each returned 10 stale fields. No promotion. |
-| Screened locally | [3B.1 · Intent after interruption](../evidence/frontagent-intent-3b1.md) | No wrong-source calls on the targeted rerun. One timeout. Independently review generated answers after topic changes. |
-| Next, proposed | [3B.2 · Combine and retest](#proposed-sprint-3b2) | Compare the same router with and without the list rule. Score the route, exact source, factual answer and timeout separately. |
-| Before promotion | [Independent and host checks](#qualification-before-promotion) | Freeze one candidate. Test unseen cases, cancellation, revocation and restart on supported runtimes. |
-| Then | [3C–3H · Smart reasoning](#remaining-module-3-work) | Evaluate strategy, calibration, switching, verification, controls and runtime parity. |
-| Later | [Modules 4–8](#acceptance-exercises) | Generative UI → visual loop → browser actions → hybrid execution → multi-agent orchestration. Each extends the same published profile. |
-| Separate release work | [Offline acceptance and packaging](#immediate-open-tasks) | Repeat on the chosen release candidate. Physical mobile tests remain open by request. Keep [training](frontagent-training.md) and [consumer cutover](#phase-c--consumer-cutover) deferred. |
+| Now · Quality | [Proposed Sprint 3B.2](#proposed-sprint-3b2) | Compare existing Smart, unchanged 3B.1, corrected parsing and MiniLM confirmation. Retain the smallest change that improves useful answers without introducing unsafe reads. |
+| In parallel · Reliability | [2K.5 recovery and integration](#immediate-open-tasks) | Review the bounded WASM cache retry and storage warning against main. Verify the fix on a pinned build independently of adopting any research code. |
+| Before promotion | [Independent and host checks](#independent-and-host-checks) | Freeze one candidate, run fresh cases and verify profiles, grants, cancellation and restart at the host boundary. Review each supported runtime separately. |
+| Then · Module 3 | [3C–3H](#remaining-module-3-work) | Investigate strategies with a measurable gain, then calibrate, test switching, verify outcomes, expose proven controls and qualify the runtimes. Retain existing Smart if the router fails. |
+| Product sequence | [Modules 4–8](#acceptance-exercises) | Start with one authorized, saved, reactive UI. Trace its decisions in the visual loop before adding browser actions, server handoff and delegated runs. |
+| Independent release work | [Host and package checks](#immediate-open-tasks) | Recheck installed builds on the three sites, then qualify all 11 packages and the Docker, Cloudflare and Vercel starters. Physical mobile tests stay open. |
+
+**Keep stable.** [Phases A and B](#where-we-are) delivered the shared contract and application-owned editors. Use the existing **AI Agents → Prompt, Loop, Settings and Test** workflow. Retain the [Module 0 acceptance criteria](#module-0--unified-frontagent-configuration) when extending it. Use one versioned policy per agent. Every host enforces its own authorized operations.
+
+**Research boundaries.** The [3.0 experiments](#experiment-register) are archived. Dedicated LFM reasoning and weight edits are paused. MiniLM supplies relevance and ambiguity signals. [Horizon Bounded](#reasoning-baseline) remains a research control. The [95% target](../history/DECISIONS.md) guides each Module 3 category. Wrong-source selections, unauthorized actions, disclosures and duplicate effects remain disqualifying. Preserve separate [memory thresholds](#memory-sprints) and [release criteria](../history/PUBLIC-RELEASE-STRATEGY.md). [Training](frontagent-training.md), multilingual expansion, video and [Phase C](#phase-c--consumer-cutover) remain deferred.
+
+### Runtime coverage
+
+| Surface | Current path in source | Boundary to preserve |
+| --- | --- | --- |
+| [Browser workspace](../guides/frontagent-browser.md) | wllama on CPU with Nano, Mini, Vision or stock Qwen. Nano starts unconfigured workspaces. MiniLM defaults on and respects saved opt-outs. | Selected models and assets must be prepared before disconnection. Vision and Qwen image support needs the matching projector. Offline tools are limited to approved local capabilities. |
+| [Browser visitor](../guides/offline.md#use-a-published-app-or-visitor-chat) | Text chat with the published model. Eligible personal data syncs when connected. | First installation needs a reachable origin or local mirror. A prepared chat can reopen offline. A visitor with the same model name as a workspace agent has its own grants. |
+| Docker | Stock Qwen3.5-0.8B serves workspace and visitor requests. A local server can be provisioned from [offline media](../guides/offline.md#prepare-the-workspace-from-local-media). | The client must reach the host for new replies. A server isolated from the internet and a disconnected client are separate cases. |
+| Connected provider | Published workspace profiles can use an authorized provider. Workers AI has isolated [read and streaming evidence](../evidence/frontagent-offline-2k5.md#4--published-revision-across-runtimes). | Hosted discovery uses keywords. Test each provider’s settings and failures. Remote visitor inference is unavailable. |
+
+**Offline scope.** A prepared [builder](../guides/offline.md#use-the-builder) can reopen with a passphrase, edit and create private drafts. Publication, live data and signed submissions require connectivity. Only eligible anonymous pages can reopen from saved snapshots. Acknowledged personal records can be restored after device loss. Local-only edits can be lost on eviction. The [2K checks](#offline-verification-checkpoint) separate observed results from simulation.
 
 ### Deployment evidence
 
-The local [2K.5 recovery change](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) at `e6fc56d6` and Module 3 experiments are separate from the deployments below. This checkout and the local `origin/main` snapshot at [`8c605704`](https://github.com/drmoyassine/frontbase-framework/commit/8c6057044040984e861f9f66e7bef0e9304f6c5c) diverged at `6ba2120f`. The following entries are dated evidence. No live status or registry checks were made during this review.
+GitHub main was [`8c605704`](https://github.com/drmoyassine/frontbase-framework/commit/8c6057044040984e861f9f66e7bef0e9304f6c5c) on 20 December. [Contracts passed](https://github.com/drmoyassine/frontbase-framework/actions/runs/50401989519). Since `6ba2120f`, main has nine commits outside the research branch and the branch has 23 outside main. The [2K.5 recovery change](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) at `e6fc56d6` and [3B coordinator](../../packages/agent/src/control-plane/clarification.ts) are local to the branch. No product caller currently invokes the coordinator. The [3B.1 policy](../../scripts/research/frontagent-intent/intent.mjs) runs in the research harness. The site entries below describe past checks. This review did not probe production.
 
 | Surface | Last verified state | Scope |
 | --- | --- | --- |
 | VPS | [PR #76 · `6ba2120f`](../evidence/frontagent-offline-2k5.md#vps-visitor-installation-at-6ba2120f) | Six healthy services. Dedicated read-only files for Nano, Mini, Vision, Qwen and MiniLM. Only the files granted by the published profile are available. The live Qwen visitor answered after a full offline restart. A separate copy of the same image installed on loopback alone and used the clock after its server stopped. |
 | Study in USA | [FrontAgent tests at `7cab94a7`](../evidence/frontagent-offline-2k5.md#deployment-and-offline-checks-at-7cab94a7) | The [main audit](https://github.com/drmoyassine/frontbase-framework/blob/8c6057044040984e861f9f66e7bef0e9304f6c5c/docs/history/PUBLIC-RELEASE-AUDIT.md) records a later deployment of `88fe95d8` for record localization. Repeat FrontAgent acceptance on a pinned candidate. |
 | Frontbase Cloud | [Last recorded FrontAgent rollout at `7cab94a7`](../evidence/frontagent-offline-2k5.md#deployment-and-offline-checks-at-7cab94a7) | Deployed assets were tested in isolation. The dedicated public model directory is a VPS feature. |
-| npm | [0.6.0 Developer Preview](../evidence/frontagent-browser-profiles.md#public-npm-release) | All 11 registry `latest` tags rechecked on 18 December. The recent memory and offline changes are available from source. Package preparation and hosted starter checks remain separate. |
+| npm | [0.6.0 Developer Preview](../evidence/frontagent-browser-profiles.md#public-npm-release) | On 20 December the public registry returned 0.6.0 for all 11 `@frontbase-framework` packages under `latest`. Only tags were checked. The next preview needs fresh installs, offline verification and starter checks. |
 
 **Supported paths.** A new visitor needs a reachable local site for installation. Prepared browser chat can continue when that site goes offline. [Visitor chat is text only](../guides/offline.md#install-a-published-visitor-agent-without-internet-access), including the Vision profile. [Workspace image input](../evidence/frontagent-offline-2k5.md#local-qualification-before-promotion) has separate coverage. Visitor image support would require an approved projector, a profile grant and a fresh offline image test. Keep it separate from acceptance of the current text installer.
 
@@ -141,11 +153,11 @@ The package names below record the initial handoff. The current distribution use
 
 ### Immediate open tasks
 
-**Agent work starts with [3B.2](#proposed-sprint-3b2).** The release work below can proceed independently. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed the scoped software checks using disposable identities. A release still needs a pinned integration commit, host-specific checks and a rollback record.
+**The next proposed comparison is [3B.2](#proposed-sprint-3b2).** The release work below can proceed independently. The [2K.5 run](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed the scoped software checks using disposable identities. A release still needs a pinned integration commit, host-specific checks and a rollback record.
 
 | Order | Evidence so far | Remaining work or limits |
 | --- | --- | --- |
-| Before release testing · Integration and CI | The [2K.5 recovery fix](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) is in `e6fc56d6`. The local [3B.1 checks](../evidence/frontagent-intent-3b1.md#verification-and-next-step) passed 90 focused tests, workspace check and build. The recorded benchmark has one error. | Reconcile the recovery fix with current main. Identify exactly which changes ship, keep experimental policies inactive, and rerun contracts, package budgets, isolation checks and the offline suite on that commit. |
+| Before release testing · Integration and CI | Current main passed contracts. The local [3B.1 checks](../evidence/frontagent-intent-3b1.md#verification-and-next-step) passed 90 focused tests, workspace check and build. The primary browser benchmark retains one timeout. | Review the [offline installer change](../../packages/frontagent/src/offline/prepare.ts) and [regression tests](../../packages/frontagent/test/offline-cache.mjs) from `e6fc56d6` independently. Check one bounded WASM retry after a network error, no retry on quota failure, interrupted setup and the warning about unsynced edits. Rerun contracts, budgets, isolation and offline checks on the integrated commit. |
 | 1 · Personal sync | Two independent devices, deployed Supabase Auth and PostgreSQL. Offline restart, conflicts, dropped acknowledgement, revocation, deletion and unrelated identities passed. | Repeat on the release candidate. No customer accounts were used. |
 | 2 · Builder and published apps | The combined restart, Nano read, server conflict, lost sign-in, fresh authorization and private copy passed. The forms suite checked field eligibility, removal, denial and single inbox delivery. | Signed submissions require connectivity. Additional data adapters, retention and erasure remain separate work. |
 | 3 · Mobile recovery | Simulations passed enforced quota, interrupted upgrade and complete loss of site data. The acknowledged version returned. The pending change was lost. | **Open on physical hardware.** Repeat low storage, restart and OS eviction with disposable data. Measure storage, memory and latency. |
@@ -347,16 +359,36 @@ All 400 fresh topic switches closed the pending request and used no tool. The or
 
 **Arithmetic.** The four original profiles shared one native Horizon run of 100 requests. It scored 87 exact answers and 88 after checking. [Stock MiniLM](../evidence/frontagent-intent-3b1.md#minilm-and-numerical-verification) accepted all 100 incorrect alternatives and all six actual numeric errors in the true/false probe. Use it for relevance. Validate the requested operation, operands, units and sources before calling a permitted calculator. Report arithmetic separately from routing.
 
+#### List request review
+
+**The contribution of MiniLM to the 500 successful runs remains unknown.** In [workspace inference](../../packages/console/src/components/agent/deviceInference.ts), eligible [exact reads](../../packages/console/src/components/agent/system1Read.ts) can complete before the encoder runs. The [list experiment](../../scripts/research/frontagent-intent/lists.mjs) changed both the wording the parser receives and the confirmation rule. Compare those changes separately.
+
+On 20 December, a read-only replay used Node 26.7.0 and the [same parser](../../packages/console/src/components/agent/system1Requests.ts) found on main. It checked the expected operation name on each distinct request once. No inference, grants, network calls or tool execution were involved.
+
+| Parser used in memory | Original 25 | Additional 100 | Negative variants recognized as reads |
+| --- | ---: | ---: | ---: |
+| Current | 0/25 | 0/100 | 0/750 |
+| Match “all of” before “all” | 15/25 | 100/100 | 0/750 |
+| Also recognize “I want to see” and “I would like to see” | 25/25 | 100/100 | 0/750 |
+
+To reproduce, load the `prior` and `extra` arrays from `followup()` in the list experiment. Compare `parseRead(q)?.name` with each expected key. In a temporary copy try `(?:all of |all )?` in the subject matcher, then add the two opening phrases to the command matcher. Repeat the [six counterexamples](../../scripts/research/frontagent-intent/lists.test.mjs) per request. These are narrow, related examples. A parser miss can still lead to a correct generated tool call. A match alone never authorizes a read.
+
 #### Proposed Sprint 3B.2
 
-**Question.** Can the list rule improve completion time and read accuracy inside the full router while preserving correct replies, clarification and source selection? Start with the [archived candidate and list trial](../../scripts/research/frontagent-intent/README.md). Keep this work in the lab.
+**Question.** Which change improves end-to-end list accuracy and latency without disrupting normal conversation, access checks or correction handling? Start with the [archived candidate](../../scripts/research/frontagent-intent/README.md). Keep the experiment local.
 
-| Step | Comparison | Decision evidence |
+| Comparison | What stays fixed | What it tells us |
 | --- | --- | --- |
-| 1 · Fix scoring before tuning | Freeze the rubric and answer key. Include first and last, words and letters, quoted alternatives, contradictory conclusions, unsupported answers and genuine ambiguity. | Grade active intent, action, record and field, and final conclusion separately. Count incomplete runs. Independently review ambiguous answers without knowing the model or variant. |
-| 2 · Change one rule | Compare 3B.1 with and without confirmed list reads on identical fixtures. Use existing Smart as the product baseline. Vary negation, exclusions, definitions, compound requests, missing votes, competing scopes, and unavailable or revoked tools. | No generation for a confirmed eligible read. No read on disagreement. Preserve focused clarification, cancellation and safe recovery. Include unrelated tools and data from several sectors. |
-| 3 · Measure the whole turn | Record queue, discovery, dispatch, tool wait, generation, first visible text and completion. Separate cold and warm runs, generated and direct responses, and stubbed and live tools. | Report p50, p95, maximum and timeout count. Reproduce the original Qwen case. Show that cancellation ends the run and late results cannot appear. |
-| 4 · Freeze and compare | Replay the complete 20-category bank, all 3B.1 failures and controls, the 93-turn suite, live-clock checks and the 2K.5 compass/read pair. Reserve new wording families for independent evaluation. | Show gains and losses per category against each baseline. Decide whether to retain, narrow or discard the rule. Keep any remaining error visible. |
+| Current Smart versus unchanged 3B.1 | Same profile, grants, models, case order and data | Measure the overall change from the product baseline. |
+| 3B.1 versus 3B.1 with the two parser changes | Same decision and authorization rules | Measure how much word recognition alone recovers. |
+| Corrected parser with and without MiniLM confirmation | Identical recognized phrasings, grants, output formatting and turn limits | Estimate the additional errors prevented, correct reads lost and latency introduced by confirmation. Preserve the separate 500-run result as a historical comparison. |
+
+1. **Freeze the answer rubric first.** Distinguish a quoted alternative from the selected answer. Include first versus last, words versus letters, contradictory replies and genuine ambiguity. Score intent, action, source, field and final answer separately. Independently review uncertain conclusions without revealing the model or variant.
+2. **Test negative cases before scaling.** Include negation, filters, exclusions, compound commands, similar tool names, cancellations, absent or conflicting votes, changed grants and ordinary conversation. Keep Direct tool-free. Preserve custom prompts, skills, retrieval restrictions, opt-outs and budgets. No read on an ambiguous request. No fallback through generation after a dispatched read fails.
+3. **Trace the full turn.** Record queue, discovery, dispatch, tool wait, generation, first visible text and completion. Separate cold and warm sessions, generated and direct answers, and fixtures and live tools. Report p50, p95, maximum and timeout count. Replay the Qwen timeout case and test cancellation with a late result. A fast alternate route alone cannot explain the earlier stall.
+4. **Freeze and compare.** Replay all 20 original categories, 3B.1 failures and controls, the 93-turn suite, live-clock checks and the 2K.5 compass/read pair. Reserve unseen wording families and unrelated application domains for the [independent checks](#independent-and-host-checks). Report paired gains and losses by profile.
+
+**Decision rule.** Prefer parser changes alone if MiniLM confirmation adds no measurable benefit at comparable safety. Keep confirmation only where it prevents errors at an acceptable cost in missed reads, clarification and latency. Keep the interruption fix independently reviewable. If neither list variant improves the outcome, retain current list handling and record the remaining failures. A factual mistake after a correct topic switch belongs in answer evaluation.
 
 Start with 12–16 cases, then 40–60 fresh cases if useful. Stop on a source or permission failure. Run one generator at a time at 4,096 tokens and six CPU threads. Keep at least 2 GiB available, allow additional startup headroom, checkpoint between conversations and pause under memory pressure. Avoid concurrent builds.
 
