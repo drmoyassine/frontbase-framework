@@ -1,3 +1,5 @@
+2026-12-20 · **M4 item 10 Docker baseline measured.** Pushed `2d47f9ff` and `291ab89c`. [Docker evidence](../evidence/m4-docker.md) compares the pushed revision with `c674a411`. Both builds passed staging and 24/24 local starts were healthy. Candidate size was essentially unchanged. Slower readiness medians remain unresolved. No production changes or promotion.
+
 2026-12-20 · **M4 item 10 FrontAgent SDK reuse verified locally.** Pushed `a3765baf` and `c674a411`. [Build comparison](../evidence/m4-frontagent-sdk.md) at `2d47f9ff` removed one SDK compilation. SDK and packaging time fell 47.5% and 30.9% in opposite orders. Rechecked byte parity, fallback, inference rejection, offline sync, EN/AR restarts and all 11 budgets. Host checks remain open. No production changes.
 
 2026-12-20 · **M4 item 10 Builder size repair verified locally.** Pushed `777c924b`. [Builder package repair](../evidence/m4-builder-size.md) at `a3765baf` passes all 11 budgets, clean standalone and full imports, type and browser checks and offline EN/AR recovery. Builder is 93,591 packed and 517,926 extracted bytes. No limits changed. Host qualification remains open. No promotion.
