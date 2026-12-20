@@ -54,6 +54,9 @@ assert.equal((await app.request('/edit/test')).status, 200);
 assert.deepEqual(embedded, builtins);
 const online = panel.reshapeRegistryDescriptor(wire);
 assert.deepEqual(JSON.parse(JSON.stringify(online)), builtins);
+// Property panels enumerate components in authored order. Object equality ignores key order.
+assert.deepEqual(Object.keys(builtins.components), Object.keys(online.components));
+assert.deepEqual(Object.keys(embedded.components), Object.keys(online.components));
 for (const [type, definition] of Object.entries(builtins.components)) {
     assert.deepEqual(fields(panel.getDescriptorComponent(type)), fields(online.components[type]), type);
     assert.deepEqual(fields(definition), fields(online.components[type]), type);
