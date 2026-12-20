@@ -55,12 +55,20 @@ RUN pnpm install --prod --frozen-lockfile
 RUN test -x packages/backend/node_modules/.bin/frontbase
 
 FROM runtime-deps AS runtime
-# Merge the compiled workspace into the production install. The build stage
-# already contains the package sources, so no earlier source copy is needed.
-COPY --from=build /app/packages ./packages
-COPY --from=build /app/examples/cf-full ./examples/cf-full
-RUN test -f examples/cf-full/dist/node.mjs && test -f examples/cf-full/console-dist/react/hydrate.js \
-    || { echo "✗ build artifacts incomplete (node.mjs / staged hydrate.js missing)"; exit 1; }
+# The Node server resolves workspace modules and native bindings at runtime.
+# Skip npm release staging and the duplicate Console build before layer creation.
+COPY --from=build --exclude=frontbase/dist --exclude=console/dist /app/packages/ ./packages/
+COPY --from=build --parents /app/packages/frontbase/dist/./**/LICENSE* \
+    /app/packages/frontbase/dist/./**/NOTICE* /app/packages/frontbase/dist/./**/THIRD-PARTY-NOTICES* ./notices/
+# Only the Node entry and its disk-backed assets belong in this host image.
+COPY --from=build /app/examples/cf-full/dist/node.mjs ./examples/cf-full/dist/
+COPY --from=build /app/examples/cf-full/console-dist/ ./examples/cf-full/console-dist/
+RUN test -f examples/cf-full/console-dist/react/hydrate.js \
+    && test -f examples/cf-full/console-dist/frontbase-admin/index.html \
+    && test -f notices/NOTICE && test -f notices/LICENSE \
+    && test ! -e packages/frontbase/dist && test ! -e packages/console/dist \
+    && test ! -e examples/cf-full/deno-dist \
+    || { echo "Unexpected Node runtime payload"; exit 1; }
 USER node
 WORKDIR /app/examples/cf-full
 EXPOSE 8787
