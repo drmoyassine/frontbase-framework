@@ -162,6 +162,7 @@ jobs:
           node packages/backend/test/cloud-publication-snapshot.mjs
           node packages/backend/test/offline-sync.mjs
           node packages/backend/test/offline-builder.mjs
+          node --test packages/frontagent/test/sdk-handoff.mjs
           node packages/frontagent/test/offline-replication.mjs
           node scripts/test-frontagent-offline.mjs
           node scripts/test-frontagent-offline-app.mjs
