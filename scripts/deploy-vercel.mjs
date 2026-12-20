@@ -70,7 +70,7 @@ if(!['preview','production'].includes(environment))throw Error('invalid_vercel_e
 
 // ---- 0. Build + gates: judge the exact tree that is about to ship ----
 console.log('→ building examples/cf-full (vercel Node bundle + api/cms.mjs + console-dist)...');
-const build = spawnSync('node', ['build.mjs'], { cwd: exampleRoot, stdio: 'inherit' });
+const build = spawnSync('node', ['build.mjs', '--target', 'vercel'], { cwd: exampleRoot, stdio: 'inherit' });
 if (build.status !== 0) {
     console.error('\n✗ build failed — fix the error above before deploying.');
     process.exit(1);

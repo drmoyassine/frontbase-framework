@@ -20,14 +20,26 @@ GET  /api/console/setup/*  retained first-run initialization surface
 ANY  /api/console/*        410 Gone for every other legacy route
 ```
 
+## Build one host
+
+Run from the repository root after `pnpm install --frozen-lockfile`. Each command rebuilds the workspace dependencies and shared browser assets before emitting its own server files in `examples/cf-full`. These commands build locally and do not deploy.
+
+| Command | Host output |
+| --- | --- |
+| `pnpm build --target docker` | `dist/node.mjs` and `dist/notices/` for the application image |
+| `pnpm build --target cloudflare` | `dist/worker.mjs` and `dist/pg-worker.mjs` |
+| `pnpm build --target vercel` | `dist/vercel.mjs` and the tracked `api/cms.mjs` |
+| `pnpm build --target deno` | `dist/deno.mjs` and the standalone `deno-dist/` tree |
+
+All targets stage `console-dist/`. Vercel and Deno also build `dist/state-db.mjs` for local deployment validation. The Vercel build may update the tracked function. Review the diff before committing a Vercel release.
+
+Use `pnpm build` or `pnpm -r build` for all hosts, npm packaging, operators and smoke fixtures. After workspace dependencies are built, `node build.mjs --target cloudflare` from this directory runs just the host compiler. Substitute any target above. The direct compiler reuses existing package builds and builds missing prerequisites. Docker notice staging runs through the root command.
+
+Building one host leaves previous outputs for other hosts in place. Publish only that host's artifacts. To verify selection, run `node examples/cf-full/test/build-targets.mjs` from the root in a disposable checkout after a full build.
+
 ## What deploys
 
-`build.mjs` pre-bundles the workspace packages into `dist/worker.mjs`
-(about **489 KB min+gzip**, under CF's 1 MB limit), with the service-worker bundle
-inlined and `wrangler.toml` set to `no_bundle = true`. The console stays
-outside the Worker under `console-dist/frontbase-admin/` and Wrangler uploads it
-through the `ASSETS` binding. The request path is pure Web-standard (Web Crypto for
-PBKDF2 + the HS256 session JWT; the D1 binding for storage) — **no** `nodejs_compat`.
+The Cloudflare build inlines the service worker into `dist/worker.mjs` and emits a separate PostgreSQL adapter. [Wrangler](wrangler.toml) uses `no_bundle` and `nodejs_compat`. The Console is served through the `ASSETS` binding from `console-dist/frontbase-admin/`. The build reports the current entry size.
 
 Optional AI / queue / object-store SDKs are dynamic-imported behind feature
 executors a basic D1 CMS never invokes; they're mapped to a throwing stub so the
@@ -58,7 +70,7 @@ cp .env.example .env                              # set SESSION_SECRET (+ option
 docker compose up -d --build                      # http://127.0.0.1:8787/frontbase-admin
 ```
 
-No pre-build needed: the image runs `pnpm -r build`, which stages the console
+No pre-build needed: the image runs `pnpm build --target docker`, which stages the console
 (`packages/console` source → `console-dist/frontbase-admin`) and the hydration
 bundle (`console-dist/react`) itself.
 
@@ -169,6 +181,6 @@ The Deno deploy root is self-contained (deployctl ships this tree):
 `deno.mjs` (byte-identical to `dist/deno.mjs`), `deno.json`
 (`compilerOptions.lib: ["deno.window", "esnext"]`), and a fresh `console-dist/`
 copy including the root `icon.png`. It is gitignored and rebuilt by
-`node build.mjs`; the artifact gate
+`node build.mjs --target deno`; the artifact gate
 ([`scripts/verify-host-artifact.mjs`](../../scripts/verify-host-artifact.mjs))
 asserts the staged entry ≡ the dist entry before any deploy.

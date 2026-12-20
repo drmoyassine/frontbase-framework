@@ -4,6 +4,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rm
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { agentNotice, stageNotices } from '../../scripts/runtime-notices.mjs';
 import { drizzleNotice, stageVerifiedDrizzle } from '../../scripts/stage-verified-drizzle.mjs';
 
 const packageRoot = fileURLToPath(new URL('.', import.meta.url));
@@ -242,10 +243,7 @@ dependencies['@types/json-schema'] = '7.0.15';
 
 stageVerifiedDrizzle(root, output);
 cpSync(resolve(packageRoot, 'README.md'), resolve(output, 'README.md'));
-cpSync(resolve(root, 'LICENSE'), resolve(output, 'LICENSE'));
-cpSync(resolve(root, 'packages/liteparse/node_modules/xlsx/LICENSE'), resolve(output, 'LICENSE-SHEETJS'));
-writeFileSync(resolve(output, 'NOTICE'), drizzleNotice + '\n'
-    + 'Bundled @supabase/auth-js 2.117.3 with a declaration-only WebAuthn compatibility correction. The upstream license and JavaScript are retained.\n');
+stageNotices(root, output);
 const { name, version, description, type, repository, license, engines, homepage, bugs, keywords } = release;
 const { publishConfig } = release;
 writeFileSync(resolve(output, 'package.json'), JSON.stringify({
@@ -342,7 +340,7 @@ for (const module of standalonePackages) {
         runtimeDependencies['@types/json-schema'] = dependencies['@types/json-schema'];
         cpSync(resolve(output, 'LICENSE'), resolve(destination, 'LICENSE-FRONTBASE'));
         files.add('browser-runtime').add('docker').add('LICENSE-FRONTBASE');
-        notices.push('The bundled Supabase SDK retains its upstream JavaScript and license. The WebAuthn declaration contains the release compatibility correction.');
+        notices.push(agentNotice);
     }
     if (module === 'backend') {
         cpSync(resolve(output, 'node_modules/drizzle-orm'), resolve(destination, 'node_modules/drizzle-orm'), { recursive: true });
