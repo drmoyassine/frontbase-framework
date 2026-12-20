@@ -34,7 +34,10 @@ it('allows Local Edge profile editing when the source snapshot is read-only', as
     const create = await screen.findByRole('button',{name:'Create agent profile'});
     expect(create).toBeEnabled();
     fireEvent.click(create);
-    expect(screen.getByRole('button',{name:'Save Profile'})).toBeEnabled();
+    const save = screen.getByRole('button',{name:'Save draft'});
+    expect(save).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText('e.g. Sales Assistant'),{target:{value:'Local assistant'}});
+    expect(save).toBeEnabled();
 });
 it('lists a stopped GPU-only deployment, filters on its filename, and opens its session controls', async () => {
     const fetcher=vi.fn(async (url: string) => {
@@ -60,7 +63,9 @@ it('lists a stopped GPU-only deployment, filters on its filename, and opens its 
     expect(screen.queryByText('/api/agents/v1/responses')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Close'}));
     fireEvent.click(screen.getByRole('button',{name:'Inspect Qwen3-1.7B-Q8_0'}));
-    expect(await screen.findByRole('button',{name:'notebook.py'})).toBeVisible();
+    // Wait for the source request to render before walking the full dialog's accessibility tree.
+    await screen.findAllByText('notebook.py');
+    expect(screen.getByRole('button',{name:'notebook.py'})).toBeVisible();
     expect(screen.getByRole('textbox',{name:'python source'})).toHaveValue('print("ready")');
     for (const heading of ['FILES','SECRETS','AI AGENTS','SETTINGS']) {
         expect(screen.getByRole('button',{name:new RegExp(heading)})).toBeVisible();

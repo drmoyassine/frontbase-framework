@@ -47,7 +47,7 @@ it('explains records without a stable id and stays usable without language setti
     render(<RecordLocaleReview view={view} rows={[{ title: 'No identity' }]} />);
     fireEvent.change(await screen.findByLabelText('Preview language'), { target: { value: 'ar' } });
     fireEvent.change(screen.getByLabelText('Review field'), { target: { value: 'title' } });
-    expect(await screen.findByText(/Records need a visible/)).toBeTruthy();
+    expect(await screen.findByText('Records need visible primary key columns to carry a stable translation identity.')).toBeTruthy();
     expect(fetcher.mock.calls.filter(([url]) => String(url).includes('record-preview/'))).toHaveLength(0);
     cleanup();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('PRIVATE_REMOTE', { status: 503 })));
