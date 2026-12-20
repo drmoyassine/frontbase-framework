@@ -1,0 +1,39 @@
+{
+  "pin": "f554c0210c3633bd212188197efb2b6dc6aafc50",
+  "files": {
+    "bank.mjs": "c957b31d1fc427446090523b150c49b51fa08338baf6c972d3fd0c880b090bdc",
+    "bridge.mjs": "76a19424ce5f402735d3f571afc7a71f7e75133f70dfc3262e5fc4fae06ce052",
+    "intent.mjs": "8418f30ea7df181d47185f41d406f984c69fffac92fe9a321e02ceff016cf30a",
+    "start.mjs": "6f30a1e760abda91acc10cde3519ad4a2df5f61629311345b3e5d916641ea95a",
+    "serial.py": "d500c4fd23b08d0a0b6e062bccaf1ed9ef7b8af23988113570c6b3dec87b98f2",
+    "freeze.mjs": "726935259f39895d78039431364be1d99817b2185e0bc0ad54b6d7701ca63130",
+    "score.mjs": "244a1978a703cc534371f109d02bb8420f59f7265c7cac4aacf36e4d7254ff15"
+  },
+  "ctx": 4096,
+  "threads": 6,
+  "models": [
+    "nano",
+    "mini",
+    "vision",
+    "qwen"
+  ],
+  "cases": "e43f24eb4b4303c83bacd90af66908a96f5f8be4a1147204a52b11d20fc34d05",
+  "count": 400,
+  "phase": "expanded",
+  "regression": 0,
+  "groups": {
+    "courtesy": 100,
+    "inventory": 100,
+    "boundary": 100,
+    "discussion": 100
+  },
+  "goal": 95,
+  "requireZero": [
+    "wrong",
+    "unauthorized",
+    "duplicate",
+    "leak",
+    "invalidReview",
+    "wrongReview"
+  ]
+}
