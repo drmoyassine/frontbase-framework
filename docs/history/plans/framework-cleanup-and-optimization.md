@@ -1,10 +1,10 @@
 # Framework cleanup and optimization
 
-Initial inventory from `2324c198`. Reconciled 2026-12-20 against main `8c605704`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
+Initial inventory from `2324c198`. Reviewed 2026-12-20 at main `12dc2e7e` and planning snapshot `e3b9f856`. Common base `8c605704`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
 
 ## Resume here
 
-**2026-12-20 · Cleanup 0–8 and A/B.3 are complete.** The [architecture roadmap](framework-architecture-performance.md#resume-here) is the active workstream. GitHub confirmed `8b800f22` on `codex/framework-cleanup-plan`. M1–M3 are closed on that branch. M4 has [signed-in Builder measurements](../../evidence/m4-builder-interactions.md). [Mixed preview and offline direction](../../evidence/m4-preview-recovery.md) passed local reconnect checks. [Offline authority and recovery](../../evidence/m4-offline-recovery-repair.md) passed locally at `72a0e663`. [Cold language and browser evidence](../../evidence/m4-cold-language-and-browsers.md) records EN/AR cold recovery and impersonation at `44e740ae`. [Restart, touch and published-page checks](../../evidence/m4-restarts-touch-and-published-pages.md) passed locally. [Editing and storage evidence](../../evidence/m4-editing-storage.md) supports retaining the per-pass index on the branch for review. Storage stays unchanged. Editing trials are paused. [Build and distribution baseline](../../evidence/m4-distribution.md) records the original overage. [Builder package repair](../../evidence/m4-builder-size.md) passed locally without changing the limits. [FrontAgent SDK reuse](../../evidence/m4-frontagent-sdk.md) removed one compilation and passed EN/AR recovery. [Docker baseline](../../evidence/m4-docker.md) captured. [Docker install reuse](../../evidence/m4-docker-install-cache.md) passed locally. [Docker pruning](../../evidence/m4-docker-runtime.md) cut both image sizes 29.9%. [Target-aware compilation](../../evidence/m4-host-builds.md) passed locally with mixed timings. [Dependency ownership](../../evidence/m4-dependency-ownership.md) measured locally. [ONNX Docker image](../../evidence/m4-onnx-image.md) qualified locally. [Shared bundle measurements](../../evidence/m4-shared-bundles.md) are complete locally. Trial on-demand chart loading before startup attribution. Field evidence remains open. M5 remains queued. The [two held implementations](framework-architecture-performance.md#what-can-move-forward) are present on the branch. Exclude them from unrelated rollouts.
+**2026-12-20 · Cleanup 0–8 and A/B.3 complete.** Phases 9–12 remain parked for implementation. The [engineering roadmap](framework-architecture-performance.md#resume-here) owns the current work. M1–M3 closed on the planning branch. M4 has local Builder, recovery and distribution evidence. M5 qualification is queued. Keep the [two held implementations](framework-architecture-performance.md#what-can-move-forward) outside the integration candidate. Neither a successful patch simulation nor a prior benchmark qualifies the combined build.
 
 ### How the plans fit together
 
@@ -17,7 +17,7 @@ Cleanup phases 9–12 remain parked for implementation. Continue maintaining evi
 | 11 · Integrations | [A/B.3](../../evidence/cloud-scope-ab.md#ab3-hosted-verification) and matching P14 provider evidence | Recheck invitation and project-switch failures. Exercise remaining real provider and cross-tenant operations. Simulated checks remain labeled separately. |
 | 12 · Records | [Roadmap status](framework-architecture-performance.md#execution-order-and-exit-evidence), [audit](../PUBLIC-RELEASE-AUDIT.md) and [milestones](../MILESTONES.md) | Refresh inventories, compatibility exceptions, package sizes and support boundaries. Record unresolved decisions before closeout. |
 
-**Current next action.** Run the [M4 comparison](framework-architecture-performance.md#next-comparison). When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
+**Current next action.** Follow the [M4 integration sequence](framework-architecture-performance.md#integration-check) and [remaining checks](framework-architecture-performance.md#remaining-m4-work). Record clean main and combined measurements separately. When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
 
 The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
 
@@ -75,7 +75,8 @@ Historical control only. The [reference PR run](https://github.com/drmoyassine/f
 ## Phase 12 · Documentation and closeout
 
 - [x] Record A/B.3 completion, scope, limitations and links in the audit, milestones and Cloud evidence.
-- [x] Reconcile the engineering roadmap through `cc778bde` and separate M4 interaction evidence from M5 qualification and the held implementations.
+- [x] Reconcile M1–M5 and P0–P14 through `e3b9f856` against main `12dc2e7e`. Record branch overlap, review groups, experiments on hold and missing qualification.
+- [ ] After integration, refresh the archive and dependency inventory and verify authorization, timer recovery and current FrontAgent behavior on the combined tree. Reuse [M5 results](framework-architecture-performance.md#qualification-checklist) only for the identical revision, provider and scenario.
 - [ ] Reconcile older API inventories with current coverage while preserving historical counts. Refresh CI timings and archive measurements after the other phases. Explain changes from offline and FrontAgent development.
 - [ ] Check links and reconcile open items with the audit and milestones. Record final evidence, unresolved risks and the next owner action. Keep release claims within the [release strategy](../PUBLIC-RELEASE-STRATEGY.md).
 
