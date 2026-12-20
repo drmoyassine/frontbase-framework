@@ -4,7 +4,7 @@ Initial inventory from `2324c198`. Reconciled 2026-12-20 against main `8c605704`
 
 ## Resume here
 
-**2026-12-20 · Cleanup 0–8 and A/B.3 are complete.** The [architecture roadmap](framework-architecture-performance.md#resume-here) is the active workstream. GitHub confirmed `1d1d37a6` on `codex/framework-cleanup-plan` against main `8c605704`. M1–M3 are closed on that branch. M4 has [signed-in Builder measurements](../../evidence/m4-builder-interactions.md). [Mixed preview and offline direction](../../evidence/m4-preview-recovery.md) passed local reconnect checks. [Offline authority and recovery](../../evidence/m4-offline-identity.md) block promotion. Browser and distribution checks remain. M5 remains queued. The [two held implementations](framework-architecture-performance.md#what-can-move-forward) are present on the branch. Exclude them from unrelated rollouts.
+**2026-12-20 · Cleanup 0–8 and A/B.3 are complete.** The [architecture roadmap](framework-architecture-performance.md#resume-here) is the active workstream. GitHub confirmed `0c123491` on `codex/framework-cleanup-plan` against main `8c605704`. M1–M3 are closed on that branch. M4 has [signed-in Builder measurements](../../evidence/m4-builder-interactions.md). [Mixed preview and offline direction](../../evidence/m4-preview-recovery.md) passed local reconnect checks. [Offline authority and recovery](../../evidence/m4-offline-recovery-repair.md) passed locally at `72a0e663`. Check cold offline language behavior next. Browser and distribution checks remain. M5 remains queued. The [two held implementations](framework-architecture-performance.md#what-can-move-forward) are present on the branch. Exclude them from unrelated rollouts.
 
 ### How the plans fit together
 
