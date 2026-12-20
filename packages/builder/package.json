@@ -44,7 +44,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/build-descriptor.mjs",
+    "build": "tsc -p tsconfig.json --emitDeclarationOnly && tsc -p tsconfig.json --noCheck --declaration false --removeComments && node scripts/build-descriptor.mjs",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "node test/registry.mjs && node test/panel.mjs && node test/canvas-perf.mjs && node test/no-leak.mjs"
   },
