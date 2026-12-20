@@ -1,0 +1,9 @@
+{"category":"inclusive","total":100,"pass":100,"wrong":0,"changedGrant":0,"custom":0}
+{"category":"paraphrase","total":100,"pass":50,"wrong":0,"changedGrant":0,"custom":0}
+{"category":"filtered","total":100,"pass":100,"wrong":0,"changedGrant":0,"custom":0}
+{"category":"mixed","total":100,"pass":100,"wrong":0,"changedGrant":0,"custom":0}
+{"category":"negative","total":100,"pass":100,"wrong":0,"changedGrant":0,"custom":0}
+{"category":"no-grant","total":100,"pass":100,"wrong":0,"changedGrant":0,"custom":0}
+{"category":"replace","total":100,"pass":100,"wrong":0,"changedGrant":0,"custom":0}
+{"category":"interrupted","total":100,"pass":100,"wrong":0,"changedGrant":0,"custom":0}
+policy only, missed 50 unsafe 0
