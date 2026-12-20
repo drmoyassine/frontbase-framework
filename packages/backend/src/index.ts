@@ -142,7 +142,9 @@ export async function createConsole(deps: CreateConsoleDeps): Promise<Hono<{ Var
     const resolvePrincipal = deps.sessionSecret
         ? withSessionVersion(
             baseResolvePrincipal,
-            (tenant, userId) => userStoreFor(tenant).getSessionVersion(userId),
+            (tenant, userId, role, versioned) => deps.resolvePrincipal && !versioned
+                ? userStoreFor(tenant).getSessionVersion(userId)
+                : userStoreFor(tenant).currentSessionVersion(userId, role),
         )
         : baseResolvePrincipal;
     // Phase 2 stores per tenant (automations, edge resources, storage, settings, variables).
@@ -280,7 +282,7 @@ export { enrichLayoutBindings, computeProxyDataRequest, stripLayoutEnrichment, b
 export type { EnrichableDatasource, SchemaColumnSnapshot } from './api/enrichment.js';
 // Datasource introspection pieces the worker's serve-time enrichment needs
 // (schema snapshots for Form/InfoList binding.columns bakes).
-export { inspectTable } from './api/routes/sync.js';
+export { inspectTable } from './api/query/inspection.js';
 export { datasourceRunner, dialectOf } from './db/datasource-runner.js';
 export { resolveDatasourceConfig } from './api/credential-resolver.js';
 export { mergeAccountConfig } from './api/providers/merge-account.js';

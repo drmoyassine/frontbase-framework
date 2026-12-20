@@ -5,7 +5,7 @@ import { collect, query, principal } from './catalog-route-inventory.mjs';
 const url=new URL('../src/api/catalog-route-inventory.ts',import.meta.url),original=await readFile(url,'utf8');let serial=0;
 async function load(source) {
     let js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
-    for(const specifier of ['@frontbase/edge-core/directory/configuration','@frontbase/compiler/queries/directory'])js=js.replace(specifier,import.meta.resolve(specifier));
+    for(const specifier of ['@frontbase/edge-core/directory/contract','@frontbase/compiler/queries/directory'])js=js.replace(specifier,import.meta.resolve(specifier));
     return import('data:text/javascript;base64,'+Buffer.from(js+`\n// ${serial++}`).toString('base64'));
 }
 async function evidence(api,kind) {
@@ -24,7 +24,7 @@ async function evidence(api,kind) {
 }
 for(const [kind,from,to] of [
     ['principal', 'principal.tenant !== owner', 'false'],
-    ['scope', 'row.scopeValue !== m.scope.value', 'false'],
+    ['scope', 'row.scopeValue !== m.filter.value', 'false'],
     ['overflow', 'records.length + rows.length > 1000', 'false'],
     ['identity', 'ids.has(String(row.id))', 'false'],
     ['relationship', '![true, false, 0, 1].includes(row.scopedParent as boolean | number)', 'false'],

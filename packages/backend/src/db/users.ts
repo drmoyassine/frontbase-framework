@@ -78,6 +78,18 @@ export class UserStore {
         return r ? { id: String(r.id), email: String(r.email), role: String(r.role), tenantSlug: String(r.tenant_slug) } : null;
     }
 
+    // Resolve membership and version in one read. Reject stale role claims even
+    // if an external administrator changed the row without advancing the generation.
+    async currentSessionVersion(id: string, role: string | undefined): Promise<number | null> {
+        if (!role) return null;
+        const [row] = await this.runner.query(
+            `SELECT u.role, COALESCE(v.version, 0) AS version FROM users u
+             LEFT JOIN user_session_versions v ON v.user_id = u.id AND v.tenant_slug = u.tenant_slug
+             WHERE u.id = ? AND u.tenant_slug = ?`, [id, this.tenant],
+        );
+        return row?.role === role ? Number(row.version) : null;
+    }
+
     /** Credential verification for the authenticated, tenant-scoped account owner. */
     async findByIdForVerify(id: string): Promise<UserRecord | null> {
         const rows = await this.runner.query(
@@ -129,20 +141,39 @@ export class UserStore {
         }));
     }
 
+    private async changeMembership(id: string, change: {sql:string; params:unknown[]}, nextRole?:string) {
+        // Keep the generation after removal so re-adding an ID cannot revive its old sessions.
+        const invalidate = {
+            sql: `INSERT INTO user_session_versions (user_id,tenant_slug,version,updated_at)
+                  SELECT id,tenant_slug,1,? FROM users WHERE id=? AND tenant_slug=?${nextRole === undefined ? '' : ' AND role <> ?'}
+                  ON CONFLICT(user_id,tenant_slug) DO UPDATE SET version=user_session_versions.version+1,updated_at=excluded.updated_at`,
+            params: [new Date().toISOString(), id, this.tenant, ...(nextRole === undefined ? [] : [nextRole])],
+        };
+        if (this.runner.atomicWrite) return this.runner.atomicWrite([invalidate, change]);
+        const apply = async (db:DbRunner) => {
+            await db.exec(invalidate.sql, invalidate.params);
+            await db.exec(change.sql, change.params);
+        };
+        if (this.runner.transaction) return this.runner.transaction(apply);
+        // On statement-only adapters invalidate first. The role check also
+        // rejects credentials issued between the two statements.
+        await apply(this.runner);
+    }
+
     /** Update a user's role (CF-18 Phase 2 — App Users). */
     async updateRole(id: string, role: string): Promise<void> {
-        await this.runner.exec(
-            'UPDATE users SET role = ? WHERE id = ? AND tenant_slug = ?',
-            [role, id, this.tenant],
-        );
+        await this.changeMembership(id, {
+            sql: 'UPDATE users SET role = ? WHERE id = ? AND tenant_slug = ?',
+            params: [role, id, this.tenant],
+        }, role);
     }
 
     /** Delete a user (CF-18 Phase 2 — App Users). */
     async deleteUser(id: string): Promise<void> {
-        await this.runner.exec(
-            'DELETE FROM users WHERE id = ? AND tenant_slug = ?',
-            [id, this.tenant],
-        );
+        await this.changeMembership(id, {
+            sql: 'DELETE FROM users WHERE id = ? AND tenant_slug = ?',
+            params: [id, this.tenant],
+        });
     }
 }
 

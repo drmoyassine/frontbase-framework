@@ -1,5 +1,4 @@
-import {directorySource} from '@frontbase/edge-core/directory/configuration';
-import { directoryConfigurationSchema, directoryConfigurationReadiness, type DirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
+import { directorySource, directoryConfigurationSchema, directoryConfigurationReadiness, type DirectoryConfiguration } from '@frontbase/edge-core/directory/contract';
 import { directoryOriginalPath } from '@frontbase/compiler/queries/directory';
 
 const roles = ['institution', 'program', 'article'] as const;

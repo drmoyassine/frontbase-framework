@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { assertPublicationErrors, assertPublicationFailure } from './publication-error-contract.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sqliteRunner } from '@frontbase/edge-infra';
@@ -55,6 +56,7 @@ const checks={content:true,media:true,layout:true,urls:true,ctas:true};
 await guardedReview.approve({hash,checks,note:'Reviewed original capture'},'owner',now);
 const guardedFirst=await guardedReview.activate(hash,null,now);assert.equal(guardedFirst.generation,1);
 const servedFirst=await resolveReviewedSitePublication(db,'guarded',publicRequest);assert.equal(servedFirst.status,'resolved');assert.equal(servedFirst.hash,hash);assert.equal(servedFirst.generation,1);assert.equal(servedFirst.result.page.title,'Muhlenberg College');assert.ok(!JSON.stringify(servedFirst).includes('PRIVATE_'));
+await assertPublicationErrors(db, 'guarded', artifact, hash);
 const publicHtml=await renderReviewedSitePublication(db,'guarded',publicRequest);
 assert.equal(publicHtml.status,200);assert.equal(publicHtml.headers.get('cache-control'),'no-store');assert.equal(publicHtml.headers.get('x-site-version'),hash);assert.equal(publicHtml.headers.get('x-site-generation'),'1');
 const publicBody=await publicHtml.text();assert.ok(publicBody.includes('Muhlenberg College'));assert.ok(!publicBody.includes('PRIVATE_'));assert.ok(!publicBody.includes('serviceWorker.register'));
@@ -84,7 +86,7 @@ const guardedNextHash=await guardedStore.prepare(guardedNextArtifact,now);
 // A caller bypassing the internal reviewed wrapper cannot make the public reader serve an unreviewed capture.
 const injected=await guardedStore.activate(guardedNextHash,guardedFirst,now);
 assert.deepEqual(await resolveReviewedSitePublication(db,'guarded',publicRequest),{status:'unavailable'});
-const unreviewedResponse=await renderReviewedSitePublication(db,'guarded',publicRequest);assert.equal(unreviewedResponse.status,503);assert.equal(await unreviewedResponse.text(),'Site unavailable');
+await assertPublicationFailure(db, 'guarded', publicRequest.url, 503, 'Site unavailable');
 assert.equal((await renderReviewedSitePublication(db,'guarded',new Request('https://usa.test/explore/?page=0'))).status,503);
 await guardedStore.activate(hash,injected,now);
 const guardedCurrent=(await guardedStore.active()).pointer;

@@ -119,7 +119,7 @@ const entryShimPath = join(exampleRoot, 'deno-entry.mjs');
 const appDenoJson = JSON.parse(readFileSync(join(exampleRoot, 'deno.json'), 'utf8'));
 check('deno.json declares deploy install/build + dynamic runtime',
     appDenoJson.deploy?.install === 'pnpm install'
-    && appDenoJson.deploy?.build === 'pnpm -r build'
+    && appDenoJson.deploy?.build === 'node build.mjs --target deno'
     && appDenoJson.deploy?.runtime?.type === 'dynamic');
 check('deploy.runtime.entrypoint is the COMMITTED shim (exists in a fresh clone)',
     appDenoJson.deploy?.runtime?.entrypoint === './deno-entry.mjs' && existsSync(entryShimPath));

@@ -9,7 +9,7 @@ import {resolveDatasourceConfig} from './credential-resolver.js';
 import {datasourceSchema,scopedDatasourceConfig} from './datasource-schema.js';
 import {guardedExternalFetch} from './external-http.js';
 import {nativePostgrestInspector} from './postgrest-inspector.js';
-import {inspectTable,listRelationships} from './routes/sync.js';
+import { inspectTable, listRelationships } from './query/inspection.js';
 import {projectionRelations,recordFieldCatalog,sqlRecordReader,type RecordReader} from './record-fields.js';
 import {editorialAdapter} from './editorial-adapter.js';
 import {SitePublicationStore} from './site-publication-store.js';

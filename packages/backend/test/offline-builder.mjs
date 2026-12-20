@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createResolvePrincipal, issueSession } from '@frontbase/edge-infra';
+import { UserStore } from '../dist/db/users.js';
 import {offlineDatabase} from './offline-database.mjs';
 import { createApiApp } from '../dist/api/app.js';
 import { migrateUp } from '../dist/db/migrations.js';
@@ -55,5 +57,49 @@ const saved = await send('PUT',id,fresh,{layoutData:local},200);
 assert.deepEqual(saved.layoutData,local);
 assert.equal(saved.title,'Online title');
 await send('PUT',id,fresh,{title:'Duplicate'},409);
+// Keep the original signed cookie through a membership change. Replacing
+// the test principal with a viewer alone cannot catch stale-session bugs.
+const secret = crypto.randomUUID();
+const users = new UserStore(db, '_root');
+await users.createUser({id:'owner-a',email:'owner@example.test',passwordHash:'unused',role:'owner',now:new Date(when).toISOString()});
+const signed = await createApiApp({
+    makeRunner:()=>db, userStoreFor:tenant=>new UserStore(db,tenant), sessionSecret:secret,
+    resolvePrincipal:createResolvePrincipal({jwtSecret:secret,jwtCookie:'frontbase_session'}),
+});
+const cookie = async () => 'frontbase_session=' + await issueSession({
+    sub:'owner-a',email:'owner@example.test',tenant_slug:'_root',role:'owner',
+    session_version:await users.getSessionVersion('owner-a'),
+},secret,Math.floor(Date.now()/1000));
+const check = async (token,status) => {
+    const session = await signed.fetch(new Request(origin+'/api/auth/me',{headers:{cookie:token}}));
+    assert.equal(session.status,status);
+    if (status===200) return;
+    const replay = await signed.fetch(new Request(origin+'/api/pages/'+id+'/',{
+        method:'PUT',headers:{...account,cookie:token,origin,'content-type':'application/json',
+            'X-Frontbase-Draft-Updated':saved.updatedAt,'If-Match':'"'+saved.contentHash+'"'},
+        body:JSON.stringify({title:'Stale session'}),
+    }));
+    assert.equal(replay.status,401);
+};
+const first = await cookie();
+await users.updateRole('owner-a','owner');
+await new UserStore(db,'other').updateRole('owner-a','viewer');
+await check(first,200);
+await db.exec('UPDATE users SET role=? WHERE id=? AND tenant_slug=?',['viewer','owner-a','_root']);
+await check(first,401);
+await users.updateRole('owner-a','owner');
+await check(first,401);
+const second = await cookie();
+await check(second,200);
+await users.updateRole('owner-a','viewer');
+await check(second,401);
+await users.updateRole('owner-a','owner');
+const third = await cookie();
+await check(third,200);
+await users.deleteUser('owner-a');
+await check(third,401);
+await users.createUser({id:'owner-a',email:'owner@example.test',passwordHash:'unused',role:'owner',now:new Date(when).toISOString()});
+await check(third,401);
+assert.equal((await send('GET','',account,undefined,200)).find(row=>row.id===id).title,'Online title');
 console.log('Offline builder API passed account, role, tenant, login, metadata and layout revision checks.');
 } finally { await dispose(); }

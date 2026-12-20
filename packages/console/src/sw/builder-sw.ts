@@ -210,6 +210,7 @@ async function handleRender(request: Request): Promise<Response> {
     };
 
     const ctx = buildContext(slug, title, description);
+    if (body.pageData?.locale) Object.assign(ctx.app, {navigationLocale: body.pageData.locale});
     // @ts-ignore — the empty visitor cast above is Record<string, unknown>
     // (kept byte-stable for the SW fidelity gate; see buildContext). Tracking
     // never runs inside the SW, so the missing VisitorContext fields are

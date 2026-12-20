@@ -38,7 +38,7 @@ configured separately from the app database.
   **inside the image build**, so a clean checkout (git archive, CI, a VPS)
   builds as-is.
 
-`pnpm -r build` → examples/cf-full's `build.mjs` stages
+The Dockerfile runs `pnpm build --target docker`. The host compiler stages
 `examples/cf-full/console-dist/` (self-healing a missing stage on a fresh
 clone) and copies the hydration bundle from `packages/hydrate/dist` to
 `console-dist/react/`. After the build, `scripts/docker-gate.mjs` verifies the
@@ -321,10 +321,10 @@ caveats above. Compose preserves an explicit `SESSION_SECRET` in its
   A failed first Garage boot can leave an empty SQLite metadata file and a
   zero-byte write-ahead log. Setup can reuse them when the volume contains
   no storage objects or other metadata.
-- **Build fails at `docker-gate.mjs`** — the `pnpm -r build` step above it
+- **Build fails at `docker-gate.mjs`** — the `pnpm build --target docker` step above it
   failed to stage a complete console artifact (this should be near-impossible:
   that step validates its own staging). Reproduce locally with `pnpm install
-  && pnpm -r build`; if a stale local stage is the cause, `pnpm console:build`
+  && pnpm build --target docker`; if a stale local stage is the cause, `pnpm console:build`
   refreshes it.
 - **Context upload errors on Windows (OneDrive paths)** — cloud-sync
   placeholders can break the context; build from a local (non-synced) clone.

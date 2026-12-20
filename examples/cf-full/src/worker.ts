@@ -468,7 +468,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         const identity = principal.user as {id?:string;sub?:string;role?:string;session_version?:number}|null;
         const id = identity?.id ?? identity?.sub;
         if (!id || !principal.tenant) return principal;
-        if (await new UserStore(opts.runner,principal.tenant).getSessionVersion(id) !== Number(identity?.session_version ?? 0)) return {user:null,tenant:undefined};
+        if (await new UserStore(opts.runner,principal.tenant).currentSessionVersion(id, identity?.role) !== Number(identity?.session_version ?? 0)) return {user:null,tenant:undefined};
         if (!requireMfa || !identity?.role || !isLocalAdmin(identity.role)) return principal;
         const path = new URL(req.url).pathname;
         if (!((req.method === 'GET' && recoveryPaths.has(path)) || (req.method === 'POST' && enrollPaths.has(path)))

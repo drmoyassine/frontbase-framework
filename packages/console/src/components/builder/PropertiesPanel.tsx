@@ -58,7 +58,7 @@ import { BlockVersionsPanel } from './BlockVersionsPanel';
 import { applyBlockVersion } from '@frontbase/edge-core/block-versions';
 import {TemplateSettingsEditor} from './directory/TemplateSettingsEditor';
 import {defaultTemplateSettings,readLandingSettings} from '@frontbase/edge-core/directory/configuration';
-// Framework registry descriptor (single source of truth when reachable)
+import { panelValues } from '@frontbase/builder/descriptor';
 import {
   useRegistryDescriptor,
   mapComponentPropsToFields,
@@ -104,10 +104,7 @@ export const PropertiesPanel = () => {
 
   const { setComponentBinding, initialize } = useDataBindingStore();
 
-  // Framework registry descriptor — single source of truth for editable props
-  // when the worker is reachable. null while loading / on fetch failure
-  // (PropertiesPanel then falls back to console-local schemas + bespoke panels).
-  const registryDescriptor = useRegistryDescriptor();
+  const registryDescriptor = useRegistryDescriptor(project);
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
@@ -173,14 +170,15 @@ export const PropertiesPanel = () => {
 
     if(type==='Gallery')return tab==='general'?<GalleryProperties props={props} updateProp={updateComponentProp}/>:null;
     // ── Tier 1: Framework registry descriptor (source of truth) ───────────
-    // When the descriptor is reachable AND the component isn't in the
+    // When the component is registered and outside the
     // keep-bespoke set, render its editable.props via the schema engine.
     // styleTarget='stylesData' props are filtered out by the mapper (they
     // belong on the Styling tab). The framework schema has no API tabs,
     // so everything renders on 'general'; 'options'/'actions' yield null and
     // the tab wrapper still shows the Visibility / Action editors.
-    if (registryDescriptor && type && !KEEP_BESPOKE_PANEL.has(type)) {
-      const componentDescriptor = registryDescriptor.components[type];
+    if (type && !KEEP_BESPOKE_PANEL.has(type)) {
+      const { components } = registryDescriptor;
+      const componentDescriptor = Object.prototype.hasOwnProperty.call(components, type) ? components[type] : undefined;
       if (componentDescriptor) {
         if (tab !== 'general') return null;
         const fields = mapComponentPropsToFields(componentDescriptor);
@@ -194,14 +192,14 @@ export const PropertiesPanel = () => {
         return (
           <SchemaDrivenProperties
             fields={canonicalTextFields(fields,type,props).filter(field=>props.inlineTemplate===undefined||!['text','label','value','content'].includes(field.name))}
-            props={props}
+            props={panelValues(type, props)}
             updateProp={updateComponentProp}
           />
         );
       }
     }
 
-    // ── Tier 2: Console-local schema (offline fallback for simple types) ───
+    // ── Tier 2: Local extensions without a registered descriptor ───
     // Simple components declare their fields via a PropertySchema (see
     // registry/propertySchemas.ts). If a schema exists, render its fields for
     // the requested tab and return. Tabs the schema doesn't define yield null,
@@ -293,7 +291,7 @@ export const PropertiesPanel = () => {
       case 'Repeater':
         return (
           <RepeaterProperties
-            canEditProperty={key=>!selectedVersion||selectedVersion==='default'||Object.hasOwn(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},key)}
+            canEditProperty={key=>!selectedVersion||selectedVersion==='default'||Object.prototype.hasOwnProperty.call(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},key)}
             activeTab={tab}
             componentId={selectedComponentId!}
             binding={selectedComponent?.props?.binding}
@@ -342,9 +340,7 @@ export const PropertiesPanel = () => {
         return <FormPropertiesPanel activeTab={tab} componentId={selectedComponentId} props={props} updateComponentProp={updateComponentProp} type="InfoList" />;
 
       // === DISPLAY PROPERTIES (fallback) ===
-      // Card stays bespoke; Embed falls back here OFFLINE only (when the
-      // framework descriptor is unreachable). Online, Embed is rendered
-      // schema-driven from its framework editable.props (tier 1 above).
+      // Card stays bespoke. Keep the legacy Embed adapter for unregistered hosts.
       case 'Card':
         return <CardProperties componentId={selectedComponentId!} props={props} updateComponentProp={updateComponentProp}/>;
       case 'Embed':
@@ -420,7 +416,7 @@ export const PropertiesPanel = () => {
           <TabsContent value="general" className="space-y-4">
             {selectedComponent.props.templateHero!==undefined&&<TemplateSettingsEditor scope="hero" value={{...(readLandingSettings(currentPage?.layoutData as any)??defaultTemplateSettings()),hero:selectedComponent.props.templateHero.settings??readLandingSettings(currentPage?.layoutData as any)?.hero??defaultTemplateSettings().hero}} onChange={settings=>updateComponentProp('templateHero',{version:1,settings:settings.hero})} />}
             {selectedComponent.props.templateSearch!==undefined&&<label className="block text-sm">Default collection<select aria-label="Default collection" className="mt-1 w-full rounded border bg-background p-2" value={selectedComponent.props.templateSearch.defaultCollection??'institution'} onChange={event=>updateComponentProp('templateSearch',{version:1,defaultCollection:event.target.value})}><option value="institution">Institutions</option><option value="program">Programs</option></select></label>}
-            {!isPublicForm && <fieldset className="space-y-2" disabled={!!selectedVersion&&selectedVersion!=='default'&&!Object.hasOwn(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'title')}>
+            {!isPublicForm && <fieldset className="space-y-2" disabled={!!selectedVersion&&selectedVersion!=='default'&&!Object.prototype.hasOwnProperty.call(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'title')}>
               <Label htmlFor="component-title" className="text-sm font-medium">Component Title <span className="text-muted-foreground text-xs">(@ for variables)</span></Label>
               <VariableInput
                 value={selectedComponent.props.title || ''}
@@ -432,13 +428,13 @@ export const PropertiesPanel = () => {
 
             {inlineParts && <InlineLabelProperties key={selectedComponent.id+':'+(selectedVersion??'default')} parts={inlineParts} pageId={currentPage?.id} scope={inlineScope || undefined} preserveTranslationSlots={Array.isArray(selectedComponent.props?.inlineTemplate)} save={parts=>updateComponent(selectedComponent.id,inlineTemplatePatch(selectedComponent,parts))} />}
             {(selectedComponent.props.directoryBrowsing !== undefined || selectedComponent.props.directoryQuery !== undefined || selectedComponent.props.recordBindings !== undefined || selectedComponent.props.directoryResultsFor !== undefined) && <DirectoryBindingProperties layout={currentPage?.layoutData} node={selectedComponent} update={updateComponentProp} />}
-            <fieldset disabled={!!selectedVersion && selectedVersion!=='default' && !Object.hasOwn(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'binding')}>
+            <fieldset disabled={!!selectedVersion && selectedVersion!=='default' && !Object.prototype.hasOwnProperty.call(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'binding')}>
               {selectedComponent.props.directoryQuery === undefined && renderPropertyFields('general')}
             </fieldset>
           </TabsContent>
 
           <TabsContent value="options" className="space-y-4">
-            <fieldset disabled={!!selectedVersion && selectedVersion!=='default' && !Object.hasOwn(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'binding')}>{renderPropertyFields('options')}</fieldset>
+            <fieldset disabled={!!selectedVersion && selectedVersion!=='default' && !Object.prototype.hasOwnProperty.call(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'binding')}>{renderPropertyFields('options')}</fieldset>
             <VisibilityConditionEditor
               value={selectedComponent.visibilityCondition || ''}
               onChange={(value) => updateComponent(selectedComponentId, { visibilityCondition: value })}
@@ -446,7 +442,7 @@ export const PropertiesPanel = () => {
           </TabsContent>
 
           <TabsContent value="actions" className="space-y-4">
-            <fieldset disabled={!!selectedVersion&&selectedVersion!=='default'&&!Object.hasOwn(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'actionBindings')}>
+            <fieldset disabled={!!selectedVersion&&selectedVersion!=='default'&&!Object.prototype.hasOwnProperty.call(defaultComponent?.versions?.find(v=>v.id===selectedVersion)?.overrides.props??{},'actionBindings')}>
             {renderPropertyFields('actions')}
             {(!isPublicForm || selectedComponent.props.actionBindings?.length>0) && <ActionConfigurator
               componentId={selectedComponentId || ''}

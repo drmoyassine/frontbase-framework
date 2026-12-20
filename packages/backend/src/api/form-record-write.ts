@@ -3,7 +3,7 @@ import type {DbRunner} from '@frontbase/edge-infra';
 import {datasourceRunner, dialectOf, type Dialect} from '../db/datasource-runner.js';
 import type {LiveLayoutHost} from './live-layout-reader.js';
 import {mergeAccountConfig} from './providers/merge-account.js';
-import {inspectTable} from './routes/sync.js';
+import { inspectTable } from './query/inspection.js';
 import {datasourceSchema} from './datasource-schema.js';
 import type {InquiryContext} from './inquiries.js';
 import {savedWhere} from './saved-view-query.js';

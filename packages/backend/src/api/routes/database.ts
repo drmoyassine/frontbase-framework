@@ -1,4 +1,5 @@
-import {inspectTable,parseFilterList,buildWhere} from './sync.js';
+import { inspectTable } from '../query/inspection.js';
+import { parseFilterList, buildWhere } from '../query/filters.js';
 /**
  * CF-22 Work A2 Tier 1 — Functional `database` surface (10 ops).
  * Datasource connection state + real table introspection & SQL execution.

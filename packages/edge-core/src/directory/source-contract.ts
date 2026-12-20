@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {directoryConfigurationSchema,siteConfigurationDraftSchema,type DirectoryConfiguration,type DirectoryRole} from './configuration.js';
+import {directoryConfigurationSchema,siteConfigurationDraftSchema,type DirectoryConfiguration,type DirectoryRole} from './configuration-schema.js';
 const identifier=z.string().max(63).regex(/^(?:[A-Za-z_][A-Za-z0-9_]*)?$/);
 /** Data-only source selection; credentials and executable queries never enter this contract. */
 export const sourceBindingsSchema=z.object({schemaVersion:z.literal(2),dataSourceId:z.string().max(128).regex(/^[A-Za-z0-9_-]*$/),bindings:z.record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/),z.object({

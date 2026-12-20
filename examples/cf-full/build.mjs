@@ -1,5 +1,5 @@
 /**
- * Builds the single deployable Worker artifact for the FULL-CMS example.
+ * Build all hosts by default, or select one with --target docker|cloudflare|vercel|deno.
  *   1. Bundle sw.ts → the browser engine (iife) — the /sw.js handover payload.
  *   2. Inline it into worker.ts (virtual:sw-bundle) and bundle the whole CMS
  *      (edge-core engine + backend console + edge-infra D1 runner) → one file.
@@ -11,6 +11,7 @@
  * @neondatabase/serverless is NOT stubbed — the console's edge-database
  * connect/schema flows (Supabase/Neon Postgres) need it at runtime.
  */
+import { buildTarget } from '../../scripts/build-target.mjs';
 import * as esbuild from 'esbuild';
 import {vercelNativeBuildMetadata} from '../../scripts/deployment-setup/native-build-metadata.mjs';
 import {hostedAssets} from '../../scripts/deployment-setup/hosted-assets.mjs';
@@ -22,11 +23,14 @@ import { spawnSync } from 'node:child_process';
 import { builtinModules } from 'node:module';
 import { validateStagedConsole } from '../../scripts/console-pin.mjs';
 
+const target = buildTarget(process.argv.slice(2));
+const all = target === 'all';
+const emits = host => all || target === host;
 const here = dirname(fileURLToPath(import.meta.url));
-const nativeBuildEnv = process.env.VERCEL === '1'
+const nativeBuildEnv = emits('vercel') && process.env.VERCEL === '1'
     ? {...JSON.parse(readFileSync(join(here,'vercel.json'),'utf8')).env,...process.env}
     : process.env;
-const nativeVercelMetadata = vercelNativeBuildMetadata(nativeBuildEnv);
+const nativeVercelMetadata = emits('vercel') ? vercelNativeBuildMetadata(nativeBuildEnv) : {};
 mkdirSync(join(here, 'dist'), { recursive: true });
 
 /**
@@ -272,7 +276,7 @@ function linkedPkgDir(name, fromDir) {
     try { return realpathSync(link); } catch { return null; }
 }
 const EDGE_INFRA_PKG = join(REPO_ROOT, 'packages', 'edge-infra');
-const LIBSQL_WEB = (() => {
+const LIBSQL_WEB = (emits('vercel') || emits('deno')) && (() => {
     const d = linkedPkgDir('@libsql/client', EDGE_INFRA_PKG) ?? linkedPkgDir('@libsql/client', here);
     const p = d ? join(d, 'lib-esm', 'web.js') : null;
     return p && existsSync(p) ? p : null;
@@ -424,168 +428,179 @@ const inlineClientPlugin = {
 // 2e. A-24: the per-host edge bundles — one self-contained ESM artifact per
 //     fetch-only host, mirroring the worker emit above. Resolution changes are
 //     SCOPED to these emits via edgeAlias (worker/node/smoke stay as verified).
-//       vercel.mjs  — Vercel Edge function (api/cms.mjs is a byte copy below);
-//                     platform browser, fully bundled, zero node: imports.
+//       vercel.mjs  — Vercel Node function (api/cms.mjs is a byte copy below);
+//                     uses the web libSQL client with Node builtins external.
 //       deno.mjs    — Deno Deploy entry; node:* stays EXTERNAL so the shared
 //                     disk ASSETS shim's node:fs/path/url imports resolve via
 //                     Deno's node compat at runtime (R1: keep the literal
 //                     `node:` specifier form).
-const pgWorkerPath = join(here, 'dist', 'pg-worker.mjs');
-await esbuild.build({
-    ...shared,
-    entryPoints: [realpathSync(join(pkgDir('@frontbase/edge-infra'), 'node_modules', 'pg', 'esm', 'index.mjs'))],
-    outfile: pgWorkerPath,
-    platform: 'node',
-    // pg-cloudflare exposes its real socket only under workerd; without this
-    // condition esbuild bundles the default empty stub and connect fails with
-    // "CloudflareSocket is not a constructor" on Workers.
-    conditions: ['workerd', 'node'],
-    minify: true,
-    external: NODE_BUILTINS,
-    banner: { js: "import { createRequire as __frontbaseCreateRequire } from 'node:module'; const require = __frontbaseCreateRequire('/frontbase-pg.mjs');" },
-});
-// Use the AI SDK’s Web branches in the Worker. workerd exposes a Node-like
-// process object, but downloads and tracing do not need Node-only fallbacks.
-const aiSdkWorkerRuntime = {
-    name: 'ai-sdk-worker-runtime',
-    setup(build) {
-        build.onLoad({ filter: /[\\/]node_modules[\\/](?:ai|@ai-sdk[\\/]provider-utils)[\\/]dist[\\/]index\.m?js$/ }, ({ path }) => {
-            const contents = readFileSync(path, 'utf8');
-            const webRuntime = contents
-                .replace(/\bisNodeRuntime\(\)(?!\s*\{)/g, 'false')
-                .replace(/^async function getDefaultDownloadFetch\(\) \{[\s\S]*?^\}/m,
-                    'async function getDefaultDownloadFetch() { return globalThis.fetch; }')
-                .replace(/^(?:async )?function createSafeNodeFetch\(\) \{[\s\S]*?^\}/m, '');
-            return { contents: webRuntime, loader: 'js' };
-        });
-    },
-};
+if (emits('cloudflare')) {
+    const pgWorkerPath = join(here, 'dist', 'pg-worker.mjs');
+    await esbuild.build({
+        ...shared,
+        entryPoints: [realpathSync(join(pkgDir('@frontbase/edge-infra'), 'node_modules', 'pg', 'esm', 'index.mjs'))],
+        outfile: pgWorkerPath,
+        platform: 'node',
+        // pg-cloudflare exposes its real socket only under workerd; without this
+        // condition esbuild bundles the default empty stub and connect fails with
+        // "CloudflareSocket is not a constructor" on Workers.
+        conditions: ['workerd', 'node'],
+        minify: true,
+        external: NODE_BUILTINS,
+        banner: { js: "import { createRequire as __frontbaseCreateRequire } from 'node:module'; const require = __frontbaseCreateRequire('/frontbase-pg.mjs');" },
+    });
+    // Use the AI SDK’s Web branches in the Worker. workerd exposes a Node-like
+    // process object, but downloads and tracing do not need Node-only fallbacks.
+    const aiSdkWorkerRuntime = {
+        name: 'ai-sdk-worker-runtime',
+        setup(build) {
+            build.onLoad({ filter: /[\\/]node_modules[\\/](?:ai|@ai-sdk[\\/]provider-utils)[\\/]dist[\\/]index\.m?js$/ }, ({ path }) => {
+                const contents = readFileSync(path, 'utf8');
+                const webRuntime = contents
+                    .replace(/\bisNodeRuntime\(\)(?!\s*\{)/g, 'false')
+                    .replace(/^async function getDefaultDownloadFetch\(\) \{[\s\S]*?^\}/m,
+                        'async function getDefaultDownloadFetch() { return globalThis.fetch; }')
+                    .replace(/^(?:async )?function createSafeNodeFetch\(\) \{[\s\S]*?^\}/m, '');
+                return { contents: webRuntime, loader: 'js' };
+            });
+        },
+    };
 
-const pgWorkerExternal = {
-    name: 'pg-worker-external',
-    setup(build) {
-        build.onResolve({ filter: /^pg$/ }, () => ({ path: './pg-worker.mjs', external: true }));
-    },
-};
-// The editor script includes its layout editor. Compile the complete browser closure once
-// so the Worker ships the same script with shared local names minified together.
-const {FRONTEND_EDITOR_SCRIPT} = await import(pathToFileURL(join(pkgDir('@frontbase/backend'),'dist/api/frontend-editor.js')).href);
-const editorScript = await esbuild.transform(FRONTEND_EDITOR_SCRIPT,{minify:true,charset:'utf8',target:'es2022'});
-// String.raw tagged templates can appear effectful to the bundler. The layout
-// script is a constant already included in the compiled editor above.
-const editorConstants = {name:'editor-constants', setup(build) {
-    build.onResolve({filter:/^\.\/frontend-layout-editor\.js$/}, ({resolveDir}) => ({
-        path:join(resolveDir,'frontend-layout-editor.js'), sideEffects:false
-    }));
-}};
-// Preserve the exact inspected sources. Decode only for an authenticated source request.
-const inspectorArchive=brotliCompressSync(JSON.stringify(Object.fromEntries(
-    ['src/worker.ts','src/tenancy.ts'].map(path=>[path,readFileSync(join(here,path),'utf8')])
-))).toString('base64');
-await emitEdgeArtifact({entry:'src/worker.ts',outfile:'dist/worker.mjs',external:NODE_BUILTINS,
-    banner:`import {brotliDecompressSync} from 'node:zlib';import {Buffer} from 'node:buffer';const decodeText=data=>brotliDecompressSync(Buffer.from(data,'base64')).toString();const inspectHostSource=()=>JSON.parse(decodeText('${inspectorArchive}'));const readCompactEditor=()=>decodeText('${brotliCompressSync(editorScript.code).toString('base64')}');`,
-    extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:'inspectHostSource',__FRONTBASE_HAS_COMPACT_EDITOR__:'true',__FRONTBASE_COMPACT_EDITOR__:'readCompactEditor'},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants,aiSdkWorkerRuntime]});
-// A final minification pass can shorten cross-module identifiers after bundling.
-const workerPath = join(here,'dist/worker.mjs');
-const bundledWorker = readFileSync(workerPath,'utf8');
-if (gzipSync(bundledWorker,{level:9}).length > 1024 * 1024) {
-    const compact = await esbuild.transform(bundledWorker,{minify:true,target:'es2022',legalComments:'eof'});
-    if (gzipSync(compact.code,{level:9}).length < gzipSync(bundledWorker,{level:9}).length) {
-        writeFileSync(workerPath,compact.code);
+    const pgWorkerExternal = {
+        name: 'pg-worker-external',
+        setup(build) {
+            build.onResolve({ filter: /^pg$/ }, () => ({ path: './pg-worker.mjs', external: true }));
+        },
+    };
+    // The editor script includes its layout editor. Compile the complete browser closure once
+    // so the Worker ships the same script with shared local names minified together.
+    const {FRONTEND_EDITOR_SCRIPT} = await import(pathToFileURL(join(pkgDir('@frontbase/backend'),'dist/api/frontend-editor.js')).href);
+    const editorScript = await esbuild.transform(FRONTEND_EDITOR_SCRIPT,{minify:true,charset:'utf8',target:'es2022'});
+    // String.raw tagged templates can appear effectful to the bundler. The layout
+    // script is a constant already included in the compiled editor above.
+    const editorConstants = {name:'editor-constants', setup(build) {
+        build.onResolve({filter:/^\.\/frontend-layout-editor\.js$/}, ({resolveDir}) => ({
+            path:join(resolveDir,'frontend-layout-editor.js'), sideEffects:false
+        }));
+    }};
+    // Preserve the exact inspected sources. Decode only for an authenticated source request.
+    const inspectorArchive=brotliCompressSync(JSON.stringify(Object.fromEntries(
+        ['src/worker.ts','src/tenancy.ts'].map(path=>[path,readFileSync(join(here,path),'utf8')])
+    ))).toString('base64');
+    await emitEdgeArtifact({entry:'src/worker.ts',outfile:'dist/worker.mjs',external:NODE_BUILTINS,
+        banner:`import {brotliDecompressSync} from 'node:zlib';import {Buffer} from 'node:buffer';const decodeText=data=>brotliDecompressSync(Buffer.from(data,'base64')).toString();const inspectHostSource=()=>JSON.parse(decodeText('${inspectorArchive}'));const readCompactEditor=()=>decodeText('${brotliCompressSync(editorScript.code).toString('base64')}');`,
+        extraDefines:{__FRONTBASE_SYSTEM_SOURCE__:'inspectHostSource',__FRONTBASE_HAS_COMPACT_EDITOR__:'true',__FRONTBASE_COMPACT_EDITOR__:'readCompactEditor'},extraPlugins:[pgWorkerExternal,validationPhoneMetadata,editorConstants,aiSdkWorkerRuntime]});
+    // A final minification pass can shorten cross-module identifiers after bundling.
+    const workerPath = join(here,'dist/worker.mjs');
+    const bundledWorker = readFileSync(workerPath,'utf8');
+    if (gzipSync(bundledWorker,{level:9}).length > 1024 * 1024) {
+        const compact = await esbuild.transform(bundledWorker,{minify:true,target:'es2022',legalComments:'eof'});
+        if (gzipSync(compact.code,{level:9}).length < gzipSync(bundledWorker,{level:9}).length) {
+            writeFileSync(workerPath,compact.code);
+        }
     }
 }
-const undiciLicense = readFileSync(join(pkgDir('@frontbase/edge-infra'), 'node_modules/undici/LICENSE'), 'utf8');
-await emitEdgeArtifact({ entry: 'src/vercel.ts', outfile: 'dist/vercel.mjs', platform: 'node', external: NODE_BUILTINS,
-    banner: `/*! Bundled Undici license:\n${undiciLicense.replaceAll('*/', '* /')}\n*/\nimport { createRequire as __frontbaseHttpRequire } from 'node:module'; const require = __frontbaseHttpRequire(import.meta.url);`,
-    extraPlugins: [edgeAlias, postgresUnavailable] });
-await emitEdgeArtifact({ entry: 'src/deno.ts', outfile: 'dist/deno.mjs', extraPlugins: [edgeAlias, postgresUnavailable], external: ['node:*'] });
 
-// Minified template literals can retain harmless trailing editor whitespace.
-// Normalize immediately after emission so the tracked Vercel function and its
-// dist source remain byte-identical without recurring whitespace-only diffs.
-const vercelSourcePath = join(here, 'dist', 'vercel.mjs');
-const normalizedVercelBundle = Buffer.from(
-    readFileSync(vercelSourcePath, 'utf8').replace(/[ \t]+(\r?\n)/g, '$1'),
-    'utf8',
-);
-writeFileSync(vercelSourcePath, normalizedVercelBundle);
+if (emits('vercel')) {
+    const undiciLicense = readFileSync(join(pkgDir('@frontbase/edge-infra'), 'node_modules/undici/LICENSE'), 'utf8');
+    await emitEdgeArtifact({ entry: 'src/vercel.ts', outfile: 'dist/vercel.mjs', platform: 'node', external: NODE_BUILTINS,
+        banner: `/*! Bundled Undici license:\n${undiciLicense.replaceAll('*/', '* /')}\n*/\nimport { createRequire as __frontbaseHttpRequire } from 'node:module'; const require = __frontbaseHttpRequire(import.meta.url);`,
+        extraPlugins: [edgeAlias, postgresUnavailable] });
 
-// Vercel discovers functions under api/ at the PROJECT ROOT regardless of
-// outputDirectory — stage the byte-identical copy the deploy consumes.
-// src/vercel.ts exports a Web handler executed by Vercel Node Functions.
-// Vercel git-integration collects api/ functions from the UPLOADED source —
-// the zero-config function glob runs BEFORE the build command (vercel build
-// emits builds.json listing only @vercel/static-build even though this file
-// exists on disk post-build; static files DO keep post-build collection).
-// So the function must be TRACKED. Write-if-changed: consecutive builds can
-// differ by ~50 bytes of minifier styling inside the inlined client bundle;
-// an unchanged engine must not dirty git. The byte-sync gate
-// (test:vercel-config) fails when this file and dist/vercel.mjs drift apart.
-const API_STAGE = join(here, 'api');
-mkdirSync(API_STAGE, { recursive: true });
-const apiCmsPath = join(API_STAGE, 'cms.mjs');
-const apiCmsBundle = readFileSync(join(here, 'dist', 'vercel.mjs'));
-if (process.env.FRONTBASE_SKIP_VERCEL_STAGE !== '1'
-    && (!existsSync(apiCmsPath) || !apiCmsBundle.equals(readFileSync(apiCmsPath)))) {
-    writeFileSync(apiCmsPath, apiCmsBundle);
-    console.log('→ api/cms.mjs updated (tracked Vercel Node function)');
+    // Minified template literals can retain harmless trailing editor whitespace.
+    // Normalize immediately after emission so the tracked Vercel function and its
+    // dist source remain byte-identical without recurring whitespace-only diffs.
+    const vercelSourcePath = join(here, 'dist', 'vercel.mjs');
+    const normalizedVercelBundle = Buffer.from(
+        readFileSync(vercelSourcePath, 'utf8').replace(/[ \t]+(\r?\n)/g, '$1'),
+        'utf8',
+    );
+    writeFileSync(vercelSourcePath, normalizedVercelBundle);
+
+    // Vercel discovers functions under api/ at the PROJECT ROOT regardless of
+    // outputDirectory — stage the byte-identical copy the deploy consumes.
+    // src/vercel.ts exports a Web handler executed by Vercel Node Functions.
+    // Vercel git-integration collects api/ functions from the UPLOADED source —
+    // the zero-config function glob runs BEFORE the build command (vercel build
+    // emits builds.json listing only @vercel/static-build even though this file
+    // exists on disk post-build; static files DO keep post-build collection).
+    // So the function must be TRACKED. Write-if-changed: consecutive builds can
+    // differ by ~50 bytes of minifier styling inside the inlined client bundle;
+    // an unchanged engine must not dirty git. The byte-sync gate
+    // (test:vercel-config) fails when this file and dist/vercel.mjs drift apart.
+    const API_STAGE = join(here, 'api');
+    mkdirSync(API_STAGE, { recursive: true });
+    const apiCmsPath = join(API_STAGE, 'cms.mjs');
+    const apiCmsBundle = readFileSync(join(here, 'dist', 'vercel.mjs'));
+    if (process.env.FRONTBASE_SKIP_VERCEL_STAGE !== '1'
+        && (!existsSync(apiCmsPath) || !apiCmsBundle.equals(readFileSync(apiCmsPath)))) {
+        writeFileSync(apiCmsPath, apiCmsBundle);
+        console.log('→ api/cms.mjs updated (tracked Vercel Node function)');
+    }
 }
 
-// Deno Deploy deploy root: the bundled entry + a deno.json (deployctl honors
-// ignore files and console-dist/ is gitignored, so the root carries a FRESH,
-// un-ignored console-dist copy — rebuilt every build, never stale).
-const DENO_STAGE = join(here, 'deno-dist');
-rmSync(DENO_STAGE, { recursive: true, force: true });
-mkdirSync(join(DENO_STAGE, 'console-dist'), { recursive: true });
-copyFileSync(join(here, 'dist', 'deno.mjs'), join(DENO_STAGE, 'deno.mjs'));
-writeFileSync(join(DENO_STAGE, 'deno.json'), JSON.stringify({
-    compilerOptions: { lib: ['deno.window', 'esnext'] },
-}, null, '    ') + '\n');
-cpSync(join(here, 'console-dist'), join(DENO_STAGE, 'console-dist'), { recursive: true });
+if (emits('deno')) {
+    await emitEdgeArtifact({ entry: 'src/deno.ts', outfile: 'dist/deno.mjs', extraPlugins: [edgeAlias, postgresUnavailable], external: ['node:*'] });
+    // Deno Deploy deploy root: the bundled entry + a deno.json (deployctl honors
+    // ignore files and console-dist/ is gitignored, so the root carries a FRESH,
+    // un-ignored console-dist copy — rebuilt every build, never stale).
+    const DENO_STAGE = join(here, 'deno-dist');
+    rmSync(DENO_STAGE, { recursive: true, force: true });
+    mkdirSync(join(DENO_STAGE, 'console-dist'), { recursive: true });
+    copyFileSync(join(here, 'dist', 'deno.mjs'), join(DENO_STAGE, 'deno.mjs'));
+    writeFileSync(join(DENO_STAGE, 'deno.json'), JSON.stringify({
+        compilerOptions: { lib: ['deno.window', 'esnext'] },
+    }, null, '    ') + '\n');
+    cpSync(join(here, 'console-dist'), join(DENO_STAGE, 'console-dist'), { recursive: true });
+}
 
-// 3. Node smoke build (unminified, importable) — the SAME worker + a memory
-//    runner. platform:'node' with packages:'external' so @libsql/client's NATIVE
-//    node binding (and the workspace @frontbase/* dist) are resolved by Node at
-//    runtime rather than bundled (esbuild can't inline the native .node addon).
-//    Only our own src + the inlined SW/console-shell/client virtuals are bundled.
-//
-//    Deliberately NO workspaceResolver here (unlike the CF worker build above).
-//    workspaceResolver redirects @frontbase/* to their source dist paths, which
-//    makes esbuild BUNDLE those packages into smoke.mjs — inlining their
-//    transitive bare imports (@libsql/client, @supabase/postgrest-js, liquidjs,
-//    zod, drizzle-orm, …) as external statements rooted at cf-full/dist. pnpm's
-//    strict layout does NOT hoist those transitive deps into cf-full/node_modules,
-//    so Node fails with ERR_MODULE_NOT_FOUND at runtime (this broke `pnpm smoke`
-//    in CI). With packages:'external' alone, @frontbase/* stay as bare imports
-//    that Node resolves via the workspace symlinks in cf-full/node_modules, and
-//    each package's OWN deps resolve from that package's node_modules. The worker
-//    (CF) build keeps workspaceResolver because it must bundle everything for the
-//    edge runtime, which has no node_modules.
-await esbuild.build({
-    ...shared,
-    platform: 'node',
-    packages: 'external',
-    entryPoints: ['src/smoke.ts'],
-    outfile: join(here, 'dist', 'smoke.mjs'),
-    minify: false,
-    plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetPlugin],
-});
+if (all) {
+    // 3. Node smoke build (unminified, importable) — the SAME worker + a memory
+    //    runner. platform:'node' with packages:'external' so @libsql/client's NATIVE
+    //    node binding (and the workspace @frontbase/* dist) are resolved by Node at
+    //    runtime rather than bundled (esbuild can't inline the native .node addon).
+    //    Only our own src + the inlined SW/console-shell/client virtuals are bundled.
+    //
+    //    Deliberately NO workspaceResolver here (unlike the CF worker build above).
+    //    workspaceResolver redirects @frontbase/* to their source dist paths, which
+    //    makes esbuild BUNDLE those packages into smoke.mjs — inlining their
+    //    transitive bare imports (@libsql/client, @supabase/postgrest-js, liquidjs,
+    //    zod, drizzle-orm, …) as external statements rooted at cf-full/dist. pnpm's
+    //    strict layout does NOT hoist those transitive deps into cf-full/node_modules,
+    //    so Node fails with ERR_MODULE_NOT_FOUND at runtime (this broke `pnpm smoke`
+    //    in CI). With packages:'external' alone, @frontbase/* stay as bare imports
+    //    that Node resolves via the workspace symlinks in cf-full/node_modules, and
+    //    each package's OWN deps resolve from that package's node_modules. The worker
+    //    (CF) build keeps workspaceResolver because it must bundle everything for the
+    //    edge runtime, which has no node_modules.
+    await esbuild.build({
+        ...shared,
+        platform: 'node',
+        packages: 'external',
+        entryPoints: ['src/smoke.ts'],
+        outfile: join(here, 'dist', 'smoke.mjs'),
+        minify: false,
+        plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetPlugin],
+    });
+}
 
-// 4. Node server build — the self-host/Docker entry (src/node.ts → dist/node.mjs).
-//    Identical shape to the smoke build above (same rationale: external packages
-//    so the libsql native binding and workspace @frontbase/* dist resolve from
-//    node_modules at runtime); the only difference is the entrypoint. Served by
-//    `node dist/node.mjs` (npm script start:node) or the Dockerfile CMD.
-await esbuild.build({
-    ...shared,
-    platform: 'node',
-    packages: 'external',
-    target: 'node22',
-    entryPoints: ['src/node-entry.ts'],
-    outfile: join(here, 'dist', 'node.mjs'),
-    minify: false,
-    plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetPlugin],
-});
+if (emits('docker')) {
+    // 4. Node server build — the self-host/Docker entry (src/node.ts → dist/node.mjs).
+    //    Identical shape to the smoke build above (same rationale: external packages
+    //    so the libsql native binding and workspace @frontbase/* dist resolve from
+    //    node_modules at runtime); the only difference is the entrypoint. Served by
+    //    `node dist/node.mjs` (npm script start:node) or the Dockerfile CMD.
+    await esbuild.build({
+        ...shared,
+        platform: 'node',
+        packages: 'external',
+        target: 'node22',
+        entryPoints: ['src/node-entry.ts'],
+        outfile: join(here, 'dist', 'node.mjs'),
+        minify: false,
+        plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetPlugin],
+    });
+}
 
 // 5. A-24 node-side support emits (platform node, packages external — the
 //    native libsql binding stays runtime-resolved):
@@ -600,6 +615,8 @@ await esbuild.build({
 //                       worker booted with cloud:{baseDomain}, driven with
 //                       explicit Host headers across every host kind.
 for (const [entry, outfile] of [['src/state-db.ts', 'state-db.mjs'], ['src/session-secret.ts', 'session-secret.mjs'], ['src/live-serving-startup.ts','live-serving-startup.mjs'], ['src/smoke-host.ts', 'smoke-host.mjs'], ['src/smoke-translation.ts', 'smoke-translation.mjs'], ['src/smoke-cloud.ts', 'smoke-cloud.mjs'], ['src/smoke-publication.ts', 'smoke-publication.mjs']]) {
+    // Both deploy CLIs load this helper to validate state configuration.
+    if (!all && !(outfile === 'state-db.mjs' && (emits('vercel') || emits('deno')))) continue;
     await esbuild.build({
         ...shared,
         platform: 'node',
@@ -612,53 +629,62 @@ for (const [entry, outfile] of [['src/state-db.ts', 'state-db.mjs'], ['src/sessi
     });
 }
 
-for (const [entry,outfile] of [['src/live-publication-operator.ts','publication-operator.mjs'],['src/prerender-delivery.ts','prerender-delivery.mjs'],['src/prerender-browsing-compiler.ts','prerender-browsing-compiler.mjs'],['src/prerender-proof.ts','prerender-proof.mjs']]) {
-    await esbuild.build({...shared,platform:'node',packages:'external',target:'node22',entryPoints:[entry],outfile:join(here,'operator-dist',outfile),minify:false,plugins:[inlineSwPlugin,consoleShellPlugin,inlineClientPlugin,bootstrapAssetPlugin]});
+if (all) {
+    for (const [entry,outfile] of [['src/live-publication-operator.ts','publication-operator.mjs'],['src/prerender-delivery.ts','prerender-delivery.mjs'],['src/prerender-browsing-compiler.ts','prerender-browsing-compiler.mjs'],['src/prerender-proof.ts','prerender-proof.mjs']]) {
+        await esbuild.build({...shared,platform:'node',packages:'external',target:'node22',entryPoints:[entry],outfile:join(here,'operator-dist',outfile),minify:false,plugins:[inlineSwPlugin,consoleShellPlugin,inlineClientPlugin,bootstrapAssetPlugin]});
+    }
+
+    // Local-only Cloud browser fixture. Keep it OUTSIDE dist/: wrangler's
+    // find_additional_modules uploads every .mjs there, and this provider-double
+    // server must never ship with the Worker.
+    await esbuild.build({
+        ...shared,
+        platform: 'node',
+        packages: 'external',
+        target: 'node22',
+        entryPoints: ['e2e/cloud/server.ts'],
+        outfile: join(here, '.cloud-e2e', 'server.mjs'),
+        minify: false,
+        plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetPlugin],
+    });
+
+    // Test-only actual-browser transition harness, outside deployable dist/.
+    await esbuild.build({
+        ...shared, platform: 'node', packages: 'external', target: 'node22',
+        entryPoints: ['e2e/publication/browser.ts'],
+        outfile: join(here, '.publication-e2e', 'browser.mjs'), minify: false,
+        plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetPlugin],
+    });
 }
 
-// Local-only Cloud browser fixture. Keep it OUTSIDE dist/: wrangler's
-// find_additional_modules uploads every .mjs there, and this provider-double
-// server must never ship with the Worker.
-await esbuild.build({
-    ...shared,
-    platform: 'node',
-    packages: 'external',
-    target: 'node22',
-    entryPoints: ['e2e/cloud/server.ts'],
-    outfile: join(here, '.cloud-e2e', 'server.mjs'),
-    minify: false,
-    plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetPlugin],
-});
+if (emits('cloudflare')) {
+    const raw = statSync(join(here, 'dist', 'worker.mjs')).size;
+    const gz = gzipSync(readFileSync(join(here, 'dist', 'worker.mjs')), { level: 9 }).length;
+    const clientGz = gzipSync(CLIENT_SOURCE, { level: 9 }).length;
+    console.log('=== full-CMS CF worker artifact ===');
+    // https://developers.cloudflare.com/workers/platform/limits/#worker-size
+    const WORKER_SIZE_LIMIT = 64 * 1024 * 1024;
+    console.log(`worker.mjs min:      ${(raw / 1024 / 1024).toFixed(2)} MiB (64 MiB Cloudflare limit, entry module ${raw <= WORKER_SIZE_LIMIT ? 'within limit' : 'exceeds limit'})`);
+    console.log(`worker.mjs min+gzip: ${(gz / 1024).toFixed(1)} KiB (informational)`);
+    console.log(`  includes inlined /sw.js: ${(SW_SOURCE.length / 1024).toFixed(1)} KB`);
+    console.log(`  includes inlined editing client: ${(CLIENT_SOURCE.length / 1024).toFixed(1)} KB (gzip: ${(clientGz / 1024).toFixed(1)} KB)`);
+}
 
-// Test-only actual-browser transition harness, outside deployable dist/.
-await esbuild.build({
-    ...shared, platform: 'node', packages: 'external', target: 'node22',
-    entryPoints: ['e2e/publication/browser.ts'],
-    outfile: join(here, '.publication-e2e', 'browser.mjs'), minify: false,
-    plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetPlugin],
-});
+if (emits('vercel')) {
+    // Internal compressed-artifact budget; this is not a Vercel Node platform limit.
+    const VERCEL_ARTIFACT_BUDGET = 4 * 1024 * 1024;
+    const vercelGz = gzipSync(readFileSync(join(here, 'dist', 'vercel.mjs')), { level: 9 }).length;
+    console.log('=== per-host artifacts (A-24) ===');
+    console.log(`vercel.mjs min+gzip: ${(vercelGz / 1024).toFixed(1)} KB  (internal artifact budget 4096 KB — ${vercelGz <= VERCEL_ARTIFACT_BUDGET ? 'PASS ✅' : 'FAIL ❌'})`);
+    if (vercelGz > VERCEL_ARTIFACT_BUDGET) {
+        console.error('✗ dist/vercel.mjs exceeds the internal compressed artifact budget.');
+        process.exit(1);
+    }
+}
 
-const raw = statSync(join(here, 'dist', 'worker.mjs')).size;
-const gz = gzipSync(readFileSync(join(here, 'dist', 'worker.mjs')), { level: 9 }).length;
-const clientGz = gzipSync(CLIENT_SOURCE, { level: 9 }).length;
-console.log('=== full-CMS CF worker artifact ===');
-// https://developers.cloudflare.com/workers/platform/limits/#worker-size
-const WORKER_SIZE_LIMIT = 64 * 1024 * 1024;
-console.log(`worker.mjs min:      ${(raw / 1024 / 1024).toFixed(2)} MiB (64 MiB Cloudflare limit, entry module ${raw <= WORKER_SIZE_LIMIT ? 'within limit' : 'exceeds limit'})`);
-console.log(`worker.mjs min+gzip: ${(gz / 1024).toFixed(1)} KiB (informational)`);
-console.log(`  includes inlined /sw.js: ${(SW_SOURCE.length / 1024).toFixed(1)} KB`);
-console.log(`  includes inlined editing client: ${(CLIENT_SOURCE.length / 1024).toFixed(1)} KB (gzip: ${(clientGz / 1024).toFixed(1)} KB)`);
-
-// Internal compressed-artifact budget; this is not a Vercel Node platform limit.
-const VERCEL_ARTIFACT_BUDGET = 4 * 1024 * 1024;
-const vercelGz = gzipSync(readFileSync(join(here, 'dist', 'vercel.mjs')), { level: 9 }).length;
-const denoGz = gzipSync(readFileSync(join(here, 'dist', 'deno.mjs')), { level: 9 }).length;
-console.log('=== per-host artifacts (A-24) ===');
-console.log(`vercel.mjs min+gzip: ${(vercelGz / 1024).toFixed(1)} KB  (internal artifact budget 4096 KB — ${vercelGz <= VERCEL_ARTIFACT_BUDGET ? 'PASS ✅' : 'FAIL ❌'})`);
-console.log(`deno.mjs   min+gzip: ${(denoGz / 1024).toFixed(1)} KB  (Deno Deploy limit varies by plan — informational)`);
-if (vercelGz > VERCEL_ARTIFACT_BUDGET) {
-    console.error('✗ dist/vercel.mjs exceeds the internal compressed artifact budget.');
-    process.exit(1);
+if (emits('deno')) {
+    const denoGz = gzipSync(readFileSync(join(here, 'dist', 'deno.mjs')), { level: 9 }).length;
+    console.log(`deno.mjs   min+gzip: ${(denoGz / 1024).toFixed(1)} KB  (Deno Deploy limit varies by plan — informational)`);
 }
 
 // Verification: Check that client bundle contains no prohibited symbols

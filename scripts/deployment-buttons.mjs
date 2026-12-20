@@ -59,7 +59,7 @@ export function verifyNativeButtons({ read = path => readFileSync(new URL('../' 
   const env = read('.env.example').split(/\r?\n/).filter(line => /^[A-Z][A-Z0-9_]*=/.test(line)).map(line => line.split('=')[0]).sort();
   if (snapshot) expect(env.length === 0, 'Hosted setup must not prompt for initial credentials');
   const vercel = JSON.parse(read('examples/cf-full/vercel.json'));
-  expect(vercel.buildCommand === 'node build.mjs', 'Vercel root directory must build through the full-example entry');
+  expect(vercel.buildCommand === 'node build.mjs --target vercel' || (snapshot && vercel.buildCommand === 'node build.mjs'), 'Vercel root directory must build through the full-example entry');
   if (snapshot) expect(vercel.env?.FRONTBASE_NATIVE_SETUP === '1' && vercel.env?.FRONTBASE_NATIVE_RELAY_URL === 'https://oauth.frontbase.dev', 'Vercel hosted snapshot must select the production relay');
   return { ok: failures.length === 0, failures, buttons };
 }

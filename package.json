@@ -10,7 +10,7 @@
   },
   "scripts": {
     "//": "`deploy` exists for Cloudflare native-button command detection and uses the portable root wrangler.toml. Run the reviewed managed flow via deploy:setup or deploy:cf-full.",
-    "build": "pnpm -r build",
+    "build": "node scripts/build.mjs",
     "quality:packages": "node --test scripts/quality/guards.test.mjs && node scripts/quality/dependencies.mjs && node scripts/quality/package-sizes.mjs",
     "test": "pnpm -r --filter=!@frontbase/console test",
     "check": "pnpm -r check",

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireDirectorySourceConfiguration, parseEditorialBody, detailTextFields, type DirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
+import { requireDirectorySourceConfiguration, parseEditorialBody, detailTextFields, type DirectoryConfiguration } from '@frontbase/edge-core/directory/contract';
 import { defineQueries, type QueryRegistry, type QueryDef, type QueryContext } from './defineQueries.js';
 import { sitePublicationArtifactSchema, type SitePublicationArtifact } from '@frontbase/edge-core/directory/publication';
 import type { DetailBindingColumns } from '@frontbase/edge-core';

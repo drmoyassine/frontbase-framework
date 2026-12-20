@@ -22,7 +22,8 @@ export type {
 export interface DbRunner {
     /** Optional dialect marker for the few lifecycle operations that need one. */
     dialect?: 'sqlite' | 'postgres';
-    /** Run parameterized SQL; returns rows as plain objects. */
+    /** Runner results may belong to the driver. Treat nested values as borrowed.
+     * The registered provider copies rows for callers at its return boundary. */
     query(sql: string, params?: unknown[]): Promise<Record<string, unknown>[]>;
     /** Run a statement (DDL/DML); returns the number of affected rows where the
      *  driver reports it (0 otherwise). */
