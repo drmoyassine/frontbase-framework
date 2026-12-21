@@ -107,26 +107,27 @@ async function probeHost(label, port) {
     assert.equal(status.setupAuthorized, true);
 
     const admin = { email: 'npm-proof@example.com', password: 'Fb!0-' + randomBytes(16).toString('hex') };
-    await assertHttp(await request('/api/console/setup', 'POST', admin), [200], 'first admin');
+    await (await assertHttp(await request('/api/console/setup', 'POST', admin), [200], 'first admin')).arrayBuffer();
     // Allow the local Worker proxy to finish releasing the first-run request.
     await wait(800);
     const login = await assertHttp(await request('/api/auth/login', 'POST', admin), [200], 'admin sign-in');
+    await login.arrayBuffer();
     cookie = login.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
     assert.ok(cookie, 'Admin cookie missing');
 
     const html = await (await assertHttp(await request('/frontbase-admin/'), [200], 'admin SPA')).text();
     const asset = html.match(/<script\b[^>]+\bsrc="([^"]+\.js)"/)?.[1];
     assert.ok(asset?.startsWith('/frontbase-admin/assets/'), 'Expected the full built console shell');
-    await assertHttp(await request(asset), [200], 'console JavaScript');
+    await (await assertHttp(await request(asset), [200], 'console JavaScript')).arrayBuffer();
 
     const page = await (await assertHttp(await request('/api/pages/', 'POST', { name: 'Packaged Frontbase', slug: 'npm-proof' }), [201], 'create page')).json();
     const pageId = page.data?.id;
     assert.ok(pageId, 'No new page ID');
-    await assertHttp(await request('/api/pages/' + pageId + '/publish/local/', 'POST', {}), [200], 'publish page');
-    await assertHttp(await request('/npm-proof', 'GET', undefined, false), [200], 'anonymous published page');
+    await (await assertHttp(await request('/api/pages/' + pageId + '/publish/local/', 'POST', {}), [200], 'publish page')).arrayBuffer();
+    await (await assertHttp(await request('/npm-proof', 'GET', undefined, false), [200], 'anonymous published page')).arrayBuffer();
     const closed = await (await request('/api/console/setup/status')).json();
     assert.equal(closed.needsSetup, false);
-    await assertHttp(await request('/api/console/setup', 'POST', admin), [410], 'setup closed');
+    await (await assertHttp(await request('/api/console/setup', 'POST', admin), [410], 'setup closed')).arrayBuffer();
     console.log(label + ': health, first admin, closed setup, console assets, and public page passed');
     return { setupClosed: true, consoleAsset: asset, publishedPage: '/npm-proof' };
 }

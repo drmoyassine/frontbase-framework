@@ -1,0 +1,31 @@
+import {bank} from './qualbank.mjs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {readFileSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const tasks=bank();
+const frozen=JSON.parse(readFileSync(resolve(process.env.Q_LAB,'frozen.json')));
+assert.equal(createHash('sha256').update(JSON.stringify(tasks)).digest('hex'),frozen.cases);
+const read=dir=>import(pathToFileURL(resolve('scripts/research',dir+'.mjs')));
+const {bank:old}=await read('frontagent-listing/suite');
+const {cases:a}=await read('frontagent-qualification/bank');
+const {cases:b}=await read('frontagent-intent/bank');
+const prior=[...a,...b,...['dev','sample','final','words'].flatMap(old)];
+const norm=q=>q.toLowerCase().replace(/[^a-z0-9]/g,'');
+const prompts=t=>t.steps?.map(s=>s[0])??[t.q];
+const seen=new Set(prior.flatMap(prompts).map(norm));
+const cat=Object.groupBy(tasks.filter(t=>!t.category.startsWith('previous-')),t=>t.category);
+const lines=['category,fullRequests,turns,uniqueTurns,newTurnTexts,distinctSecondTurns,newSecondTurns'];
+for (const [name,group] of Object.entries(cat)){
+    const requests=new Set(group.map(t=>norm(prompts(t).join(' '))));
+    const turns=group.flatMap(prompts);
+    const unique=new Set(turns.map(norm));
+    const second=new Set(group.filter(t=>t.steps).map(t=>norm(t.steps[1][0])));
+    const unseen=set=>Array.from(set).filter(q=>!seen.has(q)).length;
+    assert.equal(requests.size,100);
+    assert.equal(requests.size,group.length);
+    lines.push([name,requests.size,turns.length,unique.size,unseen(unique),second.size,unseen(second)].join(','));
+}
+console.log(lines.join('\n'));
+if(process.argv.includes('--save'))writeFileSync(resolve(process.env.Q_LAB,'coverage.csv'),lines.join('\n')+'\n');

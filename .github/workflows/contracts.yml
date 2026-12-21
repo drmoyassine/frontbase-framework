@@ -59,6 +59,8 @@ jobs:
           node scripts/quality/dependencies.mjs
       - name: Build
         run: pnpm -r build
+      - name: Verify committed Vercel function against the neutral build
+        run: node scripts/ci/vercel-snapshot.mjs
       - name: Check all npm archive sizes
         run: |
           set -o pipefail
@@ -162,6 +164,7 @@ jobs:
           node packages/backend/test/cloud-publication-snapshot.mjs
           node packages/backend/test/offline-sync.mjs
           node packages/backend/test/offline-builder.mjs
+          node --test packages/frontagent/test/sdk-handoff.mjs
           node packages/frontagent/test/offline-replication.mjs
           node scripts/test-frontagent-offline.mjs
           node scripts/test-frontagent-offline-app.mjs
@@ -225,6 +228,8 @@ jobs:
           node packages/backend/test/api-registration.mjs
       - name: Verify saved-view sorting, live queries and tenant isolation
         run: node packages/backend/test/pilot-live-lists.mjs
+      - name: Verify record localization migration and single-query reads
+        run: node scripts/record-localization-staging.mjs
       - name: Check community refusal rules and exact rendered bodies
         run: |
           node --test packages/backend/test/community-refusals.test.mjs

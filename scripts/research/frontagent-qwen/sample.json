@@ -1,0 +1,234 @@
+{
+  "questions": [
+    {
+      "id": "math5003",
+      "source": "",
+      "group": "math500",
+      "expected": "9",
+      "prompt": "1d54c323426add791cc09e1cb999c5c24cc37ff3bc8f8bb6347ded09c94d990d"
+    },
+    {
+      "id": "math5005",
+      "source": "",
+      "group": "math500",
+      "expected": "42",
+      "prompt": "fa995d4b60f7fa1baa09a6a08b0b686b54275bf5cbf7257e6677c077584cccd6"
+    },
+    {
+      "id": "gsm8k1",
+      "source": "",
+      "group": "gsm8k",
+      "expected": "3",
+      "prompt": "b0bae651ea90bb2ef415495655d698b256c59d886b70aba31db37576af9c1906"
+    },
+    {
+      "id": "gsm8k3",
+      "source": "",
+      "group": "gsm8k",
+      "expected": "540",
+      "prompt": "106e25daf89041d7fa12847f621aeb982eeb894387633573983cd711f7126ea6"
+    }
+  ],
+  "jobs": {
+    "2b1ff7b558744f5a506dd40709944b28e4ae7289184a1b6a43f9958fadf41252": {
+      "bank": "public",
+      "model": "stock",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "math5003",
+      "source": "",
+      "group": "math500",
+      "sig": "2b1ff7b558744f5a506dd40709944b28e4ae7289184a1b6a43f9958fadf41252"
+    },
+    "c22762a7b5ebcbd9d38f3a3ba0a897ca3a3cb45a4973b94f378fd0094056013c": {
+      "bank": "public",
+      "model": "stock",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "math5005",
+      "source": "",
+      "group": "math500",
+      "sig": "c22762a7b5ebcbd9d38f3a3ba0a897ca3a3cb45a4973b94f378fd0094056013c"
+    },
+    "18e4621068180d823de315f7ee858fba4c456fc76dc50d173d3656b5386873cf": {
+      "bank": "public",
+      "model": "stock",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "gsm8k1",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "18e4621068180d823de315f7ee858fba4c456fc76dc50d173d3656b5386873cf"
+    },
+    "2e53a6f9dd8c43617e4c6a45b9e37b6a9e2a08e1eafe4de14d27c4765f0622d7": {
+      "bank": "public",
+      "model": "stock",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "gsm8k3",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "2e53a6f9dd8c43617e4c6a45b9e37b6a9e2a08e1eafe4de14d27c4765f0622d7"
+    },
+    "74bd7e6c9499ead50d02416f52f0b65fbcb9890cc0195b95c65368f3db39bd7c": {
+      "bank": "public",
+      "model": "stock",
+      "ctx": 4096,
+      "arm": "stockmath",
+      "id": "math5003",
+      "source": "",
+      "group": "math500",
+      "sig": "74bd7e6c9499ead50d02416f52f0b65fbcb9890cc0195b95c65368f3db39bd7c"
+    },
+    "b17ddeafcd2bce4f1ff45106930bbd2c7451186748dd446b646d7c8ec46d116d": {
+      "bank": "public",
+      "model": "stock",
+      "ctx": 4096,
+      "arm": "stockmath",
+      "id": "math5005",
+      "source": "",
+      "group": "math500",
+      "sig": "b17ddeafcd2bce4f1ff45106930bbd2c7451186748dd446b646d7c8ec46d116d"
+    },
+    "54e92eb31458241fe7f376005619185612668bbf4adf7a57fc16cd105182ae41": {
+      "bank": "public",
+      "model": "stock",
+      "ctx": 4096,
+      "arm": "stockmath",
+      "id": "gsm8k1",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "54e92eb31458241fe7f376005619185612668bbf4adf7a57fc16cd105182ae41"
+    },
+    "f91e4c3e4a959710e45cdf230e81b7edbca4c7e68d8cfff609daf197752931e3": {
+      "bank": "public",
+      "model": "stock",
+      "ctx": 4096,
+      "arm": "stockmath",
+      "id": "gsm8k3",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "f91e4c3e4a959710e45cdf230e81b7edbca4c7e68d8cfff609daf197752931e3"
+    },
+    "ad3b18d25bbcd16a3f15593d1413ed9255f066ddd9cd483171e39d029c685077": {
+      "bank": "public",
+      "model": "matched",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "math5003",
+      "source": "",
+      "group": "math500",
+      "sig": "ad3b18d25bbcd16a3f15593d1413ed9255f066ddd9cd483171e39d029c685077"
+    },
+    "7089655eacd952f82e0f2b93d229578599bc1f0384315de1646d057a2f13d93b": {
+      "bank": "public",
+      "model": "matched",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "math5005",
+      "source": "",
+      "group": "math500",
+      "sig": "7089655eacd952f82e0f2b93d229578599bc1f0384315de1646d057a2f13d93b"
+    },
+    "b46d19f23698c726687cd2fa3e2e8ca6ce877fe89f90cc57c0bb9c7b4dbdac2e": {
+      "bank": "public",
+      "model": "matched",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "gsm8k1",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "b46d19f23698c726687cd2fa3e2e8ca6ce877fe89f90cc57c0bb9c7b4dbdac2e"
+    },
+    "a47337d1f2361babe9e2ba198ba4129c23e150bf013149e5a026e41fb52cd76b": {
+      "bank": "public",
+      "model": "matched",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "gsm8k3",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "a47337d1f2361babe9e2ba198ba4129c23e150bf013149e5a026e41fb52cd76b"
+    },
+    "bd52b4c26fa32d7236c0ff9b45e34909bc9fff8210fb5549402c9d3d760d41e7": {
+      "bank": "public",
+      "model": "p50",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "math5003",
+      "source": "",
+      "group": "math500",
+      "sig": "bd52b4c26fa32d7236c0ff9b45e34909bc9fff8210fb5549402c9d3d760d41e7"
+    },
+    "761852a24abb4b253fc88907e3d0bdf5fc04ee8b3d2b3fc1acc26556f8ac96fd": {
+      "bank": "public",
+      "model": "p50",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "math5005",
+      "source": "",
+      "group": "math500",
+      "sig": "761852a24abb4b253fc88907e3d0bdf5fc04ee8b3d2b3fc1acc26556f8ac96fd"
+    },
+    "bdb86ff093d7cc266729cc5ed9387771f7822e00e7eddd87bdf6db0c3fc3fb81": {
+      "bank": "public",
+      "model": "p50",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "gsm8k1",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "bdb86ff093d7cc266729cc5ed9387771f7822e00e7eddd87bdf6db0c3fc3fb81"
+    },
+    "d0cdafbbcfbcc1fd3e5af8278294cf2b0970c1c5cde74f0bec66d408a5bfac51": {
+      "bank": "public",
+      "model": "p50",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "gsm8k3",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "d0cdafbbcfbcc1fd3e5af8278294cf2b0970c1c5cde74f0bec66d408a5bfac51"
+    },
+    "60a4c8e32b41046cad0c9507550b2088fe9b7277ce70cd0e843ef5a54ceb5100": {
+      "bank": "public",
+      "model": "horizon",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "math5003",
+      "source": "",
+      "group": "math500",
+      "sig": "60a4c8e32b41046cad0c9507550b2088fe9b7277ce70cd0e843ef5a54ceb5100"
+    },
+    "3e72e6c534156e4b7ef22716b78a5c46907f6234b9def193394e7c065df247e6": {
+      "bank": "public",
+      "model": "horizon",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "math5005",
+      "source": "",
+      "group": "math500",
+      "sig": "3e72e6c534156e4b7ef22716b78a5c46907f6234b9def193394e7c065df247e6"
+    },
+    "d3ef5ae6e47dc372feed930eb5b99bfa6849129031fe0c36fa0020f4289f841a": {
+      "bank": "public",
+      "model": "horizon",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "gsm8k1",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "d3ef5ae6e47dc372feed930eb5b99bfa6849129031fe0c36fa0020f4289f841a"
+    },
+    "34ba8e5acbf196c825b4c93e9179de05a3eccf3609e615705056519f63ca548e": {
+      "bank": "public",
+      "model": "horizon",
+      "ctx": 4096,
+      "arm": "p50",
+      "id": "gsm8k3",
+      "source": "",
+      "group": "gsm8k",
+      "sig": "34ba8e5acbf196c825b4c93e9179de05a3eccf3609e615705056519f63ca548e"
+    }
+  }
+}

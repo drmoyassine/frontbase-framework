@@ -411,7 +411,7 @@ function renderAvatar(id: string, props: Record<string, unknown>): string {
     const attrs = getCommonAttributes(id, 'fb-avatar fb-avatar-initials', props, style);
 
     return `<div ${attrs}>
-        ${escapeHtml(initials)}
+        ${escapeHtml(initials || (typeof props.fallback === 'string' ? props.fallback : ''))}
     </div>`;
 }
 
@@ -563,7 +563,10 @@ function renderProgress(id: string, props: Record<string, unknown>): string {
 
 function renderInput(id: string, props: Record<string, unknown>): string {
     const placeholder = escapeHtml(String(props.placeholder || 'Enter text...'));
-    const type = (props.type as string) || 'text';
+    // Old offline drafts used inputType. Only honor values the old control offered.
+    const legacy = props.type === undefined && typeof props.inputType === 'string'
+        && ['text', 'email', 'password', 'number'].includes(props.inputType) ? props.inputType : 'text';
+    const type = (props.type as string) || legacy;
     // Externalized — defaults reproduce the prior baked literals byte-for-byte.
     const fieldHeight = props.fieldHeight as string || '2.5rem';
     const fieldPadding = props.fieldPadding as string || '0 0.75rem';

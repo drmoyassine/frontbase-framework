@@ -168,6 +168,10 @@ export interface CreateApiAppDeps {
     /** Guarded provider HTTP seam. Production defaults to global fetch; tests can
      * inject a deterministic provider double without replacing route logic. */
     externalFetch?: ApiFetch;
+    /** Optional read-only transport for the authenticated, pinned browser weights only. */
+    workspaceModelFetch?: ApiFetch;
+    /** Operator-supplied, local-only public files. Never substitute workspace credentials or outbound fetch. */
+    visitorModelFetch?: ApiFetch;
     /** Object storage executor for API upload/move/delete/signed-url routes. */
     storageProvider?: StorageProvider;
     storageProviderFor?: StorageProviderFactory;
@@ -302,7 +306,11 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const resolvePrincipal = deps.userStoreFor && !deps.resolvePrincipalChecksSessionVersion
         ? withSessionVersion(
             deps.resolvePrincipal as (req: Request) => Promise<any>,
-            (tenant, userId) => deps.userStoreFor!(tenant).getSessionVersion(userId),
+            // Versioned sessions come from framework login. Injected principals
+            // without a session claim may belong to an external identity store.
+            (tenant, userId, role, versioned) => versioned
+                ? deps.userStoreFor!(tenant).currentSessionVersion(userId, role)
+                : deps.userStoreFor!(tenant).getSessionVersion(userId),
         )
         : deps.resolvePrincipal;
 
@@ -573,7 +581,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     });
     const personas = deps.cloudMode ? undefined : createRemoteAgentPersonas(deps.agentControlPlane, externalFetch, secretCipher, now);
     registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas,
-        deps.cloudMode ? (deps.requestTenant ?? (async()=>undefined)) : undefined);
+        deps.cloudMode ? (deps.requestTenant ?? (async()=>undefined)) : undefined, deps.cloudMode ? undefined : deps.visitorModelFetch);
     const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
         externalFetch,!!deps.cloudMode,!!deps.workspaceAI?.hosted,deps.requestTenant) : undefined;
     if (offline) app.post('/api/offline/visitor/:id',offline.visitor);
@@ -794,7 +802,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         const linked=deps.workspaceMemory&&deps.sessionSecret
             ? await (await import('./memory-bridge.js')).connectWorkspaceMemory(runner,deps.sessionSecret,resolvePrincipal,deps.workspaceMemory)
             : undefined;
-        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas,linked);
+        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas,linked,deps.workspaceModelFetch);
     }
     registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog);
     // Work A — DB-Synchronizer (/api/sync/*)

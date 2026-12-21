@@ -72,6 +72,10 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     const [usage, setUsage] = useState('');
     const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
+    // Keep the pending choice outside the transcript. Edits, regeneration, history
+    // restores, cancellation and a change of agent all discard the previous cursor.
+    const dialogue=useRef<import('./workspaceDialogue').BrowserDialogue>({chat:crypto.randomUUID()});
+    const continuation=useRef<string|undefined>(undefined);
     const retentionMinutes = useRef<number | undefined>(undefined);
     const [deviceSession] = useState(createDeviceSessionRetention);
     const semantic = !!device && usesMiniLM(device.model, device);
@@ -83,6 +87,10 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     const testRef = useRef(handlers?.startTest);
     testRef.current = handlers?.startTest;
     const append = useCallback(async (message: { role: string; content: string; attachments?: WorkspaceAttachment[]; files?: File[]; vision?: boolean }, history: ChatMessage[] = messages) => {
+        const token=history===messages?continuation.current:undefined;
+        continuation.current=undefined;
+        const active={chat:dialogue.current.chat,cursor:history===messages?dialogue.current.cursor:undefined};
+        dialogue.current={chat:active.chat};
         const userMsg: ChatMessage = {
             id: crypto.randomUUID(),
             role: 'user',
@@ -154,14 +162,24 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 setUsage('');
                 if (semantic) usedSemantic.current = true;
                 const settings=contextualProfile(turn?.settings);
-                await generateOnDevice(observer?.device(session) ?? session, workspaceHistoryWindow(allMessages, turn?.settings.profile?.context), device.context, device.inventory && !turn?.localOnly,
-                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic);
+                // Bind an explicit personal-note lookup to this one browser turn.
+                // Keep the command in saved history so regeneration retains its source.
+                const noteQuery = /^\/notes(?:\s+|$)/i.test(userMsg.content);
+                const question = userMsg.content.replace(/^\/notes\s*/i,'').trim();
+                if (noteQuery && (!question || userMsg.attachments?.length))
+                    throw Error('Enter a question after /notes without attachments.');
+                const input = noteQuery ? [{role:'user' as const, content:question}]
+                    : workspaceHistoryWindow(allMessages, turn?.settings.profile?.context);
+                await generateOnDevice(observer?.device(session) ?? session, input, device.context, device.inventory && !turn?.localOnly && !noteQuery,
+                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active);
+                controller.signal.throwIfAborted();
+                dialogue.current=active;
                 return;
             }
             const historyForProvider=workspaceHistoryWindow(allMessages,context);
             const response = await fetch(apiUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json',...(token&&bodyPayload.harness===true?{'x-frontbase-continuation':token}:{}) },
                 body: JSON.stringify({ ...bodyPayload, messages: bodyPayload.harness ? workingTransport(historyForProvider) : historyForProvider,
                     ...(bodyPayload.harness && context?.screen && { screen: screenLabel() }) }),
                 signal: controller.signal,
@@ -170,8 +188,16 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (bodyPayload.harness === true) {
                 const { streamWorkspaceHarnessReply } = await import('./workspaceHarnessStream');
                 const { reviewWorkspaceWrite } = await import('./workspaceWriteReview');
+                const tag=response.headers.get('x-frontbase-routing-tag')??undefined;
+                let keepDraft=true;
                 await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record,
-                    (name,args,signal)=>reviewWorkspaceWrite(name,args,signal,name,updated), observer?.passUsage);
+                    async (name,args,signal)=>{
+                        const result=await reviewWorkspaceWrite(name,args,signal,name,updated,tag);
+                        keepDraft=result.startsWith('The user declined');
+                        return result;
+                    }, observer?.passUsage);
+                controller.signal.throwIfAborted();
+                continuation.current=keepDraft?response.headers.get('x-frontbase-continuation')??undefined:undefined;
                 return;
             }
             if (!response.ok) {
@@ -296,6 +322,8 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     }, [apiUrl, bodyPayload, messages, device, deviceSession, loadProfile, acceptsAttachments, acceptsImages, semantic, context]);
 
     const reset = useCallback(() => {
+        dialogue.current={chat:crypto.randomUUID()};
+        continuation.current=undefined;
         abortRef.current?.abort();
         deviceSession.close();
         setMessages([]); setUsage(''); setProgress('');
@@ -475,8 +503,11 @@ export const WorkspaceAgentChat: React.FC<{
     const sourceId = active?.id;
     const historyModel = device ? localModel : JSON.stringify([sourceId,selectedModelId]);
     const discovering = !cloud && catalog.isLoading;
+    // A cold open starts with a placeholder model. Do not accept a file
+    // until we know which runtime will receive it and how images are handled.
+    const attachmentBusy = isLoading || discovering || profileLoading || providerStatus !== 'ok' || !selectedModelId;
     const previousModel = useRef({ scope, sourceId, selectedModelId, discovering });
-    useEffect(() => {
+    useLayoutEffect(() => {
         const previous = previousModel.current;
         previousModel.current = { scope, sourceId, selectedModelId, discovering };
         const sameSource = previous.scope === scope && previous.sourceId === sourceId;
@@ -514,6 +545,10 @@ export const WorkspaceAgentChat: React.FC<{
             return;
         }
 
+        if (!device && /^\/notes(?:\s+|$)/i.test(trimmed)) {
+            setNotice('Choose a browser model to search personal notes with /notes.');
+            return;
+        }
         if (!cloud && active) setChatChoice({source:active.id,model:selectedModelId,local:preferred?.local ?? defaults});
         const editIndex = editing ? messages.findIndex(message => message.id === editing) : -1;
         void append({ role: 'user', content: trimmed,
@@ -576,7 +611,7 @@ export const WorkspaceAgentChat: React.FC<{
                 )}
 
                 <div className="flex items-center gap-1">
-                    <Link to="/settings?tab=frontagent" onClick={onClose} title="FrontAgent" aria-label="Agent settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted">
+                    <Link to="/ai-agents?panel=settings" onClick={onClose} title="FrontAgent" aria-label="Agent settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted">
                         <Settings className="h-3.5 w-3.5" />
                     </Link>
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsExpanded(!isExpanded)}>
@@ -592,7 +627,7 @@ export const WorkspaceAgentChat: React.FC<{
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
-                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&linked&&isOpen&&<LinkedMemorySummary key={scope+'|'+binding}/>}
+                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&linked&&isOpen&&<LinkedMemorySummary key={scope+'|'+binding+'|'+active.id} browser={device} hosted={hosted} preset={preset}/>}
                     {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&!linked&&!profileLoading&&priorBinding.current===binding&&<WorkspaceHistory key={scope+'|'+historyModel} model={historyModel}
                         busy={isLoading||discovering} messages={messages} settings={effectiveProfile} semantic={device&&usesMiniLM(localModel,local)}
                         restore={lines=>{setEditing(undefined);setPendingFiles([]);setLocalInput('');(device?localChat:remoteChat).restore(lines)}}
@@ -743,7 +778,7 @@ export const WorkspaceAgentChat: React.FC<{
                         <>
                             <input className="sr-only" ref={attachmentInput} type="file"
                                 aria-label="Workspace Agent attachments" tabIndex={-1}
-                                accept={workspaceAttachmentAccept} multiple disabled={isLoading}
+                                accept={workspaceAttachmentAccept} multiple disabled={attachmentBusy}
                                 onChange={event => {
                                     const files = Array.from(event.currentTarget.files ?? []);
                                     event.currentTarget.value = '';
@@ -756,7 +791,7 @@ export const WorkspaceAgentChat: React.FC<{
                                 }} />
                             <Button type="button" variant="ghost" size="icon" aria-label="Attach files"
                                 title={acceptsImages ? 'Attach documents, audio or images' : 'Attach documents or audio. Images are read as text using OCR.'}
-                                disabled={isLoading} onClick={() => attachmentInput.current?.click()}>
+                                disabled={attachmentBusy} onClick={() => attachmentInput.current?.click()}>
                                 <Paperclip className="h-4 w-4" />
                             </Button>
                         </>

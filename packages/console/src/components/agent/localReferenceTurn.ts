@@ -14,6 +14,10 @@ export async function localReferenceTurn(messages: BrowserAgentMessage[], settin
     const config = settings.profile?.context;
     if (!db || !config || current?.role !== 'user') return messages;
     const sections = sources.filter(([flag])=>config[flag] && (flag!=='notes'||!config.memory||config.memory.preset==='personal')).map(([,section])=>section);
+    // For a single personal note, reuse the evidence filter and compact quote
+    // tested by explicit lookup. Mixed catalogs keep their configured ranking.
+    if (!notes && semantic && sections.length===1 && sections[0]==='Notes' && config.referenceLimit===1)
+        notes={index:'grounded',format:'extract'};
     const matches = await discoverReferences(db,current.content,sections,semantic,signal,turn,notes);
     const refs = matches.slice(0,config.referenceLimit ?? 8).map(result =>
         JSON.stringify([result.category,result.name.slice(0,60),result.description.slice(0,120)]));

@@ -1,0 +1,12 @@
+{
+  "base": "8c6057044040984e861f9f66e7bef0e9304f6c5c",
+  "files": {
+    "examples/cf-full/api/cms.mjs": "5a11c3e400fd3f0de157f4e1b9cad7cf88154f4cfdf84e0b58e39efa8d48afae",
+    "packages/frontagent/src/offline/prepare.ts": "69d53d0f70fea0578463dc7bc3a9744b56e7362112fb403aeca006b85a4e07d0",
+    "packages/frontagent/src/offline/store.ts": "2af179a2aae2d92031413bc5fda2c85266d9df25696c87ddeaef9860c7e32284",
+    "packages/frontagent/test/offline-replication.mjs": "0a9ea05873736754ed7a14433aa02cb363691cbcfa95bcd2a6fe58e74e7f176d",
+    "packages/frontagent/test/offline-cache.mjs": "a59cc9430bd1bde05ca3ebf6e07dd7958cdac3aafe42b994552094c510acecb3",
+    "packages/frontagent/visitor.html": "1847cce989dfc9209d7e76954291d3bafa4465a3314accde88c20de954365a2f",
+    "scripts/test-frontagent-offline-app.mjs": "b81b8ab43eac184f8e417af5d5fdda34ba80e3519d1dbe5843c8ff315798aa6f"
+  }
+}

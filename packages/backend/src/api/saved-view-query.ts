@@ -1,5 +1,5 @@
 import {savedViewFilters,type SavedFilter} from '@frontbase/edge-core/saved-view-filters';
-import {buildWhere} from './routes/sync.js';
+import { buildWhere } from './query/filters.js';
 /** Reuse schema-validated predicates; large PostgreSQL equality selections use a typed relation. */
 export function savedWhere(dialect:'sqlite'|'postgres',columns:Parameters<typeof buildWhere>[1],raw:unknown,table?:string,qualifier?:string){
     const params:unknown[]=[];

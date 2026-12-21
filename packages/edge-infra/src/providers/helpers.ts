@@ -20,7 +20,4 @@ export function requireTenant(ctx: QueryContext | undefined): string {
     return tenant;
 }
 
-/** Defensive copy of rows — RULE 3: never hand out shared/cached references. */
-export function copyRows(rows: Record<string, unknown>[]): Record<string, unknown>[] {
-    return rows.map((r) => ({ ...r }));
-}
+export { copyRows } from '@frontbase/edge-core/query-rows';

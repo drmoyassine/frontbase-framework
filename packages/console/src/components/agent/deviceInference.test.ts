@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import { browserModels, miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 import { generateOnDevice, type DeviceSession } from './deviceInference';
 import { validJob, type DeviceJob } from './deviceSharedBroker';
@@ -45,16 +46,20 @@ describe('Workspace Agent browser profile dispatch', () => {
         const memory={space:'jobs',preset:'record',source:'inventory',entity:'request'} as const;
         const recipient={scope:{...memory,record:'internal-5412',tenant:'_root',workspace:'_root'},
             actor:{kind:'user',issuer:'frontbase',id:'account-9'},agent:{id:'workspace',revision:'1'}};
-        const request=vi.fn(async()=>Response.json({recipient,fact:{kind:'fact',text:'Work item 7224'}}));
+        let revoked=false, revokeDuringGeneration=false;
+        const request=vi.fn(async()=>revoked ? Response.json({}, {status:403}) :
+            Response.json({recipient,fact:{kind:'fact',text:'Work item 7224'}}));
         vi.stubGlobal('fetch',request);
         const requests:string[]=[];
         const session:DeviceSession={close(){},async generate(_runtime,_messages,_context,_url,_signal,_status,send,_id,completion){
             requests.push(JSON.stringify(completion));
+            if(revokeDuringGeneration) revoked=true;
             send(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
                 choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
         }};
+        const render=vi.fn();
         const run=(allowLinkedMemory:boolean)=>generateOnDevice(session,[{role:'user',content:'Earlier question'},
-            {role:'assistant',content:'Earlier answer'},message],4096,false,new AbortController().signal,vi.fn(),vi.fn(),
+            {role:'assistant',content:'Earlier answer'},message],4096,false,new AbortController().signal,vi.fn(),render,
             'wllama',false,{...profile,allowLinkedMemory,profile:{...profile.profile!,context:{memory}}},nanoModel.model,true);
         await expect(run(false)).rejects.toThrow('online text');
         expect(request).not.toHaveBeenCalled();
@@ -64,6 +69,11 @@ describe('Workspace Agent browser profile dispatch', () => {
         request.mockImplementationOnce(async()=>Response.json({detail:'Revoked'},{status:403}));
         await expect(run(true)).rejects.toThrow('Revoked');
         expect(requests).toHaveLength(1);
+        render.mockClear();
+        revokeDuringGeneration=true;
+        await expect(run(true)).rejects.toThrow(/unavailable/i);
+        expect(requests).toHaveLength(2);
+        expect(JSON.stringify(render.mock.calls)).not.toContain('Done');
     });
     it('selects only a published skill, in a read-only browser request, without leaking its receipt',async()=>{
         const recipient={scope:{tenant:'_root',workspace:'west',preset:'shared',space:'lessons',audience:'staff'},
@@ -278,6 +288,36 @@ describe('Workspace Agent browser profile dispatch', () => {
             4096, false, new AbortController().signal, vi.fn(), render, 'wllama', false, active, miniModel.model, true);
         expect(rank).toHaveBeenCalledOnce();
         expect(render).toHaveBeenCalledWith('You are welcome.');
+    });
+
+    it.each([nanoModel,qwenModel])('uses factory conversation only for an isolated, unmodified smart turn on $id', async model => {
+        const base = { ...profile.profile!, systemPrompt:WORKSPACE_DEFAULT_PROMPT, tools:[] };
+        const published:WorkspaceAgentProfile = {...profile, defaultPrompt:WORKSPACE_DEFAULT_PROMPT,profile:base};
+        const sent:unknown[] = [];
+        const session:DeviceSession = {close(){},async generate(_engine,_messages,_context,_url,_signal,_status,write,_id,completion){
+            sent.push(completion!.messages[0].content);
+            write(JSON.stringify({id:'answer',model:model.model,created:1,object:'chat.completion.chunk',
+                choices:[{index:0,delta:{content:'Reply'},finish_reason:'stop'}]}));
+        }};
+        const run = async (content:string, active=published, followup=false) => {
+            const render=vi.fn();
+            const history = followup ? [message,{role:'assistant' as const,content:'Done'}] : [];
+            await generateOnDevice(session,[...history,{role:'user',content}],4096,false,new AbortController().signal,
+                vi.fn(),render,'wllama',false,active,model.model,true);
+            return render.mock.lastCall?.[0];
+        };
+        expect(await run('Count from 3 to 5.')).toBe('3, 4, 5');
+        expect(sent).toHaveLength(0);
+        await run('How are you?');
+        expect(sent[0]).toContain('helpful assistant');
+        expect(await run('Count to 4',published,true)).toBe('Reply');
+        expect(sent[1]).toBe(WORKSPACE_DEFAULT_PROMPT);
+        await run('Count to 4',{...published,profile:{...base,systemPrompt:'Reply in German.'}});
+        expect(sent[2]).toBe('Reply in German.');
+        await run('Count to 4',{...published,liveSuffix:'Current page is Settings'});
+        expect(sent[3]).toContain('Current page is Settings');
+        await run('Count to 4',{...published,profile:{...base,loop:{mode:'direct'}}});
+        expect(sent[4]).toBe(WORKSPACE_DEFAULT_PROMPT);
     });
 
     it('answers a granted exact read once before either model runs, even with one published tool', async () => {

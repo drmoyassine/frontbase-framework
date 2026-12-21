@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { lockSession, recoveryIdentity } from '@/lib/sessionRecovery';
 import { BASE_PATH } from '@/lib/edition';
 import { useBuilderStore } from '@/stores/builder';
 import { useAuthStore } from '@/stores/auth';
@@ -13,7 +14,7 @@ import { GlobalAgentChat } from '@/components/agent/GlobalAgentChat';
 import BuilderPage from '@/pages/BuilderPage';
 import { clearWorkspaceOffline, hasWorkspaceOffline, hasOfflinePassphrase, unlockWorkspaceOffline } from '../../../../frontagent/src/offline/client';
 import { preparedPages, probeBuilderSession, type BuilderStore } from './drafts';
-import { mustLockWorkspace, setOfflineBuilderActive } from './mode';
+import { mustLockWorkspace, offlineAuthChanged, setOfflineBuilderActive } from './mode';
 
 function OfflinePages({scope}: {scope:string}) {
     const pages = useBuilderStore(s => s.pages);
@@ -104,9 +105,27 @@ export function OfflineAccess({children}: {children: ReactNode}) {
         hasWorkspaceOffline() && /^\/(?:$|pages\/?$|dashboard\/?$|builder\/)/.test(location.pathname.slice(BASE_PATH.length) || '/')
             ? 'checking' : 'online');
     const [error,setError] = useState('');
+    const [accessChanged, setAccessChanged] = useState(false);
+    // Cold unlock has no mounted BuilderDraftSync. Re-lock even if a switch
+    // arrives while the device is deriving the key or reading saved pages.
+    useEffect(() => {
+        if (state === 'online') return;
+        const onStorage = (event: StorageEvent) => {
+            if (!offlineAuthChanged(event)) return;
+            setAccessChanged(true);
+            clearWorkspaceOffline();
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+    }, [state]);
     const [busy,setBusy] = useState(false);
     useEffect(() => useAuthStore.subscribe((next, previous) => {
-        if (mustLockWorkspace(next, previous)) clearWorkspaceOffline();
+        if (!mustLockWorkspace(next, previous)) return;
+        clearWorkspaceOffline();
+        // A switch in this tab can arrive before a reconnect probe.
+        if (!location.pathname.startsWith(BASE_PATH+'/builder/')) return;
+        const expected = recoveryIdentity(previous._realUser ?? previous.user, previous._realTenant ?? previous.tenant);
+        if (expected && next.isAuthenticated && useBuilderStore.getState().currentPageId) lockSession(expected);
     }), []);
     useEffect(() => {
         if (state !== 'checking') return;
@@ -133,6 +152,10 @@ export function OfflineAccess({children}: {children: ReactNode}) {
                 setState('online');
                 return;
             }
+            if (useAuthStore.getState().isImpersonating) {
+                setError('Restore the original account and reconnect before reopening offline drafts.');
+                return;
+            }
             const store = await unlockWorkspaceOffline(secret);
             const pages = await preparedPages(store);
             useBuilderStore.getState().reset();
@@ -144,12 +167,17 @@ export function OfflineAccess({children}: {children: ReactNode}) {
             setError('Could not unlock the saved workspace. Check the passphrase or reconnect to prepare this device.');
         } finally { setBusy(false); }
     }
+    if (accessChanged) return <main className="mx-auto max-w-md space-y-4 px-5 py-20">
+        <h1 className="text-2xl font-semibold">Workspace locked</h1>
+        <p>Account or workspace access changed. Reconnect with the original account to recover saved drafts.</p>
+        <Button onClick={() => location.reload()}>Retry connection</Button>
+    </main>;
     if (state === 'online') return <>{children}</>;
     if (state === 'checking') return <p role="status" className="p-6">Checking workspace…</p>;
     if (state !== 'locked') return <OfflineWorkspace store={state}/>;
     if (!hasOfflinePassphrase()) return <main className="mx-auto max-w-md space-y-4 px-5 py-20">
         <h1 className="text-2xl font-semibold">Reconnect to unlock this workspace</h1>
-        <p>Your offline data is encrypted. Sign in online to resume. To reopen without a connection later, set an offline passphrase in Settings → FrontAgent → Offline access.</p>
+        <p>Your offline data is encrypted. Sign in online to resume. To reopen without a connection later, set an offline passphrase in AI Agents → Workspace agent → Settings → Offline access.</p>
         <p className="text-sm text-muted-foreground">If your browser cleared this site’s storage, signing in restores synced records only. Unsynced edits can’t be recovered from the server.</p>
         <Button onClick={()=>location.reload()}>Retry connection</Button>
     </main>;

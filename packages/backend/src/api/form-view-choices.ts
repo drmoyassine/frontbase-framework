@@ -4,7 +4,7 @@ import { datasourceRunner, dialectOf } from '../db/datasource-runner.js';
 import { mergeAccountConfig } from './providers/merge-account.js';
 import { scopedDatasourceConfig } from './datasource-schema.js';
 import { nativePostgrestInspector } from './postgrest-inspector.js';
-import { inspectTable } from './routes/sync.js';
+import { inspectTable } from './query/inspection.js';
 import { savedWhere } from './saved-view-query.js';
 
 type Source = NonNullable<PublicFormDraft['fields'][number]['savedView']>;

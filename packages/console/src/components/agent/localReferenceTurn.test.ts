@@ -245,3 +245,28 @@ it('clarifies a disputed duration without putting either note into the model or 
     expect(render).toHaveBeenCalledWith(expect.stringMatching(/conflicting durations.*\?/));
     expect(render.mock.calls[0][0]).not.toMatch(/one day|12 hours/);
 });
+
+it('keeps only price evidence for explicit cost questions, including when MiniLM is unavailable', async()=>{
+    const entries = [{key:'a',value:{text:'The museum is in Bonn.'}},
+        {key:'b',value:{text:'Museum admission costs €12.'}},
+        {key:'c',value:{text:'Museum parking costs €25.'}}];
+    db.list.mockResolvedValue(entries);
+    db.get.mockImplementation(async (_,id)=>entries.find(r=>r.key===id)?.value);
+    for(const semantic of [true,false]){
+        const refs = (term:string) => discoverReferences(db as unknown as Parameters<typeof discoverReferences>[0],
+            term,['Notes'],semantic,new AbortController().signal);
+        for (const q of ['How much does museum admission cost?', 'What is the price of museum admission?'])
+            expect((await refs(q)).map(r=>r.localKey)).toEqual(['b']);
+        expect(await refs('How much does museum membership cost?')).toEqual([]);
+        expect((await refs('Where is the museum?')).map(r=>r.localKey)).toContain('a');
+    }
+});
+
+it('distinguishes origins from destinations, times, and other uses of from',async()=>{
+    const {requestedField}=await import('./noteEvidence');
+    const origin=requestedField('Where does the shuttle leave from?',true)!;
+    for(const answer of ['The shuttle departs from Oslo.', 'The shuttle left from the south entrance.'])
+        expect(origin.test(answer)).toBe(true);
+    for(const answer of ['The shuttle arrives in Oslo.', 'The shuttle departs at noon.', 'Shuttles leave from 7 am.',
+        'The fare is from ten dollars.', 'Shuttles start from Monday.']) expect(origin.test(answer)).toBe(false);
+});

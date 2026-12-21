@@ -163,6 +163,8 @@ export interface CmsEngineOptions {
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
     workspaceAI?: WorkspaceAI;
+    workspaceModelFetch?: Parameters<typeof createApiApp>[0]['workspaceModelFetch'];
+    visitorModelFetch?: Parameters<typeof createApiApp>[0]['visitorModelFetch'];
     agentControlPlane?: Parameters<typeof createApiApp>[0]['agentControlPlane'];
     hostedFrontAgentModel?: string;
     systemBindingNames?: string[];
@@ -466,7 +468,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         const identity = principal.user as {id?:string;sub?:string;role?:string;session_version?:number}|null;
         const id = identity?.id ?? identity?.sub;
         if (!id || !principal.tenant) return principal;
-        if (await new UserStore(opts.runner,principal.tenant).getSessionVersion(id) !== Number(identity?.session_version ?? 0)) return {user:null,tenant:undefined};
+        if (await new UserStore(opts.runner,principal.tenant).currentSessionVersion(id, identity?.role) !== Number(identity?.session_version ?? 0)) return {user:null,tenant:undefined};
         if (!requireMfa || !identity?.role || !isLocalAdmin(identity.role)) return principal;
         const path = new URL(req.url).pathname;
         if (!((req.method === 'GET' && recoveryPaths.has(path)) || (req.method === 'POST' && enrollPaths.has(path)))
@@ -512,6 +514,8 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
         workspaceAI: opts.workspaceAI,
+        workspaceModelFetch: opts.workspaceModelFetch,
+        visitorModelFetch: opts.visitorModelFetch,
         agentControlPlane: opts.agentControlPlane,
         hostedFrontAgentModel: opts.hostedFrontAgentModel,
         systemEdge: { ...(opts.systemEdge ?? {provider:'cloudflare',name:'Local Edge',db:'Cloudflare D1'}), bindingNames:opts.systemBindingNames },

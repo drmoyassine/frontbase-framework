@@ -1,4 +1,4 @@
-import type { BrowserModel } from '@frontbase/agent/browser-models';
+import { visitorMediaPath, type BrowserModel } from '@frontbase/agent/browser-models';
 import type { OfflineStore } from './offline/client';
 import type { VisitorProfile } from './visitor-profile';
 import { ensureOfflineShell, prepareOfflineShell, preparePublicPage } from './offline/prepare';
@@ -100,7 +100,8 @@ export async function prepareVisitor(id: string, endpoint: URL, profile: Visitor
     if (!manual) return store;
     const { ModelManager } = await import('../../console/wllama/index.mjs');
     const manager = new ModelManager({allowOffline:true});
-    const loaded = await manager.getModelOrDownload({url:model.upstreamUrl}, {
+    const url = profile.localMedia ? location.origin + visitorMediaPath(id, model) : model.upstreamUrl;
+    const loaded = await manager.getModelOrDownload({url}, {
         connections:1, signal,
         progressCallback: ({loaded,total}) => {
             if (total) progress('Downloading model ' + Math.floor(100 * loaded / total) + '%');

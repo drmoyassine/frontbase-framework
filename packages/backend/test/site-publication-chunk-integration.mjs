@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { assertPublicationErrors, assertPublicationFailure } from './publication-error-contract.mjs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {sqliteRunner} from '@frontbase/edge-infra';
@@ -109,6 +110,7 @@ const firstResponse=await call('activate',{hash,expected:null});assert.equal(fir
 assert.equal(first.generation,1);
 const state=await app.request('/api/project/site-configuration/publication/state/'),live=await state.json();assert.equal(live.capture.runtimeVersion,'directory-chunks-v1');assert.equal(live.capture.counts.programs,121);assert.equal(live.capture.counts.pages,3);
 const publicPage=path=>renderReviewedSitePublication(db,'alpha',new Request('https://usa.test'+path));
+await assertPublicationErrors(db, 'alpha', manifest, hash);
 const observedComponents=[];
 const observedPage=await renderReviewedSitePublication(db,'alpha',new Request('https://usa.test/explore/'),{observeComponent:(node,html)=>observedComponents.push({node,html})});
 assert.equal(observedPage.status,200);assert.ok(observedComponents.length>0,'offline compilation receives the actual publication renderer observations');
@@ -208,7 +210,8 @@ await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=?',['alpha',chun
 const missingPath=manifest.index.find(row=>row.chunkHash===chunk.hash).originalPath;assert.equal((await publicPage(missingPath)).status,503);assert.equal((await publicPage('/sitemap.xml')).status,503);
 await assert.rejects(async()=>new SitePublicationReviewStore(db,'alpha').activate(hash,(await store.activeVersion()).pointer,now));
 await db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?)',['alpha',chunkKey,chunkRaw,now]);
-const bad=JSON.parse(chunkRaw);bad.records[0].title='Corrupted chunk';await db.exec('UPDATE settings SET value=? WHERE tenant_slug=? AND key=?',[JSON.stringify(bad),'alpha',chunkKey]);assert.equal((await publicPage(missingPath)).status,503);
+const bad=JSON.parse(chunkRaw);bad.records[0].title='Corrupted chunk';await db.exec('UPDATE settings SET value=? WHERE tenant_slug=? AND key=?',[JSON.stringify(bad),'alpha',chunkKey]);
+await assertPublicationFailure(db, 'alpha', missingPath, 503, 'Site unavailable');
 await db.exec('UPDATE settings SET value=? WHERE tenant_slug=? AND key=?',[chunkRaw,'alpha',chunkKey]);
 assert.equal((await publicPage(missingPath)).status,200);
 // Bulk authoring retains scoped-page semantics and cannot silently include orphans.

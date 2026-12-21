@@ -173,7 +173,7 @@ const PropertyField: React.FC<PropertyFieldProps> = ({ field, value, onChange, a
                         </SelectTrigger>
                         <SelectContent>
                             {field.options.map((opt) => (
-                                <SelectItem key={opt.value} value={opt.value}>
+                                <SelectItem key={opt.value} value={opt.value} disabled={opt.disabled}>
                                     {opt.label}
                                 </SelectItem>
                             ))}

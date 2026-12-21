@@ -37,6 +37,18 @@ interface AgentProfile {
     created_at?: string;
 }
 
+function VisitorStatus({ state, docker }: { state: AgentRevisionState<AgentProfile>; docker: boolean }) {
+    const active = state.active;
+    if (!active) return <span className="block text-xs">Draft only</span>;
+    const runtime = active.visitor_runtime === 'docker'
+        ? (docker ? 'Docker' : 'Docker unavailable')
+        : 'Browser · ' + (browserModels.find(m => m.id === (active.visitor_model ?? 'qwen'))?.label ?? 'Model unavailable');
+    return <span className="block text-xs text-muted-foreground">
+        Revision {state.activeRevision}{state.hasDraft && ' · Draft saved'}<br />{runtime}
+        {!active.visitor_instructions?.trim() && ' · Needs instructions'}
+    </span>;
+}
+
 interface ParsedEndpoint {
     operationId: string;
     method: string;
@@ -49,7 +61,8 @@ type AgentProfilesPanelProps = { engineId: string; engineName: string; openApiSp
 
 export function AgentProfilesPanel(props: AgentProfilesPanelProps) {
     const tenant = useAuthStore(s => s.tenant?.id ?? s.user?.tenant_id ?? s.user?.tenant_slug);
-    return <AgentProfileEditor key={JSON.stringify([tenant, props.engineId, props.readOnly])} {...props} tenant={tenant} />;
+    const actor = useAuthStore(s => s.user?.id);
+    return <AgentProfileEditor key={JSON.stringify([tenant, actor, props.engineId, props.readOnly])} {...props} tenant={tenant} />;
 }
 
 function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenant }: AgentProfilesPanelProps & { tenant?: string | null }) {
@@ -58,7 +71,8 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
 
     const [editForm, setEditForm] = useState<Partial<AgentProfile>>({});
     const { sources } = useModelCatalog(true);
-    const queryKey = ['edge-agent-profiles', tenant, engineId, readOnly];
+    const actor = useAuthStore(s => s.user?.id);
+    const queryKey = ['edge-agent-profiles', tenant, engineId, readOnly, actor];
     const profilesUrl = API_BASE + '/api/edge-engines/' + encodeURIComponent(engineId) + '/agent-profiles';
     const dockerAvailable = sources.some(source => source.hosted);
     const [revisionState, setRevisionState] = useState<AgentRevisionState<AgentProfile>>();
@@ -199,9 +213,9 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
     }, [openApiSpec]);
 
     return (
-        <div className="flex-1 flex min-h-0 bg-background">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background md:flex-row">
             {/* Left Sidebar (Profile List) */}
-            <div className="w-[240px] border-r border-border bg-muted/20 flex flex-col min-h-0">
+            <div className="flex min-h-0 flex-col border-b bg-muted/20 md:w-60 md:shrink-0 md:border-b-0 md:border-r">
                 <div className="p-3 border-b border-border flex items-center justify-between">
                     <span className="text-sm font-semibold flex items-center gap-2">
                         <Bot className="h-4 w-4" /> Agent Profiles
@@ -210,7 +224,7 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
                         <Plus className="h-4 w-4" />
                     </Button>
                 </div>
-                <ScrollArea className="flex-1">
+                <ScrollArea className="max-md:max-h-48 max-md:overflow-y-auto md:flex-1">
                     <div className="p-2 space-y-1">
                         {isLoading ? (
                             <div className="text-center py-4"><Loader2 className="h-4 w-4 animate-spin mx-auto text-muted-foreground" /></div>
@@ -222,8 +236,11 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
                                     selectedProfileId === p.id ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-accent text-foreground'
                                 }`}
                             >
-                                <span className="truncate">{p.name}</span>
-                                <Badge variant="outline" className="text-[9px] h-4 px-1">{p.slug}</Badge>
+                                <span className="min-w-0">
+                                    <span className="block truncate">{p.name}</span>
+                                    <span className="block text-xs text-muted-foreground">{p.slug}</span>
+                                    {p.revisionState && <VisitorStatus state={p.revisionState} docker={dockerAvailable} />}
+                                </span>
                             </button>
                         ))}
                     </div>
@@ -231,10 +248,10 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
             </div>
 
             {/* Main Content (Profile Editor) */}
-            <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
+            <div className="flex-1 flex flex-col min-h-0 min-w-0 md:overflow-y-auto">
                 {selectedProfileId ? (
-                    <div className="p-6 space-y-6 w-full">
-                        <div className="flex items-center justify-between">
+                    <div className="p-3 md:p-6 space-y-6 w-full">
+                        <div className="flex flex-wrap gap-2 items-center justify-between">
                             <h2 className="text-lg font-semibold">{selectedProfileId === 'new' ? 'Create Agent Profile' : readOnly ? 'Agent Profile' : 'Edit Profile'}</h2>
                             <div className="flex items-center gap-2">
                                 {selectedProfileId !== 'new' && (
@@ -254,7 +271,7 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
                             onApply={action => { resetMutationFeedback(); revisionMutation.mutate(action); }} />}
 
                         <Tabs defaultValue="identity" className="w-full">
-                            <TabsList className="mb-4">
+                            <TabsList className="mb-4 flex h-auto flex-wrap justify-start">
                                 <TabsTrigger value="identity" className="gap-1.5"><Bot className="h-3.5 w-3.5" />Identity & Persona</TabsTrigger>
                                 <TabsTrigger value="tools" className="gap-1.5"><Wrench className="h-3.5 w-3.5" />Tools & Skills</TabsTrigger>
                                 <TabsTrigger value="channels" className="gap-1.5"><MessageSquare className="h-3.5 w-3.5" />Communication Channels</TabsTrigger>
@@ -395,6 +412,10 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
                             
                             {/* ─── Tab 3: Communication Channels ─── */}
                             <TabsContent value="channels" className="space-y-6"><fieldset disabled={readOnly} className="space-y-4">
+                                {engineId === 'local-edge' ? <p className="text-sm text-muted-foreground">
+                                    Publish this profile and copy the visitor embed from Identity &amp; Persona.
+                                    Hosted API keys are managed separately under AI Agents.
+                                </p> : <>
                                 <div className="space-y-1.5">
                                     <h3 className="text-sm font-semibold flex items-center gap-2">
                                         <Database className="h-4 w-4" /> API Endpoint (n8n, Make, Flowise)
@@ -423,7 +444,7 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
                                         </p>
                                     </div>
                                 </div>
-
+</>}
                                 <div className="space-y-3 pt-2 border-t border-border">
                                     <h3 className="text-sm font-semibold">Consumer Messengers</h3>
                                     <p className="text-xs text-muted-foreground">

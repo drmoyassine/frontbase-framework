@@ -11,8 +11,11 @@ export async function runContinuity({chromium,origin,path,free}){
     const base=tmpdir(),dir=mkdtempSync(join(base,'fb-continuity-'));
     const secret=[...randomBytes(32)];
     let context,page;
+    const guard=setInterval(()=>{
+        if(context && free()<2220)void context.close();
+    },500);
     async function launch(){
-        assert(free()>=2400,'Low memory before browser start.');
+        assert(free()>=3500,'Low memory before browser start.');
         context=await chromium.launchPersistentContext(dir,{headless:true,executablePath:process.env.CHROME_EXE,
             args:['--disable-gpu','--disable-sync','--disable-extensions','--disable-background-networking',
                 '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
@@ -47,6 +50,7 @@ export async function runContinuity({chromium,origin,path,free}){
         await experiment({getPage:()=>page,restart,path,free});
         await close();
     } finally {
+        clearInterval(guard);
         if(context)await context.close();
         if(dirname(dir)===base && dir.startsWith(join(base,'fb-continuity-')))
             rmSync(dir,{recursive:true,force:true,maxRetries:5});
@@ -249,7 +253,7 @@ async function experiment({getPage,restart,path,free}){
         if(mode==='D')await getPage().evaluate(()=>{window.turnVectors=new Map();});
         let count=0,ms=0,accepted=0,candidates=0,compactions=0,prefill=0,decoded=0;
         for(let n=1;n<=(quick?5:100);n++){
-            assert(free()>=1700,'Low RAM before exchange');
+            assert(free()>=2220,'Low RAM before exchange');
             const content=updates[n]??(n%20===9?'Note: retain the original receipt for document '+n+'.':'Check document '+n+'.');
             const row=await getPage().evaluate(turn,{mode,path,content,probe:false});
             count+=row.passes;ms+=row.elapsed;accepted+=row.accepted;candidates+=row.candidate;
@@ -269,7 +273,7 @@ async function experiment({getPage,restart,path,free}){
                 console.log('Restored',mode,n);
             }
             for(const [field,content] of queries.entries()){
-                assert(free()>=1700,'Low RAM before probe');
+                assert(free()>=2220,'Low RAM before probe');
                 const reply=await getPage().evaluate(turn,{mode,path,content,probe:true,focusOnly,workspacePrompt});
                 const target=expected[points.indexOf(n)][field];
                 const found=contains(reply.text,target);

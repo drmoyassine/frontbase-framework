@@ -1,0 +1,13 @@
+# Optional public model media for published browser visitors on single-site Docker.
+# Use a separate, approved directory outside the build context. See docs/guides/offline.md.
+services:
+  frontbase:
+    environment:
+      FRONTBASE_VISITOR_MODELS_DIR: /opt/frontbase-visitor-models
+    volumes:
+      - type: bind
+        source: ${FRONTBASE_VISITOR_MODEL_MEDIA:?Set FRONTBASE_VISITOR_MODEL_MEDIA to a separate public directory}
+        target: /opt/frontbase-visitor-models
+        read_only: true
+        bind:
+          create_host_path: false

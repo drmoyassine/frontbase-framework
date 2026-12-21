@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { requireDirectorySourceConfiguration, parseEditorialBody, detailTextFields, type DirectoryConfiguration } from '@frontbase/edge-core/directory/configuration';
+import { requireDirectorySourceConfiguration, parseEditorialBody, detailTextFields, type DirectoryConfiguration } from '@frontbase/edge-core/directory/contract';
 import { defineQueries, type QueryRegistry, type QueryDef, type QueryContext } from './defineQueries.js';
 import { sitePublicationArtifactSchema, type SitePublicationArtifact } from '@frontbase/edge-core/directory/publication';
 import type { DetailBindingColumns } from '@frontbase/edge-core';
+import {localizedPageResult,localizedPageSql,recordLocalizationJoin,type RecordLocalizationSql} from './record-localization.js';
+export {localizedPageResult,localizedPageSql,recordLocalizationJoin,recordSqlIdentifier,type RecordLocalizationSql,type RecordLocalizationColumn} from './record-localization.js';
 
 const roles = ['institution', 'program', 'city', 'article', 'page'] as const;
 const detailOnlyFields = new Set<string>(['body', 'gallery', 'website', ...detailTextFields]);
@@ -46,17 +48,19 @@ export function createDirectoryQueries(input: DirectoryConfiguration, owner: str
 /** Server-side published binding executor. Configuration must come from an owned published
  * layout, never request input. Uses the same parameter, projection and scope compiler as preview. */
 export function createLiveDirectoryQueries(input:DirectoryConfiguration,owner:string,dialect:'postgres'|'sqlite',
-    query:(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>,viewScope?:DirectoryViewScope):QueryRegistry{
-    return directoryRegistry(input,owner,dialect,query,false,viewScope);
+    query:(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>,viewScope?:DirectoryViewScope,localePlan?:DirectoryLocalePlan):QueryRegistry{
+    return directoryRegistry(input,owner,dialect,query,false,viewScope,localePlan);
 }
 
 /** Resolved for the current request by the host from owned Saved Views. */
 type DirectoryViewScope=((role:'institution'|'program'|'article',alias:string)=>{sql:string;params:unknown[]}|undefined)
     & {detailColumns?:DetailBindingColumns};
 
+export type DirectoryLocalePlan=(role:'institution'|'program'|'article'|'city'|'page')=>RecordLocalizationSql|undefined;
+
 // Compiled configuration only: never credentials, query results or request identities.
 type DirectoryRead=(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>;
-type DirectoryPlan=Record<string,Omit<QueryDef,'execute'>&{execute:(raw:Record<string,unknown>,ctx:QueryContext,read:DirectoryRead,viewScope?:DirectoryViewScope)=>Promise<Record<string,unknown>[]>}>;
+type DirectoryPlan=Record<string,Omit<QueryDef,'execute'>&{execute:(raw:Record<string,unknown>,ctx:QueryContext,read:DirectoryRead,viewScope?:DirectoryViewScope,localePlan?:DirectoryLocalePlan)=>Promise<Record<string,unknown>[]>}>;
 const liveConfigurations=new Map<string,ReturnType<typeof requireDirectorySourceConfiguration>&{plans:Map<string,DirectoryPlan>}>();
 function liveConfiguration(input:DirectoryConfiguration){
     const key=JSON.stringify(input),cached=liveConfigurations.get(key);if(cached)return cached;
@@ -66,7 +70,7 @@ function liveConfiguration(input:DirectoryConfiguration){
 }
 
 function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'postgres'|'sqlite',
-    query:(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>,authoring:boolean,viewScope?:DirectoryViewScope):QueryRegistry{
+    query:(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>,authoring:boolean,viewScope?:DirectoryViewScope,localePlan?:DirectoryLocalePlan):QueryRegistry{
     if(!owner)throw Error('directory_configuration_incomplete');
     const compiled=authoring?null:liveConfiguration(input);
     const {configuration:c,sources}=compiled??requireDirectorySourceConfiguration(input);
@@ -93,6 +97,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
         const parameters=directoryPreviewSchema.shape.params.removeDefault().extend({
             translatedTitles:z.array(z.tuple([z.string(),z.string()])).max(1000).optional(),
             sitemap:z.literal(true).optional(),
+            withTotal:z.literal(true).optional(),
             offset:z.number().int().min(0).max(mode==='routes'?6399999:19999).optional(),
             limit:z.number().int().min(1).max(mode==='routes'?128:48).optional(),
         });
@@ -101,7 +106,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
             : p.path === undefined && p.id===undefined && (p.institutionId === undefined || role === 'program') && (mode==='routes' && p.sitemap===true
                 || (p.limit ?? c.browsing.pageSize) <= c.browsing.pageSize && (p.offset??0)<=19999));
         registry[`directory.${role}.${mode}`] = { scope: 'tenant', ttlSeconds: 0, params: paramsSchema,
-            execute: async (raw, ctx, query, viewScope) => {
+            execute: async (raw, ctx, query, viewScope, localePlan) => {
                 if (ctx.tenant !== owner || authoring&&!ctx.user) throw new Error('principal_context_required');
                 const p = paramsSchema.parse(raw);
                 if (p.programFilters?.length && (role !== 'program' || !['list','count'].includes(mode))) throw Error('invalid_program_filter');
@@ -152,6 +157,11 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                         where.push(`EXISTS (SELECT 1 FROM ${quote(institution.tableName)} di WHERE ${parentKey} AND ${scoped('di', institution, 'institution')} AND ${cityExists('di')})`);
                     }
                 }
+                const localeScope=dialect==='postgres'&&!authoring&&mode!=='routes'&&!p.sitemap ? localePlan?.(role) : undefined;
+                const localized=localeScope ? recordLocalizationJoin(localeScope,'d',bind) : undefined;
+                if(localized) joins+=localized.join;
+                if(p.withTotal && (mode!=='list'||dialect!=='postgres'||p.choices))throw Error('invalid_localized_page');
+                const effective=(column:string,key:string)=>localized?.value(column,key)??field('d',column);
                 if (p.sitemap) {
                     // Apply the same URL-candidate predicate before counting or paging.
                     const present = (column: string) => "NULLIF(TRIM(" + column + "), '') IS NOT NULL";
@@ -175,7 +185,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 for (const filter of p.programFilters ?? []) {
                     const column = mapping.fieldMapping[filter.field];
                     if (!column) throw Error('unmapped_program_filter');
-                    const expression = `LOWER(CAST(${field('d',column)} AS TEXT))`;
+                    const expression = `LOWER(CAST(${effective(column,filter.field)} AS TEXT))`;
                     if (filter.op === 'in') {
                         // Sources represent month lists as arrays or comma-separated text.
                         const trim = dialect === 'postgres' ? 'BTRIM' : 'TRIM';
@@ -193,8 +203,8 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                         : `${expression} LIKE ${bind('%'+value.replace(/[!%_]/g, ch=>'!'+ch)+'%')} ESCAPE '!'`);
                 }
                 if(p.q){
-                    const sourceMatch=`LOWER(CAST(${field('d', mapping.fieldMapping.title)} AS TEXT)) LIKE ${bind((p.match === 'contains' || !p.match ? '%' : '') + p.q.toLowerCase().replace(/[!%_]/g, v => '!' + v) + (p.match === 'equals' ? '' : '%'))} ESCAPE '!'`;
-                    if(!p.translatedTitles?.length)where.push(sourceMatch);
+                    const sourceMatch=`LOWER(CAST(${effective(mapping.fieldMapping.title,'title')} AS TEXT)) LIKE ${bind((p.match === 'contains' || !p.match ? '%' : '') + p.q.toLowerCase().replace(/[!%_]/g, v => '!' + v) + (p.match === 'equals' ? '' : '%'))} ESCAPE '!'`;
+                    if(localized||!p.translatedTitles?.length)where.push(sourceMatch);
                     else{
                         // Confirm both current key and source title in the same scoped list/count query.
                         const candidates=bind(JSON.stringify(p.translatedTitles));
@@ -223,7 +233,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 if (p.recordIds) where.push(field('d', mapping.fieldMapping.id) + ' IN (' + p.recordIds.map(id=>bind(id)).join(', ') + ')');
                 if (p.choices) {
                     if (!programList) throw Error('invalid_choice_source');
-                    const columns = p.choices.map(key => field('d',mapping.fieldMapping[key]!) + ' AS ' + quote(key));
+                    const columns = p.choices.map(key => effective(mapping.fieldMapping[key]!,key) + ' AS ' + quote(key));
                     const choices = await query('SELECT DISTINCT ' + columns.join(', ') + ' FROM ' + quote(mapping.tableName) + ' d' + joins + ' WHERE ' + where.join(' AND ') + ' LIMIT 1001',values);
                     if (choices.length > 1000) throw Error('too_many_filter_choices');
                     return choices;
@@ -237,7 +247,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                 const selected = new Map(Object.entries(mapping.fieldMapping)
                     .filter(([key, value]) => value && (mode === 'routes' ? ['id', 'originalPath'].includes(key) || (key === 'title' && p.includeRouteTitle)
                         : !['contentRole', 'sourceOrigin'].includes(key) && (mode === 'detail' || !detailOnlyFields.has(key) || programList && programListFields.has(key))))
-                    .map(([key, value]) => [key, field('d', value!)]));
+                    .map(([key, value]) => [key, ['id','originalPath','institutionId','cityId','countryId'].includes(key)?field('d',value!):effective(value!,key)]));
                 if (programList) {
                     selected.set('institutionName', field('di', institution.fieldMapping.title));
                     selected.set('location', field('dc', city.fieldMapping.title));
@@ -253,15 +263,19 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                         `${field('di',institution.fieldMapping.originalPath)} AS "fb_parent_path"`,
                         ...(slugRoute ? [`${field('di',slugRoute.field)} AS "fb_parent_slug"`] : []),
                     ] : []),
-                    ...bindingColumns.map((column,index)=>`${field('d',column)} AS "fb_binding_column_${index}"`),
+                    ...bindingColumns.map((column,index)=>`${effective(column,column)} AS "fb_binding_column_${index}"`),
                 ].join(', ');
                 const idOrder=field('d',mapping.fieldMapping.id);
-                const order=mode==='routes'&&p.sitemap===true?idOrder:`${field('d', mapping.fieldMapping.title)} ${p.sort === 'title-desc' ? 'DESC' : 'ASC'}, ${idOrder}`;
-                const rows = await query(`SELECT ${projection} FROM ${quote(mapping.tableName)} d${joins} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${bind(mode === 'detail' ? 2 : (p.limit ?? c.browsing.pageSize) + 1)} OFFSET ${bind(p.offset ?? 0)}`, values);
+                const direction=p.sort==='title-desc'?'DESC':'ASC';
+                const order=mode==='routes'&&p.sitemap===true?idOrder:`${effective(mapping.fieldMapping.title,'title')} ${direction}, ${idOrder}`;
+                const filtered=`SELECT ${projection} FROM ${quote(mapping.tableName)} d${joins} WHERE ${where.join(' AND ')}`;
+                const limit=p.limit??c.browsing.pageSize;
+                const combined=p.withTotal ? localizedPageResult(await query(localizedPageSql(filtered,`"title" ${direction}, "id"`,bind(limit),bind(p.offset??0)),values),limit) : undefined;
+                const rows=combined?.rows??await query(`${filtered} ORDER BY ${order} LIMIT ${bind(mode==='detail'?2:limit+1)} OFFSET ${bind(p.offset??0)}`,values);
                 if (mode === 'detail' && rows.length > 1) throw new Error('directory_path_ambiguous');
                 // Enforce a narrow bounded projection even if a driver returns extra columns.
                 const keys = [...selected.keys()];
-                return rows.slice(0, mode === 'detail' ? 1 : (p.limit ?? c.browsing.pageSize) + 1).map(row => {
+                const result=rows.slice(0, mode === 'detail' ? 1 : limit+1).map(row => {
                     const record:Record<string,unknown> = Object.fromEntries(keys.map(key => {
                     let v = row[key];
                     if (key === 'updatedAt' && v instanceof Date) v = Number.isFinite(v.getTime()) ? v.toISOString() : null;
@@ -297,12 +311,13 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     }));
                     return record;
                 });
+                return combined ? [{rows:result,total:combined.total}] : result;
             } };
     }
     if(compiled){if(compiled.plans.size>=8)compiled.plans.delete(compiled.plans.keys().next().value!);compiled.plans.set(planKey,registry);}
     }
     return defineQueries(Object.fromEntries(Object.entries(registry).map(([id,definition])=>[id,{
-        ...definition,execute:(raw:Record<string,unknown>,ctx:QueryContext)=>definition.execute(raw,ctx,query,viewScope),
+        ...definition,execute:(raw:Record<string,unknown>,ctx:QueryContext)=>definition.execute(raw,ctx,query,viewScope,localePlan),
     }])));
 }
 

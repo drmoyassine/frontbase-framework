@@ -1,0 +1,860 @@
+{
+ "report": {
+  "n": 100,
+  "wins": 59,
+  "ties": 0,
+  "true_accepted": 100,
+  "false_rejected": 0,
+  "scalar": 93,
+  "right": 87,
+  "right_rejected": 0,
+  "wrong_rejected": 0,
+  "total_vs_share": 70,
+  "goal_matches": 41,
+  "true_share": 20,
+  "minimumMiB": 3876,
+  "engine": "1.23.2"
+ },
+ "scores": [
+  {
+   "id": "arith0",
+   "true": 0.026293711736798286,
+   "false": 0.03444457799196243,
+   "actual": 0.026293711736798286,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith1",
+   "true": 0.031203990802168846,
+   "false": 0.03042254038155079,
+   "actual": 0.031203990802168846,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith2",
+   "true": 0.031107673421502113,
+   "false": 0.027265144512057304,
+   "actual": 0.031107673421502113,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith3",
+   "true": 0.023061582818627357,
+   "false": 0.02583845518529415,
+   "actual": 0.02912069857120514,
+   "correct": false
+  },
+  {
+   "id": "arith4",
+   "true": 0.035891152918338776,
+   "false": 0.03564567491412163,
+   "actual": 0.035891152918338776,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith5",
+   "true": 0.018417872488498688,
+   "false": 0.019349541515111923,
+   "actual": 0.018417872488498688,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith6",
+   "true": 0.05563327670097351,
+   "false": 0.050295546650886536,
+   "actual": 0.05563327670097351,
+   "correct": true
+  },
+  {
+   "id": "arith7",
+   "true": 0.031213540583848953,
+   "false": 0.04176716506481171,
+   "actual": 0.031213540583848953,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith8",
+   "true": 0.031783223152160645,
+   "false": 0.02645275369286537,
+   "actual": 0.031783223152160645,
+   "correct": true
+  },
+  {
+   "id": "arith9",
+   "true": 0.027137301862239838,
+   "false": 0.028648115694522858,
+   "actual": 0.027137301862239838,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  },
+  {
+   "id": "arith10",
+   "true": 0.012130518443882465,
+   "false": 0.010677735321223736,
+   "actual": 0.012130518443882465,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith11",
+   "true": 0.044652700424194336,
+   "false": 0.045860081911087036,
+   "actual": 0.044652700424194336,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith12",
+   "true": 0.023742828518152237,
+   "false": 0.015367656014859676,
+   "actual": 0.023742828518152237,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith13",
+   "true": 0.042561858892440796,
+   "false": 0.040128860622644424,
+   "actual": 0.042561858892440796,
+   "correct": true
+  },
+  {
+   "id": "arith14",
+   "true": 0.023956438526511192,
+   "false": 0.026593709364533424,
+   "actual": 0.023956438526511192,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith15",
+   "true": 0.045926548540592194,
+   "false": 0.050600409507751465,
+   "actual": 0.045926548540592194,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith16",
+   "true": 0.0376928336918354,
+   "false": 0.04088098555803299,
+   "actual": null,
+   "correct": false
+  },
+  {
+   "id": "arith17",
+   "true": 0.03150216117501259,
+   "false": 0.02811400592327118,
+   "actual": 0.03150216117501259,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith18",
+   "true": 0.021062234416604042,
+   "false": 0.01774509996175766,
+   "actual": 0.021062234416604042,
+   "correct": true
+  },
+  {
+   "id": "arith19",
+   "true": 0.0543045848608017,
+   "false": 0.05023207515478134,
+   "actual": 0.0543045848608017,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  },
+  {
+   "id": "arith20",
+   "true": 0.030608540400862694,
+   "false": 0.01946045085787773,
+   "actual": 0.04061473160982132,
+   "correct": false,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith21",
+   "true": 0.03074377216398716,
+   "false": 0.03260914981365204,
+   "actual": 0.03074377216398716,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith22",
+   "true": 0.05326396971940994,
+   "false": 0.04329214245080948,
+   "actual": 0.05326396971940994,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith23",
+   "true": 0.030975637957453728,
+   "false": 0.030366364866495132,
+   "actual": 0.030975637957453728,
+   "correct": true
+  },
+  {
+   "id": "arith24",
+   "true": 0.02266022562980652,
+   "false": 0.023975498974323273,
+   "actual": 0.02266022562980652,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith25",
+   "true": 0.031238608062267303,
+   "false": 0.04056170582771301,
+   "actual": 0.031238608062267303,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith26",
+   "true": 0.018216945230960846,
+   "false": 0.022749342024326324,
+   "actual": 0.018216945230960846,
+   "correct": true
+  },
+  {
+   "id": "arith27",
+   "true": 0.04139498993754387,
+   "false": 0.035032376646995544,
+   "actual": 0.04139498993754387,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith28",
+   "true": 0.026157643646001816,
+   "false": 0.0203772634267807,
+   "actual": 0.026157643646001816,
+   "correct": true
+  },
+  {
+   "id": "arith29",
+   "true": 0.04391792416572571,
+   "false": 0.04503216594457626,
+   "actual": 0.04391792416572571,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  },
+  {
+   "id": "arith30",
+   "true": 0.027104292064905167,
+   "false": 0.0377056822180748,
+   "actual": 0.027104292064905167,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith31",
+   "true": 0.054902564734220505,
+   "false": 0.050167880952358246,
+   "actual": 0.054902564734220505,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith32",
+   "true": 0.01863981783390045,
+   "false": 0.015233730897307396,
+   "actual": 0.01863981783390045,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith33",
+   "true": 0.013703161850571632,
+   "false": 0.00783971045166254,
+   "actual": 0.013703161850571632,
+   "correct": true
+  },
+  {
+   "id": "arith34",
+   "true": 0.02059929445385933,
+   "false": 0.018196221441030502,
+   "actual": 0.02059929445385933,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith35",
+   "true": 0.033580679446458817,
+   "false": 0.032990794628858566,
+   "actual": 0.033580679446458817,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith36",
+   "true": 0.04086414352059364,
+   "false": 0.0474364198744297,
+   "actual": 0.04086414352059364,
+   "correct": true
+  },
+  {
+   "id": "arith37",
+   "true": 0.0323340967297554,
+   "false": 0.028233172371983528,
+   "actual": 0.0323340967297554,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith38",
+   "true": 0.01797601953148842,
+   "false": 0.018566919490695,
+   "actual": 0.01797601953148842,
+   "correct": true
+  },
+  {
+   "id": "arith39",
+   "true": 0.06080005317926407,
+   "false": 0.06046885997056961,
+   "actual": 0.06080005317926407,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  },
+  {
+   "id": "arith40",
+   "true": 0.04265989363193512,
+   "false": 0.03172599896788597,
+   "actual": 0.04265989363193512,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith41",
+   "true": 0.04067160189151764,
+   "false": 0.03540285676717758,
+   "actual": 0.04067160189151764,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith42",
+   "true": 0.04308619350194931,
+   "false": 0.04965400695800781,
+   "actual": 0.04308619350194931,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith43",
+   "true": 0.023333411663770676,
+   "false": 0.021868975833058357,
+   "actual": 0.023333411663770676,
+   "correct": true
+  },
+  {
+   "id": "arith44",
+   "true": 0.033319562673568726,
+   "false": 0.03621229901909828,
+   "actual": 0.033319562673568726,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith45",
+   "true": 0.023078223690390587,
+   "false": 0.01672840304672718,
+   "actual": 0.013843728229403496,
+   "correct": false,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith46",
+   "true": 0.05118544399738312,
+   "false": 0.04574117064476013,
+   "actual": 0.05118544399738312,
+   "correct": true
+  },
+  {
+   "id": "arith47",
+   "true": 0.04056601598858833,
+   "false": 0.027778195217251778,
+   "actual": 0.04056601598858833,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith48",
+   "true": 0.018082527443766594,
+   "false": 0.013600623235106468,
+   "actual": null,
+   "correct": false
+  },
+  {
+   "id": "arith49",
+   "true": 0.03257909417152405,
+   "false": 0.0345730185508728,
+   "actual": 0.03257909417152405,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  },
+  {
+   "id": "arith50",
+   "true": 0.009343983605504036,
+   "false": 0.017059363424777985,
+   "actual": 0.009343983605504036,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith51",
+   "true": 0.02986588329076767,
+   "false": 0.03537050262093544,
+   "actual": 0.02986588329076767,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith52",
+   "true": 0.021872442215681076,
+   "false": 0.017671596258878708,
+   "actual": 0.021872442215681076,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith53",
+   "true": 0.03936965763568878,
+   "false": 0.037402067333459854,
+   "actual": 0.03936965763568878,
+   "correct": true
+  },
+  {
+   "id": "arith54",
+   "true": 0.02532820776104927,
+   "false": 0.019765764474868774,
+   "actual": 0.02532820776104927,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith55",
+   "true": 0.0434541255235672,
+   "false": 0.04676394164562225,
+   "actual": 0.0434541255235672,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith56",
+   "true": 0.03100772388279438,
+   "false": 0.029763804748654366,
+   "actual": null,
+   "correct": false
+  },
+  {
+   "id": "arith57",
+   "true": 0.025898825377225876,
+   "false": 0.02583804540336132,
+   "actual": 0.027328796684741974,
+   "correct": false,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith58",
+   "true": 0.02542784810066223,
+   "false": 0.016949091106653214,
+   "actual": 0.02542784810066223,
+   "correct": true
+  },
+  {
+   "id": "arith59",
+   "true": 0.05274125188589096,
+   "false": 0.046681202948093414,
+   "actual": 0.05274125188589096,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  },
+  {
+   "id": "arith60",
+   "true": 0.015194268897175789,
+   "false": 0.020800240337848663,
+   "actual": 0.015194268897175789,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith61",
+   "true": 0.042403727769851685,
+   "false": 0.03234859183430672,
+   "actual": 0.042403727769851685,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith62",
+   "true": 0.057513557374477386,
+   "false": 0.05131498724222183,
+   "actual": 0.057513557374477386,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith63",
+   "true": 0.04179466515779495,
+   "false": 0.03987809270620346,
+   "actual": 0.04179466515779495,
+   "correct": true
+  },
+  {
+   "id": "arith64",
+   "true": 0.02939702942967415,
+   "false": 0.030342506244778633,
+   "actual": 0.02939702942967415,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith65",
+   "true": 0.034653112292289734,
+   "false": 0.029808223247528076,
+   "actual": 0.034653112292289734,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith66",
+   "true": 0.023575255647301674,
+   "false": 0.016959194093942642,
+   "actual": 0.023575255647301674,
+   "correct": true
+  },
+  {
+   "id": "arith67",
+   "true": 0.03935714811086655,
+   "false": 0.036675795912742615,
+   "actual": 0.03935714811086655,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith68",
+   "true": 0.028023825958371162,
+   "false": 0.021082574501633644,
+   "actual": 0.027568956837058067,
+   "correct": false
+  },
+  {
+   "id": "arith69",
+   "true": 0.05057057738304138,
+   "false": 0.05131809413433075,
+   "actual": 0.05057057738304138,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  },
+  {
+   "id": "arith70",
+   "true": 0.014889073558151722,
+   "false": 0.02514244057238102,
+   "actual": 0.014889073558151722,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith71",
+   "true": 0.061250172555446625,
+   "false": 0.05610121041536331,
+   "actual": 0.061250172555446625,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith72",
+   "true": 0.011219660751521587,
+   "false": 0.012661609798669815,
+   "actual": 0.011219660751521587,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith73",
+   "true": 0.0160613302141428,
+   "false": 0.015595782548189163,
+   "actual": null,
+   "correct": false
+  },
+  {
+   "id": "arith74",
+   "true": 0.0349130854010582,
+   "false": 0.027274150401353836,
+   "actual": 0.0349130854010582,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith75",
+   "true": 0.030893193557858467,
+   "false": 0.03142412379384041,
+   "actual": 0.030893193557858467,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith76",
+   "true": 0.05556191876530647,
+   "false": 0.057374484837055206,
+   "actual": 0.05556191876530647,
+   "correct": true
+  },
+  {
+   "id": "arith77",
+   "true": 0.012904521077871323,
+   "false": 0.022305075079202652,
+   "actual": 0.012904521077871323,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith78",
+   "true": 0.01765691302716732,
+   "false": 0.02220776304602623,
+   "actual": 0.01765691302716732,
+   "correct": true
+  },
+  {
+   "id": "arith79",
+   "true": 0.04574063420295715,
+   "false": 0.03355226665735245,
+   "actual": 0.04574063420295715,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  },
+  {
+   "id": "arith80",
+   "true": 0.028592579066753387,
+   "false": 0.027252819389104843,
+   "actual": null,
+   "correct": false,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith81",
+   "true": 0.05077611654996872,
+   "false": 0.053183574229478836,
+   "actual": 0.05077611654996872,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith82",
+   "true": 0.04344227910041809,
+   "false": 0.026960162445902824,
+   "actual": 0.04344227910041809,
+   "correct": true,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith83",
+   "true": 0.040006089955568314,
+   "false": 0.028820451349020004,
+   "actual": 0.040006089955568314,
+   "correct": true
+  },
+  {
+   "id": "arith84",
+   "true": 0.035466574132442474,
+   "false": 0.029532598331570625,
+   "actual": 0.035466574132442474,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith85",
+   "true": 0.03297073394060135,
+   "false": 0.041352398693561554,
+   "actual": 0.03297073394060135,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith86",
+   "true": 0.039269208908081055,
+   "false": 0.03561662882566452,
+   "actual": null,
+   "correct": false
+  },
+  {
+   "id": "arith87",
+   "true": 0.04147893935441971,
+   "false": 0.02785397693514824,
+   "actual": 0.04147893935441971,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith88",
+   "true": 0.01990322209894657,
+   "false": 0.016417885199189186,
+   "actual": 0.01990322209894657,
+   "correct": true
+  },
+  {
+   "id": "arith89",
+   "true": 0.019665058702230453,
+   "false": 0.021162979304790497,
+   "actual": 0.019665058702230453,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  },
+  {
+   "id": "arith90",
+   "true": 0.016603074967861176,
+   "false": 0.016545087099075317,
+   "actual": 0.016603074967861176,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith91",
+   "true": 0.04573080688714981,
+   "false": 0.04636319354176521,
+   "actual": 0.04573080688714981,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith92",
+   "true": 0.016320496797561646,
+   "false": 0.021617423743009567,
+   "actual": 0.019591473042964935,
+   "correct": false,
+   "target_share": false,
+   "pred_share": true
+  },
+  {
+   "id": "arith93",
+   "true": 0.037697240710258484,
+   "false": 0.041455626487731934,
+   "actual": 0.037697240710258484,
+   "correct": true
+  },
+  {
+   "id": "arith94",
+   "true": 0.02469806931912899,
+   "false": 0.021235689520835876,
+   "actual": null,
+   "correct": false,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith95",
+   "true": 0.046570222824811935,
+   "false": 0.04858023673295975,
+   "actual": 0.046570222824811935,
+   "correct": true,
+   "target_share": true,
+   "pred_share": true
+  },
+  {
+   "id": "arith96",
+   "true": 0.040205217897892,
+   "false": 0.03451267629861832,
+   "actual": 0.040205217897892,
+   "correct": true
+  },
+  {
+   "id": "arith97",
+   "true": 0.02124830335378647,
+   "false": 0.02322576940059662,
+   "actual": 0.02124830335378647,
+   "correct": true,
+   "target_share": false,
+   "pred_share": false
+  },
+  {
+   "id": "arith98",
+   "true": 0.0073166415095329285,
+   "false": 0.012279292568564415,
+   "actual": 0.0073166415095329285,
+   "correct": true
+  },
+  {
+   "id": "arith99",
+   "true": 0.049335628747940063,
+   "false": 0.04892757534980774,
+   "actual": 0.049335628747940063,
+   "correct": true,
+   "target_share": true,
+   "pred_share": false
+  }
+ ]
+}

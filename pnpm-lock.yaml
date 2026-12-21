@@ -272,6 +272,9 @@ importers:
       '@frontbase/agent':
         specifier: workspace:*
         version: link:../agent
+      '@frontbase/builder':
+        specifier: workspace:*
+        version: link:../builder
       '@frontbase/edge-core':
         specifier: workspace:*
         version: link:../edge-core
@@ -290,9 +293,6 @@ importers:
       '@wllama/wllama':
         specifier: 4.0.0
         version: 4.0.0
-      onnxruntime-web:
-        specifier: 1.27.0
-        version: 1.27.0
       pdfjs-dist:
         specifier: 4.10.38
         version: 4.10.38
@@ -510,6 +510,9 @@ importers:
       next-themes:
         specifier: 0.4.6
         version: 0.4.6(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
+      onnxruntime-web:
+        specifier: 1.27.0
+        version: 1.27.0
       postcss:
         specifier: 8.5.17
         version: 8.5.17

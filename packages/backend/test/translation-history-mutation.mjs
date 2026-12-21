@@ -11,8 +11,8 @@ const faults = [
         'sourceFingerprint: snapshot.source.fingerprint,\n        sourceVersion: snapshot.source.sourceVersion, contextFingerprint: snapshot.source.contextFingerprint,',
         'sourceFingerprint: target.sourceFingerprint,\n        sourceVersion: target.sourceVersion, contextFingerprint: target.contextFingerprint,'],
     ['restore head CAS', batches,
-        'expectedHead: snapshot.head?.revisionId ?? null, text: target.text });',
-        'expectedHead: null, text: target.text });'],
+        'expectedHead: snapshot.head?.revisionId ?? null, text: target.text,',
+        'expectedHead: null, text: target.text,'],
 ];
 const run = hook => spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(hook ?? ''),
     fileURLToPath(new URL('./' + suite, import.meta.url))], { encoding: 'utf8', timeout: 120000 });

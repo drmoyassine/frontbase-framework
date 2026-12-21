@@ -24,11 +24,11 @@ function contentEpoch(): number {
   const root = path.join(fileURLToPath(new URL("./src", import.meta.url)));
   const hash = crypto.createHash("sha256");
   const walk = (dir: string): void => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, "en-US"))) {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p);
       else {
-        hash.update(path.relative(root, p));
+        hash.update(path.relative(root, p).split(path.sep).join("/"));
         hash.update(fs.readFileSync(p));
       }
     }
@@ -294,7 +294,7 @@ export default defineConfig(({ mode }) => {
         // Source-aliased local packages — deliberately NOT workspace packages
         // (see README.md). No "@frontbase/builder" entry either: the framework
         // workspace ships a real @frontbase/builder package and this console
-        // never imports one; an alias here would shadow the framework's.
+        // imports its browser-safe descriptor exports through package resolution.
         "@": path.resolve(__dirname, "./src"),
         "@frontbase/agent/browser-turn": path.resolve(__dirname, "../agent/src/browser-turn.ts"),
         "@frontbase/agent/browser-models": path.resolve(__dirname, "../agent/src/browser-models.ts"),

@@ -5,15 +5,14 @@ import {join,dirname,basename,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {executeManagedVercel,readVercelReceipt,vercelReceiptPath} from './deployment-setup/vercel-receipt.mjs';
 import {executeVercelProfile} from './deployment-setup/vercel.mjs';
-import {defaultDeploymentManifest,readManagedRuntimeManifest} from '../packages/edge-core/dist/deployment.js';
+import {defaultDeploymentManifest} from '../packages/edge-core/dist/deployment.js';
 import * as policy from './vercel-deployment-policy.mjs';
-import * as operation from './deployment-setup/vercel-operation.mjs';
 import {DEPLOY_SECRET_NAMES,deploymentEnvironment} from './deploy-environment.mjs';
 // Execute the actual deploy orchestration with only OS/build/provider boundaries replaced.
 // This is deterministic fault evidence, not a live-provider or real-build certificate.
 const source=read(process.env.FRONTBASE_VERCEL_SCRIPT_TEST_PATH??new URL('./deploy-vercel.mjs',import.meta.url),'utf8');
 const executable=source.replace(/^#![^\n]*\n/,'').replace(/^import [^\n]+;\r?$/gm,'').replaceAll('import.meta.url',JSON.stringify(new URL('./deploy-vercel.mjs',import.meta.url).href));
-const dependencies={fileURLToPath,pathToFileURL,dirname,join,SECRET_NAMES:DEPLOY_SECRET_NAMES,deploymentEnvironment,readManagedRuntimeManifest,...policy,...operation};
+const dependencies={fileURLToPath,pathToFileURL,dirname,join,SECRET_NAMES:DEPLOY_SECRET_NAMES,deploymentEnvironment,...policy};
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 const main=new AsyncFunction(...Object.keys(dependencies),'spawnSync','readFileSync','validateStagedConsole','verifyHostArtifact','process','console',executable);
 const root=mkdtempSync(join(tmpdir(),'frontbase-vercel-failure-'));
@@ -32,7 +31,11 @@ try{
   const execute=async(p,marked)=>executeVercelProfile(p,marked,{run:async(argv,stdin)=>{
    const envInput=JSON.parse(stdin),envKeys=Object.keys(deploymentEnvironment(envInput));expectedEnvCount=envKeys.length;
    const run=(bin,args,opts={})=>{
-    if(bin==='node')return {status:failure==='build'?1:0};
+    if(bin==='pnpm'){
+     assert.deepEqual(args,['build','--target','vercel']);
+     assert.equal(resolve(opts.cwd),resolve(fileURLToPath(new URL('../',import.meta.url))));
+     return {status:failure==='build'?1:0};
+    }
     assert.equal(bin,'vercel');assert.ok(args.includes(context.scope));calls.push(args);
     assert.ok(!JSON.stringify(args).includes('existing-private-key'));
     const answer=(data,status=0)=>({status,stdout:typeof data==='string'?data:JSON.stringify(data),stderr:''});

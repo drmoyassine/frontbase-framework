@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import type {DbRunner} from '@frontbase/edge-infra';
-import {inspectTable,buildWhere,parseFilterList} from './routes/sync.js';
+import { inspectTable } from './query/inspection.js';
+import { buildWhere, parseFilterList } from './query/filters.js';
 import {savedWhere} from './saved-view-query.js';
 export const viewAggregateSchema=z.object({category:z.string().min(1).max(128),aggregation:z.enum(['count','sum','average','min','max']).default('count'),value:z.string().max(128).optional(),sort:z.enum(['none','asc','desc']).default('none'),maxRows:z.number().int().min(1).max(1000).default(10)}).strict();
 export async function readViewAggregate(db:DbRunner,dialect:'postgres'|'sqlite',table:string,raw:unknown,filters:unknown,savedFilters:unknown){

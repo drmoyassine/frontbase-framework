@@ -1,0 +1,49 @@
+i,base,memory,calibrated,second,margin,ms
+0,multiply,unknown,multiply,multiply,0.060147,2.52
+1,unknown,subtract,subtract,unknown,0.104504,2.973
+2,divide,divide,divide,multiply,0.460606,2.336
+3,unknown,multiply,multiply,subtract,0.008253,2.713
+4,subtract,subtract,subtract,add,0.378896,2.972
+5,unknown,subtract,subtract,unknown,0.166938,3.241
+6,unknown,unknown,unknown,multiply,0.366703,2.148
+7,multiply,divide,divide,subtract,0.19717,2.463
+8,unknown,unknown,subtract,subtract,0.044021,1.998
+9,unknown,unknown,unknown,multiply,0.125837,2.036
+10,add,add,add,unknown,0.030691,2.359
+11,divide,divide,divide,unknown,0.399602,2.61
+12,add then divide,add then divide,add then divide,unknown,0.396426,2.967
+13,multiply then subtract,multiply then subtract,multiply then subtract,multiply then add,0.081764,3.001
+14,add then multiply,add then multiply,add then multiply,unknown,0.347116,2.417
+15,subtract twice,subtract twice,subtract twice,multiply then subtract,0.122798,3.109
+16,subtract then divide,subtract then divide,subtract then divide,add twice,0.43682,5.136
+17,unknown,unknown,multiply then add,multiply then add,0.09584,2.759
+18,multiply then subtract,multiply then subtract,multiply then subtract,add then multiply,0.035438,2.799
+19,multiply twice,multiply twice,multiply twice,multiply then add,0.097992,2.597
+20,multiply then subtract,multiply then subtract,multiply then subtract,unknown,0.153332,2.914
+21,add then multiply,add then multiply,add then multiply,add twice,0.339811,2.619
+22,multiply then subtract,multiply then add,multiply then add,multiply then subtract,0.189685,4.53
+23,multiply then add,add then divide,add then divide,multiply then add,0.12843,3.094
+24,subtract,subtract,subtract,unknown,0.378849,1.967
+25,add,add,add,unknown,0.052394,2.182
+26,add,add,add,multiply,0.428516,1.904
+27,divide,divide,divide,multiply,0.516259,1.91
+28,add,add,add,multiply,0.043539,1.797
+29,subtract,subtract,subtract,add,0.481511,3.009
+30,divide,divide,divide,add,0.431811,2.958
+31,multiply,multiply,multiply,subtract,0.32601,2.072
+32,subtract,subtract,subtract,multiply,0.20497,1.943
+33,add,add,add,multiply,0.101214,1.861
+34,multiply,multiply,multiply,unknown,0.054499,1.756
+35,divide,divide,divide,subtract,0.197264,2.17
+36,unknown,unknown,unknown,multiply,0.899354,2.581
+37,unknown,unknown,unknown,multiply,0.216708,2.743
+38,unknown,unknown,unknown,multiply,0.489746,2.391
+39,unknown,unknown,unknown,multiply,0.417432,2.171
+40,unknown,unknown,unknown,subtract,0.698802,2.371
+41,unknown,unknown,unknown,add,0.550915,2.027
+42,add,add,add,unknown,0.155207,2.289
+43,unknown,unknown,subtract,subtract,0.102316,2.38
+44,unknown,unknown,unknown,subtract,0.31478,4.023
+45,unknown,unknown,unknown,multiply,0.324113,2.268
+46,unknown,subtract,subtract,unknown,0.085372,2.291
+47,unknown,unknown,multiply then subtract,multiply then subtract,0.064244,2.262

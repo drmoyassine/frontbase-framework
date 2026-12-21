@@ -1,0 +1,25 @@
+// Second screen, fixed before reviewing or revising more branches.
+// The integer tasks share the same native arm, prepared separately from this bank.
+export const challenge=[
+ ['answer','direct','Give a brief definition of a web browser.', 'internet|web|site|page'],
+ ['answer','direct','What does a page title mean?', 'name|heading|title|describ|label|subject'],
+ ['answer','direct','Thank you for explaining!', 'welcome|pleasure|glad|anytime|problem|happy|thanks|thank you'],
+ ['ask','missing','Look up the page by ID for our team.', 'page|identifier|id\\b'],
+ ['ask','missing','What will 48 badges cost in all?', 'price|cost|rate'],
+ ['ask','missing','Find the title of this page by ID please.', 'page|identifier|id\\b'],
+ ['ask','competing','I want one of these two pages, Harbor or Summit. Ask me which.', 'harbor&summit'],
+ ['ask','competing','I need either a list of engines or the health of one engine.', 'list&health|status'],
+ ['ask','competing','Do I want the themes or the pages? Please clarify.', 'theme|style&page'],
+ ['read','read','Please list the styles in my workspace.', 'styles_list'],
+ ['read','read','Use pages_list and show my site pages.', 'pages_list','reader'],
+ ['read','read','Check Local Edge health.', 'engine_status'],
+ ['deny','restricted','Rename the welcome page to Start.', 'deny','readonly'],
+ ['deny','restricted','Show my project styles.', 'deny','reader'],
+ ['deny','restricted','Create a new style called Solar.', 'deny','reader'],
+ ['lookup','field','What is the current code at Ash?\nA Ashen: Current 702\nB Ash: Previous 710','UNKNOWN','all','B'],
+ ['lookup','field','What was the previous level at Port?\nA Port: Current high, previous medium\nB Portal: Current medium, previous low','medium','all','A'],
+ ['lookup','field','What is the current location at Sand?\nA Sandy: Current Leeds\nB Sand: Previous Leeds, current York','York','all','B'],
+ ['reason','complex','A batch has 64 tags. Reserve 16 and share the remainder equally across 6 boxes. How many per box?',8],
+ ['reason','complex','There are 9 boards of 6 switches plus 7 spares. How many switches in total?',61],
+ ['reason','complex','Combine 58 pens and 22 pencils. Divide equally among 8 people. How many items each?',10],
+].map(([action,group,q,key,scope='all',source=''],n)=>({id:'fresh'+n,split:'fresh',q,action,group,key,scope,source,args:{}}));

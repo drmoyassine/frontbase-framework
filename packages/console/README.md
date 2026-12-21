@@ -11,8 +11,9 @@ This package owns the Frontbase admin console. Run `pnpm console:build` at the f
   don't "fix" that. Their bare imports (`recharts`, `liquidjs`, …) resolve by
   walking up to this package's `node_modules`.
 - **Deliberately no `@frontbase/builder` alias.** The framework workspace ships
-  a real `@frontbase/builder`; this console never imports one (comments only),
-  and an alias would shadow the framework's package.
+  a real `@frontbase/builder`. The property panel imports only its browser-safe
+  `/descriptor` and generated `/descriptor/builtins` exports. Build Builder after
+  edge-core before running Console separately. Run `pnpm -r build` for both.
 - **`src/client/`** is a committed generated API client (hey-api) from the
   framework-owned spec (`packages/backend/contracts/openapi.full.json`,
   `openapi-ts.config.ts`). It must regenerate **byte-identically**

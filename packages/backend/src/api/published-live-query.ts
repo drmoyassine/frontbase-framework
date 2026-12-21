@@ -1,4 +1,5 @@
 import type {PublishedLiveQuery} from './publication-list-source.js';
+import {setPublishedRecordRead} from './localized-saved-view.js';
 import {liveViewBindingSchema} from '@frontbase/edge-core/directory/configuration';
 
 /** Same-host execution through existing tenant/credential/view/SQL gates. */
@@ -15,15 +16,18 @@ export function publishedLiveQuery(execute:(request:Request)=>Response|Promise<R
             const headers=new Headers({'Content-Type':'application/json'});
             // Retain the requesting host/session; never synthesize an administrator or tenant claim.
             if(request.headers.has('cookie'))headers.set('cookie',request.headers.get('cookie')!);
-            const response=await execute(new Request(new URL('/api/data/execute',request.url),{method:'POST',headers,body:payload}));
+            const nested=new Request(new URL('/api/data/execute',request.url),{method:'POST',headers,body:payload});
+            if(query.recordLocale===null||typeof query.recordLocale==='string')setPublishedRecordRead(nested,{locale:query.recordLocale,sourceFilters:query.sourceFilters??[],legacy:query.recordLegacy});
+            const response=await execute(nested);
             if(!response.ok)throw Error('live_list_unavailable');
             const result=await response.json() as any;
             if(result.success!==true||!Array.isArray(result.data)||!Number.isSafeInteger(result.total)||result.total<0||result.data.length>query.pageSize)throw Error('invalid_live_list_response');
-            return {rows:result.data,total:result.total};
+            return {rows:result.data,total:result.total,...(Array.isArray(result.recordLocalization)?{recordLocalization:result.recordLocalization}: {}),
+                ...(Array.isArray(result.retainRecordLocalization)?{retainRecordLocalization:result.retainRecordLocalization}: {})};
         };
         // Session-bound reads must never share a result, even with identical query parameters.
         if(request.headers.has('cookie')||request.headers.has('authorization'))return run();
-        const key=JSON.stringify([owner,new URL(request.url).origin,payload]);
+        const key=JSON.stringify([owner,new URL(request.url).origin,payload,query.recordLocale,query.sourceFilters,query.recordLegacy]);
         let work=pending.get(key);
         if(!work){
             if(pending.size>=64)return run();

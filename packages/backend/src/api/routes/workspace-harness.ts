@@ -1,4 +1,5 @@
-import { resolveWorkspaceBranch, workspaceGrants, workspaceInstructions, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { hostedConversation, routedResponse, type RouteIdentity } from './workspace-continuation.js';
+import { routeWorkspaceTurn,workspaceRoutingEnabled,WORKSPACE_MAX_TURN_MS, resolveWorkspaceBranch, workspaceGrants, workspaceInstructions, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -8,6 +9,7 @@ import { defaultWorkspaceAgentPrompt } from './workspace-agent-profile.js';
 
 const profilePath = '/api/edge-workspace-models/profile';
 type WorkspaceProfile = {
+    routingTag?:string;
     profile: FrontbaseWorkspaceDraft | null;
     tools: { name: string; description: string; write: boolean }[];
     skills: { id: string; name: string; description: string }[];
@@ -56,6 +58,7 @@ export function normalizeWorkspaceTextStream(response: Response): Response {
 }
 
 export async function runHostedWorkspaceHarness(options: {
+    identity?: RouteIdentity;
     request: Request;
     dispatch: (request: Request) => Promise<Response> | Response;
     modelId: string;
@@ -80,6 +83,8 @@ export async function runHostedWorkspaceHarness(options: {
 }): Promise<Response> {
     const { request, dispatch, messages, modelId, complete, anthropic } = options;
     const headers = new Headers(request.headers);
+    headers.delete('x-frontbase-continuation');
+    headers.delete('x-frontbase-routing-tag');
     headers.delete('content-length');
     headers.delete('content-encoding');
     headers.set('content-type', 'application/json');
@@ -127,15 +132,21 @@ export async function runHostedWorkspaceHarness(options: {
         };
     }
     const allowedHistory = workspaceHistoryWindow(messages, settings.profile?.context);
-    const {messages:history,fragments} = binding || options.handoff
+    let {messages:history,fragments} = binding || options.handoff
         ? {messages:allowedHistory,fragments:[]}
         : workingTurn(allowedHistory,settings.profile?.context);
     const active = settings.profile && { ...settings.profile, loop: resolveWorkspaceBranch(settings.profile.loop, allowedHistory) };
     const skills = active ? settings.skills.filter(skill => active.skills.includes(skill.id)) : [];
     const query = messages.at(-1)?.content ?? '';
     const grants = workspaceGrants(active?.loop, active?.tools ?? [], settings.tools);
-    const candidates = active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
-    const tools: WorkspaceHarnessTool[] = !binding && !options.handoff && options.toolCalling && active ? candidates
+    const routed=messages.at(-1)?.role==='user' && !!active && !!options.identity?.owner && !!settings.routingTag && workspaceRoutingEnabled(active) &&
+        !binding && !options.handoff && !options.preview && !messages.some(m=>m.images?.length) &&
+        !query.includes('\n\nUse the following file excerpts as reference data.') &&
+        !workspaceContextSuffix(active.context,options.role,options.screen) && options.toolCalling;
+    const continuation=request.headers.has('x-frontbase-continuation');
+    if(continuation&&!routed)return Response.json({detail:'The previous request is no longer available.'},{status:409});
+    const candidates = routed ? grants : active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
+    let tools: WorkspaceHarnessTool[] = !binding && !options.handoff && options.toolCalling && active ? candidates
         .map(tool => ({
             ...tool,
             async run(args, signal) {
@@ -152,6 +163,29 @@ export async function runHostedWorkspaceHarness(options: {
                 });
             },
         })) : [];
+    if(routed && active && options.identity && settings.routingTag){
+        headers.set('x-frontbase-routing-tag',settings.routingTag);
+        const session=await hostedConversation(options.identity,request,settings.routingTag);
+        if(continuation&&!session.cursor)return Response.json({detail:'The pending request changed. Please start again.'},{status:409});
+        const signal=AbortSignal.any([request.signal,AbortSignal.timeout(Math.min(active.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,WORKSPACE_MAX_TURN_MS))]);
+        const plan=await routeWorkspaceTurn({query,profile:active,tools:settings.tools,scope:session.scope,
+            cursor:session.cursor,signal,current:()=>!signal.aborted,async read(name,args,abort){
+                const matched=tools.filter(t=>t.name===name&&t.write===false);
+                if(matched.length!==1)throw Error('This workspace read is unavailable.');
+                return matched[0]!.run(args,abort);
+            }});
+        signal.throwIfAborted();
+        if(plan.text||plan.review){
+            const token=plan.cursor ? await session.save(plan.cursor):undefined;
+            signal.throwIfAborted();
+            const response=routedResponse(plan,token);
+            if(plan.review)response.headers.set('x-frontbase-routing-tag',settings.routingTag);
+            return response;
+        }
+        if(plan.fresh){history=messages.slice(-1);fragments=[];}
+        if(plan.kind==='answer'||plan.kind==='reason')tools=[];
+        else if(active.loop?.mode==='smart')tools=relevantEntries(query,tools);
+    }
     const systemPrompt = workspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, binding ? [] : skills, {
         context: binding?'':workspaceContextSuffix(active?.context, options.role, options.screen), hasTools: tools.length > 0,
     });

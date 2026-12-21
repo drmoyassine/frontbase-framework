@@ -320,6 +320,7 @@ export async function registerBasicComponents(): Promise<void> {
             props: [
                 { name: 'src', label: 'Image URL', type: 'url', group: 'Source' },
                 { name: 'name', label: 'Name (for initials)', type: 'text', group: 'Content' },
+                { name: 'fallback', label: 'Fallback text', type: 'text', description: 'Used without an image, name or alt text.', group: 'Content' },
                 { name: 'size', label: 'Size', type: 'text', default: '40px', placeholder: '40px', group: 'Size' },
                 { name: 'shape', label: 'Shape', type: 'select', default: 'circle', group: 'Style',
                     options: [

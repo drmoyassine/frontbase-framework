@@ -285,7 +285,9 @@ function renderForm(id:string, form:PublicFormDraft, ticket:string|undefined, co
     // authoring must never send applicant data in an accidental GET/navigation.
     return `<section ${attrs} data-fb-public-form-draft="1">
         ${formStyle}<h2 class="text-xl font-semibold">${escapeHtml(form.title)}</h2>
-        <p role="status" class="text-sm text-muted-foreground">${form.submission ? 'Inquiry submission is unavailable in this view.' : 'Preview only. Applications are not being collected.'}</p>
+        <p role="status" class="text-sm text-muted-foreground">${form.submission
+            ? (ar ? 'لا يمكن إرسال الاستفسار في وضع المعاينة.' : 'Inquiry submission is unavailable in this view.')
+            : (ar ? 'للمعاينة فقط. لا يتم استلام الطلبات.' : 'Preview only. Applications are not being collected.')}</p>
         <fieldset disabled aria-label="${escapeHtml(form.title)}" class="min-w-0">${grid}</fieldset>
         <div ${alignment} data-form-submit><button type="button" disabled class="rounded-md bg-primary px-4 py-2 text-primary-foreground opacity-50">${escapeHtml(form.submitLabel)}</button></div>
     </section>`;

@@ -3,12 +3,12 @@ import { profileApi } from './workspaceAgentProfile';
 import { modelRequest } from './workspaceModels';
 
 /** Only the interactive client receives a review token. Never add it to model messages. */
-export async function reviewWorkspaceWrite(name: string, args: unknown, signal: AbortSignal, label = name, updated?: (id:string)=>void) {
+export async function reviewWorkspaceWrite(name: string, args: unknown, signal: AbortSignal, label = name, updated?: (id:string)=>void, routingTag?: string) {
     signal.throwIfAborted();
     const details = JSON.stringify(args, null, 2);
     if (!details || details.length > 2000) return 'Write withheld. This change is too large to review in chat.';
     const post = <T>(fields: Record<string, unknown>) => modelRequest<T>(profileApi + '/tool', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(routingTag && {'x-frontbase-routing-tag': routingTag}) },
         body: JSON.stringify({ name, args, ...fields }), signal,
     });
     const { token } = await post<{token:string}>({review:true});

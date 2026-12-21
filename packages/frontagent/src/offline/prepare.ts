@@ -15,7 +15,8 @@ async function activate() {
     if (!navigator.onLine) {
         const active = (await navigator.serviceWorker.getRegistration('/'))?.active;
         if (active?.state === 'activated') return;
-        throw Error('Connect once to enable offline access.');
+        // Loopback and LAN servers can be reachable without an internet connection.
+        // On first use, let registration test the actual origin.
     }
     const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
     const worker = registration.installing ?? registration.waiting ?? registration.active;
@@ -79,12 +80,48 @@ async function buildFiles(base: string) {
     return { version: manifest.version, assets: manifest.assets.map(item => assetPath(item, base)) };
 }
 
-async function stage(cache: Cache, path: string) {
+async function readAsset(path: string) {
     const res = await readPublic(path);
     const html = res.headers.get('content-type')?.includes('text/html');
     const shell = path.endsWith('/') || path.endsWith('.html');
     if (!!html !== shell) { await res.body?.cancel(); throw Error('An offline asset is unavailable.'); }
-    await cache.put(path, res);
+    return res;
+}
+
+// Chromium can fail to pipe a large WASM response directly into Cache Storage
+// even with ample quota. Retry once with a fresh public response and a bounded
+// copy. Never buffer model weights, retry quota failures or reuse a partial body.
+async function stage(cache: Cache, path: string) {
+    const res = await readAsset(path);
+    try {
+        await cache.put(path, res);
+    } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'NetworkError') || !path.endsWith('.wasm')) throw error;
+        const retry = await readAsset(path);
+        const length = Number(retry.headers.get('content-length'));
+        if (!retry.body || retry.headers.get('content-encoding') || !Number.isSafeInteger(length)
+            || length <= 0 || length > 16 * 1024 * 1024) {
+            await retry.body?.cancel();
+            throw error;
+        }
+        const reader = retry.body.getReader();
+        const bytes = new Uint8Array(length);
+        let offset = 0;
+        try {
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (offset + value.length > length) {
+                    await reader.cancel();
+                    throw error;
+                }
+                bytes.set(value, offset);
+                offset += value.length;
+            }
+        } finally { reader.releaseLock(); }
+        if (offset !== length) throw error;
+        await cache.put(path, new Response(bytes, {headers: retry.headers}));
+    }
 }
 
 const pending = new Map<string, { promise: Promise<void>; refresh: boolean; extras: string[] }>();

@@ -14,5 +14,7 @@ it('keeps the exact unsaved editor mounted during expired-session recovery and s
  function Editor(){const [text,setText]=useState('');return <input aria-label="Draft" value={text} onChange={e=>setText(e.target.value)}/>;}
  render(<MemoryRouter initialEntries={['/builder/123?tab=options#element']}><Routes><Route path="/builder/:id" element={<ProtectedRoute><Editor/></ProtectedRoute>}/><Route path="/login" element={<p>Sign-in route</p>}/></Routes></MemoryRouter>);fireEvent.change(screen.getByRole('textbox',{name:'Draft'}),{target:{value:'unsaved draft'}});
  await act(()=>controller.report());expect(screen.queryByRole('alertdialog')).not.toBeNull();expect(screen.getByDisplayValue('unsaved draft')).toBeInTheDocument();expect(screen.getByRole('link',{name:'Sign in in a new tab'})).toHaveAttribute('target','_blank');expect(screen.getByRole('link',{name:'Sign in in a new tab'})).toHaveAttribute('href','/frontbase-admin/login?reauth=1&returnTo=%2Fbuilder%2F123%3Ftab%3Doptions%23element');
- fireEvent.click(screen.getByRole('button',{name:'Check session and continue'}));await act(async()=>{});expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();expect(screen.getByRole('textbox',{name:'Draft'})).toHaveValue('unsaved draft');
+ expect(screen.getByDisplayValue('unsaved draft')).not.toBeVisible();
+ expect(screen.getByDisplayValue('unsaved draft').closest('[inert]')).not.toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Retry sync'}));await act(async()=>{});expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();expect(screen.getByRole('textbox',{name:'Draft'})).toHaveValue('unsaved draft');
 });

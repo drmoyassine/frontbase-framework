@@ -38,7 +38,7 @@ export const EdgeInfrastructurePanel: React.FC = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold tracking-tight">Edge Resources</h1>
+                <h1 className="text-2xl font-bold tracking-tight">Infrastructure</h1>
                 <p className="text-muted-foreground">
                     Manage your edge compute engines, databases, caches, and queues
                 </p>

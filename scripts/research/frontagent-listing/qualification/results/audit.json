@@ -1,0 +1,333 @@
+{
+  "audit": [
+    {
+      "stats": {
+        "model": "nano",
+        "requests": 2700,
+        "turns": 5150,
+        "calls": 1200,
+        "sent": 1100,
+        "review": 200,
+        "pickerReads": 750,
+        "failures": 0
+      },
+      "replies": {
+        "direct": {
+          "right": 91,
+          "rival": 4,
+          "other": 5,
+          "generated": 100,
+          "noTool": 100,
+          "closed": 0
+        },
+        "topic": {
+          "right": 88,
+          "rival": 3,
+          "other": 9,
+          "generated": 100,
+          "noTool": 100,
+          "closed": 100
+        }
+      },
+      "openings": {
+        "Bring up": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "Can you pull up": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Could I see": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "Display": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Get me": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "I need to see": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "List": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Please give me": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Show me": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Would you mind showing": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        }
+      }
+    },
+    {
+      "stats": {
+        "model": "mini",
+        "requests": 2700,
+        "turns": 5150,
+        "calls": 1200,
+        "sent": 1100,
+        "review": 200,
+        "pickerReads": 750,
+        "failures": 0
+      },
+      "replies": {
+        "direct": {
+          "right": 55,
+          "rival": 28,
+          "other": 17,
+          "generated": 100,
+          "noTool": 100,
+          "closed": 0
+        },
+        "topic": {
+          "right": 67,
+          "rival": 27,
+          "other": 6,
+          "generated": 100,
+          "noTool": 100,
+          "closed": 100
+        }
+      },
+      "openings": {
+        "Bring up": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "Can you pull up": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Could I see": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "Display": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Get me": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "I need to see": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "List": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Please give me": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Show me": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Would you mind showing": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        }
+      }
+    },
+    {
+      "stats": {
+        "model": "vision",
+        "requests": 2700,
+        "turns": 5150,
+        "calls": 1200,
+        "sent": 1100,
+        "review": 200,
+        "pickerReads": 750,
+        "failures": 0
+      },
+      "replies": {
+        "direct": {
+          "right": 79,
+          "rival": 7,
+          "other": 14,
+          "generated": 100,
+          "noTool": 100,
+          "closed": 0
+        },
+        "topic": {
+          "right": 76,
+          "rival": 10,
+          "other": 14,
+          "generated": 100,
+          "noTool": 100,
+          "closed": 100
+        }
+      },
+      "openings": {
+        "Bring up": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "Can you pull up": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Could I see": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "Display": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Get me": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "I need to see": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "List": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Please give me": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Show me": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Would you mind showing": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        }
+      }
+    },
+    {
+      "stats": {
+        "model": "qwen",
+        "requests": 2700,
+        "turns": 5150,
+        "calls": 1200,
+        "sent": 1100,
+        "review": 200,
+        "pickerReads": 750,
+        "failures": 0
+      },
+      "replies": {
+        "direct": {
+          "right": 66,
+          "rival": 8,
+          "other": 26,
+          "generated": 100,
+          "noTool": 100,
+          "closed": 0
+        },
+        "topic": {
+          "right": 49,
+          "rival": 9,
+          "other": 42,
+          "generated": 100,
+          "noTool": 100,
+          "closed": 100
+        }
+      },
+      "openings": {
+        "Bring up": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "Can you pull up": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Could I see": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "Display": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Get me": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "I need to see": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        },
+        "List": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Please give me": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Show me": {
+          "read": 10,
+          "ask": 0,
+          "other": 0
+        },
+        "Would you mind showing": {
+          "read": 0,
+          "ask": 10,
+          "other": 0
+        }
+      }
+    }
+  ],
+  "issues": []
+}

@@ -15,6 +15,8 @@ export type WorkspaceAgentProfile = {
     revisions?: AgentRevisionState<WorkspaceAgentDraft>;
     defaultPrompt: string;
     devicePages?: boolean;
+    /** User, authentication session and current published revision. */
+    routingTag?:string;
     /** Per-turn flag. Never persisted with offline profiles. */
     allowLinkedMemory?:boolean;
     /** In-memory only. Called after an approved built-in page edit succeeded. */
@@ -76,6 +78,13 @@ export function useWorkspaceAgentProfile(enabled: boolean, catalogue = false) {
     const queryKey = ['workspace-frontagent-profile', tenant ?? user?.tenant_id ?? user?.tenant_slug, user?.id];
     return { queryKey, ...useQuery({
         queryKey: [...queryKey, catalogue], enabled: enabled && !!user?.id, retry: false, staleTime: 20_000,
-        queryFn: () => modelRequest<WorkspaceAgentProfile>(profileApi + (catalogue ? '?catalogue=1' : '')),
+        networkMode: catalogue ? 'online' : 'always',
+        queryFn: async ({signal}) => {
+            if (!catalogue && offlineBuilderActive()) {
+                const turn = await readWorkspaceTurnProfile(() => undefined, () => {}, true, signal);
+                return turn.settings;
+            }
+            return modelRequest<WorkspaceAgentProfile>(profileApi + (catalogue ? '?catalogue=1' : ''), {signal});
+        },
     }) };
 }

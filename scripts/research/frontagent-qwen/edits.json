@@ -1,0 +1,97 @@
+{
+  "hash": {
+    "matched": "cf794d8dbdd6cb6870783ea3341c5e3ad1e8b856bf021b6f5e46a807ed8a0bfa",
+    "p50": "8dd9c0a09ee1f63de955eeb03c289b01368448c18a2ecd2bd033ca42e4f8e54a",
+    "sham": "3cc1529c135e4dbc497f0bc7f05fe9a0fd2d3efe5ba550194b2dcd5a8fa87104",
+    "direct": "d7507564bc9c724646d7e9629884b73cfd29b0d561d53b1461ba3f614893f97a",
+    "bfbase": "8749dee8aaeed9af85a3adb20b78b3fcb764e22c8b547c6e7ca57d3b0b3e0fff",
+    "bfedit": "adf0853df757910181051670b17d2d4848365c7b23aa2fd09fe610f080dfc0f5",
+    "horizon": "003f942774348b6e9149139c2a882f4eadf4e4b88cc3061dd409ef2c41a4f33f"
+  },
+  "weights": {
+    "blk.15.ffn_down.weight": {
+      "bfBase": "ef60d2c687bab19464dca9c8bfd7777e46ad226df0c9e25643b0bab04b5a1cca",
+      "bfEdit": "82e2d733ea64feaeb4af93a1e065641d3df98b494a8b7576ef2f52e90fe2ee53",
+      "matched": {
+        "retained": 61027,
+        "touched": 65260,
+        "other": 1385183,
+        "cos": 0.9328351020812988,
+        "ratio": 1.0686787366867065,
+        "error": 0.3851234018802643
+      },
+      "direct": {
+        "retained": 58462,
+        "touched": 65260,
+        "other": 1155594,
+        "cos": 0.9854147434234619,
+        "ratio": 1.008931040763855,
+        "error": 0.17195363342761993
+      },
+      "stockToDirect": {
+        "retained": 59402,
+        "touched": 65260,
+        "other": 1341057,
+        "cos": 0.9849316477775574,
+        "ratio": 1.0093764066696167,
+        "error": 0.17483307421207428
+      },
+      "blocks": 11253
+    },
+    "blk.19.ffn_down.weight": {
+      "bfBase": "638eedeb701b94aa861f4438e615c07ec6c60ee703db1bfee2de577bb6498c3e",
+      "bfEdit": "8ef3c61bc36af113ad58e89dbb0a4a14dcba5a45cb750c15ab515c82ddd12eb2",
+      "matched": {
+        "retained": 59664,
+        "touched": 64928,
+        "other": 1483142,
+        "cos": 0.8953866958618164,
+        "ratio": 1.1099058389663696,
+        "error": 0.4943208396434784
+      },
+      "direct": {
+        "retained": 56115,
+        "touched": 64928,
+        "other": 1214863,
+        "cos": 0.9810900092124939,
+        "ratio": 1.0155014991760254,
+        "error": 0.19675828516483307
+      },
+      "stockToDirect": {
+        "retained": 57163,
+        "touched": 64928,
+        "other": 1388593,
+        "cos": 0.980577290058136,
+        "ratio": 1.015919804573059,
+        "error": 0.19946403801441193
+      },
+      "blocks": 12217
+    }
+  },
+  "heads": [
+    [
+      "blk.12.ssm_a",
+      12,
+      -0.1684274822473526,
+      -689.8789672851562
+    ],
+    [
+      "blk.13.ssm_a",
+      4,
+      -0.3349580466747284,
+      -1371.9881591796875
+    ],
+    [
+      "blk.14.ssm_a",
+      7,
+      -0.09157243371009827,
+      -375.0806884765625
+    ],
+    [
+      "blk.14.ssm_a",
+      9,
+      -0.13117145001888275,
+      -537.2782592773438
+    ]
+  ]
+}

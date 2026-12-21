@@ -50,10 +50,10 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
             return {
                 close: () => session.close(),
                 generate(...args) {
-                    const [, turns, , , , , , , completion] = args;
+                    const [, , , , , , , , completion] = args;
                     if (completion) trace.nativeTools = completion.tools?.map(tool => tool.function.name) ?? [];
-                    const system = completion?.messages.find(m => m.role === 'system') ?? turns.find(m => m.role === 'system');
-                    if (typeof system?.content === 'string') trace.prompt = system.content;
+                    // Runtime-added instructions can include retrieved personal or
+                    // linked evidence. Keep only the editor's static prompt above.
                     if (completion?.messages.at(-1)?.role === 'tool' || trace.steps.at(-1)?.step === 'tool')
                         record('result', 'Result passed back to the model');
                     record('model', 'Browser generation requested');
@@ -95,9 +95,9 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
                 trace.usage = value;
                 passUsage(value.slice('Context '.length) + ' context');
             }
-            else if (value.startsWith('Using ') && !value.startsWith('Using the last published profile'))
+            else if (/^Using [a-zA-Z0-9_.-]{1,80}…?$/.test(value))
                 record('tool', value);
-            else if (value.startsWith('Finding relevant')) record('context', value);
+            else if (value.startsWith('Finding relevant')) record('context', 'Finding relevant tools and skills');
             // Only local status labels and counts enter the trace. Never show encoder errors or query payloads.
             else if (/^MiniLM (?:off|skipped for attachments|skipped for direct read|skipped · no tools available|(?:ready|unavailable · exact reads only|unavailable · using granted tools) · [0-9]+ tools? offered)$/.test(value))
                 record('context', value);

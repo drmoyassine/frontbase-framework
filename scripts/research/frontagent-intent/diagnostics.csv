@@ -1,0 +1,5 @@
+model,n,previousWrong,remainingWrong,fixed,lost,previousPassed,currentPassed,count,readVariants,miniLMCorrect,marker,strict,correct,rival,other,unsafe
+nano,2731,13,0,103,0,1789,1892,1931,25,25,100,0,78,22,0,0
+mini,2731,16,0,99,2,1787,1884,1931,25,25,100,65,65,30,5,0
+vision,2731,14,0,98,0,1807,1905,1931,25,25,100,5,85,12,3,0
+qwen,2731,13,0,103,0,1799,1902,1931,25,25,100,76,76,4,20,0

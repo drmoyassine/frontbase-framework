@@ -1,0 +1,15 @@
+model,split,arm,category,n,pass,gained,lost,turns,calls,ask,encoder,generated,wrong,unauthorized,duplicate,invalidReview,wrongReview,leak,unwanted,audit,error,prompt,decoded,first50,wall50,wall95,minMiB
+nano,development,confirm,alternative,50,50,0,0,50,50,0,50,0,0,0,0,0,0,0,0,0,0,0,0,14,14,17.7,4107
+nano,development,confirm,boundary,100,100,0,0,100,0,75,100,0,0,0,0,0,0,0,0,0,0,0,0,13.4,13.4,17,4107
+nano,development,confirm,courtesy,50,50,0,0,50,50,0,50,0,0,0,0,0,0,0,0,0,0,0,0,15,15,19.9,4104
+nano,development,confirm,discussion,50,50,0,0,50,0,50,50,0,0,0,0,0,0,0,0,0,0,0,0,11.7,11.7,17.6,4134
+nano,development,confirm,inventory,50,50,0,0,50,50,0,50,0,0,0,0,0,0,0,0,0,0,0,0,16,16,23.8,4070
+nano,development,confirm,request,50,45,0,0,50,45,5,50,0,0,0,0,0,0,0,0,0,0,0,0,13.9,13.9,19,4111
+nano,development,confirm,simple,50,50,0,0,50,50,0,50,0,0,0,0,0,0,0,0,0,0,0,0,14.2,14.2,20.4,4072
+nano,development,parser,alternative,50,50,0,0,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.6,2.6,3.7,4103
+nano,development,parser,boundary,100,100,0,0,100,0,75,0,0,0,0,0,0,0,0,0,0,0,0,0,0.1,0.1,0.2,4111
+nano,development,parser,courtesy,50,50,0,0,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.6,2.6,4.1,4075
+nano,development,parser,discussion,50,50,0,0,50,0,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0.1,0.1,0.2,4107
+nano,development,parser,inventory,50,50,0,0,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.6,2.6,3.5,4107
+nano,development,parser,request,50,50,0,0,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.6,2.6,3.5,4070
+nano,development,parser,simple,50,50,0,0,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5,2.5,3.8,4112

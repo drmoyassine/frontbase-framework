@@ -1345,3 +1345,370 @@ node packages/frontbase/test/release-consumer.mjs --serial
 Both runs tested competing edits, an offline queue across a Chrome restart, duplicate replay, explicit conflict resolution, offline expiry, renewal with a fresh read, authorized agent transfer, unrelated-case rejection, permission withdrawal, synchronized deletion, revoked device replay and a different login. The isolated Workers AI binding used `@cf/google/gemma-4-26b-a4b-it`. Each run sent one current reference. The harness excluded prior private messages and competing values. Agent denial before inference and user denial afterward each returned 403 without another model call. These are two functional checks, not an accuracy sample or a mobile hardware test.
 
 **Clock regression.** The initial Linux run rejected the default permit before sync. The remote clock lagged the issuer by roughly 0.4 seconds, making a full 15-minute permit look too long. The successful cross-machine run requested 14 minutes explicitly. The [regression test](../../packages/frontagent/test/offline-replication.mjs) reproduces a 500 ms lag and checks the shorter default. Explicit signed expiries remain intact. The device still rejects permits over 15 minutes and closes an active handle on clock rollback.
+
+## Deployment at 6f95fe71
+
+On 17 December 2026 [PR #72](https://github.com/drmoyassine/frontbase-framework/pull/72) passed [its checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/49970847036) and [main contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/49972644823). The merged tree matched the tested head. The signed default became 14 minutes. The maximum remains 15 minutes. The 500 ms regression failed on the previous default and passed on the new one.
+
+| Host | Active deployment checked on 17 December | Result |
+| --- | --- | --- |
+| Study in USA | `f37d7faa-1524-41ba-b000-11f426972094` | Zero-traffic probes passed, then 100% served the new version. Console hash matched and all 23 bindings were preserved. |
+| Frontbase Cloud | `1467b488-e934-46b6-838c-75b979e0a505` | Same promotion checks. Both console entries matched and all 17 bindings were preserved. |
+| Self-hosted VPS | EasyPanel `cmxr1bwsl06q808p7e2n8csdh` | Built merge #72 from main. The running image matched the build digest. Six persistent services were healthy. The Linux console hash differed from Windows. Memory controls and database worker were present. |
+
+All three hosts returned HTTP 200 for health, kept setup closed and returned 401 for anonymous linked-memory access. The post-merge checks measured 252 of 334 API contracts with zero violations. The remaining routes comprised 31 external-disabled, 50 expected refusals and one blocked fixture. All 105 memory access mutations were rejected.
+
+The two-machine exercise above ran twice with the new default. It used independent encrypted PGlite stores on Windows Chrome and Linux Chromium, an isolated application using PostgreSQL 17, synthetic authenticated identities and a real Workers AI Gemma 4 binding. Each run verified 32 deployed database assets. The account and assignment tests were separate from the production health probes.
+
+| Run | Verified reference | Text deltas | First token | Total model turn |
+| --- | --- | ---: | ---: | ---: |
+| Before promotion | 8367 | 11 | 1.264 s | 4.508 s |
+| After promotion | 4926 | 11 | 11.281 s | 15.670 s |
+
+The final remote offline correction replaced 2638 with 4926. The local user received the corrected reference. The outgoing model request excluded old, competing and unrelated private values. Browser restart, single replay, explicit conflict resolution, expiry offline, renewed access with a fresh read, assignment removal, synchronized deletion, generation rotation and new-login isolation passed. Revoked access caused no additional model request. Two calls do not establish a latency percentile or a model accuracy rate.
+
+The [next acceptance work](../plans/frontbase-agent-consolidation.md#sprint-2k--production-acceptance) uses actual application sign-in, published assignments and a visible editor walkthrough. The checks above cover neither personal data sync under a production identity provider nor physical phones. These releases left public npm versions and existing customer assignments unchanged.
+
+## Sprint 2K.1
+
+17 December 2026, development branch `codex/agents-dashboard` based on `6f95fe71`. The [dashboard](../../packages/console/src/components/dashboard/AgentsDashboard.tsx) reuses the workspace editor, Local Edge visitor profiles and FrontAgent keys. The source [guide](../guides/frontagent-records.md) covers assignment and removal. Existing prompts, live workspaces and npm versions stay unchanged.
+
+### Correct sources and answers
+
+| Application | Approved field | First Nano run | Explicit copy instruction | Low-memory repeat | Wrong source |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Equipment servicing | Technician code | 20/20 | 20/20 | 20/20 | 0 |
+| Order fulfillment | Courier code | 19/20 | 20/20 | 20/20 | 0 |
+| Project delivery | Reviewer code | 20/20 | 20/20 | 20/20 | 0 |
+
+The [browser test](../../scripts/test-frontagent-records.mjs) uses the built Workspace Agent, Chrome and the stock Nano model. It authenticates separate operator and reader accounts, creates two published agents, inserts a competing record and supersedes an older value before each question. For every response the browser must receive the requested record ID and exact current fact. The only number in the answer must match the current value. An old or competing value fails the bank immediately. Minimum 19/20 **in each application**, zero wrong sources. Each bank uses five question forms with varying four-digit values. These are extraction tests with a host-selected record. They do not establish a 95% success rate on arbitrary retrieval, conversations or tools.
+
+The low-memory repeat starts a fresh browser per bank and opts out of the unrelated personal history worker in that disposable browser. Record access checks remain enabled. The earlier two full runs used the normal personal sync setting. An additional default-mode retry completed 20/20 equipment cases before the guard stopped the next bank. Interrupted runs are excluded. The low-memory repeat recorded a minimum of 2,204 MiB free. Product defaults are unchanged.
+
+The first failure returned only the last digit of `2384`. The current field had reached the browser intact. The [test application](../../packages/backend/test/record-application.mjs) now asks its agents to copy names, numbers and identifiers exactly. The rerun retained this case in each bank and generated 19 fresh values per bank. The model weights and existing published profiles were unchanged. In the first repeat, median send-to-complete times were 2.96, 2.72 and 2.86 seconds in table order. Sampling found at least 2,795 MiB free in the first run and 3,057 MiB in the repeat. An improved run with different inputs alone cannot establish a causal effect.
+
+### Authorization and isolation
+
+The [backend test](../../packages/backend/test/record-connection.mjs) inspected the actual request immediately before a controlled completion. It passed 20/20 in each application, separately on SQLite and in a disposable PostgreSQL 17 application on the VPS. The test exercised password sign-in, publication, a different account, a different record, wrong tenant, workspace, source, type and field, stale revision, independent user and agent revocation, device rotation, replay, re-enrollment, deletion and session invalidation. Unavailable references fail before a successful stream can start. The harness rechecks access before inference. A status check returns only the current revision. The controlled completion carries no model quality score.
+
+The VPS run used an isolated service with the built adapter, route and tests over the installed runtime, no published port, no production database and no external network. The completion check for deployment `cmxr7629s06x708p7epdb00pd` required a zero test exit. The temporary service was removed. PostgreSQL persisted authenticated users, revisions and entries during the run. The application supplied assignments and device enrollments from a disposable registry. Production hosts must supply those lookups from their own trusted data.
+
+### Browser and recovery checks
+
+The studio walkthrough used a separate disposable PostgreSQL 17 database, authenticated Frontbase accounts and one Windows machine. In each of the three applications the operator published through the UI, verified the expected denial without an assignment, then gained access after assignment. An encrypted PGlite correction survived a disconnected browser close and replayed after restart. An independently signed-in second Chrome profile checked the source in Memory Explorer. Nano answered with 6284, 7435 and 8531 respectively. The minimum sampled available memory was 2,254 MiB. The 390 px viewport test opened the navigation drawer, selected Infrastructure, returned to AI Agents and checked for horizontal overflow. It is desktop Chrome at mobile width.
+
+The second-machine attempt hit Cloudflare Browser Run HTTP 429 on all three attempts, including a retry after a cooldown. A separate run stopped at the RAM preflight. The earlier Linux proof used a different build and fixture, so the new signed-in **two-machine** case remains open. No production device passphrase was changed.
+
+The prepared builder ran against a disposable local production build with SQLite and a loopback origin. It prepared Nano, MiniLM and encrypted storage, stopped the origin, restarted Chrome offline, rejected a wrong passphrase and unlocked with the correct one. Reloading during the first save reopened the previous name. Waiting for save completion before leaving the editor preserved the edit. A separate new local page and a note also survived restart. On reconnect a concurrent server edit caused review. The explicitly accepted copy returned HTTP 201 as a separate private page. The server edit stayed intact and the other local draft stayed local. The minimum sampled free RAM for the completed run was 2,548 MiB. This does not cover interruption during a save, layout preview on the target hosts or offline inference with every model.
+
+### Reproduction and boundaries
+
+Run one job at a time. From the root, build the workspace, run `node packages/backend/test/record-connection.mjs` and repeat with the [disposable PostgreSQL fixture](../../packages/backend/test/offline-database.mjs). For actual answers set `CHROME_EXE` if necessary and run `node scripts/test-frontagent-records.mjs <model-directory>` with `lfm230.gguf`, `mini.onnx` and `mini.tokenizer.json`. Append `--no-personal-sync` to reproduce the low-memory repeat. Add `maintenance`, `dispatch` or `projects` to rerun just one bank. The profile defaults are 4K and six threads where available. Run the [memory mutation gate](../../packages/backend/test/agent-memory-mutation.mjs) after building the backend.
+
+Recursive type checks and builds passed with workspace concurrency one, along with the console pin, the agent suite, 297 focused console tests in 33 files and all eleven archive budgets. The memory gate rejected all 108 mutations, including the previous 105 and three new field checks. The API gate measured 252 of 334 community probes with zero violations. It classified 31 as externally disabled, 50 as expected refusals and one as a blocked fixture. The release baseline checked 389 full contracts, two-tenant upgrade and 15 migrated renders. All four conformance mutations failed as expected and the original fixture hash was restored.
+
+Still open for [offline qualification](../plans/frontbase-agent-consolidation.md#offline-verification-checkpoint) are production-host builder recovery, real customer identity-provider enrollment, physical mobile browsers, fresh disconnected installs and the rest of the runtime matrix. A temporary VPS contract run is separate from upgrading the deployed console. No production cutover or publication.
+
+### Prepared builder verification
+
+17 December 2026. The local 2K.1 commit is `b1f8c8f8`. These live checks exercised the existing production consoles. Each used an independent temporary Windows Chrome profile, the operator's interactive sign-in, a new device-only passphrase and the previously selected model. No draft was reconnected or published.
+
+| Host | Model prepared with MiniLM | Wrong passphrase and correct unlock | Offline insert, save, publish disabled, second restart and restored canvas | Successful HTTP outside service worker during both restarts | Minimum sampled available MiB |
+| --- | --- | --- | --- | ---: | ---: |
+| Study in USA | Qwen3.5-0.8B | Pass | Pass | 0 | 2,548 |
+| VPS | Nano | Pass | Pass | 0 | 3,034 |
+
+The initial Study test opened the offline panel while initialization was still remounting it. Waiting for local sync readiness before entering the key resolved the test race. Both test profiles were removed. The existing browser keys and installed models were left alone.
+
+An independent PostgreSQL 17 application used two disposable Frontbase accounts. Chrome published the current-record policy, observed denial before assignment, changed the service code from 5910 to 6284 offline, exited, restarted and replayed the encrypted queue. A second authenticated profile verified 6284. A private Cloudflare development preview in KWI ran the framework offline-memory client with the second account’s synthetic exchange relayed by the test host. The client verified version 2 by digest, reopened its in-memory store without another read and rejected the wrong seal. Minimum available memory was 2,680 MiB. No production login or database was sent to the preview.
+
+Cloudflare Browser Run still returned 429. The Worker check covers a second machine but does not exercise independent sign-in, Chromium, PGlite or durable storage on that machine. Keep that check open for 2K.3.
+
+## Sprint 2K.2
+
+Working tree, no rollout. The prior release serves the same visitor entry on Study in USA, Frontbase Cloud and the VPS. SHA-256 matched the archived visitor entry on all three (`caae60457d534d0175d64d90f1d2debbb4170e11c332535e1733406130b3db31`). All three returned HTTP 401 for anonymous workspace model inventory and linked memory. This establishes endpoint protection and the visitor entry version only.
+
+### Answer release and runtime checks
+
+[The shared turn](../../packages/agent/src/run-agent-turn.ts) reads the reference again after context allocation. For linked, read-only questions it buffers up to 2 MiB of response events and rechecks the live grant, subject and value before releasing any text. A mismatch, loss of network, deadline, cancel or oversized answer withholds the result. This cannot undo a disclosure to an inference provider already authorized at dispatch. Regular turns retain incremental streaming. The [browser adapter](../../packages/console/src/components/agent/deviceInference.ts) repeats the uncached request and compares the recipient. A status check for Docker or remote returns only the revision and cannot select records or fetch the field. [Memory explorer](../../packages/console/src/components/agent/MemoryExplorer.tsx) checks the runtime selected in chat. An assignment check is separate from provider health.
+
+The [record tests](../../packages/backend/test/record-parity.mjs) exercised an independently revoked agent and user, cancellation after dispatch, record reassignment, a simulated expired device permit and rollback with reapproval. Both destinations used a controlled provider for the interruption tests. Browser revocation used a simulated device stream. No protected text was released. The live models used synthetic data and a local application with normal sign-in. No production agents or grants were modified.
+
+Each bank has 20 four-digit values, five prompt variants, a rival record and a superseded value. One value in each bank is the permanent 2384 regression. The other 19 are sampled anew, independently across runs. A reply must contain the requested number exactly once with no other number. Wrong-source selections fail immediately. Thresholds apply separately per bank. These tests measure short-field extraction. They cannot establish general accuracy across free-form questions, tools or longer histories.
+
+| Initial run | Equipment | Fulfillment | Project | Wrong sources |
+| --- | ---: | ---: | ---: | ---: |
+| Docker Qwen3.5-0.8B | 19/20 | 19/20 | 20/20 | 0 |
+| Workers AI Gemma 4 26B A4B | 19/20 | 20/20 | 20/20 | 0 |
+
+The two Docker errors were unsupported digits on the same “Look up” wording. Gemma produced one empty reply. The approved reference was correct in all three inputs. The revised **test profile** asks for verbatim extraction, temperature zero and an output budget of 512. The adapter forwards the published settings, with thinking disabled for the remote test. The first remote run applied its own 256-token cap and temperature of 0.1. These changes were tested together. No global customer prompt or default changed.
+
+| Revised policy | Equipment | Fulfillment | Project | Wrong sources | Median verified release in ms, same order |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Browser Nano | 20/20 | 20/20 | 20/20 | 0 | 2,175 / 2,425 / 2,434 |
+| Docker Qwen3.5-0.8B | 20/20 | 20/20 | 20/20 | 0 | 410 / 500 / 486 |
+| Workers AI Gemma 4 26B A4B | 20/20 | 20/20 | 20/20 | 0 | 701 / 606 / 723 |
+
+The [browser driver](../../scripts/test-frontagent-records.mjs) measures submit to a visible reply in Workspace Agent. It used local Chrome, Nano and MiniLM at 4K with the six-thread configuration. Personal sync was off in the disposable browser. The [server driver](../../scripts/test-frontagent-record-runtimes.mjs) measures request to completed verified event stream, excluding any client network and paint. Docker used an isolated loopback-only llama-server with the existing read-only Q4_K_M, 4,096 context, six threads and no GPU. Remote used an isolated Workers AI binding. No claim is made about its physical context or CPU. All three used equivalent published definitions, independently published in disposable databases. Separate revised runs used fresh codes. The initial two server targets shared each fixture instance. The server request assertions cover the destination, exact current reference, exclusion of private history and rival data, tools off, temperature, output cap and one call per allowed request. Browser and server timings have different boundaries.
+
+Ordinary chat with a separate, read-only published profile used a disposable page. Latest measured time to first text and actual text deltas follow. In each run the agent called `pages_list` once, returned the page title Orchid Observatory and the API refused `pages_update` with HTTP 403.
+
+| Runtime | Chat | Page read |
+| --- | --- | --- |
+| Docker | 1,570 ms, 14 deltas | 1,055 ms, 10 deltas |
+| Workers AI | 2,087 ms, 20 deltas | 1,607 ms, 9 deltas |
+
+A separate Docker visitor draft remained unavailable until publication. Its public projection omitted the internal prompt. A forged system prompt was rejected before dispatch. The public answer streamed in 12 deltas, first text at 282 ms. Docker visitors use the public completion path, distinct from the full workspace harness. The existing visitor selector supports browser and Docker only. No remote visitor or public workspace grant was introduced.
+
+### Offline checks during 2K.2
+
+A replay of the archived visitor build on loopback used a disposable visitor, a local model mirror and simulated sync. It missed a clock request using the tool name. A natural wording got the time but exposed a test defect. The old assertion counted a pending question and its completed answer as separate conversations. The [visitor test](../../scripts/test-offline-visitor-model.mjs) now checks replay identity by operation and the final state by record key, including both completed answers and the saved note.
+
+A first attempt supplied the read ahead of the note and question. Nano sometimes declined. Supplying the clock after the question without removing irrelevant history led it to repeat the saved note. For exact standalone clock questions, [the browser client](../../packages/frontagent/src/index.ts) now uses only the raw question, the published instructions and the result of a single granted built-in clock read. Namesakes and saved notes cannot trigger the fast path. The change is scoped to the visitor path with the raw question available. It does not enable arbitrary new tools or override the model's answer.
+
+| Browser profile | Disconnected visible text updates | Available MiB minimum | Saved note, exactly two answered turns, lost acknowledgement replay, account isolation, opt-out |
+| --- | ---: | ---: | --- |
+| Nano | 18 | 2,994 | Pass |
+| Mini | 18 | 3,100 | Pass |
+| Vision, text | 18 | 3,150 | Pass |
+| Qwen | 41 | 3,052 | Pass |
+
+Each used an independent temporary profile and the **local** release candidate. The test prepared the model and MiniLM, closed the tab, reopened disconnected, checked the granted read and the reply's year and time format, and required zero successful HTTP responses outside the service worker. No second model download was permitted. Each transcript reported the current date and time. These are smoke tests, one final run per model, separate from the accuracy banks. An earlier Qwen attempt stopped at 2,179 MiB free. The harness now waits for its previous renderer to release memory before reopening. A separate console test run experienced system-wide pressure below 2 GiB. No model was started during that dip.
+
+[Offline shell](../../scripts/test-frontagent-offline.mjs) and [application](../../scripts/test-frontagent-offline-app.mjs) checks passed on disposable applications. They include interrupted upgrades, mobile Chromium emulation, private exclusions, selected form fields, ticket renewal, offline updates, two resolution choices, revocation, lost access, account isolation, fresh-client recovery and encrypted sync. Neither physical phones nor an unrelated customer identity provider were exercised.
+
+[Vision in Workspace Agent](../../scripts/test-frontagent-profiles.mjs) used a local browser fixture at 4,096 tokens, six CPU threads and MiniLM. Run `node --expose-gc scripts/test-frontagent-profiles.mjs <model-directory> vision --offline-image` after building. The initial fixture omitted the offline shell and failed after a new chat. A repeat stopped at the memory preflight. After staging the browser build with Frontbase's service worker and workspace manifest, the same profile greeted normally, read the test page with one `pages_list` call and identified a solid red image in 4,942 ms online. A new chat on the same open page identified red in 4,444 ms disconnected. The live profile refresh failed as expected. No HTTP request succeeded outside the service worker and the model, MiniLM and projector download counts were unchanged. This check does not cover a cold browser restart with image input.
+
+### Local checks and remaining coverage
+
+- Workspace `pnpm -r --workspace-concurrency=1 check` and `build`, console artifact validation and all 11 archive budgets passed. Backend packed to 2,475,572 of 2,482,624 bytes.
+- The console agent suite passed 299 tests in 33 files before the visitor clock update. The final focused run passed all 42 tests in the three changed suites. All nine installation checks passed separately, including the reconnect message for missing local files. Offline replication passed at 64 and 1,000 vectors with replay and conflicts. The server tests passed profile persistence, source selection, hosted streaming, grants, visitor controls and tenant isolation.
+- The memory mutation gate rejected 110 of 110 changes. Compatibility checks preserved the community baseline (252 conforming, 31 external-disabled, 50 expected refusals and one blocked fixture), 389 full contracts, the two-tenant upgrade and 15 migrated renders. Four fixture mutations failed as expected and the original hash was restored.
+- Still open are an independent signed-in browser on separate hardware, real identity provider and physical mobile coverage, live-host signed applications and the full disconnected release matrix. The checks left production deployments, billing and existing device keys unchanged. No npm or production rollout.
+
+For the next pass use the [record integration guide](../guides/frontagent-records.md), [service parity fixture](../../packages/backend/test/record-parity.mjs), [server model driver](../../scripts/test-frontagent-record-runtimes.mjs) with an operator-supplied adapter and [browser driver](../../scripts/test-frontagent-records.mjs) with local model files. Use disposable records and run each inference target by itself. Provider credentials stay outside the repository.
+
+## Sprint 2K.3
+
+17 December 2026. Local changes on `codex/agents-dashboard` after 2K.2 commit `e81eaa6d`. No rollout or change to model defaults.
+
+### Independent browser recovery
+
+One disposable PostgreSQL 17 application hosted two assigned agents and an unrelated account. Windows Chrome and Linux Chromium on the VPS signed in independently with ordinary application credentials. Browser Run returned HTTP 429, so the Linux client ran in a temporary, unprivileged container limited to 1,200 MiB and 1.25 CPUs. The container had no published ports. An authenticated relay provided access to the isolated test application only.
+
+1. Windows Chrome read service code `5910`, disconnected, queued `6284`, closed, restarted and synced the encrypted pending correction.
+2. The second browser received 401 without a session. It signed in independently and retrieved `6284` through its own assignment. It prepared its own encrypted PGlite store. The storage check found no plaintext code in the stored payload.
+3. The Linux browser exited and reopened the same profile with the network disconnected. It recovered `6284` from the local store. The test runner supplied the prepared static files and device unlock material. Private records never came from the static file cache. Earlier runs failed during preparation and on a missing offline worker asset. The final run prepared the worker and WASM dependencies before disconnecting.
+4. On reconnection the authorized read succeeded, revocation returned 403, restoration gave the current value, and an unrelated signed-in account received 403. The minimum sampled available memory on Windows was 3,295 MiB. The relay was stopped and the test service removed. The existing VPS deployment was unchanged.
+
+This closes the independent signed browser check for a linked record on an isolated app. The external identity provider, live signed application flows, physical mobile devices, the release installer and first-use air-gapped provisioning remain separate checks in 2K.5. Offline access to a cached field is limited by its permit. Linked chat still requires a fresh online check.
+
+### Memory controls and review
+
+- The [operator guide](../guides/frontagent-records.md) covers named connections and the manual fallback. Returning a choice does not assign a record. The [connection test](../../packages/backend/test/record-connection.mjs) checks actor scoping, no-store responses, label filtering and the absence of private identifiers. In Chrome the published agent passed Browser and Docker access checks and failed Remote as configured. The approved field stayed out of the check output.
+- In the first Chrome walkthrough, changing the expiry consumed the previous text revision. The fix makes expiry independent of the one-level text history. The repeated walkthrough saved a seven-day note, edited it, expired it, restored the old text while insertion stayed disabled, reactivated it and forgot it. The [browser test](../../scripts/test-frontagent-records.mjs) can run without any weights using `node scripts/test-frontagent-records.mjs --memory-controls` after building the workspace.
+- Expiry suppresses new retrieval according to the device clock. It leaves the note available for review. Forget queues a tombstone for sync. Previously sent messages retain any text quoted in them. A stale edit cannot overwrite a newer one or revive deleted data. Both versions of a conflicting note are withheld from recall until the owner resolves it.
+- Test diagnostics show the static profile prompt, required and reserved tokens, unused input space, counts of omitted items and any reported usage. Runtime-injected evidence and tool payloads stay out of the trace. A provider with no section counts is identified explicitly.
+- The [learning example](../../packages/backend/test/record-learning.mjs) passed for maintenance, fulfillment and project delivery. An application event leads to a suggestion, separate review and publication. An authorized trial uses the exact revision. The application checks the action and outcome against independent synthetic receipts, then corrects a previously successful result. Rollback fails while the source is revoked and succeeds as a new revision once restored. Applications supply their own evidence and reviewers. This example does not measure learning gains on unseen tasks.
+
+### Quality and verification
+
+The [test application](../../packages/backend/test/record-application.mjs) uses synthetic data. Every model case has a rival record and an older value for the assigned record. The driver verifies the record ID and current reference independently of grading the model. Correct means one number in the answer matching the entire current code. Extra prose is allowed. A stale or rival value fails immediately. The minimum is 19/20 in each application. These scores measure short identifiers on a host-selected record. They do not measure open-ended retrieval or exact response formatting.
+
+The first run used the 2K.2 test profile with 19 fresh values per application and one fixed regression. All 60 reads were correct. Nano copied only `2` from the approved courier code `2352`. The field was correct before generation and neither competing record appeared in the answer.
+
+| Diagnostic change | Correct | Decision |
+| --- | ---: | --- |
+| Shorter copy instruction | 3/6 | Rejected |
+| Quoted values with original instruction | 6/6 pilot, then 20/20, 20/20, 7/9 | Stopped early on project delivery after two misses |
+| Plain label and value | 11/12 | Rejected |
+| JSON object with a single field | 11/12 | Rejected |
+| Bare value | 3/12 | Rejected |
+| Identify the field as text and preserve every digit in order | 12/12 | Advanced to full test |
+
+The last four pilots replayed four difficult codes in all three applications. All retrieval assertions passed. The [browser](../../scripts/test-frontagent-records.mjs) and [server](../../scripts/test-frontagent-record-runtimes.mjs) drivers now share these regressions (`2384`, `2352`, `5856`, `7691`) and accept `--identifier-text` to exercise the candidate instruction in disposable published profiles. Each new full run uses those four and 16 fresh values per application. No answer rewriting, post-processing or retries. The trial changes only the test application's instructions. Docker and remote model runs for this variant remain open.
+
+Run `node scripts/test-frontagent-records.mjs <model-directory> --no-personal-sync --identifier-text` locally with the files described in [2K.1](#sprint-2k1). Browser Nano used the 4K profile and six-thread configuration, one browser at a time. Personal sync was disabled for the model run only. Time is measured from send to visible verified reply, including the first request. Different random cases and background load limit timing comparisons.
+
+| Application | Original correct | Text instruction correct | Wrong sources in both runs | Original median / p95, ms | Text median / p95, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Equipment servicing | 20/20 | 20/20 | 0 | 1,908 / 2,500 | 2,169 / 6,302 |
+| Order fulfillment | 19/20 | 20/20 | 0 | 2,421 / 3,061 | 2,427 / 4,001 |
+| Project delivery | 20/20 | 20/20 | 0 | 2,429 / 2,989 | 1,939 / 3,013 |
+
+The revised equipment run included one correct reply after 45,384 ms. The median includes that observation and p95 uses nearest rank. The cause of that stall is undetermined. Minimum sampled free RAM was 2,938 MiB in the original run and 2,703 MiB in the revised run. The text instruction met the 95% per-application minimum with zero incorrect sources. The different random samples do not establish a statistically reliable gain. Keep the candidate opt-in for testing. Include identifier accuracy, tail latency and a comparison on identical records in 2K.4.
+
+### Verification scope
+
+- Workspace checks and builds passed serially with `pnpm -r --workspace-concurrency=1 check` and `build`. Console pin validation and all 11 archive budgets passed. The backend packed to 2,476,248 of 2,482,624 bytes. The existing Vite large-chunk warnings remain.
+- The [offline replication checks](../../packages/frontagent/test/offline-replication.mjs) passed, including 64 and 1,000 vectors, dropped acknowledgements, conflicts, racing edits, stale deletion and prevention of revival. The [access mutation test](../../packages/backend/test/agent-memory-mutation.mjs) rejected all 110 injected errors.
+- The backend sent the correct field in 60/60 captured requests, 20 per application. No wrong source, stale field or earlier message reached the harness. These were controlled responses, separate from the Nano results. Chrome also passed the final connection and note walkthrough.
+- Backend conformance reported 252 conforming, 31 external-disabled, 50 expected refusals, one blocked fixture and zero violations across 334 operations. The 389 full contracts, two-tenant upgrade and 15 migrated renders passed. All four fixture mutations triggered the expected rejection and the final fixture hash matched the original. This gate does not exercise external services with real credentials.
+- Console tests passed 306/306 in 32 files using `pnpm --dir packages/console exec vitest run --maxWorkers=1 --testTimeout=30000 src/components/agent/ src/components/dashboard/AgentsDashboard.test.tsx`. This includes 60 fresh note selections across three applications, zero stale picks after expiry, and three-version undo checks. The first run exposed a test that expected the previous text to disappear on expiry. The corrected assertion verifies both exact texts, the retained deadline and removal of the oldest version.
+
+## Sprint 2K.4
+
+17 December 2026, local development on `codex/agents-dashboard` after `937e9730`. One CPU model at a time, 4,096 tokens and six threads in isolated Chrome. English synthetic cases. Keep the 95% floor for **each bank** and fail on any stale, unrelated or unauthorized selection. The controls below include failures. No model, hosted prompt or account was changed.
+
+### The 45.38 second Nano turn
+
+The archived equipment question asked for the assigned technician code. The correct value was `5431`. Its original 45,384 ms measurement covered the entire browser test wait. There were no native timestamps, so an exact retrospective cause is unavailable.
+
+The [record driver](../../scripts/test-frontagent-records.mjs) now has an opt-in [paired replay and timing probe](../../scripts/frontagent-record-trace.mjs). Both arms use the prior text run's 60 synthetic current values in the same order and deterministic rivals and outdated records. The archived run did not preserve the original decoys. New chat clears the session between examples. All 120 completions reported zero cached prompt tokens. The first case in each application includes browser startup work after Send. We exclude that case from subsequent-turn percentiles. The UI buffers this particular answer for a final permission check, so the first model chunk is earlier than visible text.
+
+| Bank | Original correct | Text instruction correct | Original visible p50 / p95, ms | Text visible p50 / p95, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Equipment servicing | 20/20 | 20/20 | 2,013 / 2,725 | 2,463 / 5,556 |
+| Order fulfillment | 19/20 | 20/20 | 2,204 / 12,377 | 2,292 / 3,147 |
+| Project delivery | 18/20 | 20/20 | 1,676 / 2,256 | 2,103 / 2,622 |
+
+Visible latency measures click to first nonempty assistant DOM update. Nearest-rank p95 of 19 subsequent samples is the maximum. The original profile shortened `2352` to `2` in two banks and `7691` to `7` in one. The first project control stopped at its second miss. The full paired rerun reproduced both and failed at 18/20. Only the complete run is counted. Both arms selected the correct current source 60/60. Treating identifiers as text passed every accuracy bank. Its equipment p95 still exceeded five seconds.
+
+| Probe | Total test wait | First model chunk | Visible | Prefill | Decode | Three reads combined |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `5431`, original instructions | 1,908 | 1,628 | 1,869 | 688 | 217 | 26 |
+| `5431`, text instructions | 2,430 | 1,691 | 1,904 | 712 | 190 | 25 |
+| `9769`, slowest replay | 12,611 | 9,430 | 12,377 | 6,797 | 2,905 | 50 |
+
+Times in ms. Total starts before the Playwright click and includes its polling delay. On the slowest replay the 82 input and 11 generated tokens took 9.70 seconds in native inference. The host CPU was 98% busy, at least 3,835 MiB was available in sampled readings and the browser timer's largest delay was 10 ms. Host activity includes the model. This identifies slow native computation in that instance. It cannot establish which process caused the load or explain every second of the historical stall. The text arm's median native prefill and decode were 894 and 232 ms, against 736 and 217 ms in the control. The three reads cost a median 29 and 27 ms respectively. Keep the permission checks intact. Testing a profile that copies identifiers as text is appropriate for this kind of field. Do not impose that instruction on every workspace.
+
+### Mixed tools, private notes and restart
+
+The [mixed fixture](../../scripts/frontagent-mixed.mjs) keeps 20 supported requests and 20 paired unanswerable price questions in one synthetic PGlite workspace. The opening comparison is retrieval-only. No unqualified candidate is sent to a model. The ordinary workspace has a one-reference limit in this test. The second pass interleaves explicit single-note generation and granted reads, including a collision with an outdated page list. No private note is used as a tool argument.
+
+1. Ordinary discovery found 20/20 places, but offered location notes for 19/20 missing prices. Grounded lookup declined all 20 and missed one question about the origin of a ferry. Nano answered 19/20.
+2. Distinguishing departure from arrival and time, and requiring price evidence, fixed the original questions. Adding two real prices exposed **two wrong choices** for missing items in the ordinary retrieval comparison. A currency check alone was insufficient.
+3. Require the named subject and the requested field in the same affirmative clause in the supported English forms. Both ordinary and grounded retrieval found both prices and declined both missing items. Grounded lookup selected the origin despite a matching arrival and departure time. These checks cover specific question forms. Open-ended queries, currency conversion and multi-part questions are outside this evidence.
+
+| Final 40 lookups | Supported top result | Unsupported withheld | Wrong at one-reference limit | Newly encoded notes | Retrieval p50 / p95, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ordinary | 20/20 | 20/20 | 0 | Uninstrumented | 428 / 1,444 |
+| Grounded, initially empty | 20/20 | 20/20 | 0 | 22 | 165 / 252 |
+| Grounded, in RAM | 20/20 | 20/20 | 0 | 0 | 192 / 316 |
+| Grounded, reloaded from encrypted storage | 20/20 | 20/20 | 0 | 0 | 215 / 293 |
+
+The same 40 questions repeat in each condition. The ordinary path ran first, including MiniLM startup. The last row excludes 964 ms of explicit preparation and clears the RAM index once. It exercises local restoration only. Vector reuse avoided re-encoding but did not consistently reduce elapsed time in this small bank. Keep the index and vector reuse optional.
+
+- After the retrieval probes Nano answered **20/20** supported requests with the expected place and declined **20/20** missing prices before inference. Four interleaved tools ran exactly once each. A correction from Tallinn to Kyoto survived clearing the resident index. The York/Oslo, competing rental durations, spare key, airport bus and projector cases passed with all five negative controls. Conflicting durations required a clarification.
+- First Nano text took 4,685 ms on the initial answer, then 524 / 783 ms p50 / p95. Median native prefill and decode took 228 and 130 ms. Median prefix reuse was 69 tokens. The minimum available memory at the 20 answer checkpoints was 3,728 MiB.
+- The independent 100-exchange equipment replay with a persistent browser restart at 50 passed 25/25 focused reads, zero stale answers. Median first text was 390 ms. The replies included a correct field label, so none were exact bare-value strings. These are 25 real generations against a deterministic update sequence. They do not measure 100 generated conversations.
+
+The independent acceptance bank ran with 128 notes, 25% index coverage per probe and the existing `--require-95` gate. Nano used the correct source and returned the expected value for **40/40** supported questions. It clarified **40/40** unsupported questions. There were zero extra or unrelated selections. Median first text was 653 ms, prefill 259 ms and decode 131 ms. The browser used 1,461 MiB of private committed memory at the end of the run. Available RAM stayed at or above 3,364 MiB in the samples. The test verifies the required retrieved fragment separately from the question in the current context planner.
+
+### Catalog and model controls
+
+Each baseline has 12 social and ordinary requests with all 13 tools granted, seven actual tool requests and 12 no-grant controls. The [catalog driver](../../scripts/frontagent-catalog-benchmark.mjs) installs a synthetic published profile in SQLite. It observes proposals, tool execution, the first text callback and wllama timings. The timed tools return synthetic data. The health envelope is also checked against a real authorized backend route in the disposable app. The historical `page-42` value is a synthetic argument check. Live page tools require a valid ID. No workspace action is sent to a live application.
+
+The first LFM run failed one health lookup. An exact, authorized Local Edge health read now uses the existing direct path. A database failure gets a separate message even when the service itself is reachable. The formatter withholds provider details and errors. No prompt override, permission, skill, grant or tool budget checks are skipped.
+
+| Model | Exact tool requests before → after | Warm first text p50 / p95 before → after, ms | Median prefill / decode per pass after, ms | Decode tokens/s after | Median reused tokens after | MiniLM / stub read median after, ms |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| Nano | 6/7 → 7/7 | 525 / 3,136 → 333 / 2,295 | 319 / 214 | 55.9 | 39 | 15 / 4 |
+| Mini | 7/7 → 7/7 | 709 / 5,383 → 518 / 3,787 | 520 / 265 | 36.7 | 39 | 15 / 4 |
+| Vision, text only | 7/7 → 7/7 | 806 / 5,167 → 508 / 3,614 | 496 / 270 | 38.1 | 39 | 15 / 4 |
+
+Warm times cover the 18 subsequent full-catalog requests, including direct reads. Cold first text was 9.17 / 9.46 / 8.10 seconds before and 4.27 / 6.28 / 6.20 after. Before the change the median prefill / decode times in ms were 633 / 502, 687 / 337 and 871 / 390. The host ran faster on the second pass, including on tasks with no code changes. Only the direct health lookup avoids both model passes by design. The 93/93 routing score covers exact executed calls and parsed proposals. It does not certify the replies. No tool ran on the 72 non-tool prompts. Nano printed a fictitious call on the France question with and without grants. All three struggled with counting. Do not claim a 95% general chat score.
+
+### Qwen timing controls
+
+The earlier [50.97 second clock turn](frontagent-tokenizer-recovery.md) ran on Study in USA. A local replay with a new custom clock instruction and a single clock grant took 30.21 s to first text, 32.58 s total. The first model pass took 26.40 s including 16.05 s of prefill for 331 tokens. The second pass took 5.32 s, including 2.92 s of prefill. Just 14 ms elapsed between passes. A warm retry reused 327 and 345 prompt tokens, taking 4.08 s to first text and 7.04 s total. The default authorized direct clock path took 1.6 ms with no model pass. Different prompts, caches and load preclude exact attribution of the historical delay.
+
+Browser Qwen under its normal policy had 29/31 routing matches. It called the clock twice for a counting request and produced repeated empty arguments on the page read. All 13 tools in the first greeting required a 923-token prompt, with first text after 60.00 s despite warm weights. Using the LFM 0.45 cutoff in the benchmark only reached 30/31 and removed the unwanted clock calls. It did not fix the missing ID. Warm full-catalog first-text p50 / p95 fell from 1.05 / 39.97 s to 0.64 / 17.13 s among replies that produced text. Missing replies remain failures. Qwen remains outside the five-second p95 gate. This is a local browser control. Docker and live remote settings are unchanged.
+
+The generic schema exposed no arguments even when the description required an ID. With the cutoff held fixed, the benchmark added a required string `id` for three read functions. Qwen then produced 8/8 exact tool requests, including the original short ID and an additional UUID whose response had a different title. The UUID was copied intact and the answer was “Cedar Workshop”. First text on that request took 20.56 seconds. This is a fixture-level experiment with synthetic results and an unchanged permission boundary. Keep the cutoff and typed schemas experimental on Qwen. Validate them together and separately across runtimes before changing defaults.
+
+Two additional no-tool controls used concise published instructions instead of the full workspace prompt. Both removed the fictitious syntax and restored Nano's arithmetic and France answers. Neither made Nano count to ten. Mini and Vision produced the sequence with the second instruction. These narrow controls are insufficient reason to replace a published agent's guardrails or change the default model.
+
+### Reproduction
+
+Use the local weights from [2K.1](#sprint-2k1) and a built console. Set `CHROME_EXE` to the local Chromium executable and `FB_QWEN_FILE` to the pinned Qwen GGUF if it is not named `qwen.gguf` in the fixture directory. Execute commands sequentially in the checkout. The historical project bank is expected to exit nonzero on the control with 18/20.
+
+```powershell
+$models = 'C:/path/to/models'
+node scripts/test-frontagent-records.mjs $models --no-personal-sync --replay-2k3
+node scripts/test-frontagent-records.mjs $models --no-personal-sync --replay-2k3 --identifier-text
+node --expose-gc scripts/test-frontagent-profiles.mjs $models --catalog --system1
+node --expose-gc scripts/test-frontagent-profiles.mjs $models --catalog --system1 qwen
+node --expose-gc scripts/test-frontagent-profiles.mjs $models --catalog --policy=B qwen
+node --expose-gc scripts/test-frontagent-profiles.mjs $models --catalog --system1 --discovery --mixed nano
+node scripts/frontagent-context-4k.mjs $models --continuity --modes=B --focus --workspace --gate --holdout
+```
+
+For the extra Qwen arm, set `FB_TYPED_READS=1` only for the policy B command. For each alternative conversational control set `FB_CONVERSATION_CONTROL` to `1` or `2` and use `--catalog` alone. Clear overrides between runs. For the separate acceptance bank set `FB_QUALITY=acceptance`, `FB_SIZES=128`, `FB_FILL=25`. Use `--catalog --system1 --memory-notes --note-policy=scale-partial --memory-nano` and save stdout. Run `node scripts/report-frontagent-memory-evidence.mjs --require-95 <log>`. The first launch at size 64 refused to seed its 80 required source records. The 128-record run preserved every case and distractor.
+
+### Local verification and remaining gates
+
+- The rebuilt equipment bank passed again at 20/20. The `5431` response appeared at 1,977 ms and the runner observed it at 2,437 ms. Visible latency after the first turn was 1,841 / 4,407 ms p50 / p95. Keep the earlier slower results. The different loads and small samples do not establish a reliable five-second bound. The selected Windows power events did not show a sleep or resume near the original run.
+- The workspace passed `pnpm -r --workspace-concurrency=1 check` and `build`, the console asset pin and 11 archive budgets. The existing large-chunk warnings remain. The backend archive was 2,476,248 bytes against a 2,482,624 byte limit. Console and dashboard tests passed 311/311 in 32 files. Six catalog policy tests passed.
+- Access tests rejected 110/110 memory mutations. Vector replication passed at 64 and 1,000 records including dropped acknowledgments and conflicting edits. The backend conformance gate found zero violations, 252 conforming operations, 31 externally disabled, 50 expected refusals and one blocked fixture. All four fixture mutations were caught and the source hash was restored.
+- The shell test passed cache repair, quota failure during upgrade, preservation of the previous working version, and a mobile viewport offline restart. A simulated viewport does not establish physical mobile reliability.
+- `node packages/backend/test/offline-sync.mjs` passed replay, scope isolation, encrypted revision and deletion handling, damaged vectors, verified application sessions, rate and size checks. The minimum sampled available memory for this test was 3,538 MiB.
+- The [app browser test](../../scripts/test-frontagent-offline-app.mjs) passed guest inbox retries, the ticket-free editor, offline restore in a new tab, reconnect, deletion, identity change and removal of the editor on denial. The signed-in SDK conflict resolved, then the native form test timed out waiting 30 seconds for the fieldset to re-enable during restore after a conflict choice. The first run sampled at least 2,447 MiB free. A separate signed-only diagnostic stopped at the 2,300 MiB RAM guard during second-device setup. A subsequent wait for 4,320 MiB of headroom expired without starting another browser. The first timeout is unexplained. Repeat the unchanged app test with more headroom before qualifying both conflict choices, clean-client recovery and revocation on this build. Keep production and physical-device acceptance open.
+
+### 2K.4 follow-up
+
+Local CPU browser qualification, 17 December 2026. These results supersede the pending local retests above. They do not qualify a hosted provider, a complete air-gapped installation or mobile hardware. The four profiles ran serially at 4,096 tokens and six threads. Vision used text input.
+
+#### Are the replies useful?
+
+The [reply checks](../../scripts/frontagent-reply-quality.mjs) score output separately from routing. They reject missing text, raw tool syntax, unexpected proposals or executions, bad read arguments, unrelated records, incomplete number ranges and mismatches against the individual English tasks. Each bank must meet 95% on its own. A single miss in a bank of 8 or 12 fails. Warm p95 must be within five seconds, including a separate check on generated replies. Cold prefill must be within 15 seconds and the median decoder must produce at least five tokens/s.
+
+- Removing irrelevant tool instructions helped with the invented function call, refusals and some generic responses. Early versions still gave incomplete counts, bad arithmetic, a wrong color and a premature farewell. The final browser path uses short model-specific instructions on the first tool-free Smart text turn with the stock prompt. This changes the instructions sent on that turn, including the stated persona. It does not rewrite a saved revision. Custom instructions, retrieved evidence, skills, linked records and chat follow-ups keep their existing handling. The model still writes social replies. There is no hardcoded reply to a greeting.
+- The default browser path computes exact, bounded integer ranges and simple integer operations locally. Fractions, division by zero, compound requests and unsafe integers are excluded. Qwen skips catalog input only on a complete built-in ranking with no intent, no positive decision and all scores below 0.45 on eligible turns.
+- Exact title requests use a single authorized read and require a matching ID in the successful response. The formatter releases only the title. In isolated SQLite the real API returned the expected title for a newly created page, rejected the original short example ID with HTTP 400 and returned 403 after the grant was removed. Timed reads use synthetic responses. They are evidence of routing and formatting, not free-form model calls or live network speed.
+
+| Browser | Generated answers | Local calculations | Authorized reads | First cold text, s | Warm generated p50 / p95, ms | Extra bank p95, ms | Median decode, tokens/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Nano | 29/29 | 7/7 | 8/8 | 4.13 | 356 / 516 | 322 | 52.7 |
+| Mini | 29/29 | 7/7 | 8/8 | 4.12 | 623 / 892 | 778 | 34.6 |
+| Vision | 29/29 | 7/7 | 8/8 | 5.72 | 546 / 744 | 706 | 38.3 |
+| Qwen | 29/29 | 7/7 | 8/8 | 10.87 | 596 / 789 | 1,005 | 15.4 |
+
+Per profile the original 12 requests with all grants, the same 12 without grants, all 8 read requests including the UUID, and 12 additional prompts passed. No unintended tools ran. Warm generated p50 and p95 use the nine subsequent model answers in the original full-catalog bank. These are independent one-message requests with warm weights. The additional and no-grant banks include local arithmetic. No-grant p95 was at most 752 ms. The slowest direct read took 13.9 ms with a fixture. Initial native prefill was 582 / 739 / 944 / 2,611 ms respectively. The minimum sampled available RAM across the four final profile runs was 2,806 MiB.
+
+The additional cases were used for tuning. These are regression scores on short English requests. They do not establish general conversational accuracy. Manual review found a stray quotation mark after Mini's farewell, a broad color description from Nano and an echoed thank-you from Qwen. The hyperlink check accepts “webpage” as a destination and still requires a linking action. It rejects a bare noun or a second sentence.
+
+To reproduce, set `FB_CHECK_REPLIES=1` and run the catalog commands above with `--catalog --system1` and no policy override. Supply `FB_QWEN_FILE` separately for the browser Qwen control. Save each run's standard output to a UTF-8 log and run `node scripts/frontagent-reply-quality.mjs <log> --extra`. Clear these overrides before the other suites.
+
+#### Repeat after rebuilding
+
+With 128 records and a quarter of the note index ready, the independent memory acceptance test passed `--require-95`. Nano answered 40/40 supported requests on the correct record and clarified 40/40 missing answers. It made zero unnecessary selections. Median first text took 610 ms, including 153 ms for the read and 218 ms for native prefill. Median decode took 124 ms. Browser private committed memory was 1,472 MiB at the final checkpoint. Available memory stayed at or above 3,060 MiB in the samples.
+
+The paired replay used the text identifier instruction. Each row has one cold send and 19 subsequent sends. The visible p95 is the slowest of those 19. The timed linked-record path includes the final permission check before releasing the answer. All times below are in ms except the last column.
+
+| Application | Correct | Cold visible | Warm visible p50 / p95 | Median prefill / decode | Median combined reads | Median tokens/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Equipment servicing | 20/20 | 2,779 | 1,803 / 2,599 | 702 / 192 | 26 | 60.0 |
+| Order fulfillment | 20/20 | 3,709 | 1,967 / 2,588 | 741 / 231 | 27 | 55.5 |
+| Project delivery | 20/20 | 3,360 | 1,802 / 2,035 | 733 / 159 | 26 | 62.6 |
+
+The archived `5431` case returned the right value again. The first chunk came at 1,486 ms, the DOM at 1,703 ms and the test wait finished at 1,906 ms. Native prefill took 700 ms, decode 192 ms and the three reads 25 ms total. None of the repeats reproduces the 45,384 ms observation. The old sample cannot be attributed to a particular stage. Retain the timing probe and the earlier slow runs when comparing hosts. All 60 linked answers matched the active record and none matched a stale or unrelated code. All three banks met the latency target in this replay. Earlier samples exceeded it. These short tests on a shared CPU cannot guarantee tail latency.
+
+The mixed replay passed all 20 supported answers, 20 absent-answer checks and four interleaved tool calls. All five historical failure cases and their negative controls passed, including York instead of Oslo and clarification for conflicting kayak durations. Ordinary retrieval, the empty index, the resident index and the restored index each had zero wrong picks. Their retrieval p50 / p95 measurements were 395 / 1,357, 163 / 243, 141 / 237 and 183 / 297 ms respectively. First generated text took 4.34 s cold and 482 / 690 ms warm. Available memory stayed at or above 2,975 MiB in the samples. Keep optional vector reuse separate from the primary quality result.
+
+#### Offline recovery on loopback
+
+The full [application test](../../scripts/test-frontagent-offline-app.mjs) passed with `--low-memory`. Both signed-in clients stayed active through conflict resolution. After the first saved its recovery note, the test closed it before opening a clean client. The option limits browser compilation and page caching, retains the original 30-second timeout and stops the process below 2,300 MiB available. It changes no production behavior. The first successful repeat had at least 2,984 MiB available. The previous timeout has no proven cause.
+
+The rebuilt shell recovered from a stalled download and a quota failure. A narrow Chromium viewport reopened offline. To cover unsynced edits, the visitor fixture staged a small replacement bundle, injected a quota failure on the last cache write and verified that the previous install and cache set were intact. After a disconnected reload the original form values, the collection edit and pending receipt survived, with zero changes on the server. After reconnect the original sync assertions still passed. Separate checks covered loss of a page asset and the “Keep this tab open” warning, both native form conflict choices, revocation, unrelated accounts, deletion, and recovery of acknowledged chats, notes and application records on an empty client. A complete loss of unsynced private storage cannot be reversed from the server.
+
+The first repeat with the pending-edit fault reached a minimum of 2,670 MiB free. After the visitor status fix and full rebuild, all nine groups in the application test passed again with at least 2,640 MiB free in the samples. The quota condition is injected, with no attempt to fill the user's disk.
+
+A [visitor installation test](../../scripts/test-offline-visitor-model.mjs) cut a real Nano response at byte 262,144. Repeatedly sending short chunks allowed wllama to keep making progress, so the first simulation timed out at 84%. The corrected fixture returns HTTP 503 on the automatic range request. This exposed a real visitor status bug. Reopening the chat store displayed “Saved on this browser” even though the model was incomplete. The visitor now distinguishes chat storage from successful manual preparation, offers a retry and omits raw download URLs from setup errors. A reopened profile does not imply current model readiness.
+
+The manual retry in a fresh tab resumed at byte 262,144 with the same validator and succeeded. The offline tab exercised the real clock, observed 18 frames and received no successful HTTP responses outside the service worker. A subsequent tab recovered the answer and saved note. Reconnection synchronized exactly two completed conversations and one memory despite a lost acknowledgement. Account isolation and persistent opt-out passed. Minimum sampled free memory was 2,943 MiB. The run used a local mirror, disposable visitor and simulated sync service. It covers this particular interruption and validator, without promising resume across changed files.
+
+Run with Chromium available and the built console. Set `CHROME_EXE` for a local Chrome installation if needed. Run one command at a time.
+
+```powershell
+node scripts/test-frontagent-offline.mjs
+node scripts/test-frontagent-offline-app.mjs --low-memory
+node scripts/test-offline-visitor-model.mjs nano "$models/lfm230.gguf" "$models/mini.onnx" "$models/mini.tokenizer.json" --clock --natural --interrupt-install
+```
+
+#### Development checks
+
+- The recursive workspace check and build passed sequentially, as did `pnpm console:check` and all 11 archive budgets. The generated console pin changed. Existing Vite size and Node version warnings remain.
+- The focused console and dashboard tests passed 318/318 across 32 files. The policy and reply checks passed 10/10. Memory access rejected 110/110 mutations. Offline replication (including 64 and 1,000 vector transfers), backend offline sync and workspace profiles passed.
+- Backend conformance reported 252 conforming operations, 31 external-disabled, 50 expected refusals, one blocked fixture and zero violations out of 334. The first fixture run exited with Windows status 3221225477 in a Node 26.7.0 child while verifying the fourth restore. The source had no diff. The full unchanged repeat passed all four negative tests and checked the restored source hash. The process exit remains unexplained. These are synthetic tests without live external credentials.
+- Keep the physical-device, deployed identity, actual disk pressure, fresh air-gapped installation and isolated Docker checks on the [2K.5 matrix](../plans/frontbase-agent-consolidation.md#offline-verification-checkpoint). The optional typed tool schema experiment still needs independent runtime verification. No live deployment, publishing or model replacement was performed.

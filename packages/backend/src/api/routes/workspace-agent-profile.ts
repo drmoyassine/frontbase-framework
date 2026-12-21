@@ -96,6 +96,16 @@ type ConnectedTools = {
     discover(tenant: string, enabled?: string[]): Promise<{ name: string; label: string; description: string; write: boolean; binding: string }[]>;
     call(tenant: string, name: string, args: Record<string, unknown>, binding: string, canDispatch: () => Promise<boolean>): Promise<unknown>;
 };
+// The tag invalidates in-flight selections on a new login, principal or revision.
+// It grants no rights. Each tool request independently resolves its principal.
+async function routingTag(req:Request,tenant:string,key:string,principal:Principal,revision:number|undefined) {
+    const user=principal.user as {role?:string;session_version?:number}|null;
+    const basis=[tenant,key,user?.role,user?.session_version,revision,req.headers.get('authorization'),
+        req.headers.get('cookie')?.split(';').map(x=>x.trim()).filter(x=>/session|auth|token/i.test(x.split('=')[0]??'')).sort()];
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(basis)));
+    return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+}
+
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas) {
     const path = '/api/edge-workspace-models/profile';
     app.use(path + '/*', async (c, next) => { c.header('Cache-Control', 'no-store'); await next(); });
@@ -116,7 +126,8 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const local = active ? workspaceProfile(active) : null;
         const saved = catalogue ? local : await effectiveProfile(local, key, tenant, store, personas);
         const discovered = await connected.discover(tenant, catalogue ? undefined : saved?.tools ?? []);
-        return c.json({ profile: saved, ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
+        return c.json({ profile: saved,
+            ...(saved && key && history && !catalogue && {routingTag:await routingTag(c.req.raw,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision)}), ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
             ...toolList.map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
             ...discovered.map(({ name,label,description,write }) => ({ name,label,description,write })),
         ] });
@@ -198,6 +209,9 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
         const store = kv(tenant);
         const { value: history } = await workspaceHistory(store, key, tenant);
+        const expected=c.req.header('x-frontbase-routing-tag');
+        if(expected && expected!==await routingTag(c.req.raw,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision))
+            return c.json({detail:'The published profile changed.'},409);
         const definition = activeDefinition(history);
         const saved = definition && workspaceProfile(definition);
         const input = toolInput.safeParse(await c.req.json().catch(() => null));
@@ -260,6 +274,8 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
             ? { fetchStrategy: 'proxy', datasourceId: payload.datasourceId, body: { table_name: payload.table, page_size: 25 } }
             : payload;
         const headers = new Headers(c.req.raw.headers);
+        headers.delete('x-frontbase-routing-tag');
+        headers.delete('x-frontbase-continuation');
         headers.delete('content-length');
         const response = await app.fetch(new Request(new URL(tool.path.replace(':id', encodeURIComponent(String(id ?? ''))), c.req.url), {
             headers, method: tool.method, signal: c.req.raw.signal,
@@ -271,6 +287,17 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
                 !write && (response.status === 502 || response.status === 503 || response.status === 504) ? response.status : 422);
         }
         const result = await response.text();
+        if(!write && !await canDispatch())return cancelled();
+        // A large editor layout can exceed the tool's response budget. Keep
+        // complete, verified metadata instead of handing callers broken JSON.
+        if(tool.name==='pages_get' && result.length>10000){
+            const page=JSON.parse(result);
+            if(page?.success!==true||page.data?.id!==id)return c.json({detail:'Invalid page response'},422);
+            const {title,slug}=page.data;
+            const compact=JSON.stringify({success:true,data:{id,title,slug},truncated:true});
+            if(compact.length>10000)return c.json({detail:'Page metadata exceeds the response limit'},422);
+            return c.json({result:compact});
+        }
         return c.json({ result: tool.name === 'pages_list' ? summarizePages(result) : result.slice(0, 10000) });
     });
 }

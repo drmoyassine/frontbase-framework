@@ -79,6 +79,12 @@ export const qwenModel = Object.freeze({
 
 export const browserModels: readonly BrowserModel[] = Object.freeze([nanoModel, miniModel, visionModel, qwenModel]);
 
+/** A public installation may select a published profile, never a custom source URL. */
+export function visitorMediaPath(profileId: string, asset: Pick<BrowserModel, 'path'>): string {
+    if (!/^[\da-f-]{36}$/i.test(profileId)) throw Error('Invalid visitor profile.');
+    return '/api/frontagent/visitor/' + profileId + '/media/' + asset.path.slice(weights.length);
+}
+
 export function isBrowserModelId(value: unknown): value is BrowserModel['id'] {
     return browserModels.some(entry => entry.id === value);
 }

@@ -331,3 +331,59 @@ assert.equal((await call(api+'/chat','POST',child,'peer')).status,409);
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).browserModel, 'mini');
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).instructions, 'PUBLIC');
 console.log('Legacy profiles, draft isolation, publication, rollback, concurrency, tenant isolation and public projection passed.');
+
+// Exercise the production chat endpoint, including the header seen by the UI.
+// Both kinds of bindings use a streaming transport stub. Real tools and actual
+// published revisions must handle the entire list / clarification / answer.
+for (const hosted of [true,false]) {
+    const actor=hosted?'picker-hosted':'picker-remote';
+    const testDb=sqliteRunner(':memory:');
+    await migrateUp(testDb);
+    let calls=0;
+    const model=hosted?'qwen3.5-0.8b':'@cf/test/chat';
+    const service=await createApiApp({
+        makeRunner:async()=>testDb,sessionSecret:crypto.randomUUID(),
+        resolvePrincipal:async req=>({user:{id:req.headers.get('user'),role:'owner'},tenant:'_root'}),
+        workspaceAI:{hosted,model,async run(){
+            calls++;
+            return new Response(stream).body;
+        }},
+    });
+    const send=(path,body,method='POST',headers={})=>service.fetch(new Request(host+path,{
+        method:body?method:'GET',headers:{user:actor,origin:host,'content-type':'application/json',...headers},
+        body:body?JSON.stringify(body):undefined,
+    }));
+    const header='x-frontbase-continuation';
+    const turn=async(q,previous,user=actor)=>{
+        const res=await send(api+'/chat',{
+            source:'binding:local-edge',model,harness:true,messages:[{role:'user',content:q}],
+        },'POST',{user,...(previous?{[header]:previous}:{})});
+        const raw=await res.text();
+        const events=raw.split('\n').filter(line=>line.startsWith('data: {')).map(line=>JSON.parse(line.slice(6)));
+        assert(!events.some(e=>e.type==='error'),raw);
+        return {status:res.status,raw,text:events.map(e=>e.delta??'').join(''),next:res.headers.get(header)};
+    };
+    const config=await (await send(api+'/profile?catalogue=1')).json();
+    const grant={name:'Test',systemPrompt:config.defaultPrompt,skills:[],tools:['pages_list','pages_get']};
+    assert.equal((await send(api+'/profile',grant,'PUT')).status,204);
+    const page=await send('/api/pages/',{name:'Release log',title:'Release Notes',slug:'release-notes'});
+    assert(page.ok,await page.clone().text());
+    const list=await turn('Show me all of my workspace pages.');
+    assert(list.status===200&&list.next&&list.text.includes('Release Notes'),list.raw);
+    assert(!list.raw.includes(list.next));
+    const ask=await turn('Get a page slug.',list.next);
+    assert.match(ask.text,/which page/i);
+    assert(ask.next&&list.next!==ask.next);
+    assert.equal((await turn('Option 1',ask.next,'other-owner')).status,409);
+    const chosen=await turn('Option 1',ask.next);
+    assert.equal(chosen.text,'release-notes');
+    assert.equal((await turn('Option 1',ask.next)).status,409);
+    const stale=await turn('Get a page slug.',chosen.next);
+    assert.equal((await send(api+'/profile',{...grant,tools:['pages_list']},'PUT')).status,204);
+    assert.equal((await turn('Option 1',stale.next)).status,409);
+    assert.equal(calls,0);
+    const plain=await turn('Tell me about writing documentation.');
+    assert.equal(plain.text,'hello',plain.raw);
+    assert.equal(calls,1);
+}
+console.log('Workspace chat picker passed for hosted and remote bindings.');

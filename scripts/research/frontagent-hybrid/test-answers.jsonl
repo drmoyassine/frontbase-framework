@@ -1,0 +1,80 @@
+{"id":"58f08e892a82","hint":false,"kind":"math","answer":"21","ms":1460,"prompt":40,"cache":0,"tokens":2,"low":2269}
+{"id":"58f08e892a82","hint":true,"kind":"math","answer":"21","ms":1500,"prompt":38,"cache":8,"tokens":2,"low":2269}
+{"id":"6927a712a544","hint":true,"kind":"math","answer":"63","ms":725,"prompt":31,"cache":14,"tokens":2,"low":2269}
+{"id":"6927a712a544","hint":false,"kind":"math","answer":"1","ms":567,"prompt":25,"cache":14,"tokens":2,"low":2269}
+{"id":"0d67b1db38a2","hint":false,"kind":"math","answer":"24","ms":612,"prompt":26,"cache":14,"tokens":2,"low":2269}
+{"id":"0d67b1db38a2","hint":true,"kind":"math","answer":"24","ms":590,"prompt":32,"cache":14,"tokens":2,"low":2269}
+{"id":"7666cae0715b","hint":true,"kind":"math","answer":"27","ms":661,"prompt":31,"cache":14,"tokens":2,"low":2269}
+{"id":"7666cae0715b","hint":false,"kind":"math","answer":"27","ms":577,"prompt":24,"cache":14,"tokens":2,"low":2247}
+{"id":"b1b4d305c3df","hint":false,"kind":"math","answer":"66","ms":625,"prompt":28,"cache":14,"tokens":2,"low":2247}
+{"id":"b1b4d305c3df","hint":true,"kind":"math","answer":"66","ms":775,"prompt":34,"cache":14,"tokens":2,"low":2247}
+{"id":"c15f4db44731","hint":true,"kind":"math","answer":"20","ms":607,"prompt":33,"cache":16,"tokens":2,"low":2247}
+{"id":"c15f4db44731","hint":false,"kind":"math","answer":"20","ms":452,"prompt":26,"cache":17,"tokens":2,"low":2247}
+{"id":"e71a33889b09","hint":false,"kind":"math","answer":"40","ms":353,"prompt":19,"cache":17,"tokens":2,"low":2247}
+{"id":"e71a33889b09","hint":true,"kind":"math","answer":"40","ms":419,"prompt":25,"cache":17,"tokens":2,"low":2247}
+{"id":"06c977299357","hint":true,"kind":"math","answer":"63","ms":387,"prompt":22,"cache":17,"tokens":2,"low":2247}
+{"id":"06c977299357","hint":false,"kind":"math","answer":"63","ms":302,"prompt":16,"cache":17,"tokens":2,"low":2247}
+{"id":"be4fd116f45a","hint":false,"kind":"math","answer":"36","ms":562,"prompt":26,"cache":17,"tokens":2,"low":2247}
+{"id":"be4fd116f45a","hint":true,"kind":"math","answer":"36","ms":740,"prompt":33,"cache":17,"tokens":2,"low":2247}
+{"id":"a3a324482162","hint":true,"kind":"math","answer":"72","ms":800,"prompt":30,"cache":18,"tokens":2,"low":2247}
+{"id":"a3a324482162","hint":false,"kind":"math","answer":"72","ms":608,"prompt":24,"cache":18,"tokens":2,"low":2247}
+{"id":"b1746f68677a","hint":false,"kind":"math","answer":"88","ms":418,"prompt":20,"cache":18,"tokens":2,"low":2247}
+{"id":"b1746f68677a","hint":true,"kind":"math","answer":"88","ms":574,"prompt":27,"cache":18,"tokens":2,"low":2247}
+{"id":"64bc5ee6f979","hint":true,"kind":"math","answer":"80","ms":564,"prompt":23,"cache":17,"tokens":2,"low":2247}
+{"id":"64bc5ee6f979","hint":false,"kind":"math","answer":"80","ms":485,"prompt":17,"cache":17,"tokens":2,"low":2247}
+{"id":"82f47c108ea6","hint":false,"kind":"math","answer":"21","ms":789,"prompt":29,"cache":17,"tokens":2,"low":2247}
+{"id":"82f47c108ea6","hint":true,"kind":"math","answer":"21","ms":949,"prompt":35,"cache":17,"tokens":2,"low":2247}
+{"id":"a2f3eeb769a1","hint":true,"kind":"math","answer":"48","ms":920,"prompt":25,"cache":20,"tokens":2,"low":2247}
+{"id":"a2f3eeb769a1","hint":false,"kind":"math","answer":"48","ms":753,"prompt":19,"cache":20,"tokens":2,"low":2247}
+{"id":"7fc273fabe96","hint":false,"kind":"math","answer":"20","ms":815,"prompt":23,"cache":20,"tokens":2,"low":2247}
+{"id":"7fc273fabe96","hint":true,"kind":"math","answer":"20","ms":643,"prompt":29,"cache":20,"tokens":2,"low":2247}
+{"id":"579723022fd1","hint":true,"kind":"math","answer":"20","ms":533,"prompt":27,"cache":20,"tokens":2,"low":2247}
+{"id":"579723022fd1","hint":false,"kind":"math","answer":"20","ms":461,"prompt":21,"cache":20,"tokens":2,"low":2247}
+{"id":"bf5fe536dd7e","hint":false,"kind":"math","answer":"30","ms":336,"prompt":13,"cache":20,"tokens":2,"low":2247}
+{"id":"bf5fe536dd7e","hint":true,"kind":"math","answer":"30","ms":500,"prompt":19,"cache":20,"tokens":2,"low":2247}
+{"id":"fe3249a4bd83","hint":true,"kind":"math","answer":"88","ms":667,"prompt":25,"cache":20,"tokens":2,"low":2247}
+{"id":"fe3249a4bd83","hint":false,"kind":"math","answer":"88","ms":425,"prompt":19,"cache":20,"tokens":2,"low":2247}
+{"id":"738865cc8d5a","hint":false,"kind":"math","answer":"40","ms":472,"prompt":20,"cache":20,"tokens":2,"low":2247}
+{"id":"738865cc8d5a","hint":true,"kind":"math","answer":"40","ms":760,"prompt":26,"cache":20,"tokens":2,"low":2247}
+{"id":"5988729f1c7b","hint":true,"kind":"math","answer":"8","ms":486,"prompt":23,"cache":20,"tokens":2,"low":2247}
+{"id":"5988729f1c7b","hint":false,"kind":"math","answer":"64","ms":368,"prompt":16,"cache":20,"tokens":2,"low":2247}
+{"id":"1eeb0e1b318f","hint":false,"kind":"ui","answer":"root = Card(\"Budget\", \"In stock\")","ms":1440,"prompt":66,"cache":0,"tokens":12,"low":2247}
+{"id":"1eeb0e1b318f","hint":true,"kind":"ui","answer":"root = Card(\"In stock\", \"In stock\")","ms":1030,"prompt":38,"cache":34,"tokens":12,"low":2247}
+{"id":"01f673534950","hint":true,"kind":"ui","answer":"root = Card(\"Sessions\", \"Offline\")","ms":1022,"prompt":29,"cache":40,"tokens":12,"low":2247}
+{"id":"01f673534950","hint":false,"kind":"ui","answer":"root = Card(\"Sessions\", \"Offline\")","ms":1264,"prompt":23,"cache":40,"tokens":12,"low":2247}
+{"id":"f852df968705","hint":false,"kind":"ui","answer":"root = Card(\"Stock\", \"Offline\")","ms":937,"prompt":24,"cache":40,"tokens":11,"low":2247}
+{"id":"f852df968705","hint":true,"kind":"ui","answer":"root = Card(\"Stock\", \"Offline\")","ms":1141,"prompt":30,"cache":40,"tokens":11,"low":2247}
+{"id":"7e11cefea29d","hint":true,"kind":"ui","answer":"root = Card(\"Stock\", \"In stock\")","ms":1036,"prompt":26,"cache":40,"tokens":11,"low":2247}
+{"id":"7e11cefea29d","hint":false,"kind":"ui","answer":"root = Card(\"Stock\", \"In stock\")","ms":770,"prompt":20,"cache":40,"tokens":11,"low":2247}
+{"id":"571fe46494fb","hint":false,"kind":"ui","answer":"root = Card(\"Stock\", \"Current Price\")","ms":870,"prompt":22,"cache":40,"tokens":11,"low":2247}
+{"id":"571fe46494fb","hint":true,"kind":"ui","answer":"root = Card(\"Stock\", \"Current Price\")","ms":938,"prompt":29,"cache":40,"tokens":11,"low":2247}
+{"id":"d1f4e56a7f70","hint":true,"kind":"ui","answer":"root = Metric(\"Orders\", \"14\")","ms":1406,"prompt":28,"cache":40,"tokens":15,"low":2247}
+{"id":"d1f4e56a7f70","hint":false,"kind":"ui","answer":"root = Card(\"Orders\", \"14\")","ms":911,"prompt":21,"cache":40,"tokens":11,"low":2247}
+{"id":"421963bf1ffc","hint":false,"kind":"ui","answer":"root = Card(\"Tickets\", \"30\")","ms":801,"prompt":24,"cache":40,"tokens":11,"low":2247}
+{"id":"421963bf1ffc","hint":true,"kind":"ui","answer":"root = Card(\"Tickets\", \"30\")","ms":1005,"prompt":31,"cache":40,"tokens":11,"low":2247}
+{"id":"a4d596af2c62","hint":true,"kind":"ui","answer":"root = Card(\"Stock\", \"77\")","ms":1121,"prompt":33,"cache":40,"tokens":10,"low":2247}
+{"id":"a4d596af2c62","hint":false,"kind":"ui","answer":"root = Card(\"Stock\", \"77\")","ms":820,"prompt":25,"cache":41,"tokens":10,"low":2247}
+{"id":"58cb9595bb1d","hint":false,"kind":"ui","answer":"root = Card(\"Stock\", \"Ready\")","ms":764,"prompt":20,"cache":41,"tokens":10,"low":2247}
+{"id":"58cb9595bb1d","hint":true,"kind":"ui","answer":"root = Card(\"Stock\", \"Ready\")","ms":855,"prompt":26,"cache":41,"tokens":10,"low":2247}
+{"id":"a97810a70428","hint":true,"kind":"ui","answer":"root = Card(\"Available\", \"Tickets\")","ms":1011,"prompt":28,"cache":41,"tokens":11,"low":2247}
+{"id":"a97810a70428","hint":false,"kind":"ui","answer":"root = Card(\"Tickets\", \"Available\")","ms":864,"prompt":22,"cache":41,"tokens":11,"low":2247}
+{"id":"9c118980e8f8","hint":false,"kind":"ui","answer":"root = Card(\"Orders\", \"Booked\")","ms":1333,"prompt":24,"cache":41,"tokens":12,"low":2247}
+{"id":"9c118980e8f8","hint":true,"kind":"ui","answer":"root = Card(\"Orders\", \"Booked\")","ms":2133,"prompt":30,"cache":41,"tokens":12,"low":2247}
+{"id":"9305d3262deb","hint":true,"kind":"ui","answer":"root = Card(\"In stock\", \"Available\")","ms":1307,"prompt":28,"cache":41,"tokens":11,"low":2247}
+{"id":"9305d3262deb","hint":false,"kind":"ui","answer":"root = Card(\"In stock\", \"Available\")","ms":862,"prompt":22,"cache":41,"tokens":11,"low":2247}
+{"id":"6f88514587a2","hint":false,"kind":"ui","answer":"root = Card(\"Tickets\", \"Offline\")","ms":1065,"prompt":23,"cache":41,"tokens":12,"low":2247}
+{"id":"6f88514587a2","hint":true,"kind":"ui","answer":"root = Card(\"Tickets\", \"Offline\")","ms":1120,"prompt":29,"cache":41,"tokens":12,"low":2247}
+{"id":"5695b28ae48d","hint":true,"kind":"ui","answer":"root = Metric(\"Stock\", \"52\")","ms":1213,"prompt":26,"cache":41,"tokens":15,"low":2247}
+{"id":"5695b28ae48d","hint":false,"kind":"ui","answer":"root = Card(\"Stock\", \"52\")","ms":997,"prompt":19,"cache":41,"tokens":10,"low":2247}
+{"id":"6dea29e813a7","hint":false,"kind":"ui","answer":"root = Card(\"Sessions\", \"30\")","ms":955,"prompt":21,"cache":41,"tokens":11,"low":2247}
+{"id":"6dea29e813a7","hint":true,"kind":"ui","answer":"root = Card(\"Sessions\", \"Count\")","ms":1244,"prompt":28,"cache":41,"tokens":11,"low":2247}
+{"id":"605429bed150","hint":true,"kind":"ui","answer":"root = Card(\"Tickets\", \"66\")","ms":1453,"prompt":28,"cache":41,"tokens":11,"low":2247}
+{"id":"605429bed150","hint":false,"kind":"ui","answer":"root = Card(\"Tickets\", \"66\")","ms":1118,"prompt":21,"cache":41,"tokens":11,"low":2247}
+{"id":"1fa4740db5d0","hint":false,"kind":"ui","answer":"root = Card(\"Stock\", \"22\")","ms":1411,"prompt":20,"cache":41,"tokens":10,"low":2247}
+{"id":"1fa4740db5d0","hint":true,"kind":"ui","answer":"root = Card(\"Stock\", \"22\")","ms":1168,"prompt":27,"cache":41,"tokens":10,"low":2247}
+{"id":"81ea318804f0","hint":true,"kind":"ui","answer":"root = Card(\"Budget\", \"Available\")","ms":1237,"prompt":29,"cache":41,"tokens":11,"low":2247}
+{"id":"81ea318804f0","hint":false,"kind":"ui","answer":"root = Card(\"Budget\", \"Available\")","ms":987,"prompt":23,"cache":41,"tokens":11,"low":2247}
+{"id":"06e82a2497c5","hint":false,"kind":"ui","answer":"root = Card(\"Orders\", \"79\")","ms":843,"prompt":22,"cache":41,"tokens":11,"low":2247}
+{"id":"06e82a2497c5","hint":true,"kind":"ui","answer":"root = Card(\"Orders\", \"79\")","ms":982,"prompt":29,"cache":41,"tokens":11,"low":2247}
+{"id":"637d7443604e","hint":true,"kind":"ui","answer":"root = Card(\"Tickets\", \"59\")","ms":1125,"prompt":32,"cache":41,"tokens":11,"low":2247}
+{"id":"637d7443604e","hint":false,"kind":"ui","answer":"root = Card(\"Tickets\", \"59\")","ms":740,"prompt":25,"cache":41,"tokens":11,"low":2247}

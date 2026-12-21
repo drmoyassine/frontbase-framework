@@ -40,7 +40,7 @@ if (!skipBuild) {
         cwd: repoRoot, stdio: 'inherit', shell: process.platform === 'win32',
     });
     if (consoleBuild.status !== 0) process.exit(consoleBuild.status ?? 1);
-    const engineBuild = spawnSync('node', ['build.mjs'], {
+    const engineBuild = spawnSync('node', ['build.mjs', '--target', 'cloudflare'], {
         cwd: join(repoRoot, 'examples', 'cf-full'), stdio: 'inherit', shell: process.platform === 'win32',
     });
     if (engineBuild.status !== 0) process.exit(engineBuild.status ?? 1);

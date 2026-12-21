@@ -38,6 +38,7 @@ import { PagesPanel } from "@/components/dashboard/PagesPanel";
 import { UsersPanel } from "@/components/dashboard/UsersPanel";
 import { StoragePanel } from "@/components/dashboard/StoragePanel";
 import { SettingsPanel } from "@/components/dashboard/SettingsPanel";
+import { AgentsDashboard } from '@/components/dashboard/AgentsDashboard';
 import { Marketplace } from '@/components/dashboard/Marketplace';
 import { EdgeInfrastructurePanel } from "@/components/dashboard/EdgeInfrastructurePanel";
 
@@ -78,7 +79,9 @@ const queryClient = new QueryClient({
 // when an older build has already persisted a response in this profile.
 const sessionQueries = new Set(['cloud-access','cloud-tenant','cloud-projects','tenant-invites', 'my-plan', 'my-addons', 'my-agent-credits',
   'admin-plans', 'admin-tenants', 'admin-plan-limit-registry']);
-const sessionOnly = (key?: readonly unknown[]) => isCloud() && sessionQueries.has(String(key?.[0]));
+const agentQueries = new Set(['edge-agent-profiles', 'workspace-frontagent-profile', 'visitor-route-catalog']);
+const sessionOnly = (key?: readonly unknown[]) => agentQueries.has(String(key?.[0])) ||
+  (isCloud() && sessionQueries.has(String(key?.[0])));
 
 // Create localStorage persister
 const persister = createSyncStoragePersister({
@@ -192,11 +195,12 @@ const AdminApp = () => {
             {/* GDPR consent banner — EU users only, dismissible (Sprint 3D) */}
             <ConsentBanner />
             {/* Global Chat Overlay (Protected via state) */}
-            {isAuthenticated && enrollment === 'ready' && (
+            {isAuthenticated && enrollment === 'ready' && recovery.status === 'idle' && (
               <>
                 <GlobalAgentChat key={deviceScope} deviceScope={deviceScope} />
-                {!isCloud() && !impersonated && user?.id && <AutomaticWorkspace key={'auto-'+deviceScope} userId={user.id} />}
-                {!isCloud() && !impersonated && <BuilderDraftSync key={'drafts-' + deviceScope} />}
+                {!isCloud() && !impersonated && user?.id && <AutomaticWorkspace tenant={user.tenant_slug} key={'auto-'+deviceScope} userId={user.id} />}
+                {!isCloud() && !impersonated && user?.id && user.tenant_slug && <BuilderDraftSync
+                  userId={user.id} tenant={user.tenant_slug} role={user.role ?? ''} key={'drafts-' + deviceScope} />}
                 <MasterAdminImpersonator />
               </>
             )}
@@ -237,6 +241,7 @@ const AdminApp = () => {
 
                   <Route path="/users" element={<UsersPanel />} />
                   <Route path="/storage" element={<StoragePanel />} />
+                  <Route path="/ai-agents" element={<AgentsDashboard />} />
                   <Route path="/edge" element={<EdgeInfrastructurePanel />} />
                   <Route path="/marketplace" element={<Marketplace />} />
                   <Route path="/settings" element={<SettingsPanel />} />

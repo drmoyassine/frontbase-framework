@@ -20,7 +20,7 @@ import {addHomepageLanguageLinks} from './translation-homepage-serving.js';
 import {projectFrontendCopy} from './frontend-copy.js';
 import {reportReadFailure} from './read-failure.js';
 import {liveLayoutSitemap} from './live-layout-sitemap.js';
-import {resolveLiveDocumentSeo} from './live-document-seo.js';
+import {liveAlternates,resolveLiveDocumentSeo} from './live-document-seo.js';
 import {livePageSettings} from './live-page-settings.js';
 import {readProjectSettings} from './assets.js';
 import {BOOKING_PALETTE_KEY} from './booking-site-palette.js';
@@ -129,7 +129,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const listHeader=request.headers.get('X-Frontbase-List');
         if(listHeader){try{if(listHeader.length>8192)throw Error();list=liveListRequestSchema.parse(JSON.parse(decodeURIComponent(listHeader)));}catch{throw new LivePageRequestError('invalid_list_request');}}
         const [reader,audience]=await Promise.all([
-            liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout),
+            liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout,locale===sourceLocale?undefined:{db,locale}),
             options.resolveAudience?.(owner,request)??Promise.resolve<VerifiedMenuAudience>({authenticated:false}),
         ]);
         close=reader.close;
@@ -176,7 +176,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 captureMenuFields(settings,owner,template,layout),
             ]);
             translationStorage=storage;
-            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,resolvedFields:fields=>{localizedFields=fields;}});
+            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,recordTranslation:reader.recordTranslation,resolvedFields:fields=>{localizedFields=fields;}});
         }
         layout=addHomepageLanguageLinks(layout,sourceLocale,publication.locales.filter(code=>code!==sourceLocale),locale,sourceUrl.pathname+url.search,[publication.configuration.site.origin,url.origin]);
         if(surface){
@@ -202,13 +202,13 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             localizedRecord.summary=localizedRecord.tagline;
         }
         const recordIdentity=resolved.context.recordId===undefined?'':resolved.context.collection+':'+resolved.context.recordId;
-        const policy=templatePolicyPresentation(layout,localizedRecord,recordIdentity,locale,resolved.context,true);
+        const policy=templatePolicyPresentation(layout,localizedRecord,recordIdentity,locale,resolved.context,true,resolved.policyPlan);
         const robots=url.search||policy.values.indexing==='noindex'?'noindex, follow':'index, follow';
         if(options.indexingOnly){
             headers.set('X-Robots-Tag',robots);
             return new Response(null,{status:200,headers});
         }
-        const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale,publication.configuration.discovery?.socialImage);
+        const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale,publication.configuration.discovery?.socialImage,resolved.context.collection,publication.configuration.site.name);
         if(options.previewSeoIdentity!==undefined){
             if(!options.previewDraft||recordIdentity!==options.previewSeoIdentity||resolved.sourcePageId!==options.previewDraft.pageId)
                 return new Response(null,{status:404,headers});
@@ -216,6 +216,8 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         }
         resolved.page={...resolved.page,title:seo.title,description:seo.description};
         resolved.document.structuredData=seo.structuredData;
+        if(robots==='index, follow')resolved.document.alternates=liveAlternates(policy.policy,recordIdentity,
+            publication.locales,sourceLocale,sourceUrl.pathname,publication.configuration.site.origin,resolved.policyPlan.indexing);
         resolved.document.robots=robots;
         if(resolved.document.openGraph)resolved.document.openGraph={...resolved.document.openGraph,title:seo.socialTitle,
             description:seo.socialDescription,image:seo.image||undefined,imageAlt:seo.imageAlt};

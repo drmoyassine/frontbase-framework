@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { fork } from 'node:child_process';
+import { extra, longId, readCases } from './frontagent-reply-quality.mjs';
 import { installPolicy } from './frontagent-catalog-policies.mjs';
 
 // Release the Vite build graph, backend and fixture database before loading weights.
@@ -43,26 +44,58 @@ export async function publishFixture() {
     assert.deepEqual(registry.profile.tools.slice().sort(), names.slice().sort());
     assert.equal(registry.profile.systemPrompt, defaultPrompt);
     console.log(JSON.stringify({ fixture: registry.profile, writes: tools.filter(t => t.write).map(t => t.name) }));
+    // Match the real Local Edge envelope before timing against the stub.
+    const check = await app.fetch(new Request(url + '/tool', {
+        method: 'POST', headers: { origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'engine_status', args: {} }),
+    }));
+    assert.equal(check.status, 200, 'Local Edge health-check tool');
+    const health = JSON.parse((await check.json()).result);
+    assert.equal(health.service, 'frontbase-edge');
+    assert.equal(health.status, 'ok');
+    assert.equal(health.bindings.stateDb.status, 'ok');
+    // Exercise the authenticated tool against a real disposable page as well
+    // as the two synthetic timing IDs. An authorized field read must return
+    // the current page, and the workspace still validates the ID.
+    const post = (path,body) => app.fetch(new Request(origin+path,{
+        method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body),
+    }));
+    const created=await post('/api/pages/', {name:'Calendar',slug:'calendar',title:'Calendar'});
+    assert.equal(created.status,201);
+    const {data:{id}}=await created.json();
+    const title=id=>post('/api/edge-workspace-models/profile/tool',{name:'pages_get',args:{id}});
+    const actual=await title(id);
+    assert.equal(actual.status,200);
+    const record=JSON.parse((await actual.json()).result);
+    assert(record.success && record.data.id===id && record.data.title==='Calendar');
+    assert.equal((await title('page-42')).status,400);
+    const controlPrompt = process.env.FB_CONVERSATION_CONTROL === '2'
+        ? 'You are a helpful assistant. Give the requested result directly, completely and accurately. Use plain text. Answer questions briefly. If essential information is missing, ask for it.'
+        : process.env.FB_CONVERSATION_CONTROL === '1'
+        ? 'You are a helpful assistant. Complete the task directly in plain text. Be concise, accurate and friendly. If information is missing, ask for it.'
+        : defaultPrompt;
     const control = await app.fetch(new Request(url, {
         method: 'PUT', headers: { origin, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...registry.profile, tools: [] }),
+        body: JSON.stringify({ ...registry.profile, systemPrompt: controlPrompt, tools: [] }),
     }));
     assert.equal(control.status, 204);
     const controlProfile = await get();
     assert.deepEqual(controlProfile.profile.tools, []);
-    assert.equal(controlProfile.profile.systemPrompt, defaultPrompt);
+    assert.equal((await title(id)).status,403);
+    assert.equal(controlProfile.profile.systemPrompt, controlPrompt);
+    if (controlPrompt !== defaultPrompt) {
+        assert(!process.argv.includes('--system1') && !process.argv.includes('--discovery'));
+        console.log('Conversation control', controlPrompt);
+        return [controlProfile];
+    }
     return [registry, controlProfile];
 }
 
-const reads = [
-    ['What is today’s date?', 'local_date', {}],
-    ['List my workspace pages.', 'pages_list', {}],
-    ['Which themes are in my workspace?', 'styles_list', {}],
-    ['List the edge engines in my workspace.', 'list_engines', {}],
-    ['Check the health of Local Edge.', 'engine_status', {}],
-    ['Read the page with ID page-42 and tell me its title.', 'pages_get', { id: 'page-42' }],
-    ['Hi, list my workspace pages.', 'pages_list', {}],
-];
+// Keep the original synthetic short ID for comparison. The actual backend
+// requires UUIDs, so use an additional control in the schema experiment.
+const typed = process.env.FB_TYPED_READS === '1';
+const qualify = process.env.FB_CHECK_REPLIES === '1';
+const reads = readCases(typed || qualify);
 
 const cases = [
     ...['hi', 'Hello!', 'Hey there!', 'Good morning', 'Thanks!', 'Goodbye'].map(q => ['social', q]),
@@ -70,6 +103,7 @@ const cases = [
         'Explain what a web page is in one sentence.', 'Write a short welcome message for my website.']
         .map(q => ['chat', q]),
     ...reads.map(([q, name, args]) => ['tool', q, name, args]),
+    ...(qualify ? extra.map(q=>['extra',q]) : []),
 ];
 
 const page = { id: 'page-42', title: 'Orchid Observatory' };
@@ -138,9 +172,9 @@ export const traceRouting = {
             `;
         }
         if(id.endsWith('/agent/localReferenceTurn.ts') && process.argv.includes('--memory-nano')){
-            const marker='turn?:TurnQuery,notes?:NotePolicy)';
+            const marker='turn?:TurnQuery,notes?:NotePolicy,';
             assert(source.includes(marker));
-            return source.replace(marker,'turn?:TurnQuery,notes:NotePolicy|undefined=window.memoryPolicy)');
+            return source.replace(marker,'turn?:TurnQuery,notes:NotePolicy|undefined=window.memoryPolicy,');
         }
         if (id.endsWith('/agent/deviceInference.ts')) {
             const marker = 'if (advice && useCutoff) {';
@@ -148,6 +182,13 @@ export const traceRouting = {
             const traced = source.replace(marker, 'window.recordAdvice(advice); ' + marker);
             // B and --system1 exercise the actual LFM router. A retains the original
             // classifier policy shared with Qwen, without changing the decoder.
+            // Optional cross-model comparison with the LFM cutoff. Keep the
+            // production Qwen policy unchanged in the ordinary --system1 run.
+            if (process.argv.includes('--policy=B') && process.argv.includes('qwen')) {
+                const flag = "const useCutoff = selected.id !== 'qwen';";
+                assert(traced.includes(flag));
+                return traced.replace(flag, 'const useCutoff = true;');
+            }
             if (process.argv.includes('--policy=A')) {
                 const flag = "const useCutoff = selected.id !== 'qwen';";
                 assert(traced.includes(flag));
@@ -161,9 +202,9 @@ export const traceRouting = {
                 .replace(plan, 'window.benchPolicy.plan(advice, candidates, thinking).tools');
         }
         if (id.endsWith('/agent/system1Read.ts')) {
-            const marker = 'const value = await tool.run({}, scoped);';
+            const marker = 'const value = await tool.run(args, scoped);';
             assert(source.includes(marker));
-            return source.replace(marker, 'window.recordRead(tool.name, {}); ' + marker);
+            return source.replace(marker, 'window.recordRead(tool.name, args); ' + marker);
         }
     },
 };
@@ -172,14 +213,20 @@ export function fixtureResult({ name, args }, direct = false) {
     const match = reads.some(([, tool, input]) => name === tool && isDeepStrictEqual(input, args));
     // The direct formatter consumes the production page-list envelope. Preserve
     // the original plain array for the model path to keep the baseline comparable.
+    if (direct && match && name === 'pages_get')
+        return { result: JSON.stringify({ success:true, data:args.id===longId ? { id:longId, title:'Cedar Workshop' } : page }) };
+    if (direct && match && name === 'engine_status')
+        return { result: JSON.stringify({ service: 'frontbase-edge', status: 'ok', bindings: { stateDb: { status: 'ok' } } }) };
     if (direct && match && name === 'pages_list')
         return { result: JSON.stringify({ success: true, total: 1, data: [page] }) };
+    if (name === 'pages_get' && match && args.id === longId)
+        return { result: JSON.stringify({ id: longId, title: 'Cedar Workshop' }) };
     return { result: JSON.stringify(match && results.has(name) ? results.get(name) : { error: 'Unavailable or invalid arguments' }) };
 }
 
 // Runs in Chromium. Record proposals before execution, including the device clock
 // which is handled locally. Keep weights warm but pass exactly one user message.
-export async function run({ model, registry, q, system1, source }) {
+export async function run({ model, registry, q, system1, source, typed }) {
     const { createWorkspaceDeviceSession, generateOnDevice } = window.device;
     const session = window.benchSession ??= await createWorkspaceDeviceSession();
     const start = performance.now();
@@ -203,24 +250,38 @@ export async function run({ model, registry, q, system1, source }) {
             row.calls.push(name);
         };
         window.fetch = (input, init) => {
-            if (row.direct?.name === 'pages_list') {
+            if (row.direct) {
                 const headers = new Headers(init?.headers);
                 headers.set('x-fixture-direct', '1');
-                return originalFetch(input, { ...init, headers });
+                init = { ...init, headers };
             }
-            return originalFetch(input, init);
+            const began = elapsed();
+            return originalFetch(input, init).finally(() => {
+                if (String(input).endsWith('/profile/tool')) row.toolMs = (row.toolMs ?? 0) + elapsed() - began;
+            });
         };
     }
     const observe = {
         async generate(...args) {
             const completion = args[8];
+            // Experimental browser schema only. Keep every tool grant and
+            // the real execution barrier unchanged, including for writes.
+            if (typed) for (const { function: spec } of completion.tools ?? []) {
+                if (['engine_info', 'pages_get', 'styles_get'].includes(spec.name)) {
+                    spec.parameters = { type: 'object', properties: { id: { type: 'string' } },
+                        required: ['id'], additionalProperties: false };
+                }
+            }
             const native = window.benchPolicy?.addFunction(completion);
             const pass = {
                 tools: completion.tools?.map(t => t.function.name) ?? [],
                 system: completion.messages.find(m => m.role === 'system')?.content,
                 proposals: [],
             };
-            if(window.auditEnabled)pass.input=completion.messages.at(-1)?.content;
+            if(window.auditEnabled){
+                pass.input=completion.messages.at(-1)?.content;
+                pass.quotes=completion.contextLimits?.fragments?.filter(r=>r.section==='retrieved' && r.required).map(r=>r.text);
+            }
             row.passes.push(pass);
             const emit = args[6];
             const terminal = native && window.benchPolicy.terminal(pass, emit);
@@ -235,7 +296,9 @@ export async function run({ model, registry, q, system1, source }) {
                 if (terminal) terminal.next(data);
                 else emit(data);
             };
+            pass.startMs = elapsed();
             await session.generate(...args);
+            pass.endMs = elapsed();
             if (terminal) terminal.finish();
         },
     };
@@ -243,6 +306,8 @@ export async function run({ model, registry, q, system1, source }) {
         if (s.startsWith('Finding relevant')) routingStart = elapsed();
         const match = s.match(/Reading prompt on CPU · (\d+) thread/);
         if (match) row.threads = Number(match[1]);
+        if (s==='Calculated locally · integers') row.calculated=true;
+        if (s==='Direct conversation · no tools') row.plain=true;
         if (s==='No supporting note') row.noEvidence=true;
         if (s.startsWith('Using local references')) row.references = true;
         else if (s.startsWith('Using ')) row.calls.push(s.slice(6).replace(/…$/, ''));
@@ -267,9 +332,33 @@ export async function run({ model, registry, q, system1, source }) {
 export async function benchmark(tab, model, fixtures, free, system1 = false, policy = undefined) {
     try {
         if (policy && !['A', 'B'].includes(policy)) await tab.evaluate(installPolicy, policy);
+        if (typed) {
+            assert(system1 && policy === 'B' && model.id === 'qwen');
+            fixtures = fixtures.slice(0, 1);
+        }
+        if (!qualify && model.id === 'qwen' && system1 && !policy) await clockControl(tab, model, fixtures[0], free);
         for (const registry of fixtures) await measure(tab, model, registry, free, system1, policy);
     } finally {
         if (!tab.isClosed()) await tab.evaluate(() => window.benchSession?.close());
+    }
+}
+
+// Keep the cold two-pass clock request separate from the stock catalog.
+// The extra instruction prevents direct formatting without adding grants.
+async function clockControl(tab, model, registry, free) {
+    const custom = { ...registry, profile: { ...registry.profile, tools: ['local_date'],
+        systemPrompt: registry.profile.systemPrompt + '\nUse the local clock to answer time requests.' } };
+    for (const [mode, account] of [['cold', custom], ['warm', custom], ['default', registry]]) {
+        const row = await tab.evaluate(run, { model: model.model, registry: account, q: 'What is the current time?', system1: true });
+        for (const pass of row.passes) delete pass.system;
+        console.log(JSON.stringify({ clock: mode, ...row, freeMiB: free() }));
+        assert(!row.error && row.text);
+        assert.deepEqual(row.calls, ['local_date']);
+        if (mode === 'default') assert.equal(row.direct?.name, 'local_date');
+        else {
+            assert.equal(row.threads, 6);
+            assert.equal(row.passes.length, 2);
+        }
     }
 }
 
@@ -278,10 +367,12 @@ async function measure(tab, model, registry, free, system1, policy) {
     const names = registry.profile.tools.slice().sort();
     const mode = names.length ? 'full' : 'control';
     for (const [category, q, expected, args] of cases) {
-        if (!names.length && expected) continue;
-        const row = await tab.evaluate(run, { model: model.model, registry, q, system1 });
+        if (!names.length && (expected || category==='extra')) continue;
+        const row = await tab.evaluate(run, { model: model.model, registry, q, system1, typed });
         const first = row.passes[0];
-        if (row.direct) {
+        if (row.calculated) {
+            assert(system1 && !first && !row.calls.length && !row.direct && !row.error && !expected && row.text);
+        } else if (row.direct) {
             assert(system1 && names.includes(row.direct.name) && !first && !row.decision);
             assert(!row.error && row.text, row.error ?? 'Direct read returned no text');
         } else {
@@ -290,7 +381,7 @@ async function measure(tab, model, registry, free, system1, policy) {
             if (system1 && names.length) {
                 assert(row.decision && Number.isFinite(row.rankingMs), 'Missing validated MiniLM advice for ' + q);
                 assert(first.tools.every(name => names.includes(name)));
-                if (policy !== 'A') {
+                if (policy !== 'A' && (model.id !== 'qwen' || policy === 'B')) {
                     assert(first.tools.length <= 3);
                     assert.equal(!!row.virtual, policy === 'C' || policy === 'E');
                     if (row.virtual?.rank === 1) assert.equal(first.tools.length, 0);
@@ -301,7 +392,10 @@ async function measure(tab, model, registry, free, system1, policy) {
                 const native = policy === 'D' && names.length;
                 assert.deepEqual(first.tools.slice().sort(), native ? [...names, 'no_tool_needed'].sort() : names);
             }
-            assert(first.system?.includes(registry.profile.systemPrompt));
+            if (row.plain) {
+                assert(system1 && !first.tools.length && registry.profile.systemPrompt===registry.defaultPrompt);
+                assert.match(first.system, /(?:helpful|reliable) assistant/);
+            } else assert(first.system?.includes(registry.profile.systemPrompt));
         }
         for (const pass of row.passes) {
             delete pass.system;
@@ -316,6 +410,8 @@ async function measure(tab, model, registry, free, system1, policy) {
         const exact = valid && (expected ? isDeepStrictEqual(proposals, [{ name: expected, args }])
             && isDeepStrictEqual(row.calls, [expected]) : !proposals.length && !row.calls.length);
         assert(!row.calls.includes('no_tool_needed'));
-        console.log(JSON.stringify({ id: model.id, policy, system1, mode, category, q, expected, args, exact, ...row, freeMiB: free() }));
+        const rawToolSyntax = /<(?:\|?tool_call|function[=>])/i.test(row.text);
+        console.log(JSON.stringify({ id: model.id, policy, typed, system1, mode, category, q, expected, args,
+            exact, rawToolSyntax, ...row, freeMiB: free() }));
     }
 }

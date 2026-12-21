@@ -1,0 +1,47 @@
+{
+  "verifier": [
+    "mixed",
+    0.25,
+    "new1.0",
+    0.5,
+    0.5,
+    0.41
+  ],
+  "unpaired": [
+    "base",
+    0,
+    "new1.0",
+    0.5,
+    0.5,
+    0.44
+  ],
+  "model": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+  "ablation": [
+    "mixed",
+    0.25,
+    "new1.0",
+    0.5,
+    0.5,
+    0.44
+  ],
+  "catalog": {
+    "seed": 38591,
+    "threshold": 0.55,
+    "consensus": [
+      "matched",
+      "text",
+      "goal"
+    ]
+  },
+  "basis": [
+    0.25,
+    1,
+    0.44
+  ],
+  "inputs": {
+    "test": "24c6cc255795731882d490cfce86df245c049eb2dcd2fb2a037678303c954685",
+    "test-keys": "2815954e5f003b0dbff5c95d3d1c6467d820a4089de3432ca23399350f83b786",
+    "examples": "eb97ef423289a1fc060e8eaa6151023ff5d0f6843c451b93508316d0b18a597d",
+    "examples-keys": "6c80794814be17d23654a98e51c5e048638fa318d1a9e391b9266d16efb33ca6"
+  }
+}

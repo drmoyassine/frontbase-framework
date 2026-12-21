@@ -386,7 +386,7 @@ async function migrateUpUnlocked(runner: DbRunner, now: () => string, migrations
     // appliedVersions already ensures the table. Avoid a second round trip while holding the write lock.
     const done = new Set(await appliedVersions(runner));
     const pending = [...migrations].sort((a,b)=>a.version-b.version).filter(m=>!done.has(m.version));
-    // HTTP SQLite transactions retain their write lock across discovery and this
+    // SQLite transactions retain their write lock across discovery and this
     // batch. Avoid one external Worker subrequest per migration statement.
     if (runner.dialect === 'sqlite' && runner.atomicWrite) {
         const statements = pending.flatMap(m => [
@@ -416,13 +416,15 @@ export async function migrateUp(runner: DbRunner, now: () => string = () => new 
             return migrateUpUnlocked(transaction, now, migrations);
         });
     }
-    if (runner.dialect === 'sqlite' && runner.transaction) {
+    const sqliteTransaction = runner.sqliteMigrationTransaction?.bind(runner)
+        ?? (runner.dialect === 'sqlite' ? runner.transaction?.bind(runner) : undefined);
+    if (sqliteTransaction) {
         // Retry lock contention and allow one retry for an expired libSQL transaction.
         // Each attempt reacquires the lock and reads the migration ledger again.
         let retriedTimeout = false;
         for (let attempt = 0; ; attempt++) {
             try {
-                return await runner.transaction(transaction => migrateUpUnlocked(transaction, now, migrations));
+                return await sqliteTransaction(transaction => migrateUpUnlocked(transaction, now, migrations));
             } catch (error) {
                 const code = (error as { code?: string })?.code;
                 if (attempt >= 7) throw error;

@@ -1,0 +1,9 @@
+model,sample,n,original,firstReview,secondReview,unparsed,incorrect,noGeneration,route
+nano,transfer,100,0,65,78,0,22,0,100
+mini,transfer,100,65,65,65,0,35,0,100
+vision,transfer,100,5,61,85,0,15,0,100
+qwen,transfer,100,76,76,76,0,24,0,100
+nano,short,12,0,7,10,0,2,0,12
+mini,short,12,6,6,6,1,5,0,12
+vision,short,12,0,2,9,1,2,0,12
+qwen,short,12,6,6,6,0,6,0,12

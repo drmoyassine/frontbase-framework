@@ -1,0 +1,179 @@
+[
+  {
+    "id": "KoarAI/LFM2.5-350M-Thinking-GGUF",
+    "sha": "be0063c4198876a5397a6a85f5fcd49769a89653",
+    "siblings": [
+      {
+        "rfilename": ".gitattributes",
+        "size": 1857
+      },
+      {
+        "rfilename": "LFM2.5-350M-Thinking-Q4_0.gguf",
+        "size": 219312096,
+        "lfs": {
+          "sha256": "9ec6fd32bdbd485ff100a6dc30de257976f7c794c10871a3561069a792d80957",
+          "size": 219312096,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "LFM2.5-350M-Thinking-Q4_K_M.gguf",
+        "size": 229314528,
+        "lfs": {
+          "sha256": "bb07a79a9f5de2d6dbc96fb4f1b9242cb768617a1fa0cfa246859dfbc5ac62fe",
+          "size": 229314528,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "LFM2.5-350M-Thinking-Q5_K_M.gguf",
+        "size": 260378592,
+        "lfs": {
+          "sha256": "55840846ea4a1c280896ee8f51c387957e041ce9e5e0c7ccefe68e7be67e7e26",
+          "size": 260378592,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "LFM2.5-350M-Thinking-Q8_0.gguf",
+        "size": 379219936,
+        "lfs": {
+          "sha256": "644a9ef0ffc6332082d5f728d3b257aa97e7c716bc780ca84241b42e05a30f82",
+          "size": 379219936,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "LFM2.5-350M-Thinking-f16.gguf",
+        "size": 711487456,
+        "lfs": {
+          "sha256": "7ff6aeda57cc66a6f17a79c50acff7aaf64066d63161fae0835b07c480041049",
+          "size": 711487456,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "README.md",
+        "size": 3218
+      },
+      {
+        "rfilename": "gguf_banner.png",
+        "size": 50068
+      }
+    ]
+  },
+  {
+    "id": "KoarAI/LFM2.5-350M-Thinking",
+    "sha": "ea154343a657fa80cd36c9800433458690fa4780",
+    "siblings": [
+      {
+        "rfilename": ".gitattributes",
+        "size": 1519
+      },
+      {
+        "rfilename": "README.md",
+        "size": 4244
+      },
+      {
+        "rfilename": "banner.png",
+        "size": 49016
+      },
+      {
+        "rfilename": "chat_template.jinja",
+        "size": 213
+      },
+      {
+        "rfilename": "config.json",
+        "size": 1287
+      },
+      {
+        "rfilename": "generation_config.json",
+        "size": 132
+      },
+      {
+        "rfilename": "model.safetensors",
+        "size": 708984312,
+        "lfs": {
+          "sha256": "e8056f0e8e26a132aeefeef33ca43243ef29699ba065c849d65ea59a3f30ec22",
+          "size": 708984312,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "tokenizer.json",
+        "size": 4733658
+      },
+      {
+        "rfilename": "tokenizer_config.json",
+        "size": 587
+      }
+    ]
+  },
+  {
+    "id": "LiquidAI/LFM2.5-350M",
+    "sha": "9921cd4d82c0e3986887aa4b376f9446729ef8a3",
+    "siblings": [
+      {
+        "rfilename": ".eval_results/LFM2.5-350M.yaml",
+        "size": 232
+      },
+      {
+        "rfilename": ".eval_results/LiquidAI-LFM2.5-350M.yaml",
+        "size": 479
+      },
+      {
+        "rfilename": ".eval_results/gpqa_diamond.yaml",
+        "size": 198
+      },
+      {
+        "rfilename": ".eval_results/ifbench.yaml",
+        "size": 194
+      },
+      {
+        "rfilename": ".eval_results/mmlu_pro.yaml",
+        "size": 202
+      },
+      {
+        "rfilename": ".gitattributes",
+        "size": 1519
+      },
+      {
+        "rfilename": "LICENSE",
+        "size": 10574
+      },
+      {
+        "rfilename": "README.md",
+        "size": 14508
+      },
+      {
+        "rfilename": "chat_template.jinja",
+        "size": 5487
+      },
+      {
+        "rfilename": "config.json",
+        "size": 1281
+      },
+      {
+        "rfilename": "generation_config.json",
+        "size": 134
+      },
+      {
+        "rfilename": "model.safetensors",
+        "size": 708984464,
+        "lfs": {
+          "sha256": "1c9c77a4471a7f590f85240f74ed1fc26df7fbde88c3006724e2f93ca993ea4e",
+          "size": 708984464,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "tokenizer.json",
+        "size": 4733389
+      },
+      {
+        "rfilename": "tokenizer_config.json",
+        "size": 595
+      }
+    ]
+  }
+]

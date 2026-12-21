@@ -217,7 +217,7 @@ function directoryProjection<T extends PageLayoutData>(
 ) {
     const queries = Object.freeze(requests.map(query =>
         Object.freeze({ ...query, binding: Object.freeze({ ...query.binding, params: Object.freeze({ ...query.binding.params }) }) })));
-    const project = (records: Map<string, Record<string, unknown>[]>, options: { locale?: string; inactive?: ReadonlySet<string>; liveDetailRecords?: boolean; totals?: ReadonlyMap<string, number> } = {}) =>
+    const project = (records: Map<string, Record<string, unknown>[]>, options: { locale?: string; inactive?: ReadonlySet<string>; liveDetailRecords?: boolean; listAliases?: ReadonlyMap<string, string>; totals?: ReadonlyMap<string, number> } = {}) =>
         projectCompiledDirectory(layout, instructions, records, options);
     return Object.freeze({ queries, project, projectPresentation });
 }
@@ -332,10 +332,10 @@ function projectCompiledDirectory<T extends PageLayoutData>(
     layout: T,
     instructions: DirectoryInstructions,
     records: Map<string, Record<string, unknown>[]>,
-    options: { locale?: string; inactive?: ReadonlySet<string>; liveDetailRecords?: boolean; totals?: ReadonlyMap<string, number> },
+    options: { locale?: string; inactive?: ReadonlySet<string>; liveDetailRecords?: boolean; listAliases?: ReadonlyMap<string, string>; totals?: ReadonlyMap<string, number> },
 ): T {
     const queries = new Map(instructions.queries.map(query => [query.id, query.binding]));
-    let aliases: Map<string, string> | undefined;
+    let aliases = options.listAliases;
     const inactive = options.inactive;
     const controlsOwned = [...instructions.controls.keys()].some(node => !inactive?.has(node.id));
     const visible = (nodes: PageComponent[]) => inactive?.size ? nodes.filter(node => !inactive.has(node.id)) : nodes;

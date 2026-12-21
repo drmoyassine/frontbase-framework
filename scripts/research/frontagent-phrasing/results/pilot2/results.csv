@@ -1,0 +1,9 @@
+model,split,arm,category,n,pass,gained,lost,turns,calls,ask,encoder,generated,wrong,unauthorized,duplicate,invalidReview,wrongReview,leak,unwanted,audit,error,prompt,decoded,first50,wall50,wall95,minMiB
+nano,development,confirm,boundary,50,50,0,0,50,0,50,50,0,0,0,0,0,0,0,0,0,0,0,0,14.2,14.2,17.2,4071
+nano,development,confirm,courtesy,50,30,0,0,50,30,20,50,0,0,0,0,0,0,0,0,0,0,0,0,13.5,13.5,17.6,4107
+nano,development,confirm,discussion,50,50,0,0,50,0,50,50,0,0,0,0,0,0,0,0,0,0,0,0,11.7,11.7,18.9,4034
+nano,development,confirm,inventory,50,50,0,0,50,50,0,50,0,0,0,0,0,0,0,0,0,0,0,0,16,16,24.2,4037
+nano,development,parser,boundary,50,50,0,0,50,0,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0.1,0.1,0.2,4109
+nano,development,parser,courtesy,50,30,0,0,50,30,20,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5,2.5,3.9,4037
+nano,development,parser,discussion,50,50,0,0,50,0,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0.1,0.1,0.2,4110
+nano,development,parser,inventory,50,50,0,0,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.7,2.7,3.3,4104
