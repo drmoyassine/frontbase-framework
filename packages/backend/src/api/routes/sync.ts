@@ -1,6 +1,7 @@
 import { validateIdentifier } from '../query/columns.js';
 import { inspectTable, listRelationships, listTables } from '../query/inspection.js';
 import { buildWhere, parseFilterList } from '../query/filters.js';
+import {coverageChange,coverageTarget,manageCoverage} from '../offline-list-policy.js';
 import {consoleDataAdministrator} from '../published-live-access.js';
 import {detailBindingColumnsSchema,detailBindingRoles} from '@frontbase/edge-core';
 import {SiteConfigurationStore} from '../site-configuration-store.js';
@@ -185,6 +186,7 @@ export function registerSyncRoutes(
     now: () => string,
     sheetsAddonUrl: string,
     accountConfigFor?: (tenant: string, accountId: string) => Promise<Record<string, unknown> | null>,
+    offlineLists?: string,
 ): void {
     /**
      * Merge a connected account's stored config into a datasource config when the
@@ -947,6 +949,34 @@ export function registerSyncRoutes(
         const selection=(await controlRunner.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',[c.get('tenant'),`view_selection_storage:v1:${view.id}`]))[0]?.value;
         return c.json({...serializeDatasourceView(view),...((await detailViews(c.get('tenant'))).has(viewId)?{detail_binding:true}:{}),
             selection_storage:!view.target_table.startsWith('fb_live_')||selection==='saved-filters'?'saved-filters':'legacy-sql'});
+    });
+
+    // Public offline projections are explicitly authorized by the deployment.
+    const endpoint='/api/sync/offline-coverage/';
+    for(const verb of ['GET','PUT'] as const)app.on(verb,endpoint,bodyLimit({maxSize:2048}),async c=>{
+        c.header('Cache-Control','no-store');
+        if(!consoleDataAdministrator(c.get('principal')))return c.json({detail:'Administrator access required'},403);
+        const parsed=coverageTarget.safeParse(c.req.query());
+        if(!parsed.success)return c.json({detail:'Invalid resource'},422);
+        const scope=parsed.data, owner=c.get('tenant'),store=syncStoreFor(owner);
+        const source=await store.getDatasource(scope.source);
+        if(!source)return c.json({detail:'Data source unavailable'},404);
+        let defaultSchema:string|undefined;
+        const view=scope.view?await store.getView(scope.view):null;
+        try {
+            defaultSchema=datasourceSchema(source.kind,source.config,undefined);
+            scope.schema=datasourceSchema(source.kind,source.config,scope.schema);
+            if(scope.view&&(!view||view.datasource_id!==scope.source||view.target_table!==scope.table||
+                datasourceSchema(source.kind,source.config,view.source_schema)!==scope.schema))
+                return c.json({detail:'Saved View unavailable'},404);
+        }catch{return c.json({detail:'Invalid schema'},422)}
+        const change=verb==='PUT'?coverageChange.safeParse(await c.req.json().catch(()=>null)):undefined;
+        if(change&&!change.success)return c.json({detail:'Invalid coverage'},422);
+        const result=await manageCoverage(controlRunner,owner,offlineLists,scope,now(),change?.data,defaultSchema);
+        if(!result)return verb==='GET'?c.json({rules:[]}):c.json({detail:'Offline access unavailable'},403);
+        if(result==='conflict')return c.json({detail:'Coverage changed. Reload before saving.'},409);
+        if(result==='restricted')return c.json({detail:'Coverage exceeds deployment permissions'},403);
+        return c.json(result);
     });
 
     // Per-table policy is shared by every Saved View scoped to this table.

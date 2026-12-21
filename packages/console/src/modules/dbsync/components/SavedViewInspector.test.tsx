@@ -178,3 +178,19 @@ it('saves localized and shared source fields through the scoped localization set
  expect(await screen.findByText('Field localization saved.')).toBeTruthy();
  expect(mocks.patch).not.toHaveBeenCalled();
 });
+
+vi.mock('../api/client',()=>({api:{get:mocks.get,put:mocks.put}}))
+it('edits public offline coverage separately from the Saved View draft',async()=>{
+ const rules=[{path:'/explore/',component:'items',version:'default',fields:['title'],coverage:'viewed',maxRows:10,maxBytes:2048,maxAgeMinutes:60}]
+ const status={mode:'inherit',canPin:true,revision:4,rules}
+ mocks.get.mockResolvedValue({data:status})
+ mocks.put.mockResolvedValue({data:{...status,revision:5,mode:'pinned'}})
+ wrapper(<SavedViewInspector view={asset} onClose={()=>{}}/>)
+ fireEvent.click(await screen.findByText('Offline coverage'))
+ const mode=await screen.findByLabelText('Saved View coverage')
+ fireEvent.change(mode,{target:{value:'pinned'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save coverage'}))
+ await screen.findByText(/Coverage saved/)
+ expect(mocks.put).toHaveBeenCalledWith('/offline-coverage/?source=source&table=institutions&view=selected',{mode:'pinned',revision:4})
+ expect(mocks.patch).not.toHaveBeenCalled()
+})

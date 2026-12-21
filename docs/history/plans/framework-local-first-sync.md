@@ -67,7 +67,9 @@ Run `node --test docs/evidence/m6-resource-policy.test.mjs docs/evidence/m6-save
 
 **P15 public list implementation.** [Local checks](../../evidence/m6-public-lists.md) cover server grants, hydrated visibility, PGlite and read synchronization. The [deployment policy](../../guides/offline.md#keep-public-saved-view-records-on-a-device) defaults to viewed rows for eligible lists. The owner may explicitly pin a bounded, public Saved View or a source-table binding for intermittent connections. This exception prepares all matching rows when the list opens.
 
-**P15 next.** Surface the effective policy in Builder. Verify server-to-browser behavior with real adapters, multiple tabs, expiry, restricted fields and changed deployments. Keep private data and writes disabled. Before supporting operational workloads require device authorization, offline validity, data version and completeness indicators, encrypted storage, reconciliation, failure recovery and acceptance tests under prolonged disconnection.
+**P15 integrated read path.** Administrators can now inspect approved fields, paths and limits and [set coverage](../../guides/offline.md#keep-public-saved-view-records-on-a-device) at table or Saved View scope. The [local EN/AR integration](../../evidence/m6-public-lists.md#builder-to-browser-verification) verified inheritance, visibility, browser restart, update, deletion and denial through the API and active publication.
+
+**P15 next.** Verify simultaneous open tabs, expiry during disconnection, changed deployments and field withdrawal. Confirm the same behavior on additional adapters before extending support. Keep private data and writes disabled. Before supporting operational workloads require device authorization, offline validity, data version and completeness indicators, encrypted storage, reconciliation, failure recovery and acceptance tests under prolonged disconnection.
 
 | Item | Decision or change | Required evidence before proceeding |
 | --- | --- | --- |

@@ -1,3 +1,4 @@
+import type {DbRunner} from '@frontbase/edge-infra';
 import {z} from 'zod';
 import type {LiveListRequest} from './publication-list-source.js';
 
@@ -10,7 +11,7 @@ const policy=z.object({
         path:name, component:name, version:name.default('default'), source:name, table:name,
         schema:name.optional(), view:name.optional(), fields:z.array(z.string().regex(/^[a-zA-Z_][a-zA-Z_0-9]*$/)
             .refine(key=>!['__proto__','prototype','constructor','id'].includes(key))).min(1).max(32),
-        coverage:z.enum(['viewed','pinned']).default('viewed'),
+        allowPin:z.boolean().optional(), coverage:z.enum(['viewed','pinned']).default('viewed'),
         maxRows:z.number().int().min(1).max(2000).default(100),
         maxBytes:z.number().int().min(1024).max(8*1024*1024).default(1024*1024),
         maxAgeMinutes:z.number().int().min(1).max(10080).default(1440),
@@ -26,7 +27,7 @@ export function approvedLists(raw:string|undefined,url:URL) {
         if(lists.length) return {deployment:config.deployment,lists};
     } catch { /* A malformed setting grants no access. */ }
 }
-type Rules=NonNullable<ReturnType<typeof approvedLists>>;
+type Rules=NonNullable<ReturnType<typeof approvedLists>> & {entries?:Document['entries']};
 type Binding={dataSourceId?:string;sourceSchema?:string;viewId?:string;tableName?:string};
 export function permittedList(rules:Rules|undefined,component:string,version:string,binding:Binding|undefined,pageSize:number) {
     if (!rules || !binding?.viewId) return;
@@ -34,7 +35,9 @@ export function permittedList(rules:Rules|undefined,component:string,version:str
         item.source===binding.dataSourceId && item.table===binding.tableName &&
         (item.schema??'')===(binding.sourceSchema??'') && (!item.view||item.view===binding.viewId));
     if(matches.length!==1)return;
-    const {path,fields,coverage,maxRows,maxBytes,maxAgeMinutes}=matches[0]!;
+    const {path,fields,maxRows,maxBytes,maxAgeMinutes}=matches[0]!;
+    const coverage=effective(matches[0]!,binding.viewId,rules.entries??[]);
+    if(coverage==='off')return;
     // Changing a binding or policy invalidates every old page of the same list.
     const revision=JSON.stringify([rules.deployment,binding.dataSourceId,binding.sourceSchema,binding.tableName,binding.viewId,fields,coverage,maxRows,maxBytes,maxAgeMinutes]);
     return {path,component,version,fields,coverage,maxRows,maxBytes,maxAgeMinutes,revision,pageSize:Math.min(pageSize,maxRows,20)};
@@ -68,4 +71,77 @@ export function offlineRows(grant:Grant,query:LiveListRequest,rows:unknown[],tot
     }
     if(new TextEncoder().encode(JSON.stringify(records)).length>grant.maxBytes)return;
     return {records,total,grant};
+}
+
+// A deployment grants the maximum scope. Builder manages coverage only.
+// Keep all overrides in a single tenant-specific document for one read per
+// eligible request and use compare-and-swap across both inspector entry points.
+const target=z.object({source:name,table:name,schema:name.optional(),view:name.optional()}).strict()
+const mode=z.enum(['inherit','off','viewed','pinned'])
+const documentSchema=z.object({revision:z.number().int().nonnegative(),entries:z.array(
+    target.extend({mode:mode.exclude(['inherit'])}).strict()
+).max(256)}).strict()
+type Document=z.infer<typeof documentSchema>
+type Target=z.infer<typeof target>
+type Rule=z.infer<typeof policy>['lists'][number]
+export const coverageTarget=target
+export const coverageChange=z.object({revision:z.number().int().nonnegative(),mode}).strict()
+const tableMatches=(a:Target,b:Target)=>a.source===b.source&&a.table===b.table&&(a.schema??'')===(b.schema??'')
+const matches=(a:Target,b:Target)=>tableMatches(a,b)&&a.view===b.view
+const mayPin=(item:Rule)=>item.coverage==='pinned'||item.allowPin===true
+function effective(item:Rule,view:string|undefined,entries:Document['entries']) {
+    const table=entries.find(e=>!e.view&&tableMatches(item,e))
+    const local=view&&entries.find(e=>e.view===view&&tableMatches(item,e))
+    if(table?.mode==='off')return 'off'
+    const chosen=(local&&local.mode)||table?.mode||item.coverage
+    return chosen==='pinned'&&!mayPin(item)?'viewed':chosen
+}
+async function snapshot(db:DbRunner,owner:string,deployment:string,origin:string){
+    const key='offline_coverage:v1:'+JSON.stringify([origin,deployment])
+    const row=(await db.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',[owner,key]))[0]
+    const raw=row?String(row.value):null
+    const value:Document=raw===null?{revision:0,entries:[]}:documentSchema.parse(JSON.parse(raw))
+    return {key,raw,value}
+}
+
+export async function readApprovedLists(db:DbRunner,owner:string,raw:string,url:URL){
+    const rules=approvedLists(raw,url)
+    if(!rules)return
+    try {
+        return {...rules,entries:(await snapshot(db,owner,rules.deployment,url.origin)).value.entries}
+    } catch { return null } // Distinguish temporary storage failure from revocation.
+}
+
+export async function manageCoverage(db:DbRunner,owner:string,raw:string|undefined,scope:Target,now:string,change?:z.infer<typeof coverageChange>,defaultSchema?:string){
+    let config:z.infer<typeof policy>
+    try{
+        if(!raw||raw.length>65536)return
+        config=policy.parse(JSON.parse(raw))
+    }catch{return}
+    // The inspector resolves the connection default. Older bindings can omit
+    // it. Match both representations only for the actual default schema.
+    const selected=config.lists.filter(r=>tableMatches(scope,{...r,schema:r.schema??defaultSchema})&&
+        (!scope.view||!r.view||r.view===scope.view))
+    if(!selected.length)return
+    const {key,raw:before,value}=await snapshot(db,owner,config.deployment,config.origin)
+    const canPin=selected.every(mayPin)
+    const scopes=[...new Set(selected.map(r=>r.schema))].map(schema=>({...scope,schema}))
+    const applies=(e:Target)=>scopes.some(s=>matches(e,s))
+    const disabled=!!scope.view&&value.entries.some(e=>!e.view&&scopes.some(s=>tableMatches(e,s))&&e.mode==='off')
+    if(change){
+        if(change.revision!==value.revision)return 'conflict'
+        if((change.mode==='pinned'&&!canPin)||(disabled&&change.mode!=='inherit'))return 'restricted'
+        value.entries=value.entries.filter(e=>!applies(e))
+        if(change.mode!=='inherit')for(const s of scopes)value.entries.push({...s,mode:change.mode})
+        if(value.entries.length>256)return 'restricted'
+        value.revision++
+        const next=JSON.stringify(value)
+        const written=before===null
+          ?await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug,key) DO NOTHING',[owner,key,next,now])
+          :await db.exec('UPDATE settings SET value=?,updated_at=? WHERE tenant_slug=? AND key=? AND value=?',[next,now,owner,key,before])
+        if(written!==1)return 'conflict'
+    }
+    return {revision:value.revision,canPin,disabled,mode:value.entries.find(applies)?.mode??'inherit',
+        rules:selected.map(r=>({path:r.path,component:r.component,version:r.version,fields:r.fields,
+            coverage:effective(r,scope.view??r.view,value.entries),maxRows:r.maxRows,maxAgeMinutes:r.maxAgeMinutes,maxBytes:r.maxBytes}))}
 }

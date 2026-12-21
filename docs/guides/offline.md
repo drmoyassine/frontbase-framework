@@ -6,6 +6,16 @@ This guide describes the **source implementation under test**. The published 0.6
 
 ### Keep public Saved View records on a device
 
+**Change coverage in Builder**
+
+1. Open **Data Inspector** from a data source and select a table, or open a Saved View. Expand **Offline coverage**. Only administrators on single-site deployments can change it.
+2. Choose **Viewed records only**, **Keep full list on device** or **Saving off**. To remove an override, choose **Use deployment default** for a table or **Use table default** for a Saved View. The panel lists approved paths, component versions, retained fields and storage limits.
+3. Click **Save coverage**. This updates the policy immediately for subsequent online checks, independently of **Save View** and publishing. If another administrator saved first, reload the settings before retrying. Reopen the public page online to prepare the new copy after a policy change.
+
+A table setting covers the approved bindings on that source, schema and table across configured languages. A Saved View override takes priority except when table saving is off. No other tables or private records become available. Already disconnected devices keep their previous copy until expiry or an online check.
+
+**Set deployment limits**
+
 In the M6 source branch an operator can grant anonymous, single-site access to a specific published list. Without a matching policy, existing deployments save no list records. Set `FRONTBASE_OFFLINE_LISTS` to one JSON string on the server. This example uses two different lists. Substitute the deployed origin, path including any query, component ID, source ID, table, Saved View ID and public response fields.
 
 ```json
@@ -20,7 +30,8 @@ In the M6 source branch an operator can grant anonymous, single-site access to a
       "table": "institutions",
       "view": "usa-institutions",
       "fields": ["title", "city"],
-      "coverage": "viewed"
+      "coverage": "viewed",
+      "allowPin": true
     },
     {
       "path": "/stations/",
@@ -38,6 +49,7 @@ In the M6 source branch an operator can grant anonymous, single-site access to a
 }
 ```
 
+- Set `allowPin` to `true` to let administrators pin a list that starts in viewed mode. Rules with `coverage` set to `pinned` already allow it. A selection can enable full-list storage only if every affected rule permits it. Keep deployment identifiers distinct when reusing a host for a different site.
 - Include `schema` when specified by the binding. Use `version` for a named block version. The default is `default`. Configure localized routes separately. Omitting `view` allows the exact source, schema and table **only at this route, component and version**. A Saved View is still required. Overlapping matches grant nothing.
 - **Viewed** is the default. Only visible rows of a hydrated Grid, DataTable or Repeater in a visible document qualify. The browser requests their stable IDs again without credentials. The server applies the published view and projects the allowed scalar fields. Treat these as public on a shared browser profile. A visibility signal is a storage optimization, never proof of authorization.
 - **Pinned** starts when someone opens the configured list online. It pages through the bounded published results, including unseen rows. It uses the published filters, independent of the visitor's temporary search. Only a complete set replaces the previous one. Totals and unique IDs are checked across pages. This cannot guarantee one database snapshot during concurrent edits.

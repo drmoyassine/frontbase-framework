@@ -481,6 +481,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         ? async (req: Request) => scopePrincipalToHost(await rawResolvePrincipal(req),hostTenantFor(req))
         : rawResolvePrincipal;
     const apiApp = await createApiApp({
+        offlineLists:cloud ? undefined : opts.offlineLists,
         marketplace: {
             local:cloud ? undefined : opts.localTools,
             registryKey:cloud && typeof opts.providerOAuthEnv?.FRONTBASE_MARKETPLACE_KEY==='string'

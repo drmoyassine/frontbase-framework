@@ -1,4 +1,4 @@
-import {approvedLists,permittedList,offlineRows} from './offline-list-policy.js';
+import {readApprovedLists,permittedList,offlineRows} from './offline-list-policy.js';
 import {savedFormChoices} from './form-view-choices.js';
 import {routeBindings} from './published-route-bindings.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
@@ -192,7 +192,8 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             !options.bindingEditor && !options.previewPalette && !options.indexingOnly && !options.previewSeoIdentity &&
             !audience.authenticated && !audience.userId && !audience.contactType && !audience.permissionLevel &&
             !['Cookie','Authorization','X-Project-Id','Range','X-Preview-Token'].some(h=>request.headers.has(h))
-            ? approvedLists(options.offlineLists,url) : undefined;
+            ? await readApprovedLists(db,owner,options.offlineLists,url) : undefined;
+        if(recordsRequest && rules===null)return new Response(null,{status:503,headers});
         if(recordsRequest && (!rules || !list))return new Response(null,{status:403,headers});
         let result:{rows:unknown[];total:number}|undefined;
         const offlineHints:NonNullable<ReturnType<typeof permittedList>>[]=[];

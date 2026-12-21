@@ -23,9 +23,9 @@ Use this table for execution order. Keep the [original refactoring and performan
 | M3 · P7–P10 | Closed with two holds | Keep the existing writer, reader and renderer. The publication cycle fix merged. [Restoration passed 28/28](#m3-exit-review). Carry three earlier CPU stops to M5. |
 | M4 · P11–P13 | Integrated via #84 | [Combined P13 evidence](../../evidence/m4-p13-combined.md). Keep the lock repair with the migration change. Chart splitting and the first-edit index stay on hold. |
 | M5 · P14 | Crawl accepted with exceptions | [M5 crawl](../../evidence/m5-final-qualification.md). Testing stopped by owner decision. Hosted Vercel and Deno remain open. |
-| M6 · P15–P21 | P15 read path under test | [Public lists](../../evidence/m6-public-lists.md) support approved viewed rows and explicitly pinned reference lists on the branch. No private replication or write replay. |
+| M6 · P15–P21 | P15 local integration verified | [Builder and public lists](../../evidence/m6-public-lists.md#builder-to-browser-verification) support scoped read coverage and refresh in EN/AR. No private replication or write replay. |
 
-**Next work.** Expose [P15 coverage](framework-local-first-sync.md#automatic-sync-for-viewed-records) in Builder and exercise the complete serving stack. The Study-in-USA crawl is closed for this candidate. Retain the two CPU failures for future reference. Keep the remaining host checks separate and paused. Restore the prior publication before reverting the runtime.
+**Next work.** Verify [P15 coverage](framework-local-first-sync.md#automatic-sync-for-viewed-records) during expiration, multi-tab policy changes and deployment replacement. The Study-in-USA crawl is closed for this candidate. Retain the two CPU failures for future reference. Keep the remaining host checks separate and paused. Restore the prior publication before reverting the runtime.
 
 **Cleanup stays visible.** Phases 0–8 and A/B.3 are complete. Keep 9–11 parked pending a separate decision. Phase 12 records continue across all milestones. The [cleanup crosswalk](framework-cleanup-and-optimization.md#how-the-plans-fit-together) assigns future sync checks without reopening held experiments.
 

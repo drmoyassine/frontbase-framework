@@ -11,6 +11,24 @@ Local evidence for `codex/m6-resource-inspector` after cache commit `ddd6ec4a`, 
 - Run `node examples/cf-full/test/offline-viewed-records.mjs` with `CHROME_CHANNEL=chrome` after building. A disposable 390 × 630 Chrome profile used real hydrated components, a service worker and PGlite. The loopback fixture simulated anonymous list responses. The server tests exercise the actual publication handler separately.
 - The English Grid, Arabic DataTable and English Repeater initially requested only ID 1 of three. Scrolling the Grid added ID 2. Explicit pinning read two pages for all three rows. A first trial navigated before the second Grid write finished and recovered six rows. The test now waits for the committed count, with no fixed post-write sleep. All seven list memberships survived a full restart offline. Arabic search found one local match. Reconnection updated text and removed two memberships. A second-page 503 retained the complete pinned copy. A 403 cleared each scope. Clearing in English, reloading and re-enabling left no saved rows.
 
+## Builder to browser verification
+
+Run `CHROME_CHANNEL=chrome node examples/cf-full/test/offline-coverage.mjs` with the environment variable set for the current shell after building the workspace. The [browser test](../../examples/cf-full/test/offline-coverage.mjs) mounts the actual Builder coverage component on a loopback page. The [server fixture](../../packages/backend/test/offline-coverage.fixture.mjs) uses the Frontbase API, real migrations and encrypted datasource configuration, a temporary SQLite catalog, Saved Views, a compiled active publication and the public list handler. It substitutes an administrator session and a deterministic approved-translation provider. There is no external sign-in, hosted translation request, Worker deployment or production data.
+
+| Check | Local result |
+| --- | --- |
+| Anonymous, viewer, wrong tenant, wrong view and stale revision | Denied. A caller could not add a field to the approved projection. |
+| Default schema | Implicit and explicit public bindings changed together. A different schema was denied. An unapproved pin was rejected. |
+| Table pinned, view limited to viewed records | English and Arabic retained one visible ID each. |
+| Remove the view override | Both routes inherited all three approved rows. A fourth, excluded row never entered the results. |
+| Full Chrome restart while offline | Six localized list memberships in PGlite, English and Arabic titles, RTL viewer. |
+| Online refresh | Changed source and approved Arabic values appeared and one deleted row disappeared in each language. Four memberships remained. |
+| Turn off saving for the table | The next online check returned two denials and cleared both local copies. |
+
+The final workspace build and type checks passed. Five console suites passed 42 tests, and the policy and inspector models passed 20 tests. Backend live-layout, list consistency, offline-sync, offline-builder and FrontAgent replication passed. Mutation tests caught all three list and nine translation faults. The service-worker no-leak gate passed from packages/compiler after its root invocation failed to resolve the sibling package.
+
+The console regression exercises the enclosing Saved View inspector and checks that saving coverage leaves the view draft alone. The earlier isolated browser test remains the evidence for interrupted pagination and the opt-out. The integrated test uses the real published Repeater on a 390 × 680 viewport. The transport shim serves built assets locally. It does not exercise a hosted shell or a real administrator login.
+
 ## Boundaries
 
 The initial online page continues to render its normal result set. Only the approved subset goes into the separate read-only viewer. The ten-minute React Query setting controls memory freshness separately. Public list data is shared within a browser profile. Only open clients can refresh. A device can lose storage, close before a write commits or remain disconnected past expiry. This test did not certify offline writes, private operational data, installed packages, multi-tenant Cloud, multi-tab expiry, all browsers, hosted provider pairings or production. No email, CRM, DNS or infrastructure changes.
