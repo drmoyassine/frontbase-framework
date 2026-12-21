@@ -1,5 +1,7 @@
 # M5 qualification decision for the publication compiler
 
+**Owner decision after the run, 2026-12-21.** Accept the Study-in-USA crawl as a pass with the two documented CPU failures. Stop here and leave the remaining 18,823 paths untested. The technical assessment below records the original result. The proposed repeat checks are deferred. Hosted Vercel and Deno remain separate.
+
 2026-12-21 · **Hold release** · [candidate 68c1d890](https://github.com/drmoyassine/frontbase-framework/commit/68c1d89009627b07d80033178a67802400ff8869) · [14 passing jobs](https://github.com/drmoyassine/frontbase-framework/actions/runs/50810138840) · [previous qualification and baseline](m5-qualification-followup.md)
 
 Two of 2,122 uncached requests hit Cloudflare CPU enforcement. Both failed while running the new code against the **existing** publication. Freshly compiled pages passed the separate fixture tests. The two tests answer different questions. Neither justifies approving the release or attributing the terminations to the compiler. The 8 ms CPU p95 goal guides engineering. Repeated request failures block release independently of the target.
