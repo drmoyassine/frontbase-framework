@@ -218,6 +218,32 @@ const preparedHtml=await response.text();assert.match(preparedHtml,/First title/
         assert.doesNotMatch(await result.text(),/<meta name="frontbase-offline" content="public-v1">/);
     }
 }
+{
+ const {resolveLiveDocumentSeo,liveAlternates}=await import('../dist/api/live-document-seo.js');
+ const site='https://canonical.example';
+ for(const [collection,type] of [['articles','Article'],['institutions','CollegeOrUniversity'],['programs','EducationalOccupationalProgram'],[undefined,'WebPage']]){
+    const meta=resolveLiveDocumentSeo({}, {summary:' ',columns:{private:'hidden'},body:'do not leak'}, {title:'عنوان'},site+'/ar/','ar',undefined,collection,'الموقع');
+    assert.equal(meta.description,'عنوان · الموقع');
+    assert.equal(meta.structuredData['@graph'].at(-1)['@type'],type);
+    assert.equal(meta.socialDescription,meta.description);
+    assert.doesNotMatch(JSON.stringify(meta),/hidden|do not leak/);
+ }
+ const policy={defaults:{values:{}},rules:[],overrides:{}};
+ const links=()=>liveAlternates(policy,'programs:1',['en','ar'],'en','/course/',site);
+ assert.deepEqual(links(),[{language:'en',href:site+'/course/'},{language:'ar',href:site+'/ar/course/'}]);
+ policy.rules.push({settings:{values:{indexing:'noindex'}}});
+ assert.equal(links(),undefined,'dynamic exclusions must not leak across locales');
+ policy.overrides['programs:1']={values:{indexing:'index'}};
+ assert.equal(links().length,2);
+ policy.overrides['programs:1'].locales={ar:{indexing:'noindex'}};
+ assert.equal(links(),undefined);
+}
+const noGraph=structuredClone(templates[2].layout);
+noGraph.root.templatePolicy={schemaVersion:1,defaults:{values:{entityType:'none'}},rules:[],overrides:{}};
+const noGraphHtml=await (await renderLiveLayoutPublication(db,'one',new Request('https://live.example/program/'),{
+ ...options,previewDraft:{pageId:templates[2].pageId,layout:noGraph}})).text();
+assert.ok(noGraphHtml.includes('<title>'));
+assert.doesNotMatch(noGraphHtml,/application\/ld\+json/);
 // The private review renders the same public document, with only the supplied draft substituted.
 const seoLayout=structuredClone(templates[2].layout);
 seoLayout.root.templatePolicy={schemaVersion:1,defaults:{values:{
@@ -231,6 +257,7 @@ async function inspectSeo(prefix,extra={}) {
  return renderLiveLayoutPublication(db,'one',new Request('https://live.example'+prefix+'/program/'),{...options,previewDraft:seoDraft,...extra});
 }
 const seoHtml=await (await inspectSeo('')).text();
+assert.doesNotMatch(seoHtml,/<link rel="alternate" hreflang="ar"/,'noindex locale is omitted');
 assert.match(seoHtml,/<title>Study Program one<\/title>/);
 assert.match(seoHtml,/property="og:title" content="Share Program one"/);
 assert.match(seoHtml,/property="og:description" content="Social summary"/);
@@ -296,6 +323,18 @@ const versionedOptions={...options,host:versionedHost,prepared:{pointer:{hash:ve
     const wanted=rows.filter(row=>row.id!==9);
     return {rows:wanted,total:wanted.length};
  }};
+// Inherited SEO uses the same live record, canonical origin and locale without a sibling read.
+for(const prefix of ['', '/ar']){
+ const response=await renderLiveLayoutPublication(db,'one',new Request('https://live.example'+prefix+'/program/'),{...options,host:versionedHost});
+ assert.equal(response.status,200);
+ const markup=await response.text();
+ const graph=JSON.parse(markup.split('<script type="application/ld+json">')[1].split('</script>')[0])['@graph'];
+ assert.equal(graph[0].inLanguage,prefix?'ar':'en');
+ assert.equal(graph[1]['@type'],'EducationalOccupationalProgram');
+ assert.ok(graph[1].description.trim());
+ for(const [lang,base] of [['en',''],['ar','/ar']])
+   assert.ok(markup.includes('<link rel="alternate" hreflang="'+lang+'" href="'+configuration.site.origin+base+'/program/">'));
+}
 const arPreview=await inspectSeo('/ar',{host:versionedHost,previewSeoIdentity:'programs:1'});
 assert.equal(arPreview.status,200);
 const seoPreview=await arPreview.json();

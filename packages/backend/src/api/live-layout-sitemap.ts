@@ -1,3 +1,4 @@
+import {staticIndexability} from './live-document-seo.js';
 import {publicationPathSchema} from '@frontbase/edge-core/directory/publication';
 import {readTemplatePolicy,type TemplatePolicy} from '@frontbase/edge-core/template-policy';
 import type {PageLayoutData} from '@frontbase/edge-core';
@@ -57,11 +58,7 @@ export async function liveLayoutSitemap(layout:LiveLayoutIndex,reader:LivePageRe
     const publicPath=(path:string)=>publicationPathSchema.safeParse(path).success && inspectNamespacePath(path)!=='reserved' &&
         !layout.redirects.some(rule=>rule.from===path) && !/^\/(?:llms?\.txt|sitemap-(?:live|v2)-[^/]+\.xml)\/?$/i.test(path);
     async function indexable(policy:TemplatePolicy,identity:string,locale:string,path:string){
-        const indexing=(group:TemplatePolicy['defaults']|undefined)=>group?.locales?.[locale]?.indexing??group?.values.indexing;
-        const override=indexing(policy.overrides[identity]);
-        if(override)return override==='index';
-        if(policy.rules.some(rule=>indexing(rule.settings)!==undefined))return checkRenderedPolicy(localized(path,locale));
-        return indexing(policy.defaults)!=='noindex';
+        return staticIndexability(policy,identity,locale)??checkRenderedPolicy(localized(path,locale));
     }
 
     // New discovery endpoints yield to existing authored routes or redirects.

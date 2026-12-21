@@ -12,7 +12,7 @@ export function templatePolicyPresentation(layout:PageLayoutData,row:Record<stri
     }};if(!rowAlreadyProjected)visit(layout.content);
     const policy=readTemplatePolicy(layout.root as Record<string,unknown>),result=resolveTemplatePolicy(policy,identity,locale,record,page);
     const root=layout.root??{},context={...page,...root.publicationRecordContext as Record<string,unknown>};
-    return {values:result.values,layout:{...layout,root:{...root,publicationRecordContext:{...context,settings:result.values}}},record};
+    return {policy,values:result.values,layout:{...layout,root:{...root,publicationRecordContext:{...context,settings:result.values}}},record};
 }
 
 /** Reproject localized semantic fields, never feed formatted SEO back into record.title. */
