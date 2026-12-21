@@ -4,8 +4,10 @@ import { datasourcesApi } from '@/modules/dbsync/api/datasources';
 import { useCreateDraft, usePublishDraft } from '@/stores/actions';
 import { Button } from '@/components/ui/button';
 import { getDefaultInputsFromSchema, getDefaultOutputsFromSchema, getNodeSchema } from '@/lib/workflow/nodeSchemas';
+import type { PublicFormDraft } from '@frontbase/edge-core';
 
-export function InquiryFollowUpPreset({onPublished}:{onPublished:(id:string)=>void}) {
+export type FollowUpKind = NonNullable<PublicFormDraft['submission']>['kind'];
+export function InquiryFollowUpPreset({kind,onPublished}:{kind:FollowUpKind;onPublished:(id:string)=>void}) {
     const [source,setSource]=useState('');
     const [draft,setDraft]=useState('');
     const [error,setError]=useState('');
@@ -17,15 +19,17 @@ export function InquiryFollowUpPreset({onPublished}:{onPublished:(id:string)=>vo
         try {
             let id=draft;
             if (!id) {
-                const nodes=['trigger','inquiry_crm','inquiry_confirmation'].map((type,index)=>({
+                const nodes=['form_submitted_trigger','inquiry_crm','inquiry_confirmation'].map((type,index)=>({
                     id:type,type,name:getNodeSchema(type)!.label,position:{x:index*280,y:80},
                     inputs:getDefaultInputsFromSchema(type).map(input=>input.name==='dataSource'?{...input,value:source}:input),
                     outputs:getDefaultOutputsFromSchema(type),
                 }));
                 const edges=nodes.slice(1).map((node,index)=>({
-                    source:nodes[index]!.id,target:node.id,sourceOutput:'output',targetInput:'input',
+                    source:nodes[index]!.id,target:node.id,sourceOutput:index===0?'payload':'receipt',
+                    targetInput:index===0?'inquiry':'receipt',
                 }));
-                const name='Inquiry follow-up · '+sources.data?.find(item=>item.id===source)?.name;
+                const label=kind==='application'?'Application':kind==='appointment'?'Consultation':'Inquiry';
+                const name=label+' follow-up · '+sources.data?.find(item=>item.id===source)?.name;
                 id=(await create.mutateAsync({name,nodes,edges})).id;
                 setDraft(id);
             }
@@ -41,7 +45,7 @@ export function InquiryFollowUpPreset({onPublished}:{onPublished:(id:string)=>vo
             <option value="">Select a Supabase connection</option>
             {sources.data?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
-        <p>Records the inquiry through the datasource’s frontbase_record_inquiry function, then sends the submitter a confirmation.</p>
+        <p>Records the submission in the connected CRM, then sends the submitter a confirmation.</p>
         <Button type="button" size="sm" disabled={!source||create.isPending||publish.isPending} onClick={save}>Create and publish workflow</Button>
         {(error||sources.isError) && <p role="alert">{error||'Could not load datasources.'}</p>}
     </div>;
