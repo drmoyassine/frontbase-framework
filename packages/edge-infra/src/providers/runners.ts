@@ -34,14 +34,17 @@ export interface D1DatabaseBinding {
 /** A libsql client as a DbRunner (:memory:, file:, libsql://). */
 export function sqliteRunner(url: string, authToken?: string, fetchImpl?: ServiceFetch): DbRunner & {close():void} {
     const client=createClient(libsqlHttpConfig(url,authToken,fetchImpl));
-    return {...libsqlRunner(client),close:()=>client.close()};
+    const runner = libsqlRunner(client);
+    // Native libSQL detaches its connection when starting a transaction.
+    // Only ordinary persistent files can safely reopen after migration.
+    if (client.protocol === 'file' && /^file:[^%?#]+$/.test(url) && !url.includes(':memory:')) {
+        runner.sqliteMigrationTransaction = libsqlWriteTransaction(client);
+    }
+    return {...runner, close: () => client.close()};
 }
 
 /** Build a DbRunner from an existing libsql client (shared by sqliteRunner + turso). */
 export function libsqlRunner(client: Client): DbRunner {
-    // The HTTP client pins transactions to one server connection. Native file/
-    // memory clients retain their existing lifecycle (a new :memory: connection
-    // would otherwise create a different database after a transaction).
     const atomicWrite = async (statements:ReadonlyArray<{sql:string;params?:unknown[]}>) => {
         await client.batch(statements.map(s=>({sql:s.sql,args:(s.params??[]) as never[]})), 'write');
     };
@@ -49,28 +52,31 @@ export function libsqlRunner(client: Client): DbRunner {
     return {
         ...libsqlStatements(client),atomicWrite,
         dialect: 'sqlite',
-        async transaction(work) {
-            // Write intent acquires the database lock before migration discovery.
-            // The web client keeps all statements on the same HTTP transaction.
-            const transaction = await client.transaction('write');
-            try {
-                const value = await work({
-                    ...libsqlStatements(transaction), dialect: 'sqlite',
-                    // Already inside the write-locked transaction: one HTTP batch,
-                    // without opening a nested transaction or releasing its lock.
-                    atomicWrite: async statements => {
-                        await transaction.batch(statements.map(s => ({sql:s.sql,args:(s.params??[]) as never[]})));
-                    },
-                });
-                await transaction.commit();
-                return value;
-            } catch (error) {
-                await transaction.rollback().catch(() => {});
-                throw error;
-            } finally {
-                transaction.close();
-            }
-        },
+        transaction: libsqlWriteTransaction(client),
+    };
+}
+
+function libsqlWriteTransaction(client: Client): NonNullable<DbRunner['transaction']> {
+    return async work => {
+        // Acquire write intent before discovering which versions are pending.
+        const transaction = await client.transaction('write');
+        try {
+            const value = await work({
+                ...libsqlStatements(transaction), dialect: 'sqlite',
+                // Already inside the write-locked transaction: one batch,
+                // without opening a nested transaction or releasing its lock.
+                atomicWrite: async statements => {
+                    await transaction.batch(statements.map(s => ({sql:s.sql,args:(s.params??[]) as never[]})));
+                },
+            });
+            await transaction.commit();
+            return value;
+        } catch (error) {
+            await transaction.rollback().catch(() => {});
+            throw error;
+        } finally {
+            transaction.close();
+        }
     };
 }
 
