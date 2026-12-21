@@ -12,6 +12,10 @@ Reviewed 2026-12-21 · main `17a000c8` · pre-merge control `c3405c00` · integr
 
 The [shared bundle measurements](../../evidence/m4-shared-bundles.md) describe an earlier build. The [combined results](#integration-check) establish correctness for the tested paths. Production, DNS, package releases and release scope are unchanged.
 
+### Integrated roadmap
+
+Use this table for execution order. Keep the [original refactoring and performance gates](#five-milestones), [P0–P14 evidence](#execution-order-and-exit-evidence) and [cleanup phases 0–12](framework-cleanup-and-optimization.md#how-the-plans-fit-together) intact. The [local-first plan](framework-local-first-sync.md) extends the roadmap with a proposed M6. Only the direction is decided. No engine replacement, Cloud unlock or release expansion has been approved.
+
 | Milestone | Status | Decision |
 | --- | --- | --- |
 | M1 · P0–P1 | Closed | [Six-package audit](../../evidence/p1-architecture-audit.md) and ten priorities established. Keep the same measurement rules. |
@@ -19,6 +23,11 @@ The [shared bundle measurements](../../evidence/m4-shared-bundles.md) describe a
 | M3 · P7–P10 | Closed with two holds | Keep the existing writer, reader and renderer. The publication cycle fix merged. [Restoration passed 28/28](#m3-exit-review). Carry three earlier CPU stops to M5. |
 | M4 · P11–P13 | Active · integration pending | Browser and Builder measurement rounds ended. Hold the chart split and first-edit index. Review the [three P13 changes](#remaining-m4-work), test the installed package and record gaps. |
 | M5 · P14 | Queued | Qualify the pinned candidate by host, starting with the uncached Cloudflare EN/AR path. Report Vercel with its tested database separately. |
+| M6 · P15–P21 | Proposed after M5 | [Local-first with sync](framework-local-first-sync.md#proposed-delivery-sequence). Preserve existing browser recovery and server authority. Test a bounded, read-only Saved View in EN/AR before considering writeback. |
+
+**One work queue.** Finish the [combined P13 review](#remaining-m4-work) from main, pin a candidate, then qualify each supported host. Preserve the M2 query and translation boundaries, M3 publication and rollback checks, and M4 browser, isolation and package baselines for M6. Stop performance work when gains flatten. Keep correctness and authorization mandatory.
+
+**Cleanup stays visible.** Phases 0–8 and A/B.3 are complete. Keep 9–11 parked pending a separate decision. Phase 12 records continue across all milestones. The [cleanup crosswalk](framework-cleanup-and-optimization.md#how-the-plans-fit-together) assigns future sync checks without reopening held experiments.
 
 ### What can move forward
 
