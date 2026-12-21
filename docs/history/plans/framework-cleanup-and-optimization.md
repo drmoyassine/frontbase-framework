@@ -4,7 +4,7 @@ Initial inventory from `2324c198`. Reviewed 2026-12-21 · main `17a000c8` · pre
 
 ## Resume here
 
-**2026-12-21 · Cleanup 0–8 and A/B.3 complete.** The [architecture roadmap](framework-architecture-performance.md#five-milestones) owns P0–P14. M1–M3 are closed. [PR #83](https://github.com/drmoyassine/frontbase-framework/pull/83) merged 14 selected changes. [Combined P13 evidence](../../evidence/m4-p13-combined.md). M4 closed locally. Keep all three P13 changes with the native contention repair and rebuilt Vercel entry. The runtime candidate is `2f15ad4c` on `codex/p13-combined-review`. Cleanup 9–11 reviewed on the [qualification candidate](../../evidence/m5-qualification-followup.md). Phase 12 records remain active.
+**2026-12-21 · Cleanup 0–8 and A/B.3 complete.** The [architecture roadmap](framework-architecture-performance.md#five-milestones) owns P0–P14. M1–M3 are closed. [PR #83](https://github.com/drmoyassine/frontbase-framework/pull/83) merged 14 selected changes. [Combined P13](../../evidence/m4-p13-combined.md) remains the M4 integration baseline. Cleanup 9–11 reviewed. Phase 12 remains active. [M5 candidate qualification](../../evidence/m5-final-qualification.md) covers the current candidate `68c1d890` on `codex/m5-host-qualification`.
 
 ### How the plans fit together
 
@@ -21,7 +21,7 @@ The two numbering systems track different work. Reuse results only for the same 
 | 11 · Integrations | [A/B.3](../../evidence/cloud-scope-ab.md#ab3-hosted-verification) and matching P14 provider evidence | Recheck invitation and project-switch failures. Exercise remaining real provider and cross-tenant operations. Simulated checks remain labeled separately. |
 | 12 · Records | [Roadmap status](framework-architecture-performance.md#execution-order-and-exit-evidence), [audit](../PUBLIC-RELEASE-AUDIT.md) and [milestones](../MILESTONES.md) | Refresh inventories, compatibility exceptions, package sizes and support boundaries. Record unresolved decisions before closeout. |
 
-**Next decision.** [M5 Cloudflare preflight](../../evidence/m5-cloudflare-preflight.md) passed on isolated fixtures. The [M5 live crawl](../../evidence/m5-live-crawl.md) reconciled all historical URLs but failed sustained serving. Keep M5 open. Use a short interleaved control and investigate metadata before repeating [host qualification](framework-architecture-performance.md#qualification-checklist). Installed Node, Docker, local Workers with D1 and the [local HTTP libSQL test](framework-architecture-performance.md#why-http-libsql) passed. Keep the [chart split](../../evidence/m4-browser-comparison.md) out. The planning branch contains held experiments and must stay separate. No hosted setup or database migration is proposed.
+**Next decision.** Hold M5 after two traced CPU terminations. The three publication optimizations, CI and the hosted pointer-first rollback rehearsal are complete. The existing publication uses earlier artifacts. Compare both failed pages with a freshly compiled isolated copy before another uncached census. Finish the remaining [host checks](framework-architecture-performance.md#qualification-checklist) on approved staging stores. Keep the [chart split](../../evidence/m4-browser-comparison.md) out and preserve the planning branch separately.
 
 The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
 
