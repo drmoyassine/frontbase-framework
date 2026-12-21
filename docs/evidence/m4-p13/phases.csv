@@ -1,0 +1,9 @@
+id,phase,seconds,exit
+A,install,137.026,0
+A,build,235.558,0
+A,check,63.824,0
+A,quality,45.307,0
+B,install,84.276,0
+B,build,228.392,0
+B,check,67.871,0
+B,quality,47.495,0
