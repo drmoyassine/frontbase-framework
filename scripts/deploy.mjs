@@ -152,7 +152,7 @@ if (cloud) {
     }
 }
 console.log('→ building examples/cf-full (engine + console + admin console, one artifact)...');
-const build = spawnSync('node', ['build.mjs'], {
+const build = spawnSync('node', ['build.mjs', '--target', 'cloudflare'], {
     cwd: cfFullDir,
     stdio: 'inherit',
     env: { ...process.env, FRONTBASE_SKIP_VERCEL_STAGE: '1' },

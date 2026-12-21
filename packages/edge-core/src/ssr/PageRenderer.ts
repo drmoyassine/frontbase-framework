@@ -249,10 +249,10 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
                         if (binding) {
                             return resolveHiddenFiltersSSR(binding, context).then(({ resolved, pending }) => {
                                 resolvedProps.binding = { ...binding, _resolvedHiddenFilters: resolved, _pendingHiddenFilters: pending };
-                                return combinedCSS + renderDataComponent(type, id, resolvedProps, childrenHtml);
+                                return combinedCSS + renderDataComponent(type, id, resolvedProps, childrenHtml, context.app?.navigationLocale);
                             });
                         }
-                        return combinedCSS + renderDataComponent(type, id, resolvedProps, childrenHtml);
+                        return combinedCSS + renderDataComponent(type, id, resolvedProps, childrenHtml, context.app?.navigationLocale);
 
                     case 'layout':
                         // Builder responsive styles live in stylesData; preserve automatic section-nav enhancement.
@@ -327,7 +327,7 @@ export async function renderPage(
     const route=rootProps.publicationRecordContext as Record<string,unknown>|undefined;
     if(route)context={...context,page:{...context.page,...publicationPageContext(route)}};
     const navigationContext=rootProps.localeNavigation as {locale?:string;origins?:string[]}|undefined;
-    context={...context,app:{...context.app,siteNavigationOrigin:rootProps.siteNavigationOrigin,navigationLocale:navigationContext?.locale,navigationOrigins:navigationContext?.origins}};
+    context={...context,app:{...context.app,siteNavigationOrigin:rootProps.siteNavigationOrigin,navigationLocale:navigationContext?.locale ?? (context.system?.env === 'builder' ? context.app?.navigationLocale : undefined),navigationOrigins:navigationContext?.origins}};
     const { rootStyle, rootClass } = resolveRootStyles(rootProps);
 
     // Render all top-level components (async) - wrapped for proper block layout

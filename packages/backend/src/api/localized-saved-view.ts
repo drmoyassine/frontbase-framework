@@ -2,7 +2,7 @@ import type {DbRunner} from '@frontbase/edge-infra';
 import {localizedPageResult,localizedPageSql,recordLocalizationJoin,recordSqlIdentifier} from '@frontbase/compiler/queries/directory';
 import {recordLocalizationCollection,type RecordLocalizationPolicy,type RecordLocalizationTarget,type RecordLocalizationLegacy} from './record-localization-policy.js';
 import {savedWhere} from './saved-view-query.js';
-import {buildWhere,parseFilterList} from './routes/sync.js';
+import { buildWhere, parseFilterList } from './query/filters.js';
 import type {RpcQueryPayload} from './rpc-body.js';
 
 /** Only the server's publication executor can attach this context to a Request. */

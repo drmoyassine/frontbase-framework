@@ -61,7 +61,7 @@ const deployToken = process.env.DENO_DEPLOY_TOKEN;
 
 // ---- 0. Build + gates (the gates read dist/ + deno-dist/; the deploy ships deno-dist/) ----
 console.log('→ building examples/cf-full (deno bundle + deno-dist staging + console-dist)...');
-const build = spawnSync('node', ['build.mjs'], { cwd: exampleRoot, stdio: 'inherit' });
+const build = spawnSync('node', ['build.mjs', '--target', 'deno'], { cwd: exampleRoot, stdio: 'inherit' });
 if (build.status !== 0) {
     console.error('\n✗ build failed — fix the error above before deploying.');
     process.exit(1);

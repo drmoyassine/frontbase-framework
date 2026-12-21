@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createPublicFormDraft, createInquiryForm, publicFormDraftSchema, readInquiryFields } from '../dist/index.js';
+import { renderPage, createPublicFormDraft, createInquiryForm, publicFormDraftSchema, readInquiryFields } from '../dist/index.js';
 import { homepageDisplayFields, applyHomepageDisplayFields } from '../dist/localization/surfaces.js';
 import { localizedPublicForm } from '../dist/forms/public-form.js';
 import { renderPublicFormDraft } from '../dist/ssr/components/publicForm.js';
@@ -8,7 +8,19 @@ const form = createPublicFormDraft();
 const render = value => renderDataComponent('Form', 'application', { publicFormDraft: value }, '');
 assert(publicFormDraftSchema.safeParse(form).success);
 const html = render(form);
+for (const [value, message] of [[form,'للمعاينة فقط'],[createInquiryForm(),'لا يمكن إرسال الاستفسار']]) {
+    const preview=renderDataComponent('Form','preview',{publicFormDraft:value},'', 'ar-KW');
+    assert(preview.includes(message));
+    assert(preview.includes('<fieldset disabled'));
+    assert(!/<form\b|type="submit"|action=/.test(preview));
+}
 assert(html.includes('Preview only. Applications are not being collected.'));
+// A cold draft has no injected localeNavigation. Exercise the full renderer.
+const draftLayout={root:{},content:[{type:'Form',id:'contact',props:{publicFormDraft:createInquiryForm()}}]};
+const context={app:{navigationLocale:'ar'},system:{env:'builder'},page:{slug:'example'}};
+assert.match(await renderPage(draftLayout,context),/لا يمكن إرسال الاستفسار/);
+assert.match(await renderPage({...draftLayout,root:{localeNavigation:{locale:'en'}}},context),/Inquiry submission is unavailable/);
+assert.match(await renderPage(draftLayout,{...context,system:{env:'production'}}),/Inquiry submission is unavailable/);
 assert(html.includes('type="email"'));
 assert(html.includes('for="application-field-1"'));
 assert(!/<form\b|data-react-component|data-fb-hydrate|action=|type="submit"/.test(html));

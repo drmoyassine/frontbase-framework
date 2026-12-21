@@ -39,7 +39,8 @@ export function renderDataComponent(
     type: string,
     id: string,
     props: Record<string, unknown>,
-    childrenHtml: string
+    childrenHtml: string,
+    locale?: unknown
 ): string {
     // Modify props to ensure hydration uses edge mode
     const hydrationProps = {
@@ -56,7 +57,7 @@ export function renderDataComponent(
             return renderDataTable(id, props, propsJson);
 
         case 'Form':
-            return renderForm(id, props, childrenHtml, propsJson);
+            return renderForm(id, props, childrenHtml, propsJson, typeof locale === 'string' ? locale : 'en');
 
         case 'InfoList':{
             const merged=props.binding?{...hydrationProps,binding:{...(props.binding as Record<string,unknown>),recordId:props.recordId??(props.binding as any).recordId,fieldOrder:props.fieldOrder??(props.binding as any).fieldOrder,fieldOverrides:props.fieldOverrides??(props.binding as any).fieldOverrides}}:props;
@@ -191,8 +192,8 @@ function renderDataTable(id: string, props: Record<string, unknown>, propsJson: 
     </div>`;
 }
 
-function renderForm(id: string, props: Record<string, unknown>, childrenHtml: string, propsJson: string): string {
-    if (props.publicFormDraft !== undefined) return renderPublicFormDraft(id, props.publicFormDraft, undefined, props);
+function renderForm(id: string, props: Record<string, unknown>, childrenHtml: string, propsJson: string, locale: string): string {
+    if (props.publicFormDraft !== undefined) return renderPublicFormDraft(id, props.publicFormDraft, undefined, props, {}, locale);
     const binding = props.binding as Record<string, unknown> || {};
     const title = escapeHtml(String(props.title || 'Form'));
     const tableName = (props._tableName as string) || (binding.tableName as string) || props.tableName as string || props.table as string || '';

@@ -1,12 +1,12 @@
 import {readTemplatePolicy} from '../template-policy.js';
 import { z } from 'zod';
-import { directoryConfigurationSchema, directoryConfigurationReadiness, sitePageReferenceSchema } from './configuration.js';
+import { directoryConfigurationSchema, directoryConfigurationReadiness, sitePageReferenceSchema } from './contract.js';
 import { directoryLayoutQueries } from './bindings.js';
 import { editorialBodySchema, editorialCoverUrlSchema } from './editorial.js';
 import type { PageLayoutData } from '../ssr/types.js';
 import {menuReferenceSchema} from '../menus.js';
 import {applyBlockVersion,validateBlockVersions} from '../block-versions.js';
-import {publicationListSourceSchema} from './standard-repeater.js';
+import {publicationListSourceSchema} from './publication-list.js';
 import {liveViewBindingSchema,liveViewBindings} from './live-list.js';
 
 /** Server-side capture contract. Never an input accepted from an anonymous browser. */

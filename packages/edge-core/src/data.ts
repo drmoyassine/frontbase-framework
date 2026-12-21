@@ -3,6 +3,7 @@
  * The engine NEVER sees SQL, connection strings, or secrets — only query IDs.
  */
 import type { SiteManifest, QueryContext } from './manifest.js';
+import { copyRows } from './query-rows.js';
 
 export interface DataProvider {
     /** Execute a registered query by ID. NEVER raw SQL. */
@@ -20,11 +21,8 @@ export function directProvider(manifest: SiteManifest): DataProvider {
         async query(queryId, params = {}, ctx = {}) {
             const q = manifest.queries[queryId];
             if (!q) throw new Error(`unknown_query: ${queryId}`);
-            if (q.execute) return q.execute(params, ctx);
-            // Return a shallow copy of baked rows: the manifest is shared across
-            // requests, so handing out the live array lets a consumer mutating
-            // the result corrupt every subsequent render.
-            if (q.rows) return q.rows.map((r) => ({ ...r }));
+            if (q.execute) return copyRows(await q.execute(params, ctx));
+            if (q.rows) return copyRows(q.rows);
             throw new Error(`query_has_no_executor: ${queryId}`);
         },
     };

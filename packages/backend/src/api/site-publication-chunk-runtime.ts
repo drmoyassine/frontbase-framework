@@ -11,7 +11,7 @@ import type { PageLayoutData, EngineOptions, PageEntry } from '@frontbase/edge-c
 import { publicationPathSchema } from '@frontbase/edge-core/directory/publication';
 import { readPublicationManifest, type SitePublicationManifest } from './site-publication-manifest.js';
 import { createChunkDirectoryQueries,localizedIndexTitleReader,type LocalizedQueryPlan } from './site-publication-chunk-queries.js';
-import { PublicationRequestError } from './site-publication-runtime.js';
+import { PublicationRequestError } from './publication-request-error.js';
 import { projectPublicationListRows,type PublishedLiveQuery } from './publication-list-source.js';
 import { localeDirection } from '@frontbase/edge-core/localization';
 

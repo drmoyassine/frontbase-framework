@@ -19,6 +19,7 @@ export const workspaceOfflineEnabled=()=>{
     try{return localStorage.getItem(disabledKey)!=='1'}catch{return false}
 };
 export const hasOfflinePassphrase=()=>!!pointer(workspace)?.wrapped;
+export const workspaceDenied='frontbase:workspace-denied';
 export const workspaceChange='frontbase:workspace-offline-changed';
 function notifyWorkspace(){window.dispatchEvent(new Event(workspaceChange))}
 const visitorIdentity='fb.offline.v1.visitorSession';
@@ -120,6 +121,7 @@ async function connect(surface:string,p:Pointer,storageKey:string|undefined,veri
                 // A stale response must not remove another tab's new enrollment.
                 if(pointer(surface)?.scope===p.scope)forget(surface);
                 else close(surface);
+                if(surface===workspace)window.dispatchEvent(new Event(workspaceDenied));
             }
             throw err;
         }
