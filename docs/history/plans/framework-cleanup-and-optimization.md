@@ -1,6 +1,6 @@
 # Framework cleanup and optimization
 
-Initial inventory from `2324c198`. Reviewed 2026-12-20 · main `17a000c8` · pre-merge control `c3405c00` · integration head `f76d916a`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
+Initial inventory from `2324c198`. Reviewed 2026-12-21 · main `17a000c8` · pre-merge control `c3405c00` · integration head `f76d916a`. [Release audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [A/B staging results](../../evidence/cloud-scope-ab.md#ab3-hosted-verification)
 
 ## Resume here
 
@@ -17,7 +17,7 @@ Cleanup phases 9–12 remain parked for implementation. Continue maintaining evi
 | 11 · Integrations | [A/B.3](../../evidence/cloud-scope-ab.md#ab3-hosted-verification) and matching P14 provider evidence | Recheck invitation and project-switch failures. Exercise remaining real provider and cross-tenant operations. Simulated checks remain labeled separately. |
 | 12 · Records | [Roadmap status](framework-architecture-performance.md#execution-order-and-exit-evidence), [audit](../PUBLIC-RELEASE-AUDIT.md) and [milestones](../MILESTONES.md) | Refresh inventories, compatibility exceptions, package sizes and support boundaries. Record unresolved decisions before closeout. |
 
-**Current next action.** Keep the existing chart delivery after the [matched EN/AR experiment](../../evidence/m4-browser-comparison.md). Pair P13 build and startup timings at `c3405c00` and `17a000c8`. Follow the [M4 checks](framework-architecture-performance.md#remaining-m4-work). When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
+**Current next action.** Keep the existing chart delivery after the [matched EN/AR experiment](../../evidence/m4-browser-comparison.md). Use the [P13 results](../../evidence/m4-p13.md) to test one narrow Node import path against merged main. Measure startup and first use, then review fresh-file migration costs separately. Follow the [M4 checks](framework-architecture-performance.md#remaining-m4-work). When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
 
 The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
 
@@ -79,7 +79,8 @@ Historical control only. The [reference PR run](https://github.com/drmoyassine/f
 - [x] Check the combined package inventory, permission changes, timer recovery and Smart routing on the isolated candidate. See [coverage and limitations](framework-architecture-performance.md#integration-check).
 - [x] Verify the integrated tree through [PR verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/50646137879) and [main verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/50647695074). All 14 PR jobs passed on the first attempt in 13 min 30 s. Main verified the same tree in 30 s and reused those results. Both figures measure wall time.
 - [x] Pair [EN/AR browser measurements](../../evidence/m4-browser-comparison.md) at `c3405c00` and `17a000c8`. Keep the chart prototype out.
-- [ ] Pair build and cold startup measurements at those revisions. Match revision, provider and scenario before reusing [M5 results](framework-architecture-performance.md#qualification-checklist).
+- [x] Pair [build and cold startup measurements](../../evidence/m4-p13.md) at those revisions.
+- [ ] Verify the tracked Vercel entry against a second clean build and the actual upload path. Review HTTP libSQL and target parity. Match revision, provider and scenario before reusing [M5 results](framework-architecture-performance.md#qualification-checklist).
 - [ ] Reconcile older API inventories with current coverage while preserving historical counts. Refresh CI timings and archive measurements after the other phases. Explain changes from offline and FrontAgent development.
 - [ ] Check links and reconcile open items with the audit and milestones. Record final evidence, unresolved risks and the next owner action. Keep release claims within the [release strategy](../PUBLIC-RELEASE-STRATEGY.md).
 
