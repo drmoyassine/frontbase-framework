@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { sdkHandoff } from './sdk-handoff.mjs';
 import { dirname, resolve } from 'node:path';
-import { copyFile, cp, mkdir, writeFile, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { chmod, copyFile, cp, mkdir, writeFile, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -49,6 +49,9 @@ if (sdk) {
         },
     });
     await copyFile(resolve(root,'THIRD-PARTY-NOTICES.txt'),resolve(outDir,'THIRD-PARTY-NOTICES.txt'));
+    // A standalone Console build copies this notice directly. The SDK handoff
+    // writes it afresh, so keep both archive paths at the same file mode.
+    await chmod(resolve(outDir, 'THIRD-PARTY-NOTICES.txt'), 0o644);
     if (!forConsole) handoff?.record();
 }
 for (const [name, expected] of shared) {
@@ -59,7 +62,11 @@ if (forConsole) {
     try {
         await cp(outDir, resolve(stage, 'dist'), {recursive:true});
         for (const file of ['package.json','index.d.ts','README.md','LICENSE','THIRD-PARTY-NOTICES.txt']) {
-            await copyFile(resolve(root,file),resolve(stage,file));
+            const target = resolve(stage, file);
+            await copyFile(resolve(root, file), target);
+            // Docker build contexts from Windows can mark these documents executable.
+            // npm pack preserves that bit. Normalize only the private staging copy.
+            await chmod(target, 0o644);
         }
         const filename = execSync('npm pack --ignore-scripts --offline --silent', {cwd:stage, encoding:'utf8'}).trim();
         if (!/^frontbase-frontagent-[\d.]+\.tgz$/.test(filename)) throw new Error('Unexpected npm tarball name');

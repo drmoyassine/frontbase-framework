@@ -24,11 +24,11 @@ function contentEpoch(): number {
   const root = path.join(fileURLToPath(new URL("./src", import.meta.url)));
   const hash = crypto.createHash("sha256");
   const walk = (dir: string): void => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, "en-US"))) {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p);
       else {
-        hash.update(path.relative(root, p));
+        hash.update(path.relative(root, p).split(path.sep).join("/"));
         hash.update(fs.readFileSync(p));
       }
     }

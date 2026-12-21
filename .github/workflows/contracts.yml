@@ -59,6 +59,8 @@ jobs:
           node scripts/quality/dependencies.mjs
       - name: Build
         run: pnpm -r build
+      - name: Verify committed Vercel function against the neutral build
+        run: node scripts/ci/vercel-snapshot.mjs
       - name: Check all npm archive sizes
         run: |
           set -o pipefail

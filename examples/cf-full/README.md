@@ -20,6 +20,8 @@ GET  /api/console/setup/*  retained first-run initialization surface
 ANY  /api/console/*        410 Gone for every other legacy route
 ```
 
+For Vercel, run `pnpm build --target vercel` from the workspace root with no provider or timestamp overrides. Commit the regenerated `api/cms.mjs` with any changes to its inputs. CI checks the committed file against the rebuilt function before archiving. Run `node scripts/ci/vercel-snapshot.mjs` after committing to repeat this check. A provider-specific native setup build can contain different installation metadata.
+
 ## Build one host
 
 Run from the repository root after `pnpm install --frozen-lockfile`. Each command rebuilds the workspace dependencies and shared browser assets before emitting its own server files in `examples/cf-full`. These commands build locally and do not deploy.
@@ -153,7 +155,7 @@ This example is the deploy-matrix home. One Hono app, per-host entries in
 |---|---|---|---|---|
 | Cloudflare | `src/worker.ts` → `dist/worker.mjs` | Workers Static Assets | **D1 binding** | `pnpm run deploy:cf-full` (root) |
 | Node/Docker | `src/node.ts` → `dist/node.mjs` | `src/assets-disk.ts` over `console-dist/` | **`file:/data/app.db`** | `docker compose up -d --build` |
-| Vercel Edge | `src/vercel.ts` → `dist/vercel.mjs` ≡ `api/cms.mjs` | `vercel.json` CDN matrix | **Turso** (or D1-over-REST) | `pnpm run deploy:vercel -- --project <name>` |
+| Vercel Node | `src/vercel.ts` → `dist/vercel.mjs` ≡ `api/cms.mjs` | `vercel.json` CDN matrix | **Turso** (or D1-over-REST) | `pnpm run deploy:vercel -- --project <name>` |
 | Deno Deploy | `src/deno.ts` → `deno-dist/deno.mjs` | disk shim over `deno-dist/console-dist/` | **Turso** (or D1-over-REST) | `pnpm run deploy:deno -- --project <name>` |
 
 State-db precedence on every host: `APP_DB_URL` (Turso/`:memory:`/`file:`) → the
