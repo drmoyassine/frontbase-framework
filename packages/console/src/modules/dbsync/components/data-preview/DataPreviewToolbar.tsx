@@ -1,8 +1,10 @@
 import React from 'react';
-import { Search, Plus, Trash2, Filter, ChevronDown, X } from 'lucide-react';
+import { RefreshCw, Search, Plus, Trash2, Filter, ChevronDown, X } from 'lucide-react';
 import { ColumnsDropdown } from './ColumnsDropdown';
 
 interface DataPreviewToolbarProps {
+    refreshRows?: () => Promise<void>;
+    refreshing?: boolean;
     filterEditor?: React.ReactNode;
     filters: { field: string; operator: string; value: string }[];
     updateFilter: (index: number, f_key: 'field' | 'operator' | 'value', value: string) => void;
@@ -32,7 +34,7 @@ interface DataPreviewToolbarProps {
 }
 
 export const DataPreviewToolbar = ({
-    filterEditor,
+    refreshRows, refreshing, filterEditor,
     filters,
     updateFilter,
     removeFilter,
@@ -172,6 +174,11 @@ export const DataPreviewToolbar = ({
                     )}
                 </div>
 
+                {refreshRows && <button type="button" title="Refresh rows" aria-label="Refresh rows"
+                    className="shrink-0 rounded p-2 hover:bg-muted disabled:opacity-50"
+                    disabled={refreshing} onClick={() => void refreshRows()}>
+                    <RefreshCw aria-hidden="true" size={14} className={refreshing ? 'animate-spin' : ''}/>
+                </button>}
                 <ColumnsDropdown
                     isColumnsDropdownOpen={isColumnsDropdownOpen}
                     setIsColumnsDropdownOpen={setIsColumnsDropdownOpen}

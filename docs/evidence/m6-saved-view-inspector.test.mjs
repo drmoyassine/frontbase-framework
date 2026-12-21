@@ -10,7 +10,23 @@ for (const language of ['en', 'ar']) {
     issuedAt: Date.UTC(2026, 11, 21), maxRows: 1, maxBytes: 128 }
   const now = grant.issuedAt + 1
   const title = language === 'ar' ? 'جامعة المثال' : 'Example University'
-  const view = () => preparedView(grant, ['title'], [{ title }])
+  function displayedView(grant, fields, rows) {
+    const page = rows.map((values, n) => ({ id: String(n), values }))
+    return preparedView(grant, fields, page, page.map(row => row.id))
+  }
+  test(language + ' retains only displayed records and excludes prefetch and duplicate appearances', () => {
+    const page = [
+      { id: 'one', values: { title } },
+      { id: 'two', values: { title: 'unseen' } },
+      { id: 'one', values: { title } },
+    ]
+    hidden(preparedView(grant, ['title'], page).render(current, now))
+    const html = preparedView(grant, ['title'], page, ['one', 'one', 'missing']).render(current, now)
+    assert.ok(html.includes(title))
+    assert.doesNotMatch(html, /unseen/)
+    assert.equal(html.match(/<li>/g)?.length, 1)
+  })
+  const view = () => displayedView(grant, ['title'], [{ title }])
   const hidden = html => assert.doesNotMatch(html, /reader|title|Example|جامعة|secret|<li>/)
   test(language + ' shows the approved local subset and expiry with the correct direction', () => {
     const inspector = view()
@@ -40,16 +56,16 @@ for (const language of ['en', 'ar']) {
   })
   test(language + ' rejects unapproved fields, excess rows, UTF-8 overflow and missing grants', () => {
     for (const inspector of [
-      preparedView(null, ['title'], [{ title }]),
-      preparedView(grant, ['secret'], [{ secret: title }]),
-      preparedView(grant, ['title'], [{ title, secret: 'private' }]),
-      preparedView(grant, ['title'], [{ title }, { title }]),
-      preparedView(grant, ['title'], [{ title: 'ع'.repeat(65) }]),
+      displayedView(null, ['title'], [{ title }]),
+      displayedView(grant, ['secret'], [{ secret: title }]),
+      displayedView(grant, ['title'], [{ title, secret: 'private' }]),
+      displayedView(grant, ['title'], [{ title }, { title }]),
+      displayedView(grant, ['title'], [{ title: 'ع'.repeat(65) }]),
     ]) hidden(inspector.render(current, now))
   })
   test(language + ' escapes text and isolates the saved fixture from later edits', () => {
     const rows = [{ title: '<script>' }]
-    const inspector = preparedView(grant, ['title'], rows)
+    const inspector = displayedView(grant, ['title'], rows)
     rows[0].title = 'changed'
     assert.match(inspector.render(current, now), /&lt;script&gt;/)
   })

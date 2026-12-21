@@ -31,6 +31,9 @@ it('uses the existing inspector header, sidebar and results for a saved view wit
  expect(screen.getByRole('link',{name:'Explore · Default'}).getAttribute('href')).toContain('/builder/explore');
  expect(screen.getByPlaceholderText('Filter tables...')).toBeTruthy();
  expect(mocks.post).toHaveBeenCalledWith('/views/selected/preview/',{page:1},expect.objectContaining({signal:expect.anything()}));
+ mocks.post.mockResolvedValueOnce({data:{rows:[{id:1,title:'Fresh campus'}],total:1,pageSize:25}});
+ fireEvent.click(screen.getByRole('button',{name:'Refresh rows'}));
+ expect(await screen.findByText('Fresh campus')).toBeTruthy();
  expect(mocks.session).not.toHaveBeenCalled();
  expect(mocks.saveSession).not.toHaveBeenCalled();
 });

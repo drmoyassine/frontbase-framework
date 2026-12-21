@@ -23,9 +23,9 @@ Use this table for execution order. Keep the [original refactoring and performan
 | M3 · P7–P10 | Closed with two holds | Keep the existing writer, reader and renderer. The publication cycle fix merged. [Restoration passed 28/28](#m3-exit-review). Carry three earlier CPU stops to M5. |
 | M4 · P11–P13 | Integrated via #84 | [Combined P13 evidence](../../evidence/m4-p13-combined.md). Keep the lock repair with the migration change. Chart splitting and the first-edit index stay on hold. |
 | M5 · P14 | Crawl accepted with exceptions | [M5 crawl](../../evidence/m5-final-qualification.md). Testing stopped by owner decision. Hosted Vercel and Deno remain open. |
-| M6 · P15–P21 | P15 model under test | [Resource policy](framework-local-first-sync.md#proposed-delivery-sequence). No replication enabled. Next verify a read-only scoped inspector in EN/AR. |
+| M6 · P15–P21 | P15 model under test | [Resource policy](framework-local-first-sync.md#proposed-delivery-sequence). EN/AR inspector fixture verified. Next connect automatic access to approved, displayed records. No replication enabled. |
 
-**Next work.** Start the [P15 read-only inspector](framework-local-first-sync.md#proposed-delivery-sequence) on consolidated main. The Study-in-USA crawl is closed for this candidate. Retain the two CPU failures for future reference. Keep the remaining host checks separate and paused. Restore the prior publication before reverting the runtime.
+**Next work.** Connect the [P15 viewed-record policy](framework-local-first-sync.md#automatic-sync-for-viewed-records) to verified grants and visibility events. The Study-in-USA crawl is closed for this candidate. Retain the two CPU failures for future reference. Keep the remaining host checks separate and paused. Restore the prior publication before reverting the runtime.
 
 **Cleanup stays visible.** Phases 0–8 and A/B.3 are complete. Keep 9–11 parked pending a separate decision. Phase 12 records continue across all milestones. The [cleanup crosswalk](framework-cleanup-and-optimization.md#how-the-plans-fit-together) assigns future sync checks without reopening held experiments.
 

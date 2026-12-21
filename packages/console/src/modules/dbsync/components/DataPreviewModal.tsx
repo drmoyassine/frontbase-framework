@@ -188,6 +188,8 @@ const DataInspector = (props: DataPreviewModalProps) => {
                             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                                 {activeTab === 'table' && (
                                     <DataPreviewToolbar
+                                        refreshRows={actions.refreshLists}
+                                        refreshing={isFetchingData}
                                         filterEditor={props.savedView && <section aria-label="Saved view filters" className="w-full min-w-0 space-y-2">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-sm font-medium">Filters</span>

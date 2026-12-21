@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { listInvalidation } from '@frontbase/types';
 import {repeaterFilters} from '../../../../console/packages/datatable/src/filterConfig';
 import {ListToolbar} from '../../../../console/packages/datatable/src/components/ListToolbar';
 import {Pagination,ListCount} from '../../../../console/packages/datatable/src/components/Pagination';
@@ -109,7 +111,7 @@ export function Repeater({
         // controls are new literal predicates and must join that resolved set.
         ...(binding?._resolvedHiddenFilters!==undefined?{_resolvedHiddenFilters:[...binding._resolvedHiddenFilters,...interactive.map(filter=>({column:filter.column,op:filter.operator,value:filter.value}))]}:{})
     };}, [binding,page,search,sortColumn,direction,controls.searchColumn,filters,filterValues,_blockVersionId,singleRecord,_pageScopedList,localeLabels]);
-    const { data, isLoading, error, totalCount, refetch } = useGridQuery({
+    const { data, isLoading, error, totalCount } = useGridQuery({
         mode: 'edge',
         binding: queryBinding,
         enabled: !!binding?.tableName,
@@ -117,7 +119,8 @@ export function Repeater({
         initialTotal,
     });
 
-    const options=useFilterOptions({mode:'edge',filters,tableName:binding?.tableName,dataSourceId:binding?.dataSourceId,
+    const queryClient = useQueryClient();
+    const options=useFilterOptions({binding,mode:'edge',filters,tableName:binding?.tableName,dataSourceId:binding?.dataSourceId,
         pageList:pageListChoices(queryBinding),
         cascadingFilters:filterValues,searchQuery:search,enabled:!!binding?.tableName&&(!controls.compactFilters||opened)});
     if (!binding?.tableName) {
@@ -140,7 +143,7 @@ export function Repeater({
                 <FilterBar compact={controls.compactFilters} onOpen={()=>setOpened(true)} labels={queryBinding._localeLabels} filters={filters} filterValues={filterValues}
                     optionsStatus={options.isError?listMessage(queryBinding,'error'):options.isFetching?listMessage(queryBinding,'loading'):undefined} fetchedOptions={options.data??{}}
                     onFilterChange={(column,value)=>{setFilterValues(values=>({...values,[column]:value}));setPage(0);}} onClearAll={()=>{setFilterValues({});setPage(0);}}/>
-                {controls.refresh&&<button type="button" disabled={isLoading} onClick={()=>refetch()}>{listMessage(queryBinding,'refresh')}</button>}
+                {controls.refresh&&<button type="button" disabled={isLoading} onClick={()=>void queryClient.invalidateQueries(listInvalidation(binding ?? {}))}>{listMessage(queryBinding,'refresh')}</button>}
             </ListToolbar>
             {controls.count&&!error&&!isLoading&&<ListCount labels={queryBinding._localeLabels} resultLabel={controls.resultLabel} currentPage={page} pageSize={pageSize} totalCount={totalCount} loadedCount={rows.length}/>}
             {!singleRecord&&(position === 'top' || position === 'both') && pagination}

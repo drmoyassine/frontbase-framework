@@ -1,3 +1,4 @@
+import { isListResponse } from '@frontbase/types';
 import { AuthenticatorRecovery,AuthenticatorSetup,authenticatorRequest } from '@/components/auth/Authenticator';
 import { MyAccount } from '@/modules/dbsync/components/MyAccount';
 import { MenusPanel } from '@/components/dashboard/MenusPanel';
@@ -80,7 +81,7 @@ const queryClient = new QueryClient({
 const sessionQueries = new Set(['cloud-access','cloud-tenant','cloud-projects','tenant-invites', 'my-plan', 'my-addons', 'my-agent-credits',
   'admin-plans', 'admin-tenants', 'admin-plan-limit-registry']);
 const agentQueries = new Set(['edge-agent-profiles', 'workspace-frontagent-profile', 'visitor-route-catalog']);
-const sessionOnly = (key?: readonly unknown[]) => agentQueries.has(String(key?.[0])) ||
+const sessionOnly = (key?: readonly unknown[]) => isListResponse(key) || agentQueries.has(String(key?.[0])) ||
   (isCloud() && sessionQueries.has(String(key?.[0])));
 
 // Create localStorage persister

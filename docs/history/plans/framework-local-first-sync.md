@@ -23,7 +23,7 @@ A first visit needs access to the site. Browser storage belongs to the prepared 
 | Consultation bookings | A time already on screen can be stale. | Refresh availability and reserve atomically. A selected time creates no hold. Show confirmation only after server acceptance. |
 | Personal app records | Use prepared local notes, chats and supported app records. Pending changes can survive reload in the same profile. | Resume scoped sync from the app, handle conflicts and check receipts. This queue has no general authority to execute business actions. |
 
-For example, a student who previously opened an institution page has no guarantee that its program list will reopen on a train. The proposed first pilot would let the student browse a deliberately saved subset in English or Arabic, see when it was saved and refresh later. Reserving a time would still need a connection.
+For example, a student who previously opened an institution page has no guarantee that its program list will reopen on a train. The proposed first pilot would let the student browse previously displayed, eligible records in English or Arabic, see when it was saved and refresh later. Reserving a time would still need a connection.
 
 See the [source offline guide](https://github.com/drmoyassine/frontbase-framework/blob/17a000c8/docs/guides/offline.md), [mixed layout recovery](../../evidence/m4-preview-recovery.md) and [identity checks](../../evidence/m4-offline-identity.md). The table describes source capabilities subject to preparation and configuration. It does not certify every hosted pairing or published package.
 
@@ -49,28 +49,38 @@ Before enabling Cloud, partition storage, keys, queues and tabs by deployment, t
 | Vercel | External persistent state such as remote libSQL or D1 REST, qualified per pairing | Keep the same browser contract. Verify recovery across function instances. The [local HTTP libSQL fixture](framework-architecture-performance.md#why-http-libsql) tests transport and persistence only for its fixture. |
 | Deno | Retain the existing artifact checks | Record hosted evidence separately before claiming support for a sync pairing. |
 
+## Automatic sync for viewed records
+
+**Builder experience.** Use one default for eligible Saved Views. Show what is available on this device, when it was last refreshed and how to remove it. Derive effective access from the server. A view can be read-only, writable through an approved sync operation, or unavailable while disconnected. These are outcomes, with no mode picker.
+
+**React Query.** The [shared policy](../../../packages/console/packages/types/src/listCache.ts) keeps DataTable, Grid, Repeater, Data Inspector rows and filter choices fresh for ten minutes. The exact query still includes its filters, page and other request inputs. A manual refresh or a confirmed change invalidates related entries within the query client by datasource, schema and table. Active queries refresh, inactive ones become stale. Configured polling can run sooner. This window sets neither a polling schedule nor an offline permission lifetime. Exclude full list responses from the console's durable React Query cache. Keep schema and unrelated settings on their existing schedules.
+
+**Local copy.** Keep only approved fields of records actually displayed to the visitor. A response can contain more than was visible. For example, if a page returns 12 cards and the visitor sees four, at most those four records qualify. Never persist unseen prefetches, filter-choice responses, total counts as records, hidden fields or unopened pages. Offline search, sorting and counts must describe the local subset. Limit storage and evict older clean copies before pending changes.
+
+**Reconnection.** Revalidate access and reconcile only the retained IDs and authorized pending operations. Remove out-of-scope records, apply newer approved translations and invalidate affected React Query entries after a successful transaction. No uploads, bookings, arbitrary writes or workflow replay follow from displaying a record. Keep the public first render independent of a database download.
+
 ## Proposed delivery sequence
 
 **P15 proof.** The [inspector](../../evidence/m6-saved-view-inspector.mjs) uses the [policy model](../../evidence/m6-resource-policy.mjs) with one simulated, prefiltered read-only Saved View. Its HTML shows the local subset, fields, owner and expiration in English and Arabic. The fixture clears its in-memory copy on removal, expiry, scope mismatch or loss of permission. No shipped Builder controls, persistent storage, replay or server access changed.
 
-Run `node --test docs/evidence/m6-resource-policy.test.mjs docs/evidence/m6-saved-view-inspector.test.mjs`. Eight policy and ten inspector checks passed.
+Run `node --test docs/evidence/m6-resource-policy.test.mjs docs/evidence/m6-saved-view-inspector.test.mjs`. Eight policy and twelve inspector checks passed, including unseen rows, duplicate appearances and prefetch in both languages.
 
-**P15 next.** Connect the read-only inspector to Builder with an independently verified server grant and explicit removal control. Verify scope changes, expiry and denial in both languages before introducing durable storage.
+**P15 next.** Connect the read-only inspector to verified server grants, stable row IDs and actual visibility events, with an explicit removal control. Verify scope changes, expiry and denial in both languages before introducing durable storage.
 
 | Item | Decision or change | Required evidence before proceeding |
 | --- | --- | --- |
-| P15 | Define the per-resource choices in Builder. Show online only, saved snapshot, local with sync, or device only where applicable. | A user can tell whether an edit is local, pending, synced, expired, conflicted or rejected. Record owner, allowed fields, maximum age and deletion policy. Existing configurations retain behavior. |
+| P15 | Present automatic availability for eligible viewed rows. Show effective status in Builder without a mode selector. | A user can tell whether an edit is local, pending, synced, expired, conflicted or rejected. Record owner, allowed fields, maximum age and deletion policy. Existing configurations retain behavior. |
 | P16 | Put the existing PGlite implementation behind a narrow browser storage contract within the current packages. | Existing notes, search, offline draft recovery and exports survive upgrade, interrupted migration and rollback. Measure initial download, cold open, memory, storage and first edit in EN/AR. |
 | P17 | Decide whether a second embedded browser engine merits a prototype. Compare a Turso WASM option only if there is a measured problem. | Require durable restarts, vector search parity where used, migration safety and a repeatable win over P16. Skip or reject it if benefits are unclear. Never ship both engines by default. |
 | P18 | Extend the existing application sync contract for authorized, scoped reads. Retain the Pages API for Builder. | Bind each checkpoint to identity, schema and query scope. Apply changes, deletions and checkpoint atomically. Reject mismatches, limit batch size and recover safely after interruption. |
-| P19 | Pilot one opt-in, read-only Saved View with approved EN/AR fields. | Pass the pilot below. Keep arbitrary table writes, private documents, workflows and reservations out of scope. Require a new decision for writes with deduplication, revision checks and conflict handling. |
+| P19 | Pilot automatic read-only access for displayed records in one Saved View with approved EN/AR fields. | Pass the pilot below. Keep arbitrary table writes, private documents, workflows and reservations out of scope. Require a new decision for writes with deduplication, revision checks and conflict handling. |
 | P20 | Evaluate provider-specific acceleration such as Electric or Turso Sync only if P19 exposes a concrete limit. | Preserve authorization and the same behavior on other adapters. Record transfer, latency, operational burden and an exit path. Skip when the existing protocol meets the need. |
 | P21 | Qualify multi-device recovery and decide Cloud eligibility separately. | Verify concurrent edits, retries, deletes, expiry, role loss, project switches, impersonation, lost devices and rollback across supported browsers and hosts. Record unsupported pairings explicitly. |
 
 ## First pilot and stop conditions
 
-1. Use isolated fixtures and a bounded catalog with two projects, two accounts and two devices. Select a Saved View, allowed columns, languages, filters, maximum rows, bytes and age. Exclude credentials, private form data and unrestricted joins. Default unconfigured views to online access.
-2. Fetch the permitted subset through the server. Save the current approved translations with stable record IDs and a revision for the selected scope. Keep live online reads intact. If a source has no reliable change feed, refresh the bounded snapshot atomically.
+1. Use isolated fixtures and a bounded catalog with two projects, two accounts and two devices. Select a Saved View, allowed columns, languages, filters, maximum rows, bytes and age. Exclude credentials, private form data and unrestricted joins. Without a valid grant, keep the response out of offline storage.
+2. Observe a normal server result with displayed and unseen records. Persist only displayed IDs, approved values and translations with a revision for the selected scope. Keep live online reads intact. If a source has no reliable change feed, refresh the retained IDs atomically.
 3. Disconnect and restart. Verify EN/AR search, layout direction, last-refresh time, offline limitations and exact row and column scope. Distinguish the saved subset count from a live total.
 4. Change a source record, update an approval, remove a row from the filter, delete another and revoke access. Reconnect under each identity. Check refresh, removal, denial and recovery without stale cross-project data. Fail closed on permission loss. Exercise low storage, interrupted writes, retries and rollback.
 5. Compare with the pinned M4 browser and M5 online baselines on the same revision and devices. Report cold and warm times, bytes, memory, sync round trips and errors separately. No additional offline runtime on ordinary public entry. Stop on any isolation breach, lost edit, false success or unexplained regression. If gains flatten, retain the simpler path and record the decision.

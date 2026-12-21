@@ -1,3 +1,4 @@
+import {listInvalidation} from '@frontbase/types';
 import {useState} from 'react';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
 import {Button} from '@/components/ui/button';
@@ -39,6 +40,7 @@ function LocalizationSettings({view,columns}:{view:ViewAsset;columns:Column[]}) 
             for (const [name,mode] of Object.entries(edits)) if(mode) fields.set(name,mode); else fields.delete(name);
             const response=await api.put<Settings>(path,{expectedRevision:settings.revision,fields:[...fields].map(([name,mode])=>({name,mode}))});
             client.setQueryData(queryKey,response.data);
+            await client.invalidateQueries(listInvalidation({dataSourceId:view.datasource_id,sourceSchema:view.source_schema,tableName:view.target_table}));
             setEdits({});
             setStatus('Field localization saved.');
         } catch {

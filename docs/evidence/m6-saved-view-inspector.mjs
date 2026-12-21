@@ -20,7 +20,15 @@ const copy = {
 const escapeText = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const positive = n => Number.isSafeInteger(n) && n > 0
 
-export function preparedView(grant, fields, rows) {
+// A renderer reports the IDs shown to the visitor. Fetching or prefetching a page
+// alone must not populate the offline copy. These IDs are never an access grant.
+export function preparedView(grant, fields, page, displayedIds = []) {
+  const displayed = new Set(displayedIds)
+  const seen = new Map()
+  for (const { id, values } of page) {
+    if (typeof id === 'string' && id && displayed.has(id)) seen.set(id, values)
+  }
+  const rows = [...seen.values()]
   // No live connector or local database. Keep only a private copy of the fixture.
   let snapshot = structuredClone({ grant, mode: 'snapshot', fields, rows })
   const remove = () => { snapshot = null }
@@ -33,7 +41,7 @@ export function preparedView(grant, fields, rows) {
       return section(`<p role="status">${labels[status]}</p>`)
     }
     const grant = snapshot?.grant
-    if (!grant || !current) return unavailable('online')
+    if (!grant || !current || !snapshot.rows.length) return unavailable('online')
     if (grant.kind !== 'savedView' || !Object.hasOwn(copy, current.language)) return unavailable('rejected')
     const policy = inspectResource(grant, current, { ...grant, mode: snapshot.mode, fields: snapshot.fields }, now)
     if (!policy.readable || policy.mode !== 'snapshot') return unavailable(policy.status || 'online')

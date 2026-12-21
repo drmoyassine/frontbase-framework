@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { listInvalidation } from '@frontbase/types';
 import {ListToolbar} from '../../datatable/src/components/ListToolbar';
 import {listMessage} from '@frontbase/types';
 import {liveListSortAvailable,liveListPageSize} from '@frontbase/types';
@@ -39,8 +41,9 @@ export function Grid({
     const previousSource=useRef(sourceKey);
     useEffect(()=>{if(previousSource.current===sourceKey)return;previousSource.current=sourceKey;setPage(0);setSearch('');setFilters({});setSortColumn(binding?.sorting?.column??'');setDirection(binding?.sorting?.direction??'asc');},[sourceKey]);
     const queryBinding=useMemo(()=>({...binding,componentId,dataSourceId:binding?.dataSourceId??'',tableName:binding?.tableName??'',columnOverrides:binding?.columnOverrides??{},pagination:{enabled:binding?.pagination?.enabled??true,pageSize:liveListPageSize(binding?.pagination?.pageSize,12),page},sorting:{...binding?.sorting,enabled:binding?.sorting?.enabled??false,column:sortColumn,direction},filtering:{...binding?.filtering,searchEnabled:binding?.filtering?.searchEnabled??false,filters:{...binding?.filtering?.filters,...filters,search}}}),[binding,componentId,page,sortColumn,direction,filters,search]);
-    const {data,isLoading:loading,error,totalCount,refetch}=useGridQuery({mode,binding:queryBinding,initialData,initialTotal,enabled:!!binding?.tableName});
-    const {data:fetchedOptions={}}=useFilterOptions({mode,pageList:pageListChoices(binding),filters:binding?.frontendFilters??[],tableName:binding?.tableName,dataSourceId:binding?.dataSourceId,cascadingFilters:filters,searchQuery:search,enabled:!!binding?.tableName});
+    const {data,isLoading:loading,error,totalCount}=useGridQuery({mode,binding:queryBinding,initialData,initialTotal,enabled:!!binding?.tableName});
+    const queryClient = useQueryClient();
+    const {data:fetchedOptions={}}=useFilterOptions({binding,mode,pageList:pageListChoices(binding),filters:binding?.frontendFilters??[],tableName:binding?.tableName,dataSourceId:binding?.dataSourceId,cascadingFilters:filters,searchQuery:search,enabled:!!binding?.tableName});
     const sortingAvailable=!binding||liveListSortAvailable(binding,search);
     const position=binding?.presentation?.paginationPosition??'bottom';
     const pagination=binding?.pagination?.enabled?<Pagination resultLabel={binding?.presentation?.resultLabel} labels={binding?._localeLabels} currentPage={page} pageSize={queryBinding.pagination.pageSize} totalCount={totalCount} loadedCount={data?.length??0} showCount={binding?.presentation?.count!==false} loading={loading} onPageChange={setPage}/>:null;
@@ -50,7 +53,7 @@ export function Grid({
                 change:(column,dir)=>{setSortColumn(column);setDirection(dir);setPage(0);}
             }:undefined}>
         {!!binding?.frontendFilters?.length&&<FilterBar labels={binding?._localeLabels} filters={binding.frontendFilters} filterValues={filters} fetchedOptions={fetchedOptions} onFilterChange={(column,value)=>{setFilters(old=>({...old,[column]:value}));setPage(0);}} onClearAll={()=>{setFilters({});setPage(0);}}/>}
-            {binding?.presentation?.refresh!==false&&<button type="button" disabled={loading} onClick={()=>refetch()}>{listMessage(binding,'refresh')}</button>}
+            {binding?.presentation?.refresh!==false&&<button type="button" disabled={loading} onClick={()=>void queryClient.invalidateQueries(listInvalidation(binding ?? {}))}>{listMessage(binding,'refresh')}</button>}
         </ListToolbar>
         {!sortingAvailable&&<p role="status">{listMessage(binding,'searchOrder')}</p>}
         {binding?.presentation?.count!==false&&!binding?.pagination?.enabled&&<p role="status">{totalCount===undefined?listMessage(binding,'countOnPage',{count:data?.length??0}):listMessage(binding,'count',{count:totalCount})}</p>}
@@ -122,7 +125,7 @@ export function Grid({
                 <div className="p-6 text-center space-y-4">
                     <p className="text-destructive text-sm font-medium">{binding?.presentation?.errorText||listMessage(binding,'error')}</p>
                     <button
-                        onClick={() => refetch()}
+                        onClick={()=>void queryClient.invalidateQueries(listInvalidation(binding ?? {}))}
                         className="px-4 py-2 bg-destructive text-destructive-foreground text-sm font-medium rounded-md hover:bg-destructive/90 transition-colors"
                     >
                         Retry

@@ -76,6 +76,7 @@ export interface DataTableBinding {
     _localeLabels?:Record<string,string>;
     presentation?:import('@frontbase/types').LiveListPresentation;
     viewId?:string;
+    sourceSchema?:string;
     viewName?:string;
     _blockVersionId?:string;
     // Data source
