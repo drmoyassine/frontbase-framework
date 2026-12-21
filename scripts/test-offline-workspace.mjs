@@ -16,6 +16,14 @@ const { chromium, request } = createRequire(resolve('examples/cf-full/package.js
 const model = browserModels.find(m=>m.id===process.argv[3]);
 assert(model && process.argv[2], 'Supply media directory and nano, mini, vision or qwen');
 const visitor=process.argv.includes('--visitor');
+// A separate, explicit online smoke. All other runs still block external traffic.
+const hub=process.argv.includes('--hub');
+if(hub)assert(visitor && !process.argv.includes('--repair') && !process.argv.includes('--builder-sync'));
+const pins=new Set([model,miniLMAssets.encoder,miniLMAssets.tokenizer].map(m=>m.upstreamUrl));
+// During the explicit online install wllama also checks the exact pinned
+// decoder's Git LFS pointer for a cached file identifier (getHFFileSHA256).
+const pointer=model.upstreamUrl.replace('/resolve/','/raw/');
+let metadataRequests=0;
 const free = () => Math.floor(freemem()/1048576);
 const reserve = model.id==='qwen'?4190:model.id==='vision'?3900:3650;
 for(let i=0;i<36 && free()<reserve;i++) await wait(2500);
@@ -34,13 +42,18 @@ if(repair)await mkdir(publicDir);
 const email='operator@example.test', password=randomUUID()+'Aa1!', passphrase=randomUUID();
 let context, page, floor=free(), pressure=false, outside=0, network=0, cached=0;
 const assets=new Set();
-const server=spawn(process.execPath,['dist/node.mjs'],{cwd:resolve('examples/cf-full'),windowsHide:true,env:{
-    SystemRoot:process.env.SystemRoot,PATH:process.env.PATH,TEMP:process.env.TEMP,NODE_ENV:'production',
-    PORT:String(port),HOST:'127.0.0.1',ADMIN_EMAIL:email,ADMIN_PASSWORD:password,ADMIN_ROLE:visitor?'master_admin':'owner',
-    SESSION_SECRET:randomUUID(),APP_DB_URL:'file:'+join(dir,'test.db').replaceAll('\\','/'),
-    [visitor?'FRONTBASE_VISITOR_MODELS_DIR':'FRONTBASE_OFFLINE_MODELS_DIR']:publicDir,
-},stdio:['ignore','ignore','pipe']});
-server.stderr.on('data',data=>{if(/error|failed/i.test(String(data))) console.log('host warning', String(data).replaceAll(password,'***').slice(0,160))});
+const secret=randomUUID();
+function startHost(){
+    const child=spawn(process.execPath,['dist/node.mjs'],{cwd:resolve('examples/cf-full'),windowsHide:true,env:{
+        SystemRoot:process.env.SystemRoot,PATH:process.env.PATH,TEMP:process.env.TEMP,NODE_ENV:'production',
+        PORT:String(port),HOST:'127.0.0.1',ADMIN_EMAIL:email,ADMIN_PASSWORD:password,ADMIN_ROLE:visitor?'master_admin':'owner',
+        SESSION_SECRET:secret,APP_DB_URL:'file:'+join(dir,'test.db').replaceAll('\\','/'),
+        [visitor?'FRONTBASE_VISITOR_MODELS_DIR':'FRONTBASE_OFFLINE_MODELS_DIR']:hub?undefined:publicDir,
+    },stdio:['ignore','ignore','pipe']});
+    child.stderr.on('data',data=>{if(/error|failed/i.test(String(data))) console.log('host warning', String(data).replaceAll(password,'***').slice(0,160))});
+    return child;
+}
+let server=startHost();
 const stop=async()=>{
     if(server.exitCode===null && server.signalCode===null) {
         const done=once(server,'exit'); server.kill(); await done;
@@ -58,8 +71,32 @@ async function open(offline){
     assert(!pressure);
     context=await chromium.launchPersistentContext(join(dir,'browser'),{executablePath:process.env.CHROME_EXE,headless:true,
         offline,args:['--disable-gpu','--disable-extensions','--disable-background-networking','--disable-back-forward-cache',
-            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--proxy-server=http://127.0.0.1:1','--proxy-bypass-list=127.0.0.1']});
-    context.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin) outside++});
+            ...(hub&&!offline?[]:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+                '--proxy-server=http://127.0.0.1:1','--proxy-bypass-list=127.0.0.1'])]});
+    if(hub&&!offline)await context.route('**/*',route=>{
+        const r=route.request();
+        if(r.url().startsWith(origin+'/')||pins.has(r.url()))return route.continue();
+        if(r.url()===pointer && r.method()==='GET')return route.continue();
+        return route.abort();
+    });
+    context.on('request',r=>{
+        if(!/^https?:/.test(r.url()) || new URL(r.url()).origin===origin)return;
+        if(hub&&!offline){
+            while(r.redirectedFrom())r=r.redirectedFrom();
+            if(r.url()===pointer && r.method()==='GET'){
+                metadataRequests++;
+                return;
+            }
+            if(pins.has(r.url())){
+                if(r.method()==='GET')assets.add(r.url());
+                return;
+            }
+        }
+        const url=new URL(r.url());
+        console.log('Unexpected external request',offline?'offline':'online',r.method(),url.hostname,
+            pins.has(r.url())?'pinned asset':'unrecognized URL',r.resourceType());
+        outside++;
+    });
     // Routing disables the HTTP cache. Keep the installed service worker and
     // its Cache Storage, but block every request that reaches the network.
     if(offline)await context.route('**/*',route=>route.abort('internetdisconnected'));
@@ -92,8 +129,8 @@ async function visitorInstall(client,cookie){
     await open(false);
     assert.equal((await context.cookies()).length,0);
     const profile=await (await context.request.get(origin+'/api/frontagent/visitor/'+id)).json();
-    assert(profile.localMedia && profile.clock && profile.browserModel===model.id,JSON.stringify(profile));
-    const expected=[model,miniLMAssets.encoder,miniLMAssets.tokenizer].map(item=>visitorMediaPath(id,item));
+    assert(!!profile.localMedia===!hub && profile.clock && profile.browserModel===model.id,JSON.stringify(profile));
+    const expected=[model,miniLMAssets.encoder,miniLMAssets.tokenizer].map(item=>hub?item.upstreamUrl:visitorMediaPath(id,item));
     if(repair){
         // Never edit the operator's media. Simulate an incomplete transfer and
         // an equal-size corrupted tokenizer in the disposable test directory.
@@ -101,13 +138,15 @@ async function visitorInstall(client,cookie){
         for(const asset of [model,miniLMAssets.encoder])await copyFile(join(media,file(asset)),join(publicDir,file(asset)));
         await writeFile(join(publicDir,file(miniLMAssets.tokenizer)),Buffer.alloc(miniLMAssets.tokenizer.bytes));
     }
-    const range=await context.request.get(origin+expected[0],{headers:{Range:'bytes=0-3'}});
-    assert.equal(range.status(),206);
-    assert.equal((await range.body()).toString(),'GGUF');
-    console.log('Verified published profile and anonymous GGUF range. Starting clean install.');
+    if(!hub){
+        const range=await context.request.get(origin+expected[0],{headers:{Range:'bytes=0-3'}});
+        assert.equal(range.status(),206);
+        assert.equal((await range.body()).toString(),'GGUF');
+        console.log('Verified published profile and anonymous GGUF range. Starting clean install.');
+    }
     await visit(path);
     await page.waitForFunction(()=>!document.querySelector('#prompt').disabled);
-    assert.match(await page.locator('#runtime-help').innerText(),/Files come from this site/);
+    assert.equal(/Files come from this site/.test(await page.locator('#runtime-help').innerText()),!hub);
     async function ask(question){
         await page.locator('#prompt').fill(question);
         await page.locator('form button').first().click();
@@ -135,7 +174,8 @@ async function visitorInstall(client,cookie){
         assert.match(await page.locator('#offline-status').textContent(),/Offline model ready/);
     }
     assert.deepEqual(assets,new Set(expected));
-    console.log('Visitor prepared',model.id,'with',assets.size,'site files');
+    if(hub)console.log('Online model metadata requests',metadataRequests);
+    console.log('Visitor prepared',model.id,'with',assets.size,hub?'pinned Hub files':'site files');
     await context.close();
     await stop();
     // Let the installer and its file buffers exit before loading the 508 MiB
@@ -165,12 +205,16 @@ async function visitorInstall(client,cookie){
     assert.equal(outside,0);
     console.log('PASS offline visitor after process restart',model.id,reply.slice(0,115));
 }
-async function provision(){
+async function ready(){
     for(let i=0;i<50;i++){
         assert.equal(server.exitCode,null);
-        if(await fetch(admin+'/login').then(r=>r.ok,()=>false))break;
+        if(await fetch(admin+'/login').then(r=>r.ok,()=>false))return;
         await wait(350);
     }
+    assert.fail('Host not ready');
+}
+async function provision(){
+    await ready();
     if(!visitor)await open(false);
     const client=visitor ? await request.newContext() : context.request, weight=origin+model.path;
     assert.equal((await client.head(weight)).status(),401);
@@ -203,6 +247,13 @@ async function provision(){
     await page.getByPlaceholder('At least 10 characters').fill(passphrase);
     await btn('Enable offline reopening').click();
     await see(/Offline passphrase saved/);
+    if(process.argv.includes('--builder-sync')){
+        await see(/Ready for offline reopening/,120000);
+        assert.equal(assets.size,0);
+        await context.close();
+        await stop();
+        return;
+    }
     await btn('Download model').click();
     await see(/Model and MiniLM ready in this browser/,120000);
     if(model.id==='vision'){
@@ -305,9 +356,115 @@ async function workspaceChecks(){
     assert(cached>0);assert.equal(outside,0);assert.equal(network,0);assert(!pressure);
     console.log('PASS',model.id,{outside,network,floor});
 }
+
+async function builderRecovery() {
+    const local='Edited before reconnect',remote='Changed by the second client';
+    const unreviewed='New local page';
+    await restart(true);
+    await page.getByRole('link').filter({hasText:'Private starter'}).click();
+    await page.waitForURL(/builder\//);
+    await page.getByTitle('Page Settings',{exact:true}).click();
+    await page.locator('#pageName').fill(local);
+    await btn('Save Changes').click();
+    await wait(1200);
+    await btn('Save').waitFor();
+    assert(await btn('Publish').isDisabled());
+    await context.close();
+    await restart();
+    await see(local);
+    await btn('New page').click();
+    await page.getByLabel('Page name',{exact:true}).fill(unreviewed);
+    await btn('Create local draft').click();
+    await page.waitForURL(/builder\/local-/);
+    await wait(1200);
+    await btn('Save').waitFor();
+    await context.close();
+    await restart();
+    await see(local);
+    await see(unreviewed);
+    await context.close();
+    assert(cached>0 && !network && !outside && !pressure);
+    console.log('PASS two pending drafts after offline restarts');
+    server=startHost();
+    await ready();
+    const peer=await request.newContext();
+    const pages=origin+'/api/pages/';
+    let peerCookie;
+    async function list(){
+        const res=await peer.get(pages,{headers:{cookie:peerCookie}});
+        assert.equal(res.status(),200);
+        return (await res.json()).data;
+    }
+    async function login(c){
+        const res=await c.post(origin+'/api/auth/login',{data:{email,password},headers:{origin}});
+        assert.equal(res.status(),200);
+        return res.headers()['set-cookie'].split(';')[0];
+    }
+    try {
+        peerCookie=await login(peer);
+        const original=(await list()).find(row=>row.slug==='qa-starter');
+        assert(original && original.isPublic===false);
+        const update=await peer.put(pages+original.id+'/',{headers:{origin,cookie:peerCookie},data:{title:remote}});
+        assert.equal(update.status(),200);
+        await open(false);
+        await login(context.request);
+        let posts=0;
+        page.on('request',r=>{if(r.url()===pages && r.method()==='POST')posts++});
+        const review=async()=>{
+            await visit('/pages');
+            await btn('Review offline drafts (2)').click();
+            await see('The server draft changed since your last download.');
+            return page.locator('section').filter({hasText:'The server draft changed since your last download.'})
+                .getByRole('button',{name:'Create server draft'});
+        };
+        const create=await review();
+        await create.click({trial:true});
+        assert.equal(posts,0);
+        assert(!(await list()).some(row=>[local,unreviewed].includes(row.name)));
+        await context.clearCookies();
+        const denied=await context.request.post(pages,{headers:{origin},data:{name:'Not authorized',slug:'denied'}});
+        assert.equal(denied.status(),401);
+        // A focus or background recheck can remove the draft dialog immediately.
+        // Exercise the real sign-in wall before attempting any authorized copy.
+        await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+        await btn('Check session and continue').waitFor();
+        assert.equal(posts,0);
+        await login(context.request);
+        await btn('Check session and continue').click();
+        await btn('Check session and continue').waitFor({state:'hidden'});
+        const copy=await review();
+        const response=page.waitForResponse(r=>r.url()===pages && r.request().method()==='POST');
+        await copy.click();
+        assert.equal((await response).status(),201);
+        // The open modal makes background actions inaccessible until closed.
+        await copy.waitFor({state:'detached'});
+        await see('This new page exists only on this device.');
+        await page.keyboard.press('Escape');
+        await btn('Review offline drafts (1)').waitFor();
+        const rows=await list();
+        const [created]=rows.filter(row=>row.name===local);
+        assert.equal(rows.filter(row=>row.name===local).length,1);
+        assert.equal(posts,1);
+        assert.equal(created.isPublic,false);
+        assert.notEqual(created.id,original.id);
+        const prior=rows.find(row=>row.id===original.id);
+        assert.equal(prior.title,remote);
+        assert.equal(prior.isPublic,false);
+        assert(!rows.some(row=>row.name===unreviewed || row.slug==='denied'));
+        for(const slug of [prior.slug,created.slug]){
+            const anon=await fetch(origin+'/'+slug,{redirect:'manual'});
+            assert.equal(anon.status,404);
+        }
+        assert.equal(outside,0);
+        console.log('PASS changed server draft, missing login denied, reviewed private copy only, anonymous 404');
+    } finally {await peer.dispose()}
+}
 try{
     await provision();
-    if(!visitor)await workspaceChecks();
+    if(!visitor){
+        if(process.argv.includes('--builder-sync'))await builderRecovery();
+        else await workspaceChecks();
+    }
 } catch(e) {
     if(page && !page.isClosed())console.error((await page.locator('body').innerText({timeout:3000}).catch(()=>'' )).replaceAll(passphrase,'***').slice(-800));
     throw e;
