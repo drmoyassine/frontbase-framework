@@ -26,6 +26,7 @@ if (!phase) {
     try {
         const results = await Promise.all([start('install'), start('install')]);
         assert.deepEqual(results.map(x => JSON.parse(x).length).sort((a,b) => a-b), [0, versions.length]);
+        await start('contend');
         await start('fail');
         await start('interrupt');
         await start('restart');
@@ -46,7 +47,24 @@ if (!phase) {
         },
     })) };
     try {
-        if (phase === 'install') {
+        if (phase === 'contend') {
+            // Force a failed BEGIN before the winning writer commits. The contender
+            // must see the committed ledger and be able to finish its own transaction.
+            const contender = sqliteRunner(url);
+            try {
+                await db.sqliteMigrationTransaction(async tx => {
+                    await tx.exec('CREATE TABLE lock_winner(id INTEGER)');
+                    await assert.rejects(contender.sqliteMigrationTransaction(async () => {
+                        assert.fail('second writer entered while locked');
+                    }), { code: 'SQLITE_BUSY' });
+                });
+                assert.deepEqual(await migrateUp(contender), []);
+                assert.deepEqual(await appliedVersions(contender), versions);
+                await contender.exec('DROP TABLE lock_winner');
+            } finally {
+                contender.close();
+            }
+        } else if (phase === 'install') {
             const applied = await migrateUp(runner);
             assert.equal(batches, applied.length ? 1 : 0);
             assert.deepEqual(await appliedVersions(db), versions);

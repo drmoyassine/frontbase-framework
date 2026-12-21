@@ -59,7 +59,15 @@ export function libsqlRunner(client: Client): DbRunner {
 function libsqlWriteTransaction(client: Client): NonNullable<DbRunner['transaction']> {
     return async work => {
         // Acquire write intent before discovering which versions are pending.
-        const transaction = await client.transaction('write');
+        const transaction = await client.transaction('write').catch(async (error: unknown) => {
+            // A failed native BEGIN keeps the contending connection attached.
+            // Reopen it before migrateUp retries, or even an empty commit can
+            // remain busy after the other installer has finished.
+            if (client.protocol === 'file' && !client.closed && (error as { code?: string })?.code === 'SQLITE_BUSY') {
+                await client.reconnect();
+            }
+            throw error;
+        });
         try {
             const value = await work({
                 ...libsqlStatements(transaction), dialect: 'sqlite',
