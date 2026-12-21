@@ -25,6 +25,7 @@ type TurnOptions = {
     projectorUrl?: string;
     name: string;
     system: string;
+    extraction?: import('@frontbase/agent/control-plane').FieldExtraction;
     tools: DeviceAgentTool[];
     loop?: LoopSettings;
     generation?: import('@frontbase/agent/control-plane').WorkspaceGeneration;
@@ -44,7 +45,7 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
     const response = await runBrowserAgentTurn({
         ...(options.memory && {memory:options.memory,context:{...options.contextLimits,window:context}}),
         ...(options.knowledge && {knowledge:options.knowledge,context:{...options.contextLimits,window:context}}),
-        name, systemPrompt: system, messages, tools, signal, nativeBudget:true, loop: options.loop, generation: options.generation, vision, modelId: model,
+        name, systemPrompt: system, extraction:options.extraction, messages, tools, signal, nativeBudget:true, loop: options.loop, generation: options.generation, vision, modelId: model,
         onTool: name => status('Using ' + name + '…'),
         async complete(input, init) {
             const request = new Request(input, init);

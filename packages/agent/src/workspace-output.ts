@@ -1,10 +1,9 @@
 import type { StreamTextTransform, TextStreamPart, ToolSet } from 'ai';
 import { WORKSPACE_DEFAULT_PROMPT } from './control-plane/adapters/frontbase.ts';
 import { FIELD_INSTRUCTIONS } from './control-plane/workspace-resolution.ts';
-import { fieldFallback } from './control-plane/workspace-routing.ts';
+import { fieldFallback, EXTRACTION_UNVERIFIED as unavailable } from './control-plane/workspace-extraction.ts';
 
 const markers=['<|tool_call_start|>','<tool_call>','<tool>','<function='];
-const unavailable='I couldn’t verify that value from the supplied information. Please clarify the field or provide the record.';
 
 // Apply only to an explicit, evidence-only scalar request. A record locator
 // cannot substantiate another field. Do not turn a rejected reply into a
@@ -37,8 +36,9 @@ function evidenceCheck(system:string,question?:string) {
 /** Workspace UI boundary only. Leave all real tool events to the SDK.
  * Hold a possible leading protocol marker across tokens. For explicit scalar
  * extraction, check the complete short value before the first visible token. */
-export function workspaceOutput<T extends ToolSet>(system:string,question?:string):StreamTextTransform<T>{
-    const check=evidenceCheck(system,question);
+export function workspaceOutput<T extends ToolSet>(system:string,question?:string,extract?:(text:string)=>string):StreamTextTransform<T>{
+    const supported=extract?undefined:evidenceCheck(system,question);
+    const check=extract??(supported?((value:string)=>supported(value)?value:unavailable):undefined);
     return ()=>{
         const pending=new Map<string,string>();
         const hidden=new Set<string>();
@@ -67,7 +67,7 @@ export function workspaceOutput<T extends ToolSet>(system:string,question?:strin
                 }
                 if(part.type==='text-end'){
                     const value=pending.get(part.id);
-                    if(value)controller.enqueue({type:'text-delta',id:part.id,text:check && !check(value)?unavailable:value});
+                    if(value)controller.enqueue({type:'text-delta',id:part.id,text:check ? check(value) : value});
                     pending.delete(part.id);
                     hidden.delete(part.id);
                 }

@@ -1,3 +1,5 @@
+import {fieldFallback,prepareExtraction} from './workspace-extraction.ts';
+export {fieldFallback} from './workspace-extraction.ts';
 import {createClarifier, type ClarificationCheckpoint, type ClarificationHost} from './clarification.ts';
 import {interpretWorkspaceChoice, type PageChoice} from './workspace-choice.ts';
 import {listCommand} from './workspace-lists.ts';
@@ -51,11 +53,6 @@ function inlineFact(query:string):WorkspaceRoute|undefined {
     return {kind:'answer',reason:value?'exact-field':'absent-field',text:value?.[2]??'UNKNOWN'};
 }
 
-// An explicit scalar fallback is a formatting preference, never evidence.
-export function fieldFallback(message:string) {
-    const clause=message.trim().split(/[.?!]\s+/).at(-1)??'';
-    return /^(?:if|when) (?:missing|absent|unspecified|unavailable|not (?:given|found|listed|supplied|provided|stated)),? (?:return|output|reply(?: with)?|say|write|print) (["']?)([\w-]{1,32})\1[.!]?$/i.exec(clause)?.[2];
-}
 export function hasFieldFallback(message:string) {
     return fieldFallback(message)!==undefined;
 }
@@ -182,6 +179,13 @@ export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<Worksp
     check();
     if(cursor&&(cursor.binding!==binding||cursor.expires<=now()))return stopped;
     const query=o.query.trim().replace(/’/g,"'");
+    // A closed question cannot request outside tools, even if the quoted
+    // evidence mentions a workspace command or resembles a calculation.
+    if(!cursor && o.standaloneRecord){
+        const extraction=prepareExtraction(o.query);
+        if(extraction?.kind==='clarify')return ask('unclear-source','Which single record and field should I use?');
+        if(extraction)return readDeclaredField(query,true)??{kind:'answer',reason:'supplied-record'};
+    }
     if(query.length>512)return cursor?.task?{kind:'answer',reason:'new-topic',fresh:true}:smart;
     if(/[\r\n]/.test(query))return inlineFact(query)??(cursor?.task?{kind:'answer',reason:'new-topic',fresh:true}:smart);
     if(!cursor){

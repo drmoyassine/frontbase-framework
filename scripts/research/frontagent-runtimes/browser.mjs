@@ -37,9 +37,16 @@ export async function exercise(page,model){
             let dialogue;
             window.probe=async({q,followup,cancel=false,settingsOverride,expectDenied=false})=>{
                 const started=performance.now();
-                let text='',updates=0,report,threads,context,first,prefix,aborted=false;
+                let text='',raw='',updates=0,report,threads,context,first,prefix,aborted=false;
                 const instrumented={...session,generate(...args){
-                    if(args[8])args[8]={...args[8],inspectContext:true};
+                    if(args[8]){
+                        args[8]={...args[8],inspectContext:true};
+                        const send=args[6];
+                        args[6]=(event)=>{
+                            if(event.startsWith('{'))raw+=JSON.parse(event).choices?.[0]?.delta?.content??'';
+                            send(event);
+                        };
+                    }
                     return session.generate(...args);
                 }};
                 const controller=new AbortController();
@@ -62,7 +69,7 @@ export async function exercise(page,model){
                     if(!controller.signal.aborted)throw e;
                     aborted=true;
                 }
-                return {text,route:report?.route,report,updates,threads,context,first,prefix,aborted,ms:Math.round(performance.now()-started)};
+                return {text,raw,route:report?.route,report,updates,threads,context,first,prefix,aborted,ms:Math.round(performance.now()-started)};
             };
         },{model:model.model,settings:w.registry});
         const turn=async(q,{after,op,id,generate=false}={})=>{
@@ -76,6 +83,7 @@ export async function exercise(page,model){
             assert.equal(expected,null,'Missing read '+q);
             assert(row.report,q);
             assert.equal(row.report.deadline,45000);
+            if(generate==='extract')generate=row.route!=='clarify';
             if(generate==='field')generate=!['inline','missing'].includes(row.route);
             assert.equal(!!row.report.passes,generate,q+' '+row.route);
             if(generate){

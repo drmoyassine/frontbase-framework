@@ -1,4 +1,4 @@
-import { FIELD_INSTRUCTIONS } from '@frontbase/agent/control-plane';
+import { FIELD_INSTRUCTIONS, EXTRACTION_INSTRUCTIONS } from '@frontbase/agent/control-plane';
 import { useEffect, useRef, useState } from 'react';
 import {contextSections} from '@frontbase/agent/control-plane';
 import { SquarePen, X } from 'lucide-react';
@@ -133,6 +133,11 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
                 {trace?.decision?.source==='field-v1' && <div className="space-y-1 text-xs">
                     <h4 className="font-medium">Added after profile · field format v1</h4>
                     <p>{FIELD_INSTRUCTIONS}</p>
+                </div>}
+                {trace?.decision?.source==='field-v2' && <div className="space-y-1 text-xs">
+                    <h4 className="font-medium">Added after profile · field format v2</h4>
+                    <p>{EXTRACTION_INSTRUCTIONS}</p>
+                    <p>Only the selected record goes to the model. FrontAgent checks the returned value against that record and applies your missing-value format.</p>
                 </div>}
                 <h4 className="font-medium">Profile instructions</h4>
                 <pre className="whitespace-pre-wrap rounded-md border bg-background p-2 text-xs">

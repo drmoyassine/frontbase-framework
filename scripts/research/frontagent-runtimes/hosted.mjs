@@ -26,7 +26,8 @@ function observe(stream,usage){
             for(const line of lines){
                 if(!line.startsWith('data:'))continue;
                 try {
-                    const {usage:u,timings}=JSON.parse(line.slice(5));
+                    const {usage:u,timings,choices}=JSON.parse(line.slice(5));
+                    if(process.env.FRONTAGENT_F62)usage.raw=(usage.raw??'')+(choices?.[0]?.delta?.content??'');
                     const total=u?.total_tokens??(timings?.prompt_n+timings?.predicted_n);
                     if(Number.isSafeInteger(total)&&total>0)usage.total=total;
                 }catch{} // Non-JSON markers such as [DONE] have no usage.
@@ -80,7 +81,7 @@ try{
     const turn=async(q,{after,op,id,generate=false}={})=>{
         const start=performance.now(),before=made;
         expected=op?{name:op,id}:null;
-        if(process.env.FRONTAGENT_F5||process.env.FRONTAGENT_F61)usage={};
+        if(process.env.FRONTAGENT_F5||process.env.FRONTAGENT_F61||process.env.FRONTAGENT_F62)usage={};
         const res=await ask(q,after?.token);
         let wire='',first;
         for await(const part of res.body.pipeThrough(new TextDecoderStream())){
@@ -97,6 +98,7 @@ try{
         if(incomplete && process.env.FRONTAGENT_F5==='full' && generate && made-before===1)
             throw Object.assign(Error('Incomplete generation'),{incomplete:true});
         assert(!incomplete,q+' incomplete turn');
+        if(generate==='extract')generate=report.route!=='clarify';
         if(generate==='field')generate=!['inline','missing'].includes(report.route);
         assert.equal(made-before,Number(generate),q+' generation count');
         assert.equal(report.deadline,45000);
@@ -104,7 +106,7 @@ try{
         const token=res.headers.get(header);
         if(token)assert(!wire.includes(token));
         return {route:report.route,report,token,text:deltas.map(e=>e.delta).join('').trim(),
-            tokens:usage?.total,first,updates:deltas.length,ms:Math.round(performance.now()-start)};
+            tokens:usage?.total,raw:usage?.raw,first,updates:deltas.length,ms:Math.round(performance.now()-start)};
     };
     await qualify(w,turn,pilot?2:20);
     console.log('Reads verified',reads,'calls',made);

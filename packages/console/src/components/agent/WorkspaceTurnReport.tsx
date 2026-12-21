@@ -42,7 +42,7 @@ export function WorkspaceTurnReport({trace,details}:{trace:TestTrace;details:boo
                 <dt>Model passes</dt><dd>{passes ? (trace.passes?.length ?? 0)+' / '+passes : 'None required'}</dd>
             </div>
             {protocol!=='none' && <>
-                {decision.source && <div className="flex flex-wrap justify-between gap-1"><dt>Instructions</dt><dd>{decision.source==='field-v1'?'Starter + field format v1':decision.source==='factory'?'Workspace starter':'Agent profile'}</dd></div>}
+                {decision.source && <div className="flex flex-wrap justify-between gap-1"><dt>Instructions</dt><dd>{decision.source==='field-v2'?'Starter + field format v2':decision.source==='field-v1'?'Starter + field format v1':decision.source==='factory'?'Workspace starter':'Agent profile'}</dd></div>}
                 {decision.template && <div className="flex flex-wrap justify-between gap-1"><dt>Chat template</dt><dd>{decision.template==='device'?'On-device model':decision.template==='hosted'?'Docker model':'Provider managed'}</dd></div>}
                 {decision.requested && <div className="flex flex-wrap justify-between gap-1"><dt>Tool format</dt><dd>{decision.requested} → {protocol}</dd></div>}
                 <div className="flex flex-wrap justify-between gap-1"><dt>Tools offered</dt><dd>{offered ? offered+' · '+protocol : 'None'}</dd></div>

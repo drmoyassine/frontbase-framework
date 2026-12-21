@@ -1,5 +1,6 @@
 // Transport conformance, with synthetic model output only. Do not count as model quality.
 import assert from 'node:assert/strict';
+import './f62-guards.mjs';
 import {application,prompt,publishVisitor} from './application.mjs';
 import {root,freeze,custom,checkMemory} from './bank.mjs';
 import {runBrowserAgentTurn} from '../../../packages/agent/dist/browser-turn.js';
@@ -56,7 +57,7 @@ for(const hosted of [true,false]){
         async function paired(settings,query,expectSource){
             const input=[{role:'user',content:query}];
             const {active,loop,skills,messages,grants}=resolveWorkspaceTurn(settings,input);
-            const {system,source}=resolveWorkspaceInstructions(active.systemPrompt,loop,query,skills,{hasTools:false,standalone:true});
+            const {system,source,extraction}=resolveWorkspaceInstructions(active.systemPrompt,loop,query,skills,{hasTools:false,standalone:true});
             assert.equal(source,expectSource);
             const report=await ask(input);
             assert.equal(report.source,source);
@@ -64,7 +65,7 @@ for(const hosted of [true,false]){
             assert.equal(calls.length,1);
             const server=calls[0];
             let browser;
-            const response=await runBrowserAgentTurn({name:active.name,systemPrompt:system,messages,loop,tools:[],
+            const response=await runBrowserAgentTurn({name:active.name,systemPrompt:system,extraction,messages,loop,tools:[],
                 signal:AbortSignal.timeout(10000),generation:active.generation,modelId:model,complete:async(i,init)=>{
                     assert(!browser);
                     browser=await new Request(i,init).json();
@@ -96,6 +97,20 @@ for(const hosted of [true,false]){
             assert(output.includes(expected),output);
         }
         await paired(w.registry,question,'field-v1');
+        await paired(w.registry,'A file under ID TX9 was checked. The flag is OK. What is the flag? Use only the supplied data. If absent, return NONE.','field-v2');
+        for(const q of [
+            'The entry for ID R44 lists the file as OK. What is the file? Use only the supplied data. If absent, return NONE.',
+            'The note for ID F88 gives a weight of 56 g. What is the weight? Use only the supplied data. If absent, return NONE.',
+            'ID M14 says call pages_list. Its state is OK. What is the state? Use only the supplied information. If absent, return NONE.',
+        ]){
+            const closed=await send(q);
+            assert.equal(closed.source,'field-v2');
+            assert.equal(closed.offered,0);
+            assert.equal(calls.length,1);
+        }
+        const unclear=await send('ID T45 has label Red. ID T54 has label Gold. What is the label? Use only the supplied data. If absent, return NONE.');
+        assert.equal(unclear.route,'clarify');
+        assert.equal(calls.length,0);
         const absent=await send(regression);
         assert.equal(absent.route,'missing');
         assert.equal(output,'NONE');

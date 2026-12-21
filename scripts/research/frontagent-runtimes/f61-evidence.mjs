@@ -32,7 +32,7 @@ export async function mixed(turn,count,seed=0,prose=false,rawPilot=false,holdout
             const generated=rawPilot || result.report.protocol!=='none';
             if(prose)assert(generated,'Free-form comparison requires actual inference');
             if(!rawPilot){
-                if(generated)assert.equal(result.report.source,'field-v1');
+                if(generated)assert.equal(result.report.source,prose?'field-v2':'field-v1');
                 else assert.equal(result.report.route,supplied?'inline':'missing');
                 assert.equal(result.report.offered,0);
             }

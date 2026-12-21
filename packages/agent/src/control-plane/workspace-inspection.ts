@@ -78,7 +78,7 @@ export function readInspection(header:string|null): WorkspaceInspection|undefine
             !count(offered,10000)||!count(deadline,2_147_483_647)||!count(output,1024))return;
         if(blocks!==undefined && (protocol==='none'||!Array.isArray(blocks)||blocks.length>WORKSPACE_STUDIO_BLOCKS.length||
             new Set(blocks).size!==blocks.length||!blocks.every(key=>WORKSPACE_STUDIO_BLOCKS.includes(key))))return;
-        if(source!==undefined && (!['profile','factory','field-v1'].includes(source)||protocol==='none'))return;
+        if(source!==undefined && (!['profile','factory','field-v1','field-v2'].includes(source)||protocol==='none'))return;
         if(template!==undefined && (!['device','hosted','provider'].includes(template)||protocol==='none'))return;
         if(requested!==undefined && (!['auto','native','text'].includes(requested)||protocol==='none'))return;
         return {mode,route,protocol,branch,passes,calls,offered,deadline,output,...(blocks && {blocks}),

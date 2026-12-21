@@ -39,7 +39,7 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
             return result;
         }};
     }) : fallbackTools;
-    const {system,included,source} = resolveWorkspaceInstructions(profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT,
+    const {system,included,source,extraction} = resolveWorkspaceInstructions(profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT,
         profile?.loop, query, skills ?? [], { standalone, context: settings?.liveSuffix, hasTools: available.length > 0 });
-    return { system, available, included, source };
+    return { system, available, included, source, extraction };
 }

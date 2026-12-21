@@ -217,8 +217,8 @@ export async function runHostedWorkspaceHarness(options: {
         if(plan.kind==='answer'||plan.kind==='reason')tools=[];
         else if(active.loop?.mode==='smart')tools=relevantEntries(query,tools);
     }
-    const {system:systemPrompt,included,source} = resolveWorkspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, binding ? [] : skills, {
-        context, hasTools: tools.length > 0, standalone:resolved.plain && history.length===1 && !fragments.length,
+    const {system:systemPrompt,included,source,extraction} = resolveWorkspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, binding ? [] : skills, {
+        context, hasTools: tools.length > 0, standalone:resolved.standaloneRecord && history.length===1 && !fragments.length,
     });
     const model = anthropic
         ? workspaceModel(modelId, createAnthropic({ baseURL: anthropic.base, apiKey: anthropic.key, fetch: complete })(modelId))
@@ -227,7 +227,7 @@ export async function runHostedWorkspaceHarness(options: {
         ...(options.knowledge && {knowledge:{...options.knowledge,
             skills:skills.filter(s=>options.knowledge!.skills.includes(s.id)).map(s=>s.id)}}),
         ...(options.memory && {memory:options.memory}),
-        execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
+        execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt, extraction,
         context: { ...active?.context, fragments, window: options.modelWindow ?? active?.context?.budget ?? 4096 },
         messages: history, tools, model, vision: options.vision, loop: active?.loop, generation: presetGeneration ?? active?.generation, signal: request.signal,
     });

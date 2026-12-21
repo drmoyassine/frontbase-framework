@@ -91,6 +91,7 @@ export async function runWorkspaceHarnessTurn(options: {
     nativeBudget?: boolean;
     name: string;
     systemPrompt: string;
+    extraction?: import('./control-plane/workspace-extraction.ts').FieldExtraction;
     messages: WorkspaceHarnessMessage[];
     tools: WorkspaceHarnessTool[];
     model: BuiltModel;
@@ -113,6 +114,13 @@ export async function runWorkspaceHarnessTurn(options: {
         if (!memory || signal.aborted) return unavailable();
         options={...options,memory,signal,messages:[last],tools:[],
             systemPrompt:options.systemPrompt+'\nUse only applicable guidance. Respect exceptions and never recommend prohibited steps.'};
+    }
+    const original=options.messages.length===1 ? options.messages[0] : undefined;
+    if(options.extraction){
+        if(!original || original.role!=='user' || original.images?.length || options.memory || options.knowledge ||
+            options.tools.length || options.context?.fragments?.length)
+            throw Error('Extraction requires one standalone text input.');
+        options={...options,messages:[{...original,content:options.extraction.content}]};
     }
     const { calls: maxToolCalls, passes } = workspaceLimits(options.loop);
     const dispatch = workspaceDispatcher(options.loop);
@@ -171,7 +179,7 @@ export async function runWorkspaceHarnessTurn(options: {
     return runAgentTurn({
         req: request, turnStore: conversationStore(options.name),
         workspaceInference: {
-            transform:workspaceOutput(options.systemPrompt,options.messages.length===1 ? options.messages[0]?.content:undefined),
+            transform:workspaceOutput(options.systemPrompt,original?.content,options.extraction?.validate),
             ...(options.memory && { memory: options.memory }),
             ...(!(options.execution==='browser' && options.nativeBudget && !options.memory) && { budget: {
                 ...options.context,

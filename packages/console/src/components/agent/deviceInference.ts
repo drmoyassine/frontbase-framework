@@ -295,8 +295,8 @@ export async function generateOnDevice(
     }
     const contextLimits={budget:live?.budget,compact:live?.compact,allocation:live?.allocation,fragments};
     const {generateWllamaWorkspaceTurn,harnessTurnBudget}=await import('./wllamaWorkspaceTurn');
-    const standalone=resolved.plain && messages.length===1 && !fragments.length;
-    const {system,available,included,source:origin}=workspaceTurnConfig(profile,tools,latest?.content,standalone);
+    const standalone=resolved.standaloneRecord && messages.length===1 && !fragments.length;
+    const {system,available,included,source:origin,extraction}=workspaceTurnConfig(profile,tools,latest?.content,standalone);
     if(standalone && !available.length && factoryText && savedLink){
         const result=workspaceCalculation(savedLink,latest!.content)?.text;
         if(result){ report('calculation'); status('Calculated locally · integers'); render(result); return; }
@@ -305,6 +305,6 @@ export async function generateOnDevice(
     const protocol=loop?.toolCalling==='text' && !hasImage?'text':'native';
     if(inspect)report(route,protocol,available.length,harnessTurnBudget(loop),included,origin);
     return generateWllamaWorkspaceTurn({session,messages,context,contextLimits,url,signal,status,render,thinking,model,
-        name:profile?.profile?.name ?? 'Workspace Agent',system,tools:available,generation:profile?.profile?.generation,
+        name:profile?.profile?.name ?? 'Workspace Agent',system,extraction,tools:available,generation:profile?.profile?.generation,
         loop:profile?.profile?.loop,projectorUrl:selected.projectorPath && new URL(selected.projectorPath,url).href});
 }

@@ -1,5 +1,6 @@
 import { workspaceHistoryWindow, WORKSPACE_DEFAULT_PROMPT, type FrontbaseWorkspaceDraft } from './adapters/frontbase.ts';
 import { resolveWorkspaceBranch, workspaceGrants, workspaceInstructionPlan, workspaceLimits } from './workspace-policy.ts';
+import { EXTRACTION_INSTRUCTIONS, prepareExtraction } from './workspace-extraction.ts';
 import { hasFieldFallback, workspaceRoutingEnabled } from './workspace-routing.ts';
 import { WORKSPACE_MAX_TURN_MS, type LoopSettings } from './types.ts';
 
@@ -31,7 +32,7 @@ export function resolveWorkspaceTurn<M extends Message,T extends Grant>(
         deadline:Math.min(loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,WORKSPACE_MAX_TURN_MS)};
 }
 
-export type InstructionSource='profile'|'factory'|'field-v1';
+export type InstructionSource='profile'|'factory'|'field-v1'|'field-v2';
 export const FIELD_INSTRUCTIONS='Only output the requested value or the specified fallback. No explanation, no formatting, no guesses.';
 export function resolveWorkspaceInstructions(
     prompt:string, loop:LoopSettings|undefined, query:string, skills:Skill[],
@@ -44,7 +45,9 @@ export function resolveWorkspaceInstructions(
     const field=turn.standalone && factory && (loop?.mode??'smart')==='smart' &&
         !turn.hasTools && !skills.length && !loop?.toolGuidance && plan.system===prompt &&
         hasFieldFallback(query);
-    const source:InstructionSource=field?'field-v1':factory?'factory':'profile';
-    if(field)plan.system+='\n\n'+FIELD_INSTRUCTIONS;
-    return {...plan,source};
+    const request=field ? prepareExtraction(query) : undefined;
+    const extraction=request?.kind==='extract'?request:undefined;
+    const source:InstructionSource=extraction?'field-v2':field?'field-v1':factory?'factory':'profile';
+    if(field)plan.system+='\n\n'+(extraction?EXTRACTION_INSTRUCTIONS:FIELD_INSTRUCTIONS);
+    return {...plan,source,extraction};
 }
