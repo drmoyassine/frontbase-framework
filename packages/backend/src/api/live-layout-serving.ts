@@ -1,4 +1,4 @@
-import {readApprovedLists,permittedList,offlineRows} from './offline-list-policy.js';
+import {approvedLists,offlineSite,readApprovedLists,permittedList,offlineRows} from './offline-list-policy.js';
 import {savedFormChoices} from './form-view-choices.js';
 import {routeBindings} from './published-route-bindings.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
@@ -123,6 +123,17 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers});
         headers.set('X-Frontbase-Data','live');headers.set('X-Site-Version',active.pointer.hash);
         const publication=active.layout,url=new URL(request.url),sourceLocale=publication.configuration.site.locale;
+        const offlineEligible=!!options.offlineLists && request.method==='GET' && !options.prepared && !options.previewDraft &&
+            !options.bindingEditor && !options.previewPalette && !options.indexingOnly && !options.previewSeoIdentity &&
+            !['Cookie','Authorization','X-Project-Id','Range','X-Preview-Token'].some(h=>request.headers.has(h));
+        // Establish the deployment before a reconnecting browser sends any saved IDs.
+        // This probe grants no access to rows. The list handler still checks all permissions.
+        if(request.headers.get('X-Frontbase-Offline')==='records-scope-v1'){
+            const config=offlineEligible&&!request.headers.has('X-Frontbase-List')&&approvedLists(options.offlineLists,url);
+            if(!config)return new Response(null,{status:403,headers});
+            headers.set('X-Frontbase-Offline-Site',await offlineSite(owner,url.origin,config.deployment));
+            return new Response(null,{status:204,headers});
+        }
         const prefix=url.pathname.split('/')[1]??'';
         const locale=publication.locales.includes(prefix)&&prefix!==sourceLocale?prefix:sourceLocale;
         const sourceUrl=new URL(url);if(locale!==sourceLocale)sourceUrl.pathname=url.pathname.slice(prefix.length+1)||'/';
@@ -188,10 +199,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                     detailValues:detailRole?resolved.record.columns as Record<string,unknown>|undefined:undefined})});
         }
         const recordsRequest=request.headers.get('X-Frontbase-Offline')==='records-v1';
-        const rules=options.offlineLists && request.method==='GET' && !options.prepared && !options.previewDraft &&
-            !options.bindingEditor && !options.previewPalette && !options.indexingOnly && !options.previewSeoIdentity &&
-            !audience.authenticated && !audience.userId && !audience.contactType && !audience.permissionLevel &&
-            !['Cookie','Authorization','X-Project-Id','Range','X-Preview-Token'].some(h=>request.headers.has(h))
+        const rules=offlineEligible && !audience.authenticated && !audience.userId && !audience.contactType && !audience.permissionLevel
             ? await readApprovedLists(db,owner,options.offlineLists,url) : undefined;
         if(recordsRequest && rules===null)return new Response(null,{status:503,headers});
         if(recordsRequest && (!rules || !list))return new Response(null,{status:403,headers});

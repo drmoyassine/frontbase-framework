@@ -119,6 +119,13 @@ export async function fixture(dir,origin){
     assert.equal((await (await call()).json()).mode,'viewed')
     console.log('PASS default and explicit schema scope, pin limit and source isolation')
     for(const prefix of ['','/ar']){
+        const url=origin+prefix+'/explore/'
+        const check=headers=>render(new Request(url,{headers:{'X-Frontbase-Offline':'records-scope-v1',...headers}}))
+        const probe=await check({})
+        assert.equal(probe.status,204)
+        assert.match(probe.headers.get('X-Frontbase-Offline-Site'),/^[a-f0-9]{64}$/)
+        assert.equal((await check({Cookie:'user=example'})).status,403)
+        assert.equal((await check({'X-Frontbase-List':'ignored'})).status,403)
         const response=await render(new Request(origin+prefix+'/explore/'))
         const html=await response.text()
         assert.equal(response.status,200,html.slice(0,200))
@@ -128,5 +135,14 @@ export async function fixture(dir,origin){
         assert.ok(!html.includes('Excluded campus'))
     }
     console.log('PASS permission checks, scoped settings, revision conflicts and live publication')
-    return {app,session,render,data,close(){db.close();data.close()}}
+    function replace(deployment,fields){
+        const config=JSON.parse(offlineLists)
+        config.deployment=deployment
+        for(const rule of config.lists.filter(r=>r.source==='source')){
+            rule.fields=fields
+            rule.coverage='pinned'
+        }
+        options.offlineLists=JSON.stringify(config)
+    }
+    return {app,session,render,data,replace,close(){db.close();data.close()}}
 }

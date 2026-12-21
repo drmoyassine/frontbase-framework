@@ -18,6 +18,12 @@ const policy=z.object({
     }).strict()).max(64),
 }).strict();
 
+// Stable across ordinary policy edits. Never serialize the tenant or deployment name.
+export async function offlineSite(owner:string,origin:string,deployment:string){
+    const input=new TextEncoder().encode(JSON.stringify([owner,origin,deployment]))
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',input)),b=>b.toString(16).padStart(2,'0')).join('')
+}
+
 export function approvedLists(raw:string|undefined,url:URL) {
     if (!raw || raw.length>65536) return;
     try {
@@ -27,7 +33,7 @@ export function approvedLists(raw:string|undefined,url:URL) {
         if(lists.length) return {deployment:config.deployment,lists};
     } catch { /* A malformed setting grants no access. */ }
 }
-type Rules=NonNullable<ReturnType<typeof approvedLists>> & {entries?:Document['entries']};
+type Rules=NonNullable<ReturnType<typeof approvedLists>> & {entries?:Document['entries'];site:string};
 type Binding={dataSourceId?:string;sourceSchema?:string;viewId?:string;tableName?:string};
 export function permittedList(rules:Rules|undefined,component:string,version:string,binding:Binding|undefined,pageSize:number) {
     if (!rules || !binding?.viewId) return;
@@ -40,7 +46,7 @@ export function permittedList(rules:Rules|undefined,component:string,version:str
     if(coverage==='off')return;
     // Changing a binding or policy invalidates every old page of the same list.
     const revision=JSON.stringify([rules.deployment,binding.dataSourceId,binding.sourceSchema,binding.tableName,binding.viewId,fields,coverage,maxRows,maxBytes,maxAgeMinutes]);
-    return {path,component,version,fields,coverage,maxRows,maxBytes,maxAgeMinutes,revision,pageSize:Math.min(pageSize,maxRows,20)};
+    return {site:rules.site,path,component,version,fields,coverage,maxRows,maxBytes,maxAgeMinutes,revision,pageSize:Math.min(pageSize,maxRows,20)};
 }
 type Grant=NonNullable<ReturnType<typeof permittedList>>;
 export function offlineRows(grant:Grant,query:LiveListRequest,rows:unknown[],total:number) {
@@ -104,11 +110,11 @@ async function snapshot(db:DbRunner,owner:string,deployment:string,origin:string
     return {key,raw,value}
 }
 
-export async function readApprovedLists(db:DbRunner,owner:string,raw:string,url:URL){
+export async function readApprovedLists(db:DbRunner,owner:string,raw:string|undefined,url:URL){
     const rules=approvedLists(raw,url)
     if(!rules)return
     try {
-        return {...rules,entries:(await snapshot(db,owner,rules.deployment,url.origin)).value.entries}
+        return {...rules,site:await offlineSite(owner,url.origin,rules.deployment),entries:(await snapshot(db,owner,rules.deployment,url.origin)).value.entries}
     } catch { return null } // Distinguish temporary storage failure from revocation.
 }
 

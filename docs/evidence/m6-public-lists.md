@@ -29,6 +29,22 @@ The final workspace build and type checks passed. Five console suites passed 42 
 
 The console regression exercises the enclosing Saved View inspector and checks that saving coverage leaves the view draft alone. The earlier isolated browser test remains the evidence for interrupted pagination and the opt-out. The integrated test uses the real published Repeater on a 390 × 680 viewport. The transport shim serves built assets locally. It does not exercise a hosted shell or a real administrator login.
 
+## Multiple tabs, expiry and replacement
+
+Use the same Chrome integration command above. The extended fixture keeps a stale public page and English and Arabic viewers on the same disposable profile. It also exercises two Builder controls against one stored revision.
+
+| Scenario | Local Chrome result |
+| --- | --- |
+| Two Builder tabs edit the same revision | The second write returns 409. Reload retrieves the accepted setting. |
+| One viewer refreshes a changed title and deleted row | Both viewers show the two remaining records in both languages without manually reloading the other tab. |
+| The operator withdraws a field | Both copies are removed. Reopening both lists stores only the permitted title. |
+| Another deployment takes over the same URL with the same publication and row IDs | The scope check retires both language copies before submitting a list request. A stale tab cannot remove the replacement copy. |
+| The browser disconnects for 25 simulated hours with a 24-hour age limit | English and Arabic viewers empty, the public saved indicator disappears and no list request runs. After a full offline browser restart at the original clock time, expired rows stay gone. |
+
+The server issues a digest of origin, tenant and configured deployment identity. Each list synchronization adds one uncached request to check the deployment. That request is separate from authorization of the actual data query. An operator must rotate the deployment identifier for a replacement site. The deployment change test swaps the configuration and data within the same isolated server. It models a same-address replacement without deploying or moving DNS. The expiry check advances Chrome's clock. It is not a wall-clock endurance test or a guarantee against clock tampering.
+
+The final workspace build and check passed. Both Chrome suites passed, as did live layout serving and list consistency, 3/3 list and 9/9 translation mutations, offline-sync, offline-builder, offline replication and the compiler service worker no-leak test. The initial build caught an optional configuration type mismatch. The browser fixture now checks that a renamed record sorts after C campus on the replacement site.
+
 ## Boundaries
 
-The initial online page continues to render its normal result set. Only the approved subset goes into the separate read-only viewer. The ten-minute React Query setting controls memory freshness separately. Public list data is shared within a browser profile. Only open clients can refresh. A device can lose storage, close before a write commits or remain disconnected past expiry. This test did not certify offline writes, private operational data, installed packages, multi-tenant Cloud, multi-tab expiry, all browsers, hosted provider pairings or production. No email, CRM, DNS or infrastructure changes.
+The initial online page continues to render its normal result set. Only the approved subset goes into the separate read-only viewer. The ten-minute React Query setting controls memory freshness separately. Public list data is shared within a browser profile. Only open clients can refresh. A device can lose storage, close before a write commits or remain disconnected past expiry. This test did not certify offline writes, private operational data, installed packages, multi-tenant Cloud, other browsers, hosted provider pairings or production. No email, CRM, DNS or infrastructure changes.

@@ -33,7 +33,13 @@ const server=createServer(async(req,res)=>{
         }
         if(!Object.hasOwn(routes,path))return send('text/plain','missing',404)
         const [component,locale,coverage]=routes[path]
-        const grant={path,component:'items',version:'default',fields:['title'],coverage,maxRows:6,maxBytes:4096,maxAgeMinutes:30,revision:'one',pageSize:2}
+        const site='a'.repeat(64)
+        if(req.headers['x-frontbase-offline']==='records-scope-v1'){
+            res.setHeader('X-Frontbase-Offline-Site',site)
+            res.setHeader('X-Site-Version','live')
+            return send('text/plain','',204)
+        }
+        const grant={site,path,component:'items',version:'default',fields:['title'],coverage,maxRows:6,maxBytes:4096,maxAgeMinutes:30,revision:'one',pageSize:2}
         const title=locale==='ar'?'جامعة':'Campus'
         const rows=[1,2,3].filter(id=>!changed||id!==2).map(id=>({id,title:title+' '+id+(changed?' updated':'')}))
         if(req.headers['x-frontbase-list']){

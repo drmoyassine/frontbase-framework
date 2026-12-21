@@ -1,3 +1,5 @@
+2026-12-22 · **M6 P15 lifecycle verified locally.** [EN/AR evidence](../evidence/m6-public-lists.md#multiple-tabs-expiry-and-replacement) covers multi-tab changes, field withdrawal, offline expiry and same-address replacement. No production changes or hosted qualification.
+
 2026-12-21 · **M6 P15 scoped coverage verified locally.** [Integrated EN/AR results](../evidence/m6-public-lists.md#builder-to-browser-verification) cover Builder overrides, scoped admin and public reads, active publication, the offline viewer, reconnect and denial. See the [remaining work](plans/framework-local-first-sync.md#automatic-sync-for-viewed-records). No production or release change.
 
 2026-12-21 · **M6 scoped public offline reads · local checks complete.** [Evidence](../evidence/m6-public-lists.md) covers the backend, built browser assets, the restart and permission checks, and remaining integration work. Operator configuration is required. No change to production or release scope.

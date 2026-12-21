@@ -9,6 +9,12 @@ const enabled = () => localStorage.getItem(masterKey) !== '1' && localStorage.ge
 const bytes = value => new TextEncoder().encode(JSON.stringify(value)).length
 const keyOf = ({path,component,version}) => JSON.stringify([path,component,version])
 const lock = fn => navigator.locks.request('frontbase:public-lists', fn)
+// Only a random change token crosses tabs. Read rows again under the same lock.
+const changeKey='fb.records.changed.v1'
+const changed=()=>localStorage.setItem(changeKey,crypto.randomUUID())
+const validSite=site=>typeof site==='string'&&/^[0-9a-f]{64}$/.test(site)
+const matches=(a,b)=>a && a.publication===b.publication && a.locale===b.locale &&
+    a.grant.site===b.grant.site && a.grant.revision===b.grant.revision
 let connection
 async function database(){
     if (!connection) connection = open().catch(error => { connection = undefined; throw error })
@@ -37,14 +43,28 @@ async function open(){
     finally { clearTimeout(timer) }
 }
 
+async function remove(db,condition,param){
+    const result=await db.query('DELETE FROM public_lists WHERE '+condition+' RETURNING scope',[param])
+    if(result.rows.length)changed()
+}
 async function prune(db){
-    await db.query('DELETE FROM public_lists WHERE expires <= $1 OR saved > $1',[Date.now()])
+    await remove(db,"expires <= $1 OR saved > $1 OR payload->'grant'->>'site' IS NULL",Date.now())
 }
-async function drop(db,key){
-    await db.query('DELETE FROM public_lists WHERE scope=$1',[key])
-}
-
+const drop=(db,key)=>remove(db,'scope=$1',key)
 class Denied extends Error {}
+async function verifySite(db,{grant,publication}){
+    const url=new URL(grant.path,location.origin)
+    if(!validSite(grant.site)||url.origin!==location.origin||url.pathname+url.search!==grant.path||url.hash)throw new Denied()
+    const response=await fetch(url,{credentials:'omit',mode:'same-origin',cache:'no-store',redirect:'manual',
+        signal:AbortSignal.timeout(20000),referrerPolicy:'no-referrer',headers:{'X-Frontbase-Offline':'records-scope-v1'}})
+    if(response.status===429||response.status>=500)throw Error('Refresh unavailable')
+    const site=response.headers.get('X-Frontbase-Offline-Site')
+    if(response.status!==204||!validSite(site))throw new Denied()
+    // A fresh, anonymous server response is authoritative even when this tab
+    // was opened by a previous installation. Retire all its routes and locales.
+    await remove(db,"payload->'grant'->>'site' IS DISTINCT FROM $1",site)
+    if(site!==grant.site||response.headers.get('X-Site-Version')!==publication)throw new Denied()
+}
 async function request(spec,page,ids){
     const {grant,locale,publication}=spec
     const url=new URL(grant.path,location.origin)
@@ -70,7 +90,7 @@ async function request(spec,page,ids){
 
 // Read pages outside the transaction. Never replace a complete copy with a
 // partial response, even on a timeout or a change to the published version.
-async function reconcile(spec,seen=[],full=false){
+async function reconcile(spec,seen=[],full=false,viewer=false){
     return lock(async()=>{
         if(!enabled())return
         const db=await database()
@@ -78,13 +98,16 @@ async function reconcile(spec,seen=[],full=false){
         const {grant,publication,locale}=spec
         const key=keyOf(grant)
         const old=(await db.query('SELECT payload FROM public_lists WHERE scope=$1',[key])).rows[0]?.payload
-        const same=old && old.publication===publication && old.locale===locale && old.grant.revision===grant.revision
-        if(old&&!same)await drop(db,key)
+        const same=matches(old,spec)
+        // A viewer can only refresh the exact version it read. A stale page must
+        // never delete a newer copy on a grant or publication mismatch.
+        if(viewer&&!same)return 0
         const previous=same?old.records:[]
         const current=new Map(previous.map(r=>[r.id,r]))
         const saved=Date.now()
         const expires=saved+grant.maxAgeMinutes*60000
         try{
+            await verifySite(db,spec)
             if(grant.coverage==='pinned'){
                 current.clear()
                 let total
@@ -107,10 +130,11 @@ async function reconcile(spec,seen=[],full=false){
                 }
             }
         }catch(error){
-            if(error instanceof Denied)await drop(db,key)
+            if(error instanceof Denied&&same)await drop(db,key)
             throw error
         }
-        if(!enabled()||Date.now()>=expires)return
+        if(!enabled()||Date.now()>=expires||Date.now()<saved)return
+        if(viewer&&Date.now()>=old.expires){await drop(db,key);return 0}
         const records=[...current.values()].slice(-grant.maxRows)
         if(!records.length){await drop(db,key);return 0}
         if(bytes(records)>grant.maxBytes)throw Error('List exceeds limit')
@@ -124,6 +148,7 @@ async function reconcile(spec,seen=[],full=false){
             // Hard device limit even if the deployment configures many lists.
             await tx.exec('DELETE FROM public_lists WHERE scope IN (SELECT scope FROM (SELECT scope,sum(octet_length(payload::text)) OVER (ORDER BY saved DESC,scope) AS used FROM public_lists) t WHERE used>33554432)')
         })
+        changed()
         return records.length
     })
 }
@@ -138,6 +163,37 @@ export function trackList(root,spec,install){
     link.lang=spec.locale
     link.dir=ar?'rtl':'ltr'
     link.style.cssText='display:block;font-size:.875rem;margin-block:.75rem;text-decoration:underline'
+    let deadline,expiry
+    function hide(){
+        clearTimeout(expiry)
+        link.remove()
+        delete link.dataset.savedCount
+    }
+    async function updateLink(){
+        if(!enabled()||!root.isConnected)return hide()
+        const copy=await lock(async()=>{
+            const db=await database()
+            return (await db.query('SELECT payload,saved FROM public_lists WHERE scope=$1',[keyOf(spec.grant)])).rows[0]
+        })
+        const now=Date.now()
+        if(!enabled()||!root.isConnected||!matches(copy?.payload,spec)||Number(copy.saved)>now||copy.payload.expires<=now)return hide()
+        deadline=copy.payload.expires
+        clearTimeout(expiry)
+        expiry=setTimeout(hide,deadline-now)
+        link.dataset.savedCount=String(copy.payload.records.length)
+        link.textContent=ar?'السجلات المحفوظة على هذا الجهاز':'Saved records on this device'
+        if(!link.isConnected)root.after(link)
+    }
+    function peer(event){
+        if(event.key&&![changeKey,switchKey,masterKey].includes(event.key))return
+        if(!enabled()||event.key!==changeKey){
+            hide()
+            ready=false
+            seen.clear()
+            pending.clear()
+        }else if(ready)void updateLink().catch(hide)
+    }
+    window.addEventListener('storage',peer)
     async function sync(full){
         if(!enabled()||!root.isConnected||!navigator.onLine||opening)return
         if(!ready&&!pending.size&&spec.grant.coverage==='viewed')return
@@ -150,14 +206,11 @@ export function trackList(root,spec,install){
             if(!root.isConnected||!enabled())return
             ready=true
             ids.forEach(id=>pending.delete(id))
-            if(count){
-                link.dataset.savedCount=String(count)
-                link.textContent=ar?'السجلات المحفوظة على هذا الجهاز':'Saved records on this device'
-                if(!link.isConnected)root.after(link)
-            }else if(count===0)link.remove()
+            if(count)await updateLink()
+            else if(count===0)hide()
         }catch(error){
             if(!root.isConnected||!enabled())return
-            if(error instanceof Denied)link.remove()
+            if(error instanceof Denied)hide()
             else if(spec.grant.coverage==='pinned'){
                 link.textContent=ar?'تعذّر تحديث النسخة المحفوظة':'Offline copy could not be refreshed'
                 if(!link.isConnected)root.after(link)
@@ -170,7 +223,8 @@ export function trackList(root,spec,install){
     }
     function schedule(){clearTimeout(timer);timer=setTimeout(()=>void sync(false),200)}
     function collect(){
-        if(document.visibilityState!=='visible')return
+        if(deadline&&Date.now()>=deadline)hide()
+        if(document.visibilityState!=='visible'||!enabled())return
         for(const id of visible.values())if(!seen.has(id)){
             seen.add(id);pending.add(id);schedule()
             if(seen.size>spec.grant.maxRows)seen.delete(seen.values().next().value)
@@ -210,7 +264,8 @@ export function trackList(root,spec,install){
         removal.disconnect()
         io.disconnect()
         changes.disconnect()
-        link.remove()
+        hide()
+        window.removeEventListener('storage',peer)
         document.removeEventListener('visibilitychange',collect)
         window.removeEventListener('online',reconnect)
     })
@@ -235,13 +290,13 @@ export async function showRecords(){
     const refresh=el('button',ar?'تحديث':'Refresh')
     const clear=el('button',ar?'مسح السجلات وإيقاف الحفظ':'Clear records and stop saving')
     document.body.replaceChildren(el('h1',title),status,search,refresh,clear,content)
-    let items=[],expiry,generation=0
+    let items=[],expiry,generation=0,loading=false,dirty=false
     function paint(){
         content.replaceChildren()
         if(!enabled())return
         const q=search.value.toLowerCase()
         for(const {payload,saved} of items){
-            if(payload.expires<=Date.now())continue
+            if(payload.expires<=Date.now()||Number(saved)>Date.now())continue
             const {grant,locale,records}=payload
             const section=el('article','')
             section.lang=locale
@@ -258,6 +313,8 @@ export async function showRecords(){
     }
     async function load(sync){
         const current=++generation
+        loading=true
+        dirty=false
         clearTimeout(expiry)
         content.replaceChildren()
         items=[]
@@ -279,19 +336,25 @@ export async function showRecords(){
             if(sync && navigator.onLine){
                 for(const {payload} of await read()){
                     if(current!==generation)return
-                    try{await reconcile(payload,[],true)}
+                    try{await reconcile(payload,[],true,true)}
                     catch(error){if(!(error instanceof Denied))failed=true}
                 }
             }
             const saved=await read()
-            if(current!==generation)return
+            if(current!==generation||!enabled())return
             items=saved
             status.textContent=failed?(ar?'تعذر التحديث. قد تكون البيانات قديمة.':'Refresh failed. Saved data may be out of date.')
                 :ar?'نسخ محلية للقراءة فقط':'Read-only copies on this device'
             if(!items.length)status.textContent=ar?'لا توجد سجلات محفوظة':'No saved records'
             paint()
             if(items.length)expiry=setTimeout(()=>void load(false),Math.max(0,Math.min(...items.map(x=>x.payload.expires))-Date.now()))
-        }catch{status.textContent=ar?'التخزين غير متاح':'Storage unavailable'}
+        }catch{if(current===generation)status.textContent=ar?'التخزين غير متاح':'Storage unavailable'}
+        finally{
+            if(current===generation){
+                loading=false
+                if(dirty)void load(false)
+            }
+        }
     }
     search.oninput=paint
     clear.onclick=async()=>{
@@ -306,7 +369,19 @@ export async function showRecords(){
     }
     refresh.onclick=()=>void load(true)
     window.addEventListener('online',()=>void load(true))
-    window.addEventListener('storage',event=>{if(!event.key||event.key===masterKey||event.key===switchKey)void load(false)})
+    window.addEventListener('storage',event=>{
+        if(!event.key||event.key===masterKey||event.key===switchKey)void load(false)
+        else if(event.key===changeKey){
+            if(loading)dirty=true
+            else void load(false)
+        }
+    })
+    document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState!=='visible')return
+        // Suspended tabs can miss a timer. Hide expired copies before touching storage.
+        paint()
+        if(!loading)void load(false)
+    })
     window.addEventListener('pageshow',e=>{if(e.persisted)void load(true)})
     await load(true)
 }
