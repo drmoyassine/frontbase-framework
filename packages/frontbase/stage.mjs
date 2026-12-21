@@ -4,6 +4,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rm
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { backendOutputFilter } from './backend-outputs.mjs';
 import { agentNotice, stageNotices } from '../../scripts/runtime-notices.mjs';
 import { drizzleNotice, stageVerifiedDrizzle } from '../../scripts/stage-verified-drizzle.mjs';
 
@@ -122,12 +123,9 @@ for (const name of modules) {
     const manifest = readManifest(source);
     const directory = resolve(output, name);
     for (const path of manifest.files ?? ['dist', 'README.md', 'LICENSE']) {
-        // tsc leaves old output directories behind when upgrading a checkout.
-        // Skip the retired router tree in both the framework and its standalone copy.
-        const retired = name === 'backend' ? resolve(source, 'dist', 'compat') : undefined;
         cpSync(resolve(source, path), resolve(directory, path), {
             recursive: true,
-            filter: retired ? file => file !== retired : undefined,
+            filter: name === 'backend' && path === 'dist' ? backendOutputFilter(source) : undefined,
         });
     }
     for (const [subpath, target] of Object.entries(manifest.exports)) {
