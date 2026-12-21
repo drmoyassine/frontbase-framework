@@ -4,7 +4,7 @@
 
 **Owner direction, 2026-12-21.** A prepared device should let people continue useful work during a disconnection. For shared work, sync should resume when the server is reachable and the user is authorized. Show what is saved on this device, what the server has accepted and what needs attention. A public URL, confirmed reservation or delivered message needs an authoritative result.
 
-**Status.** The original behavior inventory used `17a000c8`. Start new work from main after [P13 and M5 integration](https://github.com/drmoyassine/frontbase-framework/pull/84), [CTA workflows](https://github.com/drmoyassine/frontbase-framework/pull/73) and the selective planning integration. P15 has started as a [policy model](../../evidence/m6-resource-policy.mjs) and [eight tests](../../evidence/m6-resource-policy.test.mjs). No Builder setting, persistence or replay behavior changed. P16–P21 remain proposed. The owner accepted the partial M5 crawl. Hosted Vercel and Deno remain deferred. Keep the six packages and existing database defaults.
+**Status.** The behavior inventory used `17a000c8`. M6 started on consolidated main `fca9cacc` after [P13 and M5](https://github.com/drmoyassine/frontbase-framework/pull/84), [CTA workflows](https://github.com/drmoyassine/frontbase-framework/pull/73) and [selective integration](https://github.com/drmoyassine/frontbase-framework/pull/85). The owner accepted the partial M5 crawl. Hosted Vercel and Deno remain deferred. P16–P21 remain proposed. Keep the six packages and existing database defaults.
 
 ## What works when the server is unreachable
 
@@ -51,7 +51,11 @@ Before enabling Cloud, partition storage, keys, queues and tabs by deployment, t
 
 ## Proposed delivery sequence
 
-**P15 next.** Bind the inspector to a trusted, prepared grant. Demonstrate scope, field approval, expiry and removal for one read-only Saved View in English and Arabic. The reference model never authorizes a server action.
+**P15 proof.** The [inspector](../../evidence/m6-saved-view-inspector.mjs) uses the [policy model](../../evidence/m6-resource-policy.mjs) with one simulated, prefiltered read-only Saved View. Its HTML shows the local subset, fields, owner and expiration in English and Arabic. The fixture clears its in-memory copy on removal, expiry, scope mismatch or loss of permission. No shipped Builder controls, persistent storage, replay or server access changed.
+
+Run `node --test docs/evidence/m6-resource-policy.test.mjs docs/evidence/m6-saved-view-inspector.test.mjs`. Eight policy and ten inspector checks passed.
+
+**P15 next.** Connect the read-only inspector to Builder with an independently verified server grant and explicit removal control. Verify scope changes, expiry and denial in both languages before introducing durable storage.
 
 | Item | Decision or change | Required evidence before proceeding |
 | --- | --- | --- |
