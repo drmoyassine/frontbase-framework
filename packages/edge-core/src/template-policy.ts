@@ -1,6 +1,6 @@
 import {z} from 'zod';
-import {contextReader,evaluateCondition,parseCondition,type ConditionInput,type Condition} from './conditions.js';
-import {renderSync,bindingContext,isSimpleInterpolation} from './liquid-core/sync.js';
+import {contextReader,evaluateCondition,evaluateParsedCondition,parseCondition,type ConditionInput,type Condition} from './conditions.js';
+import {compileInterpolation,renderCompiledInterpolation,type CompiledInterpolation,renderSync,bindingContext,isSimpleInterpolation} from './liquid-core/sync.js';
 import type {PageLayoutData} from './ssr/types.js';
 import {conditionPrefix} from './conditions.js';
 
@@ -47,14 +47,53 @@ export function withTemplateNotice(layout:PageLayoutData):PageLayoutData {
 export function readTemplatePolicy(root:Record<string,unknown>|undefined):TemplatePolicy {
     return root?.templatePolicy===undefined?emptyTemplatePolicy():templatePolicySchema.parse(root.templatePolicy);
 }
-export function resolveTemplatePolicy(policy:TemplatePolicy,identity:string,locale:string,record:Record<string,unknown>,page:Record<string,unknown>={}) {
+const textKeys = ['title','description','socialTitle','socialDescription','image','notice','ctaLabel','ctaHref','entityName','entityDescription','authorName','publicationDate','modificationDate'] as const;
+
+export interface PolicyInstructions {
+    conditions: Condition[];
+    bindings: Record<string, CompiledInterpolation>;
+}
+
+/** Input is a validated policy. Deduplicate authored expressions, never their results. */
+export function compilePolicyInstructions(policy:TemplatePolicy):PolicyInstructions {
+    const bindings: PolicyInstructions['bindings'] = Object.create(null);
+    const collect = (patch:TemplatePatch) => {
+        for (const key of textKeys) {
+            const value=patch[key];
+            if (!value?.includes('{{') || Object.hasOwn(bindings,value)) continue;
+            const program=compileInterpolation(value);
+            if (program) bindings[value]=program;
+        }
+    };
+    for (const group of [policy.defaults,...policy.rules.map(r=>r.settings),...Object.values(policy.overrides)]) {
+        collect(group.values);
+        for (const patch of Object.values(group.locales??{})) collect(patch);
+    }
+    const conditions=policy.rules.map(rule=>{
+        const condition=parseCondition(rule.when);
+        if (!condition || !routeCondition(condition)) throw Error('invalid_template_condition');
+        return condition;
+    });
+    return {conditions,bindings};
+}
+
+export function resolveTemplatePolicy(policy:TemplatePolicy,identity:string,locale:string,record:Record<string,unknown>,page:Record<string,unknown>={},instructions?:PolicyInstructions) {
     const apply=(settings:TemplatePolicy['defaults']|undefined)=>({...settings?.values,...settings?.locales?.[locale]});
-    const rule=policy.rules.find(rule=>evaluateCondition(rule.when,contextReader({record,page})));
+    const read=contextReader({record,page});
+    const rule=policy.rules.find((rule,index)=>{
+        const condition=instructions?.conditions[index];
+        return condition ? evaluateParsedCondition(condition,read) : evaluateCondition(rule.when,read);
+    });
     const override=policy.overrides[identity];
     const values:TemplatePatch={...apply(policy.defaults),...apply(rule?.settings),...apply(override)};
     const resolved:TemplatePatch={...values};
-    for(const key of ['title','description','socialTitle','socialDescription','image','notice','ctaLabel','ctaHref','entityName','entityDescription','authorName','publicationDate','modificationDate'] as const){
-        const value=values[key];if(value!==undefined)resolved[key]=renderSync(value,bindingContext({record,page}));
+    let context:ReturnType<typeof bindingContext>|undefined;
+    for(const key of textKeys){
+        const value=values[key];
+        if (!value?.includes('{{')) continue;
+        context??=bindingContext({record,page});
+        const program=instructions && Object.hasOwn(instructions.bindings,value) ? instructions.bindings[value] : undefined;
+        resolved[key]=program ? renderCompiledInterpolation(program,context) : renderSync(value,context);
     }
     // Links remain configurable Actions inputs, never executable protocols.
     for(const key of ['image','ctaHref'] as const)if(resolved[key]&&!/^(https?:\/\/|\/(?!\/)|mailto:|tel:|#)/i.test(resolved[key]!))resolved[key]='';

@@ -1,5 +1,6 @@
+import {staticIndexability} from './live-document-seo.js';
 import {publicationPathSchema} from '@frontbase/edge-core/directory/publication';
-import {readTemplatePolicy,type TemplatePolicy} from '@frontbase/edge-core/template-policy';
+import {preparedPolicy,type PreparedPolicy} from './published-request-plan.js';
 import type {PageLayoutData} from '@frontbase/edge-core';
 import type {LiveLayoutIndex,LoadLiveLayout} from './live-layout-publication.js';
 import type {LivePageReader} from './live-layout-runtime.js';
@@ -40,14 +41,14 @@ export async function liveLayoutSitemap(layout:LiveLayoutIndex,reader:LivePageRe
         else if(page.role==='editorial')templates.set('page',page);
         else if(Object.hasOwn(collection,page.role))templates.set(page.role as Role,page);
     }
-    const policies=new Map<string,Promise<TemplatePolicy>>();
+    const policies=new Map<string,Promise<PreparedPolicy>>();
     function policyFor(page:Entry){
         let policy=policies.get(page.pageId);
         if(!policy){
             policy=(async()=>{
                 const authored='layout' in page?page.layout:await loadLayout?.(page).then(result=>result.layout);
                 if(!authored)throw Error('missing_discovery_layout');
-                return readTemplatePolicy((authored as PageLayoutData).root);
+                return preparedPolicy(authored as PageLayoutData);
             })();
             policies.set(page.pageId,policy);
         }
@@ -56,12 +57,8 @@ export async function liveLayoutSitemap(layout:LiveLayoutIndex,reader:LivePageRe
     const localized=(path:string,locale:string)=>locale===source?path:'/'+locale+path;
     const publicPath=(path:string)=>publicationPathSchema.safeParse(path).success && inspectNamespacePath(path)!=='reserved' &&
         !layout.redirects.some(rule=>rule.from===path) && !/^\/(?:llms?\.txt|sitemap-(?:live|v2)-[^/]+\.xml)\/?$/i.test(path);
-    async function indexable(policy:TemplatePolicy,identity:string,locale:string,path:string){
-        const indexing=(group:TemplatePolicy['defaults']|undefined)=>group?.locales?.[locale]?.indexing??group?.values.indexing;
-        const override=indexing(policy.overrides[identity]);
-        if(override)return override==='index';
-        if(policy.rules.some(rule=>indexing(rule.settings)!==undefined))return checkRenderedPolicy(localized(path,locale));
-        return indexing(policy.defaults)!=='noindex';
+    async function indexable(policy:PreparedPolicy,identity:string,locale:string,path:string){
+        return staticIndexability(policy.policy,identity,locale,policy.indexing)??checkRenderedPolicy(localized(path,locale));
     }
 
     // New discovery endpoints yield to existing authored routes or redirects.
@@ -97,7 +94,7 @@ export async function liveLayoutSitemap(layout:LiveLayoutIndex,reader:LivePageRe
     const shardSize=Math.max(1,Math.min(128,Math.floor(1024/layout.locales.length**2)));
     async function recordShardSize(page:Entry){
         const policy=await policyFor(page);
-        const conditional=policy.rules.some(rule=>rule.settings.values.indexing!==undefined||
+        const conditional=policy.indexing?.conditional??policy.policy.rules.some(rule=>rule.settings.values.indexing!==undefined||
             Object.values(rule.settings.locales??{}).some(value=>value.indexing!==undefined));
         return conditional?Math.max(1,Math.min(shardSize,Math.floor(4/layout.locales.length))):shardSize;
     }

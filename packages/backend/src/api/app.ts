@@ -414,19 +414,43 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
                 const serviceKey=config.serviceKey;
                 if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || typeof serviceKey!=='string' || !serviceKey)
                     throw Error('inquiry_crm_credentials_unavailable');
-                const response=await guardedExternalFetch(externalFetch,origin+'/rest/v1/rpc/frontbase_record_inquiry',{
+                const inquiry=event.type==='inquiry.submitted';
+                if(!inquiry && event.type!=='application.submitted' && event.type!=='appointment.booked')
+                    throw Error('form_crm_unsupported_event');
+                const rpc=inquiry?'frontbase_record_inquiry':'frontbase_record_form_submission';
+                const {type,submissionId,fields,appointment,documents}=event;
+                const {path,locale,collection,recordId,parentId}=event.source;
+                const response=await guardedExternalFetch(externalFetch,origin+'/rest/v1/rpc/'+rpc,{
                     method:'POST',headers:{...supabasePostgrestHeaders({url:origin,serviceKey}),'content-type':'application/json'},
-                    body:JSON.stringify({inquiry:event}),
+                    body:JSON.stringify(inquiry?{inquiry:event}:{submission:{
+                        type,submissionId,
+                        source:{path,locale,collection,recordId,parentId},
+                        fields:{email:fields.email,first_name:fields.first_name,last_name:fields.last_name,
+                            phone:fields.phone,contact_method:fields.contact_method,intake:fields.intake},
+                        appointment,
+                        documents:documents?.map(({details})=>({details})),
+                    }}),
                 });
                 if(!response.ok)throw Error('inquiry_crm_refused');
                 const receipt=await response.json() as {submission_id?:string;created?:boolean};
                 if(receipt?.submission_id!==event.submissionId || typeof receipt.created!=='boolean')throw Error('inquiry_crm_unconfirmed');
                 return receipt.created;
             },
-            confirm:deps.inquiryMail && (async(email,id,locale)=>{
-                const subject=locale.split('-')[0]==='ar'?'تم استلام استفسارك':'We received your inquiry';
-                const body=subject+' · '+id;
-                await deps.inquiryMail!({to:email,subject:body,text:body,html:'<p>'+body+'</p>'});
+            confirm:deps.inquiryMail && (async(email,id,locale,type,appointment)=>{
+                const ar=locale.split('-')[0]==='ar';
+                const subject=type==='application.submitted'?(ar?'تم استلام طلبك':'We received your application'):
+                    type==='appointment.booked'?(ar?'تم تأكيد موعد الاستشارة':'Your consultation is confirmed'):
+                    (ar?'تم استلام استفسارك':'We received your inquiry');
+                const reference=subject+' · '+id;
+                let time='';
+                if(type==='appointment.booked' && appointment){
+                    const format=new Intl.DateTimeFormat(ar?'ar':'en',{
+                        dateStyle:'full',timeStyle:'short',timeZone:appointment.zone,
+                    });
+                    time=format.formatRange(appointment.start,appointment.end)+' ('+format.resolvedOptions().timeZone+')';
+                }
+                await deps.inquiryMail!({to:email,subject:reference,text:time?reference+'\n'+time:reference,
+                    html:'<p>'+reference+'</p>'+(time?'<p>'+time+'</p>':'')});
             }),
         };
     const uploadSecurity=createBucketUploadSecurity(phase2For,secretCipher,externalFetch,now,deps.formSecurity,!deps.cloudMode);

@@ -76,14 +76,14 @@ export const nodeSchemas: Record<string, NodeSchema> = {
     // Integrations
     data_request: dataRequestSchema,
     inquiry_crm: {
-        type:'inquiry_crm', label:'Record CRM inquiry', category:'integrations',
+        type:'inquiry_crm', label:'Record CRM submission', category:'integrations',
         description:'Record a published form submission using the connected CRM transaction.',
-        inputs:[{name:'inquiry',type:'json',label:'Submitted inquiry'},
+        inputs:[{name:'inquiry',type:'json',label:'Form submission'},
             {...dataRequestSchema.inputs[0]!,label:'Supabase CRM datasource'}],
-        outputs:[{name:'receipt',type:'string',description:'Committed inquiry receipt'}],
+        outputs:[{name:'receipt',type:'string',description:'Committed CRM receipt'}],
     },
     inquiry_confirmation: {
-        type:'inquiry_confirmation', label:'Confirm inquiry by email', category:'actions',
+        type:'inquiry_confirmation', label:'Send confirmation email', category:'actions',
         description:'Send a confirmation to the submitter after the CRM transaction succeeds.',
         inputs:[{name:'receipt',type:'string',label:'CRM receipt'}],
         outputs:[{name:'accepted',type:'boolean',description:'Mail provider accepted the message'}],

@@ -1,0 +1,45 @@
+component,declared_props,fallback,descriptor_fields,local_fields
+Button,11,custom,,
+Link,5,local schema,text|href|target|color|underline,text|href|target
+Text,4,local schema,content|color|size|align,text
+Heading,4,local schema,text|level|align|color,text|level
+Image,12,local schema,src|fallbackSrc|fallbackOnError|hideWhenUnavailable|alt|width|height|fit|rounded|shadow|placeholderBackground|placeholderColor,src|fallbackSrc|fallbackOnError|hideWhenUnavailable|alt
+Gallery,11,custom,,
+Badge,13,local schema,text|splitValues|valueSeparator|variant|size|backgroundColor|textColor|iconColor|icon|iconPosition|borderRadius|gap|fontWeight,text|variant|icon|iconPosition|backgroundColor|textColor|iconColor
+Alert,7,local schema,message|variant|accentWidth|padding|gap|titleStyle|descriptionStyle,message
+Avatar,7,local schema,src|name|size|shape|roundedRadius|initialsBg|initialsColor,src|fallback
+Progress,7,local schema,value|color|trackColor|trackHeight|trackRadius|indicatorRadius|indicatorTransition,value
+Icon,3,local schema,icon|size|color,icon|size|color
+Embed,15,display panel,embedType|src|html|width|height|title|minHeight|expandOnClick|iframeRadius|iframePlaceholderBg|iframePlaceholderBorder|iframePlaceholderColor|scriptPlaceholderBg|scriptPlaceholderBorder|scriptPlaceholderColor,
+Container,4,custom,,
+Row,8,no type panel,navigationOverflow|navigationArrows|navigationScrollbar|gap|stackOnMobile|wrap|align|justify,
+Column,5,no type panel,navigationOverflow|navigationArrows|navigationScrollbar|width|gap,
+Section,2,no type panel,padding|backgroundColor,
+Stack,2,no type panel,direction|spacing,
+Divider,1,no type panel,orientation,
+Breadcrumb,5,no type panel,gap|fontSize|activeFontWeight|separatorOpacity,
+Tabs,6,no type panel,activeTab|variant|activeColor|inactiveColor|borderColor,
+Accordion,3,no type panel,allowMultiple|borderColor,
+Hero,4,no type panel,title|subtitle|primaryCTA|primaryCTALink,
+Features,2,no type panel,title,
+Pricing,2,custom,,
+Navbar,13,custom,,
+Footer,2,custom,,
+CTA,4,no type panel,title|description|buttonText|buttonLink,
+LogoCloud,8,custom,,
+FAQ,3,no type panel,title|allowMultiple,
+Input,7,local schema,placeholder|type|required|label|fieldHeight|fieldPadding|fieldFontSize,label|placeholder|inputType
+Textarea,5,local schema,placeholder|rows|required|label|textareaMinHeight,label|placeholder|rows
+Select,5,custom,,
+Checkbox,2,local schema,label|checked,label
+Switch,2,local schema,label|checked,label
+AuthForm,16,no type panel,type|title|description|primaryColor|containerMaxWidth|fieldBorder|labelColor|titleColor|descriptionColor|dividerColor|dividerTextColor|errorBg|errorBorder|errorText|toggleTextColor,
+DataTable,2,custom,,
+Chart,2,custom,,
+Card,9,custom,,
+KPICard,2,custom,,
+Grid,1,custom,,
+Repeater,2,custom,,
+InfoList,10,custom,,
+FeatureSection,2,custom,,
+Separator,1,no type panel,orientation,

@@ -1,6 +1,6 @@
 # Cloud tenancy and projects
 
-Local development branch `codex/cloud-tenants-projects`, based on `cec1dad3`. No release or deployment. The [original inventory](full-api-inventory.md) records the pre-implementation baseline. [PR 57](https://github.com/drmoyassine/frontbase-framework/pull/57) repaired cloud invitations and disconnected unfinished UI. Keep the designs at 539a6f1b for recovery.
+[PR #58](https://github.com/drmoyassine/frontbase-framework/pull/58) merged the agreed A/B scope after [staging verification](#ab3-hosted-verification). Local development started from `cec1dad3`. The [original inventory](full-api-inventory.md) records the pre-implementation baseline. [PR 57](https://github.com/drmoyassine/frontbase-framework/pull/57) repaired cloud invitations and disconnected unfinished UI. Keep the designs at 539a6f1b for recovery.
 
 ## A · Workspace administration
 
@@ -16,7 +16,7 @@ Migration 32 adds projects, member roles, resource grants and workspace preferen
 
 Database connection reads for a secondary draft resolve the first assigned datasource in creation order. Sources referencing provider credentials also require the corresponding connected-account grant. Credentials stay with the workspace. These checks cover the database API, not every external integration. The platform's billing and workspace administration remain workspace-level. In A/B.2 a secondary project gets its own connected-account and resource records.
 
-**Open decision, 2026-12-13.** The current tenant URL continues serving the default site. Secondary projects cannot publish to that URL. Additional project hostnames, URL routing and deployment targets are undecided. Keep this branch off production pending host-level qualification.
+**Open decision, 2026-12-13.** The current tenant URL continues serving the default site. Secondary projects cannot publish to that URL. Additional project hostnames, URL routing and deployment targets are undecided. A/B.3 verified this refusal on Cloudflare staging.
 
 ## A/B.2 · Project isolation
 
@@ -33,7 +33,7 @@ Database connection reads for a secondary draft resolve the first assigned datas
 
 The [extended tests](../../packages/backend/test/cloud-projects.mjs) passed against SQLite and a disposable loopback PostgreSQL 17 cluster. The 175-operation tenant matrix passed across 38 tables. The [console tests](../../packages/console/src/lib/cloudProject.test.ts) cover request headers, including exclusion of third-party destinations. The same 334-operation community report hash and two-tenant upgrade proof held after A/B.2.
 
-The default workspace build stages the self-hosted console. The initial Cloud smoke run therefore missed all three Cloud shell checks. After `pnpm console:build -- --cloud` and the example rebuild, all 27 checks passed. The [two-customer browser journey](../../examples/cf-full/e2e/cloud/journey.spec.ts) passed in Chromium, including draft canvas ownership, workflow isolation, private visitor-profile drafts, continued publication on the original site and refusal on a secondary project. The hosted journey was skipped. The five focused console suites passed 21 tests. The check environment used Node 26.7.0. The example declares Node 22.x. The [backend mutation suite](../../packages/backend/test/mutation.mjs) caught all 24 injected failures. After source restoration the recursive workspace checks, SQLite project suite and whitespace checks passed again. The workspace build succeeded, followed by a focused rebuild of the backend and both consoles and host artifacts for the final visitor and shared-inventory changes.
+The default workspace build stages the self-hosted console. The initial Cloud smoke run therefore missed all three Cloud shell checks. After `pnpm console:build -- --cloud` and the example rebuild, all 27 checks passed. The [two-customer browser journey](../../examples/cf-full/e2e/cloud/journey.spec.ts) passed in Chromium, including draft canvas ownership, workflow isolation, private visitor-profile drafts, continued publication on the original site and refusal on a secondary project. This local run preceded the hosted checks in A/B.3. The five focused console suites passed 21 tests. The check environment used Node 26.7.0. The example declares Node 22.x. The [backend mutation suite](../../packages/backend/test/mutation.mjs) caught all 24 injected failures. After source restoration the recursive workspace checks, SQLite project suite and whitespace checks passed again. The workspace build succeeded, followed by a focused rebuild of the backend and both consoles and host artifacts for the final visitor and shared-inventory changes.
 
 ## Verification
 
@@ -47,7 +47,18 @@ Local results on 2026-12-13
 - Workspace checks and build passed. Console tests passed across 10 files (92 tests). Cloud smoke passed 27 checks and the final two-customer Chrome journey passed in 16.2 seconds.
 - The project and resource tests passed on SQLite and a disposable PostgreSQL 17.6 cluster. Membership tests use synthetic credentials. All temporary test clusters were stopped and removed.
 - Community conformance including diagnostics and effects matched the preceding report byte for byte (SHA-256 `75b757b76ebe90beae0a86f750a9eeecc0ea68c9f7c520e4a91b6d8c96ae1f33`). The 0.5.0 contract and migration proof passed, including the 15 render comparisons.
-- No hosted provider, production migration, GitHub CI or live billing operation was performed. Before release, repeat the local checks on the exact consolidated commit and verify provider-backed storage, queue delivery, agent bindings and routing on isolated staging hosts.
+- These local results precede the separate staging and GitHub CI results below. Live provider coverage remains limited.
+
+## A/B.3 hosted verification
+
+Completed on 2026-12-13. [PR #58](https://github.com/drmoyassine/frontbase-framework/pull/58) tested `4bd7134a0b784c8d2b6a2e9ac426f29409f49b20` and merged it as `b4a9077dab6538da0cc57453345c8a9d7baacf54`. Both had Git tree `3a80244afbed5beecebdd9a6624286818a935cef`. All 13 PR checks passed.
+
+- Docker with SQLite, Cloudflare with a dedicated PostgreSQL schema over Hyperdrive and a protected Vercel preview with libSQL each passed 13 initial checks and seven fresh-session checks. Coverage included setup closure, authentication, absence of Cloud controls, project headers, agent settings, automation, build hashes, dashboard, builder save, publication and visitor input. Docker also restarted.
+- A separate Cloudflare Worker tested multitenancy against another PostgreSQL schema. Checks covered two tenants, plan limits, drafts, canvas access, workflow and agent isolation, secondary publication refusal, archiving, invitations, viewer restrictions, resource grants, revocation and two tabs across reload. Identity and billing providers were simulated.
+- The Docker backend suite passed 33 full-only operations. The community report matched the prior hash. The 334 probes, 389 contracts, two-tenant upgrade and 15 migrated renders passed.
+- One invitation returned HTTP 500 before a successful retry and three more create/revoke cycles. One selector timeout was followed by two successful Chrome runs. The root causes remain unknown. The [cleanup checklist](../history/plans/framework-cleanup-and-optimization.md) tracks these observations and further live provider tests under Phase 11.
+
+These results apply to the recorded staging revision. A/B.3 did not include a production rollout or npm publication.
 
 ## Hold until active development consolidates
 
