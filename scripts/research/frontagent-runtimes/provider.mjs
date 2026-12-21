@@ -25,15 +25,19 @@ export async function open(target){
     assert.equal(hash.digest('hex'),'bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517');
     const image=docker('image','inspect','frontbase-frontagent:local','--format','{{.Id}}');
     console.log('Local image',image);
+    // Optional test-only comparison. Do not change the default server command.
+    const cap=process.env.FRONTAGENT_F5_CACHE_MIB;
+    if(cap)assert.equal(cap,'128');
     const id=docker('run','--rm','--pull=never','-d','--publish','127.0.0.1::8080','--cpus','6',
         '--memory','2304m','--memory-swap','2304m','--read-only','--tmpfs','/tmp:size=48m',
         '--mount','type=bind,source='+file+',target=/models/model.gguf,readonly',
         '--entrypoint','/app/llama-server',image,'--model','/models/model.gguf','--alias',model,
         '--host','0.0.0.0','--port','8080','--threads','6','--threads-batch','6','--ctx-size','4096',
-        '--parallel','1','--n-gpu-layers','0','--jinja','--no-warmup');
+        '--parallel','1','--n-gpu-layers','0','--jinja','--no-warmup',...(cap?['--cache-ram',cap]:[]));
     assert.match(id,/^[0-9a-f]{64}$/);
     const close=()=>{if(docker('ps','-q','--filter','id='+id))docker('stop','--time','2',id);};
     try{
+        let turns=0;
         const addr=docker('port',id,'8080/tcp');
         assert.match(addr,/^127\.0\.0\.1:\d+$/);
         const url='http://'+addr;
@@ -46,6 +50,11 @@ export async function open(target){
         assert.equal(props.default_generation_settings.n_ctx,4096);
         console.log('Docker ready, 4096 tokens, six CPU threads requested');
         return {hosted:true,model,close,async run(model,input,signal){
+            if(cap && turns++%10===0){
+                const stats=docker('exec',id,'cat','/sys/fs/cgroup/memory.current','/sys/fs/cgroup/memory.events','/sys/fs/cgroup/memory.pressure');
+                console.log('F5 cache',JSON.stringify({cap,completed:turns-1,bytes:Number(stats.split('\n')[0]),
+                    maxEvents:Number(/^max (\d+)/m.exec(stats)?.[1]),stall:Number(/^full avg10=([\d.]+)/m.exec(stats)?.[1])}));
+            }
             const response=await fetch(url+'/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json'},
                 body:JSON.stringify({...input,model,chat_template_kwargs:{enable_thinking:false}}),redirect:'error',signal});
             assert(response.ok,'Docker '+response.status);

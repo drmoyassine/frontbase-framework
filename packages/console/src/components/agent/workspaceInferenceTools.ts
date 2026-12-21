@@ -25,10 +25,19 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
             signal.throwIfAborted();
             // A published tool grant makes a write available. The user still reviews each proposed mutation.
             if (tool.write !== false) return reviewWorkspaceWrite(tool.name, args, signal, tool.label, settings?.onPageUpdated, settings?.routingTag);
-            return workspaceReadResult(tool, profile.loop, signal, async () => (await modelRequest<{ result: string }>(profileApi + '/tool', {
-                method: 'POST', headers: { 'Content-Type': 'application/json', ...(settings?.routingTag && {'x-frontbase-routing-tag':settings.routingTag}) },
-                body: JSON.stringify({ name: tool.name, args }), signal,
+            const tag = settings?.routingTag;
+            const headers = { 'Content-Type': 'application/json', ...(tag && {'x-frontbase-routing-tag':tag}) };
+            const result = await workspaceReadResult(tool, profile.loop, signal, async () => (await modelRequest<{ result: string }>(profileApi + '/tool', {
+                method:'POST', headers, body:JSON.stringify({name:tool.name,args}), signal,
             })).result);
+            if (tag) {
+                const verified = await modelRequest<{current:boolean}>(profileApi + '/verify', {
+                    method:'POST', headers, signal, cache:'no-store',
+                });
+                signal.throwIfAborted();
+                if (verified?.current !== true || settings?.routingTag !== tag) throw Error('Workspace access changed.');
+            }
+            return result;
         }};
     }) : fallbackTools;
     const {system,included} = workspaceInstructionPlan(profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT,

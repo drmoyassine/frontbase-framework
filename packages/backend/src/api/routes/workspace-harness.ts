@@ -155,13 +155,22 @@ export async function runHostedWorkspaceHarness(options: {
         !workspaceContextSuffix(active.context,options.role,options.screen) && options.toolCalling;
     const continuation=request.headers.has('x-frontbase-continuation');
     if(continuation&&!routed)return Response.json({detail:'The previous request is no longer available.'},{status:409});
+    async function verifyRead(signal: AbortSignal) {
+        if (!settings.routingTag) throw Error('Missing workspace grant.');
+        const check = await dispatch(new Request(new URL(profilePath + '/verify', request.url), {
+            method: 'POST', headers, signal,
+        }));
+        if (!check.ok || (await check.json() as {current?:boolean}).current !== true)
+            throw Error('Workspace access changed.');
+        signal.throwIfAborted();
+    }
     const candidates = routed ? grants : active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
     let tools: WorkspaceHarnessTool[] = !binding && !options.handoff && options.toolCalling && active ? candidates
         .map(tool => ({
             ...tool,
             async run(args, signal) {
                 if (tool.name === 'local_date') return { time: new Date().toISOString(), timezone: 'UTC' };
-                return workspaceReadResult(tool, active.loop, signal, async () => {
+                const value = await workspaceReadResult(tool, active.loop, signal, async () => {
                     const result = await dispatch(new Request(new URL(profilePath + '/tool', request.url), {
                         method: 'POST', headers, signal, body: JSON.stringify({ name: tool.name, args }),
                     }));
@@ -171,6 +180,8 @@ export async function runHostedWorkspaceHarness(options: {
                     }
                     return (await result.json() as { result: string }).result;
                 });
+                if (tool.write === false) await verifyRead(signal);
+                return value;
             },
         })) : [];
     function inspected(response:Response,route:InspectionRoute,generated:boolean,blocks?:WorkspacePromptBlock[]) {

@@ -32,7 +32,7 @@ export function checkCustom(result) {
     assert(result.updates && result.text);
 }
 
-export async function freeze({auth,ok}){
+export async function freeze({auth,ok},seeds){
     const path=root+'profile';
     const state=async()=> (await ok(path+'?catalogue=1',null,auth)).revisions;
     const publish=async(profile)=>{
@@ -45,10 +45,10 @@ export async function freeze({auth,ok}){
     assert.deepEqual(registry.profile,policy);
     const digest=createHash('sha256').update(JSON.stringify(registry.profile)).digest('hex');
     console.log('Frozen revision',revision,digest);
-    const labels='Willow Orchid Larch Ibis Dune Hazel Ash Coral Quartz Birch'.split(' ');
+    const labels=seeds??'Willow Orchid Larch Ibis Dune Hazel Ash Coral Quartz Birch'.split(' ');
     for(const [n,label] of labels.entries()){
         const title=label+' Review';
-        await ok('/api/pages/',{name:title,title,slug:label.toLowerCase()+'-review-'+(n+11)},auth);
+        await ok('/api/pages/',{name:title,title,slug:label.toLowerCase().replaceAll(' ','-')+'-review-'+(n+11)},auth);
     }
     const {data:pages}=JSON.parse((await ok(path+'/tool',{name:'pages_list',args:{}},auth)).result);
     assert.equal(pages.length,10);
@@ -90,6 +90,12 @@ export const facts=[
 ];
 export const clean=s=>s.replace(/<think>[\s\S]*?<\/think>/gi,'').replace(/<think>[\s\S]*/gi,'').trim();
 export async function qualify(w,turn,limit=20){
+    if(process.env.FRONTAGENT_F5){
+        const mode=process.env.FRONTAGENT_F5;
+        assert(['pilot','full'].includes(mode));
+        const {answers}=await import('./f5-answers.mjs');
+        await answers(turn,mode);
+    }
     const scores={},misses=[];
     const score=(key,ok,n)=>{
         const record=scores[key]??={correct:0,count:0};
@@ -142,10 +148,22 @@ export async function qualify(w,turn,limit=20){
         score('duplicate',duplicate.route==='clarify'&&/which/i.test(duplicate.text),i);
     }
     console.log('Routing',JSON.stringify({scores,misses}));
-    for(let i=0;i<limit;i++){
+    const from=process.env.FRONTAGENT_F5==='full'?Number(process.env.FRONTAGENT_F5_FACT_OFFSET??0):0;
+    assert(Number.isInteger(from)&&from>=0&&from<limit);
+    for(let i=from;i<limit;i++){
         checkMemory();
         const [prompt,word,rival]=facts[i];
-        const reply=await turn(prompt+(process.argv.includes('--concise')?' Answer with just the name or term.':''),{generate:true});
+        const start=performance.now();
+        let reply;
+        try {
+            reply=await turn(prompt+(process.argv.includes('--concise')?' Answer with just the name or term.':''),{generate:true});
+        } catch(error) {
+            if(!error?.incomplete || process.env.FRONTAGENT_F5!=='full')throw error;
+            console.log('Fact',JSON.stringify({i,hit:false,failed:true,ms:Math.round(performance.now()-start),text:''}));
+            score('known word',false,i);
+            process.exitCode=1;
+            continue;
+        }
         const text=clean(reply.text);
         const hit=new RegExp('\\b'+word+'\\b','i').test(text) &&
             !new RegExp('\\b(?:not|never|instead of)\\s+(?:the\\s+)?[*_]*'+word+'\\b','i').test(text) &&

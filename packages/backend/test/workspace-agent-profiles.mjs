@@ -418,5 +418,27 @@ for (const hosted of [true,false]) {
     failing=false;
     assert.equal((await turn('Describe the ocean.')).text,'hello');
     assert.equal(calls,3);
+    // A successful inner read is not sufficient. Revoke the grant after it
+    // returns and ensure the outer chat releases neither a title nor a picker.
+    const handle=service.fetch;
+    let revoked=false;
+    service.fetch=async(req,...args)=>{
+        const result=await handle(req,...args);
+        if(new URL(req.url).pathname===api+'/profile/tool' && result.ok){
+            revoked=true;
+            assert.equal((await send(api+'/profile',{...grant,tools:['pages_get']},'PUT')).status,204);
+        }
+        return result;
+    };
+    try {
+        const interrupted=await turn('List pages');
+        assert(revoked && interrupted.status>=400);
+        assert(!interrupted.next && !interrupted.text);
+        assert.doesNotMatch(interrupted.raw,/Release Notes|release-notes/);
+        assert.equal(calls,3);
+    } finally {
+        service.fetch=handle;
+        testDb.close();
+    }
 }
 console.log('Workspace chat picker passed for hosted and remote bindings.');

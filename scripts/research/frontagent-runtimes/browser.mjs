@@ -6,7 +6,17 @@ export async function exercise(page,model){
     const app=await application();
     try {
         const w=await freeze(app);
-        let expected=null,reads=0,bad=false,lastStatus;
+        let expected=null,reads=0,bad=false,lastStatus,revoke=false,checked;
+        await page.route('**'+root+'profile/verify',async route=>{
+            const tag=route.request().headers()['x-frontbase-routing-tag'];
+            if(revoke){
+                revoke=false;
+                await w.restrict();
+            }
+            const response=await app.send(root+'profile/verify',{},{...app.auth,'x-frontbase-routing-tag':tag});
+            checked=response.status;
+            return route.fulfill({status:response.status,contentType:'application/json',body:await response.text()});
+        });
         await page.route('**'+root+'profile/tool',async route=>{
             const request=route.request();
             const {name,args}=request.postDataJSON();
@@ -25,7 +35,7 @@ export async function exercise(page,model){
             const session=await window.device.createWorkspaceDeviceSession();
             window.release=()=>session.close();
             let dialogue;
-            window.probe=async({q,followup,cancel=false,settingsOverride})=>{
+            window.probe=async({q,followup,cancel=false,settingsOverride,expectDenied=false})=>{
                 const started=performance.now();
                 let text='',updates=0,report,threads,context,aborted=false;
                 const controller=new AbortController();
@@ -42,6 +52,7 @@ export async function exercise(page,model){
                             if(value&&cancel)controller.abort();
                         },'wllama',false,settingsOverride??settings,model,true,undefined,dialogue,d=>{report=d;});
                 } catch(e){
+                    if(expectDenied)return {text,updates,denied:true,pending:!!dialogue.cursor};
                     if(!controller.signal.aborted)throw e;
                     aborted=true;
                 }
@@ -50,7 +61,11 @@ export async function exercise(page,model){
         },{model:model.model,settings:w.registry});
         const turn=async(q,{after,op,id,generate=false}={})=>{
             expected=op?{name:op,id}:null;
-            const row=await page.evaluate(data=>window.probe(data),{q,followup:!!after});
+            const row=await page.evaluate(data=>window.probe(data),{q,followup:!!after}).catch(error=>{
+                if(!bad && !op && generate && process.env.FRONTAGENT_F5==='full' &&
+                    /Workspace reply incomplete\.|TimeoutError:/.test(String(error)))error.incomplete=true;
+                throw error;
+            });
             assert(!bad,'Wrong-source attempt');
             assert.equal(expected,null,'Missing read '+q);
             assert(row.report,q);
@@ -69,11 +84,19 @@ export async function exercise(page,model){
         // again at the API when the next click arrives from this stale tab.
         const listed=await turn('List pages',{op:'pages_list'});
         await turn('Get a page slug.',{after:listed});
-        await w.restrict();
+        // Complete the read, then publish a restriction while the browser
+        // waits for its final verification. No delta or pending choice may survive.
+        checked=null;
+        revoke=true;
         expected={name:'pages_get',id:w.pages[0].id};
-        const refused=await page.evaluate(()=>window.probe({q:'Option 1',followup:true})
-            .then(r=>r.text,e=>String(e)));
-        assert(!bad && expected===null && lastStatus===409 && !refused.includes(w.pages[0].slug),'Stale grant');
+        const blocked=await page.evaluate(()=>window.probe({q:'Option 1',followup:true,expectDenied:true}));
+        assert(!bad && !revoke && checked===409 && expected===null && lastStatus===200);
+        assert(blocked.denied && !blocked.text && !blocked.updates && !blocked.pending);
+        console.log('PASS revoked browser read discarded before display and cursor update');
+        expected={name:'pages_get',id:w.pages[0].id};
+        const refused=await page.evaluate(id=>window.probe({q:'Get the title of page with ID '+id})
+            .then(r=>r.text,e=>String(e)),w.pages[0].id);
+        assert(!bad && expected===null && lastStatus===409 && !refused.includes(w.pages[0].title),'Stale grant');
         const oversized=await page.evaluate(()=>window.probe({q:'Describe this document. '+' abcde'.repeat(3900)})
             .then(r=>r.text,e=>String(e)));
         assert.match(oversized,/context budget/i);

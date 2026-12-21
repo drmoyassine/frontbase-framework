@@ -15,9 +15,8 @@ export const scenarios = [
 ];
 export const base = '/api/edge-workspace-models/';
 const tenant = '_root';
-export async function recordApplication(db, binding) {
+export async function recordApplication(db, binding, secret = crypto.randomUUID()) {
     await migrateUp(db);
-    const secret = crypto.randomUUID();
     const users = slug => new UserStore(db, slug);
     const accounts = new Map();
     const grants = new Map();

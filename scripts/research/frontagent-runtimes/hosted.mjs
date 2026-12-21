@@ -14,6 +14,27 @@ const tick=setInterval(()=>{minimum=Math.min(minimum,free());if(minimum<2250)gua
 const fixture={hosted:true,model:'qwen3.5-0.8b',close(){},async run(){
     return new Response('data: {"choices":[{"index":0,"delta":{"content":"fixture"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n').body;
 }};
+// Observe provider-reported counts only. Preserve bytes, chunk boundaries and aborts.
+function observe(stream,usage){
+    const decoder=new TextDecoder();
+    let tail='';
+    return stream.pipeThrough(new TransformStream({
+        transform(chunk,controller){
+            controller.enqueue(chunk);
+            const lines=(tail+(typeof chunk==='string'?chunk:decoder.decode(chunk,{stream:true}))).split('\n');
+            tail=lines.pop();
+            for(const line of lines){
+                if(!line.startsWith('data:'))continue;
+                try {
+                    const {usage:u,timings}=JSON.parse(line.slice(5));
+                    const total=u?.total_tokens??(timings?.prompt_n+timings?.predicted_n);
+                    if(Number.isSafeInteger(total)&&total>0)usage.total=total;
+                }catch{} // Non-JSON markers such as [DONE] have no usage.
+            }
+        },
+    }));
+}
+let usage;
 let binding,upstream,packet;
 const header='x-frontbase-continuation';
 try{
@@ -32,7 +53,8 @@ try{
         }
         if(mode==='fail')throw Error('QA_FAULT_NO_LEAK');
         if(mode==='wire')return new Response('data: {"error":{"message":"QA_FAULT_NO_LEAK","type":"unavailable"}}\n\ndata: [DONE]\n\n').body;
-        return binding.run(model,input,signal);
+        const stream=await binding.run(model,input,signal);
+        return usage ? observe(stream,usage) : stream;
     }};
     app=await application(runner);
     const {auth,host,send,ok}=app;
@@ -58,6 +80,7 @@ try{
     const turn=async(q,{after,op,id,generate=false}={})=>{
         const start=performance.now(),before=made;
         expected=op?{name:op,id}:null;
+        if(process.env.FRONTAGENT_F5)usage={};
         const res=await ask(q,after?.token);
         const wire=await res.text();
         assert.equal(res.status,200,q+' '+res.status+' '+wire.slice(0,88));
@@ -65,14 +88,18 @@ try{
         const report=readInspection(res.headers.get(inspectionHeader));
         assert(report,q+' missing report');
         const events=wire.split('\n').filter(s=>s.startsWith('data: {')).map(s=>JSON.parse(s.slice(6)));
-        assert(events.some(e=>e.type==='finish')&&!events.some(e=>['abort','error','tool-input-available'].includes(e.type)),q+' incomplete turn');
+        assert(!events.some(e=>e.type==='tool-input-available'),q+' unexpected tool');
+        const incomplete=!events.some(e=>e.type==='finish')||events.some(e=>['abort','error'].includes(e.type));
+        if(incomplete && process.env.FRONTAGENT_F5==='full' && generate && made-before===1)
+            throw Object.assign(Error('Incomplete generation'),{incomplete:true});
+        assert(!incomplete,q+' incomplete turn');
         assert.equal(made-before,Number(generate),q+' generation count');
         assert.equal(report.deadline,45000);
         const deltas=events.filter(e=>e.type==='text-delta');
         const token=res.headers.get(header);
         if(token)assert(!wire.includes(token));
         return {route:report.route,report,token,text:deltas.map(e=>e.delta).join('').trim(),
-            updates:deltas.length,ms:Math.round(performance.now()-start)};
+            tokens:usage?.total,updates:deltas.length,ms:Math.round(performance.now()-start)};
     };
     await qualify(w,turn,pilot?2:20);
     console.log('Reads verified',reads,'calls',made);

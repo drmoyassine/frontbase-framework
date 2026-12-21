@@ -204,6 +204,20 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         return c.json(editorState(next, workspaceEditorProfile));
     });
 
+    // The read may have completed before revocation while its result was still in
+    // transit. Re-resolve the signed-in principal and the latest publication at release.
+    app.post(path + '/verify', async c => {
+        const tenant = c.get('tenant'), principal = c.get('principal'), key = profileKey(principal);
+        const expected = c.req.header('x-frontbase-routing-tag');
+        if (!key || !expected) return c.json({detail:'Workspace access required.'},403);
+        const {value} = await workspaceHistory(kv(tenant), key, tenant);
+        const revision = value.revisions.at(-1)?.revision;
+        if (!revision || !activeDefinition(value) || expected !== await routingTag(c.req.raw, tenant, key, principal, revision))
+            return c.json({detail:'Workspace access changed.'},409);
+        c.header('Cache-Control','no-store');
+        return c.json({current:true});
+    });
+
     app.post(path + '/tool', bodyLimit({ maxSize: 16000 }), async c => {
         const tenant = c.get('tenant'), key = profileKey(c.get('principal'));
         if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
