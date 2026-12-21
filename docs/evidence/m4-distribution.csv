@@ -1,0 +1,310 @@
+stage,metric,unit,main_8c605704,branch_f9d41c22
+elapsed,install,seconds,74.066,72.221
+elapsed,build,seconds,183.158,128.936
+elapsed,check,seconds,63.583,44.891
+elapsed,quality,seconds,44.198,39.951
+elapsed,leak,seconds,0.114,0.864
+elapsed,spec,seconds,33.982,32.376
+elapsed,generate,seconds,6.638,5.89
+elapsed,sync,seconds,0.137,0.09
+build start,examples/cf-full,seconds,137.24,98.021
+build end,examples/cf-full,seconds,162.153,115.528
+build elapsed,examples/cf-full,seconds,24.913,17.507
+build start,examples/cf-worker,seconds,39.293,32.643
+build end,examples/cf-worker,seconds,41.431,34.226
+build elapsed,examples/cf-worker,seconds,2.138,1.583
+build start,examples/education-template-proof,seconds,137.24,98.021
+build end,examples/education-template-proof,seconds,142.343,102.051
+build elapsed,examples/education-template-proof,seconds,5.103,4.03
+build start,packages/admin-console,seconds,1.237,0.996
+build end,packages/admin-console,seconds,12.395,11.272
+build elapsed,packages/admin-console,seconds,11.158,10.276
+build start,packages/agent,seconds,1.239,0.995
+build end,packages/agent,seconds,18.849,16.776
+build elapsed,packages/agent,seconds,17.61,15.781
+build start,packages/backend,seconds,102.146,46.225
+build end,packages/backend,seconds,137.238,76.07
+build elapsed,packages/backend,seconds,35.092,29.845
+build start,packages/builder,seconds,39.293,32.643
+build end,packages/builder,seconds,46.854,39.963
+build elapsed,packages/builder,seconds,7.561,7.32
+build start,packages/compiler,seconds,39.293,32.644
+build end,packages/compiler,seconds,47.811,40.101
+build elapsed,packages/compiler,seconds,8.518,7.457
+build start,packages/console,seconds,39.293,46.225
+build end,packages/console,seconds,102.145,98.02
+build elapsed,packages/console,seconds,62.852,51.795
+build start,packages/edge-core,seconds,24.901,20.793
+build end,packages/edge-core,seconds,39.292,32.641
+build elapsed,packages/edge-core,seconds,14.391,11.848
+build start,packages/edge-infra,seconds,41.433,32.644
+build end,packages/edge-infra,seconds,52.712,42.068
+build elapsed,packages/edge-infra,seconds,11.279,9.424
+build start,packages/frontagent,seconds,24.901,20.793
+build end,packages/frontagent,seconds,37.011,31.474
+build elapsed,packages/frontagent,seconds,12.11,10.681
+build start,packages/frontbase,seconds,162.155,115.529
+build end,packages/frontbase,seconds,183.091,128.89
+build elapsed,packages/frontbase,seconds,20.936,13.361
+build start,packages/hydrate,seconds,46.856,34.228
+build end,packages/hydrate,seconds,63.146,46.223
+build elapsed,packages/hydrate,seconds,16.29,11.995
+build start,packages/liteparse,seconds,1.239,0.996
+build end,packages/liteparse,seconds,24.9,20.792
+build elapsed,packages/liteparse,seconds,23.661,19.796
+build start,packages/translation,seconds,1.24,0.997
+build end,packages/translation,seconds,9.205,7.255
+build elapsed,packages/translation,seconds,7.965,6.258
+build start,packages/ui-components,seconds,9.207,7.258
+build end,packages/ui-components,seconds,11.263,9.061
+build elapsed,packages/ui-components,seconds,2.056,1.803
+check start,examples/education-template-proof,seconds,61.729,43.456
+check end,examples/education-template-proof,seconds,63.536,44.857
+check elapsed,examples/education-template-proof,seconds,1.807,1.401
+check start,packages/admin-console,seconds,1.876,0.889
+check end,packages/admin-console,seconds,6.217,4.174
+check elapsed,packages/admin-console,seconds,4.341,3.285
+check start,packages/agent,seconds,1.878,0.889
+check end,packages/agent,seconds,16.746,10.421
+check elapsed,packages/agent,seconds,14.868,9.532
+check start,packages/backend,seconds,43.871,22.606
+check end,packages/backend,seconds,61.728,43.455
+check elapsed,packages/backend,seconds,17.857,20.849
+check start,packages/builder,seconds,26.244,16.598
+check end,packages/builder,seconds,32.539,20.968
+check elapsed,packages/builder,seconds,6.295,4.37
+check start,packages/compiler,seconds,26.246,16.599
+check end,packages/compiler,seconds,33.819,21.469
+check elapsed,packages/compiler,seconds,7.573,4.87
+check start,packages/console,seconds,26.245,22.605
+check end,packages/console,seconds,43.87,40.119
+check elapsed,packages/console,seconds,17.625,17.514
+check start,packages/edge-core,seconds,16.747,10.422
+check end,packages/edge-core,seconds,26.243,16.597
+check elapsed,packages/edge-core,seconds,9.496,6.175
+check start,packages/edge-infra,seconds,26.246,16.599
+check end,packages/edge-infra,seconds,35.943,22.604
+check elapsed,packages/edge-infra,seconds,9.697,6.005
+check start,packages/liteparse,seconds,1.878,0.888
+check end,packages/liteparse,seconds,13.417,8.712
+check elapsed,packages/liteparse,seconds,11.539,7.824
+check start,packages/translation,seconds,1.879,0.889
+check end,packages/translation,seconds,8.823,6.494
+check elapsed,packages/translation,seconds,6.944,5.605
+check start,packages/ui-components,seconds,6.22,4.177
+check end,packages/ui-components,seconds,7.554,5.59
+check elapsed,packages/ui-components,seconds,1.334,1.413
+npm packed,agent,bytes,7769787,7769825
+npm packed ceiling,agent,bytes,7917655,7917655
+npm extracted,agent,bytes,29162976,29163248
+npm extracted ceiling,agent,bytes,29683835,29683835
+npm packed,backend,bytes,2324969,2330959
+npm packed ceiling,backend,bytes,2482624,2482624
+npm extracted,backend,bytes,16265597,16289230
+npm extracted ceiling,backend,bytes,17551579,17551579
+npm packed,builder,bytes,100512,108559
+npm packed ceiling,builder,bytes,103493,103493
+npm extracted,builder,bytes,528055,570955
+npm extracted ceiling,builder,bytes,543548,543548
+npm packed,compiler,bytes,114937,114943
+npm packed ceiling,compiler,bytes,118393,118393
+npm extracted,compiler,bytes,418476,418456
+npm extracted ceiling,compiler,bytes,431031,431031
+npm packed,console,bytes,16922279,16932620
+npm packed ceiling,console,bytes,20291724,20291724
+npm extracted,console,bytes,55994656,56032107
+npm extracted ceiling,console,bytes,67042851,67042851
+npm packed,edge-core,bytes,507438,512071
+npm packed ceiling,edge-core,bytes,516445,516445
+npm extracted,edge-core,bytes,3263450,3278991
+npm extracted ceiling,edge-core,bytes,3332468,3332468
+npm packed,edge-infra,bytes,158889,158834
+npm packed ceiling,edge-infra,bytes,163635,163635
+npm extracted,edge-infra,bytes,586724,586506
+npm extracted ceiling,edge-infra,bytes,604663,604663
+npm packed,frontbase,bytes,26708346,26748410
+npm packed ceiling,frontbase,bytes,33430450,33430450
+npm extracted,frontbase,bytes,103351960,103496562
+npm extracted ceiling,frontbase,bytes,125654342,125654342
+npm packed,liteparse,bytes,1969886,1969886
+npm packed ceiling,liteparse,bytes,2028983,2028983
+npm extracted,liteparse,bytes,8058115,8058115
+npm extracted ceiling,liteparse,bytes,8299859,8299859
+npm packed,translation,bytes,65813,65813
+npm packed ceiling,translation,bytes,66778,66778
+npm extracted,translation,bytes,388627,388627
+npm extracted ceiling,translation,bytes,396475,396475
+npm packed,ui-components,bytes,4975,4975
+npm packed ceiling,ui-components,bytes,5999,5999
+npm extracted,ui-components,bytes,13302,13302
+npm extracted ceiling,ui-components,bytes,17398,17398
+client,gen,sha256,69065d5b631aab8e5c33bad0b0f748d2962a74908f18bc47fdf2109e04223f54,69065d5b631aab8e5c33bad0b0f748d2962a74908f18bc47fdf2109e04223f54
+bundle,app/dist/node.mjs,bytes,339247,341214
+bundle,app/dist/node.mjs,sha256,1049724a583ebae0ee4ae698b07e50924893b6701762b1a09e1a3b264935f72e,3457bf8a7e88f5d6600fb1b223e09fba546affca9ce9a9083d9ced41722dc044
+bundle,app/dist/worker.mjs,bytes,5557769,5569109
+bundle,app/dist/worker.mjs,sha256,05face46c0a257b8c0928a66803893e523659d0b22ee0bcc94f82d9a4ed50e68,4d842d7e49bdee20c81e4d8c52ce7f26f8261477961e5db7839afa853e8e6b56
+bundle,app/dist/vercel.mjs,bytes,6622571,6633899
+bundle,app/dist/vercel.mjs,sha256,2edadb293f36861ce41e8d5f8149b6ffdcb888294073b8a8a1d7b21260681c67,8d7b7f950a07e239d3a6ebe064498a5d43483550e677002d34743ec688511ce6
+bundle,app/console-dist/frontbase-admin/builder-sw.js,bytes,631280,632068
+bundle,app/console-dist/frontbase-admin/builder-sw.js,sha256,8bc3a7b801928a7bb4911baf92ac814d78c14f973fac86ced26b44b0196bf0bb,8dae94717b753280b375d4a5680aa3f19f640307c22a0a2f5d8d5f3200061b76
+archive,agent,sha256,594168a0cce230073ca060af0018e62c60df23e2a76ce65487231fdc907fffc5,1d3533265c2d6b2bc25f3bd3c092c2df15ee2762a528d49401f84f1efd74a98c
+archive,backend,sha256,598e9f3317d40f2f2c4cda0c83ab115dda64a999e47977810db45eebca8c931b,ed724fd2719e9b768bc542e2a9de2a9fb0f0aa8d1f5d272783281ca4fac2d25e
+archive,builder,sha256,c6f03a5fe7989d56e486e41b517c31eff15e156b3488cfe5a20fe566e7a3d724,ad267c6ad886f031258fe0ffd13d65be4b8ee8b59f1adede03fa80500c27dff5
+archive,compiler,sha256,85fe0152da5d46d25391dc0b0b76b5a164065891a97b731198e33e08237e8972,d3e467f7b301b407d8669575fd1cc50795597c1131be5ab0b8f9ee8c8343def1
+archive,console,sha256,3562e80adba363e9a63da1bb0058c27d96e7470d3f1272275333fcb74593a274,852b424ab2ffeeccb48bc01133e62708ded962faf4f15a6c275eb0a66d8433d3
+archive,edge-core,sha256,734ef2eeacee9565ebfbd4cc6a15ffc6fe7ccc35a9dfd14c98b128e953b80211,5d69acea6c2d77943cd47e2e635e0c859433480b5a3ac6dd8ca182c16ea0a762
+archive,edge-infra,sha256,0f2bc2a69f6eeb95f4d561f95110415cebda926829b16cfe6c3fc96f20fc9f0f,311aed07dd8c5aabed70e0c4814a2ac9262c484521bf81fbc3f70fefc904eb15
+archive,frontbase,sha256,5c2da61d62c4e7eefd54a00aadea3bf9801cf1ff55950d4b3031736ed8f2d579,bffbf88af7d5ee9540751e7131ff7d701ed9347276cfdd848f56383f719e58bd
+archive,liteparse,sha256,8cb30e232be0f2a2a46054c0cb483daabbaefa47a407d221e00c2f35be998666,8cb30e232be0f2a2a46054c0cb483daabbaefa47a407d221e00c2f35be998666
+archive,translation,sha256,5f1a920f96982dad20a432a1bfda97de6d4520399c58bce535627547326ab89d,5f1a920f96982dad20a432a1bfda97de6d4520399c58bce535627547326ab89d
+archive,ui-components,sha256,fcb74f3d5de3783a97888c83c36a25cdfa89efada16d3662765a1418f97a43f5,fcb74f3d5de3783a97888c83c36a25cdfa89efada16d3662765a1418f97a43f5
+consumer,agent-acceptance,seconds,0.654,1.195
+consumer,agent-clean-install,seconds,32.834,23.561
+consumer,agent-pack,seconds,3.482,4.212
+consumer,agent-runtime-exports,seconds,1.45,2.001
+consumer,agent-types-Bundler,seconds,11.754,23.131
+consumer,agent-types-NodeNext,seconds,17.966,17.057
+consumer,backend-clean-install,seconds,62.474,68.016
+consumer,backend-pack,seconds,6.897,6.57
+consumer,backend-runtime-exports,seconds,3.257,4.364
+consumer,backend-types-Bundler,seconds,10.253,19.152
+consumer,backend-types-NodeNext,seconds,10.25,18.546
+consumer,builder-clean-install,seconds,25.695,10.37
+consumer,builder-pack,seconds,1.935,1.473
+consumer,builder-runtime-exports,seconds,2.622,3.024
+consumer,builder-types-Bundler,seconds,15.001,12.939
+consumer,builder-types-NodeNext,seconds,10.56,15.661
+consumer,clean-install,seconds,87.481,83.763
+consumer,cli-dry-cloudflare,seconds,7.204,6.199
+consumer,cli-dry-docker,seconds,2.138,2.956
+consumer,cli-dry-vercel,seconds,0.728,2.208
+consumer,cli-full,seconds,0.965,0.678
+consumer,cli-version,seconds,0.969,0.611
+consumer,compiler-clean-install,seconds,39.059,18.714
+consumer,compiler-full-scaffold,seconds,0.738,1.326
+consumer,compiler-pack,seconds,1.51,1.499
+consumer,compiler-project-build,seconds,3.273,4.667
+consumer,compiler-project-install,seconds,10.896,11.95
+consumer,compiler-project-test,seconds,1.202,1.872
+consumer,compiler-pure-scaffold,seconds,1.575,1.372
+consumer,compiler-runtime-exports,seconds,2.979,2.951
+consumer,compiler-types-Bundler,seconds,11.372,10.829
+consumer,compiler-types-NodeNext,seconds,11.017,13.408
+consumer,compiler-version,seconds,2.51,1.546
+consumer,console-clean-install,seconds,4.618,9.749
+consumer,console-pack,seconds,5.584,6.306
+consumer,console-runtime-exports,seconds,0.397,0.335
+consumer,console-types-Bundler,seconds,18.252,8.496
+consumer,console-types-NodeNext,seconds,14.343,10.025
+consumer,edge-core-clean-install,seconds,32.533,16.291
+consumer,edge-core-pack,seconds,2.027,2.422
+consumer,edge-core-runtime-exports,seconds,2.712,1.731
+consumer,edge-core-types-Bundler,seconds,15.579,13.179
+consumer,edge-core-types-NodeNext,seconds,17.336,19.177
+consumer,edge-infra-clean-install,seconds,25.841,32.687
+consumer,edge-infra-pack,seconds,1.414,1.484
+consumer,edge-infra-runtime-exports,seconds,1.466,1.216
+consumer,edge-infra-types-Bundler,seconds,4.921,4.568
+consumer,edge-infra-types-NodeNext,seconds,5.607,8.47
+consumer,liteparse-clean-install,seconds,5.111,8.519
+consumer,liteparse-pack,seconds,2.045,2.324
+consumer,liteparse-readme-example,seconds,0.636,0.773
+consumer,liteparse-runtime-exports,seconds,0.898,1.936
+consumer,liteparse-types-Bundler,seconds,8.155,8.405
+consumer,liteparse-types-NodeNext,seconds,12.55,12.13
+consumer,pack,seconds,21.524,15.343
+consumer,runtime-exports,seconds,5.903,6.179
+consumer,scaffold-install,seconds,62.371,56.576
+consumer,standalone-agent-acceptance,seconds,1.035,1.756
+consumer,translation-clean-install,seconds,5.67,12.946
+consumer,translation-pack,seconds,1.678,1.284
+consumer,translation-runtime-exports,seconds,0.303,0.787
+consumer,translation-types-Bundler,seconds,8.029,7.632
+consumer,translation-types-NodeNext,seconds,14.948,13.789
+consumer,types-Bundler,seconds,15.048,18.474
+consumer,types-NodeNext,seconds,17.242,19.508
+consumer,ui-components-clean-install,seconds,2.368,1.82
+consumer,ui-components-pack,seconds,2.037,1.189
+consumer,ui-components-runtime-exports,seconds,0.16,0.098
+consumer,ui-components-types-Bundler,seconds,3.378,2.288
+consumer,ui-components-types-NodeNext,seconds,3.665,2.367
+installed,full package,bytes,126980071,127124673
+installed,consumer node_modules,bytes,271996604,272141206
+cold import #1,builder,ms,920.0,1008.0
+cold process #1,builder,ms,1072.8,1156.2
+cold import #1,edge-core,ms,983.6,1285.5
+cold process #1,edge-core,ms,1165.6,1508.1
+cold import #1,backend,ms,4490.2,5032.6
+cold process #1,backend,ms,4734.9,5193.8
+cold import #1,console,ms,11.2,9.0
+cold process #1,console,ms,193.0,141.9
+cold import #1,builder/descriptor,ms,,11.4
+cold process #1,builder/descriptor,ms,,175.3
+cold import #1,builder/descriptor/builtins,ms,,22.0
+cold process #1,builder/descriptor/builtins,ms,,208.9
+cold process #1,Node health,ms,6246.2,5882.5
+cold import #2,builder,ms,1072.3,769.4
+cold process #2,builder,ms,1358.0,966.8
+cold import #2,edge-core,ms,684.7,996.6
+cold process #2,edge-core,ms,877.9,1176.1
+cold import #2,backend,ms,4489.5,5398.6
+cold process #2,backend,ms,4657.8,5671.7
+cold import #2,console,ms,17.1,4.7
+cold process #2,console,ms,235.5,73.1
+cold import #2,builder/descriptor,ms,,8.2
+cold process #2,builder/descriptor,ms,,80.8
+cold import #2,builder/descriptor/builtins,ms,,7.8
+cold process #2,builder/descriptor/builtins,ms,,78.4
+cold process #2,Node health,ms,5666.4,2761.0
+cold import #3,builder,ms,926.4,344.0
+cold process #3,builder,ms,1068.2,416.3
+cold import #3,edge-core,ms,659.4,314.9
+cold process #3,edge-core,ms,874.6,386.3
+cold import #3,backend,ms,4324.7,1792.8
+cold process #3,backend,ms,4484.3,1881.8
+cold import #3,console,ms,16.6,4.2
+cold process #3,console,ms,172.7,62.6
+cold import #3,builder/descriptor,ms,,5.0
+cold process #3,builder/descriptor,ms,,62.9
+cold import #3,builder/descriptor/builtins,ms,,6.2
+cold process #3,builder/descriptor/builtins,ms,,66.4
+cold process #3,Node health,ms,5136.9,2967.6
+cold import #4,builder,ms,538.3,470.5
+cold process #4,builder,ms,676.8,564.0
+cold import #4,edge-core,ms,677.4,413.7
+cold process #4,edge-core,ms,799.2,506.1
+cold import #4,backend,ms,5432.2,1894.1
+cold process #4,backend,ms,5655.8,1992.4
+cold import #4,console,ms,7.7,4.7
+cold process #4,console,ms,151.0,71.0
+cold import #4,builder/descriptor,ms,,5.6
+cold process #4,builder/descriptor,ms,,75.9
+cold import #4,builder/descriptor/builtins,ms,,7.2
+cold process #4,builder/descriptor/builtins,ms,,77.9
+cold process #4,Node health,ms,6966.7,3688.5
+cold import #5,builder,ms,1333.6,436.0
+cold process #5,builder,ms,1537.1,531.6
+cold import #5,edge-core,ms,999.9,456.7
+cold process #5,edge-core,ms,1209.9,545.9
+cold import #5,backend,ms,5091.9,2657.0
+cold process #5,backend,ms,5219.1,2770.8
+cold import #5,console,ms,9.7,6.2
+cold process #5,console,ms,118.7,92.6
+cold import #5,builder/descriptor,ms,,6.6
+cold process #5,builder/descriptor,ms,,87.3
+cold import #5,builder/descriptor/builtins,ms,,8.8
+cold process #5,builder/descriptor/builtins,ms,,91.8
+cold process #5,Node health,ms,6074.7,3867.3
+browser,HTML asset references raw,bytes,4606199,4642188
+browser,HTML asset references gzip,bytes,1273754,1281856
+browser,admin tree,bytes,53255232,53292281
+browser,all JS directly under admin assets raw,bytes,7699796,7735760
+browser,all JS directly under admin assets gzip,bytes,2266082,2274171
+browser,embedded FrontAgent SDK matching standalone,bytes,23869419,23869691
+browser,offline database,bytes,16766919,16766919
+browser,signed in routed decoded bytes at nine seconds,bytes,55669399,55742679
+browser,signed in routed offline DB decoded bytes,bytes,17271331,17271331
+browser,signed in normal decoded bytes at nine seconds,bytes,5174839,5211484
+browser,signed in normal transfer bytes at nine seconds,bytes,5186237,5223482
+browser,signed in normal offline DB decoded bytes,bytes,524758,524758
+browser,setup decoded resource bytes,bytes,311662,311662

@@ -1,0 +1,12 @@
+{"round":1,"arm":"A","fresh":7657.7,"login":138.3,"list":33.4,"create":41.2,"publish":53.4,"render":52.9,"total":7976.9,"restart":6789.6,"read":57.7,"renderAgain":46.8,"resumeTotal":6894}
+{"round":1,"arm":"B","fresh":4635.2,"login":145.7,"list":43.9,"create":39.5,"publish":49.3,"render":46.2,"total":4959.9,"restart":4527.6,"read":74.2,"renderAgain":48.1,"resumeTotal":4650}
+{"round":2,"arm":"B","fresh":4670.6,"login":132,"list":42.9,"create":40.5,"publish":47.3,"render":50.9,"total":4984.4,"restart":3828.6,"read":69.4,"renderAgain":52,"resumeTotal":3950}
+{"round":2,"arm":"A","fresh":7997.7,"login":142.9,"list":45.6,"create":46.7,"publish":52.6,"render":39.3,"total":8324.8,"restart":6984.7,"read":62.7,"renderAgain":50.6,"resumeTotal":7098}
+{"round":3,"arm":"A","fresh":7867.3,"login":142.3,"list":41.1,"create":37.4,"publish":73.1,"render":42.8,"total":8204.1,"restart":6534.1,"read":50.1,"renderAgain":41.4,"resumeTotal":6625.7}
+{"round":3,"arm":"B","fresh":4774.2,"login":125.1,"list":32.7,"create":36.7,"publish":48.3,"render":35,"total":5052.1,"restart":3691.2,"read":67.2,"renderAgain":58.1,"resumeTotal":3816.5}
+{"round":4,"arm":"B","fresh":4472.7,"login":136.2,"list":43.7,"create":41.5,"publish":48.2,"render":44.2,"total":4786.5,"restart":3629.2,"read":83,"renderAgain":56.7,"resumeTotal":3768.9}
+{"round":4,"arm":"A","fresh":7566.4,"login":131.8,"list":39,"create":39.6,"publish":49.6,"render":45.2,"total":7871.6,"restart":6769.2,"read":54,"renderAgain":50.3,"resumeTotal":6873.5}
+{"round":5,"arm":"A","fresh":7695.7,"login":135.8,"list":33.1,"create":37,"publish":49.2,"render":43.8,"total":7994.5,"restart":6791.1,"read":68.8,"renderAgain":52.9,"resumeTotal":6912.8}
+{"round":5,"arm":"B","fresh":6270.2,"login":139.2,"list":38.7,"create":44.3,"publish":50.7,"render":49.1,"total":6592.2,"restart":3613.4,"read":64.9,"renderAgain":52.3,"resumeTotal":3730.6}
+{"round":6,"arm":"B","fresh":4838.5,"login":138.5,"list":42.7,"create":40,"publish":53,"render":50.5,"total":5163.3,"restart":3550.4,"read":63,"renderAgain":53.3,"resumeTotal":3666.7}
+{"round":6,"arm":"A","fresh":7192.8,"login":86.1,"list":27.3,"create":25.7,"publish":30.5,"render":23.4,"total":7385.8,"restart":6144.7,"read":50.9,"renderAgain":46.9,"resumeTotal":6242.5}

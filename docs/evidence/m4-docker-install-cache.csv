@@ -1,0 +1,7 @@
+variant,trial,elapsed_s,build_install,prod_install,recursive_build,docker_gate,export_with_load,unpacked_bytes,compressed_layer_bytes,layers,new_layer_count,new_compressed_bytes,prod_install_layer_bytes,prod_install_layer_reused,console_dist_sha256,node_mjs_sha256,http_health,cli_help
+A,unchanged control,,CACHED,CACHED,CACHED,CACHED,,,,,,,,,,,,
+A,initial,,DONE 177.9s,DONE 156.7s,DONE 269.3s,DONE 4.6s,,1246207297,375765024,16,,,138915884,,c8aa456626e082e5f3c31b8929417ed88ca2f9cf4be89b7d49856fe554ac960a,e98486dcf94cc1298eeba16dcbb525bcaa9540606a257b68f01937ed9e75e41b,200,True
+B,unchanged control,,CACHED,CACHED,CACHED,CACHED,,,,,,,,,,,,
+B,initial,,DONE 246.6s,DONE 243.4s,DONE 143.1s,DONE 0.5s,DONE 204.4s,1246207389,375772897,18,,,138932797,,c8aa456626e082e5f3c31b8929417ed88ca2f9cf4be89b7d49856fe554ac960a,e98486dcf94cc1298eeba16dcbb525bcaa9540606a257b68f01937ed9e75e41b,200,True
+A,source edit,603.98,DONE 236.7s,DONE 201.7s,DONE 132.2s,DONE 0.4s,DONE 131.6s,1246207398,375769602,16,5,295621729,138916318,False,325387691e39fa3107b3a4448965c876e97fb185636c752a261c647b7c25d72e,e98486dcf94cc1298eeba16dcbb525bcaa9540606a257b68f01937ed9e75e41b,200,True
+B,source edit,214.44,CACHED,CACHED,DONE 116.9s,DONE 0.3s,DONE 58.6s,1246207482,375773095,18,2,156680752,138932797,True,325387691e39fa3107b3a4448965c876e97fb185636c752a261c647b7c25d72e,e98486dcf94cc1298eeba16dcbb525bcaa9540606a257b68f01937ed9e75e41b,200,True
