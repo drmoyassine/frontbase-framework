@@ -1,3 +1,4 @@
+import type {PreparedPolicy} from './published-request-plan.js';
 import type {TemplatePatch,TemplatePolicy} from '@frontbase/edge-core/template-policy';
 import {documentStructuredData} from './document-structured-data.js';
 
@@ -9,17 +10,18 @@ export function publicImage(value:unknown,canonical:string):string|undefined {
 
 /** Undefined means the other locale would require a full localized rule evaluation.
  * The sitemap can do that. A page request must not guess or recursively render siblings. */
-export function staticIndexability(policy:TemplatePolicy,identity:string,locale:string):boolean|undefined {
+export function staticIndexability(policy:TemplatePolicy,identity:string,locale:string,plan?:PreparedPolicy['indexing']):boolean|undefined {
     const indexing=(group:TemplatePolicy['defaults']|undefined)=>group?.locales?.[locale]?.indexing??group?.values.indexing;
     const override=indexing(policy.overrides[identity]);
     if(override)return override==='index';
+    if(plan && Object.hasOwn(plan.defaults,locale))return plan.defaults[locale]??undefined;
     if(policy.rules.some(rule=>indexing(rule.settings)!==undefined))return undefined;
     return indexing(policy.defaults)!=='noindex';
 }
 
-export function liveAlternates(policy:TemplatePolicy,identity:string,locales:readonly string[],source:string,path:string,origin:string) {
+export function liveAlternates(policy:TemplatePolicy,identity:string,locales:readonly string[],source:string,path:string,origin:string,plan?:PreparedPolicy['indexing']) {
     if(locales.length<2)return;
-    const links=locales.filter(code=>staticIndexability(policy,identity,code)===true)
+    const links=locales.filter(code=>staticIndexability(policy,identity,code,plan)===true)
         .map(language=>({language,href:new URL(language===source?path:'/'+language+path,origin).href}));
     return links.length>1?links:undefined;
 }

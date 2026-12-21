@@ -115,6 +115,52 @@ const maxPointer={...db,query:async(sql,params)=>params?.[1]==='live_layout:acti
 assert.equal((await new LiveLayoutPublicationStore(maxPointer,'one').activeForServing()).pointer.generation,Number.MAX_SAFE_INTEGER);
 await assert.rejects(()=>new LiveLayoutPublicationStore(maxPointer,'one').publish(id,{hash:id,generation:Number.MAX_SAFE_INTEGER},'now'),/layout_pointer_invalid/,'generation cannot overflow');
 const open=await store.open(id),artifact=await open.loadLayout(open.layout.staticPages[0]);
+// Compiled inputs live in the verified envelope, never in Builder's editable page.
+{
+ const {preparedCounts,preparedPolicy,compileRequestPlan}=await import('../dist/api/published-request-plan.js');
+ const {resolveTemplatePolicy}=await import('@frontbase/edge-core/template-policy');
+ const {staticIndexability}=await import('../dist/api/live-document-seo.js');
+ const draft=structuredClone(plan);
+ const program=draft.templates.find(p=>p.role==='program');
+ const policy=program.layout.root.templatePolicy={schemaVersion:1,defaults:{values:{title:'{{ record.title }}'}},
+   rules:[{id:'test',name:'Conditional',when:{left:{kind:'variable',path:'record.title'},operator:'eq',right:{kind:'literal',value:'A'}},
+     settings:{values:{title:"First {{ record.title || 'missing' }}"},locales:{ar:{indexing:'noindex'}}}}],
+   overrides:{'programs:2':{values:{indexing:'index',ctaHref:'{{ record.url }}'},locales:{ar:{title:'دراسة {{ record.title }}'}}}}};
+ const hash=await store.prepare(draft,'2026-11-15T00:00:00Z');
+ const release=await store.open(hash);
+ const published=await release.loadLayout(release.layout.templates.find(p=>p.role==='program'));
+ assert.ok(Object.isFrozen(published.requestPlan.instructions.conditions));
+ const prepared=preparedPolicy(published.layout);
+ assert.equal(prepared.policy,published.layout.root.templatePolicy);
+ assert.equal(prepared.instructions,published.requestPlan.instructions);
+ assert.equal(prepared.indexing.conditional,true);
+ assert.deepEqual(prepared.indexing.defaults,{en:true,ar:null});
+ assert.equal(Object.keys(prepared.instructions.bindings).length,4);
+ for(const lang of ['en','ar'])for(const identity of ['programs:1','programs:2'])for(const title of ['A','B','اختبار']){
+    const record={title,url:'javascript:bad'};
+    const live=resolveTemplatePolicy(policy,identity,lang,record);
+    assert.deepEqual(resolveTemplatePolicy(prepared.policy,identity,lang,record,{},prepared.instructions),live);
+    assert.equal(staticIndexability(prepared.policy,identity,lang,prepared.indexing),staticIndexability(policy,identity,lang));
+ }
+ assert.equal(staticIndexability(policy,'programs:1','ar',prepared.indexing),undefined);
+ assert.equal(staticIndexability(policy,'programs:2','ar',prepared.indexing),true);
+ const clone=structuredClone(published.layout);
+ clone.root.templatePolicy.defaults.values.title='Different';
+ assert.equal(preparedPolicy(clone).instructions,undefined);
+ assert.equal(preparedPolicy(clone).policy.defaults.values.title,'Different');
+ clone.root.templatePolicy.rules[0].when='not valid';
+ assert.throws(()=>preparedPolicy(clone));
+ assert.throws(()=>compileRequestPlan(clone,['en']));
+ const withCounts={root:{},content:[
+    {id:'program-list',type:'Repeater',props:{binding,listAlias:'programs'}},
+    {id:'courses',type:'Repeater',props:{binding,listAlias:'courses'}},
+    {id:'label',type:'Text',props:{text:'Browse {{ lists.programs.count }}',inlineTemplate:[{variable:'query.courses.total'}]}}]};
+ const compiled=compileRequestPlan(withCounts,['en','ar']);
+ assert.deepEqual(compiled.counts.required.sort(),['courses','program-list']);
+ assert.deepEqual(preparedCounts(withCounts,true).aliases,new Map([['courses','courses'],['programs','program-list']]));
+ assert.equal(preparedCounts(published.layout,false).counts.length,0);
+ assert.equal((await store.get(hash)).templates.find(p=>p.role==='program').layout.requestPlan,undefined);
+}
 assert.equal(artifact.directoryPlan.version,1,'publication compiles directory and landing instructions');
 assert.ok(Object.isFrozen(artifact.directoryPlan));
 assert.equal(artifact.renderPlan.version,1);
@@ -633,6 +679,8 @@ assert.ok(upgradeBookingListControls(priorControls,mapped));
 
 const relatedHash=await store.prepare({...plan,configuration:mapped,templates:[directoryPage,institutionDraft,templates[2]]},'2026-11-15T00:00:00Z');
 const relatedRelease=await store.open(relatedHash);
+const relatedArtifact=await relatedRelease.loadLayout(relatedRelease.layout.templates.find(t=>t.role==='institution'));
+assert.ok(relatedArtifact.requestPlan.counts.counts.some(({alias,id})=>alias==='programs'&&id==='related-programs'));
 const relatedOptions={...projectedOptions,prepared:{pointer:{hash:relatedHash,generation:3},...relatedRelease}};
 for(const prefix of ['','/ar']){
  const path='https://live.example'+prefix+'/first/';

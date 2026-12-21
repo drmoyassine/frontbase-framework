@@ -202,7 +202,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             localizedRecord.summary=localizedRecord.tagline;
         }
         const recordIdentity=resolved.context.recordId===undefined?'':resolved.context.collection+':'+resolved.context.recordId;
-        const policy=templatePolicyPresentation(layout,localizedRecord,recordIdentity,locale,resolved.context,true);
+        const policy=templatePolicyPresentation(layout,localizedRecord,recordIdentity,locale,resolved.context,true,resolved.policyPlan);
         const robots=url.search||policy.values.indexing==='noindex'?'noindex, follow':'index, follow';
         if(options.indexingOnly){
             headers.set('X-Robots-Tag',robots);
@@ -217,7 +217,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         resolved.page={...resolved.page,title:seo.title,description:seo.description};
         resolved.document.structuredData=seo.structuredData;
         if(robots==='index, follow')resolved.document.alternates=liveAlternates(policy.policy,recordIdentity,
-            publication.locales,sourceLocale,sourceUrl.pathname,publication.configuration.site.origin);
+            publication.locales,sourceLocale,sourceUrl.pathname,publication.configuration.site.origin,resolved.policyPlan.indexing);
         resolved.document.robots=robots;
         if(resolved.document.openGraph)resolved.document.openGraph={...resolved.document.openGraph,title:seo.socialTitle,
             description:seo.socialDescription,image:seo.image||undefined,imageAlt:seo.imageAlt};

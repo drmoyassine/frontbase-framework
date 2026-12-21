@@ -92,6 +92,11 @@ function equal(a:unknown,b:unknown):boolean {
 export function evaluateCondition(input:ConditionInput|undefined|null,read:VariableReader):boolean {
     if(input===undefined||input===null||input==='')return true;
     const root=parseCondition(input);if(!root)return false;
+    return evaluateParsedCondition(root,read);
+}
+
+/** Only for conditions already checked by parseCondition at publication. */
+export function evaluateParsedCondition(root:Condition,read:VariableReader):boolean {
     const run=(node:Condition):boolean=>{
         if('all'in node)return node.all.every(run);if('any'in node)return node.any.some(run);
         const a=resolveOperand(node.left,read),b=node.right?resolveOperand(node.right,read):undefined;
