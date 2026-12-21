@@ -161,6 +161,21 @@ function rentalSubject(sentence:string,wanted:string[]){
     });
 }
 
+// Price paraphrases must preserve the whole item. Only accept a direct
+// price statement. Supplies, surcharges and other modifiers stay distinct.
+const airTicket=/\b(?:air ?fares?|(?:air|airplane|plane|airline) tickets?)$/;
+const lesson=/\s(?:class(?:es)?|lessons?)$/;
+function priceItem(text:string){
+    const item=text.toLowerCase().trim().replace(/^(?:a|an|the|my)\s+/,'').replace(/\s+/g,' ');
+    if(airTicket.test(item))return item.replace(airTicket,'airfare');
+    if(lesson.test(item)&&!/\b(?:first|business|economy|premium|second) class$/.test(item))
+        return item.replace(lesson,' lesson');
+}
+function samePriceItem(item:string,sentence:string){
+    const statement=/^\s*(.+?)\s+(?:is|was|are|were|costs?)\s+(?:[$€£]\s*\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*\s*(?:dollars?|euros?|pounds?|usd|gbp|eur))\s*$/i.exec(sentence);
+    return !!statement&&priceItem(statement[1])===item;
+}
+
 export function noteSubjectRule(query:string){
     const q=query.trim().toLowerCase();
     const where=/^where\b/.test(q);
@@ -170,6 +185,7 @@ export function noteSubjectRule(query:string){
         && /\b(?:trip|ride|journey)\b/.test(q);
     const rental=/^how (?:long|much)\b/.test(q) && /\b(?:rent|rental|rentals|hire)\b/.test(q);
     const namedPrice=priceSubject(q);
+    const equivalent=namedPrice&&priceItem(namedPrice);
     const departure=departureSubject(q);
     if(!spare&&!condition&&!journey&&!rental&&!namedPrice&&!departure)return;
     function normalized(text:string){
@@ -196,6 +212,7 @@ export function noteSubjectRule(query:string){
             if(ids&&!ids.every(id=>sentence.toLowerCase().match(/[\w-]+/g)?.includes(id)))return false;
             if(rental&&!rentalSubject(sentence,wanted))return false;
             if(!where && !(/^how long/.test(q)?duration:amount).test(sentence))return false;
+            if(equivalent&&samePriceItem(equivalent,sentence))return true;
             const words=normalized(sentence).split(' ');
             return words.some((_,i)=>wanted.every((term,k)=>term===words[i+k]));
         });
