@@ -270,3 +270,57 @@ it('distinguishes origins from destinations, times, and other uses of from',asyn
     for(const answer of ['The shuttle arrives in Oslo.', 'The shuttle departs at noon.', 'Shuttles leave from 7 am.',
         'The fare is from ten dollars.', 'Shuttles start from Monday.']) expect(origin.test(answer)).toBe(false);
 });
+
+it('keeps the entire MiniLM ranking when the persisted subset already has eight neighbors',async()=>{
+    const tools=Array.from({length:16},(_,i)=>({name:'item_'+i,description:'entry',write:false,label:'Item'}));
+    const settings={tools,skills:[],profile:{name:'Probe',tools:tools.map(t=>t.name),skills:[],systemPrompt:''},defaultPrompt:''};
+    const nearest=vi.fn(async()=>tools.slice(0,8).map(t=>({digest:t.description,similarity:0.64})));
+    Object.assign(db,{nearest});
+    rank.mockImplementation(async (_term,keys)=>({
+        ranking:keys.map(({name}:{name:string})=>({name,similarity:name==='item_15'?0.98:0.64})),
+        persisted:{query:new Float32Array(384)},
+    }));
+    const top=async()=> (await searchWorkspace(offline,'lookup','Tools and skills',true,settings))[0]?.name;
+    expect(await top()).toBe('item_15');
+    tools.reverse();
+    expect(await top()).toBe('item_15');
+    expect(nearest).not.toHaveBeenCalled();
+});
+
+it('resolves a quoted source only within its enabled collection and rejects duplicate or missing titles',async()=>{
+    const sections=['Notes','Saved views','Saved pages'];
+    const run=(term:string,s=sections)=>discoverReferences(offline,term,s,true,new AbortController().signal);
+    const rows=Array.from({length:30},(_,i)=>({id:'id-'+i,title:'Item '+i,slug:'item-'+i}));
+    const target={id:'right',title:'Travel costs',slug:'right'};
+    pages.mockResolvedValue([...rows,target]);
+    expect((await run('Find saved page named “TRAVEL   COSTS”')).map(r=>r.localKey)).toEqual(['right']);
+    expect((await run('Open view titled "Travel costs"')).map(r=>r.localKey)).toEqual(['agent-view:private-id']);
+    expect((await run('Open the page called Travel costs.')).map(row=>row.localKey)).toEqual(['right']);
+    expect(await run('Open page called "Travel costs 2099"')).toEqual([]);
+    expect(await run('Open the page named Travel costs 2099.')).toEqual([]);
+    expect(await run('Open page named "Travel costs"',['Saved views','Notes'])).toEqual([]);
+    const conflict={id:'conflicting',title:' travel costs ',slug:'new'};
+    pages.mockResolvedValueOnce([target]).mockResolvedValue([target,conflict]);
+    expect(await run('Open page "Travel costs"')).toEqual([]);
+    expect(await run('Open page "Travel costs"')).toEqual([]);
+    expect(rank).not.toHaveBeenCalled();
+});
+
+it('rejects stale or ambiguous grants, deleted skills and scope changes before returning results',async()=>{
+    const tool={name:'catalog',label:'Catalog',write:false,description:'read items'};
+    const skill={id:'guide',name:'Catalog guide',description:'look up items'};
+    const start={profile:{name:'Probe',systemPrompt:'Test',tools:['catalog'],skills:['guide']},tools:[tool],skills:[skill],routingTag:'r1',defaultPrompt:''};
+    const search=(live:WorkspaceAgentProfile)=>searchWorkspace(offline,'items','Tools and skills',true,start,undefined,async()=>live);
+    expect(await search(start)).toHaveLength(2);
+    expect(await search({...start,tools:[tool,{...tool,write:true}],skills:[]})).toEqual([]);
+    expect(await search({...start,profile:{...start.profile,tools:[],skills:[]}})).toEqual([]);
+    expect(await search({...start,routingTag:'r2'})).toEqual([]);
+    expect(await search({...start,tools:[{...tool,write:true}],skills:[{...skill,id:'other'}]})).toEqual([]);
+    expect(await search({...start,tools:[{...tool,description:'updated'}],skills:[{...skill,description:'updated'}]})).toEqual([]);
+    db.getLocal.mockResolvedValue(start);
+    expect(await searchWorkspace(offline,'items','Tools and skills',true)).toEqual([]);
+    await expect(searchWorkspace(offline,'items','Tools and skills',true,start,undefined,async()=>{
+        current.mockReturnValue(null);
+        return start;
+    })).rejects.toThrow('Workspace changed');
+});

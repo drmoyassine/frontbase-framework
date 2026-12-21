@@ -58,7 +58,7 @@ function screenLabel() {
 
 function contextualProfile(settings: WorkspaceAgentProfile | undefined) {
     const profile = settings?.profile;
-    if (!profile?.context) return settings;
+    if (!settings || !profile?.context) return settings;
     const suffix = workspaceContextSuffix(profile.context, useAuthStore.getState().user?.role, screenLabel());
     return suffix ? { ...settings, liveSuffix: suffix } : settings;
 }
@@ -182,7 +182,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json',...(observer && bodyPayload.harness===true && {[inspectionHeader]:'1'}),...(token&&bodyPayload.harness===true?{'x-frontbase-continuation':token}:{}) },
                 body: JSON.stringify({ ...bodyPayload, messages: bodyPayload.harness ? workingTransport(historyForProvider) : historyForProvider,
-                    ...(bodyPayload.harness && context?.screen && { screen: screenLabel() }) }),
+                    ...(bodyPayload.harness===true && context?.screen && { screen: screenLabel() }) }),
                 signal: controller.signal,
             });
 
@@ -633,7 +633,7 @@ export const WorkspaceAgentChat: React.FC<{
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
                     {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&linked&&isOpen&&<LinkedMemorySummary key={scope+'|'+binding+'|'+active.id} browser={device} hosted={hosted} preset={preset}/>}
-                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&!linked&&!profileLoading&&priorBinding.current===binding&&<WorkspaceHistory key={scope+'|'+historyModel} model={historyModel}
+                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&!linked&&!profileLoading&&priorBinding.current===binding&&<WorkspaceHistory loadProfile={loadProfile} key={scope+'|'+historyModel} model={historyModel}
                         busy={isLoading||discovering} messages={messages} settings={effectiveProfile} semantic={device&&usesMiniLM(localModel,local)}
                         restore={lines=>{setEditing(undefined);setPendingFiles([]);setLocalInput('');(device?localChat:remoteChat).restore(lines)}}
                         insert={text=>setLocalInput(old=>old?old+' '+text:text)}/>}

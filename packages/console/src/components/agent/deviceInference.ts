@@ -7,7 +7,8 @@ import { exactReadCandidate, tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
-import { workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, workspaceRoutingEnabled, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { catalogNames } from './catalogNames';
+import { requestedWorkspaceSkill, workspaceGrants, workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, workspaceRoutingEnabled, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -144,7 +145,8 @@ export async function generateOnDevice(
     if (adaptive || loop?.thinking === 'off') thinking = false;
     if (loop?.turnBudgetMs)
         signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]);
-    if (profile && loop?.writePolicy === 'deny') profile = { ...profile, tools: profile.tools.filter(tool => tool.write === false) };
+    if (profile?.profile) profile = { ...profile, tools: workspaceGrants(loop,profile.profile.tools,profile.tools) };
+    else if (profile && loop?.writePolicy === 'deny') profile = { ...profile, tools: profile.tools.filter(tool => tool.write === false) };
     if (!dialogue && latest?.role==='user' && !reference && !hasImage && !source && !includeInventory &&
         !profile?.liveSuffix && profile?.profile && loop?.calculation==='exact' && workspaceRoutingEnabled(profile.profile)) {
         const answer=workspaceCalculation(profile.profile,latest.content);
@@ -246,8 +248,13 @@ export async function generateOnDevice(
     if (semantic && !reference && !hasImage && latest?.role==='user' && profile?.profile?.loop?.skillMode==='relevant') {
         const saved = profile.profile;
         const granted = profile.skills.filter(s=>saved.skills.includes(s.id));
-        if (granted.length) {
-            const keys = granted.map((s,i)=>({name:s.name.slice(0,150)+' '+i,description:s.description.slice(0,600)}));
+        const named = requestedWorkspaceSkill(latest.content,granted);
+        if (named) {
+            profile = {...profile,skills:named,profile:{...saved,loop:{...saved.loop,skillMode:'always'}}};
+            status('Matching skills · '+named.length);
+        } else if (granted.length) {
+            const names = catalogNames(granted);
+            const keys = granted.map((s,i)=>({name:names[i],description:s.description.slice(0,600)}));
             const advice = await import('./miniLM').then(({adviseWorkspaceTurn}) =>
                 adviseWorkspaceTurn(latest.content,keys,AbortSignal.any([signal,AbortSignal.timeout(4000)]),'discovery',undefined,turnQuery)
             ).catch(()=>undefined);

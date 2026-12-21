@@ -91,10 +91,33 @@ export function workspaceLimits(loop?: LoopSettings) {
 type Grant = { name: string; write?: boolean };
 export function workspaceGrants<T extends Grant>(loop: LoopSettings | undefined, names: readonly string[], tools: readonly T[]): T[] {
   if (!workspaceLimits(loop).calls) return [];
-  return tools.filter(entry => names.includes(entry.name) && (loop?.writePolicy !== "deny" || entry.write === false));
+  // A call carries only a name. A duplicate remains ambiguous even if the
+  // write policy would hide one of the two handlers.
+  const seen = new Set<string>(), ambiguous = new Set<string>();
+  for (const tool of tools) {
+    if (seen.has(tool.name)) ambiguous.add(tool.name);
+    seen.add(tool.name);
+  }
+  return tools.filter(entry => !ambiguous.has(entry.name) && names.includes(entry.name) &&
+    (loop?.writePolicy !== "deny" || entry.write === false));
 }
 
 type Skill = { id: string; name: string; description: string };
+/** A single named skill in an explicit trailing request can be resolved
+ * without a similarity vote. The caller supplies only authorized skills.
+ * An ambiguous or unavailable explicit label cannot select a different one. */
+export function requestedWorkspaceSkill(query: string, granted: Skill[]): Skill[] | undefined {
+  const text = query.trim().replace(/[.?!]$/, "").trim();
+  const request = /(?:^|\s)using\s+(?:the\s+)?(?:skill\s+)?("[^"]+"|“[^”]+”|[^"\n]+)$/i.exec(text);
+  if (!request) return;
+  const normalize = (s:string) => s.normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
+  const label = normalize(request[1].replace(/^["“]|["”]$/g,""));
+  const matches = granted.filter(skill => normalize(skill.name) === label);
+  if (!matches.length && !/["“]|\bskill\s/i.test(request[0])) return;
+  if (/\b(?:without|avoid|stop|not|never)\s*$/i.test(text.slice(0,request.index))) return [];
+  return label && matches.length === 1 ? matches : [];
+}
+
 const terms = (value: string) => new Set(value.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter(word =>
   !["the", "for", "and", "that", "how", "can", "are", "what", "this", "from", "with", "you"].includes(word)));
 
@@ -123,7 +146,8 @@ export function workspaceInstructionPlan(
   prompt: string, loop: LoopSettings | undefined, query: string, skills: Skill[],
   turn: { context?: string; hasTools?: boolean } = {},
 ) {
-  const selected = loop?.skillMode === "off" ? [] : loop?.skillMode === "relevant" ? relevantEntries(query, skills) : skills;
+  const selected = loop?.skillMode === "off" ? [] : loop?.skillMode === "relevant"
+    ? requestedWorkspaceSkill(query, skills) ?? relevantEntries(query, skills) : skills;
   // Only the host-supplied live labels are split. Never parse authored prompt text or message data.
   const context = turn.context?.trim() ?? "";
   const screen = context.match(/(?:^|\n)(Current screen: [a-z-]+)$/)?.[1] ?? "";

@@ -13,6 +13,7 @@ const models = resolve(process.argv[2]);
 const offlineImage = process.argv.includes('--offline-image');
 const mount = offlineImage ? '/frontbase-admin/' : '/';
 const runtimes=process.argv.includes('--runtimes');
+const discoveryBank=process.env.FRONTAGENT_DISCOVERY_BANK;
 const catalog = process.argv.includes('--catalog') ? await import('./frontagent-catalog-benchmark.mjs') : null;
 const policyOption = process.argv.find(arg => arg.startsWith('--policy='));
 const policy = policyOption?.slice('--policy='.length);
@@ -98,7 +99,7 @@ const out = !prepared && await build({
     define: { 'import.meta.env.VITE_DEPLOYMENT_MODE': '"full"' },
     esbuild: { jsx: 'automatic' },
     plugins: [
-        ...(!runtimes ? [
+        ...(!runtimes && !discoveryBank ? [
             ...(system1 ? [catalog.traceRouting] : []),
         ] : []),
         {
@@ -111,7 +112,8 @@ const out = !prepared && await build({
                 if (id === '\0hooks') return 'export const edgeInfrastructureApi={}';
                 if (id.endsWith('smoke.tsx') && catalog)
                     return 'import * as device from "./src/components/agent/deviceInference";window.device=device;' +
-                        (discovery ? 'import * as offline from "../frontagent/src/offline/client";window.offline=offline;window.openDiscovery=offline.ensureWorkspaceOffline;window.loadDiscovery=()=>import("./src/components/agent/workspaceDiscovery");window.loadNoteIndex=()=>import("./src/components/agent/privateNoteIndex");' : '');
+                        (discovery ? 'import * as offline from "../frontagent/src/offline/client";window.offline=offline;window.openDiscovery=offline.ensureWorkspaceOffline;window.loadDiscovery=()=>import("./src/components/agent/workspaceDiscovery");window.loadNoteIndex=()=>import("./src/components/agent/privateNoteIndex");' : '') +
+                        (discoveryBank ? 'window.loadEncoder=()=>import("./src/components/agent/miniLM");' : '');
                 if (id.endsWith('smoke.tsx'))
                     return [
                         ...(offlineImage ? ['import {prepareOfflineShell} from "../frontagent/src/offline/prepare";window.install=()=>prepareOfflineShell({surface:"workspace",assets:[]});'] : []),
@@ -322,6 +324,13 @@ try {
                 continue;
             }
             if (catalog) {
+                if (discoveryBank) {
+                    assert(discovery && ids.length===1 && !runtimes && !notes);
+                    const {exercise}=await import('./research/frontagent-runtimes/discovery.mjs');
+                    await exercise(page,discoveryBank,nanoModel.model);
+                    assert.deepEqual(downloads.map(([path])=>path).sort(),[miniLMAssets.encoder.path,miniLMAssets.tokenizer.path].sort());
+                    continue;
+                }
                 if (discovery) {
                     await page.evaluate(async () => {
                         const db=window.discoveryDb=await window.openDiscovery();

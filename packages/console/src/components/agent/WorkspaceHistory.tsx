@@ -11,7 +11,9 @@ import { usableNote,reviseNote,type PersonalNote as Note } from './personalNotes
 import { currentPicks, searchWorkspace as search, type Pick } from './workspaceDiscovery';
 interface Props {
     model:string; messages:Line[]; busy:boolean; semantic:boolean;
-    settings?:WorkspaceAgentProfile; restore:(messages:Line[])=>void;
+    settings?:WorkspaceAgentProfile;
+    loadProfile?:(signal:AbortSignal)=>Promise<{settings:WorkspaceAgentProfile}>;
+    restore:(messages:Line[])=>void;
     insert:(text:string)=>void;
 }
 // Closing and reopening the panel must not re-save an old turn over a newer
@@ -23,7 +25,7 @@ const valid=(line:Line)=>line && (line.role==='user'||line.role==='assistant') &
     typeof line.id==='string' && typeof line.content==='string';
 
 /** Attachments, tokens, prompts, tool responses and KV state are deliberately excluded. */
-export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,insert}:Props){
+export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProfile,restore,insert}:Props){
     const [db,setDb]=useState<OfflineStore>();
     const [threads,setThreads]=useState<Array<{key:string;value:Conversation}>>([]);
     const [notes,setNotes]=useState<Array<{key:string;value:Note}>>([]);
@@ -56,7 +58,8 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         ++searchRequest.current;
         setResults(undefined);
         setSearching(false);
-    },[db,category,term,settings]);
+        return ()=>{++searchRequest.current};
+    },[db,category,term,settings,model,semantic,loadProfile]);
     const current=useRef<{key:string;first:string}|undefined>(undefined);
     const previous=useRef('');
     const pending=useRef('');
@@ -156,16 +159,22 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
             }
         });
     }
+    const refreshGrants = loadProfile ? async ()=>(await loadProfile(AbortSignal.timeout(10000))).settings : undefined;
     const insertPick = async (item:Pick) => {
+        const request=searchRequest.current;
         try {
-            const [live] = await currentPicks(db,[item]);
+            const profile=refreshGrants && (item.category==='Tool'||item.category==='Skill') ? await refreshGrants() : settings;
+            const [live] = await currentPicks(db,[item],undefined,profile);
+            if (request!==searchRequest.current) return;
             if (live) insert(live.category==='Notes'?live.description:live.name);
             else {
                 setResults(undefined);
                 setError('This item changed or was deleted. Search again.');
                 await refresh(db);
             }
-        } catch (error) { setError(fail(error)); }
+        } catch (error) {
+            if (request===searchRequest.current) { setResults(undefined); setError(fail(error)); }
+        }
     };
     return <div className="text-xs">
         <details className="space-y-2">
@@ -265,9 +274,9 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                 <p className="text-muted-foreground">Editing keeps one previous version for undo.</p>
             </form>}
             <form className="space-y-2" onSubmit={e=>{
-                e.preventDefault();setSearching(true);setError('');
+                e.preventDefault();setResults(undefined);setSearching(true);setError('');
                 const request=++searchRequest.current;
-                void search(db,term,category,semantic,settings).then(rows=>currentPicks(db,rows))
+                void search(db,term,category,semantic,settings,undefined,refreshGrants)
                     .then(rows=>{if(request===searchRequest.current)setResults(rows)})
                     .catch(e=>{if(request===searchRequest.current)setError(fail(e))})
                     .finally(()=>{if(request===searchRequest.current)setSearching(false)});

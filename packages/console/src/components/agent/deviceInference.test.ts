@@ -137,7 +137,7 @@ describe('Workspace Agent browser profile dispatch', () => {
         const skills = ['Reading','Writing','Private'].map(name=>({id:name,name,description:name+' instructions'}));
         const active:WorkspaceAgentProfile={...profile,skills,profile:{...profile.profile!,
             skills:['Reading','Writing'],loop:{mode:'direct',skillMode:'relevant'}}};
-        rank.mockReset().mockResolvedValue({ranking:[{name:'Reading 0',similarity:0.6},{name:'Writing 1',similarity:0.44}]});
+        rank.mockReset().mockResolvedValue({ranking:[{name:'Reading',similarity:0.6},{name:'Writing',similarity:0.44}]});
         let payload = '';
         const session: DeviceSession = {
             close() {},
@@ -151,7 +151,7 @@ describe('Workspace Agent browser profile dispatch', () => {
             vi.fn(),vi.fn(),'wllama',false,active,nanoModel.model,true);
         expect(payload).toContain('Reading instructions');
         expect(payload).not.toMatch(/(Writing|Private) instructions/);
-        expect(rank.mock.calls[0][1].map((r:{name:string})=>r.name)).toEqual(['Reading 0','Writing 1']);
+        expect(rank.mock.calls[0][1].map((r:{name:string})=>r.name)).toEqual(['Reading','Writing']);
         expect(active.profile?.loop?.skillMode).toBe('relevant');
     });
     it.each([false, true])('limits retrieval to published tools and falls back to a requested read on failure (%s)', async failed => {
