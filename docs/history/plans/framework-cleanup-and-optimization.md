@@ -4,7 +4,7 @@ Initial inventory from `2324c198`. Reviewed 2026-12-21 · main `17a000c8` · pre
 
 ## Resume here
 
-**2026-12-21 · Cleanup 0–8 and A/B.3 complete.** The [architecture roadmap](framework-architecture-performance.md#five-milestones) owns P0–P14. M1–M3 are closed. [PR #83](https://github.com/drmoyassine/frontbase-framework/pull/83) merged 14 selected changes. [Combined P13 evidence](../../evidence/m4-p13-combined.md). M4 closed locally. Keep all three P13 changes with the native contention repair and rebuilt Vercel entry. The runtime candidate is `2f15ad4c` on `codex/p13-combined-review`. Keep cleanup 9–11 parked and phase 12 records current.
+**2026-12-21 · Cleanup 0–8 and A/B.3 complete.** The [architecture roadmap](framework-architecture-performance.md#five-milestones) owns P0–P14. M1–M3 are closed. [PR #83](https://github.com/drmoyassine/frontbase-framework/pull/83) merged 14 selected changes. [Combined P13 evidence](../../evidence/m4-p13-combined.md). M4 closed locally. Keep all three P13 changes with the native contention repair and rebuilt Vercel entry. The runtime candidate is `2f15ad4c` on `codex/p13-combined-review`. Cleanup 9–11 reviewed on the [qualification candidate](../../evidence/m5-qualification-followup.md). Phase 12 records remain active.
 
 ### How the plans fit together
 
@@ -51,6 +51,8 @@ The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.
 
 ## Phase 9 · CI optimization
 
+**2026-12-21 review.** Three 14-job run comparisons recorded. Latest job span 850 s and 3,802 summed job seconds. Review the two longest sync steps without removing coverage. [Details](../../evidence/m5-qualification-followup.md#6--cleanup-phases-911)
+
 Two historical observations are available. PR #83 took 13m 30s for all 14 jobs and its identical-tree main verification took 30s. The earlier [reference PR run](https://github.com/drmoyassine/frontbase-framework/actions/runs/49521960655) took 15m 54s. The `checks` job took 12m 20s. The longest mutation group took 5m 43s. [Main verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/49524837882) took 32s. Job inventories and runner time must match before attributing a gain. Compare full runs separately from reused results.
 
 - [ ] Capture a fresh inventory, elapsed time, queue delay and summed runner time. Inspect the [workflow](../../../.github/workflows/contracts.yml), [routing](../../../scripts/ci/contracts.mjs) and [merge verifier](../../../scripts/ci/verified-merge.mjs).
@@ -60,6 +62,8 @@ Two historical observations are available. PR #83 took 13m 30s for all 14 jobs a
 
 ## Phase 10 · Dependency review
 
+**2026-12-21 review.** Reviewed dependency ownership across 14 package manifests. Require emitted-byte evidence before deduplication. [Details](../../evidence/m5-qualification-followup.md#6--cleanup-phases-911)
+
 **Measurement handoff only.** [Build and distribution baseline](../../evidence/m4-distribution.md) compares `8c605704` and `f9d41c22`. The [active plan](framework-architecture-performance.md#item-10-and-release-qualification) records the [Builder package repair](../../evidence/m4-builder-size.md) and its verification. [M4 dependency inventory](../../evidence/m4-dependency-ownership.csv) and [ONNX comparison](../../evidence/m4-dependency-ownership.md) inform this phase. M4 subsequently qualified the [Console ONNX dependency change](../../evidence/m4-onnx-image.md) locally. The [shared bundle profile](../../evidence/m4-shared-bundles.md) identifies AI SDK and PostgREST version overlap. Keep Undici and the offline assets until a tested replacement preserves their contracts. Broader cleanup remains parked. The client hash and archive inventory are pinned. Repeat measurements when cleanup resumes.
 
 - [x] Confirm the current archive list against the 11-archive reference. Measure a frozen clean install, the full archive set, generated API client hashes and delivered browser assets before changes. Follow the [package guide](../../../scripts/quality/README.md) and [dependency policy](../../../scripts/quality/dependency-policy.json).
@@ -68,6 +72,8 @@ Two historical observations are available. PR #83 took 13m 30s for all 14 jobs a
 - [ ] Record a keep, align or remove recommendation for each, with evidence. Measure compressed, extracted and installed bytes separately. Make any authorized changes in isolated commits. Require a clean install, byte comparison of generated clients, `pnpm quality:packages` and affected flow tests. A documented reason to retain a dependency is a valid outcome.
 
 ## Phase 11 · Integration reliability
+
+**2026-12-21 review.** Local invitations and OAuth simulations passed. Remote credentials, provider callbacks and delivery remain separate checks. [Details](../../evidence/m5-qualification-followup.md#6--cleanup-phases-911)
 
 Use evidence from an M5 host report only for cases it actually exercises. A Vercel function talking to local sqld does not exercise provider routing, remote credentials or the invitation flow. [Phase 8](../../evidence/independence-phase8.md) supplemented 229 inconclusive observations with 187 local, 31 simulated provider and 11 protocol checks. Preserve those distinctions.
 

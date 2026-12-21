@@ -4,7 +4,7 @@
 
 **Owner direction, 2026-12-21.** A prepared device should let people continue useful work during a disconnection. For shared work, sync should resume when the server is reachable and the user is authorized. Show what is saved on this device, what the server has accepted and what needs attention. A public URL, confirmed reservation or delivered message needs an authoritative result.
 
-**Status.** The current behavior below is pinned to source `17a000c8`. M6 and P15–P21 are proposed follow-up work after [M4 integration and M5 qualification](framework-architecture-performance.md#five-milestones). This plan changes no deployment, release gate, database default or package boundary. Keep the six packages. Do not start a parallel database rewrite.
+**Status.** Current behavior is pinned to `17a000c8`. P15 has started as a [policy model](../../evidence/m6-resource-policy.mjs) and [eight tests](../../evidence/m6-resource-policy.test.mjs). No Builder setting, persistence or replay behavior changed. P16–P21 remain proposed. M5 stays open. Keep the six packages and existing database defaults.
 
 ## What works when the server is unreachable
 
@@ -50,6 +50,8 @@ Before enabling Cloud, partition storage, keys, queues and tabs by deployment, t
 | Deno | Retain the existing artifact checks | Record hosted evidence separately before claiming support for a sync pairing. |
 
 ## Proposed delivery sequence
+
+**P15 next.** Bind the inspector to a trusted, prepared grant. Demonstrate scope, field approval, expiry and removal for one read-only Saved View in English and Arabic. The reference model never authorizes a server action.
 
 | Item | Decision or change | Required evidence before proceeding |
 | --- | --- | --- |
