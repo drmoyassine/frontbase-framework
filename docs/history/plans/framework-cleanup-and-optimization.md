@@ -4,11 +4,11 @@ Initial inventory from `2324c198`. Reviewed 2026-12-21 · main `17a000c8` · pre
 
 ## Resume here
 
-**2026-12-20 · Cleanup 0–8 and A/B.3 complete.** M1–M3 remain closed. The [M4 integration](framework-architecture-performance.md#integration-check) merged in [PR #83](https://github.com/drmoyassine/frontbase-framework/pull/83). The publication writer trial, Saved View reuse and optional edit index remain out. Cleanup 9–12 remains parked for implementation. M5 qualification is queued.
+**2026-12-21 · Cleanup 0–8 and A/B.3 complete.** The [architecture roadmap](framework-architecture-performance.md#five-milestones) owns P0–P14. M1–M3 are closed. [PR #83](https://github.com/drmoyassine/frontbase-framework/pull/83) merged 14 selected changes. M4 has three further commits awaiting combined review. M5 has no pinned candidate. Keep cleanup 9–11 parked and phase 12 records current.
 
 ### How the plans fit together
 
-Cleanup phases 9–12 remain parked for implementation. Continue maintaining evidence during architecture work. Reuse measurements only when revision, workload and environment match. Keep CI time, build time, browser latency and Worker CPU separate.
+The two numbering systems track different work. Reuse results only for the same revision, workload and environment. Keep CI time, build time, browser latency and Worker CPU separate.
 
 | Cleanup phase | Evidence to reuse | Remaining decision when cleanup resumes |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Cleanup phases 9–12 remain parked for implementation. Continue maintaining evi
 | 11 · Integrations | [A/B.3](../../evidence/cloud-scope-ab.md#ab3-hosted-verification) and matching P14 provider evidence | Recheck invitation and project-switch failures. Exercise remaining real provider and cross-tenant operations. Simulated checks remain labeled separately. |
 | 12 · Records | [Roadmap status](framework-architecture-performance.md#execution-order-and-exit-evidence), [audit](../PUBLIC-RELEASE-AUDIT.md) and [milestones](../MILESTONES.md) | Refresh inventories, compatibility exceptions, package sizes and support boundaries. Record unresolved decisions before closeout. |
 
-**Current next action.** Keep the existing chart delivery after the [matched EN/AR experiment](../../evidence/m4-browser-comparison.md). [Node and SQLite results](../../evidence/m4-p13-node.md) are recorded. [Controlled restarts](../../evidence/m4-p13-restart.md) measured 24 paired blocks. The 115 ms gap did not repeat and first use stayed stable. Retain both startup changes for review. [Vercel artifacts](../../evidence/m4-p13-vercel.md) matched locally across Windows and Linux. Next, verify hosted HTTP libSQL in isolation. Follow the [M4 checks](framework-architecture-performance.md#remaining-m4-work). When cleanup resumes, start with phase 9 inventory, maintain phase 12 throughout, then finish dependency and integration review. Keep C–G and the two [owner decisions](#guardrails-and-holds) parked.
+**Next decision.** Review the [three P13 commits together](framework-architecture-performance.md#remaining-m4-work) on a new branch from main. Do not merge this planning branch. It contains the held publication, Saved View and first-edit trials. Keep the [chart split](../../evidence/m4-browser-comparison.md) out. Verify installed consumers and the [local HTTP libSQL test](framework-architecture-performance.md#why-http-libsql) before deciding what to include. Hosted database checks belong to the M5 report for that deployment. No database migration or hosted setup is proposed.
 
 The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.com/drmoyassine/frontbase-framework/pull/56). Its inventory is complete. Phase 9 below means CI optimization. These numbers are specific to this cleanup plan and independent of FrontAgent development.
 
@@ -47,7 +47,7 @@ The older branch `codex/phase9-api-inventory` delivered [PR #56](https://github.
 
 ## Phase 9 · CI optimization
 
-Historical control only. The [reference PR run](https://github.com/drmoyassine/frontbase-framework/actions/runs/49521960655) took 15m 54s. The `checks` job took 12m 20s. The longest mutation group took 5m 43s. [Main verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/49524837882) took 32s. Compare full runs separately from reused results.
+Two historical observations are available. PR #83 took 13m 30s for all 14 jobs and its identical-tree main verification took 30s. The earlier [reference PR run](https://github.com/drmoyassine/frontbase-framework/actions/runs/49521960655) took 15m 54s. The `checks` job took 12m 20s. The longest mutation group took 5m 43s. [Main verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/49524837882) took 32s. Job inventories and runner time must match before attributing a gain. Compare full runs separately from reused results.
 
 - [ ] Capture a fresh inventory, elapsed time, queue delay and summed runner time. Inspect the [workflow](../../../.github/workflows/contracts.yml), [routing](../../../scripts/ci/contracts.mjs) and [merge verifier](../../../scripts/ci/verified-merge.mjs).
 - [ ] Evaluate independent jobs for offline recovery and sync (3m 12s), PostgreSQL private drafts and sync (3m 24s), browser acceptance (1m 23s), bootstrap security (1m 18s) and Cloud smoke (1m 03s). Share the verified build. Isolate mutable artifacts, databases, browsers and fixtures. Keep dependent steps ordered.
@@ -65,7 +65,7 @@ Historical control only. The [reference PR run](https://github.com/drmoyassine/f
 
 ## Phase 11 · Integration reliability
 
-[Phase 8](../../evidence/independence-phase8.md) supplemented 229 inconclusive observations with 187 local, 31 simulated provider and 11 protocol checks. Preserve those distinctions.
+Use evidence from an M5 host report only for cases it actually exercises. A Vercel function talking to local sqld does not exercise provider routing, remote credentials or the invitation flow. [Phase 8](../../evidence/independence-phase8.md) supplemented 229 inconclusive observations with 187 local, 31 simulated provider and 11 protocol checks. Preserve those distinctions.
 
 - [ ] Check P14 evidence for the same revision and provider before rerunning an overlapping case. Repeat invitation creation, acceptance, revocation and two-tab project selection after reload. Collect sanitized request IDs, timings and server errors for the single HTTP 500 and selector timeout in A/B.3. Record recurrence, cause if known, and regression tests for confirmed fixes.
 - [ ] On isolated staging, verify signed storage downloads, cross-project access denial, real queue delivery and archive handling, connected-account and datasource grants, and agent binding isolation. Include pooled PostgreSQL schema selection after `40a2984e`. Test revocation with existing sessions.
@@ -83,7 +83,10 @@ Historical control only. The [reference PR run](https://github.com/drmoyassine/f
 - [x] Measure [eager imports and first use](../../evidence/m4-p13-node.md) and separately verify native file migrations under contention, interruption and rollback.
 - [x] Repeat [initialized starts and first use](../../evidence/m4-p13-restart.md) in one image, with same-build controls and a migration-only comparison.
 - [x] Verify the [Vercel function, Git upload inputs and CLI staging](../../evidence/m4-p13-vercel.md) against clean Windows and Linux builds. Regenerate the tracked entry when merging changes to build inputs.
-- [ ] Review hosted HTTP libSQL, target parity and clean downstream imports. Match revision, provider and scenario before reusing [M5 results](framework-architecture-performance.md#qualification-checklist).
+- [x] Reconcile main `17a000c8`, the [two startup commits](../../evidence/m4-p13-restart.md) and [Vercel artifact fix](../../evidence/m4-p13-vercel.md) after pushing both branches. None of the three later commits is on main.
+- [ ] Record the combined candidate and control, review the migration and startup trade-offs, and verify the committed Vercel snapshot against the combined build. Retain rollback steps.
+- [ ] Record clean imports, archive limits, browser exclusions and [local package acceptance](framework-architecture-performance.md#why-http-libsql) for each target. Review M4 gaps and holds before selecting a candidate.
+- [ ] Reuse [M5 results](framework-architecture-performance.md#qualification-checklist) only for an exact match of revision, provider and scenario. Keep the Cloudflare CPU cases separate from Vercel hosting evidence.
 - [ ] Reconcile older API inventories with current coverage while preserving historical counts. Refresh CI timings and archive measurements after the other phases. Explain changes from offline and FrontAgent development.
 - [ ] Check links and reconcile open items with the audit and milestones. Record final evidence, unresolved risks and the next owner action. Keep release claims within the [release strategy](../PUBLIC-RELEASE-STRATEGY.md).
 
