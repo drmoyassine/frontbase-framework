@@ -27,7 +27,7 @@ function target(req: Pick<Request, 'mode'>, url: URL) {
     const admin = /^\/(frontbase-admin|admin)(?:\/|$)/.exec(path);
     if (admin) {
         const base = '/' + admin[1] + '/';
-        if (staticFile.test(path) || path === base + 'device-inference.html' || path === base + 'frontagent/visitor.html') {
+        if (staticFile.test(path) || path === base + 'device-inference.html' || path === base + 'frontagent/visitor.html' || path === base + 'frontagent/records.html') {
             if (url.search) return;
             return { kind: 'bundle', key: url.href, base, visitor: path.startsWith(base + 'frontagent/') };
         }
@@ -52,10 +52,10 @@ async function lookup(origin: string, match: NonNullable<ReturnType<typeof targe
         return item;
     }
     // The builder also uses the visitor bundle's database worker and extensions.
-    for (const surface of match.visitor ? ['visitor', 'workspace'] : ['workspace']) {
+    for (const surface of match.visitor ? ['visitor', 'workspace', 'records'] : ['workspace']) {
         const marker = await caches.match(origin + match.base + '.offline-' + surface, { cacheName: indexName });
         const name = await marker?.text();
-        if (name && /^frontbase-offline-v1-(workspace|visitor)-[a-f0-9-]{36}$/.test(name)) {
+        if (name && /^frontbase-offline-v1-(workspace|visitor|records)-[a-f0-9-]{36}$/.test(name)) {
             const asset = await caches.match(match.key, { cacheName: name });
             if (asset) return asset;
         }

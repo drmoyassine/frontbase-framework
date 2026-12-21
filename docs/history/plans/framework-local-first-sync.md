@@ -14,7 +14,7 @@ A first visit needs access to the site. Browser storage belongs to the prepared 
 | --- | --- | --- |
 | Single-site Builder | Edit an open layout, save a draft locally and preview with the local renderer. Prepare offline access online and set a passphrase to reopen private pages after a browser restart. | Recover through the Pages API with current permissions and revision checks. Review conflicts before replacing shared work. |
 | Published static pages | Reopen an eligible previously saved anonymous page with simple headings, text and containers. A saved copy can be stale. | Visit online to refresh. Signed-in pages, live lists, dynamic templates and arbitrary widgets have no general snapshot guarantee. |
-| Saved Views | A saved catalog can show a view name. Selecting a view in Builder can preserve its binding. | Query the current rows, count, filters and pages. A catalog entry carries no general replica of the results. |
+| Saved Views | On the M6 branch, open an already prepared public list in the local records viewer. Search approved fields of retained rows. | Check access, refresh or request unseen pages. Only an operator-pinned list can prepare unseen results. |
 | External datasource tables | Work on a layout that refers to a table. | Read or change connected rows through the configured adapter. Connecting a table never grants bulk offline replication. |
 | Translations | Read text already present in a saved representation and keep the saved language and direction where supported. | Load current approved values, change translations or approve them. Offline content can lag behind a correction. |
 | Publishing | Keep the local draft. | Save the authorized revision, validate and publish explicitly. Reconnecting alone cannot change the public site. |
@@ -55,7 +55,7 @@ Before enabling Cloud, partition storage, keys, queues and tabs by deployment, t
 
 **React Query.** The [shared policy](../../../packages/console/packages/types/src/listCache.ts) keeps DataTable, Grid, Repeater, Data Inspector rows and filter choices fresh for ten minutes. The exact query still includes its filters, page and other request inputs. A manual refresh or a confirmed change invalidates related entries within the query client by datasource, schema and table. Active queries refresh, inactive ones become stale. Configured polling can run sooner. This window sets neither a polling schedule nor an offline permission lifetime. Exclude full list responses from the console's durable React Query cache. Keep schema and unrelated settings on their existing schedules.
 
-**Local copy.** Keep only approved fields of records actually displayed to the visitor. A response can contain more than was visible. For example, if a page returns 12 cards and the visitor sees four, at most those four records qualify. Never persist unseen prefetches, filter-choice responses, total counts as records, hidden fields or unopened pages. Offline search, sorting and counts must describe the local subset. Limit storage and evict older clean copies before pending changes.
+**Local copy.** Keep only approved fields of records actually displayed to the visitor. A response can contain more than was visible. For example, if a page returns 12 cards and the visitor sees four, at most those four records qualify. In viewed coverage, never persist unseen prefetches, filter-choice responses, total counts as records, hidden fields or unopened pages. Offline search, sorting and counts must describe the local subset. Limit storage and evict older clean copies before pending changes.
 
 **Reconnection.** Revalidate access and reconcile only the retained IDs and authorized pending operations. Remove out-of-scope records, apply newer approved translations and invalidate affected React Query entries after a successful transaction. No uploads, bookings, arbitrary writes or workflow replay follow from displaying a record. Keep the public first render independent of a database download.
 
@@ -65,7 +65,9 @@ Before enabling Cloud, partition storage, keys, queues and tabs by deployment, t
 
 Run `node --test docs/evidence/m6-resource-policy.test.mjs docs/evidence/m6-saved-view-inspector.test.mjs`. Eight policy and twelve inspector checks passed, including unseen rows, duplicate appearances and prefetch in both languages.
 
-**P15 next.** Connect the read-only inspector to verified server grants, stable row IDs and actual visibility events, with an explicit removal control. Verify scope changes, expiry and denial in both languages before introducing durable storage.
+**P15 public list implementation.** [Local checks](../../evidence/m6-public-lists.md) cover server grants, hydrated visibility, PGlite and read synchronization. The [deployment policy](../../guides/offline.md#keep-public-saved-view-records-on-a-device) defaults to viewed rows for eligible lists. The owner may explicitly pin a bounded, public Saved View or a source-table binding for intermittent connections. This exception prepares all matching rows when the list opens.
+
+**P15 next.** Surface the effective policy in Builder. Verify server-to-browser behavior with real adapters, multiple tabs, expiry, restricted fields and changed deployments. Keep private data and writes disabled. Before supporting operational workloads require device authorization, offline validity, data version and completeness indicators, encrypted storage, reconciliation, failure recovery and acceptance tests under prolonged disconnection.
 
 | Item | Decision or change | Required evidence before proceeding |
 | --- | --- | --- |

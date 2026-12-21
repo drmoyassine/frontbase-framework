@@ -237,7 +237,7 @@ export function Grid({
         <div className={cn(gridLayoutClass, className)} style={safeStyle}>
             {data.map((item: any, index: number) => {
                 const cardContent = (
-                    <div className={cn(cardClass, "hover:shadow-md transition-shadow h-full flex flex-col")}>
+                    <div data-fb-list-id={item.id} className={cn(cardClass, "hover:shadow-md transition-shadow h-full flex flex-col")}>
                         {coverColumn && item[coverColumn] != null && (
                             formatValue(item[coverColumn], coverColumn)
                         )}

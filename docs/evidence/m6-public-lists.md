@@ -1,0 +1,16 @@
+# M6 P15 public Saved View reads
+
+Local evidence for `codex/m6-resource-inspector` after cache commit `ddd6ec4a`, 2026-12-21. See the [operator guide](../guides/offline.md#keep-public-saved-view-records-on-a-device) and [next checks](../history/plans/framework-local-first-sync.md#proposed-delivery-sequence). No production or hosted verification.
+
+## Checks
+
+- `pnpm -r build` and `pnpm -r check` passed. The first build found a filename collision with the existing offline records module. The new reader is named `public-lists.js`. Regenerated the final manifest with `node packages/frontagent/build.mjs --console` and tested that browser build. Vite chunk warnings remain.
+- Five console Vitest suites passed, 41 checks covering list cache and consistency, Repeater controls, conditional hidden filters and the Saved View inspector. The resource policy and inspector model passed 20 Node checks.
+- `node packages/backend/test/live-layout-serving.mjs` passed from the repository root on Node 22.23.5, including English and Arabic anonymous projections, source and view scope, filters, request shape, denial, credentials and private previews. One invocation from the package directory exited with Windows status -1073741819 before output. The same suite subsequently passed from both the project root and the original package directory. The process exit remains unexplained.
+- Backend live-list consistency passed and the live-list consistency and translation live-list mutation suites detected 3/3 and 9/9 faults. Backend offline-sync and offline-builder, FrontAgent offline-replication including offline-cache, and compiler sw-no-leak passed.
+- Run `node examples/cf-full/test/offline-viewed-records.mjs` with `CHROME_CHANNEL=chrome` after building. A disposable 390 × 630 Chrome profile used real hydrated components, a service worker and PGlite. The loopback fixture simulated anonymous list responses. The server tests exercise the actual publication handler separately.
+- The English Grid, Arabic DataTable and English Repeater initially requested only ID 1 of three. Scrolling the Grid added ID 2. Explicit pinning read two pages for all three rows. A first trial navigated before the second Grid write finished and recovered six rows. The test now waits for the committed count, with no fixed post-write sleep. All seven list memberships survived a full restart offline. Arabic search found one local match. Reconnection updated text and removed two memberships. A second-page 503 retained the complete pinned copy. A 403 cleared each scope. Clearing in English, reloading and re-enabling left no saved rows.
+
+## Boundaries
+
+The initial online page continues to render its normal result set. Only the approved subset goes into the separate read-only viewer. The ten-minute React Query setting controls memory freshness separately. Public list data is shared within a browser profile. Only open clients can refresh. A device can lose storage, close before a write commits or remain disconnected past expiry. This test did not certify offline writes, private operational data, installed packages, multi-tenant Cloud, multi-tab expiry, all browsers, hosted provider pairings or production. No email, CRM, DNS or infrastructure changes.

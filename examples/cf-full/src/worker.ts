@@ -78,6 +78,7 @@ export interface CmsEnv extends TransactionalEmailEnv {
     /** Frontbase Cloud application-state PostgreSQL through Cloudflare Hyperdrive. */
     HYPERDRIVE?: { connectionString: string };
     ASSETS: { fetch(request: Request): Promise<Response> };
+    FRONTBASE_OFFLINE_LISTS?: string;
     SESSION_SECRET?: string;
     SETUP_TOKEN?: string;
     SETUP_EXPIRES_AT?: string;
@@ -139,6 +140,7 @@ export interface CmsEnv extends TransactionalEmailEnv {
 export const readTranslationExecutionEnabled=(value:unknown):boolean=>value==='1';
 
 export interface CmsEngineOptions {
+    offlineLists?: string;
     translationExecutionEnabled?: boolean;
     runner: DbRunner;
     /** SESSION_SECRET from the environment. Optional since the one-click
@@ -790,7 +792,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         if (!opts.assets) return null;
         const url = new URL(request.url);
         const deviceFrame = url.pathname === '/frontbase-admin/device-inference.html' || url.pathname === '/admin/device-inference.html';
-        const visitorFrame = /^\/(?:frontbase-admin|admin)\/frontagent\/visitor\.html$/.test(url.pathname);
+        const visitorFrame = /^\/(?:frontbase-admin|admin)\/frontagent\/(?:visitor|records)\.html$/.test(url.pathname);
         let response = await opts.assets.fetch(request);
         if ((deviceFrame || visitorFrame) && [301, 302, 307, 308].includes(response.status)) {
             // Cloudflare canonicalizes HTML files. The filesystem adapter uses the exact filename.
@@ -1013,6 +1015,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     app.route('/', apiApp);
 
     const publicLiveOptions = {
+        offlineLists:cloud ? undefined : opts.offlineLists,
         ...liveServingOptions(opts.runner,enrichCipher,opts.externalFetch??globalThis.fetch,enrichPhase2For),
         hideBranding: cloud ? undefined : () => hideFrontbaseBranding(opts.runner,enrichCipher),
         liveQuery:publishedLiveQuery(request=>apiApp.fetch(request)),
@@ -1142,6 +1145,7 @@ const worker = {
                     console.log(`[cf-full] cloud mode: zone ${env.FRONTBASE_BASE_DOMAIN}`);
                 }
                 const engine = await createCmsEngine({
+                    offlineLists:env.FRONTBASE_OFFLINE_LISTS,
                     runner: stateDb.runner,
                     translationExecutionEnabled: readTranslationExecutionEnabled(env.FRONTBASE_TRANSLATION_EXECUTION_ENABLED),
                     sessionSecret: env.SESSION_SECRET,
@@ -1226,6 +1230,7 @@ const worker = {
                     directLive??=live;
                     const response=await renderLiveLayoutPublication(runner,'_root',req,{
                         ...live,
+                        offlineLists:env.FRONTBASE_OFFLINE_LISTS,
                         // Saved Views retain all of the existing API route gates.
                         // A simple live directory query never invokes this fallback.
                         liveQuery:publishedLiveQuery(async request=>{

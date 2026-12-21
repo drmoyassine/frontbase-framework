@@ -4,6 +4,49 @@ This guide describes the **source implementation under test**. The published 0.6
 
 **Saving and sync are on by default.** Sign in once while online, or open an eligible public app. Large language model files are separate and load when you first use or explicitly download the browser model. On a shared device, turn off saving before starting a conversation. Guest text also syncs to this deployment.
 
+### Keep public Saved View records on a device
+
+In the M6 source branch an operator can grant anonymous, single-site access to a specific published list. Without a matching policy, existing deployments save no list records. Set `FRONTBASE_OFFLINE_LISTS` to one JSON string on the server. This example uses two different lists. Substitute the deployed origin, path including any query, component ID, source ID, table, Saved View ID and public response fields.
+
+```json
+{
+  "origin": "https://example.org",
+  "deployment": "public-reference-v1",
+  "lists": [
+    {
+      "path": "/explore/",
+      "component": "campuses",
+      "source": "directory",
+      "table": "institutions",
+      "view": "usa-institutions",
+      "fields": ["title", "city"],
+      "coverage": "viewed"
+    },
+    {
+      "path": "/stations/",
+      "component": "reference",
+      "source": "operations",
+      "table": "public_stations",
+      "view": "published-stations",
+      "fields": ["code", "title"],
+      "coverage": "pinned",
+      "maxRows": 400,
+      "maxBytes": 1048576,
+      "maxAgeMinutes": 1440
+    }
+  ]
+}
+```
+
+- Include `schema` when specified by the binding. Use `version` for a named block version. The default is `default`. Configure localized routes separately. Omitting `view` allows the exact source, schema and table **only at this route, component and version**. A Saved View is still required. Overlapping matches grant nothing.
+- **Viewed** is the default. Only visible rows of a hydrated Grid, DataTable or Repeater in a visible document qualify. The browser requests their stable IDs again without credentials. The server applies the published view and projects the allowed scalar fields. Treat these as public on a shared browser profile. A visibility signal is a storage optimization, never proof of authorization.
+- **Pinned** starts when someone opens the configured list online. It pages through the bounded published results, including unseen rows. It uses the published filters, independent of the visitor's temporary search. Only a complete set replaces the previous one. Totals and unique IDs are checked across pages. This cannot guarantee one database snapshot during concurrent edits.
+- Each rule defaults to 100 rows, 1 MiB of JSON and 24 hours. Maximums are 2,000 rows, 8 MiB and seven days. The shared 32 MiB eviction budget covers stored list payloads in this profile, excluding PGlite and shell files. Browser storage can be evicted independently.
+
+Wait for **Saved records on this device** before disconnecting. Scrolling or leaving during a write cannot guarantee that the newest row is saved. Bookmark `/frontbase-admin/frontagent/records.html` or append `#ar` for Arabic controls. This separate, read-only viewer searches local copies across languages. Refresh it online or reconnect with it open to check every retained list. A mounted list refreshes its own saved IDs on reconnect. Removed IDs disappear, a denied request clears the list and a temporary outage leaves the previous unexpired copy. A disconnected browser cannot learn about revocation until it reconnects. **Clear records and stop saving** removes local list data and opts out.
+
+Keep sensitive information, personal manifests, bookings, writes and operational decisions that require current authoritative state online. This feature does not provide private offline credentials, an offline replica of arbitrary pages or a guarantee of availability during outages.
+
 ### Prepare the workspace from local media
 
 Use this option with a built source checkout on Node or the source Docker Compose stack. It replaces the download source only for authenticated workspace model assets. The browser still installs its own copy. A public visitor embed has a separate installer. This option does not provision a public visitor, a Cloudflare Worker, Vercel, another identity provider or remote inference.

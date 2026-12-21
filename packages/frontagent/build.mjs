@@ -82,6 +82,9 @@ if (forConsole) {
     const { relative } = await import('node:path');
     const here = createRequire(import.meta.url);
     const offline = resolve(outDir, 'offline-db');
+    await mkdir(offline,{recursive:true});
+    await copyFile(resolve(root,'src/offline/records.html'),resolve(outDir,'records.html'));
+    for (const file of ['public-lists.js','records-view.js']) await copyFile(resolve(root,'src/offline',file),resolve(offline,file));
     const pg = dirname(here.resolve('@electric-sql/pglite'));
     const vec = dirname(here.resolve('@electric-sql/pglite-pgvector'));
     await mkdir(resolve(offline,'pg/worker'), { recursive:true });
@@ -108,7 +111,7 @@ if (forConsole) {
                 if (entry.isDirectory()) {if(path!==outDir)await walk(path);continue;}
                 const file=relative(folder,path).replaceAll('\\','/');
                 if(!/\.(?:js|mjs|wasm|data|css|woff2?|ttf|otf|svg|png|ico)$/.test(file) &&
-                    !['offline-db/vector/vector.tar.gz','device-inference.html','visitor.html'].includes(file))continue;
+                    !['offline-db/vector/vector.tar.gz','device-inference.html','visitor.html','records.html'].includes(file))continue;
                 version.update(file).update(await readFile(path));
                 assets.push(file);
             }

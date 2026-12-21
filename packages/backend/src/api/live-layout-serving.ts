@@ -1,3 +1,4 @@
+import {approvedLists,permittedList,offlineRows} from './offline-list-policy.js';
 import {savedFormChoices} from './form-view-choices.js';
 import {routeBindings} from './published-route-bindings.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
@@ -29,6 +30,7 @@ import {directorySources,type BookingPalette} from '@frontbase/edge-core/directo
 const identity = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 export interface LiveLayoutServingOptions{
     hideBranding?: () => Promise<boolean>;
+    offlineLists?:string;
     host:LiveLayoutHost;liveQuery:PublishedLiveQuery;swBundle?:string;frontendEditing?:boolean;
     /** Supplied only by the authenticated private preview route, never visitor input. */
     prepared?:{pointer:LiveLayoutPointer;layout:LiveLayoutIndex;loadLayout?:LoadLiveLayout};
@@ -185,16 +187,43 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 ...(options.bindingEditor&&{authored:resolved.authored,detailColumns:reader.detailColumns,detailRole,
                     detailValues:detailRole?resolved.record.columns as Record<string,unknown>|undefined:undefined})});
         }
-        if(list){
+        const recordsRequest=request.headers.get('X-Frontbase-Offline')==='records-v1';
+        const rules=options.offlineLists && request.method==='GET' && !options.prepared && !options.previewDraft &&
+            !options.bindingEditor && !options.previewPalette && !options.indexingOnly && !options.previewSeoIdentity &&
+            !audience.authenticated && !audience.userId && !audience.contactType && !audience.permissionLevel &&
+            !['Cookie','Authorization','X-Project-Id','Range','X-Preview-Token'].some(h=>request.headers.has(h))
+            ? approvedLists(options.offlineLists,url) : undefined;
+        if(recordsRequest && (!rules || !list))return new Response(null,{status:403,headers});
+        let result:{rows:unknown[];total:number}|undefined;
+        const offlineHints:NonNullable<ReturnType<typeof permittedList>>[]=[];
+        if(list || rules){
             const read=contextReader({url:Object.fromEntries(sourceUrl.searchParams),user:audienceConditionUser(audience),page:resolved.context});
-            let result:{rows:unknown[];total:number}|undefined;
             const visit=(nodes:PageLayoutData['content'])=>{for(const node of nodes){
                 if(node.visibilityCondition&&!evaluateCondition(node.visibilityCondition,read))continue;
                 const version=selectBlockVersion(node,read),effective=applyBlockVersion(node,version);
-                if(node.id===list!.componentId&&version===list!.versionId&&Array.isArray(effective.props?.initialRows)&&Number.isSafeInteger(effective.props?.initialTotal))result={rows:effective.props!.initialRows as unknown[],total:effective.props!.initialTotal as number};
+                if(Array.isArray(effective.props?.initialRows)&&Number.isSafeInteger(effective.props.initialTotal)){
+                    if(rules && ['Grid','DataTable','Repeater','Card'].includes(node.type)){
+                        const grant=permittedList(rules,node.id,version,(effective.props.binding??effective.binding) as any,publication.configuration.browsing.pageSize);
+                        if(grant && (!list || node.id===list.componentId && version===list.versionId))offlineHints.push(grant);
+                    }
+                    if(list && node.id===list.componentId && version===list.versionId)
+                        result={rows:effective.props.initialRows,total:effective.props.initialTotal as number};
+                }
                 if(effective.children)visit(effective.children);
             }};visit(layout.content);
+            for(const hint of offlineHints){
+                const bytes=new TextEncoder().encode(JSON.stringify([owner,hint.revision]));
+                hint.revision=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+            }
+        }
+        if(list){
             headers.set('Content-Type','application/json');headers.set('Content-Language',locale);
+            if(recordsRequest){
+                const data=result && offlineHints.length===1 && offlineRows(offlineHints[0]!,list,result.rows,result.total);
+                if(!data)return new Response(null,{status:403,headers});
+                headers.set('X-Frontbase-Offline','records-v1');
+                return Response.json({...data,locale,publication:active.pointer.hash},{headers});
+            }
             return new Response(JSON.stringify(result??{error:'list_not_available'}),{status:result?200:404,headers});
         }
         const localizedRecord=locale===sourceLocale||resolved.context.recordId===undefined?resolved.record:localizedPolicyRecord(layout,resolved.record,resolved.context,localizedFields);
@@ -360,6 +389,10 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 const hint='<meta name="frontbase-offline" content="public-v1">';
                 return new Response(html.replace('</head>',hint+'</head>'),{headers});
             }
+        }
+        if(offlineHints.length && !offlineHeader){
+            const descriptor=encodeURIComponent(JSON.stringify({locale,publication:active.pointer.hash,lists:offlineHints}));
+            return new Response(html.replace('</head>',()=>'<meta name="frontbase-records" content="'+descriptor+'"></head>'),{headers});
         }
         return new Response(request.method === 'HEAD' ? null : html, { headers });
     }catch(error){

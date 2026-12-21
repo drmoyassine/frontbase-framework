@@ -41,7 +41,7 @@ export function TableBody({
         <tbody className={cn("[&_tr:last-child]:border-0 [&_tr:nth-child(even)]:bg-muted/50", className)}>
             {data.map((row, index) => (
                 <tr
-                    key={row.id || index}
+                    key={row.id || index} data-fb-list-id={row.id}
                     className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted h-12"
                 >
                     {columns.map((col) => {
