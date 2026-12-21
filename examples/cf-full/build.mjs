@@ -339,6 +339,10 @@ async function emitEdgeArtifact({ entry, outfile, extraPlugins = [], extraDefine
         ...shared,
         define: {...shared.define, ...extraDefines, __FRONTBASE_NATIVE_VERCEL__: JSON.stringify(nativeVercelMetadata)},
         platform,
+        // The Node function is ESM (strict by definition). Use one emit config
+        // for both workspace aliases and relative imports of the same compiled JS.
+        // No per-package tsconfig lookup or order-dependent strict prologues.
+        ...(outfile === 'dist/vercel.mjs' ? { tsconfigRaw: { compilerOptions: { alwaysStrict: false } } } : {}),
         entryPoints: [entry],
         outfile: join(here, outfile),
         minify: true,
@@ -527,10 +531,9 @@ if (emits('vercel')) {
     // the zero-config function glob runs BEFORE the build command (vercel build
     // emits builds.json listing only @vercel/static-build even though this file
     // exists on disk post-build; static files DO keep post-build collection).
-    // So the function must be TRACKED. Write-if-changed: consecutive builds can
-    // differ by ~50 bytes of minifier styling inside the inlined client bundle;
-    // an unchanged engine must not dirty git. The byte-sync gate
-    // (test:vercel-config) fails when this file and dist/vercel.mjs drift apart.
+    // So the function must be TRACKED. The runtime gate checks the staged
+    // pair. CI separately compares the neutral build to the Git blob because
+    // staging can otherwise hide a stale upload snapshot.
     const API_STAGE = join(here, 'api');
     mkdirSync(API_STAGE, { recursive: true });
     const apiCmsPath = join(API_STAGE, 'cms.mjs');
