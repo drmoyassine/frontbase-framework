@@ -105,26 +105,16 @@ export function registerFrontAgentVisitors(
         if (profile?.runtime !== 'docker') return c.json({ detail: 'Visitor agent unavailable' }, 404);
         if (busy) return c.json({ detail: 'Visitor agent is busy' }, 429);
         busy = true;
-        const signal = AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(90_000)]);
+        const aborted=new AbortController();
+        const signal = AbortSignal.any([c.req.raw.signal, aborted.signal, AbortSignal.timeout(90_000)]);
         try {
             const denial = await rateLimitGuard({ limit: 20, windowSeconds: 60, cache }, {
                 tenant: 'frontagent-visitor', user: { id: 'shared', email: '', name: '', firstName: '', lastName: '', role: 'visitor' },
             });
             if (denial) { busy = false; return c.json(denial.body, denial.status); }
-            const messages = parsed.data.messages;
-            if (profile.clock) {
-                let time = new Date().toISOString();
-                if (parsed.data.timezone) {
-                    try {
-                        time = new Intl.DateTimeFormat('en', { dateStyle: 'full', timeStyle: 'long', timeZone: parsed.data.timezone })
-                            .format(new Date());
-                    } catch { /* Use UTC for an unknown visitor timezone. */ }
-                }
-                messages.at(-1)!.content = '[Current time: ' + time + ']\n' + messages.at(-1)!.content;
-            }
-            const stream = await binding.run(model, { stream: true, max_tokens: 384, messages: [
-                { role: 'system', content: profile.instructions || 'Help the visitor. Answer briefly.' }, ...messages,
-            ] }, signal);
+            const {visitorReply}=await import('./visitor-harness.js');
+            const stream=await visitorReply(binding,model,profile,parsed.data.messages,parsed.data.timezone,
+                signal,()=>visitorProfile('_root',id.data));
             const reader = stream.getReader();
             const reply = new ReadableStream<Uint8Array>({
                 async pull(controller) {
@@ -135,6 +125,7 @@ export function registerFrontAgentVisitors(
                     } catch (error) { busy = false; controller.error(error); }
                 },
                 async cancel(reason) {
+                    aborted.abort();
                     try { await reader.cancel(reason); } finally { busy = false; }
                 },
             });

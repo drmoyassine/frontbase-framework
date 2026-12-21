@@ -1,40 +1,45 @@
 import { describe, it, expect, vi } from 'vitest';
-import { clockTool, runAgentTurn } from '../../../../frontagent/src/tools';
+import { clockTool, type AgentTool } from '../../../../frontagent/src/tools';
 import type { DeviceTurn } from './deviceRuntimeSessions';
+
+import { generateWllamaWorkspaceTurn } from './wllamaWorkspaceTurn';
+
+function runAgentTurn(messages:{role:'user';content:string}[],tools:AgentTool[],signal:AbortSignal,
+    generate:(turns:DeviceTurn[],write:(value:string)=>void)=>Promise<void>,
+    render:(value:string)=>void,status:(value:string)=>void,passes=3){
+    return generateWllamaWorkspaceTurn({session:{close(){},async generate(_,turns,_n,_url,_signal,_status,write){
+        return generate(turns,write);
+    }},messages,tools,signal,render,status,name:'Test',system:'Be helpful.',context:4096,
+        url:'https://localhost/model',thinking:false,loop:{mode:'tools',toolCalling:'text',maxModelPasses:passes,maxToolSteps:2}});
+}
 
 describe('Frontagent tools', () => {
     const messages = [{role: 'user' as const, content: 'Which day?'}];
-    it('keeps normal text-mode tools and clock context available on greetings', async () => {
-        const turns = [{role: 'user' as const, content: 'Hi!'}];
-        const generate = vi.fn(async (_turns: DeviceTurn[]) => {});
-        await runAgentTurn(turns, [clockTool, {name:'extra', description:'Other', run:vi.fn()}],
-            new AbortController().signal, generate, vi.fn(), vi.fn());
-        const [system, user] = generate.mock.calls[0][0];
-        expect(system.content).toContain('extra: Other');
-        expect(user.content).toMatch(/^\[Device time: .+\]\nHi!$/);
+    it('offers the clock without adding a timestamp to unrelated text or changing history',async()=>{
+        const turns=[{role:'user' as const,content:'Hi!'}];
+        const generate=vi.fn(async (history:DeviceTurn[],write:(s:string)=>void)=>{
+            expect(history[0].content).toContain('local_date:');
+            expect(history[0].content).toContain('extra: Other');
+            expect(history[1].content).toBe('Hi!');
+            write('Hi!');
+        });
+        await runAgentTurn(turns,[clockTool,{name:'extra',description:'Other',run:vi.fn()}],
+            new AbortController().signal,generate,vi.fn(),vi.fn());
+        expect(generate).toHaveBeenCalledOnce();
+        expect(turns[0].content).toBe('Hi!');
     });
-    it('grounds the built-in clock without teaching ordinary chat to emit a tool call', async () => {
-        const signal = new AbortController().signal;
-        const count = { role: 'user' as const, content: 'count to 10' };
-        const date = { role: 'user' as const, content: 'What day is today?' };
-        const generate = vi.fn(async (_turns: DeviceTurn[]) => {});
-        vi.useFakeTimers();
-        try {
-            vi.setSystemTime(new Date('2026-12-07T12:00:00Z'));
-            await runAgentTurn([count], [clockTool], signal, generate, vi.fn(), vi.fn());
-            const firstPrompt = generate.mock.calls[0][0][0].content;
-            expect(firstPrompt).toContain(new Date().toString());
-            expect(firstPrompt).toMatch(/count to 10$/);
-            vi.setSystemTime(new Date('2026-12-08T12:00:00Z'));
-            await runAgentTurn([count, date], [clockTool], signal, generate, vi.fn(), vi.fn());
-            const followup = generate.mock.calls[1][0];
-            expect(followup[0].content).toBe(firstPrompt);
-            expect(followup[1].content).toContain(new Date().toString());
-            expect(followup).toHaveLength(2);
-            expect(count.content).toBe('count to 10');
-            await runAgentTurn([date], [], signal, generate, vi.fn(), vi.fn());
-            expect(generate.mock.calls[2][0]).toEqual([date]);
-        } finally { vi.useRealTimers(); }
+    it('reserves the final pass for an answer and refuses a second call',async()=>{
+        const run=vi.fn(()=> 'Sunday');
+        await expect(runAgentTurn(messages,[{name:'local_date',description:'Date',run}],new AbortController().signal,
+            async (_,write)=>write('<tool>{"name":"local_date","args":{}}</tool>'),vi.fn(),vi.fn(),2)).rejects.toThrow();
+        expect(run).toHaveBeenCalledOnce();
+    });
+    it('does not start a final pass after cancellation',async()=>{
+        const ac=new AbortController();
+        const generate=vi.fn(async (_:DeviceTurn[],write:(v:string)=>void)=>write('<tool>{"name":"local_date","args":{}}</tool>'));
+        await expect(runAgentTurn(messages,[{name:'local_date',description:'Date',run:()=>ac.abort()}],
+            ac.signal,generate,vi.fn(),vi.fn())).rejects.toThrow();
+        expect(generate).toHaveBeenCalledOnce();
     });
     it.each(['</tool>', ''])('streams the grounded answer with closing delimiter %j', async closing => {
         const run = vi.fn(() => 'Sunday');

@@ -1,5 +1,5 @@
 import { miniLMAssets } from '@frontbase/agent/browser-models';
-import { parseRead } from '../../console/src/components/agent/system1Requests';
+import { visitorWantsClock } from '@frontbase/agent/control-plane';
 import { selectLfmTools } from '../../console/src/components/agent/system1Policy';
 import { loadVisitorMiniLMAsset } from '../../console/src/components/agent/miniLMAssets';
 import { clockTool, type AgentTool } from './tools';
@@ -20,7 +20,7 @@ export async function prepareVisitorRouter(signal: AbortSignal, status: Status, 
 export function exactVisitorClock(query:string, granted:AgentTool[]) {
     const names=granted.filter(tool=>tool.name===clockTool.name);
     return names.length===1 && names[0]===clockTool &&
-        parseRead(query.replace(/^use local_date to /i,''))?.name==='local_date';
+        visitorWantsClock(query);
 }
 
 export async function selectVisitorTools(query: string, granted: AgentTool[], signal: AbortSignal, status: Status, localProfileId?: string) {

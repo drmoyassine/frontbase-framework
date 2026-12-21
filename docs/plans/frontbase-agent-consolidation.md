@@ -4,7 +4,7 @@ Reviewed 21 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ## Current position
 
-**One harness across Browser, Docker and connected providers is already the [0A requirement](#module-0--unified-frontagent-configuration). Implementation is partial.** The main workspace paths share the native turn loop. They can still make different choices before entering it. [F6.1](#f61--unified-harness-parity) closes those gaps before F7. Module 4 remains on hold.
+**One harness across Browser, Docker and connected providers is already the [0A requirement](#module-0--unified-frontagent-configuration). Implementation is partial.** The [local F6.1 candidate](../evidence/frontagent-foundation-f61.md) shares preparation, native and text execution and restricted public turn policy. Cross-runtime decision checks and generated answer quality have separate gates. F7 awaits the remaining independent qualification. Module 4 remains on hold.
 
 [F1](../evidence/frontagent-foundation-f1.md) through [F4](../evidence/frontagent-foundation-f4.md) established local integration, Studio, discovery and memory evidence. [F5](../evidence/frontagent-foundation-f5.md) reproduced and fixed a release-time permission leak locally. [F6](../evidence/frontagent-foundation-f6.md) verified bounded offline recovery and isolated the missing-field prompt effect. Keep initial failures and production defaults visible. Hosted CI, physical devices and rollout remain separate.
 
@@ -22,7 +22,7 @@ Reviewed 21 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ### Execution order
 
-1. **F6.1 next.** Reproduce the differences on F6, reconcile the candidate with current main before implementation, then apply the same policy to every supported turn. Start with the smallest Qwen comparison. Keep the F6 baseline for regression.
+1. **F6.1 in progress.** The local integration uses main through `fca9cacc`. Retain the [baseline and paired evidence](../evidence/frontagent-foundation-f61.md). Repeat runtime checks on the frozen candidate, including unstructured requests and failures. Do not count a closed literal lookup or a withheld answer as a correct model generation.
 2. **F7 after parity.** Freeze the tested revision and capability matrix. Recheck affected gates on any later changes. [CI, distribution, device and host work](#immediate-open-tasks) keep their own evidence and authorization.
 3. **After handoff.** Review [4A–4E](#module-4-delivery), then Modules 5–8. They must consume the same policy. The visual editor, hybrid routes and sub-agents cannot define competing loops.
 
@@ -38,7 +38,7 @@ Close 0A–3 in order. Each checkpoint needs a pinned candidate, an owner, repro
 | F4 · Memory and context | [Local verification](../evidence/frontagent-foundation-f4.md) covered shared records, conflicting edits, retention, deletion, revocation, lost acknowledgements, restart, compaction and reviewed outcomes. | All seven [memory sets](#memory-sprints) cleared 95% with zero wrong sources. Reviewed policies improved 15/60 to 60/60 in a narrow paired application test. Real browser generation, intercepted Docker and remote inputs. Live qualification remains separate. |
 | F5 · Smart reasoning | [Local evidence](../evidence/frontagent-foundation-f5.md) covers 100 fresh workspace conversations, 200 new model prompts, restart and active revocation. All 12 tested policy categories passed. Quality and availability vary by runtime. | Keep 3C–3F experimental. Carry failed attempts, unsupported answers, unverified upstream termination and the limits of offline coverage into F6–F7. Check new candidates against fresh questions. |
 | F6 · Offline and runtime reliability | [F6 local matrix](../evidence/frontagent-foundation-f6.md) covers disconnected workspace and visitor restarts, two private drafts, eligible public snapshots, conflicts, opt-out, quota, identity and loss of local storage. All seven API groups passed 100/100 each per database. | Preserve the [remaining limits](#immediate-open-tasks) and initial failures in F7. Emulated mobile and storage pressure do not qualify a physical phone. No hosted release claim. |
-| F6.1 · [Unified harness parity](#f61--unified-harness-parity) | Planned completion of 0A–0E. Resolve each turn in one place across browser, Docker and remote adapters. Include text tools and eligible visitor paths. | Compare actual inputs, policy decisions, effects and failures. Record capability differences. Require fresh mixed evidence and a regression report before F7. |
+| F6.1 · [Unified harness parity](#f61--unified-harness-parity) | Local candidate for 0A–0E. Shared resolver, browser text adapter, restricted guest policy and [parity checks](../evidence/frontagent-foundation-f61.md). | Compare actual inputs, policy decisions, effects and failures. Record capability differences. Require fresh mixed evidence and a regression report before F7. |
 | F7 · Handoff | Freeze the capability matrix and reproducible benchmarks. Document developer integration, third-party extensions, administrator setup, migration, rollback and known limits. | Reconcile source, CI, clean installs for 11 packages, starter qualification and evidence for Study in USA, Frontbase Cloud and the VPS. Link exact revisions and support boundaries. Obtain separate authorization for any deployment, publication or consumer cutover. |
 
 **Module 4 remains on hold until F1–F7 are complete.** Keep the [proposed 4A–4E sequence](#module-4-delivery) for the subsequent review. Then assess Modules 5–8 in order against the [acceptance exercises](#acceptance-exercises). A framework milestone named M4 does not lift this hold.
@@ -49,9 +49,11 @@ Close 0A–3 in order. Each checkpoint needs a pinned candidate, an owner, repro
 
 ### F6.1 · Unified harness parity
 
-**Planned under [Module 0A](#module-0--unified-frontagent-configuration).** One published revision per agent governs the whole turn. Switching an agent from Browser to Docker or a connected provider should change only what the model, device, permissions and available services require. Different agents keep independent settings. Use the same policy on device for prepared offline turns and on the server for hosted turns. No required server round trip for a local decision.
+**In local verification under [Module 0A](#module-0--unified-frontagent-configuration).** One published revision per agent governs the whole turn. Switching an agent from Browser to Docker or a connected provider should change only what the model, device, permissions and available services require. Different agents keep independent settings. Use the same policy on device for prepared offline turns and on the server for hosted turns. No required server round trip for a local decision.
 
 #### What the code shares today
+
+The table below records the F6 starting point. See [F6.1 implementation and evidence](../evidence/frontagent-foundation-f61.md) for changes since that snapshot.
 
 | Path at `c59a5b81` | Already shared | Gap to close |
 | --- | --- | --- |

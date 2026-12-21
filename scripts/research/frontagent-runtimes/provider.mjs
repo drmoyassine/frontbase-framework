@@ -33,7 +33,8 @@ export async function open(target){
         '--mount','type=bind,source='+file+',target=/models/model.gguf,readonly',
         '--entrypoint','/app/llama-server',image,'--model','/models/model.gguf','--alias',model,
         '--host','0.0.0.0','--port','8080','--threads','6','--threads-batch','6','--ctx-size','4096',
-        '--parallel','1','--n-gpu-layers','0','--jinja','--no-warmup',...(cap?['--cache-ram',cap]:[]));
+        '--parallel','1','--n-gpu-layers','0','--jinja','--no-warmup',
+        ...(process.env.FRONTAGENT_F61_NO_SPIN==='1'?['--poll','0','--poll-batch','0']:[]),...(cap?['--cache-ram',cap]:[]));
     assert.match(id,/^[0-9a-f]{64}$/);
     const close=()=>{if(docker('ps','-q','--filter','id='+id))docker('stop','--time','2',id);};
     try{
@@ -41,13 +42,21 @@ export async function open(target){
         const addr=docker('port',id,'8080/tcp');
         assert.match(addr,/^127\.0\.0\.1:\d+$/);
         const url='http://'+addr;
-        for(let i=0;i<75;i++){
+        const attempts=process.env.FRONTAGENT_F61?175:75;
+        for(let i=0;i<attempts;i++){
             if(await fetch(url+'/health',{signal:AbortSignal.timeout(2000)}).then(r=>r.ok,()=>false))break;
-            if(i===74)throw Error('Docker did not become ready');
+            if(i===attempts-1){
+                console.log('Isolated Docker state',docker('inspect',id,'--format','{{.State.Status}} OOM:{{.State.OOMKilled}}'));
+                throw Error('Docker did not become ready');
+            }
             await wait(800);
         }
         const props=await (await fetch(url+'/props')).json();
         assert.equal(props.default_generation_settings.n_ctx,4096);
+        if(process.env.FRONTAGENT_F61_TEMPLATE){
+            const {tokenizeDocker}=await import('./f61-template.mjs');
+            await tokenizeDocker(url,props.chat_template,process.env.FRONTAGENT_F61_TEMPLATE);
+        }
         console.log('Docker ready, 4096 tokens, six CPU threads requested');
         return {hosted:true,model,close,async run(model,input,signal){
             if(cap && turns++%10===0){

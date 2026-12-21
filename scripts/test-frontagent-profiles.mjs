@@ -99,6 +99,8 @@ const out = !prepared && await build({
     define: { 'import.meta.env.VITE_DEPLOYMENT_MODE': '"full"' },
     esbuild: { jsx: 'automatic' },
     plugins: [
+        ...(runtimes && ids[0]==='qwen' && process.env.FRONTAGENT_F61_TEMPLATE
+            ? [(await import('./research/frontagent-runtimes/f61-template.mjs')).fixturePlugin(process.env.FRONTAGENT_F61_TEMPLATE)] : []),
         ...(!runtimes && !discoveryBank ? [
             ...(system1 ? [catalog.traceRouting] : []),
         ] : []),
@@ -217,6 +219,12 @@ const server = createServer(async (req, res) => {
         for await(const chunk of req)body+=chunk;
         const accepted=JSON.parse(body).changes.map(change=>change.op);
         return json({scope:'a'.repeat(64),storageKey:'b'.repeat(64),records:[],accepted,conflicts:[]});
+    }
+    if (catalog && p === api + '/profile/verify') {
+        // Only the published read-capable fixture may validate a tool result.
+        const tag=req.headers['x-frontbase-routing-tag'];
+        const known=prepared?.registry.find(r=>r.profile.tools.length);
+        return json({current:req.method==='POST' && !!tag && tag===known?.routingTag});
     }
     if (catalog && p === api + '/profile/tool') {
         let body = '';

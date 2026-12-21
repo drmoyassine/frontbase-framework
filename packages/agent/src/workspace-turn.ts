@@ -5,6 +5,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { jsonSchema, tool, type ToolSet, type UIMessage } from 'ai';
 import { turnBudgetMsFor, getFallbackProfile, type AgentProfile, type BuiltModel, type ModelGateway } from './agent-profile.ts';
 import type { TurnStore } from './backends/turn-store.ts';
+import { workspaceOutput } from './workspace-output.ts';
 import { runAgentTurn } from './run-agent-turn.ts';
 import { WORKSPACE_MAX_TURN_MS, type LoopSettings } from './control-plane/types.ts';
 
@@ -170,6 +171,7 @@ export async function runWorkspaceHarnessTurn(options: {
     return runAgentTurn({
         req: request, turnStore: conversationStore(options.name),
         workspaceInference: {
+            transform:workspaceOutput(options.systemPrompt,options.messages.length===1 ? options.messages[0]?.content:undefined),
             ...(options.memory && { memory: options.memory }),
             ...(!(options.execution==='browser' && options.nativeBudget && !options.memory) && { budget: {
                 ...options.context,

@@ -1,14 +1,13 @@
 import { clockTool } from '../../../../frontagent/src/tools';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { runWorkspaceTurn, workspaceTurnConfig } from './workspaceInferenceTools';
+import { workspaceTurnConfig } from './workspaceInferenceTools';
 import { planQwenTurn, selectLfmTools, noWorkspaceMatch } from './system1Policy';
-import { conversationInstructions } from './system1Requests';
 import { exactReadCandidate, tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
 import { catalogNames } from './catalogNames';
-import { requestedWorkspaceSkill, workspaceGrants, workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, workspaceRoutingEnabled, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { requestedWorkspaceSkill, resolveWorkspaceTurn, workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -30,7 +29,7 @@ export async function createWorkspaceDeviceSession(scope?: string): Promise<Devi
 
 export async function generateOnDevice(
     session: DeviceSession, messages: Turn[], context: number, includeInventory: boolean, signal: AbortSignal,
-    status: (value: string) => void, render: (value: string) => void, engine: DeviceRuntime, thinking = false,
+    status: (value: string) => void, render: (value: string) => void, _engine: DeviceRuntime, thinking = false,
     profile?: WorkspaceAgentProfile, model: string = qwenModel.model, semantic = false, source?: 'notes-only' | import('@frontbase/agent/control-plane').KnowledgeDiscovery,
     dialogue?:import('./workspaceDialogue').BrowserDialogue,
     inspect?:(snapshot:WorkspaceInspection)=>void,
@@ -58,10 +57,11 @@ export async function generateOnDevice(
     // Narrowing skills can also change the loop object. Capture only an
     // actual branch resolution and use the budget of the executing harness.
     let effectiveLoop=savedLink?.loop;
-    const report=(route:InspectionRoute,protocol:WorkspaceInspection['protocol']='none',offered=0,deadline?:number,blocks?:WorkspaceInspection['blocks'])=>{
+    const report=(route:InspectionRoute,protocol:WorkspaceInspection['protocol']='none',offered=0,deadline?:number,blocks?:WorkspaceInspection['blocks'],source?:WorkspaceInspection['source'])=>{
         if(!inspect)return;
         const saved=savedLink && {...savedLink,loop:effectiveLoop};
-        inspect(workspaceInspection(saved,route,offered,savedLink?.loop!==effectiveLoop,protocol,deadline,blocks));
+        inspect(workspaceInspection(saved,route,offered,savedLink?.loop!==effectiveLoop,protocol,deadline,blocks,
+            {source,template:'device'}));
     };
     const preset=savedLink?.context?.memory;
     if(preset&&preset.preset!=='personal'&&profile&&savedLink){
@@ -124,31 +124,26 @@ export async function generateOnDevice(
                 notes:true,referenceLimit:1,referencePosition:'before'}}};
     }
     const useCutoff = selected.id !== 'qwen';
-    const loop = resolveWorkspaceBranch(profile?.profile?.loop, messages);
+    const resolved=resolveWorkspaceTurn(profile,messages,!!source||includeInventory,profile?.liveSuffix);
+    messages=resolved.messages;
+    const {loop}=resolved;
     effectiveLoop=loop;
     if (profile?.profile && loop !== profile.profile.loop) {
         profile = {...profile,profile:{...profile.profile,loop}};
         status('Branch matched · direct reply');
     }
-    // Restrict the tool-free rendering to a new, unmodified factory text
-    // turn. Custom prompts, skills, retrieved evidence and follow-ups keep
-    // their own instructions. Never classify greetings by their wording.
-    const factoryEligible = semantic && latest?.role === 'user' && !reference &&
-        !hasImage && !source && !includeInventory && !profile?.liveSuffix && !savedLink?.skills.length &&
-        savedLink?.systemPrompt === WORKSPACE_DEFAULT_PROMPT && !loop?.toolGuidance && !loop?.responseGuidance?.trim() && !loop?.views &&
-        !thinking && (!loop?.mode || loop.mode === 'smart') && loop?.thinking !== 'adaptive';
+    const factoryEligible = semantic && resolved.routing && !thinking && loop?.thinking !== 'adaptive';
     let factoryText=factoryEligible && messages.length===1;
     let direct=false;
-    if(dialogue&&(source||includeInventory||hasImage||reference||!profile?.profile||
+    if(dialogue&&(!resolved.plain||!profile?.profile||
         loop?.mode==='direct'||loop?.mode==='tools'||loop?.maxModelPasses===1))delete dialogue.cursor;
     const adaptive = loop?.thinking === 'adaptive' && selected.id === 'qwen';
     if (adaptive || loop?.thinking === 'off') thinking = false;
     if (loop?.turnBudgetMs)
-        signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]);
-    if (profile?.profile) profile = { ...profile, tools: workspaceGrants(loop,profile.profile.tools,profile.tools) };
+        signal = AbortSignal.any([signal, AbortSignal.timeout(resolved.deadline)]);
+    if (profile?.profile) profile = { ...profile, tools: resolved.grants, skills: resolved.skills };
     else if (profile && loop?.writePolicy === 'deny') profile = { ...profile, tools: profile.tools.filter(tool => tool.write === false) };
-    if (!dialogue && latest?.role==='user' && !reference && !hasImage && !source && !includeInventory &&
-        !profile?.liveSuffix && profile?.profile && loop?.calculation==='exact' && workspaceRoutingEnabled(profile.profile)) {
+    if (!dialogue && resolved.routing && profile?.profile && latest && loop?.calculation==='exact') {
         const answer=workspaceCalculation(profile.profile,latest.content);
         if(answer?.text) {
             report('calculation');
@@ -158,9 +153,9 @@ export async function generateOnDevice(
     }
     // The host owns this short-lived choice set. Neither messages nor completions
     // are deserialized as a pending operation.
-    if (dialogue && profile?.profile && latest?.role==='user' && !source && !includeInventory && !hasImage && !reference) {
+    if (dialogue && profile?.profile && latest && resolved.plain) {
         const { browserRoute } = await import('./workspaceDialogue');
-        const decision=await browserRoute(profile,dialogue,latest.content,signal,status);
+        const decision=await browserRoute(profile,dialogue,latest.content,signal,status,resolved.standaloneRecord);
         signal.throwIfAborted();
         if(decision?.text){
             report(inspectionRoute(decision));
@@ -299,34 +294,17 @@ export async function generateOnDevice(
         fragments.push(...task.fragments);
     }
     const contextLimits={budget:live?.budget,compact:live?.compact,allocation:live?.allocation,fragments};
-    const textMode = profile?.profile?.loop?.toolCalling === 'text';
-    if (!textMode || hasImage) {
-        const { generateWllamaWorkspaceTurn, harnessTurnBudget } = await import('./wllamaWorkspaceTurn');
-        const { system, available, included } = workspaceTurnConfig(profile, tools, latest?.content);
-        const plain = latest?.role === 'user' && factoryText && !available.length && !fragments.length && system === WORKSPACE_DEFAULT_PROMPT;
-        if (plain) {
-            signal.throwIfAborted();
-            const result = savedLink && workspaceCalculation(savedLink,latest.content)?.text;
-            if (result) {
-                report('calculation');
-                status('Calculated locally · integers');
-                render(result);
-                return;
-            }
-            status('Direct conversation · no tools');
-        }
-        if(inspect)report(route,'native',available.length,harnessTurnBudget(loop),plain ? [] : included);
-        return generateWllamaWorkspaceTurn({ session, messages, context, contextLimits, url, signal, status, render, thinking, model,
-            name: profile?.profile?.name ?? 'Workspace Agent',
-            system: plain ? conversationInstructions(selected.id) : system,
-            tools: available, generation: profile?.profile?.generation, loop: profile?.profile?.loop,
-            projectorUrl: selected.projectorPath && new URL(selected.projectorPath, url).href });
+    const {generateWllamaWorkspaceTurn,harnessTurnBudget}=await import('./wllamaWorkspaceTurn');
+    const standalone=resolved.plain && messages.length===1 && !fragments.length;
+    const {system,available,included,source:origin}=workspaceTurnConfig(profile,tools,latest?.content,standalone);
+    if(standalone && !available.length && factoryText && savedLink){
+        const result=workspaceCalculation(savedLink,latest!.content)?.text;
+        if(result){ report('calculation'); status('Calculated locally · integers'); render(result); return; }
+        status('Direct conversation · no tools');
     }
-    if(inspect){
-        const input=workspaceTurnConfig(profile, tools, latest?.content);
-        report(route,'text',input.available.length,undefined,input.included);
-    }
-    await runWorkspaceTurn(messages, profile, tools, signal,
-        (turns, write, turnSignal) => session.generate(engine, turns.map((t,i)=>i===0?{...t,contextLimits}:t),
-            context, url, turnSignal, status, write), render, status, thinking);
+    const protocol=loop?.toolCalling==='text' && !hasImage?'text':'native';
+    if(inspect)report(route,protocol,available.length,harnessTurnBudget(loop),included,origin);
+    return generateWllamaWorkspaceTurn({session,messages,context,contextLimits,url,signal,status,render,thinking,model,
+        name:profile?.profile?.name ?? 'Workspace Agent',system,tools:available,generation:profile?.profile?.generation,
+        loop:profile?.profile?.loop,projectorUrl:selected.projectorPath && new URL(selected.projectorPath,url).href});
 }

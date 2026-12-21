@@ -159,6 +159,10 @@ jobs:
           npm install -g wrangler@4.125.0
           pnpm --filter @frontbase/example-cf-full exec playwright install --with-deps chromium
           pnpm --filter @frontbase/example-cf-full e2e
+      - name: FrontAgent browser and hosted turn conformance
+        run: |
+          node scripts/research/frontagent-runtimes/f61-parity.mjs
+          pnpm --filter @frontbase/console exec vitest run src/components/agent/deviceInference.test.ts src/components/agent/frontagentTools.test.ts src/components/agent/visitorTools.test.ts --maxWorkers=1 --no-file-parallelism
       - name: Offline persistence, recovery and sync
         run: |
           node packages/backend/test/cloud-publication-snapshot.mjs

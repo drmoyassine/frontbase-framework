@@ -46,7 +46,7 @@ export async function verifiedTokenizer(response: Response, pin: {bytes:number;s
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
 type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
-export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; system?: string; tools?: unknown[]; tool_choice?: unknown };
+export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; temperature?:number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
     contextWindow?: number;
     model?: string;

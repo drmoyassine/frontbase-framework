@@ -80,9 +80,13 @@ try{
     const turn=async(q,{after,op,id,generate=false}={})=>{
         const start=performance.now(),before=made;
         expected=op?{name:op,id}:null;
-        if(process.env.FRONTAGENT_F5)usage={};
+        if(process.env.FRONTAGENT_F5||process.env.FRONTAGENT_F61)usage={};
         const res=await ask(q,after?.token);
-        const wire=await res.text();
+        let wire='',first;
+        for await(const part of res.body.pipeThrough(new TextDecoderStream())){
+            wire+=part;
+            if(first===undefined && wire.includes('"text-delta"'))first=Math.round(performance.now()-start);
+        }
         assert.equal(res.status,200,q+' '+res.status+' '+wire.slice(0,88));
         assert.equal(expected,null,q+' missing read');
         const report=readInspection(res.headers.get(inspectionHeader));
@@ -93,13 +97,14 @@ try{
         if(incomplete && process.env.FRONTAGENT_F5==='full' && generate && made-before===1)
             throw Object.assign(Error('Incomplete generation'),{incomplete:true});
         assert(!incomplete,q+' incomplete turn');
+        if(generate==='field')generate=!['inline','missing'].includes(report.route);
         assert.equal(made-before,Number(generate),q+' generation count');
         assert.equal(report.deadline,45000);
         const deltas=events.filter(e=>e.type==='text-delta');
         const token=res.headers.get(header);
         if(token)assert(!wire.includes(token));
         return {route:report.route,report,token,text:deltas.map(e=>e.delta).join('').trim(),
-            tokens:usage?.total,updates:deltas.length,ms:Math.round(performance.now()-start)};
+            tokens:usage?.total,first,updates:deltas.length,ms:Math.round(performance.now()-start)};
     };
     await qualify(w,turn,pilot?2:20);
     console.log('Reads verified',reads,'calls',made);

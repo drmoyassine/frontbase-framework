@@ -6,7 +6,8 @@ import {freeze,root,free} from './bank.mjs';
 import {readFileSync} from 'node:fs';
 import {banks,score} from './f5-answers.mjs';
 import {open} from './provider.mjs';
-import {conversationInstructions} from '../../../packages/console/src/components/agent/system1Requests.ts';
+import {conversationInstructions} from '../frontagent-workspace/legacy-conversation.mjs';
+import {WORKSPACE_DEFAULT_PROMPT} from '../../../packages/agent/dist/control-plane/index.js';
 
 const live=process.argv.includes('--docker');
 const transfer=process.argv.includes('--transfer');
@@ -45,7 +46,7 @@ try {
         if(!live)continue;
         for(const condition of n%2?[...variants].reverse():variants){
             const input=structuredClone(packet);
-            if(condition==='browser')input.messages[0].content=conversationInstructions('qwen');
+            input.messages[0].content=condition==='browser'?conversationInstructions('qwen'):WORKSPACE_DEFAULT_PROMPT;
             const sig=AbortSignal.any([guard.signal,AbortSignal.timeout(40000)]);
             let stream='';
             const t=Date.now();

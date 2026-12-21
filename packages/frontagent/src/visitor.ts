@@ -96,7 +96,6 @@ async function start() {
     } else {
         document.getElementById('runtime-help')!.textContent =
             browser.label + ' runs on your device. First use downloads ' + Math.round(browser.bytes / 1048576) + ' MiB.' +
-            (profile.clock ? ' Local tool selection uses another 23 MiB once.' : '') +
             (localProfileId ? ' Files come from this site.' : '');
         // Bundle the notices with the visitor so they remain available after disconnection.
         const licenses = document.getElementById('licenses')!;
@@ -209,11 +208,6 @@ async function start() {
             const store = await prepareVisitor(profileId, url, profile, browser,
                 text => { deviceStatus.textContent = text; }, active.signal, manual);
             if (invalidated) return;
-            if (manual && !dockerProfile && profile.clock) {
-                const { prepareVisitorRouter } = await import('./visitor-tools');
-                await prepareVisitorRouter(active.signal, text => { deviceStatus.textContent = text; }, localProfileId);
-                if (invalidated) return;
-            }
             const changed = storage !== store;
             storage = store;
             if (changed) await enableDevice(store, history.length === 1);

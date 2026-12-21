@@ -3,7 +3,7 @@ import {appendFileSync,readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {workspace,endpoint} from './workspace.mjs';
-import {conversationInstructions} from '../../../packages/console/src/components/agent/system1Requests.ts';
+import {conversationInstructions} from './legacy-conversation.mjs';
 import {answerOnly} from '../frontagent-listing/second-pass.mjs';
 
 let host,expected=[],sent=[];

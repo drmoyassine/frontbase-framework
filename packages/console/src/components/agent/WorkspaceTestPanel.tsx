@@ -1,3 +1,4 @@
+import { FIELD_INSTRUCTIONS } from '@frontbase/agent/control-plane';
 import { useEffect, useRef, useState } from 'react';
 import {contextSections} from '@frontbase/agent/control-plane';
 import { SquarePen, X } from 'lucide-react';
@@ -129,6 +130,10 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
                     <p className="text-muted-foreground">Before context limits and model formatting. Live values and private sources stay hidden.</p>
                 </div>}
                 {trace?.decision?.protocol === 'none' && <p className="text-xs">This turn skipped model generation.</p>}
+                {trace?.decision?.source==='field-v1' && <div className="space-y-1 text-xs">
+                    <h4 className="font-medium">Added after profile · field format v1</h4>
+                    <p>{FIELD_INSTRUCTIONS}</p>
+                </div>}
                 <h4 className="font-medium">Profile instructions</h4>
                 <pre className="whitespace-pre-wrap rounded-md border bg-background p-2 text-xs">
                     {trace?.prompt ?? selected.profile?.systemPrompt ?? selected.defaultPrompt}

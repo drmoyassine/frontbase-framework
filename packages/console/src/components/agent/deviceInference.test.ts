@@ -295,7 +295,7 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(render).toHaveBeenCalledWith('You are welcome.');
     });
 
-    it.each([nanoModel,qwenModel])('uses factory conversation only for an isolated, unmodified smart turn on $id', async model => {
+    it.each([nanoModel,qwenModel])('preserves authored and starter instructions on $id, including fresh Smart turns', async model => {
         const base = { ...profile.profile!, systemPrompt:WORKSPACE_DEFAULT_PROMPT, tools:[] };
         const published:WorkspaceAgentProfile = {...profile, defaultPrompt:WORKSPACE_DEFAULT_PROMPT,profile:base};
         const sent:unknown[] = [];
@@ -314,7 +314,7 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(await run('Count from 3 to 5.')).toBe('3, 4, 5');
         expect(sent).toHaveLength(0);
         await run('How are you?');
-        expect(sent[0]).toContain('helpful assistant');
+        expect(sent[0]).toBe(WORKSPACE_DEFAULT_PROMPT);
         expect(await run('Count to 4',published,true)).toBe('Reply');
         expect(sent[1]).toBe(WORKSPACE_DEFAULT_PROMPT);
         await run('Count to 4',{...published,profile:{...base,systemPrompt:'Reply in German.'}});
@@ -323,6 +323,15 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(sent[3]).toContain('Current page is Settings');
         await run('Count to 4',{...published,profile:{...base,loop:{mode:'direct'}}});
         expect(sent[4]).toBe(WORKSPACE_DEFAULT_PROMPT);
+        const question='The order is pending. What is its delivery time? If missing, reply UNSPECIFIED.';
+        await run(question);
+        expect(sent[5]).toMatch(/^You are the Frontbase Workspace Agent/);
+        expect(sent[5]).toContain(WORKSPACE_DEFAULT_PROMPT);
+        expect(sent[5]).not.toContain('UNSPECIFIED');
+        await run(question,{...published,profile:{...base,systemPrompt:'Use our approved policy.'}});
+        expect(sent[6]).toBe('Use our approved policy.');
+        await run(question,published,true);
+        expect(sent[7]).toBe(WORKSPACE_DEFAULT_PROMPT);
     });
 
     it('answers a granted exact read once before either model runs, even with one published tool', async () => {

@@ -20,6 +20,9 @@ export type WorkspaceInspection = {
     branch: boolean;
     /** Ordered labels only. No prompt text, memory, identifiers or user input. */
     blocks?: WorkspacePromptBlock[];
+    source?:import('./workspace-resolution.ts').InstructionSource;
+    template?:'device'|'hosted'|'provider';
+    requested?:'auto'|'native'|'text';
 };
 export function inspectionRoute(plan: WorkspaceRoute): InspectionRoute {
     switch (plan.kind) {
@@ -46,7 +49,8 @@ export function inspectionRoute(plan: WorkspaceRoute): InspectionRoute {
 export function workspaceInspection(
     profile: FrontbaseWorkspaceDraft | null | undefined,
     route: InspectionRoute, offered: number, branch: boolean, protocol: WorkspaceInspection['protocol'],
-    deadline?: number, blocks?: WorkspacePromptBlock[]
+    deadline?: number, blocks?: WorkspacePromptBlock[],
+    origin?:{source?:WorkspaceInspection['source']; template:NonNullable<WorkspaceInspection['template']>}
 ): WorkspaceInspection {
     const loop=profile?.loop;
     const limits=workspaceLimits(loop);
@@ -54,9 +58,10 @@ export function workspaceInspection(
     const count=generated && limits.calls ? offered : 0;
     return {
         ...(generated && blocks && {blocks}),
+        ...(generated && origin && {source:origin.source,template:origin.template,requested:loop?.toolCalling??'auto'}),
         mode:loop?.mode ?? 'smart', route, branch, protocol, offered:count,
         passes:generated ? limits.passes : 0,
-        calls:count ? (protocol==='text' ? limits.passes-1 : limits.calls) : 0,
+        calls:count ? (protocol==='text' ? Math.min(limits.calls,limits.passes-1) : limits.calls) : 0,
         deadline:deadline ?? loop?.turnBudgetMs ?? 0,
         output:generated ? profile?.generation?.maxOutputTokens ?? 0 : 0,
     };
@@ -65,7 +70,7 @@ export const inspectionHeader='x-frontbase-inspection';
 export function readInspection(header:string|null): WorkspaceInspection|undefined {
     if(!header || header.length>384)return;
     try{
-        const {mode,route,protocol,branch,passes,calls,offered,deadline,output,blocks}=JSON.parse(header);
+        const {mode,route,protocol,branch,passes,calls,offered,deadline,output,blocks,source,template,requested}=JSON.parse(header);
         const count=(n:unknown,max:number)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0&&n<=max;
         if(!routes.includes(route)||!['smart','tools','direct'].includes(mode)||
             !['native','text','none'].includes(protocol)||typeof branch!=='boolean'||
@@ -73,6 +78,10 @@ export function readInspection(header:string|null): WorkspaceInspection|undefine
             !count(offered,10000)||!count(deadline,2_147_483_647)||!count(output,1024))return;
         if(blocks!==undefined && (protocol==='none'||!Array.isArray(blocks)||blocks.length>WORKSPACE_STUDIO_BLOCKS.length||
             new Set(blocks).size!==blocks.length||!blocks.every(key=>WORKSPACE_STUDIO_BLOCKS.includes(key))))return;
-        return {mode,route,protocol,branch,passes,calls,offered,deadline,output,...(blocks && {blocks})};
+        if(source!==undefined && (!['profile','factory','field-v1'].includes(source)||protocol==='none'))return;
+        if(template!==undefined && (!['device','hosted','provider'].includes(template)||protocol==='none'))return;
+        if(requested!==undefined && (!['auto','native','text'].includes(requested)||protocol==='none'))return;
+        return {mode,route,protocol,branch,passes,calls,offered,deadline,output,...(blocks && {blocks}),
+            ...(source && {source}),...(template && {template}),...(requested && {requested})};
     }catch{return;}
 }

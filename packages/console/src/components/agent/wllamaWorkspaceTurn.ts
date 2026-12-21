@@ -3,6 +3,7 @@ import { ContextBudgetError, browserTuning, type LoopSettings } from '@frontbase
 import { browserModel } from '@frontbase/agent/browser-models';
 import type { DeviceSession } from './deviceRuntimeSessions';
 import { readWllamaCompletion } from './wllamaCompletion';
+import { textCompletion, TextProtocolError } from './workspaceTextCompletion';
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
 
 // Resolve the actual native deadline only when this code has been loaded.
@@ -56,9 +57,16 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
                     const send = (event: string) => {
                         if (!producer.signal.aborted) controller.enqueue(encoder.encode('data: ' + event + '\n\n'));
                     };
-                    void session.generate('wllama', [], context, url, active, status, send, undefined,
-                        { ...completion, contextLimits:options.contextLimits, tuning: browserTuning(options.loop), generation: options.generation, model, thinking, projectorUrl: vision ? projectorUrl : undefined })
-                        .then(() => {
+                    const text=options.loop?.toolCalling==='text' && !options.memory && !options.knowledge &&
+                        !messages.some(m=>m.images?.length);
+                    const task=text?textCompletion(completion,active,send,(turns,write)=>{
+                        const first=turns[0];
+                        if(first)Object.assign(first,{thinking,tuning:browserTuning(options.loop),
+                            generation:options.generation,contextLimits:options.contextLimits});
+                        return session.generate('wllama',turns,context,url,active,status,write);
+                    }):session.generate('wllama', [], context, url, active, status, send, undefined,
+                        { ...completion, contextLimits:options.contextLimits, tuning: browserTuning(options.loop), generation: options.generation, model, thinking, projectorUrl: vision ? projectorUrl : undefined });
+                    void task.then(() => {
                             if (producer.signal.aborted) return;
                             send('[DONE]');
                             controller.close();
@@ -66,7 +74,7 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
                             if (producer.signal.aborted) return;
                             const reason = (['protected', 'minimum', 'exchange', 'policy'] as const)
                                 .find(key => error instanceof Error && error.message === new ContextBudgetError(key).message);
-                            localFailure = reason ? new ContextBudgetError(reason)
+                            localFailure = error instanceof TextProtocolError ? error : reason ? new ContextBudgetError(reason)
                                 : new Error('The browser model could not complete this reply.');
                             controller.error(localFailure);
                         });

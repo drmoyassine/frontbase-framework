@@ -1,11 +1,10 @@
 import { reviewWorkspaceWrite } from './workspaceWriteReview';
-import { clockTool, runAgentTurn, type AgentTool } from '../../../../frontagent/src/tools';
+import { clockTool, type AgentTool } from '../../../../frontagent/src/tools';
 import { modelRequest } from './workspaceModels';
 import { profileApi, type WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { browserTuning, workspaceGrants, workspaceInstructionPlan, workspaceReadResult, WORKSPACE_DEFAULT_PROMPT, workspaceLimits, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
-import type { DeviceTurn } from './deviceRuntimeSessions';
+import { workspaceGrants, resolveWorkspaceInstructions, workspaceReadResult, WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 
-export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], query = '') {
+export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], query = '', standalone = false) {
     const profile = settings?.profile;
     const skills = profile && settings?.skills.filter(skill => profile.skills.includes(skill.id));
     const available: AgentTool[] = profile ? workspaceGrants(profile.loop, profile.tools, settings?.tools ?? []).map((tool): AgentTool => {
@@ -40,23 +39,7 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
             return result;
         }};
     }) : fallbackTools;
-    const {system,included} = workspaceInstructionPlan(profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT,
-        profile?.loop, query, skills ?? [], { context: settings?.liveSuffix, hasTools: available.length > 0 });
-    return { system, available, included };
-}
-
-export function runWorkspaceTurn(
-    messages: DeviceTurn[], settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], signal: AbortSignal,
-    generate: (turns: DeviceTurn[], render: (text: string) => void, signal: AbortSignal) => Promise<void>,
-    render: (text: string) => void, status: (text: string) => void, thinking = false,
-) {
-    const { system, available } = workspaceTurnConfig(settings, fallbackTools, messages.at(-1)?.content);
-    const loop = settings?.profile?.loop;
-    // Text requests dispatch one tool at a time. Reserve the last pass for the answer.
-    const { passes } = workspaceLimits(loop);
-    const cap = passes - 1;
-    const active = loop?.turnBudgetMs
-        ? AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]) : signal;
-    return runAgentTurn([{ role: 'system', content: system, thinking, tuning: browserTuning(loop), generation: settings?.profile?.generation }, ...messages], available, active,
-        (turns, write) => generate(turns, write, active), render, status, cap);
+    const {system,included,source} = resolveWorkspaceInstructions(profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT,
+        profile?.loop, query, skills ?? [], { standalone, context: settings?.liveSuffix, hasTools: available.length > 0 });
+    return { system, available, included, source };
 }

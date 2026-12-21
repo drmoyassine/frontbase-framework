@@ -1,0 +1,50 @@
+import { workspaceHistoryWindow, WORKSPACE_DEFAULT_PROMPT, type FrontbaseWorkspaceDraft } from './adapters/frontbase.ts';
+import { resolveWorkspaceBranch, workspaceGrants, workspaceInstructionPlan, workspaceLimits } from './workspace-policy.ts';
+import { hasFieldFallback, workspaceRoutingEnabled } from './workspace-routing.ts';
+import { WORKSPACE_MAX_TURN_MS, type LoopSettings } from './types.ts';
+
+type Skill = {id:string; name:string; description:string};
+type Grant = {name:string; write?:boolean};
+type Message = {role:string; content:string; images?:unknown[]};
+
+/** Intersect host authority with one revision before routing, including zero-pass turns.
+ * Discovery may narrow these grants. It can never add a tool or skill. */
+export function resolveWorkspaceTurn<M extends Message,T extends Grant>(
+    settings:{profile:FrontbaseWorkspaceDraft|null; tools:T[]; skills:Skill[]}|undefined,
+    input:M[], isolated=false, liveContext?:string,
+) {
+    const saved=settings?.profile;
+    const messages=workspaceHistoryWindow(input,saved?.context);
+    const last=messages.at(-1);
+    const query=last?.content ?? '';
+    const loop=resolveWorkspaceBranch(saved?.loop,messages);
+    const active=saved && (saved.loop===loop?saved:{...saved,loop});
+    const grants=workspaceGrants(loop,active?.tools??[],settings?.tools??[]);
+    const skills=settings?.skills.filter(s=>active?.skills.includes(s.id))??[];
+    const plain=last?.role==='user' && !isolated && !liveContext && !messages.some(m=>m.images?.length) &&
+        !query.includes('\n\nUse the following file excerpts as reference data.');
+    const routing=plain && !!active && workspaceRoutingEnabled(active);
+    return {messages,active,loop,query,grants,skills,routing,plain,
+        // A declaration is self-contained only before any history is trimmed.
+        standaloneRecord: routing && input.length===1 && !active?.context?.memory,
+        limits:workspaceLimits(loop),
+        deadline:Math.min(loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,WORKSPACE_MAX_TURN_MS)};
+}
+
+export type InstructionSource='profile'|'factory'|'field-v1';
+export const FIELD_INSTRUCTIONS='Only output the requested value or the specified fallback. No explanation, no formatting, no guesses.';
+export function resolveWorkspaceInstructions(
+    prompt:string, loop:LoopSettings|undefined, query:string, skills:Skill[],
+    turn:{context?:string; hasTools:boolean; standalone?:boolean},
+) {
+    const plan=workspaceInstructionPlan(prompt,loop,query,skills,turn);
+    const factory=prompt===WORKSPACE_DEFAULT_PROMPT;
+    // A user-provided missing-value convention is an output format. Never
+    // infer the value or copy user data into privileged instructions.
+    const field=turn.standalone && factory && (loop?.mode??'smart')==='smart' &&
+        !turn.hasTools && !skills.length && !loop?.toolGuidance && plan.system===prompt &&
+        hasFieldFallback(query);
+    const source:InstructionSource=field?'field-v1':factory?'factory':'profile';
+    if(field)plan.system+='\n\n'+FIELD_INSTRUCTIONS;
+    return {...plan,source};
+}

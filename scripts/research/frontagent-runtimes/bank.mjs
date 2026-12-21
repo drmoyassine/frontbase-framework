@@ -90,6 +90,13 @@ export const facts=[
 ];
 export const clean=s=>s.replace(/<think>[\s\S]*?<\/think>/gi,'').replace(/<think>[\s\S]*/gi,'').trim();
 export async function qualify(w,turn,limit=20){
+    if(process.env.FRONTAGENT_F61){
+        const {mixed}=await import('./f61-evidence.mjs');
+        const seed=Number(process.env.FRONTAGENT_F61_SEED??0);
+        assert(Number.isSafeInteger(seed) && seed>=0);
+        await mixed(turn,Number(process.env.FRONTAGENT_F61),seed);
+        if(process.env.FRONTAGENT_F61_PROSE)await mixed(turn,Number(process.env.FRONTAGENT_F61_PROSE),seed+100,true);
+    }
     if(process.env.FRONTAGENT_F5){
         const mode=process.env.FRONTAGENT_F5;
         assert(['pilot','full'].includes(mode));

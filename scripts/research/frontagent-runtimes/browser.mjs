@@ -37,17 +37,23 @@ export async function exercise(page,model){
             let dialogue;
             window.probe=async({q,followup,cancel=false,settingsOverride,expectDenied=false})=>{
                 const started=performance.now();
-                let text='',updates=0,report,threads,context,aborted=false;
+                let text='',updates=0,report,threads,context,first,prefix,aborted=false;
+                const instrumented={...session,generate(...args){
+                    if(args[8])args[8]={...args[8],inspectContext:true};
+                    return session.generate(...args);
+                }};
                 const controller=new AbortController();
                 if(!followup)dialogue={chat:crypto.randomUUID()};
                 try {
-                    await window.device.generateOnDevice(session,[{role:'user',content:q}],4096,false,controller.signal,
+                    await window.device.generateOnDevice(instrumented,[{role:'user',content:q}],4096,false,controller.signal,
                         status=>{
+                            if(status==='F61 template and IDs agree')window.f61Template=true;
                             const match=/Reading prompt on CPU · (\d+) thread/.exec(status);
                             if(match)threads=Number(match[1]);
+                            if(/^Prefix \d+,\d+$/.test(status))prefix=status.slice(7).split(',').map(Number);
                             if(/^Context \d+\/\d+$/.test(status))context=status;
                         },value=>{
-                            if(value&&value!==text)updates++;
+                            if(value&&value!==text){updates++;first??=Math.round(performance.now()-started);}
                             text=value;
                             if(value&&cancel)controller.abort();
                         },'wllama',false,settingsOverride??settings,model,true,undefined,dialogue,d=>{report=d;});
@@ -56,7 +62,7 @@ export async function exercise(page,model){
                     if(!controller.signal.aborted)throw e;
                     aborted=true;
                 }
-                return {text,route:report?.route,report,updates,threads,context,aborted,ms:Math.round(performance.now()-started)};
+                return {text,route:report?.route,report,updates,threads,context,first,prefix,aborted,ms:Math.round(performance.now()-started)};
             };
         },{model:model.model,settings:w.registry});
         const turn=async(q,{after,op,id,generate=false}={})=>{
@@ -70,6 +76,7 @@ export async function exercise(page,model){
             assert.equal(expected,null,'Missing read '+q);
             assert(row.report,q);
             assert.equal(row.report.deadline,45000);
+            if(generate==='field')generate=!['inline','missing'].includes(row.route);
             assert.equal(!!row.report.passes,generate,q+' '+row.route);
             if(generate){
                 assert.equal(row.threads,6);
@@ -79,6 +86,10 @@ export async function exercise(page,model){
             return row;
         };
         await qualify(w,turn,process.env.FRONTAGENT_PILOT==='1'?2:20);
+        if(model.id==='qwen' && process.env.FRONTAGENT_F61_TEMPLATE){
+            assert(await page.evaluate(()=>window.f61Template===true));
+            console.log('PASS Qwen template metadata and four tokenized Docker strings');
+        }
         console.log('Verified browser reads',reads);
         // Keep the old browser snapshot on purpose. Check the published grant
         // again at the API when the next click arrives from this stale tab.
