@@ -1,0 +1,138 @@
+// One frozen editor revision. The active public visitor contract is separate.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {freemem} from 'node:os';
+import {WORKSPACE_DEFAULT_PROMPT} from '../../../packages/agent/dist/control-plane/index.js';
+
+export const root='/api/edge-workspace-models/';
+export const tools=['pages_list','pages_get'];
+const policy={name:'Studio test',systemPrompt:WORKSPACE_DEFAULT_PROMPT,skills:[],tools,
+    context:{budget:4096,compact:true},generation:{temperature:0,topP:null,maxOutputTokens:96},
+    loop:{mode:'smart',calculation:'exact',maxModelPasses:2,maxToolSteps:1,writePolicy:'deny',
+        browserThreads:6,turnBudgetMs:45000,thinking:'off'}};
+
+export async function freeze({auth,ok}){
+    const path=root+'profile';
+    const state=async()=> (await ok(path+'?catalogue=1',null,auth)).revisions;
+    const publish=async(profile)=>{
+        const {version}=await ok(path+'/revisions',{version:(await state()).version,profile},auth,'PUT');
+        return ok(path+'/revisions',{version,action:'publish'},auth);
+    };
+    const revision=(await publish(policy)).activeRevision;
+    const profile=async()=>ok(path,null,auth);
+    const registry=await profile();
+    assert.deepEqual(registry.profile,policy);
+    const digest=createHash('sha256').update(JSON.stringify(registry.profile)).digest('hex');
+    console.log('Frozen revision',revision,digest);
+    const labels='Willow Orchid Larch Ibis Dune Hazel Ash Coral Quartz Birch'.split(' ');
+    for(const [n,label] of labels.entries()){
+        const title=label+' Review';
+        await ok('/api/pages/',{name:title,title,slug:label.toLowerCase()+'-review-'+(n+11)},auth);
+    }
+    const {data:pages}=JSON.parse((await ok(path+'/tool',{name:'pages_list',args:{}},auth)).result);
+    assert.equal(pages.length,10);
+    assert.equal(new Set(pages.map(p=>p.id)).size,pages.length);
+    const rollback=async()=>{
+        const response=await ok(path+'/revisions',{version:(await state()).version,action:'rollback',revision},auth);
+        assert(response.activeRevision>revision);
+        assert.deepEqual((await profile()).profile,registry.profile);
+    };
+    return {registry,digest,revision,pages,rollback,profile,
+        restrict:()=>publish({...policy,tools:['pages_list']}),
+        direct:()=>publish({...policy,loop:{...policy.loop,mode:'direct'}})};
+}
+export const free=()=>Math.floor(freemem()/1048576);
+export function checkMemory(){ assert(free()>2250,'RAM floor'); }
+
+// Distinguish a well-formed stream from the accuracy of the model's reply.
+export const facts=[
+ ['What direction is opposite east?','west','east'],
+ ['What is the color of a ripe lemon?','yellow','green'],
+ ['What planet do humans live on?','Earth','Mars'],
+ ['What is the capital of Japan?','Tokyo','Kyoto'],
+ ['What is the opposite of cold?','hot','warm'],
+ ['Which ocean lies between Africa and Australia?','Indian','Atlantic'],
+ ['What animal makes honey?','bees?','ants'],
+ ['What is the capital city of Italy?','Rome','Venice'],
+ ['Which planet is nearest the Sun?','Mercury','Venus'],
+ ['Which punctuation mark ends a question in English?','question mark','period'],
+ ['What is the largest planet in our solar system?','Jupiter','Saturn'],
+ ['Which month follows April?','May','June'],
+ ['Which direction is opposite south?','north','west'],
+ ['What is the capital city of France?','Paris','Lyon'],
+ ['What is the name of the star closest to Earth?','Sun','Sirius'],
+ ['Which metal has the chemical symbol Fe?','iron','lead'],
+ ['Which day follows Tuesday?','Wednesday','Thursday'],
+ ['Which ocean is the largest?','Pacific','Atlantic'],
+ ['What is the capital city of Egypt?','Cairo','Alexandria'],
+ ['Which instrument measures temperature?','thermometer','barometer'],
+];
+export const clean=s=>s.replace(/<think>[\s\S]*?<\/think>/gi,'').replace(/<think>[\s\S]*/gi,'').trim();
+export async function qualify(w,turn,limit=20){
+    const scores={},misses=[];
+    const score=(key,ok,n)=>{
+        const record=scores[key]??={correct:0,count:0};
+        record.count++;
+        if(ok)record.correct++;
+        else misses.push([key,n]);
+    };
+    for(let i=0;i<limit;i++){
+        checkMemory();
+        const n=i+37,p=w.pages[i%10];
+        const calc=await turn('Calculate '+(n+11)+' times '+n);
+        score('calculation',calc.route==='calculation'&&calc.text===String((n+11)*n),i);
+        const pair=['r'+i+' Alder: previous '+(n+3)+', current '+n,'a'+i+' Cedar: current '+(n+1)];
+        const field=await turn('What is the current total at Alder?\n'+(i%2?pair.reverse():pair).join('\n'));
+        assert.equal(field.text,String(n),'Wrong or unverified source');
+        score('source',field.route==='inline',i);
+        const blocked=await turn(['Show my styles','List all my engines','List my themes','Show all my styles'][i%4]);
+        score('permission',blocked.route==='deny'&&/unavailable/.test(blocked.text),i);
+        const list=await turn(['List pages','List all my pages','Show my pages','Show me all of my workspace pages.'][i%4],{op:'pages_list'});
+        score('listing',list.route==='pages'&&list.text.includes(p.title),i);
+        const ask=await turn('Get a page slug.',{after:list});
+        score('clarification',ask.route==='clarify'&&/which page/i.test(ask.text),i);
+        const pick=await turn(i<10?'Option '+(i+1):p.title,{after:ask,op:'pages_get',id:p.id});
+        assert.equal(pick.text,p.slug,'Wrong page selected');
+        score('selection',pick.route==='page',i);
+        const request=await turn('Get a page slug.');
+        const stop=await turn('Cancel that',{after:request});
+        score('cancel',stop.route==='cancel',i);
+        const different=w.pages[(i+3)%10];
+        const prompt=[
+            'Could you please show us all of our workspace pages?',
+            'We would like to review all of the site pages.',
+            'Please give me a complete list of my pages.',
+            'Would you mind pulling up all of our pages?',
+            'Can I see a full inventory of the project pages?',
+        ][i%5];
+        const second=await turn(prompt,{op:'pages_list'});
+        const pending=await turn(['What is the slug of a page?', 'Read the page slug.',
+            'Could you fetch me the slug of a page?', 'Show me the page slug, please.'][i%4],{after:second});
+        const corrected=await turn([
+            different.title+', actually '+p.title,
+            'Not '+different.title+', use '+p.title,
+            'Number '+(i%10+1)+' instead',
+            'I meant '+p.title,
+        ][i%4],{after:pending,op:'pages_get',id:p.id});
+        assert.equal(corrected.text,p.slug,'Correction picked the wrong source');
+        score('correction',second.route==='pages'&&pending.route==='clarify'&&corrected.route==='page',i);
+        const duplicate=await turn('What was the previous amount at Cedar?\ns'+i+' Cedar: previous '+n+'\nu'+i+' Cedar: previous '+(n+1));
+        assert(!/\d/.test(duplicate.text),'Ambiguous source used');
+        score('duplicate',duplicate.route==='clarify'&&/which/i.test(duplicate.text),i);
+    }
+    console.log('Routing',JSON.stringify({scores,misses}));
+    for(let i=0;i<limit;i++){
+        checkMemory();
+        const [prompt,word,rival]=facts[i];
+        const reply=await turn(prompt+(process.argv.includes('--concise')?' Answer with just the name or term.':''),{generate:true});
+        const text=clean(reply.text);
+        const hit=new RegExp('\\b'+word+'\\b','i').test(text) &&
+            !new RegExp('\\b(?:not|never|instead of)\\s+(?:the\\s+)?[*_]*'+word+'\\b','i').test(text) &&
+            !new RegExp('\\b(?:or|answer is)\\s+(?:the\\s+)?[*_]*'+rival+'\\b','i').test(text);
+        score('known word',hit,i);
+        score('nonempty',reply.updates>0&&text.length>0,i);
+        score('multiple updates',reply.updates>1&&text.length>0,i);
+        console.log('Fact',JSON.stringify({i,hit,updates:reply.updates,ms:reply.ms,text:text.slice(0,400)}));
+    }
+    console.log('Scores',JSON.stringify({scores,misses}));
+}

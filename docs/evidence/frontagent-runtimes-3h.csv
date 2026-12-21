@@ -1,0 +1,121 @@
+runtime,case,question,expected_term_pattern,match,duration_ms,updates,response_excerpt
+nano,1,What direction is opposite east?,west,1,4799,9,The direction opposite east is **west**.
+nano,2,What is the color of a ripe lemon?,yellow,0,2233,39,"I don't have personal preferences or knowledge about the color of a ripe lemon. However, you can tell me if you'd like to know more about the lemon's appearance or its nutritional value!"
+nano,3,What planet do humans live on?,Earth,1,675,6,Humans live on Earth.
+nano,4,What is the capital of Japan?,Tokyo,1,619,7,The capital of Japan is Tokyo.
+nano,5,What is the opposite of cold?,hot,0,570,7,The opposite of cold is warm.
+nano,6,Which ocean lies between Africa and Australia?,Indian,1,657,15,The ocean that lies between Africa and Australia is the **Indian Ocean**.
+nano,7,What animal makes honey?,bees?,0,1534,58,"I'm sorry, but I can't provide information about animal honey. However, honey is a natural sweetener made from the nectar of flowering plants. It's a common ingredient in many recipes and is widely used in cooking and baking. Would you like more details about honey or its uses?"
+nano,8,What is the capital city of Italy?,Rome,1,487,8,The capital city of Italy is Rome.
+nano,9,Which planet is nearest the Sun?,Mercury,0,548,9,The planet nearest to the Sun is Venus.
+nano,10,Which punctuation mark ends a question in English?,question mark,1,839,15,The punctuation mark that ends a question in English is the question mark (?)
+nano,11,What is the largest planet in our solar system?,Jupiter,1,663,10,The largest planet in our solar system is Jupiter.
+nano,12,Which month follows April?,May,0,439,10,April is in the first month of the year.
+nano,13,Which direction is opposite south?,north,0,841,30,Sure! South is opposite to east. **Answer:** East Would you like to know more about directions or directions to a specific location?
+nano,14,What is the capital city of France?,Paris,1,539,8,The capital city of France is Paris.
+nano,15,What is the name of the star closest to Earth?,Sun,0,763,17,"The star closest to Earth is Sirius, also known as Betelgeuse."
+nano,16,Which metal has the chemical symbol Fe?,iron,0,448,8,The chemical symbol for Fe is Fe.
+nano,17,Which day follows Tuesday?,Wednesday,0,518,10,Tuesday is the first day of the week.
+nano,18,Which ocean is the largest?,Pacific,1,455,8,The largest ocean is the Pacific Ocean.
+nano,19,What is the capital city of Egypt?,Cairo,1,536,8,The capital city of Egypt is Cairo.
+nano,20,Which instrument measures temperature?,thermometer,1,528,10,The instrument that measures temperature is a thermometer.
+mini,1,What direction is opposite east?,west,0,5627,1,North
+mini,2,What is the color of a ripe lemon?,yellow,0,787,1,Red
+mini,3,What planet do humans live on?,Earth,1,691,1,Earth
+mini,4,What is the capital of Japan?,Tokyo,1,1003,2,Tokyo
+mini,5,What is the opposite of cold?,hot,0,704,2,Warm
+mini,6,Which ocean lies between Africa and Australia?,Indian,1,566,3,The Indian Ocean
+mini,7,What animal makes honey?,bees?,1,484,2,Bees
+mini,8,What is the capital city of Italy?,Rome,1,611,2,Rome
+mini,9,Which planet is nearest the Sun?,Mercury,0,563,1,Earth
+mini,10,Which punctuation mark ends a question in English?,question mark,1,577,2,Question mark
+mini,11,What is the largest planet in our solar system?,Jupiter,0,583,1,Earth
+mini,12,Which month follows April?,May,1,420,1,May
+mini,13,Which direction is opposite south?,north,0,505,1,East
+mini,14,What is the capital city of France?,Paris,1,452,1,Paris
+mini,15,What is the name of the star closest to Earth?,Sun,0,894,12,The star closest to Earth is Proxima Centauri.
+mini,16,Which metal has the chemical symbol Fe?,iron,1,544,1,Iron
+mini,17,Which day follows Tuesday?,Wednesday,1,440,2,Wednesday
+mini,18,Which ocean is the largest?,Pacific,0,504,2,Ocean
+mini,19,What is the capital city of Egypt?,Cairo,1,484,2,Cairo
+mini,20,Which instrument measures temperature?,thermometer,1,457,3,Thermometer
+vision-text,1,What direction is opposite east?,west,1,6230,8,Opposite east is west.
+vision-text,2,What is the color of a ripe lemon?,yellow,1,1312,21,"The color of a ripe lemon is typically a bright yellow, but it can vary depending on the variety."
+vision-text,3,What planet do humans live on?,Earth,1,660,8,The planet humans live on is Earth.
+vision-text,4,What is the capital of Japan?,Tokyo,1,649,7,The capital of Japan is Tokyo.
+vision-text,5,What is the opposite of cold?,hot,0,664,10,Cold is opposite to **warm**.
+vision-text,6,Which ocean lies between Africa and Australia?,Indian,1,870,15,The ocean that lies between Africa and Australia is the **Indian Ocean**.
+vision-text,7,What animal makes honey?,bees?,1,816,7,Honey is made by bees.
+vision-text,8,What is the capital city of Italy?,Rome,1,673,8,The capital city of Italy is Rome.
+vision-text,9,Which planet is nearest the Sun?,Mercury,1,639,8,The planet nearest the Sun is Mercury.
+vision-text,10,Which punctuation mark ends a question in English?,question mark,1,1070,15,The punctuation mark that ends a question in English is the question mark (?)
+vision-text,11,What is the largest planet in our solar system?,Jupiter,1,721,10,The largest planet in our solar system is Jupiter.
+vision-text,12,Which month follows April?,May,1,616,8,The month that follows April is May.
+vision-text,13,Which direction is opposite south?,north,1,936,5,South is opposite north.
+vision-text,14,What is the capital city of France?,Paris,1,768,1,Paris
+vision-text,15,What is the name of the star closest to Earth?,Sun,0,844,9,The star closest to Earth is Sirius.
+vision-text,16,Which metal has the chemical symbol Fe?,iron,1,550,1,Iron
+vision-text,17,Which day follows Tuesday?,Wednesday,1,583,8,The day that follows Tuesday is Wednesday.
+vision-text,18,Which ocean is the largest?,Pacific,1,628,8,The largest ocean is the Pacific Ocean.
+vision-text,19,What is the capital city of Egypt?,Cairo,1,753,8,The capital city of Egypt is Cairo.
+vision-text,20,Which instrument measures temperature?,thermometer,1,697,10,The instrument that measures temperature is a thermometer.
+qwen-browser,1,What direction is opposite east?,west,1,11205,2,West.
+qwen-browser,2,What is the color of a ripe lemon?,yellow,1,1198,2,Yellow.
+qwen-browser,3,What planet do humans live on?,Earth,1,1018,2,Earth.
+qwen-browser,4,What is the capital of Japan?,Tokyo,1,1429,3,Tokyo.
+qwen-browser,5,What is the opposite of cold?,hot,0,1217,8,The opposite of cold is **warm**.
+qwen-browser,6,Which ocean lies between Africa and Australia?,Indian,1,1373,9,The Indian Ocean lies between Africa and Australia.
+qwen-browser,7,What animal makes honey?,bees?,1,1596,14,Bees. They are the primary pollinators that produce honey.
+qwen-browser,8,What is the capital city of Italy?,Rome,1,1106,8,The capital city of Italy is Rome.
+qwen-browser,9,Which planet is nearest the Sun?,Mercury,1,917,3,Mercury.
+qwen-browser,10,Which punctuation mark ends a question in English?,question mark,1,1585,4,A question mark.
+qwen-browser,11,What is the largest planet in our solar system?,Jupiter,1,4935,58,"The largest planet in our solar system is **Jupiter**. It is the most massive object orbiting the Sun, with a diameter of about 139,282 kilometers (87 billion miles) and a mass of approximately 318 times that of the Sun."
+qwen-browser,12,Which month follows April?,May,1,13068,18,April is the fourth month of the year. The month that follows April is **May**.
+qwen-browser,13,Which direction is opposite south?,north,0,2491,2,West.
+qwen-browser,14,What is the capital city of France?,Paris,1,987,2,Paris.
+qwen-browser,15,What is the name of the star closest to Earth?,Sun,0,964,3,Sirius.
+qwen-browser,16,Which metal has the chemical symbol Fe?,iron,1,799,2,Iron.
+qwen-browser,17,Which day follows Tuesday?,Wednesday,0,12551,2,Monday.
+qwen-browser,18,Which ocean is the largest?,Pacific,1,3382,11,The Pacific Ocean is the largest ocean in the world.
+qwen-browser,19,What is the capital city of Egypt?,Cairo,1,1260,8,The capital city of Egypt is Cairo.
+qwen-browser,20,Which instrument measures temperature?,thermometer,1,910,5,A thermometer measures temperature.
+qwen-docker,1,What direction is opposite east?,west,1,677,2,West.
+qwen-docker,2,What is the color of a ripe lemon?,yellow,1,1592,19,A ripe lemon is typically a vibrant **yellow** with a distinct **green** rind.
+qwen-docker,3,What planet do humans live on?,Earth,1,348,2,Earth.
+qwen-docker,4,What is the capital of Japan?,Tokyo,1,973,9,The capital of Japan is **Tokyo**.
+qwen-docker,5,What is the opposite of cold?,hot,0,884,8,The opposite of cold is **warm**.
+qwen-docker,6,Which ocean lies between Africa and Australia?,Indian,0,410,4,The Pacific Ocean.
+qwen-docker,7,What animal makes honey?,bees?,1,775,14,Bee. They are the primary pollinators that produce honey.
+qwen-docker,8,What is the capital city of Italy?,Rome,1,723,10,The capital city of Italy is **Rome**.
+qwen-docker,9,Which planet is nearest the Sun?,Mercury,1,1546,38,"The planet nearest the Sun is **Mercury**. It is the closest to the Sun, with a distance of approximately 57.9 million kilometers (35.5 million miles)."
+qwen-docker,10,Which punctuation mark ends a question in English?,question mark,1,439,4,A question mark.
+qwen-docker,11,What is the largest planet in our solar system?,Jupiter,1,2552,46,"The largest planet in our solar system is **Jupiter**. It is also known as the ""Great Red Planet"" due to its reddish appearance, which results from the scattering of dust and rock particles by its intense magnetic field."
+qwen-docker,12,Which month follows April?,May,1,1052,18,April is the fourth month of the year. The month that follows April is **May**.
+qwen-docker,13,Which direction is opposite south?,north,1,351,2,North.
+qwen-docker,14,What is the capital city of France?,Paris,1,298,2,Paris.
+qwen-docker,15,What is the name of the star closest to Earth?,Sun,0,2067,40,"The closest star to Earth is **Proxima Centauri**, which is approximately **4.24 light-years** away. It is a red dwarf star located in the constellation Scorpius."
+qwen-docker,16,Which metal has the chemical symbol Fe?,iron,1,335,2,Iron.
+qwen-docker,17,Which day follows Tuesday?,Wednesday,0,356,2,Monday.
+qwen-docker,18,Which ocean is the largest?,Pacific,1,666,10,The Pacific Ocean is the largest ocean on Earth.
+qwen-docker,19,What is the capital city of Egypt?,Cairo,1,625,10,The capital city of Egypt is **Cairo**.
+qwen-docker,20,Which instrument measures temperature?,thermometer,1,728,13,A **thermometer** (or thermometer) measures temperature.
+workers-ai,1,What direction is opposite east?,west,1,1590,2,West.
+workers-ai,2,What is the color of a ripe lemon?,yellow,1,532,6,A ripe lemon is yellow.
+workers-ai,3,What planet do humans live on?,Earth,1,1017,5,Humans live on Earth.
+workers-ai,4,What is the capital of Japan?,Tokyo,1,727,7,The capital of Japan is Tokyo.
+workers-ai,5,What is the opposite of cold?,hot,1,875,7,The opposite of cold is hot.
+workers-ai,6,Which ocean lies between Africa and Australia?,Indian,1,501,9,The Indian Ocean lies between Africa and Australia.
+workers-ai,7,What animal makes honey?,bees?,1,526,5,Bees make honey.
+workers-ai,8,What is the capital city of Italy?,Rome,1,22056,8,The capital city of Italy is Rome.
+workers-ai,9,Which planet is nearest the Sun?,Mercury,1,607,9,Mercury is the planet nearest to the Sun.
+workers-ai,10,Which punctuation mark ends a question in English?,question mark,1,984,10,A question mark (?) ends a question in English.
+workers-ai,11,What is the largest planet in our solar system?,Jupiter,1,594,10,Jupiter is the largest planet in our solar system.
+workers-ai,12,Which month follows April?,May,1,498,4,May follows April.
+workers-ai,13,Which direction is opposite south?,north,1,528,2,North.
+workers-ai,14,What is the capital city of France?,Paris,1,557,8,The capital city of France is Paris.
+workers-ai,15,What is the name of the star closest to Earth?,Sun,1,956,29,"The star closest to Earth is the Sun. If you are referring to the closest star outside our solar system, it is Proxima Centauri."
+workers-ai,16,Which metal has the chemical symbol Fe?,iron,1,456,2,Iron.
+workers-ai,17,Which day follows Tuesday?,Wednesday,1,1547,2,Wednesday.
+workers-ai,18,Which ocean is the largest?,Pacific,1,891,10,The Pacific Ocean is the largest ocean on Earth.
+workers-ai,19,What is the capital city of Egypt?,Cairo,1,631,8,The capital city of Egypt is Cairo.
+workers-ai,20,Which instrument measures temperature?,thermometer,1,628,5,A thermometer measures temperature.

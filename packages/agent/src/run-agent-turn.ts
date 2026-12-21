@@ -2002,10 +2002,9 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     abortSignal: turnSignal,
     ...(confirmWritesApproval ? { toolApproval: toolApprovalFn } : {}),
     onError: (err: unknown) => {
-      if (deps.workspaceInference?.memory || (deps.workspaceInference &&
-          (err instanceof ContextBudgetError || (err as {error?:unknown})?.error instanceof ContextBudgetError))) {
-        // A rejected prepareStep has no finish callback. Do not keep either
-        // deadline timer alive or log provider errors that may echo evidence.
+      if (deps.workspaceInference) {
+        // Workspace providers can echo private input in failures. Release
+        // timers and tools without persisting or logging upstream payloads.
         disarmForcedCheckpoint();
         disarmTurnDeadline();
         runToolsetCleanup();
@@ -2149,6 +2148,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
   const uiStreamOnError = (err: unknown) => {
     if (deps.workspaceInference && err instanceof ContextBudgetError) return err.message;
     if (deps.workspaceInference?.memory) return "Memory turn unavailable.";
+    if (deps.workspaceInference) return "The workspace model could not complete this reply.";
     console.error("UI stream error", err);
     return err instanceof Error ? err.message : "Stream error";
   };

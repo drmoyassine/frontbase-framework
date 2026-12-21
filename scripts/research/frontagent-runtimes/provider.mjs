@@ -1,0 +1,55 @@
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+import {setTimeout as wait} from 'node:timers/promises';
+import {createHash} from 'node:crypto';
+import {createReadStream,readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+const docker=(...args)=>execFileSync('docker',args,{encoding:'utf8',windowsHide:true,timeout:45000}).trim();
+
+export async function open(target){
+    if(target==='remote'){
+        const {getPlatformProxy}=createRequire(resolve('package.json'))('wrangler');
+        const configPath=resolve(process.env.FRONTAGENT_AI_CONFIG);
+        const cfg=JSON.parse(readFileSync(configPath,'utf8'));
+        assert(cfg.ai?.remote && cfg.ai.binding==='AI');
+        assert(Object.keys(cfg).every(k=>['name','account_id','ai','compatibility_date'].includes(k)));
+        const proxy=await getPlatformProxy({configPath,persist:false,remoteBindings:true});
+        return {hosted:false,model:'@cf/google/gemma-4-26b-a4b-it',close:()=>proxy.dispose(),
+            run:(model,payload)=>proxy.env.AI.run(model,{...payload,chat_template_kwargs:{enable_thinking:false}})};
+    }
+    assert.equal(target,'docker');
+    const file=resolve(process.env.Q_STOCK),model='qwen3.5-0.8b';
+    const hash=createHash('sha256');
+    for await(const chunk of createReadStream(file))hash.update(chunk);
+    assert.equal(hash.digest('hex'),'bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517');
+    const image=docker('image','inspect','frontbase-frontagent:local','--format','{{.Id}}');
+    console.log('Local image',image);
+    const id=docker('run','--rm','--pull=never','-d','--publish','127.0.0.1::8080','--cpus','6',
+        '--memory','2304m','--memory-swap','2304m','--read-only','--tmpfs','/tmp:size=48m',
+        '--mount','type=bind,source='+file+',target=/models/model.gguf,readonly',
+        '--entrypoint','/app/llama-server',image,'--model','/models/model.gguf','--alias',model,
+        '--host','0.0.0.0','--port','8080','--threads','6','--threads-batch','6','--ctx-size','4096',
+        '--parallel','1','--n-gpu-layers','0','--jinja','--no-warmup');
+    assert.match(id,/^[0-9a-f]{64}$/);
+    const close=()=>{if(docker('ps','-q','--filter','id='+id))docker('stop','--time','2',id);};
+    try{
+        const addr=docker('port',id,'8080/tcp');
+        assert.match(addr,/^127\.0\.0\.1:\d+$/);
+        const url='http://'+addr;
+        for(let i=0;i<75;i++){
+            if(await fetch(url+'/health',{signal:AbortSignal.timeout(2000)}).then(r=>r.ok,()=>false))break;
+            if(i===74)throw Error('Docker did not become ready');
+            await wait(800);
+        }
+        const props=await (await fetch(url+'/props')).json();
+        assert.equal(props.default_generation_settings.n_ctx,4096);
+        console.log('Docker ready, 4096 tokens, six CPU threads requested');
+        return {hosted:true,model,close,async run(model,input,signal){
+            const response=await fetch(url+'/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json'},
+                body:JSON.stringify({...input,model,chat_template_kwargs:{enable_thinking:false}}),redirect:'error',signal});
+            assert(response.ok,'Docker '+response.status);
+            return response.body;
+        }};
+    }catch(e){close();throw e;}
+}

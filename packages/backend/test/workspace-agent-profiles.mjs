@@ -352,13 +352,14 @@ for (const hosted of [true,false]) {
     const actor=hosted?'picker-hosted':'picker-remote';
     const testDb=sqliteRunner(':memory:');
     await migrateUp(testDb);
-    let calls=0;
+    let calls=0, failing=false;
     const model=hosted?'qwen3.5-0.8b':'@cf/test/chat';
     const service=await createApiApp({
         makeRunner:async()=>testDb,sessionSecret:crypto.randomUUID(),
         resolvePrincipal:async req=>({user:{id:req.headers.get('user'),role:'owner'},tenant:'_root'}),
         workspaceAI:{hosted,model,async run(){
             calls++;
+            if (failing) throw new Error("private-upstream-payload");
             return new Response(stream).body;
         }},
     });
@@ -398,5 +399,24 @@ for (const hosted of [true,false]) {
     const plain=await turn('Tell me about writing documentation.');
     assert.equal(plain.text,'hello',plain.raw);
     assert.equal(calls,1);
+    failing=true;
+    const logged=[], previous=console.error;
+    try {
+        console.error=(...args)=>logged.push(args);
+        const response=await send(api+'/chat',{
+            source:'binding:local-edge',model,harness:true,messages:[{role:'user',content:'Describe the ocean.'}],
+        });
+        const raw=await response.text();
+        assert.match(raw,/"type":"error"/);
+        assert.match(raw,/workspace model could not complete/);
+        assert.doesNotMatch(raw,/private-upstream-payload/);
+        assert.deepEqual(logged,[]);
+        assert.equal(calls,2);
+    } finally {
+        console.error=previous;
+    }
+    failing=false;
+    assert.equal((await turn('Describe the ocean.')).text,'hello');
+    assert.equal(calls,3);
 }
 console.log('Workspace chat picker passed for hosted and remote bindings.');

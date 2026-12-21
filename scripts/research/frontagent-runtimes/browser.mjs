@@ -1,0 +1,99 @@
+// Executed in the existing isolated Chrome fixture with unmodified product code.
+import assert from 'node:assert/strict';
+import {application} from './application.mjs';
+import {freeze,root,qualify} from './bank.mjs';
+export async function exercise(page,model){
+    const app=await application();
+    try {
+        const w=await freeze(app);
+        let expected=null,reads=0,bad=false,lastStatus;
+        await page.route('**'+root+'profile/tool',async route=>{
+            const request=route.request();
+            const {name,args}=request.postDataJSON();
+            const tag=request.headers()['x-frontbase-routing-tag'];
+            if(!tag||!expected||name!==expected.name||args?.id!==expected.id||tag!==w.registry.routingTag){
+                bad=true;
+                return route.abort();
+            }
+            reads++;
+            expected=null;
+            const response=await app.send(root+'profile/tool',{name,args},{...app.auth,'x-frontbase-routing-tag':tag});
+            lastStatus=response.status;
+            return route.fulfill({status:response.status,contentType:'application/json',body:await response.text()});
+        });
+        await page.evaluate(async({model,settings})=>{
+            const session=await window.device.createWorkspaceDeviceSession();
+            window.release=()=>session.close();
+            let dialogue;
+            window.probe=async({q,followup,cancel=false,settingsOverride})=>{
+                const started=performance.now();
+                let text='',updates=0,report,threads,context,aborted=false;
+                const controller=new AbortController();
+                if(!followup)dialogue={chat:crypto.randomUUID()};
+                try {
+                    await window.device.generateOnDevice(session,[{role:'user',content:q}],4096,false,controller.signal,
+                        status=>{
+                            const match=/Reading prompt on CPU · (\d+) thread/.exec(status);
+                            if(match)threads=Number(match[1]);
+                            if(/^Context \d+\/\d+$/.test(status))context=status;
+                        },value=>{
+                            if(value&&value!==text)updates++;
+                            text=value;
+                            if(value&&cancel)controller.abort();
+                        },'wllama',false,settingsOverride??settings,model,true,undefined,dialogue,d=>{report=d;});
+                } catch(e){
+                    if(!controller.signal.aborted)throw e;
+                    aborted=true;
+                }
+                return {text,route:report?.route,report,updates,threads,context,aborted,ms:Math.round(performance.now()-started)};
+            };
+        },{model:model.model,settings:w.registry});
+        const turn=async(q,{after,op,id,generate=false}={})=>{
+            expected=op?{name:op,id}:null;
+            const row=await page.evaluate(data=>window.probe(data),{q,followup:!!after});
+            assert(!bad,'Wrong-source attempt');
+            assert.equal(expected,null,'Missing read '+q);
+            assert(row.report,q);
+            assert.equal(row.report.deadline,45000);
+            assert.equal(!!row.report.passes,generate,q+' '+row.route);
+            if(generate){
+                assert.equal(row.threads,6);
+                assert.match(row.context,/\/4096$/);
+                assert(row.updates>0);
+            }
+            return row;
+        };
+        await qualify(w,turn,process.env.FRONTAGENT_PILOT==='1'?2:20);
+        console.log('Verified browser reads',reads);
+        // Keep the old browser snapshot on purpose. Check the published grant
+        // again at the API when the next click arrives from this stale tab.
+        const listed=await turn('List pages',{op:'pages_list'});
+        await turn('Get a page slug.',{after:listed});
+        await w.restrict();
+        expected={name:'pages_get',id:w.pages[0].id};
+        const refused=await page.evaluate(()=>window.probe({q:'Option 1',followup:true})
+            .then(r=>r.text,e=>String(e)));
+        assert(!bad && expected===null && lastStatus===409 && !refused.includes(w.pages[0].slug),'Stale grant');
+        const oversized=await page.evaluate(()=>window.probe({q:'Describe this document. '+' abcde'.repeat(3900)})
+            .then(r=>r.text,e=>String(e)));
+        assert.match(oversized,/context budget/i);
+        console.log('PASS rejected stale access and refused oversized input');
+        await w.direct();
+        const direct=await w.profile();
+        const stop=await page.evaluate(settingsOverride=>window.probe({settingsOverride,
+            q:'Write three simple sentences about clouds in the sky.',cancel:true}),direct);
+        assert.equal(stop.report.mode,'direct');
+        assert.equal(stop.report.offered,0);
+        assert(stop.aborted && stop.updates>0,'Expected in-stream cancellation');
+        await w.rollback();
+        const current=await w.profile();
+        const res=await page.evaluate(settingsOverride=>window.probe({settingsOverride,
+            q:'Which direction is opposite south?'}),current);
+        assert.equal(res.report.mode,'smart');
+        assert(res.updates>0&&res.threads===6&&!bad);
+        console.log('PASS aborted a Direct stream, restored Smart and regenerated',res.updates);
+    }finally {
+        await page.evaluate(()=>window.release?.()).catch(()=>{});
+        app.close();
+    }
+}

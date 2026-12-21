@@ -1,5 +1,5 @@
 import { runBrowserAgentTurn, type BrowserAgentMessage, type DeviceAgentTool } from '@frontbase/agent/browser-turn';
-import { browserTuning, type LoopSettings } from '@frontbase/agent/control-plane';
+import { ContextBudgetError, browserTuning, type LoopSettings } from '@frontbase/agent/control-plane';
 import { browserModel } from '@frontbase/agent/browser-models';
 import type { DeviceSession } from './deviceRuntimeSessions';
 import { readWllamaCompletion } from './wllamaCompletion';
@@ -37,6 +37,9 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
     const vision = !!projectorUrl && (!selected || !!selected.projectorPath);
     if (!vision && messages.some(message => message.images?.length))
         throw new Error('This browser model has no vision projector.');
+    // The SDK wraps errors from a native stream. A SharedWorker also drops
+    // error prototypes. Only restore known, local preflight diagnostics.
+    let localFailure: Error | undefined;
     const response = await runBrowserAgentTurn({
         ...(options.memory && {memory:options.memory,context:{...options.contextLimits,window:context}}),
         ...(options.knowledge && {knowledge:options.knowledge,context:{...options.contextLimits,window:context}}),
@@ -60,12 +63,22 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
                             send('[DONE]');
                             controller.close();
                         }, error => {
-                            if (!producer.signal.aborted) controller.error(error);
+                            if (producer.signal.aborted) return;
+                            const reason = (['protected', 'minimum', 'exchange', 'policy'] as const)
+                                .find(key => error instanceof Error && error.message === new ContextBudgetError(key).message);
+                            localFailure = reason ? new ContextBudgetError(reason)
+                                : new Error('The browser model could not complete this reply.');
+                            controller.error(localFailure);
                         });
                 },
                 cancel(reason) { producer.abort(reason); },
             }), { headers: { 'Content-Type': 'text/event-stream' } });
         },
     });
-    return streamWorkspaceHarnessReply(response, signal, render);
+    try {
+        return await streamWorkspaceHarnessReply(response, signal, render);
+    } catch (error) {
+        signal.throwIfAborted();
+        throw localFailure ?? error;
+    }
 }

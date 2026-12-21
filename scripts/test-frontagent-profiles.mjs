@@ -12,6 +12,7 @@ assert(process.argv[2], 'Supply a local model fixture directory');
 const models = resolve(process.argv[2]);
 const offlineImage = process.argv.includes('--offline-image');
 const mount = offlineImage ? '/frontbase-admin/' : '/';
+const runtimes=process.argv.includes('--runtimes');
 const catalog = process.argv.includes('--catalog') ? await import('./frontagent-catalog-benchmark.mjs') : null;
 const policyOption = process.argv.find(arg => arg.startsWith('--policy='));
 const policy = policyOption?.slice('--policy='.length);
@@ -63,7 +64,8 @@ async function verifyDiscovery(page) {
 }
 
 const mixed = process.argv.includes('--mixed');
-const ids = process.argv.slice(3).filter(id => !['--mixed', '--offline-image', '--prepare-catalog', noteOption, '--memory-nano', '--memory-notes', '--discovery', '--catalog', '--system1', policyOption].includes(id));
+const ids = process.argv.slice(3).filter(id => !['--mixed', '--runtimes', '--concise', '--offline-image', '--prepare-catalog', noteOption, '--memory-nano', '--memory-notes', '--discovery', '--catalog', '--system1', policyOption].includes(id));
+if (runtimes) assert(catalog && system1 && !notes && !policy && !mixed && !discovery && ids.length===1, 'Use --catalog --system1 --runtimes and one model');
 if (mixed) assert(discovery && !notes && ids.length === 1 && ids[0] === 'nano', 'Use --catalog --system1 --discovery --mixed nano');
 if (notes) assert(!ids.length, 'Omit decoder IDs. Use --memory-nano with a scale policy for generation.');
 const pkg = resolve('packages/console');
@@ -96,7 +98,9 @@ const out = !prepared && await build({
     define: { 'import.meta.env.VITE_DEPLOYMENT_MODE': '"full"' },
     esbuild: { jsx: 'automatic' },
     plugins: [
-        ...(system1 ? [catalog.traceRouting] : []),
+        ...(!runtimes ? [
+            ...(system1 ? [catalog.traceRouting] : []),
+        ] : []),
         {
             name: 'smoke',
             resolveId(id) {
@@ -340,7 +344,9 @@ try {
                         [miniLMAssets.encoder.path,miniLMAssets.tokenizer.path,...(nanoProbe&&!stopped?[active.path]:[])].sort());
                     continue;
                 }
-                if (mixed) {
+                if (runtimes) {
+                    await (await import('./research/frontagent-runtimes/browser.mjs')).exercise(page,active);
+                } else if (mixed) {
                     await (await import('./frontagent-mixed.mjs')).mixed(page, active, registry[0], free);
                 } else {
                     await catalog.benchmark(page, active, registry, free, system1, policy);
