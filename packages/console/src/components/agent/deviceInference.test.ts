@@ -388,6 +388,36 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(request).toHaveBeenCalledTimes(3);
         expect(JSON.parse(request.mock.calls[2][1].body)).toEqual({name:'pages_update',args,approval:'review-id'});
     });
+    it.each(['direct','tools','smart'] as const)('resolves %s grants and effective blocks with and without cards',async mode=>{
+        for(const views of [false,true]){
+            const jobs:DeviceJob[]=[];
+            const session:DeviceSession={close(){},async generate(_,messages,context,url,_signal,_status,write,_id,completion){
+                jobs.push({messages,context,url,completion});
+                write(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
+                    choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
+            }};
+            const inspect=vi.fn();
+            await generateOnDevice(session,[message],4096,false,new AbortController().signal,vi.fn(),vi.fn(),
+                'wllama',false,{...profile,liveSuffix:'\n\nCurrent screen: settings',profile:{
+                    ...profile.profile!,tools:['pages_update','pages_list'],loop:{
+                        mode,views,toolCalling:'native',writePolicy:'deny',browserThreads:6,maxModelPasses:2,
+                        promptOrder:['screen','instructions','tools','skills','views','context','response'],
+                        toolGuidance:'Check the source.',responseGuidance:'Give one sentence.'
+                    }
+                }},nanoModel.model,false,undefined,undefined,inspect);
+            const tools=mode!=='direct';
+            expect(jobs).toHaveLength(1);
+            const first=jobs[0].completion!;
+            expect(first.tools?.map(t=>t.function.name)??[]).toEqual(tools?['pages_list']:[]);
+            const content=first.messages[0].content;
+            expect(content).toContain('Current screen: settings\nUse the saved profile.');
+            expect(content).toContain('Give one sentence.');
+            expect(String(content).includes('Check the source.')).toBe(tools);
+            expect(String(content).includes('OpenUI')).toBe(views);
+            expect(inspect).toHaveBeenCalledWith(expect.objectContaining({mode,offered:tools?1:0,
+                blocks:['screen','instructions',...(tools?['tools']:[]),...(views?['views']:[]),'response']}));
+        }
+    });
     it.each(browserModels)('preserves the published tool, model and stream through the $id harness', async model => {
         const request = vi.fn(async () => Response.json({ result: 'About' }));
         vi.stubGlobal('fetch', request);

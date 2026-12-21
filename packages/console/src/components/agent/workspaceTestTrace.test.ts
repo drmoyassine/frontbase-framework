@@ -29,7 +29,12 @@ it('projects only allowed Studio fields and rejects invalid budgets or injected 
     const clean=workspaceInspection(profile,route,0,false,'none');
     expect(clean).toMatchObject({route:'read',offered:0,passes:0,calls:0,deadline:25000});
     expect(readInspection(JSON.stringify({...clean,raw:'private',args:{secret:42}}))).toEqual(clean);
-    for(const change of [{route:'private'},{branch:1},{protocol:'unexpected'},{passes:-1},{calls:999},
+    const model=workspaceInspection(profile,'model',1,false,'native',25000,['screen','instructions','response']);
+    expect(readInspection(JSON.stringify(model))).toEqual(model);
+    for(const blocks of [['screen','screen'],['private'],{},false,['instructions',7]]){
+        expect(readInspection(JSON.stringify({...model,blocks}))).toBeUndefined();
+    }
+    for(const change of [{blocks:['instructions']},{route:'private'},{branch:1},{protocol:'unexpected'},{passes:-1},{calls:999},
         {offered:null},{output:1.5},{deadline:1e20},{mode:'__proto__'}])
         expect(readInspection(JSON.stringify({...clean,...change}))).toBeUndefined();
     for(const wire of ['[]','null','{','x'.repeat(400)])expect(readInspection(wire)).toBeUndefined();

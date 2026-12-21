@@ -1,7 +1,7 @@
 // Executed in the existing isolated Chrome fixture with unmodified product code.
 import assert from 'node:assert/strict';
 import {application} from './application.mjs';
-import {freeze,root,qualify} from './bank.mjs';
+import {custom,checkCustom,freeze,root,qualify} from './bank.mjs';
 export async function exercise(page,model){
     const app=await application();
     try {
@@ -78,6 +78,17 @@ export async function exercise(page,model){
             .then(r=>r.text,e=>String(e)));
         assert.match(oversized,/context budget/i);
         console.log('PASS rejected stale access and refused oversized input');
+        if(process.env.FRONTAGENT_VERIFY_SETTINGS==='1'){
+            await w.publish(custom);
+            const saved=await w.profile();
+            assert.deepEqual(saved.profile,custom);
+            const result=await page.evaluate(settingsOverride=>window.probe({settingsOverride,
+                q:'What does a compass do?'}),{...saved,liveSuffix:'\n\nCurrent screen: settings'});
+            checkCustom(result);
+            assert.equal(result.threads,6);
+            assert(!bad);
+            console.log('PASS published custom revision, effective blocks, six threads and Direct',result.updates);
+        }
         await w.direct();
         const direct=await w.profile();
         const stop=await page.evaluate(settingsOverride=>window.probe({settingsOverride,

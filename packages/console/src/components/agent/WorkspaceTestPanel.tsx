@@ -4,6 +4,7 @@ import { SquarePen, X } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import { useActiveProject } from '@/stores/useActiveProject';
 import { Button } from '@/components/ui/button';
+import { instructionLabels } from './WorkspacePromptOrder';
 import { WorkspaceTurnReport } from './WorkspaceTurnReport';
 import { WorkspaceAgentChat } from './WorkspaceAgentChat';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
@@ -122,6 +123,12 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
             {trace && <div className="text-xs text-muted-foreground">Latest turn · {trace.model} · {trace.path}</div>}
             {trace?.decision && view!=='Input' && <WorkspaceTurnReport trace={trace} details={view==='Stats'} />}
             {view === 'Input' ? <>
+                {trace?.decision?.blocks && <div className="space-y-1 text-xs">
+                    <h4 className="font-medium">Instruction order used</h4>
+                    <p>{trace.decision.blocks.map(key => instructionLabels[key]).join(' → ') || 'Runtime conversation default'}</p>
+                    <p className="text-muted-foreground">Before context limits and model formatting. Live values and private sources stay hidden.</p>
+                </div>}
+                {trace?.decision?.protocol === 'none' && <p className="text-xs">This turn skipped model generation.</p>}
                 <h4 className="font-medium">Profile instructions</h4>
                 <pre className="whitespace-pre-wrap rounded-md border bg-background p-2 text-xs">
                     {trace?.prompt ?? selected.profile?.systemPrompt ?? selected.defaultPrompt}

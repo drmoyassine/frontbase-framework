@@ -188,7 +188,9 @@ export interface FrontbaseWorkflowNodeConfig extends JsonObject {
 export type ToolCallingMode = "native" | "text" | "auto";
 
 export const WORKSPACE_PROMPT_BLOCKS = ["instructions", "context", "tools", "views", "skills"] as const;
-export type WorkspacePromptBlock = typeof WORKSPACE_PROMPT_BLOCKS[number];
+// Five-block revisions remain valid and retain their original byte layout.
+export const WORKSPACE_STUDIO_BLOCKS = ["instructions", "context", "screen", "tools", "views", "skills", "response"] as const;
+export type WorkspacePromptBlock = typeof WORKSPACE_STUDIO_BLOCKS[number];
 
 /**
  * How an agent's turn loop behaves where its runtime lets it choose
@@ -200,6 +202,7 @@ export type WorkspacePromptBlock = typeof WORKSPACE_PROMPT_BLOCKS[number];
 export interface LoopSettings extends JsonObject {
   promptOrder?: WorkspacePromptBlock[] | undefined;
   toolGuidance?: string | undefined;
+  responseGuidance?: string | undefined;
   maxModelPasses?: number | null | undefined;
   parallelReads?: boolean | undefined;
   stopSequences?: string[] | undefined;

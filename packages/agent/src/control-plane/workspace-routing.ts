@@ -30,7 +30,7 @@ const smart:WorkspaceRoute={kind:'smart',reason:'existing-policy'};
 export function workspaceRoutingEnabled(profile?:FrontbaseWorkspaceDraft|null) {
     const loop=profile?.loop;
     return !!profile && profile.systemPrompt===WORKSPACE_DEFAULT_PROMPT && !profile.skills.length &&
-        !loop?.toolGuidance && !loop?.views && (loop?.mode??'smart')==='smart' &&
+        !loop?.toolGuidance && !loop?.responseGuidance?.trim() && !loop?.views && (loop?.mode??'smart')==='smart' &&
         loop?.maxModelPasses!==1 && loop?.maxToolSteps!==0 &&
         (!profile.context?.memory || profile.context.memory.preset==='personal');
 }

@@ -2,7 +2,7 @@ import { reviewWorkspaceWrite } from './workspaceWriteReview';
 import { clockTool, runAgentTurn, type AgentTool } from '../../../../frontagent/src/tools';
 import { modelRequest } from './workspaceModels';
 import { profileApi, type WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { browserTuning, workspaceGrants, workspaceInstructions, workspaceReadResult, WORKSPACE_DEFAULT_PROMPT, workspaceLimits, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { browserTuning, workspaceGrants, workspaceInstructionPlan, workspaceReadResult, WORKSPACE_DEFAULT_PROMPT, workspaceLimits, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import type { DeviceTurn } from './deviceRuntimeSessions';
 
 export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined, fallbackTools: AgentTool[], query = '') {
@@ -31,9 +31,9 @@ export function workspaceTurnConfig(settings: WorkspaceAgentProfile | undefined,
             })).result);
         }};
     }) : fallbackTools;
-    const system = workspaceInstructions(profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT,
+    const {system,included} = workspaceInstructionPlan(profile?.systemPrompt ?? settings?.defaultPrompt ?? WORKSPACE_DEFAULT_PROMPT,
         profile?.loop, query, skills ?? [], { context: settings?.liveSuffix, hasTools: available.length > 0 });
-    return { system, available };
+    return { system, available, included };
 }
 
 export function runWorkspaceTurn(

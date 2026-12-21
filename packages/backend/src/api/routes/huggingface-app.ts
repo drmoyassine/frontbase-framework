@@ -1,4 +1,5 @@
 /** A fixed, credential-free Gradio app. Only the decorated generator leases a GPU. */
+export const spaceReplyTokens = 512;
 export const spaceModel = 'Qwen/Qwen3-1.7B';
 export const spaceFiles:Record<string,string> = {
     'README.md': [
@@ -30,7 +31,7 @@ def chat(history):
     def generate():
         try:
             with torch.inference_mode():
-                model.generate(**inputs, streamer=streamer, max_new_tokens=512, do_sample=False)
+                model.generate(**inputs, streamer=streamer, max_new_tokens=${spaceReplyTokens}, do_sample=False)
         except Exception as error:
             errors.append(error)
             streamer.end()

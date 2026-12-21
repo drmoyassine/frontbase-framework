@@ -1,7 +1,7 @@
 import {workspaceLimits} from './workspace-policy.ts';
 import type {WorkspaceRoute} from './workspace-routing.ts';
 import type {FrontbaseWorkspaceDraft} from './adapters/frontbase.ts';
-import {WORKSPACE_MAX_TOOL_CALLS, KERNEL_MAX_TOOL_STEPS} from './types.ts';
+import {WORKSPACE_STUDIO_BLOCKS, type WorkspacePromptBlock, WORKSPACE_MAX_TOOL_CALLS, KERNEL_MAX_TOOL_STEPS} from './types.ts';
 
 // Diagnostics are a one-way projection from host decisions. Do not transport
 // arbitrary reasons, identifiers, model output, source values or tool arguments.
@@ -18,6 +18,8 @@ export type WorkspaceInspection = {
     deadline: number;
     output: number;
     branch: boolean;
+    /** Ordered labels only. No prompt text, memory, identifiers or user input. */
+    blocks?: WorkspacePromptBlock[];
 };
 export function inspectionRoute(plan: WorkspaceRoute): InspectionRoute {
     switch (plan.kind) {
@@ -44,13 +46,14 @@ export function inspectionRoute(plan: WorkspaceRoute): InspectionRoute {
 export function workspaceInspection(
     profile: FrontbaseWorkspaceDraft | null | undefined,
     route: InspectionRoute, offered: number, branch: boolean, protocol: WorkspaceInspection['protocol'],
-    deadline?: number
+    deadline?: number, blocks?: WorkspacePromptBlock[]
 ): WorkspaceInspection {
     const loop=profile?.loop;
     const limits=workspaceLimits(loop);
     const generated=protocol!=='none';
     const count=generated && limits.calls ? offered : 0;
     return {
+        ...(generated && blocks && {blocks}),
         mode:loop?.mode ?? 'smart', route, branch, protocol, offered:count,
         passes:generated ? limits.passes : 0,
         calls:count ? (protocol==='text' ? limits.passes-1 : limits.calls) : 0,
@@ -62,12 +65,14 @@ export const inspectionHeader='x-frontbase-inspection';
 export function readInspection(header:string|null): WorkspaceInspection|undefined {
     if(!header || header.length>384)return;
     try{
-        const {mode,route,protocol,branch,passes,calls,offered,deadline,output}=JSON.parse(header);
+        const {mode,route,protocol,branch,passes,calls,offered,deadline,output,blocks}=JSON.parse(header);
         const count=(n:unknown,max:number)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0&&n<=max;
         if(!routes.includes(route)||!['smart','tools','direct'].includes(mode)||
             !['native','text','none'].includes(protocol)||typeof branch!=='boolean'||
             !count(passes,KERNEL_MAX_TOOL_STEPS)||!count(calls,WORKSPACE_MAX_TOOL_CALLS)||
             !count(offered,10000)||!count(deadline,2_147_483_647)||!count(output,1024))return;
-        return {mode,route,protocol,branch,passes,calls,offered,deadline,output};
+        if(blocks!==undefined && (protocol==='none'||!Array.isArray(blocks)||blocks.length>WORKSPACE_STUDIO_BLOCKS.length||
+            new Set(blocks).size!==blocks.length||!blocks.every(key=>WORKSPACE_STUDIO_BLOCKS.includes(key))))return;
+        return {mode,route,protocol,branch,passes,calls,offered,deadline,output,...(blocks && {blocks})};
     }catch{return;}
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Brain, CheckCheck, ListChecks, MessageSquare, ShieldCheck, Timer, Wrench, type LucideIcon } from 'lucide-react';
 import { workspaceLimits, KERNEL_MAX_TOOL_STEPS, loopPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
 import { Button } from '@/components/ui/button';
@@ -45,6 +45,8 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
     const [selected, select] = useState<Step>('model');
     const calculationHelp = useId();
     const description = useId();
+    const passInput = useRef<HTMLInputElement>(null);
+    const deadlineInput = useRef<HTMLInputElement>(null);
     const limitsHelp = useId();
     const preset = loop?.mode ?? 'smart';
     const onePass = preset === 'direct' || loop?.maxModelPasses === 1;
@@ -201,6 +203,12 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                     <span className="block text-xs text-muted-foreground">Up to four in the same native request. Writes and text calls run one at a time.</span>
                 </span>
             </label>}
+            {(focus === 'result' || focus === 'stop') && <div className="flex flex-wrap gap-3">
+                <Button type="button" variant="link" className="h-auto p-0"
+                    onClick={()=>passInput.current?.focus()}>Edit model pass limit</Button>
+                <Button type="button" variant="link" className="h-auto p-0"
+                    onClick={()=>deadlineInput.current?.focus()}>Edit turn deadline</Button>
+            </div>}
             {focus === 'tool' || focus === 'access' || focus === 'denied'
                 ? <Button type="button" variant="link" className="h-auto p-0" onClick={openTools}>Edit available tools</Button>
                 : ['context', 'model', 'reply'].includes(focus) &&
@@ -218,7 +226,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             </fieldset>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
                 <label className="grid min-w-0 gap-1">Model passes per turn
-                    <Input type="number" name="maxModelPasses" disabled={preset === 'direct'} min={1} max={KERNEL_MAX_TOOL_STEPS}
+                    <Input ref={passInput} type="number" name="maxModelPasses" disabled={preset === 'direct'} min={1} max={KERNEL_MAX_TOOL_STEPS}
                         value={preset === 'direct' ? 1 : loop?.maxModelPasses ?? ''} placeholder={String(calls + 1)}
                         onChange={event => updateLoop({maxModelPasses: event.target.value ? event.target.valueAsNumber : null})} />
                 </label>
@@ -228,7 +236,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                         onChange={event => updateLoop({ maxToolSteps: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>
                 <label className="grid min-w-0 gap-1">Turn deadline (ms)
-                    <Input type="number" name="turnBudgetMs" min={1} max={WORKSPACE_MAX_TURN_MS} step={1}
+                    <Input ref={deadlineInput} type="number" name="turnBudgetMs" min={1} max={WORKSPACE_MAX_TURN_MS} step={1}
                         value={loop?.turnBudgetMs ?? ''} placeholder="Runtime default"
                         onChange={event => updateLoop({ turnBudgetMs: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>

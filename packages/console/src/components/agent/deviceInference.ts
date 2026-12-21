@@ -7,7 +7,7 @@ import { exactReadCandidate, tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
-import { inspectionRoute, workspaceCalculation, workspaceInspection, workspaceRoutingEnabled, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, workspaceRoutingEnabled, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -57,10 +57,10 @@ export async function generateOnDevice(
     // Narrowing skills can also change the loop object. Capture only an
     // actual branch resolution and use the budget of the executing harness.
     let effectiveLoop=savedLink?.loop;
-    const report=(route:InspectionRoute,protocol:WorkspaceInspection['protocol']='none',offered=0,deadline?:number)=>{
+    const report=(route:InspectionRoute,protocol:WorkspaceInspection['protocol']='none',offered=0,deadline?:number,blocks?:WorkspaceInspection['blocks'])=>{
         if(!inspect)return;
         const saved=savedLink && {...savedLink,loop:effectiveLoop};
-        inspect(workspaceInspection(saved,route,offered,savedLink?.loop!==effectiveLoop,protocol,deadline));
+        inspect(workspaceInspection(saved,route,offered,savedLink?.loop!==effectiveLoop,protocol,deadline,blocks));
     };
     const preset=savedLink?.context?.memory;
     if(preset&&preset.preset!=='personal'&&profile&&savedLink){
@@ -77,10 +77,11 @@ export async function generateOnDevice(
             throw Error('The memory assignment changed. Reload this chat.');
         const loop=resolveWorkspaceBranch(savedLink.loop,[latest]);
         effectiveLoop=loop;
-        if(inspect)report('linked','native',0,harnessTurnBudget(loop));
+        const input=workspaceInstructionPlan(savedLink.systemPrompt,loop,latest.content,[]);
+        if(inspect)report('linked','native',0,harnessTurnBudget(loop),input.included);
         status('Checking the linked answer before showing it…');
         return generateWllamaWorkspaceTurn({session,messages:[latest],context,url,signal,status,render,thinking,model,
-            name:savedLink.name,system:savedLink.systemPrompt,tools:[],loop,generation:savedLink.generation,
+            name:savedLink.name,system:input.system,tools:[],loop,generation:savedLink.generation,
             contextLimits:{budget:savedLink.context?.budget,compact:savedLink.context?.compact,allocation:savedLink.context?.allocation},
             memory:{recipient,destination:'browser',source:{async read(who,where,abort){
                 abort.throwIfAborted();
@@ -97,11 +98,11 @@ export async function generateOnDevice(
         const {generateWllamaWorkspaceTurn,harnessTurnBudget}=await import('./wllamaWorkspaceTurn');
         const loop=resolveWorkspaceBranch(saved.loop,messages);
         effectiveLoop=loop;
-        if(inspect)report('references','native',0,harnessTurnBudget(loop));
         const granted=profile.skills.filter(s=>saved.skills.includes(s.id) && source.skills.includes(s.id));
         const rank=source.rank ?? (semantic && import.meta.env.VITE_DEPLOYMENT_MODE!=='cloud'
             ? (await import('./miniLM')).rankKnowledge : undefined);
-        const {system}=workspaceTurnConfig({...profile,profile:{...saved,loop,tools:[],skills:[]}},[],latest.content);
+        const {system,included}=workspaceTurnConfig({...profile,liveSuffix:undefined,profile:{...saved,loop,tools:[],skills:[]}},[],latest.content);
+        if(inspect)report('references','native',0,harnessTurnBudget(loop),included);
         return generateWllamaWorkspaceTurn({session,messages:[latest],context,url,signal,status,render,thinking,model,
             name:saved.name,system,tools:[],loop,generation:saved.generation,contextLimits:saved.context,
             knowledge:{...source,skills:granted.map(s=>s.id),rank}});
@@ -133,7 +134,7 @@ export async function generateOnDevice(
     // their own instructions. Never classify greetings by their wording.
     const factoryEligible = semantic && latest?.role === 'user' && !reference &&
         !hasImage && !source && !includeInventory && !profile?.liveSuffix && !savedLink?.skills.length &&
-        savedLink?.systemPrompt === WORKSPACE_DEFAULT_PROMPT && !loop?.toolGuidance && !loop?.views &&
+        savedLink?.systemPrompt === WORKSPACE_DEFAULT_PROMPT && !loop?.toolGuidance && !loop?.responseGuidance?.trim() && !loop?.views &&
         !thinking && (!loop?.mode || loop.mode === 'smart') && loop?.thinking !== 'adaptive';
     let factoryText=factoryEligible && messages.length===1;
     let direct=false;
@@ -294,8 +295,8 @@ export async function generateOnDevice(
     const textMode = profile?.profile?.loop?.toolCalling === 'text';
     if (!textMode || hasImage) {
         const { generateWllamaWorkspaceTurn, harnessTurnBudget } = await import('./wllamaWorkspaceTurn');
-        const { system, available } = workspaceTurnConfig(profile, tools, latest?.content);
-        const plain = factoryText && !available.length && !fragments.length && system === WORKSPACE_DEFAULT_PROMPT;
+        const { system, available, included } = workspaceTurnConfig(profile, tools, latest?.content);
+        const plain = latest?.role === 'user' && factoryText && !available.length && !fragments.length && system === WORKSPACE_DEFAULT_PROMPT;
         if (plain) {
             signal.throwIfAborted();
             const result = savedLink && workspaceCalculation(savedLink,latest.content)?.text;
@@ -307,14 +308,17 @@ export async function generateOnDevice(
             }
             status('Direct conversation · no tools');
         }
-        if(inspect)report(route,'native',available.length,harnessTurnBudget(loop));
+        if(inspect)report(route,'native',available.length,harnessTurnBudget(loop),plain ? [] : included);
         return generateWllamaWorkspaceTurn({ session, messages, context, contextLimits, url, signal, status, render, thinking, model,
             name: profile?.profile?.name ?? 'Workspace Agent',
             system: plain ? conversationInstructions(selected.id) : system,
             tools: available, generation: profile?.profile?.generation, loop: profile?.profile?.loop,
             projectorUrl: selected.projectorPath && new URL(selected.projectorPath, url).href });
     }
-    if(inspect)report(route,'text',workspaceTurnConfig(profile, tools, latest?.content).available.length);
+    if(inspect){
+        const input=workspaceTurnConfig(profile, tools, latest?.content);
+        report(route,'text',input.available.length,undefined,input.included);
+    }
     await runWorkspaceTurn(messages, profile, tools, signal,
         (turns, write, turnSignal) => session.generate(engine, turns.map((t,i)=>i===0?{...t,contextLimits}:t),
             context, url, turnSignal, status, write), render, status, thinking);

@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { WorkspaceAgentDraft, WorkspaceAgentProfile } from './workspaceAgentProfile';
 
-const labels: Record<WorkspacePromptBlock, string> = {
-    instructions: 'Prompt blocks', context: 'Live context', tools: 'Tool instructions',
+export const instructionLabels: Record<WorkspacePromptBlock, string> = {
+    instructions: 'Prompt blocks', context: 'Workspace role', screen: 'Current screen', response: 'Response format', tools: 'Tool instructions',
     views: 'Cards and metrics', skills: 'Skills',
 };
 
@@ -16,6 +16,7 @@ export function WorkspacePromptOrder({profile, registry, updateLoop}: {
     registry: Pick<WorkspaceAgentProfile, 'tools'|'skills'>;
     updateLoop: (loop: LoopSettings) => void;
 }) {
+    const labels = instructionLabels;
     const { loop } = profile;
     const [sample, setSample] = useState('');
     const [announcement, announce] = useState('');
@@ -28,7 +29,8 @@ export function WorkspacePromptOrder({profile, registry, updateLoop}: {
     const refs = profile.context;
     const retrieval = refs?.notes || refs?.pages || refs?.savedViews || refs?.components;
     const enabled = {
-        instructions: true, tools: hasTools && !!loop?.toolGuidance?.trim(), context: !!context,
+        instructions: true, tools: hasTools && !!loop?.toolGuidance?.trim(), context: !!refs?.role,
+        screen: !!refs?.screen, response: !!loop?.responseGuidance?.trim(),
         views: loop?.views, skills: selected.length > 0 && loop?.skillMode !== 'off',
     };
     function move(from: number, to: number) {
@@ -81,7 +83,13 @@ export function WorkspacePromptOrder({profile, registry, updateLoop}: {
                         placeholder="Optional guidance when tools are available" value={loop?.toolGuidance ?? ''}
                         onChange={e=>updateLoop({...loop, toolGuidance:e.target.value})}/>
                 </label>
-                <p className="text-xs text-muted-foreground">These instructions cannot grant access or bypass review.</p>
+                <label className="grid gap-1">Response format
+                    <textarea className="rounded-md border bg-background p-2" rows={2} maxLength={600}
+                        placeholder="For example, give a short answer followed by a list."
+                        value={loop?.responseGuidance ?? ''}
+                        onChange={event=>updateLoop({...loop, responseGuidance:event.target.value})}/>
+                </label>
+                <p className="text-xs text-muted-foreground">Applies to model replies, including Direct. Instructions cannot grant access or bypass review.</p>
             </div>
             <div className="min-w-0 space-y-2">
                 <h3 className="font-medium">Sample system prompt</h3>

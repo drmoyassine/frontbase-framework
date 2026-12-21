@@ -11,6 +11,27 @@ const policy={name:'Studio test',systemPrompt:WORKSPACE_DEFAULT_PROMPT,skills:[]
     loop:{mode:'smart',calculation:'exact',maxModelPasses:2,maxToolSteps:1,writePolicy:'deny',
         browserThreads:6,turnBudgetMs:45000,thinking:'off'}};
 
+// A second, deliberately non-default revision, identical across the three transports.
+export const custom = {
+    ...policy, systemPrompt:'Answer the question briefly.',
+    context:{...policy.context,screen:true,historyTurns:1},
+    generation:{temperature:0.2,topP:0.88,maxOutputTokens:48},
+    loop:{...policy.loop,mode:'direct',toolCalling:'text',parallelReads:true,readRetries:1,
+        readFailure:'explain',skillMode:'relevant',browserTopK:28,browserMinP:0.05,
+        browserRepetitionPenalty:1.08,browserRetentionMinutes:3,reusePrefix:false,
+        promptOrder:['screen','tools','instructions','context','response','skills','views'],
+        toolGuidance:'Do not offer this in Direct.',responseGuidance:'Use one short sentence.',
+        stopSequences:['END_OF_RESPONSE']}
+};
+export function checkCustom(result) {
+    assert.equal(result.report.mode,'direct');
+    assert.deepEqual(result.report.blocks,['screen','instructions','response']);
+    assert.equal(result.report.offered,0);
+    assert.equal(result.report.passes,1);
+    assert.equal(result.report.output,48);
+    assert(result.updates && result.text);
+}
+
 export async function freeze({auth,ok}){
     const path=root+'profile';
     const state=async()=> (await ok(path+'?catalogue=1',null,auth)).revisions;
@@ -37,7 +58,7 @@ export async function freeze({auth,ok}){
         assert(response.activeRevision>revision);
         assert.deepEqual((await profile()).profile,registry.profile);
     };
-    return {registry,digest,revision,pages,rollback,profile,
+    return {registry,digest,revision,pages,rollback,profile,publish,
         restrict:()=>publish({...policy,tools:['pages_list']}),
         direct:()=>publish({...policy,loop:{...policy.loop,mode:'direct'}})};
 }

@@ -216,6 +216,19 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                                 <Input name="name" required value={draft.name} maxLength={100}
                                     onChange={e => setDraft({ ...draft, name: e.target.value })} />
                             </label>
+                            <details className="rounded-lg border p-3 text-sm">
+                                <summary className="cursor-pointer font-medium">Which settings apply?</summary>
+                                <dl className="mt-2 space-y-2 text-xs text-muted-foreground">
+                                    <div><dt className="font-medium text-foreground">All runtimes</dt>
+                                        <dd>Instructions, history, access rules and turn limits follow the revision. Choose the model and context window in Workspace Agent settings.</dd></div>
+                                    <div><dt className="font-medium text-foreground">Browser</dt>
+                                        <dd>CPU threads, Top K, Min P, repetition penalty and session reuse apply on this device. Qwen supports thinking. Text tool calling is available on text turns.</dd></div>
+                                    <div><dt className="font-medium text-foreground">Docker and connected providers</dt>
+                                        <dd>Use native tools where supported. Providers can further restrict sampling, stop phrases, context and deadlines. Device-only references stay in the browser.</dd></div>
+                                    <div><dt className="font-medium text-foreground">Hugging Face Spaces</dt>
+                                        <dd>The Gradio preset accepts messages only. It uses greedy decoding and a 512-token reply limit. Tool calls, sampling overrides and stop phrases are unavailable.</dd></div>
+                                </dl>
+                            </details>
                             <section aria-label="Turn budget" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 p-3">
                                 <div className="min-w-0 space-y-1">
                                     <h4 className="text-sm font-medium">Turn budget</h4>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {hashPassword} from '../../../packages/backend/node_modules/@frontbase/edge-infra/dist/index.js';
 import {readInspection,inspectionHeader} from '../../../packages/agent/dist/control-plane/index.js';
 import {application,publishVisitor,prompt} from './application.mjs';
-import {freeze,qualify,free,root,clean} from './bank.mjs';
+import {custom,checkCustom,freeze,qualify,free,root,clean} from './bank.mjs';
 import {open} from './provider.mjs';
 
 const target=process.argv[2],pilot=process.argv.includes('--pilot');
@@ -14,13 +14,14 @@ const tick=setInterval(()=>{minimum=Math.min(minimum,free());if(minimum<2250)gua
 const fixture={hosted:true,model:'qwen3.5-0.8b',close(){},async run(){
     return new Response('data: {"choices":[{"index":0,"delta":{"content":"fixture"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n').body;
 }};
-let binding,upstream;
+let binding,upstream,packet;
 const header='x-frontbase-continuation';
 try{
     binding=target==='fixture'?fixture:await open(target);
     const runner={model:binding.model,hosted:binding.hosted,contextWindow:4096,async run(model,input,signal){
         made++;
         upstream=signal;
+        if(mode==='custom')packet=input;
         guard.signal.throwIfAborted();
         assert.equal(model,binding.model);
         assert.equal(input.stream,true);
@@ -48,7 +49,11 @@ try{
         return original(req,...args);
     };
     const ask=(content,token,cookie=auth.cookie,signal=guard.signal)=>send(root+'chat',{
-        source:'binding:local-edge',model:binding.model,harness:true,messages:[{role:'user',content}]
+        source:'binding:local-edge',model:binding.model,harness:true,...(mode==='custom' && {screen:'settings'}),
+        messages:[...(mode==='custom' ? [
+            {role:'user',content:'Trim this exchange.'},{role:'assistant',content:'Dropped.'},
+            {role:'user',content:'We are talking about directions.'},{role:'assistant',content:'Understood.'}
+        ] : []),{role:'user',content}]
     },{cookie,[inspectionHeader]:'1',...(token&&{[header]:token})},'POST',signal);
     const turn=async(q,{after,op,id,generate=false}={})=>{
         const start=performance.now(),before=made;
@@ -96,6 +101,24 @@ try{
     await stale(revokedAsk.token,auth.cookie,401);
     auth.cookie=await host.login('primary');
     revoked=true;
+    if(process.env.FRONTAGENT_VERIFY_SETTINGS==='1'){
+        await w.publish(custom);
+        assert.deepEqual((await w.profile()).profile,custom);
+        mode='custom';
+        const result=await turn('What does a compass do?',{generate:true});
+        checkCustom(result);
+        assert.equal(packet.messages[0].content,'Current screen: settings\nAnswer the question briefly.\nUse one short sentence.');
+        assert.deepEqual(packet.messages.slice(1).map(m=>m.content),
+            ['We are talking about directions.','Understood.','What does a compass do?']);
+        assert.equal(packet.temperature,0.2);
+        assert.equal(packet.top_p,0.88);
+        assert.equal(packet.max_tokens,48);
+        assert.deepEqual(packet.stop,['END_OF_RESPONSE']);
+        assert(!packet.tools?.length && !('browserThreads' in packet) && !('browserMinP' in packet));
+        console.log('PASS published custom revision, block order, one prior turn, Direct and sampler packet',result.updates);
+        packet=undefined;
+        mode='live';
+    }
     await w.direct();
     const direct=await turn('What direction is opposite east?',{generate:true});
     assert.equal(direct.report.mode,'direct');assert.equal(direct.report.passes,1);assert.equal(direct.report.offered,0);

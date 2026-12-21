@@ -1,5 +1,5 @@
 import { planContext, type ContextItem } from './context-budget.ts';
-import { WORKSPACE_PROMPT_BLOCKS, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, KERNEL_MAX_TOOL_STEPS, type GenerationParams, type WorkspacePromptBlock, type LoopSettings } from "./types.ts";
+import { WORKSPACE_STUDIO_BLOCKS, WORKSPACE_PROMPT_BLOCKS, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, KERNEL_MAX_TOOL_STEPS, type GenerationParams, type WorkspacePromptBlock, type LoopSettings } from "./types.ts";
 
 export type WorkspaceGeneration = Pick<GenerationParams, "temperature" | "topP" | "maxOutputTokens">;
 export const defaultGeneration: WorkspaceGeneration = { temperature: null, topP: null, maxOutputTokens: null };
@@ -47,8 +47,11 @@ export function loopPolicyError(loop: LoopSettings): string {
       new Set(chain.map(t=>JSON.stringify([t.source,t.model]))).size!==chain.length))
     return "Choose up to four different fallback models.";
   const order = loop.promptOrder;
-  if (order !== undefined && (!Array.isArray(order) || order.length !== WORKSPACE_PROMPT_BLOCKS.length ||
-    !WORKSPACE_PROMPT_BLOCKS.every(block => order.includes(block)))) return "Include each instruction block exactly once.";
+  if (order !== undefined && (!Array.isArray(order) || ![WORKSPACE_PROMPT_BLOCKS, WORKSPACE_STUDIO_BLOCKS].some(
+    blocks => order.length === blocks.length && blocks.every(block => order.includes(block))
+  ))) return "Include each instruction block exactly once.";
+  if (loop.responseGuidance !== undefined && (typeof loop.responseGuidance !== "string" || loop.responseGuidance.length > 600))
+    return "Keep response format instructions within 600 characters.";
   if (loop.toolGuidance !== undefined && (typeof loop.toolGuidance !== "string" || loop.toolGuidance.length > 1200))
     return "Use up to 1,200 characters for tool instructions.";
   if (loop.maxModelPasses != null && (!Number.isSafeInteger(loop.maxModelPasses) || loop.maxModelPasses < 1 || loop.maxModelPasses > KERNEL_MAX_TOOL_STEPS))
@@ -107,30 +110,43 @@ export function relevantEntries<T extends { name: string; description: string }>
 }
 
 export function workspacePromptOrder(loop?: LoopSettings): WorkspacePromptBlock[] {
-  if (loop?.promptOrder) return [...loop.promptOrder];
-  return loop?.skillPosition === "before"
+  const order: WorkspacePromptBlock[] = loop?.promptOrder ? [...loop.promptOrder] : loop?.skillPosition === "before"
     ? ["skills", "instructions", "context", "tools", "views"]
     : [...WORKSPACE_PROMPT_BLOCKS];
+  if (!order.includes("screen")) order.splice(order.indexOf("context") + 1, 0, "screen");
+  if (!order.includes("response")) order.push("response");
+  return order;
 }
 
 /** Only trusted instruction blocks can move. Message roles and tool schemas stay with the model adapter. */
-export function workspaceInstructions(
-  system: string, loop: LoopSettings | undefined, query: string, skills: Skill[],
+export function workspaceInstructionPlan(
+  prompt: string, loop: LoopSettings | undefined, query: string, skills: Skill[],
   turn: { context?: string; hasTools?: boolean } = {},
-): string {
+) {
   const selected = loop?.skillMode === "off" ? [] : loop?.skillMode === "relevant" ? relevantEntries(query, skills) : skills;
+  // Only the host-supplied live labels are split. Never parse authored prompt text or message data.
+  const context = turn.context?.trim() ?? "";
+  const screen = context.match(/(?:^|\n)(Current screen: [a-z-]+)$/)?.[1] ?? "";
   const blocks: Record<WorkspacePromptBlock,string> = {
-    instructions: system,
-    context: turn.context?.trim() ?? "",
+    instructions: prompt,
+    context: screen ? context.slice(0, -screen.length).trimEnd() : context,
+    screen,
+    response: loop?.responseGuidance?.trim() ?? "",
     tools: turn.hasTools && workspaceLimits(loop).calls ? loop?.toolGuidance?.trim() ?? "" : "",
     views: loop?.views ? 'For a visual result, reply with exactly one line of OpenUI Lang: root = Card("Title","Summary") or root = Metric("Label","Value"). Use JSON strings. Otherwise reply normally.' : "",
     skills: selected.length ? "Workspace skill instructions:\n" + selected.map(skill =>
       skill.name + ": " + skill.description).join("\n").slice(0, 6000) : "",
   };
-  return workspacePromptOrder(loop).reduce((text, key) => {
-    const separator = !text ? "" : key === "context" ? "\n\n" : "\n";
-    return blocks[key] ? text + separator + blocks[key] : text;
+  const included = workspacePromptOrder(loop).filter(key => blocks[key]);
+  const system = included.reduce((text, key, i) => {
+    const gap = key === "context" || (key === "screen" && included[i - 1] !== "context");
+    return text + (!text ? "" : gap ? "\n\n" : "\n") + blocks[key];
   }, "");
+  return {system, included};
+}
+
+export function workspaceInstructions(...args: Parameters<typeof workspaceInstructionPlan>): string {
+  return workspaceInstructionPlan(...args).system;
 }
 
 /** Per-turn barrier. At most four explicitly read-only operations share a batch.

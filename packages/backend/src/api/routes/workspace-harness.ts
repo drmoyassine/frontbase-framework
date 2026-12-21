@@ -1,5 +1,5 @@
 import { hostedConversation, routedResponse, type RouteIdentity } from './workspace-continuation.js';
-import { inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,workspaceRoutingEnabled,WORKSPACE_MAX_TURN_MS, resolveWorkspaceBranch, workspaceGrants, workspaceInstructions, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,workspaceRoutingEnabled,WORKSPACE_MAX_TURN_MS, resolveWorkspaceBranch, workspaceGrants, workspaceInstructionPlan, type WorkspacePromptBlock, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     harnessTurnBudget, runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -66,6 +66,8 @@ export async function runHostedWorkspaceHarness(options: {
     complete: typeof fetch;
     anthropic?: { base: string; key: string };
     toolCalling: boolean;
+    /** A server preset that accepts only messages, e.g. the Gradio Space. */
+    fixedReplyLimit?: number;
     preview?: FrontbaseWorkspaceDraft;
     handoff?: boolean;
     linked?: boolean;
@@ -98,6 +100,11 @@ export async function runHostedWorkspaceHarness(options: {
         return Response.json({ detail: 'The published workspace profile is unavailable.' }, { status: selected.status });
     }
     const settings = await selected.json() as WorkspaceProfile;
+    // A fixed preset ignores custom samplers. Reserve its output without changing the saved revision.
+    const presetGeneration = options.fixedReplyLimit
+        ? {temperature:null, topP:null, maxOutputTokens:options.fixedReplyLimit} : undefined;
+    // Pin every tool dispatch to the grant revision, including drafts and Tool loop.
+    if(settings.routingTag) headers.set('x-frontbase-routing-tag',settings.routingTag);
     // Never silently fall back to a different audience, or run a different
     // profile without its required evidence. Preview and handoff are separate turns.
     const binding=options.knowledge ?? options.memory;
@@ -121,7 +128,7 @@ export async function runHostedWorkspaceHarness(options: {
             execution:'server', name:options.reviewer.name, systemPrompt:options.reviewer.instructions,
             messages, tools:[], model:workspaceCompatibleModel(modelId,complete),
             loop:{...settings.profile?.loop,mode:'direct',handoff:'off',writePolicy:'deny'},
-            generation:settings.profile?.generation, signal:request.signal,
+            generation:presetGeneration ?? settings.profile?.generation, signal:request.signal,
         });
     }
     if (options.preview) {
@@ -166,10 +173,11 @@ export async function runHostedWorkspaceHarness(options: {
                 });
             },
         })) : [];
-    function inspected(response:Response,route:InspectionRoute,generated:boolean) {
+    function inspected(response:Response,route:InspectionRoute,generated:boolean,blocks?:WorkspacePromptBlock[]) {
         if(!options.canInspect||request.headers.get(inspectionHeader)!=='1'||!response.ok||options.handoff)return response;
         const snapshot=workspaceInspection(active,route,tools.length,active?.loop!==settings.profile?.loop,
-            generated?'native':'none',generated?harnessTurnBudget(active?.loop):active?.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS);
+            generated?'native':'none',generated?harnessTurnBudget(active?.loop):active?.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,blocks);
+        if(generated && options.fixedReplyLimit)snapshot.output=options.fixedReplyLimit;
         response.headers.set(inspectionHeader,JSON.stringify(snapshot));
         return response;
     }
@@ -182,7 +190,6 @@ export async function runHostedWorkspaceHarness(options: {
         if(answer?.text)return inspected(routedResponse(answer),'calculation',false);
     }
     if(routed && active && options.identity && settings.routingTag){
-        headers.set('x-frontbase-routing-tag',settings.routingTag);
         const session=await hostedConversation(options.identity,request,settings.routingTag);
         if(continuation&&!session.cursor)return Response.json({detail:'The pending request changed. Please start again.'},{status:409});
         const signal=AbortSignal.any([request.signal,AbortSignal.timeout(Math.min(active.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,WORKSPACE_MAX_TURN_MS))]);
@@ -204,7 +211,7 @@ export async function runHostedWorkspaceHarness(options: {
         if(plan.kind==='answer'||plan.kind==='reason')tools=[];
         else if(active.loop?.mode==='smart')tools=relevantEntries(query,tools);
     }
-    const systemPrompt = workspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, binding ? [] : skills, {
+    const {system:systemPrompt,included} = workspaceInstructionPlan(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, binding ? [] : skills, {
         context: binding?'':workspaceContextSuffix(active?.context, options.role, options.screen), hasTools: tools.length > 0,
     });
     const model = anthropic
@@ -216,7 +223,9 @@ export async function runHostedWorkspaceHarness(options: {
         ...(options.memory && {memory:options.memory}),
         execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
         context: { ...active?.context, fragments, window: options.modelWindow ?? active?.context?.budget ?? 4096 },
-        messages: history, tools, model, vision: options.vision, loop: active?.loop, generation: active?.generation, signal: request.signal,
+        messages: history, tools, model, vision: options.vision, loop: active?.loop, generation: presetGeneration ?? active?.generation, signal: request.signal,
     });
-    return inspected(response,options.knowledge?'references':options.memory?'linked':'model',true);
+    if(response.ok && settings.routingTag && tools.some(t=>t.write!==false))
+        response.headers.set('x-frontbase-routing-tag',settings.routingTag);
+    return inspected(response,options.knowledge?'references':options.memory?'linked':'model',true,included);
 }

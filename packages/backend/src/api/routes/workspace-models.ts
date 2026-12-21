@@ -12,6 +12,7 @@ import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
 import { canPreviewWorkspaceDraft, defaultWorkspaceAgentPrompt, workspaceAgentProfile, profileKey } from './workspace-agent-profile.js';
 
+import { spaceReplyTokens } from './huggingface-app.js';
 import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
 
@@ -393,6 +394,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                     !await link.memory.source.read(link.memory.recipient,destination,c.req.raw.signal).catch(()=>null)))
                     return c.json({detail:'Linked memory is unavailable.'},403);
                 return await runHostedWorkspaceHarness({
+                    ...(source.provider==='huggingface'&&{fixedReplyLimit:spaceReplyTokens}),
                     ...(link&&{memory:link.memory,linked:true}),
                     request:c.req.raw, dispatch:request=>app.fetch(request), canInspect:canPreviewWorkspaceDraft(c.get('principal')),
                     identity:{store:kv(t),tenant:t,owner:profileKey(c.get('principal'))??'',source:source.id,model},

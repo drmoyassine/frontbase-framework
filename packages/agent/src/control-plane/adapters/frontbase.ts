@@ -238,7 +238,7 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
         "browserRepetitionPenalty", "stopSequences", "browserRetentionMinutes", "browserThreads",
         "browserMinP", "browserTopK", "reusePrefix", "handoff", "directWhen", "thinking", "views", "calculation",
         "mode", "writePolicy", "skillMode", "skillPosition", "readRetries", "readFailure", "fallbackModels", "promptOrder",
-        "toolGuidance", "maxModelPasses", "parallelReads",
+        "toolGuidance", "responseGuidance", "maxModelPasses", "parallelReads",
       ]) {
         if (input.loop[field] !== undefined) loop[field] = input.loop[field];
       }
