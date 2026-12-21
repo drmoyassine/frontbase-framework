@@ -66,7 +66,9 @@ mkdirSync(join(supaGrantDir,'oauth'),{recursive:true,mode:0o700});
 writeFileSync(join(supaGrantDir,'oauth',createHash('sha256').update('connection:apply-grant').digest('hex')+'.json'),JSON.stringify({key:'connection:apply-grant',value:await grantCipher.encrypt(JSON.stringify({actor:{tenant:'_root',subject:env.FRONTBASE_INSTALLATION_ID},authorization:{provider:'supabase',accessToken:'expiring-apply-token',refreshToken:'expiring-apply-refresh',expiresAt:Date.now()+1000,scopes:['projects.read','database.write'],accounts:[{id:'dockerproj',name:'Docker project'}]},createdAt:Date.now()}))}),{mode:0o600});
 const walkVolume=directory=>readdirSync(directory,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walkVolume(join(directory,entry.name)):[join(directory,entry.name)]);
 let grantCookie,refreshBodies=[];
-const previousFetch=globalThis.fetch;globalThis.fetch=async(url,init)=>{assert.equal(String(url),'https://api.supabase.com/v1/oauth/token');refreshBodies.push(new URLSearchParams(init.body));return Response.json({access_token:grantToken,refresh_token:'rotated-apply-refresh',token_type:'bearer',expires_in:3600});};
+const previousFetch=globalThis.fetch;globalThis.fetch=async(url,init)=>{assert.equal(String(url),'https://api.supabase.com/v1/oauth/token');
+ assert.equal(new Headers(init.headers).get('authorization'),'Basic '+btoa('sb-apply-client:sb-apply-secret'));
+ refreshBodies.push(new URLSearchParams(init.body));return Response.json({access_token:grantToken,refresh_token:'rotated-apply-refresh',token_type:'bearer',expires_in:3600});};
 let grantApplied;
 try{
  const grantRequest=async(path,body,authenticated=true)=>grantHost.fetch(new Request(origin+'/frontbase-bootstrap/'+path,{method:body===undefined?'GET':'POST',headers:{origin,'content-type':'application/json',...(authenticated&&grantCookie?{cookie:grantCookie}:{})},body:body===undefined?undefined:JSON.stringify(body)}));
@@ -79,7 +81,8 @@ try{
  grantApplied=await grantRequest('api/apply',{reviewId:grantReviewId,credentials:{}});
 }finally{globalThis.fetch=previousFetch;}
 assert.equal(grantApplied.status,200);assert.equal((await grantApplied.json()).phase,'active','grant-resolved provisioning activates');
-assert.equal(refreshBodies.length,1);assert.equal(refreshBodies[0].get('grant_type'),'refresh_token');assert.equal(refreshBodies[0].get('refresh_token'),'expiring-apply-refresh');assert.equal(refreshBodies[0].get('client_id'),'sb-apply-client');
+assert.equal(refreshBodies.length,1);assert.equal(refreshBodies[0].get('grant_type'),'refresh_token');assert.equal(refreshBodies[0].get('refresh_token'),'expiring-apply-refresh');assert.equal(refreshBodies[0].has('client_id'),false);
+assert.equal(refreshBodies[0].has('client_secret'),false);
 assert.equal(grantCalls.length,2,'emptiness check then DDL');
 for(const call of grantCalls)assert.equal(call.init.headers.authorization,'Bearer '+grantToken);
 assert.match(JSON.parse(grantCalls.at(-1).init.body).query,/CREATE SCHEMA IF NOT EXISTS "frontbase_edge_oauth_state";/);

@@ -46,8 +46,6 @@ import { dirname, join } from 'node:path';
 import { validateStagedConsole } from './console-pin.mjs';
 import { verifyHostArtifact } from './verify-host-artifact.mjs';
 import { DEPLOY_SECRET_NAMES as SECRET_NAMES, deploymentEnvironment } from './deploy-environment.mjs';
-import {vercelOperation,vercelOperationArgs,vercelOperationListArgs,assertVercelOperationMatch} from './deployment-setup/vercel-operation.mjs';
-import {readManagedRuntimeManifest} from '../packages/edge-core/dist/deployment.js';
 import { prepareVercelEnvironment, assertVercelTarget, updateVercelEnvironment, vercelDeploymentUrl, assertVercelIntegration, assertVercelPreviewHistory, assertVercelDeployment } from './vercel-deployment-policy.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -70,7 +68,10 @@ if(!['preview','production'].includes(environment))throw Error('invalid_vercel_e
 
 // ---- 0. Build + gates: judge the exact tree that is about to ship ----
 console.log('→ building examples/cf-full (vercel Node bundle + api/cms.mjs + console-dist)...');
-const build = spawnSync('node', ['build.mjs', '--target', 'vercel'], { cwd: exampleRoot, stdio: 'inherit' });
+// Rebuild workspace inputs too. A local dist directory can predate source edits.
+const build = spawnSync('pnpm', ['build', '--target', 'vercel'], {
+    cwd: repoRoot, stdio: 'inherit', shell: process.platform === 'win32',
+});
 if (build.status !== 0) {
     console.error('\n✗ build failed — fix the error above before deploying.');
     process.exit(1);
@@ -93,6 +94,12 @@ if (dryRun) {
     console.log('\n✓ dry-run: build + gates passed. No host calls made.');
     process.exit(0);
 }
+
+// The operation helpers depend on the workspace output produced above.
+// Import after build so even an empty checkout can pass the dry run.
+const { readManagedRuntimeManifest } = await import(new URL('../packages/edge-core/dist/deployment.js', import.meta.url));
+const { vercelOperation, vercelOperationArgs, vercelOperationListArgs, assertVercelOperationMatch } =
+    await import(new URL('./deployment-setup/vercel-operation.mjs', import.meta.url));
 
 // ---- 1. Collect secrets (env → stdin JSON overrides). Never argv. ----
 let secrets = {};

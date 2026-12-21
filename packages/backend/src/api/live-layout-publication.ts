@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {compileRequestPlan,registerRequestPlan,type PublishedRequestPlan} from './published-request-plan.js';
 import type {DbRunner} from '@frontbase/edge-infra';
 import {stableStringify} from '@frontbase/compiler/manifest';
 import {directoryConfigurationSchema,immutableDirectoryConfiguration,liveViewBindings,projectSharedDirectoryPreview,projectTemplatePresentation,compilePublishedDirectoryProjection,type PublishedDirectoryProjectionPlan} from '@frontbase/edge-core/directory/configuration';
@@ -50,7 +51,7 @@ export type LiveLayoutPublication=z.infer<typeof liveLayoutPublicationSchema>;
 type Template = LiveLayoutPublication['templates'][number];
 type StaticPage = LiveLayoutPublication['staticPages'][number];
 type LayoutReference<T> = Omit<T, 'layout'> & { artifact: string };
-type LayoutArtifact = { version: 1; layout: PageLayoutData; displayPlan: DisplaySurfacePlan; translationIds?:TranslationIdentityPlan; directoryPlan?:PublishedDirectoryProjectionPlan; renderPlan?:PublishedRenderPlan };
+type LayoutArtifact = { version: 1; requestPlan?:PublishedRequestPlan; layout: PageLayoutData; displayPlan: DisplaySurfacePlan; translationIds?:TranslationIdentityPlan; directoryPlan?:PublishedDirectoryProjectionPlan; renderPlan?:PublishedRenderPlan };
 const renderInstructions = z.object({
     version:z.literal(1),
     nodes:z.array(z.tuple([z.string(),z.object({type:z.string(),classification:z.enum(['static','interactive','data','layout','landing','unknown']),styleInput:z.string(),responsiveCss:z.string(),visibilityCss:z.string()}).strict()])).max(20000),
@@ -85,6 +86,7 @@ const artifactEnvelope = z.object({
         return !!plan && plan.version === 1 && Array.isArray(plan.nodes) && Array.isArray(plan.programs) && Array.isArray(plan.interpolations);
     }),
     renderPlan:renderInstructions.optional(),
+    requestPlan:z.custom<PublishedRequestPlan>(value=>!!value&&typeof value==='object'&&(value as PublishedRequestPlan).version===1).optional(),
     translationIds:translationIdentityPlanSchema.optional(),
     directoryPlan:z.custom<PublishedDirectoryProjectionPlan>(value=>!!value&&typeof value==='object'&&(value as PublishedDirectoryProjectionPlan).version===1).optional(),
 }).strict();
@@ -175,6 +177,10 @@ export class LiveLayoutPublicationStore{
             if (raw === null) throw Error('published_layout_artifact_unavailable');
             // Full authored layout/plan validation takes place before this digest enters the index.
             const artifact = artifactEnvelope.parse(await decodeVerified(raw, page.artifact, 4_000_000));
+            if (artifact.requestPlan) {
+                freezeLayout(artifact);
+                registerRequestPlan(artifact.layout, artifact.requestPlan);
+            }
             return remember(artifacts, this.db, key, artifact, 32);
         }};
     }
@@ -224,7 +230,9 @@ export class LiveLayoutPublicationStore{
             const displayPlan=displayPlans[page.pageId]!;
             const directoryPlan=compilePublishedDirectoryProjection(layout as unknown as PageLayoutData);
             // Compile from the canonical bytes the loader will restore. CSS declaration order is significant.
-            const renderPlan=compilePublishedRenderPlan(JSON.parse(stableStringify(layout)) as PageLayoutData);
+            const canonical=JSON.parse(stableStringify(layout)) as PageLayoutData;
+            const renderPlan=compilePublishedRenderPlan(canonical);
+            const requestPlan=compileRequestPlan(canonical,validated.locales);
             let translationIds:TranslationIdentityPlan|undefined;
             if(projectId){
                 try{
@@ -236,7 +244,8 @@ export class LiveLayoutPublicationStore{
                     if(!(error instanceof z.ZodError))throw error;
                 }
             }
-            let raw = stableStringify({version: 1, layout, displayPlan, translationIds, directoryPlan, renderPlan});
+            let raw = stableStringify({version: 1, layout, displayPlan, translationIds, directoryPlan, renderPlan, requestPlan});
+            if (raw.length > 4_000_000) raw = stableStringify({version: 1, layout, displayPlan, translationIds, directoryPlan, renderPlan});
             // Preserve the existing size allowance for layout/binding content.
             if (raw.length > 4_000_000) raw = stableStringify({version: 1, layout, displayPlan, translationIds});
             if (translationIds && raw.length > 4_000_000) raw = stableStringify({version: 1, layout, displayPlan});

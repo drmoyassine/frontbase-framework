@@ -308,13 +308,15 @@ const postgresUnavailable = {
 const NODE_BUILTINS = [...new Set([...builtinModules, ...builtinModules.map((name) => `node:${name}`)])];
 
 const bootstrapAssets=hostedAssets();
-const bootstrapAssetPlugin = {
+const bootstrapAssetsFor = (bundleApp) => ({
     name: 'bootstrap-assets',
     setup(build) {
-        build.onResolve({ filter: /packages\/edge-core\/dist\/deployment\.js$/ },
-            () => ({ path: '@frontbase/edge-core/deployment', external: true }));
-        build.onResolve({ filter: /packages\/backend\/dist\/(?:index|api\/deployment-storage|hosted-bootstrap)\.js$/ },
-            () => ({ path: '@frontbase/backend', external: true }));
+        if (!bundleApp) {
+            build.onResolve({ filter: /packages\/edge-core\/dist\/deployment\.js$/ },
+                () => ({ path: '@frontbase/edge-core/deployment', external: true }));
+            build.onResolve({ filter: /packages\/backend\/dist\/(?:index|api\/deployment-storage|hosted-bootstrap)\.js$/ },
+                () => ({ path: '@frontbase/backend', external: true }));
+        }
         build.onResolve({ filter: /packages\/edge-infra\/dist\/index\.js$/ },
             () => ({ path: '@frontbase/edge-infra', external: true }));
         // Keep Node resolution in edge-infra so the helper can load its PostgREST dependency.
@@ -325,7 +327,8 @@ const bootstrapAssetPlugin = {
         build.onLoad({ filter: /.*/, namespace: 'bootstrap' },
             () => ({ contents: 'export default ' + JSON.stringify(bootstrapAssets), loader: 'js' }));
     },
-};
+});
+const bootstrapAssetPlugin = bootstrapAssetsFor(false);
 const bootstrapAssetsPlugin={name:"portable-bootstrap-assets",setup(build){build.onResolve({filter:/^virtual:bootstrap-assets$/},()=>({path:"assets",namespace:"bootstrap-assets"}));build.onLoad({filter:/.*/,namespace:"bootstrap-assets"},()=>({contents:"export default "+JSON.stringify(bootstrapAssets),loader:"js"}));}};
 
 // One emit shape for every self-contained edge artifact (the worker and the new
@@ -336,6 +339,10 @@ async function emitEdgeArtifact({ entry, outfile, extraPlugins = [], extraDefine
         ...shared,
         define: {...shared.define, ...extraDefines, __FRONTBASE_NATIVE_VERCEL__: JSON.stringify(nativeVercelMetadata)},
         platform,
+        // The Node function is ESM (strict by definition). Use one emit config
+        // for both workspace aliases and relative imports of the same compiled JS.
+        // No per-package tsconfig lookup or order-dependent strict prologues.
+        ...(outfile === 'dist/vercel.mjs' ? { tsconfigRaw: { compilerOptions: { alwaysStrict: false } } } : {}),
         entryPoints: [entry],
         outfile: join(here, outfile),
         minify: true,
@@ -524,10 +531,9 @@ if (emits('vercel')) {
     // the zero-config function glob runs BEFORE the build command (vercel build
     // emits builds.json listing only @vercel/static-build even though this file
     // exists on disk post-build; static files DO keep post-build collection).
-    // So the function must be TRACKED. Write-if-changed: consecutive builds can
-    // differ by ~50 bytes of minifier styling inside the inlined client bundle;
-    // an unchanged engine must not dirty git. The byte-sync gate
-    // (test:vercel-config) fails when this file and dist/vercel.mjs drift apart.
+    // So the function must be TRACKED. The runtime gate checks the staged
+    // pair. CI separately compares the neutral build to the Git blob because
+    // staging can otherwise hide a stale upload snapshot.
     const API_STAGE = join(here, 'api');
     mkdirSync(API_STAGE, { recursive: true });
     const apiCmsPath = join(API_STAGE, 'cms.mjs');
@@ -585,20 +591,20 @@ if (all) {
 }
 
 if (emits('docker')) {
-    // 4. Node server build — the self-host/Docker entry (src/node.ts → dist/node.mjs).
-    //    Identical shape to the smoke build above (same rationale: external packages
-    //    so the libsql native binding and workspace @frontbase/* dist resolve from
-    //    node_modules at runtime); the only difference is the entrypoint. Served by
-    //    `node dist/node.mjs` (npm script start:node) or the Dockerfile CMD.
+    // Fold pure application modules into the Node entry. Leave infrastructure
+    // and its driver tree in its own package so pnpm and native bindings resolve
+    // from their owners. Share the server and validation libraries with the host.
     await esbuild.build({
         ...shared,
         platform: 'node',
-        packages: 'external',
+        // CommonJS dependencies of the ESM bundle require Node built-ins.
+        banner: { js: "import { createRequire as __nodeRequire } from 'node:module'; const require = __nodeRequire(import.meta.url);" },
+        external: ['@frontbase/edge-infra', '@libsql/client', '@hono/node-server', 'hono', 'zod'],
         target: 'node22',
         entryPoints: ['src/node-entry.ts'],
         outfile: join(here, 'dist', 'node.mjs'),
         minify: false,
-        plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetPlugin],
+        plugins: [inlineSwPlugin, consoleShellPlugin, inlineClientPlugin, bootstrapAssetsFor(true)],
     });
 }
 
