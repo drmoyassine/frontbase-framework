@@ -47,3 +47,4 @@ export * from "./adapters/frontbase.ts";
 export * from "./offline-memory.ts";
 export * from "./workspace-requests.ts";
 export * from "./workspace-routing.ts";
+export * from "./workspace-inspection.ts";

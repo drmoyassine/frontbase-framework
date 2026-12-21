@@ -236,7 +236,7 @@ function validateWorkspaceDraft(input: unknown): ValidationResult<FrontbaseWorks
       if (policyError) issues.push({ path: "loop", message: policyError });
       for (const field of [
         "browserRepetitionPenalty", "stopSequences", "browserRetentionMinutes", "browserThreads",
-        "browserMinP", "browserTopK", "reusePrefix", "handoff", "directWhen", "thinking", "views",
+        "browserMinP", "browserTopK", "reusePrefix", "handoff", "directWhen", "thinking", "views", "calculation",
         "mode", "writePolicy", "skillMode", "skillPosition", "readRetries", "readFailure", "fallbackModels", "promptOrder",
         "toolGuidance", "maxModelPasses", "parallelReads",
       ]) {

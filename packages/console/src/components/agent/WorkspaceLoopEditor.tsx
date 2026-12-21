@@ -1,6 +1,6 @@
 import { lazy, Suspense, useId, useState } from 'react';
 import { ArrowDown, ArrowRight, Brain, CheckCheck, ListChecks, MessageSquare, ShieldCheck, Timer, Wrench, type LucideIcon } from 'lucide-react';
-import { KERNEL_MAX_TOOL_STEPS, loopPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
+import { workspaceLimits, KERNEL_MAX_TOOL_STEPS, loopPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -43,12 +43,14 @@ export function workspaceLoopError(loop?: LoopSettings): string {
 export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, openSettings, activeStep }: Props) {
     const [branches, setBranches] = useState(false);
     const [selected, select] = useState<Step>('model');
+    const calculationHelp = useId();
     const description = useId();
     const limitsHelp = useId();
     const preset = loop?.mode ?? 'smart';
     const onePass = preset === 'direct' || loop?.maxModelPasses === 1;
     const showTools = toolCount > 0 && !onePass;
     const focus = !showTools && ['access', 'denied', 'tool', 'result', 'stop'].includes(selected) ? 'model' : selected;
+    const limits=workspaceLimits(loop);
     const calls = loop?.maxToolSteps ?? WORKSPACE_DEFAULT_TOOL_CALLS;
     const toolLabel = toolCount + (toolCount === 1 ? ' tool' : ' tools');
     const callLabel = calls + (calls === 1 ? ' call' : ' calls') + ' max';
@@ -99,6 +101,22 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 : preset === 'tools' ? 'Offer all permitted tools. The model decides which to use.'
                 : 'Find relevant tools before answering. The browser uses MiniLM. Hosted models use keyword matching when you select Smart.'}</p>
         </fieldset>
+        {preset==='smart' && !onePass && <details className="rounded-lg border px-3 py-2">
+            <summary className="cursor-pointer font-medium">Smart answers</summary>
+            <div className="mt-3 space-y-2">
+                <label className="grid min-w-0 gap-1">Simple calculations
+                    <select className="h-9 min-w-0 rounded border bg-background px-2"
+                        aria-describedby={calculationHelp} value={loop?.calculation ?? 'auto'}
+                        onChange={e=>updateLoop({calculation:e.target.value as LoopSettings['calculation']})}>
+                        <option value="auto">Automatic</option>
+                        <option value="exact">Use the built-in calculator</option>
+                        <option value="model">Ask the model</option>
+                    </select>
+                </label>
+                <p id={calculationHelp} className="text-xs text-muted-foreground">With the standard prompt, Smart can answer simple integer questions without a model call. Automatic uses the model with custom response settings. Custom instructions and skills always use the model.</p>
+                <p className="text-xs text-muted-foreground">Ambiguous workspace requests can pause for clarification. Changes still require approval. See the route taken in Test → Stats.</p>
+            </div>
+        </details>}
         {showTools && <details onToggle={e=>setBranches(e.currentTarget.open)}>
             <summary className="cursor-pointer font-medium">Conditional branch{loop?.directWhen && loop.directWhen!=='never'?' · Active':''}</summary>
             {branches && <Suspense fallback="Opening flow…">
@@ -144,9 +162,9 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                     onChange={e=>updateLoop({thinking:e.target.value as LoopSettings['thinking']})}>
                     <option value="default">Use browser settings</option>
                     <option value="off">Off</option>
-                    <option value="adaptive">Complex requests detected by MiniLM only</option>
+                    <option value="adaptive">Adaptive for complex requests</option>
                 </select>
-                {loop?.thinking==='adaptive' && <span className="text-xs text-muted-foreground">Requires Smart mode and a tool catalog. With no classification, reasoning stays off.</span>}
+                {loop?.thinking==='adaptive' && <span className="text-xs text-muted-foreground">Smart can use the workspace router or MiniLM. Other browser models skip Qwen thinking.</span>}
             </label>}
             {focus === 'context' && <div className="flex flex-wrap gap-3 py-2">
                 <label className="grid gap-1">Skill instructions
@@ -215,6 +233,9 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                         onChange={event => updateLoop({ turnBudgetMs: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>
             </div>
+            {!error && <p className="text-xs font-medium">Up to {limits.passes} model {limits.passes===1?'pass':'passes'} · {showTools ? (mode==='text'?limits.passes-1:limits.calls) : 0} tool calls
+                {loop?.turnBudgetMs ? ' · '+loop.turnBudgetMs.toLocaleString()+' ms' : ' · Runtime deadline'}
+            </p>}
             {error && <p role="alert" className="text-destructive">{error}</p>}
             <p id={limitsHelp} className="text-xs text-muted-foreground">
                 The last pass is for the answer. Leave passes blank for one per tool call plus the answer. Hosted runtimes may shorten the deadline.

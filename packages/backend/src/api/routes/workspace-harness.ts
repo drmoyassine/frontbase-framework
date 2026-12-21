@@ -1,8 +1,8 @@
 import { hostedConversation, routedResponse, type RouteIdentity } from './workspace-continuation.js';
-import { routeWorkspaceTurn,workspaceRoutingEnabled,WORKSPACE_MAX_TURN_MS, resolveWorkspaceBranch, workspaceGrants, workspaceInstructions, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,workspaceRoutingEnabled,WORKSPACE_MAX_TURN_MS, resolveWorkspaceBranch, workspaceGrants, workspaceInstructions, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
-    runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
+    harnessTurnBudget, runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
     type WorkspaceHarnessMessage, type WorkspaceHarnessTool,
 } from '@frontbase/agent/workspace-turn';
 import { defaultWorkspaceAgentPrompt } from './workspace-agent-profile.js';
@@ -74,6 +74,8 @@ export async function runHostedWorkspaceHarness(options: {
     /** Derived independently from the selected transport, never from the reference. */
     inferenceDestination?: 'docker' | 'remote';
     modelWindow?: number;
+    /** Resolved by the workspace API from the current principal, never the request body. */
+    canInspect?: boolean;
     /** Only an application-provided binding for a published agent may supply a note. */
     knowledge?: import('@frontbase/agent/control-plane').KnowledgeDiscovery;
     memory?: import('@frontbase/agent/workspace-turn').WorkspaceMemory;
@@ -83,6 +85,7 @@ export async function runHostedWorkspaceHarness(options: {
 }): Promise<Response> {
     const { request, dispatch, messages, modelId, complete, anthropic } = options;
     const headers = new Headers(request.headers);
+    headers.delete(inspectionHeader);
     headers.delete('x-frontbase-continuation');
     headers.delete('x-frontbase-routing-tag');
     headers.delete('content-length');
@@ -163,6 +166,21 @@ export async function runHostedWorkspaceHarness(options: {
                 });
             },
         })) : [];
+    function inspected(response:Response,route:InspectionRoute,generated:boolean) {
+        if(!options.canInspect||request.headers.get(inspectionHeader)!=='1'||!response.ok||options.handoff)return response;
+        const snapshot=workspaceInspection(active,route,tools.length,active?.loop!==settings.profile?.loop,
+            generated?'native':'none',generated?harnessTurnBudget(active?.loop):active?.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS);
+        response.headers.set(inspectionHeader,JSON.stringify(snapshot));
+        return response;
+    }
+    // An explicit arithmetic preference may be previewed without starting a
+    // continuation or executing a tool. Never reuse a live conversation here.
+    if(options.preview && !binding && !options.handoff && active?.loop?.calculation==='exact' &&
+        workspaceRoutingEnabled(active) && messages.at(-1)?.role==='user' && !messages.some(m=>m.images?.length) &&
+        !workspaceContextSuffix(active.context,options.role,options.screen)){
+        const answer=workspaceCalculation(active,query);
+        if(answer?.text)return inspected(routedResponse(answer),'calculation',false);
+    }
     if(routed && active && options.identity && settings.routingTag){
         headers.set('x-frontbase-routing-tag',settings.routingTag);
         const session=await hostedConversation(options.identity,request,settings.routingTag);
@@ -180,7 +198,7 @@ export async function runHostedWorkspaceHarness(options: {
             signal.throwIfAborted();
             const response=routedResponse(plan,token);
             if(plan.review)response.headers.set('x-frontbase-routing-tag',settings.routingTag);
-            return response;
+            return inspected(response,inspectionRoute(plan),false);
         }
         if(plan.fresh){history=messages.slice(-1);fragments=[];}
         if(plan.kind==='answer'||plan.kind==='reason')tools=[];
@@ -192,7 +210,7 @@ export async function runHostedWorkspaceHarness(options: {
     const model = anthropic
         ? workspaceModel(modelId, createAnthropic({ baseURL: anthropic.base, apiKey: anthropic.key, fetch: complete })(modelId))
         : workspaceCompatibleModel(modelId, complete);
-    return runWorkspaceHarnessTurn({
+    const response=await runWorkspaceHarnessTurn({
         ...(options.knowledge && {knowledge:{...options.knowledge,
             skills:skills.filter(s=>options.knowledge!.skills.includes(s.id)).map(s=>s.id)}}),
         ...(options.memory && {memory:options.memory}),
@@ -200,4 +218,5 @@ export async function runHostedWorkspaceHarness(options: {
         context: { ...active?.context, fragments, window: options.modelWindow ?? active?.context?.budget ?? 4096 },
         messages: history, tools, model, vision: options.vision, loop: active?.loop, generation: active?.generation, signal: request.signal,
     });
+    return inspected(response,options.knowledge?'references':options.memory?'linked':'model',true);
 }

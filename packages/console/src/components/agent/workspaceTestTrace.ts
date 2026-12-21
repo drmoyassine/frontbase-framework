@@ -1,3 +1,4 @@
+import type { WorkspaceInspection } from '@frontbase/agent/control-plane';
 import type { DeviceSession } from './deviceRuntimeSessions';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 
@@ -10,6 +11,10 @@ export type TestTrace = {
     prompt: string;
     steps: TurnObservation[];
     usage?: string;
+    decision?: WorkspaceInspection;
+    threads?: number;
+    thinking?: boolean;
+    outcome?: 'complete'|'failed'|'cancelled';
     allocation?:{window:number;before:number;used:number;ceiling:number;protectedTokens:number;sections:number[]};
     entries?:{section:number;tokens:number;required:boolean}[];
     prefix?:{reused:number;added:number};
@@ -46,11 +51,21 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
     if (path === 'Prompt only') record('model', 'Provider request');
     return {
         passUsage,
+        profile(current:WorkspaceAgentProfile) {
+            // The profile may have changed since the editor opened.
+            trace.prompt=current.profile?.systemPrompt ?? current.defaultPrompt;
+            emit({...trace});
+        },
+        inspection(decision:WorkspaceInspection) {
+            trace.decision=decision;
+            emit({...trace});
+        },
         device(session: DeviceSession): DeviceSession {
             return {
                 close: () => session.close(),
                 generate(...args) {
                     const [, , , , , , , , completion] = args;
+                    trace.thinking=completion?.thinking ?? args[1][0]?.thinking;
                     if (completion) trace.nativeTools = completion.tools?.map(tool => tool.function.name) ?? [];
                     // Runtime-added instructions can include retrieved personal or
                     // linked evidence. Keep only the editor's static prompt above.
@@ -63,6 +78,12 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
             };
         },
         status(value: string) {
+            const cpu=path==='Browser' && /^Reading prompt on CPU · ([1-9]|1[0-2]) threads?$/.exec(value);
+            if(cpu){
+                trace.threads=Number(cpu[1]);
+                emit({...trace});
+                return;
+            }
             if(path==='Browser' && /^Allocation [0-9]{1,8}(?:,[0-9]{1,8}){16}$/.test(value)){
                 const [window,before,used,ceiling,protectedTokens,...sections]=value.slice(11).split(',').map(Number);
                 if(window>0 && window<=32768 && used<=ceiling && ceiling<=window && protectedTokens<=used && used<=before){
@@ -109,6 +130,7 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
             record('reply', 'First reply text');
         },
         finish(outcome: 'complete' | 'failed' | 'cancelled') {
+            trace.outcome=outcome;
             trace.totalMs = elapsed();
             if (outcome === 'complete') record('reply', 'Turn finished');
             else record('stop', outcome === 'failed' ? 'Turn failed' : 'Turn cancelled');

@@ -100,6 +100,17 @@ function visiblePages(raw:unknown):PageChoice[]{
     return data.map(p=>({id:p.id,name:p.title}));
 }
 
+/** Shared by the owner router and the tool-free browser shortcut. The caller
+ * must first check its prompt, audience, context and branch eligibility. */
+export function workspaceCalculation(profile:FrontbaseWorkspaceDraft,query:string): WorkspaceRoute|undefined {
+    const preference=profile.loop?.calculation ?? 'auto';
+    if(preference==='auto' && profile.generation)return;
+    const text=integerArithmetic(query)??integerSequence(query);
+    if(text===undefined)return;
+    return preference==='model' ? {kind:'answer',reason:'model-calculation'} :
+        {kind:'answer',reason:'calculation',text};
+}
+
 export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<WorkspaceRoute>{
     const {profile,signal,scope,cursor}=o,loop=profile.loop,now=o.clock??Date.now;
     signal.throwIfAborted();
@@ -224,7 +235,7 @@ export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<Worksp
     if(input.kind==='answer'||/^(?:(?:select|pick|choose|use) )?(?:option|item|choice|number) #?\d+[.!?]?$/i.test(query))
         return ask('orphan','Which request would you like to make?');
     if(/^(?:please )?(?:update|rename|change|edit|create|delete|trigger|publish)\b/i.test(query)&&!grants().some(t=>t.write))return denied;
-    const calculation=!profile.generation&&(integerArithmetic(query)??integerSequence(query));
-    if(calculation)return {kind:'answer',reason:'calculation',text:calculation};
+    const calculation=workspaceCalculation(profile,query);
+    if(calculation)return calculation;
     return smart;
 }

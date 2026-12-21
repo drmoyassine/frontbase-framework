@@ -5,6 +5,9 @@ import type { DeviceSession } from './deviceRuntimeSessions';
 import { readWllamaCompletion } from './wllamaCompletion';
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
 
+// Resolve the actual native deadline only when this code has been loaded.
+export { harnessTurnBudget } from '@frontbase/agent/workspace-turn';
+
 type TurnOptions = {
     memory?:import('@frontbase/agent/workspace-turn').WorkspaceMemory;
     knowledge?:import('@frontbase/agent/control-plane').KnowledgeDiscovery;

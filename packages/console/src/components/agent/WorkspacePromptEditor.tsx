@@ -11,7 +11,7 @@ import { WorkspacePromptOrder } from './WorkspacePromptOrder';
 import { PromptSectionsEditor } from './PromptSectionsEditor';
 import { WorkspaceCapabilities } from './WorkspaceCapabilities';
 import { ContextAllocationSettings } from './ContextAllocationSettings';
-import { workspaceGrants, generationError, defaultGeneration, validContextAllocation } from '@frontbase/agent/control-plane';
+import { workspaceLimits, workspaceGrants, generationError, defaultGeneration, validContextAllocation } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
 import { assemblePrompt, defaultWorkspaceDraft, editProfile, runtimeProfile } from './promptSections';
 import { useAuthStore } from '@/stores/auth';
@@ -107,6 +107,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const published = { ...publicFields, profile: runtimeProfile(revision.active) };
     // A draft can narrow current permissions, never expand them. The API rechecks each call.
     const candidate = { ...publicFields, profile: { ...fields, systemPrompt, tools: workspaceGrants(revision.active?.loop, grants, registry.tools).filter(t => fields.tools.includes(t.name)).map(t => t.name) } };
+    const limits=workspaceLimits(draft.loop);
     const previous = revision.revisions.filter(item => item.revision !== revision.activeRevision).length;
     function showTools() {
         setTab('Prompt');
@@ -215,6 +216,20 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                                 <Input name="name" required value={draft.name} maxLength={100}
                                     onChange={e => setDraft({ ...draft, name: e.target.value })} />
                             </label>
+                            <section aria-label="Turn budget" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 p-3">
+                                <div className="min-w-0 space-y-1">
+                                    <h4 className="text-sm font-medium">Turn budget</h4>
+                                    <p className="text-xs text-muted-foreground">
+                                        {limits.passes} model {limits.passes===1?'pass':'passes'} max · {draft.loop?.turnBudgetMs ? draft.loop.turnBudgetMs.toLocaleString()+' ms' : 'Runtime deadline'}
+                                        {' · '}{draft.generation?.maxOutputTokens ? draft.generation.maxOutputTokens+' reply tokens' : 'Model reply limit'}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">Check Test → Stats for the limits applied to one turn.</p>
+                                </div>
+                                <Button type="button" size="sm" variant="outline" onClick={()=>{
+                                    setTab('Loop');
+                                    requestAnimationFrame(()=>document.getElementById(id+'Loop')?.querySelector<HTMLInputElement>('input[name=turnBudgetMs]')?.focus());
+                                }}>Edit loop limits</Button>
+                            </section>
                             <MemorySettings published={dirty || revision.hasDraft ? null : revision.activeRevision} context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <ContextAllocationSettings context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <details className="rounded-lg border p-3 text-sm">

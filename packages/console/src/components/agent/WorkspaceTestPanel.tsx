@@ -4,6 +4,7 @@ import { SquarePen, X } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import { useActiveProject } from '@/stores/useActiveProject';
 import { Button } from '@/components/ui/button';
+import { WorkspaceTurnReport } from './WorkspaceTurnReport';
 import { WorkspaceAgentChat } from './WorkspaceAgentChat';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { observeTestTurn, type LoopStep, type TestTrace, type StartTest } from './workspaceTestTrace';
@@ -119,6 +120,7 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
         </div>
         {view !== 'Chat' && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-sm [overflow-wrap:anywhere]">
             {trace && <div className="text-xs text-muted-foreground">Latest turn · {trace.model} · {trace.path}</div>}
+            {trace?.decision && view!=='Input' && <WorkspaceTurnReport trace={trace} details={view==='Stats'} />}
             {view === 'Input' ? <>
                 <h4 className="font-medium">Profile instructions</h4>
                 <pre className="whitespace-pre-wrap rounded-md border bg-background p-2 text-xs">
@@ -139,9 +141,9 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
                 </li>)}</ol> :
             <dl className="space-y-3 text-sm">
                 <ContextReport trace={trace}/>
-                {!trace.allocation&&<div><dt>Context breakdown</dt><dd className="text-xs text-muted-foreground">No section counts reported for this turn. No tokens are estimated here.</dd></div>}
+                {!trace.allocation&&trace.decision?.passes!==0&&<div><dt>Context breakdown</dt><dd className="text-xs text-muted-foreground">No section counts reported for this turn. No tokens are estimated here.</dd></div>}
                 <div className="flex flex-wrap justify-between gap-1"><dt>First reply text</dt><dd>{duration(trace.firstTextMs)}</dd></div>
-                <div className="flex flex-wrap justify-between gap-1"><dt>Total time</dt><dd>{duration(trace.totalMs)}</dd></div>
+                {!trace.decision && <div className="flex flex-wrap justify-between gap-1"><dt>Total time</dt><dd>{duration(trace.totalMs)}</dd></div>}
                 {trace.passes?.map((pass,i) => <div key={i} className="flex flex-wrap justify-between gap-1 border-t pt-2">
                     <dt>Pass {i+1}</dt><dd className="tabular-nums">{pass.tokens ?? 'Usage unavailable'}
                         {pass.elapsed != null && ' · ' + duration(pass.elapsed)}</dd>

@@ -394,7 +394,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                     return c.json({detail:'Linked memory is unavailable.'},403);
                 return await runHostedWorkspaceHarness({
                     ...(link&&{memory:link.memory,linked:true}),
-                    request:c.req.raw, dispatch:request=>app.fetch(request),
+                    request:c.req.raw, dispatch:request=>app.fetch(request), canInspect:canPreviewWorkspaceDraft(c.get('principal')),
                     identity:{store:kv(t),tenant:t,owner:profileKey(c.get('principal'))??'',source:source.id,model},
                     modelWindow:source.provider==='binding' ? binding?.contextWindow ?? (source.hosted ? 4096 : undefined) : undefined,
                     inferenceDestination:destination,

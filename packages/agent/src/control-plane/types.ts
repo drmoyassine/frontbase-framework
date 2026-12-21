@@ -211,6 +211,7 @@ export interface LoopSettings extends JsonObject {
   reusePrefix?: boolean | undefined;
   handoff?: "off" | "ask" | undefined;
   directWhen?: "never" | "first" | "followup" | "image" | undefined;
+  calculation?: "auto" | "exact" | "model" | undefined;
   thinking?: "default" | "off" | "adaptive" | undefined;
   views?: boolean | undefined;
   mode?: "direct" | "tools" | "smart" | undefined;

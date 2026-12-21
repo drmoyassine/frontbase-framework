@@ -58,13 +58,18 @@ describe('Workspace Agent browser profile dispatch', () => {
                 choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
         }};
         const render=vi.fn();
+        const inspect=vi.fn();
         const run=(allowLinkedMemory:boolean)=>generateOnDevice(session,[{role:'user',content:'Earlier question'},
             {role:'assistant',content:'Earlier answer'},message],4096,false,new AbortController().signal,vi.fn(),render,
-            'wllama',false,{...profile,allowLinkedMemory,profile:{...profile.profile!,context:{memory}}},nanoModel.model,true);
+            'wllama',false,{...profile,allowLinkedMemory,profile:{...profile.profile!,context:{memory},
+                loop:{directWhen:'first',turnBudgetMs:600000}}},nanoModel.model,true,undefined,undefined,inspect);
         await expect(run(false)).rejects.toThrow('online text');
         expect(request).not.toHaveBeenCalled();
         await run(true);
         expect(requests[0]).toContain('Work item 7224');
+        expect(inspect).toHaveBeenLastCalledWith(expect.objectContaining({route:'linked',branch:true,
+            mode:'direct',offered:0,calls:0,passes:1,deadline:140000}));
+        expect(JSON.stringify(inspect.mock.calls)).not.toMatch(/7224|internal-|account-9/);
         expect(requests[0]).not.toMatch(/Earlier|internal-5412|account-9|inventory|pages_list/);
         request.mockImplementationOnce(async()=>Response.json({detail:'Revoked'},{status:403}));
         await expect(run(true)).rejects.toThrow('Revoked');
@@ -451,6 +456,22 @@ describe('Workspace Agent browser profile dispatch', () => {
         for (const [model, input] of [['unknown', message], [nanoModel.model, image]] as const) {
             await expect(generateOnDevice(session, [input], 4096, false, signal, vi.fn(), vi.fn(), 'wllama',
                 false, profile, model)).rejects.toThrow(/browser model/);
+        }
+        expect(session.generate).not.toHaveBeenCalled();
+    });
+});
+
+describe('Smart calculation route in Studio',()=>{
+    it.each(browserModels)('handles explicit integer requests without sending evidence to $id',async model=>{
+        const render=vi.fn(), inspect=vi.fn(), session={close:vi.fn(),generate:vi.fn()};
+        const settings={...profile,defaultPrompt:WORKSPACE_DEFAULT_PROMPT,profile:{...profile.profile!,
+            systemPrompt:WORKSPACE_DEFAULT_PROMPT,loop:{mode:'smart' as const,calculation:'exact' as const},
+            generation:{maxOutputTokens:65,topP:null,temperature:null}}};
+        for(const dialogue of [undefined,{chat:'test'}]){
+            await generateOnDevice(session,[{role:'user',content:'Calculate 29 times 3'}],4096,false,
+                new AbortController().signal,vi.fn(),render,'wllama',false,settings,model.model,true,undefined,dialogue,inspect);
+            expect(render).toHaveBeenLastCalledWith('87');
+            expect(inspect).toHaveBeenLastCalledWith(expect.objectContaining({route:'calculation',passes:0,offered:0,output:0}));
         }
         expect(session.generate).not.toHaveBeenCalled();
     });

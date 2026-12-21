@@ -57,6 +57,8 @@ export function loopPolicyError(loop: LoopSettings): string {
   if (loop.handoff !== undefined && !['off','ask'].includes(loop.handoff)) return 'Choose a supported handoff policy.';
   if (loop.directWhen !== undefined && !['never','first','followup','image'].includes(loop.directWhen))
     return 'Choose an available branch condition.';
+  if (loop.calculation !== undefined && !['auto','exact','model'].includes(loop.calculation))
+    return 'Choose an available calculation policy.';
   if (loop.thinking !== undefined && !['default','off','adaptive'].includes(loop.thinking))
     return 'Choose an available reasoning mode.';
   if (loop.views !== undefined && typeof loop.views !== 'boolean') return 'Choose whether to allow cards.';

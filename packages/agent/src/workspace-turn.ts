@@ -3,10 +3,14 @@ import { ContextBudgetError, type ContextLimits, type ContextFragment } from './
 import { workspaceDispatcher, workspaceLimits, workspaceGrants, workspaceSampling, type WorkspaceGeneration } from './control-plane/workspace-policy.ts';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { jsonSchema, tool, type ToolSet, type UIMessage } from 'ai';
-import { getFallbackProfile, type AgentProfile, type BuiltModel, type ModelGateway } from './agent-profile.ts';
+import { turnBudgetMsFor, getFallbackProfile, type AgentProfile, type BuiltModel, type ModelGateway } from './agent-profile.ts';
 import type { TurnStore } from './backends/turn-store.ts';
 import { runAgentTurn } from './run-agent-turn.ts';
 import { WORKSPACE_MAX_TURN_MS, type LoopSettings } from './control-plane/types.ts';
+
+export function harnessTurnBudget(loop?:LoopSettings) {
+    return turnBudgetMsFor({loop_config: {turnBudgetMs:loop?.turnBudgetMs ?? null}});
+}
 
 export interface WorkspaceHarnessTool {
     name: string;

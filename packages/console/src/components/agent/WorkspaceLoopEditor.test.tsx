@@ -79,3 +79,16 @@ it('edits the three shared loop fields independently and restores inherited limi
     expect(workspaceLoopError({ maxToolSteps: 1.5 })).not.toBe('');
     expect(workspaceLoopError({ maxToolSteps: WORKSPACE_MAX_TOOL_CALLS, turnBudgetMs: WORKSPACE_MAX_TURN_MS })).toBe('');
 });
+
+it('makes calculation preferences optional and specific to Smart',()=>{
+    const updateLoop=vi.fn();
+    const props={updateLoop,openTools:vi.fn(),openSettings:vi.fn(),toolCount:0};
+    const {rerender}=render(<WorkspaceLoopEditor {...props} loop={{mode:'smart'}}/>);
+    fireEvent.click(screen.getByText('Smart answers'));
+    fireEvent.change(screen.getByLabelText('Simple calculations'),{target:{value:'exact'}});
+    expect(updateLoop).toHaveBeenCalledWith({calculation:'exact'});
+    rerender(<WorkspaceLoopEditor {...props} loop={{mode:'direct',calculation:'exact'}}/>);
+    expect(screen.queryByText('Smart answers')).toBeNull();
+    rerender(<WorkspaceLoopEditor {...props} loop={{mode:'smart',calculation:'exact'}}/>);
+    expect(screen.getByLabelText('Simple calculations')).toHaveValue('exact');
+});

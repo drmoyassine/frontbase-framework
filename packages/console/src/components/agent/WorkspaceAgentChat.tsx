@@ -2,7 +2,7 @@ import { LinkedMemorySummary } from './MemoryExplorer';
 import { WorkspaceHistory } from './WorkspaceHistory';
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { browserModel } from '@frontbase/agent/browser-models';
-import { type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow, workingTransport, workingMessage } from '@frontbase/agent/control-plane';
+import { inspectionHeader, readInspection, type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow, workingTransport, workingMessage } from '@frontbase/agent/control-plane';
 import { useAuthStore } from '@/stores/auth';
 import type { StartTest } from './workspaceTestTrace';
 import { Link } from 'react-router-dom';
@@ -161,6 +161,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 controller.signal.throwIfAborted();
                 setUsage('');
                 if (semantic) usedSemantic.current = true;
+                if (turn) observer?.profile(turn.settings);
                 const settings=contextualProfile(turn?.settings);
                 // Bind an explicit personal-note lookup to this one browser turn.
                 // Keep the command in saved history so regeneration retains its source.
@@ -171,7 +172,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 const input = noteQuery ? [{role:'user' as const, content:question}]
                     : workspaceHistoryWindow(allMessages, turn?.settings.profile?.context);
                 await generateOnDevice(observer?.device(session) ?? session, input, device.context, device.inventory && !turn?.localOnly && !noteQuery,
-                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active);
+                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active, observer?.inspection);
                 controller.signal.throwIfAborted();
                 dialogue.current=active;
                 return;
@@ -179,7 +180,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             const historyForProvider=workspaceHistoryWindow(allMessages,context);
             const response = await fetch(apiUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json',...(token&&bodyPayload.harness===true?{'x-frontbase-continuation':token}:{}) },
+                headers: { 'Content-Type': 'application/json',...(observer && bodyPayload.harness===true && {[inspectionHeader]:'1'}),...(token&&bodyPayload.harness===true?{'x-frontbase-continuation':token}:{}) },
                 body: JSON.stringify({ ...bodyPayload, messages: bodyPayload.harness ? workingTransport(historyForProvider) : historyForProvider,
                     ...(bodyPayload.harness && context?.screen && { screen: screenLabel() }) }),
                 signal: controller.signal,
@@ -188,6 +189,10 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (bodyPayload.harness === true) {
                 const { streamWorkspaceHarnessReply } = await import('./workspaceHarnessStream');
                 const { reviewWorkspaceWrite } = await import('./workspaceWriteReview');
+                if(observer && response.ok){
+                    const report=readInspection(response.headers.get(inspectionHeader));
+                    if(report)observer.inspection(report);
+                }
                 const tag=response.headers.get('x-frontbase-routing-tag')??undefined;
                 let keepDraft=true;
                 await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record,

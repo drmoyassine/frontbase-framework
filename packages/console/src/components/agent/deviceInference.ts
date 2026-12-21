@@ -2,12 +2,12 @@ import { clockTool } from '../../../../frontagent/src/tools';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 import { runWorkspaceTurn, workspaceTurnConfig } from './workspaceInferenceTools';
 import { planQwenTurn, selectLfmTools, noWorkspaceMatch } from './system1Policy';
-import { conversationInstructions, integerArithmetic, integerSequence } from './system1Requests';
+import { conversationInstructions } from './system1Requests';
 import { exactReadCandidate, tryWorkspaceRead } from './system1Read';
 import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
-import { workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
+import { inspectionRoute, workspaceCalculation, workspaceInspection, workspaceRoutingEnabled, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT, WORKSPACE_MAX_TURN_MS } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -32,6 +32,7 @@ export async function generateOnDevice(
     status: (value: string) => void, render: (value: string) => void, engine: DeviceRuntime, thinking = false,
     profile?: WorkspaceAgentProfile, model: string = qwenModel.model, semantic = false, source?: 'notes-only' | import('@frontbase/agent/control-plane').KnowledgeDiscovery,
     dialogue?:import('./workspaceDialogue').BrowserDialogue,
+    inspect?:(snapshot:WorkspaceInspection)=>void,
 ) {
     const selected = browserModel(model);
     if (!selected)
@@ -53,11 +54,19 @@ export async function generateOnDevice(
     if (dialogue && (source || reference || hasImage || latest?.role!=='user' ||
         profile?.profile?.context?.memory && profile.profile.context.memory.preset!=='personal')) delete dialogue.cursor;
     const savedLink=profile?.profile;
+    // Narrowing skills can also change the loop object. Capture only an
+    // actual branch resolution and use the budget of the executing harness.
+    let effectiveLoop=savedLink?.loop;
+    const report=(route:InspectionRoute,protocol:WorkspaceInspection['protocol']='none',offered=0,deadline?:number)=>{
+        if(!inspect)return;
+        const saved=savedLink && {...savedLink,loop:effectiveLoop};
+        inspect(workspaceInspection(saved,route,offered,savedLink?.loop!==effectiveLoop,protocol,deadline));
+    };
     const preset=savedLink?.context?.memory;
     if(preset&&preset.preset!=='personal'&&profile&&savedLink){
         if(source||hasImage||reference||latest?.role!=='user'||!profile.allowLinkedMemory)
             throw Error('Linked memory needs a published profile and an online text request.');
-        const {generateWllamaWorkspaceTurn}=await import('./wllamaWorkspaceTurn');
+        const {generateWllamaWorkspaceTurn,harnessTurnBudget}=await import('./wllamaWorkspaceTurn');
         const {modelRequest,modelApi}=await import('./workspaceModels');
         type Result={recipient:import('@frontbase/agent/control-plane').MemoryRecipient;fact:import('@frontbase/agent/control-plane').MemoryFact};
         const lookup=(signal:AbortSignal)=>modelRequest<Result>(modelApi+'/linked-memory',{signal,cache:'no-store'});
@@ -67,6 +76,8 @@ export async function generateOnDevice(
         if(!recipient||Object.entries(preset).some(([k,v])=>Reflect.get(recipient.scope,k)!==v))
             throw Error('The memory assignment changed. Reload this chat.');
         const loop=resolveWorkspaceBranch(savedLink.loop,[latest]);
+        effectiveLoop=loop;
+        if(inspect)report('linked','native',0,harnessTurnBudget(loop));
         status('Checking the linked answer before showing it…');
         return generateWllamaWorkspaceTurn({session,messages:[latest],context,url,signal,status,render,thinking,model,
             name:savedLink.name,system:savedLink.systemPrompt,tools:[],loop,generation:savedLink.generation,
@@ -83,8 +94,10 @@ export async function generateOnDevice(
         const saved=profile?.profile;
         if(!saved || !profile || hasImage || reference || latest?.role!=='user' || source.destination!=='browser')
             throw Error('Guidance lookup is unavailable.');
-        const {generateWllamaWorkspaceTurn}=await import('./wllamaWorkspaceTurn');
+        const {generateWllamaWorkspaceTurn,harnessTurnBudget}=await import('./wllamaWorkspaceTurn');
         const loop=resolveWorkspaceBranch(saved.loop,messages);
+        effectiveLoop=loop;
+        if(inspect)report('references','native',0,harnessTurnBudget(loop));
         const granted=profile.skills.filter(s=>saved.skills.includes(s.id) && source.skills.includes(s.id));
         const rank=source.rank ?? (semantic && import.meta.env.VITE_DEPLOYMENT_MODE!=='cloud'
             ? (await import('./miniLM')).rankKnowledge : undefined);
@@ -110,6 +123,7 @@ export async function generateOnDevice(
     }
     const useCutoff = selected.id !== 'qwen';
     const loop = resolveWorkspaceBranch(profile?.profile?.loop, messages);
+    effectiveLoop=loop;
     if (profile?.profile && loop !== profile.profile.loop) {
         profile = {...profile,profile:{...profile.profile,loop}};
         status('Branch matched · direct reply');
@@ -130,6 +144,15 @@ export async function generateOnDevice(
     if (loop?.turnBudgetMs)
         signal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(loop.turnBudgetMs, WORKSPACE_MAX_TURN_MS))]);
     if (profile && loop?.writePolicy === 'deny') profile = { ...profile, tools: profile.tools.filter(tool => tool.write === false) };
+    if (!dialogue && latest?.role==='user' && !reference && !hasImage && !source && !includeInventory &&
+        !profile?.liveSuffix && profile?.profile && loop?.calculation==='exact' && workspaceRoutingEnabled(profile.profile)) {
+        const answer=workspaceCalculation(profile.profile,latest.content);
+        if(answer?.text) {
+            report('calculation');
+            render(answer.text);
+            return;
+        }
+    }
     // The host owns this short-lived choice set. Neither messages nor completions
     // are deserialized as a pending operation.
     if (dialogue && profile?.profile && latest?.role==='user' && !source && !includeInventory && !hasImage && !reference) {
@@ -137,6 +160,7 @@ export async function generateOnDevice(
         const decision=await browserRoute(profile,dialogue,latest.content,signal,status);
         signal.throwIfAborted();
         if(decision?.text){
+            report(inspectionRoute(decision));
             status('Workspace · '+decision.reason);
             render(decision.text);
             return;
@@ -166,6 +190,7 @@ export async function generateOnDevice(
         const reply = !direct && profile && published ? await tryWorkspaceRead(query, profile, signal) : undefined;
         signal.throwIfAborted();
         if (reply !== undefined) {
+            report('read');
             status('MiniLM skipped for direct read');
             render(reply);
             return;
@@ -235,6 +260,7 @@ export async function generateOnDevice(
             }
         }
     }
+    let route:InspectionRoute='model';
     const live = profile?.profile?.context;
     const fragments:ContextFragment[]=[];
     if (profile && !hasImage && !reference && (live?.notes || live?.pages || live?.savedViews || live?.components)) {
@@ -246,6 +272,7 @@ export async function generateOnDevice(
             : await localReferenceTurn(messages,profile,signal,semantic,turnQuery,undefined,fragments).catch(()=>messages);
         signal.throwIfAborted();
         if(notesOnly && enriched===messages){
+            report('missing');
             status('No supporting note');
             render(conflictingDurations?'The saved notes give conflicting durations. Which record or version should I use?'
                 :'I could not verify that from the saved notes. Could you give me another detail to look up?');
@@ -254,6 +281,7 @@ export async function generateOnDevice(
         if (enriched !== messages) {
             messages = enriched;
             profile = { ...profile, tools: [] };
+            route='references';
             status('Using local references · tools off for this reply');
         }
     }
@@ -265,25 +293,28 @@ export async function generateOnDevice(
     const contextLimits={budget:live?.budget,compact:live?.compact,allocation:live?.allocation,fragments};
     const textMode = profile?.profile?.loop?.toolCalling === 'text';
     if (!textMode || hasImage) {
-        const { generateWllamaWorkspaceTurn } = await import('./wllamaWorkspaceTurn');
+        const { generateWllamaWorkspaceTurn, harnessTurnBudget } = await import('./wllamaWorkspaceTurn');
         const { system, available } = workspaceTurnConfig(profile, tools, latest?.content);
         const plain = factoryText && !available.length && !fragments.length && system === WORKSPACE_DEFAULT_PROMPT;
         if (plain) {
             signal.throwIfAborted();
-            const result = !savedLink?.generation && (integerArithmetic(latest.content) ?? integerSequence(latest.content));
+            const result = savedLink && workspaceCalculation(savedLink,latest.content)?.text;
             if (result) {
+                report('calculation');
                 status('Calculated locally · integers');
                 render(result);
                 return;
             }
             status('Direct conversation · no tools');
         }
+        if(inspect)report(route,'native',available.length,harnessTurnBudget(loop));
         return generateWllamaWorkspaceTurn({ session, messages, context, contextLimits, url, signal, status, render, thinking, model,
             name: profile?.profile?.name ?? 'Workspace Agent',
             system: plain ? conversationInstructions(selected.id) : system,
             tools: available, generation: profile?.profile?.generation, loop: profile?.profile?.loop,
             projectorUrl: selected.projectorPath && new URL(selected.projectorPath, url).href });
     }
+    if(inspect)report(route,'text',workspaceTurnConfig(profile, tools, latest?.content).available.length);
     await runWorkspaceTurn(messages, profile, tools, signal,
         (turns, write, turnSignal) => session.generate(engine, turns.map((t,i)=>i===0?{...t,contextLimits}:t),
             context, url, turnSignal, status, write), render, status, thinking);

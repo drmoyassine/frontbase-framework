@@ -36,9 +36,9 @@ const app = await createApiApp({
 const api = '/api/edge-workspace-models';
 const profiles = '/api/edge-engines/local-edge/agent-profiles';
 const host = 'https://frontbase.example';
-function call(path, method = 'GET', body, user = 'owner', tenant = '_root', origin = host) {
+function call(path, method = 'GET', body, user = 'owner', tenant = '_root', origin = host, headers = {}) {
     return app.fetch(new Request(host + path, { method, headers: {
-        ...user && { user }, tenant, origin, 'Content-Type': 'application/json',
+        ...headers, ...user && { user }, tenant, origin, 'Content-Type': 'application/json',
     }, body: body === undefined ? undefined : JSON.stringify(body) }));
 }
 const draft = { name: 'Test profile', systemPrompt: 'Begin every reply with TURN.', tools: ['pages_list', 'pages_update'], skills: [] };
@@ -242,6 +242,19 @@ const testDraft=async user=>{
     assert.equal(calls.at(-1).max_tokens,77);
     return calls.at(-1);
 };
+const inspectHeader='x-frontbase-inspection';
+assert.equal(responseWithContext.headers.get(inspectHeader),null);
+for (const user of ['legacy-owner','member']) {
+    const res=await call(api+'/chat','POST',contextual,user,'_root',host,{[inspectHeader]:'1'});
+    const header=res.headers.get(inspectHeader);
+    if(user==='member')assert.equal(header,null);
+    else {
+        assert.equal(res.status,200);
+        assert.equal(JSON.parse(header).route,'model');
+        assert.doesNotMatch(header,/Earlier|Current|private|owner|pages_|Draft/);
+    }
+    await res.text();
+}
 const narrowed=await testDraft('legacy-owner');
 assert.equal(narrowed.tools?.length??0,0);
 assert.equal(narrowed.messages[0].content,'Draft only');
