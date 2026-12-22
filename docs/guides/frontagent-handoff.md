@@ -1,0 +1,64 @@
+# FrontAgent foundation handoff
+
+This guide covers the development branch after [F6.3](../evidence/frontagent-foundation-f63.md). Match the package and host to the [F7 evidence](../evidence/frontagent-foundation-f7.md) before relying on a capability. The public version number alone cannot identify a development build.
+
+## Choose a runtime
+
+| Capability | Browser | Docker Hosted | Remote |
+| --- | --- | --- | --- |
+| Signed-in workspace | wllama on the device | Configured llama-server binding | Connected model through the host |
+| Studio | Published Prompt, Loop and Settings | Same revision | Same revision, within provider support |
+| Local model selection in qualification | Nano, Mini, Vision (text), stock Qwen | Stock Qwen | Workers AI Gemma as one provider example |
+| Inference without a network | Prepared device and local assets | Reachable server on the local network | Requires provider connectivity |
+| Visitor | Published browser profile | Published Docker profile | Unsupported |
+| Visitor authority | Public policy and optional local clock | Same restricted policy | No visitor route |
+| External service | Browser session required | [API and MCP](self-host-docker.md) when configured | Provider behind the authenticated application |
+| CPU threads | Requested in the device profile, verify actual count | Configure on the server | Provider controlled |
+
+Read the [browser setup](frontagent-browser.md), [offline limits](offline.md) and [deployment matrix](deployment-support-matrix.md). A larger context or a vision profile does not establish support for all inputs. A browser copy of the weights does not provide access to a disconnected server's tools.
+
+## Administrator smoke test
+
+1. In **AI Agents** open the workspace agent. Save the current revision and runtime selection. Use a private test workspace with two distinct records. Start with one read-only capability and a denied write.
+2. In **Prompt**, order the instruction sections and inspect their preview. Review live context, tools and skills. Keep credentials outside instructions and examples. In **Loop** select Smart for automatic routing. Use Direct to check a response without tools. In **Settings** choose the model, context and service limits supported by the selected runtime.
+3. Save the draft, try an ordinary question in **Test**, then ask for a specific record. Check the selected source and returned fields. Ask an ambiguous follow-up, correct the target and cancel a second attempt. A wrong record, an unexpected call or an effect after cancellation blocks handoff. Verify access through the tool audit, even if the answer sounds plausible.
+4. Publish explicitly and save any separate model setting. Start a fresh chat. Verify the active revision, the read and a denied action. Test the same revision after a runtime switch. Record permission, inference and response quality separately.
+5. For shared memory follow [record assignments and access checks](frontagent-records.md). Recheck access after a revision change. A visitor needs a separate public profile. Test the visitor link without an admin session before embedding it. Never copy workspace credentials or a private prompt into a visitor profile.
+
+## Integrate an application
+
+Use **one** import path from the tested archive. The standalone is `@frontbase-framework/agent/control-plane`. In the full package use `@frontbase-framework/frontbase/agent/control-plane`. Pin the exact archive integrity and your lockfile. Keep the application editor and authorization in the application. Use the shared definition as the revision contract.
+
+```js
+import {
+  parseFrontbaseWorkspaceDraft, definitionFromFrontbaseWorkspace,
+  frontbaseWorkspaceFromDefinition, workspaceGrants
+} from '@frontbase-framework/agent/control-plane'
+
+const draft = parseFrontbaseWorkspaceDraft({
+  name: 'Inventory',
+  systemPrompt: 'Show stock levels.',
+  tools: ['inventory_read'],
+  skills: [],
+  loop: { mode: 'smart', writePolicy: 'deny' }
+})
+if (!draft.ok) throw new Error('Invalid agent draft')
+const definition = definitionFromFrontbaseWorkspace(draft.value)
+const profile = frontbaseWorkspaceFromDefinition(definition)
+const authorized = [{ name: 'inventory_read', write: false }]
+const tools = workspaceGrants(profile.loop, profile.tools, authorized)
+```
+
+This example validates and converts a draft. It does not publish it, authenticate anyone or bind a live tool. Replace the example list with the host's grants for the authenticated caller, workspace and record. Store identity, definition, revision and publication state together. Never accept a client-specified tenant as authorization.
+
+- **Extend tools** by registering a stable name, minimal schema and description, read/write classification and a scoped handler. Validate arguments and resolve the target again on the server. Reauthorize at execution and before releasing protected output. A successful model proposal grants nothing. Require approval where policy demands it and deduplicate writes across retries.
+- **Extend a model provider** at the transport boundary. Resolve the active profile, tools and skills through `resolveWorkspaceTurn` and `resolveWorkspaceInstructions`. Use [the hosted adapter](../../packages/backend/src/api/routes/workspace-harness.ts) or [the device bridge](../../packages/agent/src/browser-turn.ts) to enter the [shared loop](../../packages/agent/src/workspace-turn.ts). Carry forward the signal, timeout, history, budget and finish reason. Keep provider secrets on the server. Avoid a second loop in a provider plug-in.
+- **Extend retrieval** only after the host filters the catalog and records to authorized candidates. Refresh on changes to data, grants, profile or model. Recheck selected evidence at release. Untrusted content belongs in reference data, never in system instructions. A request to share a subject does not authorize every user who mentions it.
+- **Test an extension** with an empty grant set, a missing field, two conflicting sources, a revoked assignment, an interrupted stream and a rejected write. Include identifiers that are prefixes of other identifiers. Confirm denied and cancelled turns have no unapproved effects. Keep raw prompts, credentials and private notes out of telemetry.
+
+## Upgrade and rollback
+
+1. Record the installed application revision, package integrities, profile revision, model ID, deployment configuration and schema version. Back up the database and persistent volumes. Sync pending offline work and keep unsynced devices intact.
+2. Upgrade a disposable instance first. Round-trip the draft through the adapter above and compare the prompt, tool grants, settings and scope. Check existing private and visitor profiles separately. Review any unsupported configuration explicitly. Rehearse a disconnected restart and a reconnect against synthetic data.
+3. Stage the app, console assets and model manifest as a matching set. Recheck setup closure, login, deployment bindings and isolation. Follow the [deployment update guide](updating-deployed-frontbase.md) for the target. Verify the revision and the same read-only checks on the intended host.
+4. If the problem is confined to instructions, restore the previous published revision from revision history and recheck grants. Restore the separate model selection if it changed. If the runtime changed, return the application, console and configuration to the previous compatible build. Only restore a database snapshot as an explicitly approved recovery operation after reconciling newer writes. Preserve device queues. Verify source checks, active revision, cancellation and public access again.

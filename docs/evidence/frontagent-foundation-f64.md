@@ -1,6 +1,6 @@
 # FrontAgent F6.4 · Short requests and field extraction
 
-22 December 2026 · Local work after [F6.3](frontagent-foundation-f63.md) `a89ffeb3`.
+22 December 2026 · Local work after [F6.3](frontagent-foundation-f63.md) `a89ffeb3`. [Handoff](frontagent-foundation-f7.md).
 
 ## What changed
 
