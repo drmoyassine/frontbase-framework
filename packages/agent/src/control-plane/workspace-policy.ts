@@ -314,7 +314,7 @@ export type WorkspaceRun = {
   id:string; mode:WorkspaceRunMode; state:WorkspaceRunState; destination:WorkspaceDestination;
   attempt:number; reply?:string; reviews?:WorkspaceReview[];
 };
-export type ReviewPolicy = 'fixed';
+export type ReviewPolicy = 'fixed' | 'pause-on-difference' | 'finish-on-agreement';
 /** Only unambiguous one-line fields are eligible. No model supplied selectors. */
 export function reviewFields(text:string) {
     const rows=new Map<string,{label:string;value:string}|null>();

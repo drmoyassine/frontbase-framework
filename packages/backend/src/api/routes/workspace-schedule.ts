@@ -24,7 +24,7 @@ const plan=z.object({
         try { new Intl.DateTimeFormat('en',{timeZone}); return true; } catch { return false; }
     }),
     first:z.number().int().positive(),intervalMinutes:z.union([z.literal(15),z.literal(60),z.literal(1440)]),
-    limit:z.number().int().min(1).max(12),policy:z.literal('fixed'),
+    limit:z.number().int().min(1).max(12),policy:z.enum(['fixed','pause-on-difference','finish-on-agreement']),
 }).strict();
 const schema=z.union([
     z.object({hybrid:z.literal('schedule'),action:z.literal('status')}).strict(),
@@ -111,7 +111,7 @@ export function reviewSchedules(db:DbRunner,binding:WorkspaceAI,now:()=>string,r
             if(!grant?.revision||grant.tag!==req.headers.get('x-frontbase-routing-tag'))return deny(403);
             if((prior && prior.state!=='cleared')||cmd.after!==(prior?.version??null))return deny();
             const {model,text,timeZone,first,intervalMinutes,limit,policy,reviewers:refs}=cmd.plan;
-            if(first<=time||first>time+7*86400000)return deny(400);
+            if(first<=time||first>time+7*86400000||(policy!=='fixed'&&refs.length!==2))return deny(400);
             const fields=cmd.plan.fields;
             if(fields && (fields.length!==refs.length ||
                 fields.some(name=>!reviewFields(text).some(r=>r.label===name))))return deny(400);
@@ -214,8 +214,13 @@ export function reviewSchedules(db:DbRunner,binding:WorkspaceAI,now:()=>string,r
                     }
                 }
             }
-            const state=claim.used>=s.limit?'completed':'ready';
-            final=transition({...claim,next:s.next+s.intervalMinutes*minute,reviews:results},clock(),state,'answered · '+state);
+            const pair=results.length===2;
+            const agree=pair && results[0]!.reply!.trim()===results[1]!.reply!.trim();
+            const finished=claim.used>=s.limit || (agree && s.policy==='finish-on-agreement');
+            const pause=!agree && s.policy==='pause-on-difference';
+            const state=finished?'completed':pause?'paused':'ready';
+            final=transition({...claim,next:s.next+s.intervalMinutes*minute,reviews:results},clock(),state,
+                (pair?(agree?'matched':'differed'):'answered')+' · '+state);
         }catch{
             controller.abort();
             final=transition(claim,clock(),'interrupted');

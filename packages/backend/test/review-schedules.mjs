@@ -154,7 +154,7 @@ if(child){
             const r=await request(api+'chat',{hybrid:'schedule',...cmd},'POST',cookie,{'x-frontbase-routing-tag':routing});
             assert([400,403,409].includes(r.status),'unexpected '+r.status);
         };
-        for(const [size,policy,match] of [[1,'fixed',false],[2,'fixed',false]]){
+        for(const [size,policy,match] of [[1,'fixed',false],[2,'fixed',false],[2,'pause-on-difference',false],[2,'finish-on-agreement',true]]){
             let exact=0,decisions=0,wrongValue=0,withheld=0;
             for(let i=0;i<n;i++){
                 guard.signal.throwIfAborted();
@@ -176,7 +176,7 @@ if(child){
                     await clear(result);continue;
                 }
                 assert.equal(result.reviews.length,size);
-                if(result.state==='completed')decisions++;
+                if(result.state===(policy==='pause-on-difference'?'paused':'completed'))decisions++;
                 const replies=result.reviews.map(r=>r.reply?.trim().toLowerCase()??'');
                 for(const [j,reply] of replies.entries()){
                     if(Object.values(values).some(v=>v!==calls[j].answer && reply.includes(v.toLowerCase())))wrongValue++;
@@ -190,9 +190,9 @@ if(child){
             console.log('RESULT',JSON.stringify({docker,format,fresh,unseen,checked,plain,final,verbatim,blind,size,policy,n,exact,decisions,wrong,wrongValue,withheld,sends,floor}));
         }
         if(!docker){
-            // A competing value must stop delivery.
+            // A tempting match from the wrong row must stop both policies.
             for(let i=0;i<n;i++){
-                const {plan,calls}=make(i,2);
+                const {plan,calls}=make(i,2,i%2?'pause-on-difference':'finish-on-agreement');
                 plan.fields=calls.map(c=>c.key);
                 plan.text='Owner: Blue\nPartner: Red\nOther: Green';
                 const cmd={action:'approve',after:(await status()).after,plan};
@@ -244,7 +244,7 @@ if(child){
             }
             assert.equal(sends,before);
             console.log('PASS invalid approvals',n*12);
-            let item=make(0,2);
+            let item=make(0,2,'pause-on-difference');
             item.plan.limit=3;
             const initial=await approve(item.plan);
             const paused=await adjust('pause',initial);
@@ -264,11 +264,12 @@ if(child){
             restart(item.calls);
             restart();
             const difference=await snapshot();
-            assert.equal(difference.used,1);assert.equal(difference.state,'ready');
+            assert.equal(difference.used,1);assert.equal(difference.state,'paused');
             assert.equal(difference.reviews[1].reply,item.calls[1].answer);
+            await adjust('resume',difference);
             time+=interval;
             restart(item.calls);
-            assert.equal((await snapshot()).state,'ready');
+            assert.equal((await snapshot()).state,'paused');
             const cancelled=await adjust('cancel',await snapshot());
             assert.equal(cancelled.state,'cancelled');
             assert(!(await row()).text);
@@ -313,7 +314,7 @@ if(child){
             await approve(item.plan);time=item.plan.first+300000;
             await tick();assert.equal((await snapshot()).state,'expired');
             assert(!(await row()).text);await clear(await snapshot());
-            item=make(0,2);
+            item=make(0,2,'pause-on-difference');
             const stale=await approve(item.plan);
             time=item.plan.first+300000;
             assert.equal((await adjust('cancel',stale)).state,'cancelled');

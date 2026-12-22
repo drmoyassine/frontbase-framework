@@ -93,13 +93,15 @@ export function ScheduleForm({offer,reviewers,text,model}:{offer:ScheduleOffer;r
     const [date,setDate]=useState('');
     const [intervalMinutes,frequency]=useState(60);
     const [limit,count]=useState(1);
+    const [policy,rule]=useState<ReviewPlan['policy']>('fixed');
     const {control:{view,request,pending},maxOutput}=offer;
     if(!view)return null;
     if(view.schedule)return <p>Clear the existing scheduled review before creating another.</p>;
     const first=new Date(date).getTime();
     const zone=currentZone();
     const valid=first>Date.now() && first<=Date.now()+7*86400000 && limit>0 && limit<=12 && Number.isInteger(limit);
-    const plan={...(check&&{fields:labels}),text,reviewers,model,timeZone:zone,first,intervalMinutes,limit,policy:'fixed' as const};
+    const pair=reviewers.length===2 && limit>1;
+    const plan={...(check&&{fields:labels}),text,reviewers,model,timeZone:zone,first,intervalMinutes,limit,policy:pair?policy:'fixed' as const};
     return <details className="space-y-2 border-t pt-2">
         <summary className="cursor-pointer">Schedule this review</summary>
         <label className="block">First run within seven days ({zone})
@@ -126,6 +128,14 @@ export function ScheduleForm({offer,reviewers,text,model}:{offer:ScheduleOffer;r
                 {labels[i]&&<span>{reviewQuestion(labels[i]!)}</span>}
             </label>)}
         </div>}
+        {pair&&<label className="block">After both replies
+            <select className={field} value={policy} onChange={e=>rule(e.target.value as ReviewPlan['policy'])}>
+                <option value="fixed">Continue to the limit</option>
+                <option value="pause-on-difference">Pause if text differs</option>
+                <option value="finish-on-agreement">Stop if text matches</option>
+            </select>
+        </label>}
+        {pair&&policy!=='fixed'&&<p>Compares exact text after trimming. Matching answers can still be wrong.</p>}
         {valid&&<p>Up to {limit*reviewers.length} calls and {maxOutput*limit} output tokens. Expires {stamp(first+(limit-1)*intervalMinutes*minute+5*minute,zone)}.</p>}
         <p>Docker saves the message above until the schedule ends and runs it even after you close chat. No tools or writes. Reviewers get the same message each time. The latest result is kept until cleared.</p>
         {text.length>4000&&<p role="alert">Shorten this message to 4,000 characters to schedule it.</p>}

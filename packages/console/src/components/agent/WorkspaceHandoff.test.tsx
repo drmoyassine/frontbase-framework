@@ -118,6 +118,7 @@ it('requires separate approval for a bounded Docker schedule and manages it afte
     const date=new Date(Date.now()+7200000);
     fireEvent.change(screen.getByLabelText(/First run/),{target:{value:new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}});
     fireEvent.change(screen.getByLabelText(/Run limit/),{target:{value:'3'}});
+    fireEvent.change(screen.getByLabelText(/After both replies/),{target:{value:'pause-on-difference'}});
     expect(screen.getByText(/Up to 6 calls and 96 output tokens/)).toBeVisible();
     fireEvent.click(screen.getByLabelText(/Require an exact field/));
     expect(approve).toBeDisabled();
@@ -127,7 +128,7 @@ it('requires separate approval for a bounded Docker schedule and manages it afte
     expect(log).toHaveLength(0);
     fireEvent.click(approve);
     fireEvent.click(await screen.findByText(/Scheduled review · ready/));
-    expect(log[0].plan).toMatchObject({text:'Service: Red\nRegion: Blue',fields:['Service','Region'],model:'beta',limit:3,policy:'fixed',
+    expect(log[0].plan).toMatchObject({text:'Service: Red\nRegion: Blue',fields:['Service','Region'],model:'beta',limit:3,policy:'pause-on-difference',
         reviewers:[{id:'a',revision:2},{id:'b',revision:1}]});
     fireEvent.click(screen.getByText('Pause'));
     await screen.findByText(/Scheduled review · paused/);
