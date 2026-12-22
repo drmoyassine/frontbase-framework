@@ -1,12 +1,26 @@
 # Frontbase agent consolidation plan
 
-Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Foundation handoff](#foundation-handoff) · [F6.1 harness parity](#f61--unified-harness-parity) · [Release and offline work](#immediate-open-tasks) · [Host evidence](#deployment-evidence) · [Experiment register](#experiment-register)
+Reviewed 22 December 2026. [What remains](#execution-order) · [All 13 modules](#agent-capability-status) · [Foundation handoff](#foundation-handoff) · [F6.1 harness parity](#f61--unified-harness-parity) · [Release and offline work](#immediate-open-tasks) · [Host evidence](#deployment-evidence) · [Experiment register](#experiment-register)
 
 ## Current position
 
-**F7 closed for local engineering handoff on 22 December. Module 4 has a tested read-only catalog.** The baseline on `codex/frontagent-foundation-f61` comprises [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3`, [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` and the reviewed plan `abd3094e`. The [operating guide](../guides/frontagent-handoff.md) covers that baseline. The [Module 4 catalog](../evidence/frontagent-module4.md) and [visual loop](../evidence/frontagent-module5.md) are local. No package, live host, consumer or model default was updated.
+**The first implementation pass is complete locally across 0A–0E and 1–8. The next step is independent qualification.** The [13-module review](#agent-capability-status) records what each runtime can do and the remaining tests. [F7](../evidence/frontagent-foundation-f7.md) closed the local foundation handoff. It did not qualify later changes for release. No deployment, package publication or consumer migration is part of this checkpoint.
 
-**Current checkpoint.** [4E](../evidence/frontagent-module4.md#catalog-and-public-eligibility) is committed as `f1a75b17`. [4E.1 and Module 5](../evidence/frontagent-module5.md) are committed separately as `bee8d3ed` and `ae7011a8`. [Module 6](#module-6-delivery) is committed as `2af0efd0`. [Module 7](#module-7-delivery) is committed as `18964a9a` with separate [live checks](../evidence/frontagent-module7.md#live-hybrid-verification). [Module 8](#module-8-delivery) starts with one or two bounded Docker reviewers. The native path passed in Chrome 159 with experimental flags. Use local Test on Chromium 151. The [independent local check](../evidence/frontagent-module6.md#independent-qualification) passed with pinned targets. Unguarded Vision selected a distractor in 19/20 missing cases. The bounded parser handled all 24 repeated examples and 240 new table and chart trials. The shorter prompt raised recognized display choices from 8/12 to 10/12 on identical inputs. The expanded test recognized 30/36. All 36 displays preserved the rows. Vision still needed the fallback. Keep unconstrained generation experimental. Retain the [promotion checklist](#f7-entry-criteria).
+| Area | Recorded result | Limit that matters for release |
+| --- | --- | --- |
+| [Foundation](#foundation-handoff) · 0A–3 | Shared profiles, discovery, memory and routing passed the local handoff at `52bb33a3`. | Generated answers still fail on omissions and competing fields. Retest with the later modules enabled. |
+| [Views](#module-4-delivery) and [visual loop](#module-5-delivery) · 4–5 | Saved page metrics, supplied tables and charts, and editable supported branches through `ae7011a8`. | The renderer preserved 36/36 datasets. The generator selected a recognized presentation on 30/36. Preserve the safe table fallback. |
+| [Browser actions](#module-6-delivery) · 6 | Guarded editor test passed 60/60 fresh cases at `2af0efd0`. | Unguarded Vision picked a distractor on 19/20 missing controls. Only the approved editor target and verified effect are covered. |
+| [Hybrid execution](#module-7-delivery) · 7 | `18964a9a` and [qualification](../evidence/frontagent-module7.md#live-hybrid-verification) `ffc87689`. Docker and Workers AI passed 80/80 reviewed transfers and recoveries. | These were isolated live checks. Only explicitly approved text can be transferred. Uncertain delivery stops the run. |
+| [Scheduled reviewers](#module-8-delivery) · 8 | `a8c0ec1a` added delegation and comparison. `fd8db44f` added schedules. `8f7d5c9e` added conditional stops. | One or two published Docker reviewers, a fixed message and a separate expiring approval. No changing data feed, nested agents, tools or unattended writes. |
+
+### What counts as done
+
+- **Implemented** means an operator can use the documented path in the [local candidate](../guides/frontagent-handoff.md). The original [acceptance exercises](#acceptance-exercises) include broader use cases. Additional providers, unrestricted graphs and general browser automation remain outside the verified scope.
+- **Qualified** requires independent cases on frozen code and profiles, including abstentions and source checks. Preserve earlier failures even after a passing replay. Record exclusions per runtime.
+- **Released** requires integration checks and a verified installation of that revision. Track application rollout, the npm Developer Preview and [Phase C](#phase-c--consumer-cutover) independently.
+
+### Foundation comparison baseline
 
 | Revised F6.4 check | Observation | What it establishes |
 | --- | --- | --- |
@@ -20,7 +34,8 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 | Where | Verified baseline | What this means |
 | --- | --- | --- |
 | GitHub main | `fca9cacc` checked against GitHub on 22 December and included locally via `644f139b` | [Main contracts](https://github.com/drmoyassine/frontbase-framework/actions/runs/50832446651) cover main only. No candidate CI result yet. |
-| Local candidate | [F6.3](../evidence/frontagent-foundation-f63.md) `a89ffeb3` → [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3` → [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` | 11 isolated archive installs and 203 imports passed. Node, Docker Compose, local Workers with D1 and local Vercel with HTTP libSQL passed first-admin setup, closure, console loading and public page checks. |
+| Local foundation at F7 | [F6.3](../evidence/frontagent-foundation-f63.md) `a89ffeb3` → [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3` → [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` | 11 isolated archive installs and 203 imports passed. Node, Docker Compose, local Workers with D1 and local Vercel with HTTP libSQL passed first-admin setup, closure, console loading and public page checks. |
+| Current local candidate | Through [8D](#module-8-delivery) `8f7d5c9e` on `codex/frontagent-foundation-f61` | [Workspace verification](../evidence/frontagent-module8.md#verification-results) and [separate commit checks](../evidence/frontagent-module8.md#separate-commit-verification) passed. Repeat the installed-package tests on this revision. |
 | Live host evidence | [3B.4 at `12dc2e7e`](#deployment-evidence) on Study in USA, Frontbase Cloud and the VPS | The last recorded common rollout includes 3A routing, 3B clarification and 2K.5 integration. A later Git merge alone does not establish the installed revision. |
 | Public packages | [0.6.0 Developer Preview](../evidence/frontagent-browser-profiles.md#public-npm-release) | All 11 public latest tags rechecked on 21 December. The published packages predate the newer offline, memory and Smart work. |
 | Consumers | [Phases A and B delivered](#where-we-are) | Frontbase owns the common engine. Each application supplies its own editor, data permissions, assignments and outcome evidence. [Phase C](#phase-c--consumer-cutover) remains on hold. |
@@ -31,14 +46,22 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ### Execution order
 
-**Active development** reached [bounded delegation](#module-8-delivery). Keep independent review separate from scheduled and autonomous execution. The first binding remains the authorized page total. Every extension must use the shared policy, grants and cancellation.
+**Next, qualify the current scope before adding capabilities.** Record the code revision, profiles, scoring rules and first result for each test. Use disposable data. Run one local model at a time at 4K and six threads with at least 2 GiB free. Record remote settings only where observable.
 
-**Foundation promotion** has its own queue. Local handoff permits development while these checks remain open.
+| Order | Work | Evidence needed to close |
+| --- | --- | --- |
+| 1 | [Independent Module 8 qualification](#module-8-delivery) | Freeze the prompts, validators and model. Use unseen records across domains, with competing values, missing labels and ambiguous inputs. Score single, paired, pause and finish separately. Count withheld supported answers as misses. Record raw errors, wrong destinations, released wrong values, false agreement and false disagreement separately. Target 95% per category. Stop on any wrong source released, unauthorized disclosure or duplicate execution. |
+| 2 | [Installed Docker clock](../guides/frontagent-handoff.md#schedule-a-review) | On an isolated installation use real elapsed time, close the browser, cross a 15-minute interval and restart the host. Exercise a missed slot, cancellation, revocation and expiry. Confirm the saved result and activity, one claim per slot and no replay after uncertain delivery. The accelerated clock tests do not cover this. |
+| 3 | [Cross-module regression](#agent-capability-status) | Repeat the foundation checks below with the supported views, visual loop, browser access and handoffs enabled. Include denials, recovery and an unchanged profile with the optional features disabled. Compare the exact source, destination, effective permissions and effects. |
+| 4 | [Offline and integration](#immediate-open-tasks) | Complete the PostgreSQL shared-record run, signed workflow and permissioned adapter checks. Reconcile against current main. Run candidate CI, security, all 11 package installs and the three starter targets. Keep a separate record of physical device exclusions. |
+| 5 | [Rollout](#deployment-evidence) and [distribution](#immediate-open-tasks) | With separate approval, verify installed revisions and rollback on each host. Qualify npm independently. Keep consumer migration, training, multilingual expansion and video deferred. |
+
+**Foundation quality checks for step 3**
 
 1. **Compare missing and supported fields.** Start at 4K and six local threads with one generator at a time. Run Nano first for the five missing-field failures. Compare the same inputs with the original context and with unrelated declarations omitted. Include explicit omissions, nearby fields, synonyms, implicit but supported values and exact identifiers. Measure false omissions alongside wrong answers. Preserve both validators and application permissions.
 2. **Check regressions before scaling.** Test the Vision text cases that added prose to exact amounts, the two remote omissions and the prior Qwen output-limit failure. Use Mini and both Qwen paths as controls. Add ordinary requests beyond casing. Rerun the 93-turn catalog suite. Report tool selection, refusals, unrelated calls, raw proposals, verified answers, incomplete turns, latency and minimum free RAM separately. Reject any source or permission regression. If a change gives no net gain, keep the safer baseline and record the limitation.
 3. **Freeze and qualify.** Only after the short comparison, run the [independent procedure](#independent-and-host-checks) with new questions and no further tuning. Preserve the first attempt and resume only on the same inputs, code and grading rules. Stop early on a wrong source, disclosure, unauthorized effect or duplicate execution. Keep 95% directional for Module 3 and the stricter memory gates unchanged.
-4. **Review the candidate.** Run candidate contracts after review and reconcile changes against main. Use the [checklist](#f7-entry-criteria) and [open work](#immediate-open-tasks) to record supported scope and unresolved limitations. Keep deployment, npm publication and consumer cutover separately authorized.
+4. **Review the evidence.** Carry the results into step 4 of the overall plan. Use the [checklist](#f7-entry-criteria) and [open work](#immediate-open-tasks) to record supported scope and unresolved limitations. Keep deployment, npm publication and consumer cutover separately authorized.
 
 ### Foundation handoff
 
@@ -127,11 +150,13 @@ A capability can exist in source and still need release or provider testing. [Mo
 | 5 · Visual loop | [Local editor and runtime checks](../evidence/frontagent-module5.md) cover shared settings, executable branch conditions, guarded returns, replay and revision rollback. | Keep arbitrary connections unavailable. Broader graph conditions, provider timing breakdowns and independent usability tests remain open. |
 | 6 · Browser actions | [Local checks](../evidence/frontagent-module6.md) cover a four-field read and reviewed expansion of Tools in the workspace editor. | The [second editor bank](../evidence/frontagent-module6.md#independent-qualification) passed 60/60. Keep model predictions advisory. Additional browsers and general page automation remain unqualified. |
 | 7 · Hybrid execution | [Verified](../evidence/frontagent-module7.md#live-hybrid-verification) live Docker and Workers AI handoff and fallback, remote Worker continuation, two-process PostgreSQL and SQLite cancellation and interruption. | Keep the transfer text-only. An interrupted host cannot silently retry. Production fleet rollout remains separate. |
-| 8 · Multi-agent work | [8A–8B](#module-8-delivery) reuse the approved parent transfer for one child or two independent Docker reviewers. | Verify generalization to more demanding tasks. Then address permissioned scheduling, pause and resume, and bounded autonomy. |
+| 8 · Multi-agent work | [8A–8D](#module-8-delivery) cover explicit delegation, independent Docker reviewers, durable schedules and bounded stop rules. | [Country replay](../evidence/frontagent-module8.md#format-and-evidence-experiment) passed 80/80 after labeled-line handling. Test new workloads independently and qualify the installed host. Keep unrestricted delegation and unattended writes disabled. |
 
 ### Module 4 delivery
 
-**Active after [F7](#foundation-handoff).** [Pilot evidence](../evidence/frontagent-module4.md) covers paired settings on six paths, a single approved page total and a signed-in Nano test that renamed, saved, refreshed and reopened it after a disconnected restart. The pilot scored 60/60 page counts and 216/216 other routing decisions with zero wrong-source selections. Known-term hits were 20/24. Small repeated cases measure parity and leave broader quality open. The table below defines completion criteria for the entire module.
+**Implemented locally after [F7](#foundation-handoff).** [Pilot evidence](../evidence/frontagent-module4.md) covers paired settings on six paths, a single approved page total and a signed-in Nano test that renamed, saved, refreshed and reopened it after a disconnected restart. The pilot scored 60/60 page counts and 216/216 other routing decisions with zero wrong-source selections. Known-term hits were 20/24. Small repeated cases measure parity and leave broader quality open. The table below defines completion criteria for the entire module.
+
+**Catalog results.** [4A–4B](../evidence/frontagent-module4.md) `08dd2307`, 4C–4D `0baabb1f`, [4E](../evidence/frontagent-module4.md#catalog-and-public-eligibility) `f1a75b17` and [4E.1](../evidence/frontagent-module5.md) `bee8d3ed` cover the local path. The parser handled 24 repeated examples and 240 new trials. A shorter prompt improved display choices from 8/12 to 10/12 on repeated inputs. Vision still needed the fallback. Keep arbitrary generation experimental.
 
 **First user outcome.** “Show how many pages I can access.” Open a metric, rename it, save it and return after an authorized page change. It should show the current approved total and preserve the edited label. If only a prepared local subset is available, label that count separately or withhold it. The number of rows on the first page is never proof of the total.
 
@@ -158,6 +183,8 @@ Use the existing Prompt, Loop, Settings and Test surfaces. In Test, show the eff
 
 ### Module 6 delivery
 
+Local checks at `2af0efd0` used Chrome 159 with experimental WebMCP flags. On Chromium 151 use local Test. No claim of general cross-browser support.
+
 - **Scope.** Enable temporary access inside the workspace editor. Test works locally. Sharing through WebMCP requires its own explicit choice. The trusted DevTools host supplies the already approved document. Only expose the current section name, viewport dimensions and horizontal overflow.
 - **Review.** Opening Tools is the only action. It takes no parameters. Check the session, route and exact target again after the operator approves. Confirm the visible effect on the same panel. Stop on revocation, expiry or navigation. Never delegate debugger access or infer consent from model output.
 - **Verification.** Keep the [operator instructions](../guides/frontagent-handoff.md#check-the-current-browser) and [browser and Vision results](../evidence/frontagent-module6.md) together. Validate visual predictions independently of the verified effect on the page. The trusted host must confirm identity and availability before any visual read. Missing controls stop the request. Broader browser automation, visitor access and automatic screenshot capture are outside this slice.
@@ -170,10 +197,20 @@ Use the existing Prompt, Loop, Settings and Test surfaces. In Test, show the eff
 
 ### Module 8 delivery
 
+**Implemented locally through `8f7d5c9e`.** [Operator guide](../guides/frontagent-handoff.md#schedule-a-review) · [Raw and delivered results](../evidence/frontagent-module8.md#format-and-evidence-experiment) · [Test commands](../evidence/frontagent-module8.md#reproduction)
+
+| Docker test at 4K, six requested threads | Single | Pair | Pause on difference | Finish on agreement |
+| --- | ---: | ---: | ---: | ---: |
+| Revised instructions on earlier records | 20/20 | 20/20 | 20/20 | 17/20 |
+| New country records before the parser change | 19/20 | 19/20 | 19/20 | 15/20 |
+| Same country records after accepting the exact assigned line | 20/20 | 20/20 | 20/20 | 20/20 |
+
+**Interpretation.** All 1,540 provider requests reached their intended reviewer with the approved payload. Unchecked experiments released 31 competing values including repeats. The seven field-checked runs released zero competing values. Withholding a bad pair protects the user but can leave a supported request unanswered. Identical replies alone establish only a text match. The final row proves a regression fix on known records. Step 1 in the [execution order](#execution-order) remains open.
+
 - **8A · One child.** [Select a published Docker reviewer](../guides/frontagent-handoff.md#ask-a-reviewer). Resolve the exact revision within the workspace. Send only the reviewed text and the public persona. Disable tools, writes, memory, further delegation and fallback. Check authority again before dispatch and saving the reply. Test parent cancellation, revocation and expiry.
 - **8B · Independent review.** Run a second distinct approved reviewer only when two parent passes fit. Divide the output budget, share the deadline and run serially. Keep the two responses isolated and labelled. Publish the set only after both succeed. [Verification](../evidence/frontagent-module8.md) scores routing separately from model accuracy.
-- **8C · Scheduled execution.** Next, define an explicit durable grant for schedules, with expiry, revalidation, a time zone and an execution limit. Reuse the existing queue and application scheduler where available. Avoid storing new prompt text by default. Test pause, resume and cancel across a host restart. A missed run or uncertain external effect must never cause duplicate writes.
-- **8D · Autonomous management.** Require bounded cost, permissions, audit and revocation before enabling any unattended coordination. Cross-agent exchange of outputs, nested tools and automatic delegation remain outside 8A–8B.
+- **8C · Scheduled execution.** [Docker only](../guides/frontagent-handoff.md#schedule-a-review). Allow one explicit grant per owner. Limit time, cadence, attempts, input, model passes and generation. Claim before dispatch and preserve state across restarts. Skip missed slots, interrupt uncertain work and expose pause, resume, cancel and clear.
+- **8D · Autonomous management.** Recheck current owner, role, credential generation, parent grant, reviewer revisions and target. Allow fixed limits, pause on disagreement and early finish on agreement. Preserve a bounded activity log and require exact evidence when the user selects source fields. [Local tests](../evidence/frontagent-module8.md#scheduled-reviews) distinguish raw model quality from delivery and source enforcement. No automatic retries, arbitrary schedules, spending authority, nested delegation, tools or external writes.
 
 ### Runtime coverage
 
@@ -181,8 +218,10 @@ Use the existing Prompt, Loop, Settings and Test surfaces. In Test, show the eff
 | --- | --- | --- |
 | [Browser workspace](../guides/frontagent-browser.md) | wllama on CPU with Nano, Mini, Vision or stock Qwen. Nano starts unconfigured workspaces. MiniLM defaults on and respects saved opt-outs. | Selected models and assets must be prepared before disconnection. Vision and Qwen image support needs the matching projector. Offline tools are limited to approved local capabilities. |
 | [Browser visitor](../guides/offline.md#use-a-published-app-or-visitor-chat) | Text chat with the published model. Eligible personal data syncs when connected. | First installation needs a reachable origin or local mirror. A prepared chat can reopen offline. A visitor with the same model name as a workspace agent has its own grants. |
-| Docker | Stock Qwen3.5-0.8B serves workspace and visitor requests. A local server can be provisioned from [offline media](../guides/offline.md#prepare-the-workspace-from-local-media). | The client must reach the host for new replies. A server isolated from the internet and a disconnected client are separate cases. |
+| Docker | Stock Qwen3.5-0.8B serves workspace and visitor requests. Only the self-hosted Docker workspace can approve scheduled reviews. A local server can be provisioned from [offline media](../guides/offline.md#prepare-the-workspace-from-local-media). | The client must reach the host for new replies. A server isolated from the internet and a disconnected client are separate cases. |
 | Connected provider | Published workspace profiles can use an authorized provider. Workers AI has isolated [read and streaming evidence](../evidence/frontagent-offline-2k5.md#4--published-revision-across-runtimes). | Hosted discovery uses keywords. Test each provider’s settings and failures. Remote visitor inference is unavailable. |
+
+**Background scope.** A browser may close after the server acknowledges a schedule. The Docker host must keep running to perform work. A prepared offline browser can neither start nor manage that server job until it reconnects. Visitors and remote-only hosts have no scheduled review authority.
 
 **Offline scope.** A prepared [builder](../guides/offline.md#use-the-builder) can reopen with a passphrase, edit and create private drafts. Publication, live data and signed submissions require connectivity. Only eligible anonymous pages can reopen from saved snapshots. Acknowledged personal records can be restored after device loss. Local-only edits can be lost on eviction. The [2K checks](#offline-verification-checkpoint) separate observed results from simulation.
 
@@ -204,8 +243,8 @@ On 20 December, [PR #81](https://github.com/drmoyassine/frontbase-framework/pull
 | Track | Verified | Still open |
 | --- | --- | --- |
 | Framework and hosts | Phases A and B delivered. [Independent Windows and Linux clients](../evidence/frontagent-offline-2k5.md#disposable-acceptance-run-after-82f28c6b) passed normal Supabase Auth sign-in, PostgreSQL conflict resolution, retry and deletion on a temporary VPS site. | Physical phone tests and release-candidate rollout. Other identity providers and customer accounts were outside this exercise. |
-| Discovery and memory | Modules 1.1a–d and 2A–2J have implementation and results. The browser uses wllama and defaults to MiniLM. Docker defaults to Qwen3.5-0.8B. | Experimental note ranking and sealed vector reuse need a promotion decision. Shared records require host enrollment. The learning example covers synthetic application events. Each host still supplies its own review process and outcome evidence. |
-| Product roadmap | The [3B.4](#sprint-3b4-results) rollout predates the [F1–F7 local evidence](#foundation-handoff). | Reconcile local and installed versions separately. Training, video, multilingual expansion and consumer cutover remain deferred. |
+| Discovery and memory | Discovery 1.1a–d and memory 2A–2K have implementation and results. The browser uses wllama and defaults to MiniLM. Docker defaults to Qwen3.5-0.8B. | Experimental note ranking and sealed vector reuse need a promotion decision. Shared records require host enrollment. The learning example covers synthetic application events. Each host still supplies its own review process and outcome evidence. |
+| Product roadmap | The [3B.4](#sprint-3b4-results) rollout predates the [foundation handoff](#foundation-handoff) and [Modules 4–8](#agent-capability-status). | Reconcile local and installed versions separately. Training, video, multilingual expansion and consumer cutover remain deferred. |
 
 **Ownership.** Frontbase owns the common harness, memory contracts and authorization checks. Applications own the assignments, success criteria, data sources and their editors. Keep one published profile per agent. Resolve capabilities at the selected runtime. Use the existing Prompt, Loop, Settings and Test surfaces for new controls.
 
@@ -306,7 +345,7 @@ This is the Phase B and initial offline rollout record. Use the [current positio
 
 | Track | Evidence already available | Work to close |
 | --- | --- | --- |
-| 1 · Integration and CI | GitHub main verified at `fca9cacc` on 22 December. Local code includes that commit. Serial checks, build, agent suite, 59 console tests, security, tenant isolation, conformance, four mutations and package budgets passed. | Check for new main commits before integration. Run GitHub contracts on the combined candidate and resolve any differences. Keep live hosts on their recorded versions until a separately authorized rollout. |
+| 1 · Integration and CI | GitHub main verified at `fca9cacc` on 22 December. Local code includes that commit. Serial checks, build, agent suite, 60 focused console tests, security, tenant isolation, conformance, four fixture mutations and 11 package budgets passed locally through 8D. [Verification details](../evidence/frontagent-module8.md#verification-results) include the Node 22 warning and external exclusions. | Check for new main commits before integration. Run GitHub contracts on the combined candidate and resolve any differences. Keep live hosts on their recorded versions until a separately authorized rollout. |
 | 2 · Personal sync and memory | [F6](../evidence/frontagent-foundation-f6.md) repeated isolation and recovery on SQLite and PostgreSQL. Independent Chrome and Edge peers passed with disposable Supabase Auth accounts. Shared inputs passed three 20-row checks on SQLite. | Keep injected identities separate from real sign-in. Repeat the full PostgreSQL shared-record bank with sufficient free RAM. Preserve the [2K.5 deployment evidence](#offline-verification-checkpoint) as revision-specific. |
 | 3 · Builder and published apps | [F6](../evidence/frontagent-foundation-f6.md) passed conflict review, private copy, session loss, snapshots, inbox retry and native form drafts with fresh tickets. The [offline guide](../guides/offline.md) defines eligibility. | Verify a signed workflow submission and real permissioned adapter on a disposable application before expanding support. Keep live-only operations online. Repeat retention and erasure checks on target hosts. |
 | 4 · Visitor and host recovery | [F6](../evidence/frontagent-foundation-f6.md) exercised disconnected startup for all four text profiles using local media, interrupted Nano installation, ordinary Hub download on Nano, reconnect and denial on a remote-only host. Isolated Docker passed two 20-row sets. | Recheck the [VPS mirror](../evidence/frontagent-offline-2k5.md#vps-visitor-installation-at-6ba2120f) and ordinary download separately on the intended host. Docker needs a reachable server. Remote inference needs connectivity. |
@@ -336,7 +375,7 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 
 ### Next agent features
 
-Follow the [current execution order](#execution-order). [F7](../evidence/frontagent-foundation-f7.md) closed locally. [Module 4](#module-4-delivery) is active. The reasoning experiments below are historical controls.
+Follow the [current execution order](#execution-order). The local implementation extends from [F7](../evidence/frontagent-foundation-f7.md) through [Module 8D](#module-8-delivery). Independent qualification comes next. The reasoning experiments below are historical controls.
 
 **Progress.** [3.0A through 3.0Q.5](#experiment-register) concluded the first reasoning experiments. [3A](../evidence/frontagent-routing-3a.md) and [3B](#3b-multi-turn-clarification) screened first-turn routing and follow-ups. The first independent run failed. [3B.1](#qualification-before-promotion) addressed stale intent and definition-triggered reads. The [3B.2 experiment](#sprint-3b2-results) screened explicit reads on all four profiles. [3B.3](#sprint-3b3-results) tested broader requests and paired questions. [3B.4](#sprint-3b4-results) brought the selected policies into the workspace harness. Keep the [MiniLM, Nano and Mini controls](../evidence/frontagent-selection-3-0a.md) and unsupported Cove status regression.
 
@@ -657,6 +696,8 @@ Use [LongMemEval](https://arxiv.org/abs/2410.10813) for recall and updates, [Mem
 
 #### Acceptance exercises
 
+These are the original design goals. Use the [current scope and remaining tests](#agent-capability-status) for delivery decisions. In particular, a saved page count, a constrained branch editor, one approved browser action and fixed-message reviews each cover a limited part of the broader goal.
+
 1. **Semantic discovery.** [Implementation and measurement](../evidence/frontagent-studio.md#module-1-discovery). Reuse the authorized [workspace search catalog](../../packages/console/src/components/agent/WorkspaceHistory.tsx). On each turn, use MiniLM and PGlite to retrieve relevant tools, skills, memories, UI components, pages and saved views. Preserve a stable prompt prefix. Compare first-token latency, prefix reuse, exact calls and unwanted calls with the [93-turn baseline](../evidence/frontagent-catalog-policies.md) at 4K and six threads, one model at a time.
 2. **Context management and experiential learning.** Follow the [memory sprints](#memory-sprints) and verify transfer from an applied lesson to a new task. Budget four tiers of memory covering workspace preferences, relevant facts, a rolling session summary and recent messages with searchable history. Reserve tokens for answers and tool results before automatic compaction. Preserve exact resource IDs and compare quality and prefix reuse against full history.
 3. **Smart reasoning.** Use the [Module 3 qualification procedure](#independent-and-host-checks) to compare direct answers, clarification, tool use and bounded reasoning. Require independent review of the final answer even when routing is correct.
@@ -705,4 +746,4 @@ For a Supabase function with gateway JWT verification enabled, add "supabaseAnon
 2. **C2 · Agent Runtime CRM.** Pin the same shared engine in Agent Runtime. Retain its CRM API, policy mirror, console and data ownership. Run CRM and agent regressions before switching the consumer.
 3. **C3 · Cleanup.** Remove duplicated engine code after both consumers pass acceptance and have a verified rollback path.
 
-Framework work on hybrid execution and delegation follows [Modules 7 and 8](#acceptance-exercises). Consumer migration and video remain deferred.
+The [hybrid](#module-7-delivery) and [reviewer](#module-8-delivery) implementations are framework features. Consumers keep their own rollout decisions. Consumer migration and video remain deferred.
