@@ -9,12 +9,13 @@ import { instructionLabels } from './WorkspacePromptOrder';
 import { WorkspaceTurnReport } from './WorkspaceTurnReport';
 import { WorkspaceAgentChat } from './WorkspaceAgentChat';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { observeTestTurn, type LoopStep, type TestTrace, type StartTest } from './workspaceTestTrace';
+import { flowKey, flowReplay, type FlowReplay, observeTestTurn, type LoopStep, type TestTrace, type StartTest } from './workspaceTestTrace';
 
 interface TestProps {
     draft: WorkspaceAgentProfile;
     published: WorkspaceAgentProfile;
     onClose: () => void;
+    onReplay?: (replay?:FlowReplay)=>void;
     onStep: (step?: LoopStep) => void;
 }
 
@@ -58,7 +59,7 @@ function ContextReport({trace}:{trace:TestTrace}){
     </div>;
 }
 
-function TestSession({ draft, published, onClose, onStep, deviceScope }: TestProps & { deviceScope?: string }) {
+function TestSession({ draft, published, onClose, onStep, onReplay, deviceScope }: TestProps & { deviceScope?: string }) {
     const [source, setSource] = useState<'Draft' | 'Published'>('Draft');
     const [session, setSession] = useState(0);
     const [view, setView] = useState<View>('Chat');
@@ -66,11 +67,14 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
     const [cursor, setCursor] = useState(0);
     const selected = source === 'Draft' ? draft : published;
     const current = useRef(0);
+    const replayRef=useRef(onReplay);
+    replayRef.current=onReplay;
     const stepRef = useRef(onStep);
     stepRef.current = onStep;
     useEffect(() => () => {
         current.current++;
         stepRef.current();
+        replayRef.current?.();
     }, []);
 
     function newSession(next = source) {
@@ -80,12 +84,15 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
         setSession(id => id + 1);
         setView('Chat');
         onStep();
+        onReplay?.();
     }
     const startTest: StartTest = (message, model, path) => {
         const request = ++current.current;
+        const policy=flowKey(selected.profile?.loop);
         return observeTestTurn(message, model, path, selected, next => {
             if (request !== current.current) return;
             setTrace(next);
+            replayRef.current?.(flowReplay(next,policy));
             setCursor(next.steps.length - 1);
             stepRef.current(next.steps.at(-1)?.step);
         });

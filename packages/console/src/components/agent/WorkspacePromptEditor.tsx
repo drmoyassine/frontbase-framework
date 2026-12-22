@@ -17,7 +17,7 @@ import { assemblePrompt, defaultWorkspaceDraft, editProfile, runtimeProfile } fr
 import { useAuthStore } from '@/stores/auth';
 import { deviceId, deviceModel, modelRequest, sourceLabel, useModelCatalog } from './workspaceModels';
 import { profileApi, useWorkspaceAgentProfile, type WorkspaceAgentDraft, type WorkspaceAgentProfile } from './workspaceAgentProfile';
-import type { LoopStep } from './workspaceTestTrace';
+import type { FlowReplay, LoopStep } from './workspaceTestTrace';
 
 const TestPanel = lazy(() => import('./WorkspaceTestPanel').then(module => ({ default: module.WorkspaceTestPanel })));
 const tabs = [['Prompt', PanelsTopLeft], ['Loop', Workflow], ['Settings', Settings2]] as const;
@@ -82,6 +82,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     useEffect(() => { if (studio) setTab(studio); }, [studio]);
     const [history, setHistory] = useState(false);
     const [test, setTest] = useState(false);
+    const [replay,setReplay]=useState<FlowReplay>();
     const [activeStep, setActiveStep] = useState<LoopStep>();
     const toolsRef = useRef<HTMLDetailsElement>(null);
     const id = useId();
@@ -207,7 +208,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                         </div>
                         <div id={id + 'Loop'} hidden={tab !== 'Loop'} className="space-y-3">
                             <MemoryLoop context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
-                            <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep}
+                            <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep} replay={replay}
                                 updateLoop={patch => setDraft(current => ({ ...current, loop: { ...current.loop, ...patch } }))}
                                 openTools={showTools} openSettings={() => setTab('Settings')} />
                         </div>
@@ -320,7 +321,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
             {test && <div className="min-w-0 self-start max-xl:row-start-1 xl:sticky xl:top-4">
                 {error ? <p role="alert" className="rounded-lg border p-3 text-sm">Resolve the draft errors to test this version.</p> :
                     <Suspense fallback={<p role="status">Opening test chat…</p>}>
-                        <TestPanel key={revision.activeRevision} draft={candidate} published={published} onClose={closeTest} onStep={setActiveStep} />
+                        <TestPanel key={revision.activeRevision} draft={candidate} published={published} onClose={closeTest} onStep={setActiveStep} onReplay={setReplay} />
                     </Suspense>}
             </div>}
         </div>

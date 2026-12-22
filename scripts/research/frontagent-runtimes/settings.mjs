@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {application} from './application.mjs';
 import {custom,freeze,root} from './bank.mjs';
-import {inspectionHeader,parseFrontbaseWorkspaceDraft,readInspection} from '../../../packages/agent/dist/control-plane/index.js';
+import {editWorkspaceStage,inspectionHeader,parseFrontbaseWorkspaceDraft,readInspection} from '../../../packages/agent/dist/control-plane/index.js';
 
 const stream=(tool=false,proposal)=>{
     const delta=tool ? {tool_calls:[{index:0,id:'call_1',type:'function',function:proposal?{name:'pages_update',arguments:JSON.stringify(proposal)}:{name:'pages_list',arguments:'{}'}}]} : {content:'Done.'};
@@ -33,7 +33,9 @@ for(const hosted of [true,false]){
         const parsed=parseFrontbaseWorkspaceDraft(all);
         assert(parsed.ok,'Device validation rejected published controls');
         assert.deepEqual(parsed.value,all);
-        await w.publish(all);
+        const loop=editWorkspaceStage({...all.loop,directWhen:'never'},'choice',{directWhen:'followup'});
+        assert.deepEqual(loop,all.loop);
+        await w.publish({...all,loop});
         assert.deepEqual((await w.profile()).profile,all);
         await w.rollback();
         console.log('Round trip and rollback',Object.keys(all.loop).length,'loop,',Object.keys(all.context).length,
@@ -64,6 +66,11 @@ for(const hosted of [true,false]){
             packets=[];status=[];dispatches=attempts=0;
             const config={...custom,tools:['pages_list','pages_update'],loop:{...custom.loop,mode,views,
                 toolCalling:'auto',maxToolSteps:2,maxModelPasses:2,...overrides}};
+            if(overrides.directWhen){
+                const loop=editWorkspaceStage({...config.loop,directWhen:'never'},'choice',{directWhen:overrides.directWhen});
+                assert.deepEqual(loop,config.loop);
+                config.loop=loop;
+            }
             await w.publish(config);
             const saved=await w.profile();
             assert.deepEqual(saved.profile,config);
@@ -76,9 +83,11 @@ for(const hosted of [true,false]){
             const wire=await response.text();
             const inspection=readInspection(response.headers.get(inspectionHeader));
             assert.equal(response.status,200);
-            assert.equal(inspection.mode,mode);
+            const exception=overrides.directWhen==='first';
+            assert.equal(inspection.branch,exception);
+            assert.equal(inspection.mode,exception?'direct':mode);
             assert(!JSON.stringify(inspection).includes(config.systemPrompt));
-            const tools=mode!=='direct' && config.loop.maxModelPasses>1;
+            const tools=!exception && mode!=='direct' && config.loop.maxModelPasses>1;
             assert.deepEqual(inspection.blocks,['screen',...(tools?['tools']:[]),'instructions','response',...(views?['views']:[])]);
             const names=packets[0].tools?.map(t=>t.function.name)??[];
             assert.deepEqual(names,!tools?[]:config.loop.writePolicy==='review'?['pages_list','pages_update']:['pages_list']);
@@ -115,6 +124,8 @@ for(const hosted of [true,false]){
         for(const mode of ['direct','tools','smart'])for(const views of [false,true])
             await probe(mode,views,mode==='direct'?null:'read');
         await probe('tools',false,null,{maxModelPasses:1});
+        await probe('tools',false,null,{directWhen:'first'});
+        await probe('tools',false,'read',{directWhen:'followup'});
         await probe('tools',false,'write',{writePolicy:'review'});
         for(const scenario of ['outage','race','during'])await probe('tools',false,scenario);
         await w.rollback();

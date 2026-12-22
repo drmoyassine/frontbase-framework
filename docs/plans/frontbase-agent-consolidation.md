@@ -4,9 +4,9 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ## Current position
 
-**F7 closed for local engineering handoff on 22 December. Module 4 has a tested read-only catalog.** The baseline on `codex/frontagent-foundation-f61` comprises [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3`, [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` and the reviewed plan `abd3094e`. The [operating guide](../guides/frontagent-handoff.md) covers that baseline. The new [Module 4 work](../evidence/frontagent-module4.md) is local. No package, live host, consumer or model default was updated.
+**F7 closed for local engineering handoff on 22 December. Module 4 has a tested read-only catalog.** The baseline on `codex/frontagent-foundation-f61` comprises [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3`, [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` and the reviewed plan `abd3094e`. The [operating guide](../guides/frontagent-handoff.md) covers that baseline. The [Module 4 catalog](../evidence/frontagent-module4.md) and [visual loop](../evidence/frontagent-module5.md) are local. No package, live host, consumer or model default was updated.
 
-**Current checkpoint.** [4E](../evidence/frontagent-module4.md#catalog-and-public-eligibility) extends `0baabb1f` with bounded tables and charts. All 360 supplied-row checks passed. Free-form generation produced the requested rows in only 6/24 probes. Keep it experimental and evaluate a renderer that fills values directly from verified data. The next planned module is the visual execution loop. Keep general answer quality and candidate CI on the [promotion checklist](#f7-entry-criteria).
+**Current checkpoint.** [4E](../evidence/frontagent-module4.md#catalog-and-public-eligibility) is committed as `f1a75b17`. [4E.1 and Module 5](../evidence/frontagent-module5.md) are local. The bounded parser handled all 24 repeated examples and 240 new table and chart trials. The shorter prompt raised recognized display choices from 8/12 to 10/12 on identical inputs. The expanded test recognized 30/36. All 36 displays preserved the rows. Vision still needed the fallback. Keep unconstrained generation experimental. Retain the [promotion checklist](#f7-entry-criteria).
 
 | Revised F6.4 check | Observation | What it establishes |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ### Execution order
 
-**Active development** follows [4A–4E](#module-4-delivery), then Modules 5–8 in order. The first binding remains the authorized page total. Every extension must use the shared policy, grants and cancellation.
+**Active development** reached [4E.1](#module-4-delivery) and the [constrained visual loop](#module-5-delivery). Modules 6–8 follow in order. The first binding remains the authorized page total. Every extension must use the shared policy, grants and cancellation.
 
 **Foundation promotion** has its own queue. Local handoff permits development while these checks remain open.
 
@@ -59,7 +59,7 @@ The local handoff covers 0A–3. Each checkpoint needs a pinned candidate, an ow
 | [F6.4](../evidence/frontagent-foundation-f64.md) · `e98cc3b3` | Revised field instructions, polite requests, literal case conversion and stream diagnostics. Passed 663 routing and validation cases. | Focused retest 213/222 including 57/66 generated turns. Zero visible wrong sources. Leave broader accuracy and raw proposal quality open. |
 | [F7](../evidence/frontagent-foundation-f7.md) · `7c760dec` | Closed locally. The 93-case selection replay passed. [Guide](../guides/frontagent-handoff.md) and local distribution proof passed. Verified the integration example from standalone and full installs. | Candidate CI, qualification and final support decisions remain open. Record installed revisions independently of local test results. |
 
-**Handoff boundary.** The [F7 record](../evidence/frontagent-foundation-f7.md) separates reproducible local checks from promotion. The owner authorized [Module 4](#module-4-delivery). The broader [acceptance exercises](#acceptance-exercises) remain required for each supported path.
+**Handoff boundary.** The [F7 record](../evidence/frontagent-foundation-f7.md) separates reproducible local checks from promotion. The owner authorized [Module 4](#module-4-delivery) and [Module 5](#module-5-delivery). The broader [acceptance exercises](#acceptance-exercises) remain required for each supported path.
 
 **Keep stable.** [Phases A and B](#where-we-are) delivered the shared contract and application-owned editors. Use the existing **AI Agents → Prompt, Loop, Settings and Test** workflow. Retain the [Module 0 acceptance criteria](#module-0--unified-frontagent-configuration) when extending it. Use one versioned policy per agent. Every host enforces its own authorized operations.
 
@@ -124,7 +124,7 @@ A capability can exist in source and still need release or provider testing. [Mo
 | 2 · Memory and learning | [2A–2K](#memory-sprints) implemented budgets, working state, personal sync, shared records, review and outcome comparisons. All seven [F4](../evidence/frontagent-foundation-f4.md) banks cleared 95% locally. | Repeat the PostgreSQL shared-record bank, live host isolation and recovery. Evaluate lessons on unseen tasks with application-verified outcomes. Keep autonomous promotion off. |
 | 3 · Smart reasoning | [3B.4](#sprint-3b4-results) is the last common deployed baseline. [3C–3H](#remaining-module-3-work) have local evidence. F6.4 improved explicit routing. The focused run still missed nine generated answers. | Start with the [short evidence comparison](#execution-order). Keep supported answers, omissions, unwanted calls, cost, cancellation and exact source use separate. No new reasoning default. |
 | 4 · Generative UI | [Local evidence](../evidence/frontagent-module4.md#catalog-and-public-eligibility) covers the workspace metric, scoped snapshots, tables, bars, keyboard search, offline recovery and a separate visitor display grant. | Qualify free-form chart generation separately. Additional live sources and public bindings require their own grants and tests. |
-| 5 · Visual loop | Existing branch settings, timing and context traces are partial. | After Module 4, compile React Flow edits into the same execution contract. Prove that simple and graph edits agree, including per-node timing, token costs, replay and rollback. |
+| 5 · Visual loop | [Local editor and runtime checks](../evidence/frontagent-module5.md) cover shared settings, executable branch conditions, guarded returns, replay and revision rollback. | Keep arbitrary connections unavailable. Broader graph conditions, provider timing breakdowns and independent usability tests remain open. |
 | 6 · Browser actions | An opt-in, revocable WebMCP screen read exists. | Begin with a scoped read. Test navigation, expiry, visual verification and explicit approval before WebMCP or DevTools actions. |
 | 7 · Hybrid execution | Reviewed second opinions and one approved reference transfer exist. | Separate per-agent fallback from escalation. Test consent, offline behavior, durable background jobs, recovery and cancellation without duplicate effects. |
 | 8 · Multi-agent work | One reviewed message can reach a published Docker visitor persona. | Prove one child inherits bounded scope, cost, deadline and cancellation. Then test collaboration, scheduling, pause, resume and autonomy. |
@@ -146,8 +146,15 @@ A capability can exist in source and still need release or provider testing. [Mo
 | 4C · Editing and identity · passed locally | Separate the validated view definition, binding identity and permitted user overrides. Preserve legacy local cards as static views. Use the existing history, discovery and profile revision flows. | A title edit survives refresh, a duplicate name prompts a choice, and the wrong user, workspace or agent cannot open a protected binding. A legacy value cannot silently become a live read. |
 | 4D · Offline and recovery · passed locally | Reuse scoped PGlite storage and change notifications. Persist only eligible data under the existing offline access policy. Handle expiry, logout, conflict, retry, revision change and deletion. | A cold restart shows an authorized, clearly dated local value or an unavailable state. Reconnect rechecks permissions before refresh. Test revocation while a request is in flight. A disconnected device cannot discover a remote revocation until contact or local authorization expiry. |
 | 4E · Components and parity | After the metric passes, map allowed components to the Frontbase catalog. Test partial streams, invalid props, keyboard and mobile use, saved-view retrieval and explicit visitor eligibility. | Invalid or interrupted streams cannot commit a view or execute an action. Confirm equivalent eligible behavior on browser, Docker and a connected provider. A visitor needs a separate public grant. Keep unsupported surfaces disabled. |
+| 4E.1 · Bind explicit data | Parse complete titled numeric tables and bar charts. Let the model select a presentation when the user supplies eligible rows without specifying a display. | Render only the supplied cells in order, with a table fallback for unrecognized choices. Measure model choices separately from binding and routing. |
 
 Use the existing Prompt, Loop, Settings and Test surfaces. In Test, show the effective route, source type, freshness, denied reason, actual model calls, input budget and timings. Keep private rows, model reasoning and tokens that authorize actions out of diagnostics. Roll back via the prior profile revision, preserving existing local cards and preventing a stale subscription from continuing to read.
+
+### Module 5 delivery
+
+- **Editor and compilation.** Alternate between Steps and Visual loop with the same draft. Connect a first-message, follow-up or image exception. Validate the graph against the shared loop contract, keeping host authorization and limits mandatory. Publish and roll back using profile revisions.
+- **Execution and replay.** The browser, Docker and remote transports consume the same compiled settings. Replay only observed stages of the latest test. Distinguish measured token counts, context occupancy and elapsed intervals. Never replay an action or expose prompts, records or tool arguments.
+- **Qualification.** [Local results](../evidence/frontagent-module5.md) cover the supported graph, keyboard controls, desktop dragging and narrow layout. Exact per-stage compute and token costs are unavailable where the host supplies only aggregate data. Preserve that distinction. Before expanding editable topology, qualify branch combinations on independent workspaces. The next capability is the scoped browser read in Module 6.
 
 ### Runtime coverage
 

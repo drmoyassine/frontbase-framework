@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {freemem} from 'node:os';
-import {WORKSPACE_DEFAULT_PROMPT} from '../../../packages/agent/dist/control-plane/index.js';
+import {WORKSPACE_DEFAULT_PROMPT,workspaceGraph,compileWorkspaceGraph} from '../../../packages/agent/dist/control-plane/index.js';
 
 export const root='/api/edge-workspace-models/';
 export const tools=['pages_list','pages_get'];
@@ -36,6 +36,11 @@ export async function freeze({auth,ok},seeds){
     const path=root+'profile';
     const state=async()=> (await ok(path+'?catalogue=1',null,auth)).revisions;
     const publish=async(profile)=>{
+        if(process.env.FRONTAGENT_M41 && profile.loop){
+            const loop=compileWorkspaceGraph(workspaceGraph(profile.loop),profile.loop);
+            assert.deepEqual(loop,profile.loop);
+            profile={...profile,loop};
+        }
         const {version}=await ok(path+'/revisions',{version:(await state()).version,profile},auth,'PUT');
         return ok(path+'/revisions',{version,action:'publish'},auth);
     };

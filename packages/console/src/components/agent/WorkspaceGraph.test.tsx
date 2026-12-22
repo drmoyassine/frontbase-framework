@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { compileWorkspaceGraph, editWorkspaceStage, resolveWorkspaceBranch, workspaceGraph, workspaceLimits, type LoopSettings } from '@frontbase/agent/control-plane';
+import { WorkspaceLoopEditor } from './WorkspaceLoopEditor';
+import { flowKey, flowReplay, type TestTrace } from './workspaceTestTrace';
+
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+
+it('preserves controls and takes the same branches for simple and visual edits',()=>{
+    for(const mode of ['direct','smart','tools'] as const){
+        for(const directWhen of ['first','image','followup','never'] as const){
+            const loop={mode,directWhen,maxToolSteps:2,readFailure:'explain' as const};
+            const graph=workspaceGraph(loop);
+            const saved=compileWorkspaceGraph(JSON.parse(JSON.stringify(graph)),loop);
+            expect(saved).toEqual(loop);
+            expect(graph.edges.some(e=>e.source==='action')).toBe(mode!=='direct');
+            for(const [condition,messages] of [
+                ['first',[{role:'user'}]],['followup',[{role:'user'},{role:'assistant'},{role:'user'}]],
+                ['image',[{role:'user',images:['img']}]],
+            ] as const){
+                const branch=resolveWorkspaceBranch(saved,JSON.parse(JSON.stringify(messages)));
+                const direct=condition===directWhen || mode==='direct' || (condition==='image' && directWhen==='first');
+                expect(workspaceLimits(branch).calls).toBe(direct?0:2);
+            }
+        }
+    }
+});
+
+it('rejects illegal cycles, duplicate steps, disconnected checks, invalid fields and limits',()=>{
+    for(const damage of [
+        (g:ReturnType<typeof workspaceGraph>)=>g.edges.push({source:'trigger',target:'action',when:'skip'}),
+        (g:ReturnType<typeof workspaceGraph>)=>g.edges.pop(),
+        (g:ReturnType<typeof workspaceGraph>)=>{g.edges[0].target='trigger';},
+        (g:ReturnType<typeof workspaceGraph>)=>{g.nodes[0]=g.nodes[1];},
+    ]){
+        const graph=workspaceGraph();damage(graph);
+        expect(()=>compileWorkspaceGraph(graph)).toThrow();
+    }
+    expect(()=>editWorkspaceStage({},'context',{writePolicy:'review'})).toThrow();
+    expect(()=>editWorkspaceStage({},'trigger',{turnBudgetMs:-1})).toThrow();
+    expect(()=>editWorkspaceStage({},'action',{maxToolSteps:0})).toThrow();
+    expect(()=>editWorkspaceStage({},'inference',{maxModelPasses:0})).toThrow();
+});
+
+const trace:TestTrace={message:'private',model:'private',prompt:'private',path:'Browser',outcome:'complete',
+    steps:[{step:'context',title:'private',ms:0},{step:'model',title:'private',ms:7},
+        {step:'tool',title:'private',ms:33},{step:'model',title:'private',ms:37},{step:'reply',title:'Turn finished',ms:55}],
+    passes:[{started:7,elapsed:25,tokens:'5 in · 7 out'},{started:37}]};
+
+it('keeps only measured usage and safe event metadata',()=>{
+    const replay=flowReplay(trace,flowKey({}));
+    expect(JSON.stringify(replay)).not.toContain('private');
+    expect(replay.events.map(e=>e.stage)).toEqual(['trigger','inference','action','inference','reply']);
+    expect(replay.events[1]).toMatchObject({elapsed:25,usage:'5 in · 7 out'});
+    expect(replay.events[3].usage).toBeUndefined();
+});
+
+it('round trips the same draft, scrubs replay and hides it after policy changes',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    const replay=flowReplay(trace,flowKey({}));
+    function Harness(){
+        const [loop,set]=useState<LoopSettings>({});
+        return <WorkspaceLoopEditor loop={loop} toolCount={2} updateLoop={patch=>set({...loop,...patch})}
+            replay={replay} openTools={vi.fn()} openSettings={vi.fn()}/>;
+    }
+    render(<Harness/>);
+    const change=(name:RegExp,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+    fireEvent.click(screen.getByText('Visual loop'));
+    await screen.findByLabelText('Edit step',{}, {timeout:4000});
+    change(/Replay test events/,'1');
+    expect(screen.getByText(/5 in · 7 out/,{selector:'output'})).toBeTruthy();
+    change(/Skip tools when/,'followup');
+    expect(screen.queryByLabelText('Replay test events')).toBeNull();
+    change(/Edit step/,'action');
+    fireEvent.click(screen.getByLabelText('Read only'));
+    fireEvent.click(screen.getByText('Steps'));
+    expect((screen.getByLabelText(/Skip tools when/) as HTMLSelectElement).value).toBe('followup');
+    change(/Skip tools when/,'image');
+    fireEvent.click(screen.getByText('Visual loop'));
+    expect((await screen.findByLabelText(/Skip tools when/) as HTMLSelectElement).value).toBe('image');
+    change(/Edit step/,'action');
+    expect((screen.getByLabelText('Read only') as HTMLInputElement).checked).toBe(true);
+});

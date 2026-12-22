@@ -33,6 +33,16 @@ Use **Rename view** to edit an existing title. If that name is taken, enter a di
 
 A live metric checks the published grant when opened. The count expires after one minute or when the document is hidden. Refresh to check access again. Use **Refresh count** after changes outside this browser. A disconnected device should show that the count is unavailable. Previously saved snapshots retain their original values. To roll back, publish the previous revision with views off. See [limits and evidence](../evidence/frontagent-module4.md) before reusing this path.
 
+### Try the visual loop
+
+Open the Workspace Agent editor and choose **Loop → Visual loop**. In Smart or Tool loop, give the draft a permitted read tool and at least two model passes. Drag **First**, **Next** or **Image** from **Choose route** onto the top of **Check context**. The selected condition sends a matching turn directly to the model without tools. The first two conditions refer to the messages in context. Use **Skip tools when** to make the same edit by keyboard or remove the exception.
+
+Pick **Check & run** to review the write policy. Pick **Reply** to enable visual replies. Switch to **Steps** and verify the same settings. Save a draft, test it and publish only when ready. Restore a previous revision from history to undo the policy change. Node positions are temporary.
+
+With **Test** open, run a message, then move **Replay test events** to inspect the observed path. This only replays local observations. The panel clears them on session change or close. Token counts appear when reported. A browser context count includes the current context. A hosted pass can report separate input and output. A missing count is unknown.
+
+For a self-contained display, try “Show a bar chart titled Capacity. Lake has 31 and River has 19.” With the factory Smart profile, “Visualize: Site|Units;Lake|31;River|19” allows a choice between two validated displays. Copying a number from a different row is unnecessary because the host fills the cells. See [coverage and limitations](../evidence/frontagent-module5.md).
+
 ## Integrate an application
 
 Use **one** import path from the tested archive. The standalone is `@frontbase-framework/agent/control-plane`. In the full package use `@frontbase-framework/frontbase/agent/control-plane`. Pin the exact archive integrity and your lockfile. Keep the application editor and authorization in the application. Use the shared definition as the revision contract.

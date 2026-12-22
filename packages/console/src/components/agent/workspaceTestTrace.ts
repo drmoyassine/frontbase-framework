@@ -1,4 +1,4 @@
-import type { WorkspaceInspection } from '@frontbase/agent/control-plane';
+import type { WorkspaceInspection, Stage, LoopSettings } from '@frontbase/agent/control-plane';
 import type { DeviceSession } from './deviceRuntimeSessions';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 
@@ -12,6 +12,8 @@ export type TestTrace = {
     steps: TurnObservation[];
     usage?: string;
     decision?: WorkspaceInspection;
+    decisionMs?:number;
+    allocationMs?:number;
     threads?: number;
     thinking?: boolean;
     outcome?: 'complete'|'failed'|'cancelled';
@@ -58,6 +60,7 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
         },
         inspection(decision:WorkspaceInspection) {
             trace.decision=decision;
+            trace.decisionMs=elapsed();
             emit({...trace});
         },
         device(session: DeviceSession): DeviceSession {
@@ -87,6 +90,7 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
             if(path==='Browser' && /^Allocation [0-9]{1,8}(?:,[0-9]{1,8}){16}$/.test(value)){
                 const [window,before,used,ceiling,protectedTokens,...sections]=value.slice(11).split(',').map(Number);
                 if(window>0 && window<=32768 && used<=ceiling && ceiling<=window && protectedTokens<=used && used<=before){
+                    trace.allocationMs=elapsed();
                     trace.allocation={window,before,used,ceiling,protectedTokens,sections};
                     trace.prefix=undefined;trace.entries=[];
                     emit({...trace});
@@ -136,4 +140,53 @@ export function observeTestTurn(message: string, model: string, path: TestTrace[
             else record('stop', outcome === 'failed' ? 'Turn failed' : 'Turn cancelled');
         },
     };
+}
+
+export type FlowEvent={stage:Stage;at:number;label:string;usage?:string;elapsed?:number};
+export type FlowReplay={events:FlowEvent[];policy:string;path:TestTrace['path'];outcome?:TestTrace['outcome']};
+export function flowKey(loop?:LoopSettings){
+    // No prompt, identifiers, tool payloads or conversation text in replays.
+    return JSON.stringify([loop?.mode??'smart',loop?.directWhen??'never',loop?.maxModelPasses,
+        loop?.maxToolSteps,loop?.turnBudgetMs,loop?.writePolicy,loop?.skillMode,loop?.thinking,
+        loop?.readRetries,loop?.views,loop?.parallelReads,loop?.handoff,loop?.reusePrefix]);
+}
+export function flowReplay(trace:TestTrace,policy:string):FlowReplay{
+    const events:FlowEvent[]=[];
+    let pass=0;
+    for(const step of trace.steps){
+        const at=step.ms;
+        switch(step.step){
+            case 'context':
+                if(!events.length)events.push({stage:'trigger',at,label:'Received'});
+                else if(step.title.startsWith('Finding relevant') || step.title.startsWith('MiniLM'))
+                    events.push({stage:'retrieval',at,label:'Tool selection'});
+                else events.push({stage:'context',at,label:'Context policy'});
+                break;
+            case 'model': {
+                const current=trace.passes?.[pass++];
+                events.push({stage:'inference',at,label:'Pass '+pass,usage:current?.tokens,elapsed:current?.elapsed});
+                break;
+            }
+            case 'access': case 'tool':case 'result':
+                events.push({stage:'action',at,label:step.step==='result'?'Result':'Tool check'});
+                break;
+            case 'reply':case 'stop':
+                events.push({stage:'reply',at,label:step.step==='stop'?'Stopped':step.title==='First reply text'?'First text':'Complete'});
+                break;
+        }
+    }
+    if(trace.decision && trace.decisionMs!==undefined){
+        const d=trace.decision;
+        events.push({stage:'choice',at:trace.decisionMs,label:(d.branch?'Exception · ':'')+d.mode+' · '+d.route});
+    }
+    if(trace.allocation && trace.allocationMs!==undefined){
+        events.push({stage:'context',at:trace.allocationMs,label:'Last input',usage:trace.allocation.used+' allocated'});
+    }
+    events.sort((a,b)=>a.at-b.at);
+    // Delays are observed on the client. Avoid inferring missing usage or
+    // multiplying a single model pass across its intervening tool events.
+    for(let i=0;i<events.length-1;i++){
+        if(events[i].elapsed===undefined)events[i].elapsed=events[i+1].at-events[i].at;
+    }
+    return {policy,events,path:trace.path,outcome:trace.outcome};
 }

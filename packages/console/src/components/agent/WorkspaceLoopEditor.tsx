@@ -1,6 +1,6 @@
 import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Brain, CheckCheck, ListChecks, MessageSquare, ShieldCheck, Timer, Wrench, type LucideIcon } from 'lucide-react';
-import { workspaceLimits, KERNEL_MAX_TOOL_STEPS, loopPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
+import { workspaceLimits, KERNEL_MAX_TOOL_STEPS, graphPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -24,23 +24,16 @@ type Props = {
     toolCount: number;
     openTools: () => void;
     openSettings: () => void;
+    replay?:import('./workspaceTestTrace').FlowReplay;
     activeStep?: Exclude<Step, 'denied'>;
 };
 
 // Validate the draft even if the editor has switched away from this tab.
 export function workspaceLoopError(loop?: LoopSettings): string {
-    const calls = loop?.maxToolSteps;
-    const deadline = loop?.turnBudgetMs;
-    if (calls != null && (!Number.isSafeInteger(calls) || calls < 1 || calls > WORKSPACE_MAX_TOOL_CALLS)) {
-        return 'Tool calls per turn must be a whole number from 1 to ' + WORKSPACE_MAX_TOOL_CALLS + '.';
-    }
-    if (deadline != null && (!Number.isSafeInteger(deadline) || deadline < 1 || deadline > WORKSPACE_MAX_TURN_MS)) {
-        return 'Turn deadline must be a whole number from 1 to ' + WORKSPACE_MAX_TURN_MS + ' ms.';
-    }
-    return loopPolicyError(loop ?? {});
+    return graphPolicyError(loop ?? {});
 }
 
-export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, openSettings, activeStep }: Props) {
+export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, openSettings, activeStep, replay }: Props) {
     const [branches, setBranches] = useState(false);
     const [selected, select] = useState<Step>('model');
     const calculationHelp = useId();
@@ -119,12 +112,21 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 <p className="text-xs text-muted-foreground">Ambiguous workspace requests can pause for clarification. Changes still require approval. See the route taken in Test → Stats.</p>
             </div>
         </details>}
-        {showTools && <details onToggle={e=>setBranches(e.currentTarget.open)}>
-            <summary className="cursor-pointer font-medium">Conditional branch{loop?.directWhen && loop.directWhen!=='never'?' · Active':''}</summary>
-            {branches && <Suspense fallback="Opening flow…">
-                <BranchEditor loop={loop} update={updateLoop} onSelect={select} />
-            </Suspense>}
-        </details>}
+        <div role="group" aria-label="Edit agent loop" className="flex gap-1">
+            {['Steps','Visual loop'].map((name,i)=><Button key={name} type="button" size="sm"
+                variant={branches===!!i?'secondary':'ghost'} aria-pressed={branches===!!i}
+                onClick={()=>setBranches(!!i)}>{name}</Button>)}
+        </div>
+        {branches ? <Suspense fallback="Opening flow…">
+            <BranchEditor loop={loop} update={updateLoop} replay={replay} openTools={openTools} openSettings={openSettings}/>
+        </Suspense> : <>
+        {showTools && <label className="grid gap-1">Skip tools when
+            <select className="h-9 rounded-md border bg-background px-2" value={loop?.directWhen??'never'}
+                onChange={e=>updateLoop({directWhen:e.target.value as LoopSettings['directWhen']})}>
+                <option value="never">No exception</option><option value="first">First message in context</option>
+                <option value="followup">A follow-up in context</option><option value="image">An image is attached</option>
+            </select>
+        </label>}
         <div role="group" aria-label="Agent loop steps"
             className="grid auto-rows-fr grid-cols-[9%_minmax(0,1fr)_1.25rem_33%] rounded-lg border bg-muted/40 px-2">
             {node('context', 1, 'Build context')}
@@ -214,6 +216,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 : ['context', 'model', 'reply'].includes(focus) &&
                     <Button type="button" variant="link" className="h-auto p-0" onClick={openSettings}>Model settings</Button>}
         </div>
+        </>}
         <fieldset className="min-w-0 space-y-3 rounded-lg border p-3" aria-describedby={limitsHelp}>
             <legend className="px-1 font-medium">Turn limits and tool calling</legend>
             <fieldset disabled={onePass} className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 disabled:opacity-50">
