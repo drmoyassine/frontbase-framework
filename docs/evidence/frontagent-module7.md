@@ -1,4 +1,4 @@
-# FrontAgent Module 7 local qualification
+# FrontAgent Module 7 qualification
 
 22 December 2026 · Development branch `codex/frontagent-foundation-f61` after Module 6 `2af0efd0`. See the [operator guide](../guides/frontagent-handoff.md#review-a-hosted-transfer) and [remaining scope](../plans/frontbase-agent-consolidation.md#module-7-delivery).
 
@@ -83,4 +83,34 @@ The local workspace check, recursive build, agent tests, focused TypeScript chec
 
 The agent memory gate rejected all 114 mutations. A Windows Node 26.7 process exited with code 3221225477 during a restored fixture check. The tracked fixture was unchanged. Node 24.24 passed all four fixture mutations and verified restoration of the original hash. The example declares Node 22. This run did not qualify that version.
 
-This branch has no live provider, PostgreSQL contention or production worker lifetime proof for these changes. A running Node server or host-provided `waitUntil` continues the current job after a browser disconnect. If the process dies, a later status check marks the run interrupted after its deadline. No worker replays the prompt. Remote cancellation cannot retract already delivered text. The next qualification should use separate live hosts with shared PostgreSQL and controlled provider logging.
+## Live hybrid verification
+
+22 December 2026. The [live bank](../../scripts/research/frontagent-runtimes/hybrid-live.mjs) signed in to a disposable workspace, published its agent and posted reviewed requests to the actual workspace API. The transport called a real local Docker llama.cpp container and a real Workers AI binding, one provider at a time. Both used a 4,096-token workspace budget and a 32-token output limit. Docker reported the 4K window and requested six CPU threads. Workers AI controls its own window and hardware. No customer content or production sites were involved.
+
+| Target | Mode | Exact marker | Wrong destination | Median to observed result |
+| --- | --- | ---: | ---: | ---: |
+| Docker Qwen3.5-0.8B | Second opinion | 20/20 | 0 | 300 ms |
+| Docker Qwen3.5-0.8B | Recovery | 20/20 | 0 | 285 ms |
+| Workers AI Gemma 4 26B A4B IT | Second opinion | 20/20 | 0 | 565 ms |
+| Workers AI Gemma 4 26B A4B IT | Recovery | 20/20 | 0 | 550 ms |
+
+Each case included a denied destination, one permitted invocation and retries both during and after execution. Recovery skipped a deliberately absent first source. The missing source was a fixture. The second source was live. The first pilot lacked the required workspace name. The remote pilot initially expected Docker’s extra abort signal. Correcting the client harness resolved both. Minimum sampled available memory was 4,541 MiB for Docker and 4,303 MiB for the remote run. Latencies include status polling and validation and describe short marker tasks only.
+
+The [remote Worker preview](../../scripts/research/frontagent-runtimes/hybrid-lifetime.mjs) used a temporary Cloudflare development session in KWI with no customer bindings. The start response reported running, then the Worker finished all 20 delayed synthetic calls with `waitUntil`. Status and retries reported 20 completions with exactly 20 sends. This tests continuation after a response in a live isolate. The preview deliberately uses transient storage. Abrupt isolate loss cannot guarantee completion.
+
+The [two-process bank](../../packages/backend/test/workspace-run-processes.mjs) used a fresh, memory-limited [PostgreSQL 15 container](../../packages/backend/test/workspace-run-postgres.mjs) over loopback with SCRAM authentication and a temporary database. The first connection failed because initdb allowed localhost only. The fixture now allows the container bridge with password authentication. There was exactly one winner in each of 20 competing inserts and 20 competing terminal updates. Two Node processes recovered 20/20 results, suppressed 20/20 cancelled replies and observed interruption after a producer exit with zero repeat sends. SQLite repeated the same process cases. Provider output for the contention and interruption tests was controlled to reproduce the timing.
+
+These tests cover provider, database and Worker lifetimes separately. They do not simulate an entire production fleet in one run. A remote provider can complete an already transmitted request after cancellation. A lost process interrupts work and requires an explicit decision to retry. No deployment, promotion, unattended scheduler or provider billing guarantee is implied.
+
+### Repeat the live checks
+
+Use a signed-in Wrangler session, a dedicated remote AI binding configuration accepted by [the provider helper](../../scripts/research/frontagent-runtimes/provider.mjs), the pinned Qwen GGUF, local FrontAgent image and cached Postgres image. Run serially with a free memory check between commands. The remote tests use account inference capacity.
+
+```powershell
+node scripts/research/frontagent-runtimes/hybrid-live.mjs docker
+node scripts/research/frontagent-runtimes/hybrid-live.mjs remote
+node scripts/research/frontagent-runtimes/hybrid-lifetime.mjs
+node packages/backend/test/workspace-run-processes.mjs --postgres
+```
+
+Set `Q_STOCK` to the verified GGUF and `FRONTAGENT_AI_CONFIG` to the dedicated JSON file. For the reported Docker run, `FRONTAGENT_F61_NO_SPIN` was set to 1.

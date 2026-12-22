@@ -1,4 +1,4 @@
-// Two independent Node heaps share only the SQLite checkpoint. The observer
+// Two independent Node heaps share only the database checkpoint. The observer
 // has no provider and cannot use the producer's in-memory abort controller.
 import assert from 'node:assert/strict';
 import {fork,spawnSync} from 'node:child_process';
@@ -6,7 +6,7 @@ import {once} from 'node:events';
 import {tmpdir} from 'node:os';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {join} from 'node:path';
-import {sqliteRunner} from '@frontbase/edge-infra';
+import {sqliteRunner,postgresStateRunner} from '@frontbase/edge-infra';
 import {KeyValueStore} from '../dist/api/store.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {workspaceRun} from '../dist/api/routes/workspace-run.js';
@@ -21,8 +21,14 @@ function context(db){
     };
 }
 
+function connect(url){
+    if(url!=='postgres-test')return sqliteRunner(url);
+    const connectionString=process.env.TEST_RUN_STORE;
+    assert(/^postgres:\/\/postgres:[a-f0-9]{48}@127\.0\.0\.1:\d+\/postgres$/.test(connectionString));
+    return postgresStateRunner({connectionString});
+}
 if(process.send){
-    const db=sqliteRunner(process.argv[2]);
+    const db=connect(process.argv[2]);
     let sends=0;
     // Keep the process alive while waiting for commands, but never orphan it.
     process.on('disconnect',()=>process.exit(1));
@@ -52,20 +58,34 @@ if(process.send){
     // Windows may keep a native libSQL mapping open even after db.close().
     // Own the temporary directory outside both database processes.
     const dir=await mkdtemp(join(tmpdir(),'workspace-run-'));
-    const url='file:'+join(dir,'runs.db').replaceAll('\\','/');
+    const pg=process.argv.includes('--postgres')?await (await import('./workspace-run-postgres.mjs')).openPostgres():null;
+    const url=pg?'postgres-test':'file:'+join(dir,'runs.db').replaceAll('\\','/');
     try{
-        const child=spawnSync(process.execPath,[process.argv[1],'observer',url],{stdio:'inherit',windowsHide:true,timeout:70000});
+        const child=spawnSync(process.execPath,[process.argv[1],'observer',url],{stdio:'inherit',windowsHide:true,timeout:120000,env:{...process.env,TEST_RUN_STORE:pg?.connectionString}});
         assert.ifError(child.error);
         assert.equal(child.status,0);
     }finally{
+        pg?.close();
         await rm(dir,{recursive:true,force:true,maxRetries:3,retryDelay:500});
     }
 }else{
     const url=process.argv[3];
-    const db=sqliteRunner(url);
+    const db=connect(url);
     let child;
     try{
         await migrateUp(db);
+        if(db.dialect==='postgres'){
+            const store=new KeyValueStore(db,'race');
+            for(let i=0;i<20;i++){
+                const key='slot-'+i;
+                const attempt=expected=>Promise.all(['A','B'].map(source=>store.compareJson(key,expected,{source},new Date().toISOString())));
+                assert.equal((await attempt(null)).filter(Boolean).length,1);
+                const raw=(await store.readJson(key)).raw;
+                const updates=await Promise.all(['clear','cancel'].map(state=>store.compareJson(key,raw,{state},new Date().toISOString())));
+                assert.equal(updates.filter(Boolean).length,1);
+            }
+            console.log('PASS PostgreSQL competing starts and terminal transitions, 20 each');
+        }
         child=fork(new URL(import.meta.url),[url],{windowsHide:true});
         const exited=once(child,'exit');
         const read=async()=>Promise.race([once(child,'message').then(([value])=>value),
@@ -114,6 +134,6 @@ if(process.send){
             child.kill();
             await closed;
         }
-        db.close();
+        db.close?.();
     }
 }
