@@ -14,8 +14,8 @@ import {createSecretCipher} from '../dist/db/secret-cipher.js'
 import {SyncStore} from '../dist/api/sync-store.js'
 
 // Use an isolated principal and a local translation provider fixture. Never expose this fixture beyond loopback.
-export async function fixture(dir,origin,{tenant='_root',projectId='proof-project',runner}={}){
-    const secret=crypto.randomUUID(), session=crypto.randomUUID()
+export async function fixture(dir,origin,{tenant='_root',projectId='proof-project',runner,secret=crypto.randomUUID()}={}){
+    const session=crypto.randomUUID()
     const db=runner??sqliteRunner(':memory:'), url=pathToFileURL(join(dir,'catalog.db')).href
     const data=sqliteRunner(url)
     await migrateUp(db)
@@ -75,19 +75,23 @@ export async function fixture(dir,origin,{tenant='_root',projectId='proof-projec
     await db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?)',[tenant,'translation_storage:v1',JSON.stringify({
         revision:1,projectId:scope.projectId,configuration:{version:1,datasourceId:'translations',endpoint:'postgrest',namespace:'translations'}
     }),now])
+    async function approvedRow(){
+        const title=(await data.query('SELECT title FROM institutions WHERE id=1'))[0].title
+        const unit=displayTranslationUnit({fieldKey:'title',text:title,
+            record:{connectionId:'frontbase:publication',collection:'institutions',key:[{column:'id',value:1}]}},scope,templates[0].pageId,'en')
+        const unitId=await translationUnitId(scope,unit.resource), fingerprint=await messageSourceFingerprint(unit)
+        return {unitId,snapshot:{version:2,
+            source:{unit:{scope},sourceVersion:1,fingerprint,contextFingerprint},
+            head:{scope,unitId,locale:'ar',sourceVersion:1,sourceFingerprint:fingerprint,contextFingerprint,text:approval??(title==='A campus'?'الجامعة الأولى':'الجامعة المعدلة')}
+        }}
+    }
     const externalFetch=async(input,init)=>{
         const request=new Request(input,init)
         assert.equal(new URL(request.url).hostname,'translations.example.test')
         assert.ok(request.url.endsWith('/translation_read_batch'))
         const {p_input}=await request.json()
-        const title=(await data.query('SELECT title FROM institutions WHERE id=1'))[0].title
-        const unit=displayTranslationUnit({fieldKey:'title',text:title,
-            record:{connectionId:'frontbase:publication',collection:'institutions',key:[{column:'id',value:1}]}},scope,templates[0].pageId,'en')
-        const unitId=await translationUnitId(scope,unit.resource), fingerprint=await messageSourceFingerprint(unit)
-        return Response.json(p_input.unitIds.includes(unitId)?[{unitId,snapshot:{version:2,
-            source:{unit:{scope},sourceVersion:1,fingerprint,contextFingerprint},
-            head:{scope,unitId,locale:'ar',sourceVersion:1,sourceFingerprint:fingerprint,contextFingerprint,text:approval??(title==='A campus'?'الجامعة الأولى':'الجامعة المعدلة')}
-        }}]:[])
+        const row=await approvedRow()
+        return Response.json(p_input.unitIds.includes(row.unitId)?[row]:[])
     }
     const app=await createApiApp({makeRunner:()=>db,sessionSecret:secret,externalFetch,offlineLists,
         resolvePrincipal:async req=>({tenant:req.headers.get('tenant')||tenant,user:req.headers.get('authorization')===session?
@@ -137,17 +141,18 @@ export async function fixture(dir,origin,{tenant='_root',projectId='proof-projec
         assert.ok(!html.includes('Excluded campus'))
     }
     console.log('PASS permission checks, scoped settings, revision conflicts and live publication')
-    function replace(deployment,fields,maxRows,coverage='pinned'){
+    function replace(deployment,fields,maxRows,coverage='pinned',maxAgeMinutes){
         const config=JSON.parse(offlineLists)
         config.deployment=deployment
         for(const rule of config.lists.filter(r=>r.source==='source')){
             rule.fields=fields
             if(maxRows!==undefined)rule.maxRows=maxRows
+            if(maxAgeMinutes!==undefined)rule.maxAgeMinutes=maxAgeMinutes
             rule.coverage=coverage
         }
         options.offlineLists=JSON.stringify(config)
     }
-    return {app,session,render,data,replace,
+    return {app,session,render,data,replace,publication,plan,hash,store,offlineLists,approvedRow,
         ordinary:req=>renderLiveLayoutPublication(db,tenant,req,{...options,offlineLists:undefined}),
         approve:value=>{approval=value},
         filter:filters=>store.updateView('campuses',{filters},new Date().toISOString()),close(){if(!runner)db.close();data.close()}}

@@ -56,7 +56,9 @@ The separate authenticated Builder tests passed 43 tests across five files, incl
 
 **Do not enable multi-tenant Cloud replication or offline operational writes.** Server denial controls subsequent requests. A disconnected lost device cannot receive an immediate deletion command. Public data may remain on disk until the client runs again. Age checks and a device-local copy do not constitute remote wipe. Keep private documents, credentials, form submissions and reservations out. No new support for writable Saved Views.
 
-**Open P21 gates.** Test real low-memory Android and iOS devices after browser termination, prolonged disconnection and storage pressure. Repeat full WebKit fault recovery. Verify restored publication and replacement with the same origin on each intended host, including the packaged Docker CMS. Hosted Cloudflare, Vercel and Deno remain untested here. Require a lost-device and revocation policy plus authenticated, cross-device conflict and rollback evidence before considering private Cloud scope. Keep M5 closed under its previous recorded limits.
+**Follow-up.** [Later P21 evidence](m6-p21-recovery.md) supersedes the limited WebKit result and records the storage and rollback checks.
+
+**Open P21 gates at this baseline.** Test real low-memory Android and iOS devices after browser termination, prolonged disconnection and storage pressure. Repeat full WebKit fault recovery. Verify restored publication and replacement with the same origin on each intended host, including the packaged Docker CMS. Hosted Cloudflare, Vercel and Deno remain untested here. Require a lost-device and revocation policy plus authenticated, cross-device conflict and rollback evidence before considering private Cloud scope. Keep M5 closed under its previous recorded limits.
 
 ## Reproduce
 

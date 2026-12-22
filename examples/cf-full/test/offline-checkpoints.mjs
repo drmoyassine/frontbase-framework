@@ -152,16 +152,20 @@ async function browser(){
         await context.setOffline(disconnected)
         if(cdp)await cdp.send('Network.overrideNetworkState',{offline:disconnected,latency:0,downloadThroughput:-1,uploadThroughput:-1})
     }
+    const physical=process.argv.includes('--native-touch')
     async function launch(device,disconnected=false){
+        const manual=physical&&disconnected
         const desktop=!!process.env.P21_ENGINE&&device==='B'
         const channel=driver!==chromium?undefined:engine==='chromium'?process.env.CHROME_CHANNEL:engine
         context=await driver.launchPersistentContext(join(dir,device),{channel,ignoreHTTPSErrors:tls,
-            locale:device==='A'?'en-US':'ar-KW',hasTouch:!!process.env.P21_ENGINE&&!desktop,
-            viewport:desktop?{width:1360,height:800}:{width:390,height:680},headless:true})
+            locale:device==='A'?'en-US':'ar-KW',
+            ...(manual?{viewport:null,headless:false}:{
+                hasTouch:!!process.env.P21_ENGINE&&!desktop,
+                viewport:desktop?{width:1360,height:800}:{width:390,height:680},headless:true})})
         console.log('launch',engine,context.browser()?.version(),device,desktop?'desktop':'narrow',disconnected?'offline':'online')
         if(!disconnected||driver===chromium)await context.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort())
         tab=context.pages()[0]??await context.newPage()
-        tab.setDefaultTimeout(90000)
+        tab.setDefaultTimeout(driver===webkit?180000:90000)
         if(process.env.P21_TRACE){
             tab.on('console',message=>console.log('console',message.text().slice(0,180)))
             tab.on('worker',worker=>console.log('worker',worker.url()))
@@ -221,12 +225,15 @@ async function browser(){
             throw error
         })
     }
-    const restartOnly=process.argv.includes('--restart')
+    const restartOnly=physical||process.argv.includes('--restart')
     const seed=async(device)=>{
         await launch(device)
         for(const path of paths){
             const start=performance.now()
-            await tab.goto(origin+path)
+            const page=await tab.goto(origin+path)
+            const {publication,locale,lists:[grant]}=hint(await page.text())
+            specs[paths.indexOf(path)]={publication,locale,grant}
+            await tab.locator('[data-fb-record-key="4"]').waitFor({state:'attached'})
             assert.equal(await tab.locator('[data-fb-record-key="4"]').count(),1)
             await selected('1',1)
             const firstSaved=performance.now()
@@ -259,11 +266,48 @@ async function browser(){
         return saved
     }
     await first.data.exec("INSERT INTO institutions(id,title,path,country) VALUES(4,'D unseen','/campus-4/',22)")
+    if(process.argv.includes('--resilience')){
+        const {checkResilience}=await import('./offline-resilience.mjs')
+        return checkResilience({first,seed,launch,copies,reload,connectivity,origin,base,calls,
+            current:()=>({tab,context,cdp})})
+    }
     const savedA=await seed('A')
     if(restartOnly){
         for(const lang of ['en','ar']){
             await launch('A',true)
             await reload(lang)
+            if(physical){
+                await tab.exposeFunction('reportInput',(kind,pointer)=>console.log('native input',lang,kind,pointer))
+                const touches=await tab.evaluate(()=>{
+                    const field=document.querySelector('input[type=search]')
+                    const hint=document.createElement('p')
+                    hint.textContent=document.documentElement.lang==='ar'?'المس مربع البحث بإصبعك':'Touch the search box with your finger'
+                    field.before(hint)
+                    field.style.cssText='outline:4px solid orange;padding:1rem'
+                    document.title='P21 · '+document.documentElement.lang.toUpperCase()+' · '+document.title
+                    const record=event=>{
+                        if(!event.isTrusted)return
+                        const touch=event.pointerType==='touch'||event.type==='touchstart'
+                        if(touch)field.dataset.finger='true'
+                        if(event.type==='focus')field.dataset.focused='true'
+                        void window.reportInput(event.type,event.pointerType||event.type)
+                        if(field.dataset.finger&&field.dataset.focused){
+                            hint.textContent='✓'
+                            field.style.outlineColor='green'
+                        }
+                    }
+                    for(const event of ['pointerdown','touchstart','focus','click'])field.addEventListener(event,record,{passive:true})
+                    return navigator.maxTouchPoints
+                })
+                console.log('Waiting for native tap',lang,touches)
+                assert.ok(touches>0,'No native touch device')
+                await tab.bringToFront()
+                const input=tab.locator('input[data-finger=true][data-focused=true]')
+                await input.waitFor({timeout:210000})
+                await input.fill(lang==='ar'?'الجامعة الأولى':'A campus')
+                assert.equal(await tab.locator('li').count(),1)
+                console.log('PASS native finger and offline search',lang)
+            }
             assert.deepEqual(await copies(),savedA)
             await context.close()
             console.log('PASS offline restart',lang)
@@ -285,9 +329,11 @@ async function browser(){
     }
     await tab.locator('input').fill('')
     const before=calls.length
-    const completed=tab.waitForResponse(r=>r.request().url()===origin+paths[0]&&r.request().headers()['x-frontbase-offline']==='records-v1')
     await connectivity(false)
-    await completed
+    // Observe the actual loopback requests even when a service worker hides
+    // fetch headers from browser automation.
+    const deadline=Date.now()+(driver===webkit?180000:90000)
+    while(calls.length<before+4&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,100))
     await ready()
     const unchanged=calls.slice(before)
     assert.equal(unchanged.length,4)
