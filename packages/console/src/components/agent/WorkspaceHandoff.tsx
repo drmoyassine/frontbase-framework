@@ -7,10 +7,12 @@ import {offlineBuilderActive} from '@/lib/offline-builder/mode';
 import {workspaceReviewLimit} from '@frontbase/agent/control-plane';
 import type { LoopSettings,WorkspaceReviewer,WorkspaceDestination,WorkspaceRun,WorkspaceRunCommand,WorkspaceRunMode } from '@frontbase/agent/control-plane';
 
-type Props = {allowPair:boolean; ready:boolean; background?:(target:WorkspaceDestination,text:string,reviewers?:WorkspaceReviewer[])=>void; fallbackModels?:LoopSettings['fallbackModels']; text:string; sources:WorkspaceSource[]; scope:string };
+import {ScheduleForm,ScheduleStatus,useReviewSchedule,type ScheduleOffer} from './WorkspaceReviewSchedule';
+
+type Props = {offer?:ScheduleOffer;allowPair:boolean; ready:boolean; background?:(target:WorkspaceDestination,text:string,reviewers?:WorkspaceReviewer[])=>void; fallbackModels?:LoopSettings['fallbackModels']; text:string; sources:WorkspaceSource[]; scope:string };
 
 /** No automatic handoff on a failed turn. Expose the exact payload before opening the stream. */
-export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,allowPair,ready:canStart}:Props) {
+export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,allowPair,offer,ready:canStart}:Props) {
     const [open,setOpen] = useState(false);
     const [source,setSource] = useState('');
     const [model,setModel] = useState('');
@@ -103,6 +105,9 @@ export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,a
                     {other?'Compare in background':reviewer?'Ask reviewer in background':'Run in background'}
                 </Button>
             </>}
+            {offer && canStart && reviewer && selected?.schedules && target && (!secondId||other) &&
+                <ScheduleForm offer={offer} model={target} text={message}
+                    reviewers={(other?[reviewer,other]:[reviewer]).map(({id,revision})=>({id,revision}))}/>}
         </fieldset>
         {busy && <Button type="button" variant="outline" size="sm" onClick={()=>controller.current?.abort()}>Cancel</Button>}
         {reply && <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{reply}</p>}
@@ -168,8 +173,11 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
         if(!tag || !ready || !text.trim() || !snapshot)return;
         void request({hybrid:'start',mode,targets,text,tag,reviewers,after:snapshot.after,id:crypto.randomUUID()});
     }
+    const enabled=sources.some(s=>s.hosted && s.schedules) && !temporary;
+    const control=useReviewSchedule(enabled,tag);
     const chain=loop.recoveryModels;
     return <div className="space-y-2 text-xs empty:hidden">
+        {enabled && <ScheduleStatus control={control}/>}
         {run && <div className="space-y-1 rounded border p-2" aria-live="polite">
             <strong>Background {run.mode==='recovery'?'fallback':'reply'} · {run.state}</strong>
             <p className="break-all">Attempt {run.attempt} · {run.destination.model}</p>
@@ -198,6 +206,7 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
             <RecoveryForm text={message.text} disabled={!ready} submit={text=>start('recovery',chain,text)} />
         </details>}
         {message && loop.handoff==='ask' && <WorkspaceHandoff key={message.id} scope={scope} sources={sources}
+            offer={enabled&&stored?{control,maxOutput:Math.min(1024,maxOutputTokens??1024)}:undefined}
             allowPair={workspaceReviewLimit(loop,maxOutputTokens)>1} text={message.text} fallbackModels={loop.fallbackModels} ready={ready}
             background={stored?(target,text,reviewers)=>start('handoff',[target],text,reviewers):undefined}/>}
     </div>;

@@ -16,7 +16,7 @@ Object.defineProperty(import.meta, 'env', {
       if (prop === 'VITE_SUPABASE_URL') return 'https://fake.supabase.co';
       if (prop === 'VITE_SUPABASE_ANON_KEY') return 'fake-key';
       if (prop === 'VITE_AUTH_PROVIDER') return target.VITE_AUTH_PROVIDER;
-      return originalEnv[prop];
+      return Reflect.get(originalEnv, prop);
     },
     set(target, prop, value) {
       target[prop] = value;

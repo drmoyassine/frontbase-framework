@@ -55,6 +55,17 @@ const check = async (label: string, fn: () => Promise<boolean>) => {
 };
 const textOf = (r: Response) => r.text();
 
+await check('Only Docker Hosted installs the scheduled review clock', async () => {
+    const env = { FRONTBASE_GARAGE_REPLICAS: '0', FRONTBASE_REDIS_REPLICAS: '0', FRONTBASE_POSTGRES_REPLICAS: '0' };
+    if (composeServices({...env, FRONTBASE_AGENT_REPLICAS: '0'}).workspaceAI) return false;
+    const clock = composeServices(env).workspaceAI?.reviewClock;
+    if (!clock) return false;
+    return new Promise<boolean>(resolve => {
+        const deadline = setTimeout(() => resolve(false), 5000);
+        clock(async () => { clearTimeout(deadline); resolve(true); });
+    });
+});
+
 await check('Compose shares the CPU model window with the workspace harness', async () => {
     const env = { FRONTBASE_GARAGE_REPLICAS: '0', FRONTBASE_REDIS_REPLICAS: '0', FRONTBASE_POSTGRES_REPLICAS: '0' };
     const binding = (size?:string) => composeServices({ ...env, FRONTAGENT_CONTEXT: size }).workspaceAI;

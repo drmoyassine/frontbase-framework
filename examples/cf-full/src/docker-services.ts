@@ -89,6 +89,16 @@ export function markComposePostgres() {
 const workspaceAI: WorkspaceAI = {
     model,
     hosted: true,
+    reviewClock(tick) {
+        // No browser connection is required. Do not overlap local ticks or
+        // keep a stopped host alive. Database claims also protect replicas.
+        const poll = async () => {
+            try { await tick(); }
+            catch { console.warn('FrontAgent schedule check unavailable'); }
+            finally { setTimeout(poll, 15000).unref(); }
+        };
+        setTimeout(poll, 1000).unref();
+    },
     label: 'FrontAgent · Docker Hosted · Qwen3.5-0.8B',
     async run(selected, input, signal) {
         if (selected !== model) throw new Error('Unknown hosted model');

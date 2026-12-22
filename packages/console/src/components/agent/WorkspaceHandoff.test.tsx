@@ -89,3 +89,52 @@ it('sends only pinned Docker reviewer IDs and shows separate replies under a sha
     rerender(<WorkspaceTransfers {...props} sources={sources} loop={{...loop,mode:'direct'}}/>);
     expect(screen.queryByLabelText(/Compare with/)).toBeNull();
 });
+
+it('requires separate approval for a bounded Docker schedule and manages it after the chat closes',async()=>{
+    vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json([{id:'a',name:'A',revision:2},{id:'b',name:'B',revision:1}]));
+    const sources=[{id:'binding:local-edge',provider:'binding',kind:'CPU' as const,model:'beta',hosted:true,schedules:true,name:'Docker'}];
+    const loop={mode:'tools' as const,handoff:'ask' as const};
+    const log:any[]=[];
+    let schedule:any=null;
+    send.mockImplementation(async(_path,options)=>{
+        const cmd=JSON.parse(options.body);
+        if(cmd.hybrid==='status')return {after:null,run:null};
+        if(cmd.action!=='status')log.push(cmd);
+        if(cmd.action==='approve')schedule={...cmd.plan,used:0,maxOutput:32,next:cmd.plan.first,expires:cmd.plan.first+900000,
+            reviews:[],events:[],version:'1',state:'ready'};
+        if(cmd.action==='pause')schedule={...schedule,version:'2',state:'paused'};
+        if(cmd.action==='cancel')schedule={...schedule,version:'3',state:'cancelled'};
+        return {after:schedule?.version??null,schedule};
+    });
+    const {unmount}=render(<WorkspaceTransfers {...props} sources={sources} loop={loop} maxOutputTokens={32}/>);
+    fireEvent.click(screen.getByText('Ask a hosted model'));
+    fireEvent.change(screen.getByLabelText('Hosted destination'),{target:{value:'binding:local-edge'}});
+    fireEvent.change(await screen.findByLabelText(/Who should answer/),{target:{value:'a'}});
+    fireEvent.change(screen.getByLabelText(/Compare with/),{target:{value:'b'}});
+    fireEvent.change(screen.getByLabelText('Message to send'),{target:{value:'Service: Red\nRegion: Blue'}});
+    fireEvent.click(await screen.findByText('Schedule this review'));
+    const approve=screen.getByText('Save message and schedule');
+    expect(approve).toBeDisabled();
+    const date=new Date(Date.now()+7200000);
+    fireEvent.change(screen.getByLabelText(/First run/),{target:{value:new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}});
+    fireEvent.change(screen.getByLabelText(/Run limit/),{target:{value:'3'}});
+    expect(screen.getByText(/Up to 6 calls and 96 output tokens/)).toBeVisible();
+    fireEvent.click(screen.getByLabelText(/Require an exact field/));
+    expect(approve).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Field for reviewer 1/),{target:{value:'Service'}});
+    fireEvent.change(screen.getByLabelText(/Field for reviewer 2/),{target:{value:'Region'}});
+    expect(screen.getByText(/Return just the Service/)).toBeVisible();
+    expect(log).toHaveLength(0);
+    fireEvent.click(approve);
+    fireEvent.click(await screen.findByText(/Scheduled review · ready/));
+    expect(log[0].plan).toMatchObject({text:'Service: Red\nRegion: Blue',fields:['Service','Region'],model:'beta',limit:3,policy:'fixed',
+        reviewers:[{id:'a',revision:2},{id:'b',revision:1}]});
+    fireEvent.click(screen.getByText('Pause'));
+    await screen.findByText(/Scheduled review · paused/);
+    unmount();
+    render(<WorkspaceTransfers {...props} message={undefined} sources={sources} loop={loop}/>);
+    fireEvent.click(await screen.findByText(/Scheduled review · paused/));
+    fireEvent.click(screen.getByText('Cancel schedule'));
+    await screen.findByText(/Scheduled review · cancelled/);
+    expect(log.slice(1)).toEqual([{hybrid:'schedule',action:'pause',version:'1'},{hybrid:'schedule',action:'cancel',version:'2'}]);
+});

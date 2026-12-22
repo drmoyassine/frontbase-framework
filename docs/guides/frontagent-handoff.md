@@ -89,7 +89,18 @@ A fallback can advance if a destination is missing, unavailable before dispatch 
 3. For a separate opinion on the same material, choose **Compare with** and **Compare in background**. This appears only when two distinct reviewers are available and the parent permits two passes and at least two output tokens. Both reviewers see exactly the same text. Neither sees the other’s reply. They run in sequence and share the deadline. Each gets half the output allowance, rounded down.
 4. Check the names and revisions beside the answers. Cancelling the parent discards incomplete results. If a published reviewer changes, start a fresh review before using the new revision.
 
-The parent supplies no tools, private instructions or memory to reviewers. This feature does not run tasks on a schedule. See the [reviewer tests](../evidence/frontagent-module8.md).
+The parent supplies no tools, private instructions or memory to reviewers. See the [reviewer tests](../evidence/frontagent-module8.md).
+
+### Schedule a review
+
+On a self-hosted Compose installation with Docker Hosted enabled, select one or two published reviewers as above. Open **Schedule this review** in a saved workspace chat. Ordinary messages and one-off handoffs never opt you in.
+
+1. Review the message, choose a future time in the next seven days and set a limit of 1–12 runs. Repeats use elapsed intervals of 15 minutes, one hour or 24 hours. Times display in the original browser time zone. A 24-hour repeat can move by an hour on a daylight-saving change.
+2. For a labeled record, put one field per line, such as `Region: West`. Choose **Require an exact field value** and assign a field to each reviewer. Each sees the full message plus the displayed question. Only unique labels are eligible. Use short English labels containing letters, digits, spaces, underscores or hyphens and start with a letter. The server checks each answer against its assigned value after trimming outer whitespace. It accepts the bare value or the complete original line in the form `Region: West`. In the second form it removes only the exact assigned label and separator. A different label, extra text or changed case fails the check. If either check fails, it stops the schedule and withholds the entire result. This verifies a copy against the supplied record. It cannot verify the record itself.
+3. Check the cost limits and choose **Save message and schedule**. This saves the message on your server, including across sign-out. Use non-sensitive text. No session credentials, files, linked data, browser context, tools or actions accompany it. The input stays fixed, so this cannot monitor a changing data source.
+4. Reopen chat and expand **Scheduled review** to see the latest result and activity. Pause between runs, resume, or cancel, including during inference. Cancellation prevents further dispatch and discards late results. It cannot recall text already sent to Docker. Clear the finished review and its activity before approving another.
+
+The clock checks roughly every 15 seconds on a running host. Each slot has a five-minute start window. A late or paused slot is skipped once the window closes. Resuming within it can still run that slot. A restart preserves the schedule, including its original expiry. A claimed run with an uncertain outcome consumes its allowance and stops without retry. Profile changes and credential revocation invalidate approval. The next check drops the saved message when the schedule ends. A completed result remains until cleared or withdrawn. See [the schedule tests](../evidence/frontagent-module8.md#scheduled-reviews).
 
 ## Integrate an application
 

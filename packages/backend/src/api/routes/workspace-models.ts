@@ -48,6 +48,8 @@ type App = Hono<{Variables:ConsoleAuthVars}>;
 type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
 export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; temperature?:number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
+    /** Only a persistent Docker host can opt into polling approved reviews. */
+    reviewClock?:(tick:()=>Promise<void>)=>void;
     contextWindow?: number;
     model?: string;
     label?: string;
@@ -55,7 +57,7 @@ export interface WorkspaceAI {
     vision?: boolean;
     run(model:string, input:WorkspaceAIInput, signal?:AbortSignal):Promise<ReadableStream<Uint8Array>>;
 }
-type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string;hosted?:boolean;vision?:boolean};
+type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string;hosted?:boolean;schedules?:boolean;vision?:boolean};
 const selection = z.object({source:z.string().min(1).max(400), model:z.string().min(1).max(200)});
 const jpeg = z.string().max(750000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/);
 const workspaceMessages = z.array(z.object({
@@ -83,7 +85,12 @@ export async function cloudflareConnection(config:Record<string,unknown>, reques
 }
 export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
     request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas,
-    connect?: import('../memory-bridge.js').WorkspaceLink, modelFetch:ApiFetch=request) {
+    connect?: import('../memory-bridge.js').WorkspaceLink, modelFetch:ApiFetch=request,
+    db?:import('@frontbase/edge-infra').DbRunner) {
+    const schedule=db && binding?.hosted && binding.model && binding.reviewClock
+        ? import('./workspace-schedule.js').then(({reviewSchedules})=>reviewSchedules(db, binding, now, ()=>reviewers('_root')))
+        : undefined;
+    if(schedule)binding!.reviewClock!(async()=>{await (await schedule).tick()});
     async function inventory(tenant:string) {
         const store=stores(tenant);
         const [accounts, notebooks, runtimes, attachments, engines, deployments, spaces]=await Promise.all(
@@ -111,7 +118,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const rows=await listSpaces(store,account,spaces!,request,now);
             for(const row of rows) sources.push({id:'space:'+row.id,name:row.model,kind:'GPU',provider:'huggingface',account:String(account.id),model:row.model,status:row.status});
         }
-        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:binding.label??'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:binding.model??cfModel,hosted:binding.hosted,vision:binding.vision});
+        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:binding.label??'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:binding.model??cfModel,hosted:binding.hosted,vision:binding.vision,...(schedule && {schedules:true})});
         for(const row of attachments!) {
             if(row.provider!=='workers_ai')continue;
             const cfg=await store.decodeEdgeResourceConfig(row.config);
@@ -329,6 +336,10 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const principal=c.get('principal'), tenant=c.get('tenant'), owner=profileKey(principal);
             if(!owner)return c.json({detail:'A workspace owner is required.'},403);
             c.header('cache-control','private, no-store');
+            if(data.hybrid==='schedule'){
+                if(!schedule || tenant!=='_root')return c.body(null,403);
+                return (await schedule).command(data,principal,c.req.raw);
+            }
             const {workspaceRun}=await import('./workspace-run.js');
             const store=kv(tenant);
             return workspaceRun(data,{

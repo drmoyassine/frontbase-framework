@@ -60,3 +60,9 @@ node $run docker --lines --confirm
 ## Workspace checks
 
 Recursive pnpm check and build passed serially, as did the agent suite, backend profile and run checks, 59 focused console tests and all 11 package budgets. Authentication passed 4/4, isolation 175/175 and memory mutations 114/114. Conformance reported 252 conforming, zero violations and zero unreachable checks, with 31 disabled external checks, 50 expected refusals and one blocked fixture. The four conformance fixtures passed under Node 24.24. The build used Node 26.7 and warned about an example declaring Node 22. This run did not qualify Node 22.
+
+## Scheduled reviews
+
+Fixed schedules use one approval per owner on self-hosted Docker. They run a reviewed message with one or two revision-pinned reviewers. The server claims the slot before inference, rechecks grants at release and skips missed intervals. Optional exact field checks withhold the entire result on mismatch.
+
+Run `node packages/backend/test/review-schedules.mjs fixture` after building the workspace to verify fixed runs, revocation, cancellation and process recovery.

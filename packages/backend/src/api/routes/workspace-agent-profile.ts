@@ -115,7 +115,7 @@ export async function workspaceRunGrant(req:Request, principal:Principal, tenant
     if(!active)return null;
     const {loop,context,generation}=workspaceProfile(active);
     if(context?.saveChats===false || (context?.memory && context.memory.preset!=='personal'))return null;
-    return {loop,maxOutputTokens:generation?.maxOutputTokens??1024,tag:await routingTag(req,tenant,key,principal,history.revisions.at(-1)?.revision)};
+    return {loop,revision:history.revisions.at(-1)?.revision,maxOutputTokens:generation?.maxOutputTokens??1024,tag:await routingTag(req,tenant,key,principal,history.revisions.at(-1)?.revision)};
 }
 
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas,

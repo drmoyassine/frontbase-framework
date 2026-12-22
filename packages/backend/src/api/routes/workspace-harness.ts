@@ -134,17 +134,8 @@ export async function runHostedWorkspaceHarness(options: {
     if (options.reviewer) {
         if (!options.handoff || messages.length!==1 || messages[0]?.role!=='user' || messages[0]?.images?.length)
             return Response.json({detail:'Invalid reviewer message.'},{status:400});
-        return runWorkspaceHarnessTurn({
-            execution:'server', name:options.reviewer.name, systemPrompt:options.reviewer.instructions,
-            messages, tools:[], model:workspaceCompatibleModel(modelId,complete),
-            context:{window:Math.min(options.modelWindow??4096,settings.profile?.context?.budget??4096),fragments:[]},
-            loop:{mode:'direct',handoff:'off',writePolicy:'deny',maxModelPasses:1,
-                turnBudgetMs:settings.profile?.loop?.turnBudgetMs,stopSequences:settings.profile?.loop?.stopSequences},
-            generation:options.reviewed?.review ? {
-                temperature:settings.profile?.generation?.temperature??null,topP:settings.profile?.generation?.topP??null,
-                maxOutputTokens:Math.min(settings.profile?.generation?.maxOutputTokens??1024,options.reviewed.review.maxOutputTokens)
-            } : presetGeneration ?? settings.profile?.generation, signal:request.signal,
-        });
+        return runDockerReview(options.reviewer, messages, modelId, complete, request.signal,
+            settings.profile, options.modelWindow, options.reviewed?.review?.maxOutputTokens, presetGeneration ?? settings.profile?.generation);
     }
     if (options.preview) {
         // The client supplies draft settings only. Resolve tool implementations, grants
@@ -252,4 +243,21 @@ export async function runHostedWorkspaceHarness(options: {
     if(response.ok && settings.routingTag && tools.some(t=>t.write!==false))
         response.headers.set('x-frontbase-routing-tag',settings.routingTag);
     return inspected(response,options.knowledge?'references':options.memory?'linked':'model',true,included,source);
+}
+
+/** One direct pass, shared by interactive and scheduled reviews. No tool or parent context. */
+export function runDockerReview(reviewer:{name:string;instructions:string}, messages:WorkspaceHarnessMessage[],
+    modelId:string, complete:typeof fetch, signal:AbortSignal, profile:WorkspaceProfile['profile'],
+    modelWindow?:number, cap?:number, generation?:FrontbaseWorkspaceDraft['generation']){
+    return runWorkspaceHarnessTurn({
+        execution:'server', name:reviewer.name, systemPrompt:reviewer.instructions,
+        messages, tools:[], model:workspaceCompatibleModel(modelId,complete),
+        context:{window:Math.min(modelWindow??4096,profile?.context?.budget??4096),fragments:[]},
+        loop:{mode:'direct',handoff:'off',writePolicy:'deny',maxModelPasses:1,
+            turnBudgetMs:profile?.loop?.turnBudgetMs,stopSequences:profile?.loop?.stopSequences},
+        generation:cap !== undefined ? {
+            temperature:profile?.generation?.temperature??null,topP:profile?.generation?.topP??null,
+            maxOutputTokens:Math.min(profile?.generation?.maxOutputTokens??1024,cap)
+        } : generation, signal:signal,
+    });
 }

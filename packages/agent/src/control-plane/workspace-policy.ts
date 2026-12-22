@@ -314,6 +314,37 @@ export type WorkspaceRun = {
   id:string; mode:WorkspaceRunMode; state:WorkspaceRunState; destination:WorkspaceDestination;
   attempt:number; reply?:string; reviews?:WorkspaceReview[];
 };
+export type ReviewPolicy = 'fixed';
+/** Only unambiguous one-line fields are eligible. No model supplied selectors. */
+export function reviewFields(text:string) {
+    const rows=new Map<string,{label:string;value:string}|null>();
+    for(const line of text.split(/\r?\n/)){
+        const match=/^\s*([a-zA-Z][a-zA-Z0-9 _-]{0,59})\s*:(.*)$/.exec(line);
+        if(!match)continue;
+        const label=match[1]!.trim(),key=label.toLowerCase(),value=match[2]!.trim();
+        rows.set(key,rows.has(key)||!value?null:{label,value});
+    }
+    return [...rows.values()].filter(r=>r!==null);
+}
+export function reviewQuestion(label:string){
+    return 'Return just the '+label+' value exactly as written.';
+}
+export type ReviewPlan = {
+    fields?:string[];
+    text:string; reviewers:WorkspaceReviewer[]; model:string; first:number; timeZone:string;
+    intervalMinutes:number; limit:number; policy:ReviewPolicy;
+};
+export type ReviewCommand = {hybrid:'schedule'} & (
+    {action:'status'} | {action:'approve';after:string|null;plan:ReviewPlan} |
+    {action:'pause'|'resume'|'cancel'|'clear';version:string}
+);
+export type ReviewStatus = {
+    fields?:string[];
+    version:string; state:'ready'|'running'|'paused'|'completed'|'interrupted'|'expired'|'cancelled'|'revoked'|'cleared'|'unverified';
+    next:number; expires:number; timeZone:string; intervalMinutes:number; policy:ReviewPolicy;
+    used:number; limit:number; model:string; maxOutput:number;
+    reviews:WorkspaceReview[]; events:{at:number;event:string}[];
+};
 export type WorkspaceRunCommand = {hybrid:'status'} | {hybrid:'cancel'|'clear';id:string} |
   {hybrid:'start'; id:string; after:string|null; tag:string; mode:WorkspaceRunMode;
    targets:WorkspaceDestination[]; text:string; reviewers?:WorkspaceReviewer[]};

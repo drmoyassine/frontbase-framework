@@ -17,7 +17,7 @@ export function usesMiniLM(model: string, local: LocalOptions): boolean {
     return !!browserModel(model) && local.semantic !== false;
 }
 export type ModelChoice = {source:string;model:string;local?: LocalOptions};
-export type WorkspaceSource = {id:string;provider:string;name:string;kind:'CPU'|'GPU'|'LLM Provider';model?:string;account?:string;status?:string;hosted?:boolean;vision?:boolean};
+export type WorkspaceSource = {id:string;provider:string;name:string;kind:'CPU'|'GPU'|'LLM Provider';model?:string;account?:string;status?:string;hosted?:boolean;schedules?:boolean;vision?:boolean};
 const browser: WorkspaceSource = {id:deviceId,provider:'browser',name:'FrontAgent · Browser Hosted',kind:'CPU'};
 const localModels = browserModels.map(profile => profile.model);
 export function browserOptions(model: string, local: LocalOptions = defaults): LocalOptions {
