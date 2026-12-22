@@ -4,7 +4,7 @@
 
 **Owner direction, 2026-12-21.** A prepared device should let people continue useful work during a disconnection. For shared work, sync should resume when the server is reachable and the user is authorized. Show what is saved on this device, what the server has accepted and what needs attention. A public URL, confirmed reservation or delivered message needs an authoritative result.
 
-**Status.** The behavior inventory used `17a000c8`. M6 started on consolidated main `fca9cacc` after [P13 and M5](https://github.com/drmoyassine/frontbase-framework/pull/84), [CTA workflows](https://github.com/drmoyassine/frontbase-framework/pull/73) and [selective integration](https://github.com/drmoyassine/frontbase-framework/pull/85). The owner accepted the partial M5 crawl. Hosted Vercel and Deno remain deferred. P16–P21 remain proposed. Keep the six packages and existing database defaults.
+**Status.** The behavior inventory used `17a000c8`. M6 started on consolidated main `fca9cacc` after [P13 and M5](https://github.com/drmoyassine/frontbase-framework/pull/84), [CTA workflows](https://github.com/drmoyassine/frontbase-framework/pull/73) and [selective integration](https://github.com/drmoyassine/frontbase-framework/pull/85). The owner accepted the partial M5 crawl. Hosted Vercel and Deno remain deferred. P16 has a local browser baseline. Its implementation and P17–P21 remain open. Keep the six packages and existing database defaults.
 
 ## What works when the server is unreachable
 
@@ -23,7 +23,7 @@ A first visit needs access to the site. Browser storage belongs to the prepared 
 | Consultation bookings | A time already on screen can be stale. | Refresh availability and reserve atomically. A selected time creates no hold. Show confirmation only after server acceptance. |
 | Personal app records | Use prepared local notes, chats and supported app records. Pending changes can survive reload in the same profile. | Resume scoped sync from the app, handle conflicts and check receipts. This queue has no general authority to execute business actions. |
 
-For example, a student who previously opened an institution page has no guarantee that its program list will reopen on a train. The proposed first pilot would let the student browse previously displayed, eligible records in English or Arabic, see when it was saved and refresh later. Reserving a time would still need a connection.
+For example, a student who previously opened an institution page has no guarantee that its program list will reopen on a train. On the M6 branch the student can browse eligible saved records in English or Arabic in the local viewer, check when they were saved and refresh later. Reserving a time would still need a connection.
 
 See the [source offline guide](https://github.com/drmoyassine/frontbase-framework/blob/17a000c8/docs/guides/offline.md), [mixed layout recovery](../../evidence/m4-preview-recovery.md) and [identity checks](../../evidence/m4-offline-identity.md). The table describes source capabilities subject to preparation and configuration. It does not certify every hosted pairing or published package.
 
@@ -71,7 +71,11 @@ Run `node --test docs/evidence/m6-resource-policy.test.mjs docs/evidence/m6-save
 
 **P15 public read lifecycle.** [Local EN/AR checks](../../evidence/m6-public-lists.md#multiple-tabs-expiry-and-replacement) cover multi-tab consistency, expiring offline copies, removal of permitted fields and same-origin deployment replacement. The new reader removes older offline copies that lack a deployment identifier. Eligible public lists can be prepared again online.
 
-**Next work.** Begin P16 with a baseline for opening PGlite, reading and refreshing the same EN/AR projections, and storage footprint during a cold restart. Include the extra deployment check in network measurements. Confirm the same behavior on additional adapters before extending support. Keep private data and writes disabled. Before supporting operational workloads require device authorization, offline validity, data version and completeness indicators, encrypted storage, reconciliation, failure recovery and acceptance tests under prolonged disconnection.
+**P16 baseline.** [Local PGlite measurements](../../evidence/m6-pglite-baseline.md) at `2915e03f` include six EN/AR Chrome profiles and two additional HTTP cache controls. Public offline recovery took a median 3.74 seconds in English and 4.25 in Arabic. A separate encrypted item survived restart. The worker fetched 15.03 MiB of database assets already requested during installation, even with HTTP caching enabled.
+
+**Next work.** Define a narrow storage interface around the existing implementations. Instrument reads, writes and filesystem synchronization. Compare one change at a time against this baseline, starting with repeated local prune and read operations. Profile initialization separately and test reuse of verified version-matched database assets. Preserve server checks, per-identity partitions, durability, denial, expiry and replacement behavior. Require interrupted upgrade and rollback tests, notes, vector search, Builder draft recovery and export parity before closing P16. Repeat with larger lists and memory pressure before drawing conclusions about scale.
+
+**Scope.** Confirm the same behavior on additional adapters before extending support. Keep private data and writes disabled. Before supporting operational workloads require device authorization, offline validity, data version and completeness indicators, encrypted storage, reconciliation, failure recovery and acceptance tests under prolonged disconnection.
 
 | Item | Decision or change | Required evidence before proceeding |
 | --- | --- | --- |
