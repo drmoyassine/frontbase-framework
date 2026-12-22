@@ -4,6 +4,8 @@ Reviewed 22 December 2026. [What remains](#execution-order) · [All 13 modules](
 
 ## Current position
 
+**Feature scope frozen through 8D on 22 December 2026.** Start with the [next-agent work order](frontagent-release-handoff.md) and update its [progress table](frontagent-release-handoff.md#progress-and-evidence) after each step. Complete the [scoped implementations](frontagent-release-handoff.md#complete-the-scoped-implementations) for Modules 4, 5, 6 and 8 wherever feasible within existing permissions. Keep new product scope deferred. The work order separates CI and host rollout from the 11-package release.
+
 **The first implementation pass is complete locally across 0A–0E and 1–8. The next step is independent qualification.** The [13-module review](#agent-capability-status) records what each runtime can do and the remaining tests. [F7](../evidence/frontagent-foundation-f7.md) closed the local foundation handoff. It did not qualify later changes for release. No deployment, package publication or consumer migration is part of this checkpoint.
 
 | Area | Recorded result | Limit that matters for release |
