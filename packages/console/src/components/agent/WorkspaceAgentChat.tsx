@@ -761,8 +761,8 @@ export const WorkspaceAgentChat: React.FC<{
                     {!cloud && active && isOpen && !preview && !inline && !discovering && !profileLoading &&
                         policy && (policy.handoff==='ask'||!!policy.recoveryModels?.length) && <React.Suspense fallback={null}>
                         <WorkspaceTransfers key={JSON.stringify([scope,active.id,effectiveProfile?.routingTag])} scope={scope}
-                            tag={effectiveProfile?.routingTag} loop={policy} temporary={temporary} message={review}
-                            sources={sources.filter(s=>s.id!==active.id)}/>
+                            tag={effectiveProfile?.routingTag} loop={policy} maxOutputTokens={effectiveProfile?.profile?.generation?.maxOutputTokens} temporary={temporary} message={review}
+                            sources={sources.filter(s=>s.hosted || s.id!==active.id)}/>
                     </React.Suspense>}
                     {isLoading && messages.length > 0 && !messages[messages.length - 1]?.content && (
                         <div className="flex justify-start">

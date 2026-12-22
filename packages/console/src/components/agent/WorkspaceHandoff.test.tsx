@@ -59,3 +59,33 @@ it('does not offer a fallback for a completed answer or auto-dispatch when acces
     expect(screen.queryByText('Review fallback models')).toBeNull();
     expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({hybrid:'status'});
 });
+
+it('sends only pinned Docker reviewer IDs and shows separate replies under a shared budget',async()=>{
+    const reviewers=[{id:'r1',revision:1,name:'First'},{id:'r2',revision:3,name:'Second'}];
+    const lookup=vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json(reviewers));
+    const sources=[{id:'binding:local-edge',provider:'binding',kind:'CPU' as const,model:'beta',hosted:true,name:'Docker'}];
+    const loop={mode:'tools' as const,handoff:'ask' as const};
+    send.mockImplementation(async(_path,options)=>{
+        const cmd=JSON.parse(options.body);
+        return cmd.hybrid==='status'?{after:null,run:null}:{after:cmd.id,run:{id:cmd.id,state:'completed',attempt:2,
+            mode:'handoff',destination:targets[1],reviews:reviewers.map((r,i)=>({...r,reply:'Result '+i,maxOutputTokens:16}))}};
+    });
+    const {rerender}=render(<WorkspaceTransfers {...props} sources={sources} loop={loop} maxOutputTokens={32}/>);
+    fireEvent.click(screen.getByText('Ask a hosted model'));
+    fireEvent.change(screen.getByLabelText('Hosted destination'),{target:{value:'binding:local-edge'}});
+    const choose=await screen.findByLabelText(/Who should answer/);
+    fireEvent.change(choose,{target:{value:'r1'}});
+    expect(screen.getByText('Ask reviewer in background')).toBeEnabled();
+    fireEvent.change(screen.getByLabelText(/Compare with/),{target:{value:'r2'}});
+    expect(screen.queryByText('Send text')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Message to send'),{target:{value:'Approved'}});
+    fireEvent.click(screen.getByText('Compare in background'));
+    expect(await screen.findByText('Result 0')).toBeVisible();
+    expect(screen.getByText('Result 1')).toBeVisible();
+    const cmd=JSON.parse(send.mock.calls[1][1].body);
+    expect(cmd.reviewers).toEqual([{id:'r1',revision:1},{id:'r2',revision:3}]);
+    expect(cmd.text).toBe('Approved');
+    expect(lookup).toHaveBeenCalledOnce();
+    rerender(<WorkspaceTransfers {...props} sources={sources} loop={{...loop,mode:'direct'}}/>);
+    expect(screen.queryByLabelText(/Compare with/)).toBeNull();
+});

@@ -332,7 +332,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const {workspaceRun}=await import('./workspace-run.js');
             const store=kv(tenant);
             return workspaceRun(data,{
-                owner,store,now,grant:async()=>{
+                owner,store,now,reviewers:()=>reviewers(tenant),grant:async()=>{
                     const current=await workspaceRunGrant(c.req.raw,principal,tenant,store);
                     const expected=c.req.header('x-frontbase-routing-tag');
                     return expected && current?.tag!==expected?null:current;
@@ -341,7 +341,8 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                     const headers=new Headers(c.req.raw.headers);
                     headers.delete('x-frontbase-continuation');
                     const raw=new Request(c.req.url,{headers,signal:attempt.signal});
-                    return respond({harness:true,handoff:true,...target,messages:[{role:'user',content:text}]},raw,attempt);
+                    const reviewer=attempt.review && {id:attempt.review.id,revision:attempt.review.revision};
+                    return respond({harness:true,handoff:true,...target,reviewer,messages:[{role:'user',content:text}]},raw,attempt);
                 },
                 defer(task){
                     // Workers supply waitUntil. A long-lived Node host continues after disconnect.

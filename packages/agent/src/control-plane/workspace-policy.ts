@@ -301,14 +301,22 @@ export function compactWorkspaceHistory<T extends TextMessage>(messages:T[],cont
  * fallbackModels entries have always been a handoff allowlist only. */
 export type WorkspaceDestination = {source:string;model:string};
 export type WorkspaceRunMode = 'handoff'|'recovery';
-export type WorkspaceRunState = 'running'|'completed'|'cancelled'|'interrupted'|'unavailable'|'cleared';
+export type WorkspaceRunState = 'running'|'completed'|'cancelled'|'interrupted'|'unavailable'|'withdrawn'|'cleared';
+// Reviewed transfers have one user message, including when the parent
+// takes its conditional direct branch. Each reviewer consumes one pass.
+export function workspaceReviewLimit(loop:LoopSettings|undefined,output?:number|null){
+  const branch=resolveWorkspaceBranch(loop,[{role:'user'}]);
+  return Math.min(2,workspaceLimits(branch).passes,output??1024);
+}
+export type WorkspaceReviewer = {id:string;revision:number};
+export type WorkspaceReview = WorkspaceReviewer & {name:string;maxOutputTokens:number;reply?:string};
 export type WorkspaceRun = {
   id:string; mode:WorkspaceRunMode; state:WorkspaceRunState; destination:WorkspaceDestination;
-  attempt:number; reply?:string;
+  attempt:number; reply?:string; reviews?:WorkspaceReview[];
 };
 export type WorkspaceRunCommand = {hybrid:'status'} | {hybrid:'cancel'|'clear';id:string} |
   {hybrid:'start'; id:string; after:string|null; tag:string; mode:WorkspaceRunMode;
-   targets:WorkspaceDestination[]; text:string};
+   targets:WorkspaceDestination[]; text:string; reviewers?:WorkspaceReviewer[]};
 
 export function workspaceTransferAllowed(loop:LoopSettings|undefined, mode:WorkspaceRunMode, targets:WorkspaceDestination[]) {
   if(!loop || !targets.length || targets.some(t=>t.source==='browser-cpu-wasm'))return false;

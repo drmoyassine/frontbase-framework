@@ -74,13 +74,22 @@ In the published Workspace Agent, use **Loop → End turn** to set two independe
 - **Offer a hosted second opinion after a reply** lets the operator choose an available hosted destination. An empty list permits all available hosted destinations when enabled. Add up to four specific source and model pairs to restrict it.
 - **After a failed reply** offers up to four fallback models in the order you set. An empty list disables fallback. A successful or cancelled turn does not trigger recovery.
 
-Open **Ask a hosted model** or **Review fallback models** after a text turn. Check the destination and replace the message with only the text you want sent. Each approved recipient can see that text and the workspace instructions and skills. Keep secrets out of both. The transfer omits prior exchanges, live context, notes, attachments and tools. Offline chat never queues a transfer for later.
+Open **Ask a hosted model** or **Review fallback models** after a text turn. Check the destination and replace the message with only the text you want sent. The Workspace Agent receives that text and its workspace instructions and skills. Named reviewers receive the text and their own published public instructions. Keep secrets out of all of these. The transfer omits prior exchanges, live context, notes, attachments and tools. Offline chat never queues a transfer for later.
 
-**Send text** streams a second opinion in the open chat. **Run in background** and **Send to approved models** save one current run per workspace owner on the server. Background operation requires an active published profile and personal chat storage. Temporary, linked-memory, draft and visitor sessions cannot start these runs. A named reviewer uses the foreground path.
+**Send text** streams a second opinion in the open chat. **Run in background** and **Send to approved models** save one current run per workspace owner on the server. Background operation requires an active published profile and personal chat storage. Temporary, linked-memory, draft and visitor sessions cannot start these runs. Named reviewers are available on Docker Hosted.
 
 Reopen chat in the same session and profile revision to check progress. **Reconnect** reads status only. **Cancel background run** stops further attempts and discards any late reply. A provider may already have received and billed a request. **Clear result** removes the stored answer. A new run replaces it. A changed sign-in or profile can make the previous result inaccessible without deleting it.
 
 A fallback can advance if a destination is missing, unavailable before dispatch or returns HTTP 429 or 503 before an answer. If delivery is uncertain or a stream breaks, the run stops. Check the provider before manually requesting another answer. A host that shuts down may leave an interrupted run. See the [local qualification and limits](../evidence/frontagent-module7.md).
+
+### Ask a reviewer
+
+1. Publish the Docker visitor profiles you want to use as reviewers. Enable second opinions on the workspace profile and permit its Docker destination.
+2. Open **Ask a hosted model**, select Docker and choose a published revision under **Who should answer?** Edit the outgoing text. **Send text** streams one answer. **Ask reviewer in background** saves it for later.
+3. For a separate opinion on the same material, choose **Compare with** and **Compare in background**. This appears only when two distinct reviewers are available and the parent permits two passes and at least two output tokens. Both reviewers see exactly the same text. Neither sees the other’s reply. They run in sequence and share the deadline. Each gets half the output allowance, rounded down.
+4. Check the names and revisions beside the answers. Cancelling the parent discards incomplete results. If a published reviewer changes, start a fresh review before using the new revision.
+
+The parent supplies no tools, private instructions or memory to reviewers. This feature does not run tasks on a schedule. See the [reviewer tests](../evidence/frontagent-module8.md).
 
 ## Integrate an application
 

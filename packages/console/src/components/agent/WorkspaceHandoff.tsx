@@ -4,17 +4,19 @@ import { modelApi, modelRequest, sourceLabel, useSourceModels, type WorkspaceSou
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
 
 import {offlineBuilderActive} from '@/lib/offline-builder/mode';
-import type { LoopSettings,WorkspaceDestination,WorkspaceRun,WorkspaceRunCommand,WorkspaceRunMode } from '@frontbase/agent/control-plane';
+import {workspaceReviewLimit} from '@frontbase/agent/control-plane';
+import type { LoopSettings,WorkspaceReviewer,WorkspaceDestination,WorkspaceRun,WorkspaceRunCommand,WorkspaceRunMode } from '@frontbase/agent/control-plane';
 
-type Props = {ready:boolean; background?:(target:WorkspaceDestination,text:string)=>void; fallbackModels?:LoopSettings['fallbackModels']; text:string; sources:WorkspaceSource[]; scope:string };
+type Props = {allowPair:boolean; ready:boolean; background?:(target:WorkspaceDestination,text:string,reviewers?:WorkspaceReviewer[])=>void; fallbackModels?:LoopSettings['fallbackModels']; text:string; sources:WorkspaceSource[]; scope:string };
 
 /** No automatic handoff on a failed turn. Expose the exact payload before opening the stream. */
-export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,ready:canStart}:Props) {
+export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,allowPair,ready:canStart}:Props) {
     const [open,setOpen] = useState(false);
     const [source,setSource] = useState('');
     const [model,setModel] = useState('');
     const [message,setMessage] = useState(text);
     const [reviewers,setReviewers]=useState<{id:string;revision:number;name:string}[]>([]);
+    const [secondId,setSecondId]=useState('');
     const [reviewerId,setReviewerId]=useState('');
     const [reply,setReply] = useState('');
     const [error,setError] = useState('');
@@ -28,6 +30,7 @@ export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,r
     const models=order ? order.filter(p=>p.source===source && availableModels.includes(p.model)).map(p=>p.model) : availableModels;
     const target=selected?.model ?? (models.includes(model)?model:'');
     useEffect(()=>()=>controller.current?.abort(),[scope]);
+    const other=allowPair?reviewers.find(r=>r.id===secondId && r.id!==reviewerId):undefined;
     const reviewer=selected?.hosted ? reviewers.find(r=>r.id===reviewerId) : undefined;
     useEffect(()=>{
         if(!open || !selected?.hosted) return;
@@ -65,7 +68,7 @@ export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,r
         <fieldset className="min-w-0 space-y-2" disabled={busy}>
             <legend className="sr-only">Handoff destination and message</legend>
             <select aria-label="Hosted destination" className={field} value={selected?.id??''}
-                onChange={e=>{setSource(e.target.value);setModel('');setReviewerId('');setReviewers([]);setReply('');setError('')}}>
+                onChange={e=>{setSource(e.target.value);setModel('');setReviewerId('');setSecondId('');setReviewers([]);setReply('');setError('')}}>
                 <option value="">Select a destination</option>
                 {available.map(s=><option key={s.id} value={s.id}>{sourceLabel(s)}</option>)}
             </select>
@@ -75,20 +78,30 @@ export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,r
                 {models.map(id=><option key={id} value={id}>{id}</option>)}
             </select>}
             {selected?.hosted && reviewers.length>0 && <label className="block">Who should answer?
-                <select className={field} value={reviewerId} onChange={e=>{setReviewerId(e.target.value);setReply('');setError('')}}>
+                <select className={field} value={reviewerId} onChange={e=>{setReviewerId(e.target.value);setSecondId('');setReply('');setError('')}}>
                     <option value="">Workspace Agent</option>
                     {reviewers.map(r=><option key={r.id} value={r.id}>{r.name} · revision {r.revision}</option>)}
                 </select>
             </label>}
-            {reviewerId && !reviewer && <p role="alert">This reviewer is unavailable. Select a destination again.</p>}
+            {reviewer && background && allowPair && reviewers.length>1 && <label className="block">Compare with
+                <select className={field} value={secondId} onChange={e=>{setSecondId(e.target.value);setReply('')}}>
+                    <option value="">No second reviewer</option>
+                    {reviewers.filter(r=>r.id!==reviewer.id).map(r=><option key={r.id} value={r.id}>{r.name} · revision {r.revision}</option>)}
+                </select>
+            </label>}
+            {reviewer && other && <p>Both reviewers receive the same text separately. They share the deadline and split the reply limit equally.</p>}
+            {((reviewerId && !reviewer)||(secondId && !other)) && <p role="alert">This reviewer is unavailable. Select a destination again.</p>}
             {discovered.error && <p role="alert">Could not load models for this destination.</p>}
             <textarea aria-label="Message to send" className={field} rows={3} maxLength={32000}
                 value={message} onChange={e=>{setMessage(e.target.value);setReply('')}} />
-            <Button type="button" size="sm" disabled={!message.trim()||!selected||!target||!!reviewerId&&!reviewer} onClick={()=>void send()}>Send text</Button>
-            {background && !reviewerId && <>
+            {!secondId && <Button type="button" size="sm" disabled={!message.trim()||!selected||!target||!!reviewerId&&!reviewer} onClick={()=>void send()}>Send text</Button>}
+            {background && <>
                 <p>{storageNote}</p>
-                <Button type="button" size="sm" variant="outline" disabled={!canStart||!message.trim()||!selected||!target}
-                    onClick={()=>selected && background({source:selected.id,model:target},message)}>Run in background</Button>
+                <Button type="button" size="sm" variant="outline" disabled={!canStart||!message.trim()||!selected||!target||!!reviewerId&&!reviewer||!!secondId&&!other}
+                    onClick={()=>selected && background({source:selected.id,model:target},message,reviewer?
+                        (other?[reviewer,other]:[reviewer]).map(({id,revision})=>({id,revision})):undefined)}>
+                    {other?'Compare in background':reviewer?'Ask reviewer in background':'Run in background'}
+                </Button>
             </>}
         </fieldset>
         {busy && <Button type="button" variant="outline" size="sm" onClick={()=>controller.current?.abort()}>Cancel</Button>}
@@ -99,7 +112,7 @@ export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,r
 
 type Snapshot={run:WorkspaceRun|null;after:string|null};
 type TransferProps={
-    scope:string;tag?:string;loop:LoopSettings;sources:WorkspaceSource[];
+    scope:string;tag?:string;maxOutputTokens?:number|null;loop:LoopSettings;sources:WorkspaceSource[];
     message?:{id:string;text:string;failed:boolean}; temporary:boolean;
 };
 function connected(){return !offlineBuilderActive() && navigator.onLine!==false;}
@@ -121,7 +134,7 @@ export function WorkspaceTransfers(props:TransferProps){
     return <OnlineTransfers {...props}/>;
 }
 
-function OnlineTransfers({scope,tag,loop,sources,message,temporary}:TransferProps){
+function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,temporary}:TransferProps){
     const [snapshot,setSnapshot]=useState<Snapshot>();
     const [pending,wait]=useState(false);
     const [error,fail]=useState(false);
@@ -151,15 +164,21 @@ function OnlineTransfers({scope,tag,loop,sources,message,temporary}:TransferProp
         const timer=setTimeout(()=>void request({hybrid:'status'}),1800);
         return ()=>clearTimeout(timer);
     },[snapshot,pending,error,running]);
-    function start(mode:WorkspaceRunMode,targets:WorkspaceDestination[],text:string){
+    function start(mode:WorkspaceRunMode,targets:WorkspaceDestination[],text:string,reviewers?:WorkspaceReviewer[]){
         if(!tag || !ready || !text.trim() || !snapshot)return;
-        void request({hybrid:'start',mode,targets,text,tag,after:snapshot.after,id:crypto.randomUUID()});
+        void request({hybrid:'start',mode,targets,text,tag,reviewers,after:snapshot.after,id:crypto.randomUUID()});
     }
     const chain=loop.recoveryModels;
     return <div className="space-y-2 text-xs empty:hidden">
         {run && <div className="space-y-1 rounded border p-2" aria-live="polite">
             <strong>Background {run.mode==='recovery'?'fallback':'reply'} · {run.state}</strong>
             <p className="break-all">Attempt {run.attempt} · {run.destination.model}</p>
+            {run.reviews?.map(review=><section key={review.id} className="border-t py-1">
+                <strong>{review.name} · revision {review.revision}</strong>
+                <span className="ml-1">Up to {review.maxOutputTokens} tokens</span>
+                {review.reply && <p className="whitespace-pre-wrap break-words">{review.reply}</p>}
+            </section>)}
+            {run.state==='withdrawn' && <p>A reviewer changed. The previous result is no longer available.</p>}
             {run.reply && <p className="whitespace-pre-wrap break-words">{run.reply}</p>}
             {run.state==='interrupted' && <p>Delivery was uncertain. No automatic retry was sent.</p>}
             {run.state==='unavailable' && <p>No approved model could start this request.</p>}
@@ -179,8 +198,8 @@ function OnlineTransfers({scope,tag,loop,sources,message,temporary}:TransferProp
             <RecoveryForm text={message.text} disabled={!ready} submit={text=>start('recovery',chain,text)} />
         </details>}
         {message && loop.handoff==='ask' && <WorkspaceHandoff key={message.id} scope={scope} sources={sources}
-            text={message.text} fallbackModels={loop.fallbackModels} ready={ready}
-            background={stored?(target,text)=>start('handoff',[target],text):undefined}/>}
+            allowPair={workspaceReviewLimit(loop,maxOutputTokens)>1} text={message.text} fallbackModels={loop.fallbackModels} ready={ready}
+            background={stored?(target,text,reviewers)=>start('handoff',[target],text,reviewers):undefined}/>}
     </div>;
 }
 const storageNote='The latest background reply is saved on this server until cleared or replaced. Reopen chat to check it.';

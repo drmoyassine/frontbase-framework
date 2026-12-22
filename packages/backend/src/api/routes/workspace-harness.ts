@@ -70,10 +70,10 @@ export async function runHostedWorkspaceHarness(options: {
     fixedReplyLimit?: number;
     preview?: FrontbaseWorkspaceDraft;
     handoff?: boolean;
-    reviewed?:{tag:string;mode:'handoff'|'recovery'};
+    reviewed?:{tag:string;mode:'handoff'|'recovery';review?:{id:string;revision:number;maxOutputTokens:number}};
     linked?: boolean;
     sourceId?: string;
-    reviewer?: {name:string;instructions:string};
+    reviewer?: {id:string;revision:number;name:string;instructions:string};
     /** Derived independently from the selected transport, never from the reference. */
     inferenceDestination?: 'docker' | 'remote';
     modelWindow?: number;
@@ -120,7 +120,10 @@ export async function runHostedWorkspaceHarness(options: {
         return Response.json({detail:'Memory turn unavailable.'},{status:403});
     if (options.reviewed && (!options.handoff || settings.routingTag!==options.reviewed.tag ||
         messages.length!==1 || messages[0]?.role!=='user' || messages[0]?.images?.length ||
-        options.preview || options.reviewer || options.screen ||
+        options.preview || options.screen ||
+        options.reviewer?.id!==options.reviewed.review?.id ||
+        options.reviewer?.revision!==options.reviewed.review?.revision ||
+        (options.reviewer && (options.reviewed.mode!=='handoff'||options.inferenceDestination!=='docker')) ||
         (options.reviewed.mode==='recovery' && !settings.profile?.loop?.recoveryModels?.some(
             pair=>pair.source===options.sourceId && pair.model===modelId))))
         return Response.json({detail:'Review the current profile again.'},{status:403});
@@ -134,8 +137,13 @@ export async function runHostedWorkspaceHarness(options: {
         return runWorkspaceHarnessTurn({
             execution:'server', name:options.reviewer.name, systemPrompt:options.reviewer.instructions,
             messages, tools:[], model:workspaceCompatibleModel(modelId,complete),
-            loop:{...settings.profile?.loop,mode:'direct',handoff:'off',writePolicy:'deny'},
-            generation:presetGeneration ?? settings.profile?.generation, signal:request.signal,
+            context:{window:Math.min(options.modelWindow??4096,settings.profile?.context?.budget??4096),fragments:[]},
+            loop:{mode:'direct',handoff:'off',writePolicy:'deny',maxModelPasses:1,
+                turnBudgetMs:settings.profile?.loop?.turnBudgetMs,stopSequences:settings.profile?.loop?.stopSequences},
+            generation:options.reviewed?.review ? {
+                temperature:settings.profile?.generation?.temperature??null,topP:settings.profile?.generation?.topP??null,
+                maxOutputTokens:Math.min(settings.profile?.generation?.maxOutputTokens??1024,options.reviewed.review.maxOutputTokens)
+            } : presetGeneration ?? settings.profile?.generation, signal:request.signal,
         });
     }
     if (options.preview) {
