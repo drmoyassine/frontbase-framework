@@ -32,11 +32,14 @@ assert(!missing.system.includes('UNKNOWN'));
 assert.equal(missing.extraction.validate('Indigo'),'UNKNOWN');
 assert.equal(run(word).system.includes('violet'),false);
 for(const q of [single,word]){
+    const withViews=run(q,factory,{views:true});
+    assert.equal(withViews.system,run(q).system);
+    assert.equal(withViews.extraction?.content,run(q).extraction?.content);
     for(const args of [
         ['Keep my instructions exactly as written.'],
         [factory,{mode:'direct'}],
         [factory,{responseGuidance:'Use two paragraphs.'}],
-        [factory,{views:true}],
+        [factory,{views:true,mode:'tools'}],
         [factory,{toolGuidance:'Check sources.'}],
         [factory,{}, {...turn,hasTools:true}],
         [factory,{}, {...turn,standalone:false}],

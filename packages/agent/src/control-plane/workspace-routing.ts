@@ -3,7 +3,7 @@ export {fieldFallback} from './workspace-extraction.ts';
 import {createClarifier, type ClarificationCheckpoint, type ClarificationHost} from './clarification.ts';
 import {interpretWorkspaceChoice, type PageChoice} from './workspace-choice.ts';
 import {listCommand} from './workspace-lists.ts';
-import {formatWorkspaceRead, integerArithmetic, integerSequence, literalWord, parseRead, type Read} from './workspace-requests.ts';
+import {formatWorkspaceRead, integerArithmetic, integerSequence, literalWord, parseRead, workspacePageCountRequest, workspacePageTotal, type Read} from './workspace-requests.ts';
 import {WORKSPACE_DEFAULT_PROMPT, type FrontbaseWorkspaceDraft} from './adapters/frontbase.ts';
 import {workspaceGrants} from './workspace-policy.ts';
 
@@ -32,7 +32,7 @@ const smart:WorkspaceRoute={kind:'smart',reason:'existing-policy'};
 export function workspaceRoutingEnabled(profile?:FrontbaseWorkspaceDraft|null) {
     const loop=profile?.loop;
     return !!profile && profile.systemPrompt===WORKSPACE_DEFAULT_PROMPT && !profile.skills.length &&
-        !loop?.toolGuidance && !loop?.responseGuidance?.trim() && !loop?.views && (loop?.mode??'smart')==='smart' &&
+        !loop?.toolGuidance && !loop?.responseGuidance?.trim() && (loop?.mode??'smart')==='smart' &&
         loop?.maxModelPasses!==1 && loop?.maxToolSteps!==0 &&
         (!profile.context?.memory || profile.context.memory.preset==='personal');
 }
@@ -191,6 +191,15 @@ export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<Worksp
     if(!cursor){
         const literal=readDeclaredField(query,o.standaloneRecord);
         if(literal)return literal;
+    }
+    if(workspacePageCountRequest(o.query)){
+        if(!allowed('pages_list'))return denied;
+        const raw=await o.read('pages_list',{},signal);
+        check();
+        const count=workspacePageTotal(raw);
+        if(count===undefined)return {kind:'deny',reason:'unknown-total',text:'The accessible page count is unavailable.'};
+        return {kind:'read',reason:'page-count',fresh:!!cursor?.task,
+            text:loop?.views ? 'root = Metric("Accessible pages","'+count+'")' : 'Accessible pages: '+count};
     }
     const read=async(op:Read,field:'title'|'slug'='title')=>{
         check();

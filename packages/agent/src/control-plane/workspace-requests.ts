@@ -1,3 +1,22 @@
+// Closed count intent only. A filter, request for another source or second
+// operation must never be silently converted into a workspace-wide total.
+export function workspacePageCountRequest(text:string):boolean {
+    if(text.length>160||/[\r\n]/.test(text))return false;
+    const q=text.trim().replace(/[.?!]$/,'').replace(/^(?:(?:can|could|would) you )?(?:please )?/i,'');
+    return /^(?:(?:(?:show|tell|give)(?: me)? |display )?how many (?:workspace )?pages (?:i can access|can i access|do i have|i have|are there|are in (?:my|this|the) workspace)|(?:show(?: me)?|display|give me|count) (?:the |my |all )?(?:accessible |workspace )?(?:page count|number of pages|pages i can access)|count (?:all )?(?:my |accessible |workspace )?pages)(?: as (?:a )?(?:metric|card))?$/i.test(q);
+}
+
+// The host computes total before reducing its response to page summaries.
+// A partial list, an array alone or an invalid total cannot establish a count.
+export function workspacePageTotal(raw:unknown):number|undefined {
+    if(typeof raw!=='string'||raw.length>10000)return;
+    try{
+        const result=JSON.parse(raw);
+        if(result?.success===true && Array.isArray(result.data) && Number.isSafeInteger(result.total) &&
+            result.total>=result.data.length && result.total>=0)return result.total;
+    }catch { /* The source is unavailable. */ }
+}
+
 export type Read = { name: 'local_date'; mode: 'day' | 'date' | 'time' | 'both' }
     | { name: 'pages_get'; id: string }
     | { name: 'pages_list' | 'styles_list' | 'list_engines' | 'engine_status' };

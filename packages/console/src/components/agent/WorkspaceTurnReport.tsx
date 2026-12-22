@@ -2,6 +2,7 @@ import type { InspectionRoute } from '@frontbase/agent/control-plane';
 import type { TestTrace } from './workspaceTestTrace';
 
 const paths:Record<InspectionRoute, [string,string]> = {
+    'page-count': ['Page count','Authorized pages · complete total'],
     calculation: ['Calculator','Integers from this message'],
     inline: ['Exact match','Record supplied in this message'],
     literal: ['Text extraction','Text in this message'],

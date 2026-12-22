@@ -36,8 +36,8 @@ export function parseWorkspaceView(raw:string, finished:boolean) {
     } catch { return; }
 }
 
-export default function WorkspaceView({raw,finished,initialTitle,canSave=true}:{
-    raw:string;finished:boolean;initialTitle?:string;canSave?:boolean
+export default function WorkspaceView({raw,finished,initialTitle,pageMetric=false,canSave=true}:{
+    raw:string;finished:boolean;initialTitle?:string;pageMetric?:boolean;canSave?:boolean
 }){
     const view=parseWorkspaceView(raw,finished);
     const [override,setOverride]=useState(initialTitle);
@@ -45,6 +45,7 @@ export default function WorkspaceView({raw,finished,initialTitle,canSave=true}:{
     const [saving,setSaving]=useState(false);
     if(!view)return <>{raw}</>;
     const title=override ?? view.title;
+    const live=pageMetric && view.kind==='Metric' && view.title==='Accessible pages' && /^\d+$/.test(view.value);
     const db=currentWorkspaceOffline();
     return <Card className="min-w-0 shadow-none">
         <CardHeader className="p-3"><CardTitle className="text-sm">{title}</CardTitle></CardHeader>
@@ -52,6 +53,7 @@ export default function WorkspaceView({raw,finished,initialTitle,canSave=true}:{
             <div className={view.kind==='Metric'?'text-2xl font-semibold':''}>{view.value}</div>
             {finished && canSave && db && <details className="text-xs">
                 <summary className="cursor-pointer">Save view on this device</summary>
+                <p className="mt-2 text-muted-foreground">{live?'Checks the current count when you open it.':'Saves the displayed value as a snapshot.'}</p>
                 <label className="my-2 grid gap-1">Title
                     <input className="rounded border bg-background px-2 py-1" maxLength={120} value={title}
                         onChange={e=>{setOverride(e.target.value);setMessage('')}}/>
@@ -60,7 +62,15 @@ export default function WorkspaceView({raw,finished,initialTitle,canSave=true}:{
                     if(currentWorkspaceOffline()!==db)return;
                     setSaving(true);
                     try{
-                        await db.putLocal('agent-view:'+crypto.randomUUID(),{raw,title:title.trim()});
+                        const name=title.trim();
+                        const rows=await db.listLocal<{title:string}>('agent-view:');
+                        if(currentWorkspaceOffline()!==db)return;
+                        if(rows.some(r=>typeof r.value?.title==='string' && r.value.title.trim().toLowerCase()===name.toLowerCase())){
+                            setMessage('Choose a different title. A saved view already uses this name.');
+                            return;
+                        }
+                        await db.putLocal('agent-view:'+crypto.randomUUID(),live?
+                            {binding:'pages.total',title:name}:{raw,title:name});
                         setMessage('Saved in history.');
                         window.dispatchEvent(new Event(workspaceChange));
                     }catch{setMessage('Could not save this view.')}

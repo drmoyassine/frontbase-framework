@@ -25,6 +25,12 @@ Read the [browser setup](frontagent-browser.md), [offline limits](offline.md) an
 4. Publish explicitly and save any separate model setting. Start a fresh chat. Verify the active revision, the read and a denied action. Test the same revision after a runtime switch. Record permission, inference and response quality separately.
 5. For shared memory follow [record assignments and access checks](frontagent-records.md). Recheck access after a revision change. A visitor needs a separate public profile. Test the visitor link without an admin session before embedding it. Never copy workspace credentials or a private prompt into a visitor profile.
 
+### Saved metric smoke test on the Module 4 branch
+
+Use an isolated workspace with the original Smart instructions, no skills or additional tool guidance, and a read-only page list. Enable **Settings → Response settings → Allow cards and metrics in replies** and publish. In ordinary persistent workspace chat on a prepared device, ask “How many pages can I access?” Save the metric with a new title. Create a page, then reopen the view under **Saved chats, notes and search**. Verify the label stays the same and the count increases by one.
+
+A live metric checks the published grant when opened. Use **Refresh count** after changes outside this browser. A disconnected device should show that the count is unavailable. Previously saved snapshots retain their original values. To roll back, publish the previous revision with views off. See [limits and evidence](../evidence/frontagent-module4.md) before reusing this path.
+
 ## Integrate an application
 
 Use **one** import path from the tested archive. The standalone is `@frontbase-framework/agent/control-plane`. In the full package use `@frontbase-framework/frontbase/agent/control-plane`. Pin the exact archive integrity and your lockfile. Keep the application editor and authorization in the application. Use the shared definition as the revision contract.

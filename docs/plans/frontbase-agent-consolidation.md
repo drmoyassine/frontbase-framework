@@ -4,9 +4,9 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ## Current position
 
-**F7 closed for local engineering handoff on 22 December. Module 4 is authorized.** The baseline on `codex/frontagent-foundation-f61` comprises [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3`, [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` and the reviewed plan `abd3094e`. The [operating guide](../guides/frontagent-handoff.md) covers that baseline.
+**F7 closed for local engineering handoff on 22 December. Module 4 is in progress.** The baseline on `codex/frontagent-foundation-f61` comprises [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3`, [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` and the reviewed plan `abd3094e`. The [operating guide](../guides/frontagent-handoff.md) covers that baseline. The new [Module 4 work](../evidence/frontagent-module4.md) is local. No package, live host, consumer or model default was updated.
 
-**Next.** Begin [4A–4E](#module-4-delivery) and keep [promotion checks](#f7-entry-criteria) separate.
+**Next.** Exercise [saved metrics](#module-4-delivery) through revocation during refresh, account changes, expiry and reconnect in the signed-in UI. Expand components after these lifecycle checks. Track foundation answer quality and candidate CI separately under [promotion checks](#f7-entry-criteria).
 
 | Revised F6.4 check | Observation | What it establishes |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ A capability can exist in source and still need release or provider testing. [Mo
 | 1 · Discovery | [Browser MiniLM and PGlite](../evidence/frontagent-foundation-f3.md) retrieve authorized tools, skills and eligible notes, pages, components and views. Hosted selection uses keywords. F3 passed 240 lifecycle checks. | Rerun the 93-turn suite after the routing changes. Check cold, partial and stale indexes. Keep private note ranking and sealed vector reuse as separate opt-in decisions. |
 | 2 · Memory and learning | [2A–2K](#memory-sprints) implemented budgets, working state, personal sync, shared records, review and outcome comparisons. All seven [F4](../evidence/frontagent-foundation-f4.md) banks cleared 95% locally. | Repeat the PostgreSQL shared-record bank, live host isolation and recovery. Evaluate lessons on unseen tasks with application-verified outcomes. Keep autonomous promotion off. |
 | 3 · Smart reasoning | [3B.4](#sprint-3b4-results) is the last common deployed baseline. [3C–3H](#remaining-module-3-work) have local evidence. F6.4 improved explicit routing. The focused run still missed nine generated answers. | Start with the [short evidence comparison](#execution-order). Keep supported answers, omissions, unwanted calls, cost, cancellation and exact source use separate. No new reasoning default. |
-| 4 · Generative UI | Ready to begin after local handoff. | Compare routing with and without views before the first approved binding. |
+| 4 · Generative UI | [In progress locally](../evidence/frontagent-module4.md). Paired routing and one saved, permission-checked page total. | [4A–4E](#module-4-delivery) still needs in-browser revocation and reconnect tests, broader components and visitor coverage. |
 | 5 · Visual loop | Existing branch settings, timing and context traces are partial. | After Module 4, compile React Flow edits into the same execution contract. Prove that simple and graph edits agree, including per-node timing, token costs, replay and rollback. |
 | 6 · Browser actions | An opt-in, revocable WebMCP screen read exists. | Begin with a scoped read. Test navigation, expiry, visual verification and explicit approval before WebMCP or DevTools actions. |
 | 7 · Hybrid execution | Reviewed second opinions and one approved reference transfer exist. | Separate per-agent fallback from escalation. Test consent, offline behavior, durable background jobs, recovery and cancellation without duplicate effects. |
@@ -131,13 +131,13 @@ A capability can exist in source and still need release or provider testing. [Mo
 
 ### Module 4 delivery
 
-**Authorized after local handoff.** The following items are proposals.
+**Active after [F7](#foundation-handoff).** [Pilot evidence](../evidence/frontagent-module4.md) covers paired settings on six paths, a single approved page total and a signed-in Nano test that renamed, saved, refreshed and reopened it after a disconnected restart. The pilot scored 60/60 page counts and 216/216 other routing decisions with zero wrong-source selections. Known-term hits were 20/24. Small repeated cases measure parity and leave broader quality open. The table below defines completion criteria for the entire module.
 
 **First user outcome.** “Show how many pages I can access.” Open a metric, rename it, save it and return after an authorized page change. It should show the current approved total and preserve the edited label. If only a prepared local subset is available, label that count separately or withhold it. The number of rows on the first page is never proof of the total.
 
-**Starting point.** [WorkspaceView](../../packages/console/src/components/agent/WorkspaceView.tsx) accepts one OpenUI Lang Card or Metric with two bounded strings. [History](../../packages/console/src/components/agent/WorkspaceHistory.tsx) saves and reopens the raw statement and title on the device. [Discovery](../../packages/console/src/components/agent/workspaceDiscovery.ts) exposes a saved title and checks the local key. This is a saved display value. There is no durable link to a live query in that format.
+**Working locally.** [WorkspaceView](../../packages/console/src/components/agent/WorkspaceView.tsx) keeps legacy Card and Metric snapshots static. Only a successful host-authorized page count can be saved as a live metric. [History](../../packages/console/src/components/agent/WorkspaceHistory.tsx) saves its binding and edited title on the device. [Refresh](../../packages/console/src/components/agent/SavedPageMetric.tsx) rechecks the published profile and page access. A disconnected browser withholds the live value.
 
-**First risk.** [The shared router](../../packages/agent/src/control-plane/workspace-routing.ts) currently excludes profiles with `loop.views` enabled. The [browser path](../../packages/console/src/components/agent/deviceInference.ts) also restricts its default shortcuts. [3H](../evidence/frontagent-runtimes-3h.md) used a profile without views. Removing a condition alone could bypass custom instructions or change authorization. Start with a paired test before implementing a broader renderer.
+**Routing.** The paired probe reproduced a bypass of the [shared router](../../packages/agent/src/control-plane/workspace-routing.ts) when views were enabled. The first change preserves ordinary factory Smart routing. Author-defined instructions, tools and skills still determine eligibility. Keep [parity checks](../../scripts/research/frontagent-runtimes/module4.mjs) active as more components are added.
 
 | Sprint | Work | Pass condition |
 | --- | --- | --- |

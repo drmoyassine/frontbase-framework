@@ -210,6 +210,9 @@ export async function runHostedWorkspaceHarness(options: {
             const token=plan.cursor ? await session.save(plan.cursor):undefined;
             signal.throwIfAborted();
             const response=routedResponse(plan,token);
+            // A trusted read receipt, never derived from a model's OpenUI text.
+            if(plan.kind==='read' && plan.reason==='page-count' && active.loop?.views)
+                response.headers.set('x-frontbase-workspace-view','pages.total');
             if(plan.review)response.headers.set('x-frontbase-routing-tag',settings.routingTag);
             return inspected(response,inspectionRoute(plan),false);
         }

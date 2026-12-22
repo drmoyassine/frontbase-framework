@@ -6,7 +6,7 @@ import {WORKSPACE_STUDIO_BLOCKS, type WorkspacePromptBlock, WORKSPACE_MAX_TOOL_C
 // Diagnostics are a one-way projection from host decisions. Do not transport
 // arbitrary reasons, identifiers, model output, source values or tool arguments.
 const routes = ['model','calculation','inline','literal','answer','clarify','deny','cancel','review',
-    'pages','page','styles','engines','clock','read','references','linked','missing'] as const;
+    'pages','page','page-count','styles','engines','clock','read','references','linked','missing'] as const;
 export type InspectionRoute = typeof routes[number];
 export type WorkspaceInspection = {
     route: InspectionRoute;
@@ -28,6 +28,7 @@ export function inspectionRoute(plan: WorkspaceRoute): InspectionRoute {
     switch (plan.kind) {
         case 'read':
             switch (plan.reason) {
+                case 'page-count': return 'page-count';
                 case 'pages_list': return 'pages';
                 case 'pages_get': return 'page';
                 case 'styles_list': return 'styles';

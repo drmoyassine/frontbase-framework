@@ -100,6 +100,8 @@ try{
         if(!audit)assert.equal(expected,null,q+' missing read');
         const report=readInspection(res.headers.get(inspectionHeader));
         assert(report,q+' missing report');
+        if(process.env.FRONTAGENT_M4)assert.equal(res.headers.get('x-frontbase-workspace-view'),
+            report.route==='page-count' && process.env.FRONTAGENT_M4==='views'?'pages.total':null);
         const events=wire.split('\n').filter(s=>s.startsWith('data: {')).map(s=>JSON.parse(s.slice(6)));
         assert(!events.some(e=>e.type==='tool-input-available'),q+' unexpected tool');
         const strict=process.env.FRONTAGENT_F63?.startsWith('64-');

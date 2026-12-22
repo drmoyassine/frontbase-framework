@@ -38,8 +38,14 @@ export function resolveWorkspaceInstructions(
     prompt:string, loop:LoopSettings|undefined, query:string, skills:Skill[],
     turn:{context?:string; hasTools:boolean; standalone?:boolean},
 ) {
-    const plan=workspaceInstructionPlan(prompt,loop,query,skills,turn);
     const factory=prompt===WORKSPACE_DEFAULT_PROMPT;
+    // On factory Smart turns keep ordinary model inputs stable when cards are
+    // enabled. Authored guidance, skills, block order and other modes keep
+    // their configured instructions. A visual request never adds authority.
+    const ordinary=loop?.views && factory && (loop.mode??'smart')==='smart' &&
+        !loop.toolGuidance && !loop.responseGuidance && !skills.length && !turn.context &&
+        !/\b(?:card|metric|chart|table|dashboard|visual(?:ize|ise|ization|isation)?|openui|widget|graph|view)s?\b/i.test(query);
+    const plan=workspaceInstructionPlan(prompt,ordinary?{...loop,views:false}:loop,query,skills,turn);
     // A user-provided missing-value convention is an output format. Never
     // infer the value or copy user data into privileged instructions.
     const standalone=turn.standalone && factory && (loop?.mode??'smart')==='smart' &&

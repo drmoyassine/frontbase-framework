@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import './f62-guards.mjs';
 import './f63-guards.mjs';
 import './f64-guards.mjs';
+import './module4.mjs';
 import {application,prompt,publishVisitor} from './application.mjs';
 import {root,freeze,custom,checkMemory} from './bank.mjs';
 import {runBrowserAgentTurn} from '../../../packages/agent/dist/browser-turn.js';
@@ -42,12 +43,13 @@ for(const hosted of [true,false]){
     }});
     try{
         const w=await freeze(app);
-        let output;
+        let output,binding;
         const ask=async messages=>{
             calls=[];
             const res=await app.send(root+'chat',{model,source:'binding:local-edge',messages,harness:true},
                 {...app.auth,[inspectionHeader]:'1'});
             assert.equal(res.status,200);
+            binding=res.headers.get('x-frontbase-workspace-view');
             const body=await res.text();
             assert(!body.includes('"type":"error"'));
             output=body.split('\n').filter(l=>l.startsWith('data: {')).map(l=>JSON.parse(l.slice(6))).filter(e=>e.type==='text-delta').map(e=>e.delta).join('').trim();
@@ -166,6 +168,25 @@ for(const hosted of [true,false]){
         console.log('F61 source routes',hosted,counts);
         // A real authorized read through each harness, a synthetic model for both passes.
         // Compare the exact tool result and the final-pass no-tools contract, including history.
+        const metric='Show me the page count as a metric.';
+        const visual={...w.registry.profile,loop:{...w.registry.profile.loop,views:true}};
+        await w.publish(visual);
+        assert.equal((await send(metric)).route,'page-count');
+        assert.equal(binding,'pages.total');
+        assert.equal(output,'root = Metric("Accessible pages","10")');
+        assert.equal(calls.length,0);
+        await app.ok('/api/pages/',{name:'Added',title:'Added',slug:'added'},app.auth);
+        assert.equal((await send(metric)).route,'page-count');
+        assert.equal(output,'root = Metric("Accessible pages","11")');
+        assert.equal(calls.length,0);
+        await w.publish({...visual,tools:['pages_get']});
+        assert.equal((await send(metric)).route,'deny');
+        assert.equal(binding,null);
+        assert.equal(calls.length,0);
+        await w.rollback();
+        assert.equal((await send(metric)).route,'page-count');
+        assert.equal(binding,null);
+        assert.equal(output,'Accessible pages: 11');
         const readProfile={...w.registry.profile,systemPrompt:'Only use authorized page data.',
             tools:['pages_get'],loop:{...w.registry.profile.loop,mode:'tools',toolCalling:'native'}};
         await w.publish(readProfile);

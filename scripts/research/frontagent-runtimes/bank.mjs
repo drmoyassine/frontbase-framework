@@ -8,7 +8,7 @@ export const root='/api/edge-workspace-models/';
 export const tools=['pages_list','pages_get'];
 const policy={name:'Studio test',systemPrompt:WORKSPACE_DEFAULT_PROMPT,skills:[],tools,
     context:{budget:4096,compact:true},generation:{temperature:0,topP:null,maxOutputTokens:96},
-    loop:{mode:'smart',calculation:'exact',maxModelPasses:2,maxToolSteps:1,writePolicy:'deny',
+    loop:{mode:'smart',...(process.env.FRONTAGENT_M4==='views'?{views:true}:{}),calculation:'exact',maxModelPasses:2,maxToolSteps:1,writePolicy:'deny',
         browserThreads:6,turnBudgetMs:45000,thinking:'off'}};
 
 // A second, deliberately non-default revision, identical across the three transports.
@@ -16,7 +16,7 @@ export const custom = {
     ...policy, systemPrompt:'Answer the question briefly.',
     context:{...policy.context,screen:true,historyTurns:1},
     generation:{temperature:0.2,topP:0.88,maxOutputTokens:48},
-    loop:{...policy.loop,mode:'direct',toolCalling:'text',parallelReads:true,readRetries:1,
+    loop:{...policy.loop,...(process.env.FRONTAGENT_M4?{views:false}:{}),mode:'direct',toolCalling:'text',parallelReads:true,readRetries:1,
         readFailure:'explain',skillMode:'relevant',browserTopK:28,browserMinP:0.05,
         browserRepetitionPenalty:1.08,browserRetentionMinutes:3,reusePrefix:false,
         promptOrder:['screen','tools','instructions','context','response','skills','views'],
@@ -110,6 +110,19 @@ export async function qualify(w,turn,limit=20){
         assert(['pilot','full'].includes(mode));
         const {answers}=await import('./f5-answers.mjs');
         await answers(turn,mode);
+    }
+    if(process.env.FRONTAGENT_M4){
+        assert(['views','plain'].includes(process.env.FRONTAGENT_M4));
+        const views=process.env.FRONTAGENT_M4==='views';
+        const expected=views?'root = Metric("Accessible pages","10")':'Accessible pages: 10';
+        for(const q of ['How many pages can I access?', 'Show how many pages I can access.',
+            'Could you please show me the page count?', 'Count my pages', 'Display the number of pages as a metric.']){
+            checkMemory();
+            const result=await turn(q,{op:'pages_list'});
+            assert.equal(result.route,'page-count');
+            assert.equal(result.text,expected);
+        }
+        console.log('PASS page total 5/5',process.env.FRONTAGENT_M4);
     }
     const scores={},misses=[];
     const score=(key,ok,n)=>{

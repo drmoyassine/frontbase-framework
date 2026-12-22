@@ -16,6 +16,8 @@ const { chromium, request } = createRequire(resolve('examples/cf-full/package.js
 const model = browserModels.find(m=>m.id===process.argv[3]);
 assert(model && process.argv[2], 'Supply media directory and nano, mini, vision or qwen');
 const visitor=process.argv.includes('--visitor');
+const metric=process.argv.includes('--metric');
+if(metric)assert(!visitor && !process.argv.includes('--builder-sync'));
 // A separate, explicit online smoke. All other runs still block external traffic.
 const hub=process.argv.includes('--hub');
 if(hub)assert(visitor && !process.argv.includes('--repair') && !process.argv.includes('--builder-sync'));
@@ -233,7 +235,8 @@ async function provision(){
     await save('/selection',{source:'browser-cpu-wasm',model:model.model,
         local:{runtime:'wllama',context:4096,thinking:false,inventory:false,semantic:true}});
     const profile=await (await client.get(api+'/profile?catalogue=1',{headers:{cookie}})).json();
-    await save('/profile',{name:'Workspace Agent',systemPrompt:profile.defaultPrompt,tools:['local_date'],skills:[],context:{notes:true,referenceLimit:1}});
+    await save('/profile',{name:'Workspace Agent',systemPrompt:profile.defaultPrompt,tools:metric?['pages_list']:['local_date'],skills:[],context:{notes:true,referenceLimit:1},
+        ...(metric && {loop:{mode:'smart',views:true,browserThreads:6}})});
     const starter='Private starter';
     assert.equal((await client.post(origin+'/api/pages/',{headers:{origin,cookie},data:{name:starter,title:starter,slug:'qa-starter',isPublic:false}})).status(),201);
     console.log(model.id,'authenticated, valid range and invalid range passed');
@@ -263,6 +266,21 @@ async function provision(){
     }
     for(const path of [model.path,miniLMAssets.encoder.path,miniLMAssets.tokenizer.path])assert(assets.has(path),path);
     await see(/Ready for offline reopening/,120000);
+    if(metric){
+        await visit('/pages');
+        await btn('Toggle Agent Chat').click();
+        await turn('How many pages can I access?',/Accessible pages/);
+        await page.getByText('Save view on this device',{exact:true}).click();
+        await page.getByLabel('Title',{exact:true}).fill('Page inventory');
+        await btn('Save view').click();
+        await see('Saved in history.');
+        const extra=await client.post(origin+'/api/pages/',{headers:{origin,cookie},
+            data:{name:'Another',title:'Another',slug:'qa-another',isPublic:false}});
+        assert.equal(extra.status(),201);
+        await openInventory();
+        await inventory().getByText('2',{exact:true}).waitFor();
+        console.log('PASS saved host metric, edited label and authorized refresh after page creation');
+    }
     console.log('local media',...assets,await page.evaluate(()=>navigator.userAgent));
     await context.close();
     await stop();
@@ -304,13 +322,34 @@ async function turn(prompt, expected, image=false) {
     if(image)assert(await btn('Remove sample.png').isVisible(),'Attachment lost during discovery');
     await btn('Send message').click();
     await btn('Regenerate reply').waitFor({timeout:125000});
-    const reply=await page.locator('.justify-start .whitespace-pre-wrap').last().innerText();
+    const bubble=page.locator('.justify-start .whitespace-pre-wrap').last();
+    if(metric){
+        assert.doesNotMatch(await bubble.innerText(),/root\s*=/);
+        await bubble.getByText('Accessible pages',{exact:true}).waitFor();
+        await bubble.getByText('1',{exact:true}).waitFor();
+    }
+    const reply=await bubble.innerText();
     console.log(prompt,reply.slice(0,150),Date.now()-start,'ms');
     if(image)console.log('expected color',image,await page.locator('output').last().textContent({timeout:700}).catch(()=>'?'));
     if(!image)assert.match(reply,expected);
     if(prompt.includes('date and time'))assert.match(reply,/\d{1,2}:\d{2}/);
     assert.doesNotMatch(reply,/Oslo/i);
     return reply;
+}
+const inventory=()=>page.locator('details').filter({has:page.locator(':scope > summary',{hasText:'Saved view · Page inventory'})}).last();
+async function openInventory(){
+    await page.getByText('Saved chats, notes and search',{exact:true}).click();
+    await page.getByText('Saved view · Page inventory',{exact:true}).click();
+}
+async function metricRecovery(){
+    await restart();
+    await btn('Toggle Agent Chat').click();
+    await openInventory();
+    await see('Workspace total unavailable offline. Reconnect to refresh.');
+    assert.equal(await inventory().getByText('2',{exact:true}).count(),0);
+    assert.equal(network,0);
+    assert.equal(outside,0);
+    console.log('PASS cold restart with title, no cached total or external requests');
 }
 async function workspaceChecks(){
     await restart(true);
@@ -463,6 +502,7 @@ try{
     await provision();
     if(!visitor){
         if(process.argv.includes('--builder-sync'))await builderRecovery();
+        else if(metric)await metricRecovery();
         else await workspaceChecks();
     }
 } catch(e) {

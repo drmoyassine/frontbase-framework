@@ -5,7 +5,8 @@ import { workspaceChange, openWorkspaceOffline, type OfflineStore } from '../../
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 
 const WorkspaceView=lazy(()=>import('./WorkspaceView'));
-type SavedView={raw:string;title:string};
+const SavedPageMetric=lazy(()=>import('./SavedPageMetric'));
+type SavedView={raw:string;title:string;binding?:never}|{binding:'pages.total';title:string;raw?:never};
 type Conversation={model:string;time:number;messages:Line[]};
 import { usableNote,reviseNote,type PersonalNote as Note } from './personalNotes';
 import { currentPicks, searchWorkspace as search, type Pick } from './workspaceDiscovery';
@@ -29,6 +30,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
     const [db,setDb]=useState<OfflineStore>();
     const [threads,setThreads]=useState<Array<{key:string;value:Conversation}>>([]);
     const [notes,setNotes]=useState<Array<{key:string;value:Note}>>([]);
+    const [openView,setOpenView]=useState<string>();
     const [views,setViews]=useState<Array<{key:string;value:SavedView}>>([]);
     const [error,setError]=useState('');
     const [editing,setEditing]=useState<{key:string;value:Note}>();
@@ -70,7 +72,9 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
         const chats=!persistent?[]:(await store.list<Conversation>('conversation')).filter(({value})=>value?.model===model&&
             Array.isArray(value.messages)&&value.messages.length&&value.messages.every(valid));
         const saved=settings?.profile?.loop?.views?(await store.listLocal<SavedView>('agent-view:')).filter(row=>
-            typeof row.value?.title==='string'&&typeof row.value.raw==='string'):[];
+            typeof row.value?.title==='string' && row.value.title.length<=120 &&
+            (row.value.binding==='pages.total'? row.value.raw===undefined :
+                row.value.binding===undefined && typeof row.value.raw==='string')):[];
         const personal=(await store.list<Note>('memory')).filter(r=>typeof r.value?.text==='string');
         const count=await store.pending();
         const conflicts=(await store.conflicts()).filter(r=>r.kind==='memory');
@@ -177,7 +181,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
         }
     };
     return <div className="text-xs">
-        <details className="space-y-2">
+        <details className="space-y-2" onToggle={e=>{if(!e.currentTarget.open)setOpenView(undefined)}}>
             <summary className="cursor-pointer font-medium">{persistent?'Saved chats, notes and search':'Temporary chat, notes and search'}</summary>
             <p className="text-muted-foreground">{persistent?'Chats and notes sync to your account.':'New chats are temporary. Notes still sync.'} Select a note or search result to insert it into your message. Files stay on this device.</p>
             {unsynced!==undefined&&<p role="status" className="text-muted-foreground">
@@ -196,9 +200,17 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
                     })}>Delete</button>
                 </div>)}
             </div>}
-            {views.map(({key,value})=><details key={key}>
+            {settings?.profile?.loop?.views && views.map(({key,value})=><details key={key} open={openView===key}
+                onToggle={event=>{
+                    const opened=event.currentTarget.open;
+                    setOpenView(prev=>opened?key:prev===key?undefined:prev);
+                }}>
                 <summary className="cursor-pointer">Saved view · {value.title}</summary>
-                <Suspense fallback="Opening view…"><WorkspaceView raw={value.raw} initialTitle={value.title} finished canSave={false}/></Suspense>
+                {openView===key && <Suspense fallback="Opening view…">
+                    {value.binding==='pages.total'
+                        ? <SavedPageMetric db={db} viewKey={key} title={value.title} loadProfile={loadProfile} tag={settings.routingTag}/>
+                        : <WorkspaceView raw={value.raw} initialTitle={value.title} finished canSave={false}/>}
+                </Suspense>}
                 <button type="button" onClick={()=>void update(()=>db.removeLocal(key))}>Delete view</button>
             </details>)}
             {notes.length>0&&<section aria-label="Personal notes" className="space-y-2">

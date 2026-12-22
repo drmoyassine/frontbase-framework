@@ -31,6 +31,7 @@ interface ChatMessage {
     time?: number;
     replyTo?: string;
     outcome?: 'ok'|'failed'|'cancelled';
+    pageMetric?:boolean; // Host provenance for this live reply only.
 }
 
 interface SSEEvent {
@@ -113,6 +114,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         const observer = testRef.current?.(userMsg.content, String(bodyPayload.model ?? ''),
             device ? 'Browser' : bodyPayload.preview ? 'Draft harness' : bodyPayload.harness ? 'Published harness' : 'Prompt only');
         let failed = false;
+        let pageMetric=false;
         const progress = (status: string) => {
             if (controller.signal.aborted) return;
             observer?.status(status);
@@ -172,7 +174,10 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 const input = noteQuery ? [{role:'user' as const, content:question}]
                     : workspaceHistoryWindow(allMessages, turn?.settings.profile?.context);
                 await generateOnDevice(observer?.device(session) ?? session, input, device.context, device.inventory && !turn?.localOnly && !noteQuery,
-                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active, observer?.inspection);
+                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active, report=>{
+                        pageMetric=report.route==='page-count' && report.passes===0;
+                        observer?.inspection(report);
+                    });
                 controller.signal.throwIfAborted();
                 dialogue.current=active;
                 return;
@@ -193,6 +198,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                     const report=readInspection(response.headers.get(inspectionHeader));
                     if(report)observer.inspection(report);
                 }
+                pageMetric=response.ok && !bodyPayload.preview && response.headers.get('x-frontbase-workspace-view')==='pages.total';
                 const tag=response.headers.get('x-frontbase-routing-tag')??undefined;
                 let keepDraft=true;
                 await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record,
@@ -317,7 +323,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (abortRef.current === controller) {
                 const outcome=controller.signal.aborted?'cancelled':failed?'failed':'ok';
                 const time=Date.now();
-                setMessages(prev=>prev.map(m=>m.id===assistantMsg.id?{...m,time,outcome}:m));
+                setMessages(prev=>prev.map(m=>m.id===assistantMsg.id?{...m,time,outcome,pageMetric:pageMetric && outcome==='ok'}:m));
                 observer?.finish(outcome==='ok'?'complete':outcome);
                 abortRef.current = null;
                 setIsLoading(false);
@@ -365,7 +371,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             deviceSession.pause(retentionMinutes.current);
         }
     }, [device?.visible, deviceRuntime, deviceSession]);
-    return { messages, append, isLoading, reset, restore:(lines:ChatMessage[])=>{reset();setMessages(lines)}, progress, usage, cancel: () => abortRef.current?.abort() };
+    return { messages, append, isLoading, reset, restore:(lines:ChatMessage[])=>{reset();setMessages(lines.map(m=>({...m,pageMetric:false})))}, progress, usage, cancel: () => abortRef.current?.abort() };
 }
 
 // =============================================================================
@@ -719,8 +725,10 @@ export const WorkspaceAgentChat: React.FC<{
                                   : 'bg-muted/50 border border-border'
                             }`}>
                                 <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                                    {m.role === 'assistant' && effectiveProfile?.profile?.loop?.views && /^\s*root\s*=/.test(m.content)
-                                        ? <React.Suspense fallback={m.content}><WorkspaceView raw={m.content} finished={!isLoading || index < messages.length-1} /></React.Suspense>
+                                    {m.role === 'assistant' && (!m.outcome || m.outcome==='ok') && effectiveProfile?.profile?.loop?.views && /^\s*root\s*=/.test(m.content)
+                                        ? <React.Suspense fallback={<span role="status">Loading view…</span>}><WorkspaceView raw={m.content}
+                                            finished={!isLoading || index < messages.length-1} pageMetric={m.pageMetric}
+                                            canSave={!preview && !temporary && m.outcome==='ok'} /></React.Suspense>
                                         : m.content}
                                 </div>
                                 {m.attachments?.map(attachment => (
