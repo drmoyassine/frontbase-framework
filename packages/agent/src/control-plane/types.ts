@@ -153,6 +153,8 @@ export interface FrontbaseVisitorConfig extends JsonObject {
   instructions?: string | undefined;
   /** Whether the visitor's device may be asked for the date and time. */
   clock?: boolean | undefined;
+  /** Display only literal rows supplied by this visitor. No database access. */
+  views?: boolean | undefined;
   runtime?: string | undefined;
   browserModel?: import("../browser-models.ts").BrowserModel["id"] | undefined;
   /** Carried for frontbase, not enforced by its runtime today. */
@@ -605,6 +607,7 @@ export interface VisitorBundle {
   /** The public persona, at most 2000 characters. Empty when the binding declares none. */
   instructions: string;
   clock: boolean;
+  views?: true;
   runtime: string;
   browserModel?: import("../browser-models.ts").BrowserModel["id"];
 }

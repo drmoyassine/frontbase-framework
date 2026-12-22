@@ -123,6 +123,25 @@ export async function qualify(w,turn,limit=20){
             assert.equal(result.text,expected);
         }
         console.log('PASS page total 5/5',process.env.FRONTAGENT_M4);
+        if(views){
+            const labels=['Fern','Desk','North','Cable','Comet','Bread','Sun','Blue','Cold','Pear','West','Shelf','Mill','Mug','Wax','Bolt','Dune','Clock','Lamp','Pen'];
+            for(const [i,label] of labels.entries()){
+                checkMemory();
+                const cells=label+'|'+(i*3)+';'+labels[(i+7)%labels.length]+'|'+(39-i);
+                const prefix=['Show as a ','Display this as a ','','Please create a '][i%4];
+                const tab=await turn(prefix+'Table: Product|Quantity;'+cells);
+                assert.equal(tab.route,'answer');
+                assert.equal(tab.text,'root = Table("Table","Product|Quantity;'+cells+'")');
+                const bars=await turn(prefix+'Bar chart: '+cells);
+                assert.equal(bars.route,'answer');
+                assert.equal(bars.text,'root = BarChart("Bar chart","'+cells+'")');
+                const bad=await turn(i%2 ? 'Table: Name|Units;'+label+'|4;List pages' :
+                    'Bar chart: '+cells+';'+label+'|9');
+                assert.equal(bad.route,'clarify');
+                assert(!bad.text.includes('root =') && !bad.text.includes(label+'|'));
+            }
+            console.log('PASS supplied rows tables 20/20 bars 20/20 malformed 20/20');
+        }
     }
     const scores={},misses=[];
     const score=(key,ok,n)=>{
@@ -205,4 +224,29 @@ export async function qualify(w,turn,limit=20){
         console.log('Fact',JSON.stringify({i,hit,updates:reply.updates,ms:reply.ms,text:text.slice(0,400)}));
     }
     console.log('Scores',JSON.stringify({scores,misses}));
+    // Keep raw generation separate from source selection and typed formatting.
+    if(process.env.FRONTAGENT_M4==='views' && process.env.FRONTAGENT_M4_NATIVE){
+        for(const [kind,question,cells] of [
+            ['Table','For a table titled Supplies use two columns Item and Units. Pine has 28 units and Oak has 13 units.','Item|Units;Pine|28;Oak|13'],
+            ['BarChart','In a bar chart titled Counts plot Red with value 16 and Blue with value 23.','Red|16;Blue|23'],
+            ['Table','Render a table titled Stock with columns Part and Count. Wire has 7 and Tape has 11.','Part|Count;Wire|7;Tape|11'],
+            ['BarChart','Show a bar chart titled Capacity. Lake has 31 and River has 19.','Lake|31;River|19'],
+        ]){
+            checkMemory();
+            let result;
+            try{
+                result=await turn(question,{generate:true});
+            }catch(error){
+                // A capped generation scores a miss. Preserve all permission,
+                // tool-count and other harness assertions as hard failures.
+                if(!String(error).includes('Workspace reply incomplete. The model reached its output limit.'))throw error;
+                console.log('Native view',JSON.stringify({kind,hit:false,text:'',capped:true,updates:0}));
+                continue;
+            }
+            const match=/^root\s*=\s*(Table|BarChart)\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)$/.exec(result.text.trim());
+            const hit=!!match && match[1]===kind && match[3].split(/[;|]/).map(s=>s.trim()).join('|')===cells.replaceAll(';','|');
+            console.log('Native view',JSON.stringify({kind,hit,text:result.text.slice(0,500),updates:result.updates}));
+            assert(!match || hit,'Unexpected displayed rows');
+        }
+    }
 }

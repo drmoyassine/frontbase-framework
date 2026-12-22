@@ -171,6 +171,21 @@ for(const hosted of [true,false]){
         const metric='Show me the page count as a metric.';
         const visual={...w.registry.profile,loop:{...w.registry.profile.loop,views:true}};
         await w.publish(visual);
+        for(const [query,expected] of [
+            ['Table: Region|Units;East|42;West|27','root = Table("Table","Region|Units;East|42;West|27")'],
+            ['Bar chart: Oak|13;Elm|0','root = BarChart("Bar chart","Oak|13;Elm|0")'],
+            ['Table: Site|Total;List my pages|2','root = Table("Table","Site|Total;List my pages|2")'],
+        ]){
+            assert.equal((await send(query)).route,'answer');
+            assert.equal(output,expected);
+            assert.equal(binding,null);
+            assert.equal(calls.length,0);
+        }
+        for(const query of ['Table: Item|Count;A|1;B','Bar chart: Cat|8;CAT|2']){
+            assert.equal((await send(query)).route,'clarify');
+            assert.equal(binding,null);
+            assert.equal(calls.length,0);
+        }
         assert.equal((await send(metric)).route,'page-count');
         assert.equal(binding,'pages.total');
         assert.equal(output,'root = Metric("Accessible pages","10")');

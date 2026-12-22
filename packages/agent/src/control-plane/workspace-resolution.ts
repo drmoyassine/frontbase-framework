@@ -1,3 +1,4 @@
+import {inlineVisualKind,visualInstructions} from './workspace-views.ts';
 import { workspaceHistoryWindow, WORKSPACE_DEFAULT_PROMPT, type FrontbaseWorkspaceDraft } from './adapters/frontbase.ts';
 import { resolveWorkspaceBranch, workspaceGrants, workspaceInstructionPlan, workspaceLimits } from './workspace-policy.ts';
 import { EXTRACTION_INSTRUCTIONS, prepareExtraction } from './workspace-extraction.ts';
@@ -50,6 +51,12 @@ export function resolveWorkspaceInstructions(
     // infer the value or copy user data into privileged instructions.
     const standalone=turn.standalone && factory && (loop?.mode??'smart')==='smart' &&
         !turn.hasTools && !skills.length && !loop?.toolGuidance && plan.system===prompt;
+    if(turn.standalone && factory && loop?.views && (loop.mode??'smart')==='smart' &&
+        !turn.hasTools && !turn.context && !skills.length && !loop.toolGuidance && !loop.responseGuidance &&
+        !loop.promptOrder && plan.included.includes('views')){
+        const kind=inlineVisualKind(query);
+        if(kind)plan.system=visualInstructions[kind];
+    }
     const field=standalone && hasFieldFallback(query);
     const request=field ? prepareExtraction(query) : undefined;
     const extraction=request?.kind==='extract'?request:undefined;

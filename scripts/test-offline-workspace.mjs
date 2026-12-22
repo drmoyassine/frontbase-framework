@@ -120,7 +120,7 @@ async function open(offline){
 async function visitorInstall(client,cookie){
     const created=await client.post(origin+'/api/edge-engines/local-edge/agent-profiles',{
         headers:{origin,cookie}, data:{name:'Offline visitor',slug:'offline-visitor',
-            visitor_runtime:'browser',visitor_model:model.id,visitor_clock:true,
+            visitor_runtime:'browser',visitor_model:model.id,visitor_clock:true,visitor_views:true,
             visitor_instructions:'Reply briefly in English.'},
     });
     assert.equal(created.status(),201,(await created.text()).slice(0,200));
@@ -131,7 +131,7 @@ async function visitorInstall(client,cookie){
     await open(false);
     assert.equal((await context.cookies()).length,0);
     const profile=await (await context.request.get(origin+'/api/frontagent/visitor/'+id)).json();
-    assert(!!profile.localMedia===!hub && profile.clock && profile.browserModel===model.id,JSON.stringify(profile));
+    assert(!!profile.localMedia===!hub && profile.clock && profile.views===true && profile.browserModel===model.id,JSON.stringify(profile));
     const expected=[model,miniLMAssets.encoder,miniLMAssets.tokenizer].map(item=>hub?item.upstreamUrl:visitorMediaPath(id,item));
     if(repair){
         // Never edit the operator's media. Simulate an incomplete transfer and
@@ -205,6 +205,13 @@ async function visitorInstall(client,cookie){
     assert(cached>0 && !pressure);
     assert.equal(network,0);
     assert.equal(outside,0);
+    await ask('Table: Item|Count; Pencils|37');
+    assert.equal(await page.getByRole('cell',{name:'37'}).count(),1);
+    await ask('Bar chart: Apples|9;Oranges|5');
+    assert.equal(await page.locator('meter').count(),2);
+    assert.equal(network,0);
+    assert.equal(outside,0);
+    console.log('PASS published visitor literal rows offline with no network');
     console.log('PASS offline visitor after process restart',model.id,reply.slice(0,115));
 }
 async function ready(){
@@ -318,6 +325,32 @@ async function provision(){
         await btn('Refresh count').click();
         await inventory().getByText('2',{exact:true}).waitFor();
         console.log('PASS revoked in-flight total withheld and retry under restored grant');
+        const history=page.getByText('Saved chats, notes and search',{exact:true});
+        await history.click();
+        await page.setViewportSize({width:390,height:844});
+        const table=await turn('Table: Part|Stock;Cable|31;Socket|9',/Cable/);
+        const grid=table.getByRole('table');
+        await grid.focus();
+        assert(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth));
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        await table.getByLabel('Title',{exact:true}).fill('Workshop inventory');
+        await table.getByRole('button',{name:'Save view',exact:true}).click();
+        await table.getByText('Saved in history.').waitFor();
+        const chart=await turn('Bar chart: Copper|18;Nickel|7',/Nickel/);
+        assert.deepEqual(await chart.locator('meter').evaluateAll(rows=>rows.map(r=>r.value)),[18,7]);
+        await history.click();
+        await page.getByLabel('Search in',{exact:true}).selectOption({label:'Saved views'});
+        await page.getByLabel('Search this device').fill('Workshop inventory');
+        await btn('Search').click();
+        const result=page.getByTitle('Open saved view').filter({hasText:'Workshop inventory'});
+        await result.focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(()=>document.activeElement.tagName==='SUMMARY' && document.activeElement.parentElement.open,null,{timeout:5000});
+        await page.getByRole('table',{name:'Workshop inventory'}).getByText('Cable').waitFor();
+        assert.match(await page.evaluate(()=>document.activeElement.innerText),/Workshop inventory/);
+        console.log('PASS mobile table and chart, keyboard save, search and reopen');
+        await page.setViewportSize({width:1280,height:900});
     }
     console.log('local media',...assets,await page.evaluate(()=>navigator.userAgent));
     await context.close();
@@ -363,6 +396,11 @@ async function turn(prompt, expected, image=false) {
     const bubble=page.locator('.justify-start .whitespace-pre-wrap').last();
     if(metric){
         assert.doesNotMatch(await bubble.innerText(),/root\s*=/);
+        if(prompt.startsWith('Table:') || prompt.startsWith('Bar chart:')){
+            await bubble.locator('[data-component]').waitFor();
+            assert.match(await bubble.innerText(),expected);
+            return bubble;
+        }
         await bubble.getByText('Accessible pages',{exact:true}).waitFor();
         await bubble.getByText('1',{exact:true}).waitFor();
     }
@@ -387,7 +425,11 @@ async function metricRecovery(){
     assert.equal(await inventory().getByText('2',{exact:true}).count(),0);
     assert.equal(network,0);
     assert.equal(outside,0);
-    console.log('PASS cold restart with title, no cached total or external requests');
+    await page.getByText('Saved view · Workshop inventory',{exact:true}).click();
+    await page.getByRole('table',{name:'Workshop inventory'}).getByText('Cable').waitFor();
+    assert.equal(network,0);
+    assert.equal(outside,0);
+    console.log('PASS cold restart with table snapshot, no cached total or external requests');
     await context.close();
     // Provision a second identity only in the stopped disposable SQLite fixture.
     const {DatabaseSync}=await import('node:sqlite');
@@ -432,6 +474,7 @@ async function seeOtherAccount(other){
     await page.getByText('Saved chats, notes and search',{exact:true}).click();
     await see(/No pending personal changes/);
     assert.equal(await page.getByText('Saved view · Page inventory',{exact:true}).count(),0);
+    assert.equal(await page.getByText('Saved view · Workshop inventory',{exact:true}).count(),0);
     assert.equal(tools,0);
     console.log('PASS second signed-in account on same device cannot see or run the saved view');
 }

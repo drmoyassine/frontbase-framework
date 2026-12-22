@@ -314,16 +314,17 @@ const firstPublic = await call(publicPath, 'GET', undefined, null);
 assert.equal(firstPublic.headers.get('cache-control'), 'no-store');
 assert.deepEqual(await firstPublic.json(), { name: 'Visitor', instructions: 'PUBLIC', runtime: 'browser', clock: false, browserModel: 'mini' });
 const visitorDraft = await call(editPath, 'PUT', { version: visitorState.version, profile: {
-    visitor_instructions: 'NEW PUBLIC', system_prompt: 'NEW PRIVATE', visitor_runtime: 'docker',
+    visitor_instructions: 'NEW PUBLIC', system_prompt: 'NEW PRIVATE', visitor_runtime: 'docker', visitor_views:true,
 } });
 assert.equal(visitorDraft.status, 200, await visitorDraft.clone().text());
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).instructions, 'PUBLIC');
+assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).views,undefined);
 const { revisionState } = await visitorDraft.json();
 const advanced = await call(editPath, 'POST', { action: 'publish', version: revisionState.version });
 assert.equal(advanced.status, 200, await advanced.clone().text());
 const next = (await advanced.json()).revisionState;
 assert.deepEqual(await (await call(publicPath, 'GET', undefined, null)).json(), {
-    name: 'Visitor', instructions: 'NEW PUBLIC', runtime: 'docker', clock: false,
+    name: 'Visitor', instructions: 'NEW PUBLIC', runtime: 'docker', clock: false, views:true,
 });
 const reviewerPath = api+'/reviewers';
 assert.equal((await call(reviewerPath,'GET',undefined,'legacy-owner')).status,403);
@@ -343,6 +344,7 @@ assert.equal(restored.status, 200, await restored.clone().text());
 assert.equal((await call(api+'/chat','POST',child,'peer')).status,409);
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).browserModel, 'mini');
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).instructions, 'PUBLIC');
+assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).views,undefined);
 console.log('Legacy profiles, draft isolation, publication, rollback, concurrency, tenant isolation and public projection passed.');
 
 // Exercise the production chat endpoint, including the header seen by the UI.

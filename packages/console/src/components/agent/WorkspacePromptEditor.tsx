@@ -249,7 +249,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                                 <summary className="cursor-pointer font-medium">Response settings</summary>
                                 <label className="my-3 flex items-center gap-2">
                                     <input type="checkbox" checked={!!draft.loop?.views}
-                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,views:e.target.checked}})} />Allow cards and metrics in replies
+                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,views:e.target.checked}})} />Allow cards, metrics, tables and bar charts in replies
                                 </label>
                                 <p className="my-2 text-xs text-muted-foreground">Leave blank for model defaults. These settings travel with the published revision. Provider limits still apply.</p>
                                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">

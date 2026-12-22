@@ -30,6 +30,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
     const [db,setDb]=useState<OfflineStore>();
     const [threads,setThreads]=useState<Array<{key:string;value:Conversation}>>([]);
     const [notes,setNotes]=useState<Array<{key:string;value:Note}>>([]);
+    const focusView=useRef<string>();
     const [openView,setOpenView]=useState<string>();
     const [views,setViews]=useState<ViewRow[]>([]);
     const [error,setError]=useState('');
@@ -54,6 +55,8 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
     const [results,setResults]=useState<Pick[]>();
     const [searching,setSearching]=useState(false);
     const searchRequest=useRef(0);
+    const searchCategory=useRef(category);
+    searchCategory.current=category;
     useEffect(()=>{
         // Results belong to one catalog and query. Discard in-flight replies
         // after switching workspaces, categories, grants or search terms.
@@ -87,7 +90,9 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
         let request=0;
         const read=(event?:Event)=>{
             const ticket=++request;
-            if(event?.type==='frontbase:offline-sync'){
+            // Device views have their own change notifications. An unrelated
+            // conversation sync must not cancel a keyboard selection in flight.
+            if(event?.type==='frontbase:offline-sync' && searchCategory.current!=='Saved views'){
                 ++searchRequest.current;setSearching(false);setResults(undefined);
             }
             if(event?.type===workspaceChange){
@@ -171,6 +176,23 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
             const profile=refreshGrants && (item.category==='Tool'||item.category==='Skill') ? await refreshGrants() : settings;
             const [live] = await currentPicks(db,[item],undefined,profile);
             if (request!==searchRequest.current) return;
+            if(live?.category==='Saved views'){
+                // Resolve the row again rather than relying on a ref from a
+                // previous render. Only focus once the validated row mounts.
+                const rows=await savedViews(db);
+                if(request!==searchRequest.current || currentWorkspaceOffline()!==db)return;
+                const found=rows.find(row=>row.key===live.localKey && row.value.title===live.name);
+                if(!found || !settings?.profile?.loop?.views || (settings.viewScope && settings.viewScope!==db.scope)){
+                    setResults(undefined);
+                    setError('This view changed. Search again.');
+                    return;
+                }
+                focusView.current=found.key;
+                setViews(rows);
+                setOpenView(found.key);
+                setResults(undefined);
+                return;
+            }
             if (live) insert(live.category==='Notes'?live.description:live.name);
             else {
                 setResults(undefined);
@@ -184,7 +206,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
     return <div className="text-xs">
         <details className="space-y-2" onToggle={e=>{if(!e.currentTarget.open)setOpenView(undefined)}}>
             <summary className="cursor-pointer font-medium">{persistent?'Saved chats, notes and search':'Temporary chat, notes and search'}</summary>
-            <p className="text-muted-foreground">{persistent?'Chats and notes sync to your account.':'New chats are temporary. Notes still sync.'} Select a note or search result to insert it into your message. Files stay on this device.</p>
+            <p className="text-muted-foreground">{persistent?'Chats and notes sync to your account.':'New chats are temporary. Notes still sync.'} Select a saved view to open it. Other results go into your message. Files stay on this device.</p>
             {unsynced!==undefined&&<p role="status" className="text-muted-foreground">
                 {unsynced?unsynced+' personal changes waiting to sync':'No pending personal changes'}
                 {issues.length?' · '+issues.length+' note conflicts':''}
@@ -206,7 +228,13 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
                     const opened=event.currentTarget.open;
                     setOpenView(prev=>opened?key:prev===key?undefined:prev);
                 }}>
-                <summary className="cursor-pointer">Saved view · {value.title}</summary>
+                <summary className="cursor-pointer" ref={node=>{
+                    if(node && openView===key && focusView.current===key){
+                        focusView.current=undefined;
+                        node.focus({preventScroll:true});
+                        node.scrollIntoView?.({block:'nearest'});
+                    }
+                }}>Saved view · {value.title}</summary>
                 {openView===key && <Suspense fallback="Opening view…">
                     {value.binding==='pages.total'
                         ? <SavedPageMetric db={db} viewKey={key} title={value.title} revision={value.revision} loadProfile={loadProfile} tag={settings.routingTag}/>
@@ -303,7 +331,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
                 </div>
             </form>
             {results?.map((item,i)=><button className="block text-left" type="button" key={i}
-                title="Insert into your message" onClick={()=>void insertPick(item)}>
+                title={item.category==='Saved views'?'Open saved view':'Insert into your message'} onClick={()=>void insertPick(item)}>
                 <strong>{item.name}</strong> · {preview(item.description)}
             </button>)}
             {results?.length===0&&<p>No matches.</p>}

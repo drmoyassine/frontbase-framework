@@ -161,7 +161,7 @@ export function workspaceInstructionPlan(
     screen,
     response: loop?.responseGuidance?.trim() ?? "",
     tools: turn.hasTools && workspaceLimits(loop).calls ? loop?.toolGuidance?.trim() ?? "" : "",
-    views: loop?.views ? 'For a visual result, reply with exactly one line of OpenUI Lang: root = Card("Title","Summary") or root = Metric("Label","Value"). Use JSON strings. Otherwise reply normally.' : "",
+    views: loop?.views ? 'For a visual result, reply with exactly one line of OpenUI Lang: root = Card("Title","Summary"), root = Metric("Label","Value"), root = Table("Title","Item|Count;Pens|5") or root = BarChart("Title","Pens|5;Books|3"). Use JSON strings and only supplied or verified data. Up to ten rows. Tables need 2-4 headers. Bars need unique labels and nonnegative numbers. Otherwise reply normally.' : "",
     skills: selected.length ? "Workspace skill instructions:\n" + selected.map(skill =>
       skill.name + ": " + skill.description).join("\n").slice(0, 6000) : "",
   };

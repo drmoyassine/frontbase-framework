@@ -98,6 +98,13 @@ export async function prepareVisitor(id: string, endpoint: URL, profile: Visitor
     // On first Send, inference already streams the model into the OPFS cache.
     // Explicit prefetch is the only path that downloads before generation.
     if (!manual) return store;
+    // Manual installation checks every published asset before claiming readiness.
+    // First-send and profiles without the clock grant still skip router prefetch.
+    if(profile.clock){
+        const {prepareVisitorRouter}=await import('./visitor-tools');
+        await prepareVisitorRouter(signal,progress,profile.localMedia?id:undefined);
+        signal.throwIfAborted();
+    }
     const { ModelManager } = await import('../../console/wllama/index.mjs');
     const manager = new ModelManager({allowOffline:true});
     const url = profile.localMedia ? location.origin + visitorMediaPath(id, model) : model.upstreamUrl;

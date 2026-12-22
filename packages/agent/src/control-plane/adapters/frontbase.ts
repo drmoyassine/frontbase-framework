@@ -336,6 +336,7 @@ export interface FrontbaseVisitorProfile {
   /** The public persona. The embed keeps at most 2000 characters of it. */
   visitor_instructions?: string;
   visitor_clock?: boolean;
+  visitor_views?: boolean;
   /** `browser` or `docker`. Absent on the oldest entries; frontbase reads that as the browser. */
   visitor_runtime?: string;
   visitor_model?: BrowserModel["id"];
@@ -358,6 +359,7 @@ const VISITOR_MODELLED_KEYS: readonly string[] = [
   "system_prompt",
   "visitor_instructions",
   "visitor_clock",
+  "visitor_views",
   "visitor_runtime",
   "visitor_model",
   "engine_id",
@@ -397,6 +399,9 @@ function validateVisitorProfile(input: unknown): ValidationResult<FrontbaseVisit
   // is not one of its values, and a definition has no place for it.
   if (input.visitor_instructions !== undefined && typeof input.visitor_instructions !== "string") {
     issues.push({ path: "visitor_instructions", message: "must be a string" });
+  }
+  if (input.visitor_views !== undefined && typeof input.visitor_views !== "boolean") {
+    issues.push({ path: "visitor_views", message: "must be a boolean" });
   }
   if (input.visitor_clock !== undefined && typeof input.visitor_clock !== "boolean") {
     issues.push({ path: "visitor_clock", message: "must be a boolean" });
@@ -484,6 +489,7 @@ export function definitionFromFrontbaseVisitor(
   const config: FrontbaseVisitorConfig = { runtime: entry.visitor_runtime ?? "browser" };
   if (entry.visitor_instructions !== undefined) config.instructions = entry.visitor_instructions;
   if (entry.visitor_clock !== undefined) config.clock = entry.visitor_clock;
+  if (entry.visitor_views !== undefined) config.views = entry.visitor_views;
   if (entry.visitor_model !== undefined) config.browserModel = entry.visitor_model;
   for (const [entryKey, configKey] of VISITOR_CONFIG_KEYS) {
     const value = entry[entryKey];
@@ -557,6 +563,7 @@ export function frontbaseVisitorFromDefinition(def: AgentDefinition, key?: strin
   }
   if (c.instructions !== undefined) entry.visitor_instructions = c.instructions;
   if (c.clock !== undefined) entry.visitor_clock = c.clock;
+  if (c.views !== undefined) entry.visitor_views = c.views;
   entry.visitor_runtime = c.runtime ?? "browser";
   if (c.browserModel !== undefined) entry.visitor_model = c.browserModel;
   const g = def.spec.model.generation;

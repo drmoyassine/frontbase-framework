@@ -567,6 +567,7 @@ function parseBindingConfig(c: Checks, path: string, kind: string, config: unkno
       c.expect(`${path}.name`, typeof config.name === "string" && config.name.trim().length > 0, "must be a non-blank string");
     }
     if (config.clock !== undefined) c.expect(`${path}.clock`, typeof config.clock === "boolean", "must be a boolean");
+    if (config.views !== undefined) c.expect(`${path}.views`, typeof config.views === "boolean", "must be a boolean");
     if (config.browserModel !== undefined) c.expect(`${path}.browserModel`, isBrowserModelId(config.browserModel), "must be a known browser model");
     const runtime = config.runtime;
     if (runtime === undefined || runtime === null) {

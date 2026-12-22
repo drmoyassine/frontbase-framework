@@ -1,3 +1,4 @@
+import {inlineVisualKind,suppliedView} from './workspace-views.ts';
 import {fieldFallback,prepareExtraction} from './workspace-extraction.ts';
 export {fieldFallback} from './workspace-extraction.ts';
 import {createClarifier, type ClarificationCheckpoint, type ClarificationHost} from './clarification.ts';
@@ -185,6 +186,11 @@ export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<Worksp
         const extraction=prepareExtraction(o.query);
         if(extraction?.kind==='clarify')return ask('unclear-source','Which single record and field should I use?');
         if(extraction)return readDeclaredField(query,true)??{kind:'answer',reason:'supplied-record'};
+    }
+    if(!cursor && loop?.views){
+        const view=suppliedView(o.query);
+        if(view)return view.error ? ask('invalid-view',view.error) : {kind:'answer',reason:'supplied-view',text:view.raw};
+        if(o.standaloneRecord && inlineVisualKind(o.query))return {kind:'answer',reason:'format-data'};
     }
     if(query.length>512)return cursor?.task?{kind:'answer',reason:'new-topic',fresh:true}:smart;
     if(/[\r\n]/.test(query))return inlineFact(query)??(cursor?.task?{kind:'answer',reason:'new-topic',fresh:true}:smart);

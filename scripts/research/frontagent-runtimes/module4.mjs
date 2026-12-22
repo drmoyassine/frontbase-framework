@@ -12,6 +12,19 @@ for(const views of [false,true]){
         query,scope:'workspace-a',signal:new AbortController().signal,current:()=>true,
         profile,tools:[grant],read:()=>assert.fail('unexpected read'),...options
     });
+    for(const [query,expected] of [
+        ['Table: Route|Price;Central|3;West|5','root = Table("Table","Route|Price;Central|3;West|5")'],
+        ['Display these as a bar chart: A|0\nB|12','root = BarChart("Bar chart","A|0;B|12")'],
+        ['Table: Label|Quantity;Show my pages|0','root = Table("Table","Label|Quantity;Show my pages|0")'],
+    ]){
+        const result=await run({query});
+        if(views)assert.equal(result.text,expected);
+        else assert(!result.text?.startsWith('root ='));
+        for(const mode of ['direct','tools']){
+            assert.equal((await run({query,profile:{...profile,loop:{mode,views}}})).kind,'smart');
+        }
+        await assert.rejects(run({query,current:()=>false}),{name:'AbortError'});
+    }
     for(const total of [0,1,47]){
         const calls=[];
         const result=await run({read:async(name,args)=>{

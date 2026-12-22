@@ -575,11 +575,12 @@ export function registerEdgeEnginesRoutes(
 }
 
 function visitorProfile(value: { name?: string; role?: string }) {
-    const fields = value as {visitor_instructions?: unknown; visitor_clock?: unknown; visitor_runtime?: unknown};
+    const fields = value as {visitor_instructions?: unknown; visitor_clock?: unknown; visitor_views?: unknown; visitor_runtime?: unknown};
     return {
         ...(fields.visitor_instructions !== undefined && {
             visitor_instructions: typeof fields.visitor_instructions === 'string' ? fields.visitor_instructions.slice(0, 2000) : '',
         }),
+        ...(fields.visitor_views !== undefined && { visitor_views: fields.visitor_views === true }),
         ...(fields.visitor_clock !== undefined && { visitor_clock: fields.visitor_clock === true }),
         ...(fields.visitor_runtime !== undefined && { visitor_runtime: fields.visitor_runtime === 'docker' ? 'docker' : 'browser' }),
     };

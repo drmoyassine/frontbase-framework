@@ -1,3 +1,4 @@
+import {checkVisualReply,retryRows} from './control-plane/workspace-views.ts';
 import type { StreamTextTransform, TextStreamPart, ToolSet } from 'ai';
 import { WORKSPACE_DEFAULT_PROMPT } from './control-plane/adapters/frontbase.ts';
 import { FIELD_INSTRUCTIONS } from './control-plane/workspace-resolution.ts';
@@ -38,7 +39,8 @@ function evidenceCheck(system:string,question?:string) {
  * extraction, check the complete short value before the first visible token. */
 export function workspaceOutput<T extends ToolSet>(system:string,question?:string,extract?:(text:string)=>string):StreamTextTransform<T>{
     const supported=extract?undefined:evidenceCheck(system,question);
-    const check=extract??(supported?((value:string)=>supported(value)?value:unavailable):undefined);
+    const visual=checkVisualReply(system,question);
+    const check=extract??visual??(supported?((value:string)=>supported(value)?value:unavailable):undefined);
     return ()=>{
         const pending=new Map<string,string>();
         const hidden=new Set<string>();
@@ -50,10 +52,10 @@ export function workspaceOutput<T extends ToolSet>(system:string,question?:strin
                     if(pending.has(part.id)){
                         const value=pending.get(part.id)!+part.text;
                         const prefix=value.trimStart().toLowerCase();
-                        if(markers.some(m=>prefix.startsWith(m)) || (check && value.length>512)){
+                        if(markers.some(m=>prefix.startsWith(m)) || (check && value.length>(visual?4096:512))){
                             pending.delete(part.id);
                             hidden.add(part.id);
-                            controller.enqueue({...part,text:check?unavailable:'The model returned an invalid tool request. No such request was executed.'});
+                            controller.enqueue({...part,text:visual?retryRows:check?unavailable:'The model returned an invalid tool request. No such request was executed.'});
                             return;
                         }
                         if(check || (value.length<64 && markers.some(m=>m.startsWith(prefix)))){

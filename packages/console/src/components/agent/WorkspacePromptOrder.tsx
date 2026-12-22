@@ -8,7 +8,7 @@ import type { WorkspaceAgentDraft, WorkspaceAgentProfile } from './workspaceAgen
 
 export const instructionLabels: Record<WorkspacePromptBlock, string> = {
     instructions: 'Prompt blocks', context: 'Workspace role', screen: 'Current screen', response: 'Response format', tools: 'Tool instructions',
-    views: 'Cards and metrics', skills: 'Skills',
+    views: 'Visual replies', skills: 'Skills',
 };
 
 export function WorkspacePromptOrder({profile, registry, updateLoop}: {

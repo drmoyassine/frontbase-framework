@@ -1,4 +1,4 @@
-# FrontAgent Module 4 · First workspace metric
+# FrontAgent Module 4 · Workspace views and visitor displays
 
 22 December 2026 · [Plan](../plans/frontbase-agent-consolidation.md#module-4-delivery) · [Local foundation handoff](frontagent-foundation-f7.md)
 
@@ -6,12 +6,12 @@ The first test asked for the same page title with the same permissions. Enabling
 
 ## Try the metric
 
-In the workspace editor, use the factory Smart profile, grant the read-only page list, enable **Settings → Response settings → Allow cards and metrics in replies** and publish. Ask “How many pages can I access?” Under **Save view on this device**, edit the title. Reopen the saved view in **Saved chats, notes and search**. With views off the same question returns a text count.
+In the workspace editor, use the factory Smart profile, grant the read-only page list, enable **Settings → Response settings → Allow cards, metrics, tables and bar charts in replies** and publish. Ask “How many pages can I access?” Under **Save view on this device**, edit the title. Reopen the saved view in **Saved chats, notes and search**. With views off the same question returns a text count.
 
 - The host uses one authorized `pages_list` operation. Only a well-formed explicit total is accepted. A response with ten summaries and a total of 47 means 47. An omitted total never means ten or zero. No generator receives page rows on this route.
 - Only a host-confirmed, completed metric can create the `pages.total` binding. The saved definition contains presentation, binding and identity metadata. It excludes the count, raw rows and session credentials. Conversation messages follow the existing history policy. A copied model string or old snapshot cannot become a live query.
 - [Reopening](../../packages/console/src/components/agent/SavedPageMetric.tsx) checks local identity, the definition, published profile, revision, grant and the tool response. A page query update, reconnect or manual refresh requests a new value while open. There is no background subscription to arbitrary server changes. Closing aborts work. No offline subset stands in for the total.
-- Custom profiles and other modes do not inherit this shortcut. The parser accepts bounded literal Card and Metric strings. There is no public visitor grant, model-supplied code, SQL, URL or general component executor.
+- Custom profiles and other modes do not inherit this shortcut. The parser accepts bounded literal Card, Metric, Table and BarChart strings. Visitors cannot use the live workspace metric. Model text cannot run code, SQL or navigation.
 
 ## Paired pilot
 
@@ -37,7 +37,7 @@ Nano omitted the expected color and Mini gave the wrong compass direction with b
 - Workspace check and build ran serially. Agent tests, 67 focused console tests including the eight-test [view suite](../../packages/console/src/components/agent/WorkspaceView.test.tsx) passed. The generated Vercel file matched the build. All archive size checks passed. Node 26.7.0 reported a package engine warning for the example targeting Node 22.
 - Profile, recovery (600 cancellation and revocation windows), authentication (4/4), security, isolation (175/175) and mutation (4/4, source restored) passed. Conformance measured 252/334, with zero violations, 31 externally disabled, 50 expected refusals and one blocked fixture. These results exclude candidate GitHub CI, deployment and release qualification.
 - In a fresh Chrome profile against the local Node build, the test signed in to a disposable workspace, installed Nano and MiniLM, requested the count with one private page and saved it as **Page inventory**. Creating a second private page and reopening the view returned 2. After shutting down the server and browser, the test unlocked the same workspace offline. It retained the title and withheld the total. The first run recorded 28 cached responses, no outside requests, no offline network responses and 4,616 MiB minimum sampled free memory. That run also caught raw syntax while the lazy renderer loaded. After changing the loading state, the [Chrome test](../../scripts/test-offline-workspace.mjs) checked the first visible content for raw syntax, the rendered label and value, the update and a second cold restart. All passed with 4,844 MiB minimum sampled free, 28 cached responses and no external requests or offline network responses.
-- Broader request phrasing, accessible component and visitor eligibility checks remain open. The first metric is an application read and display path. Arbitrary generative UI, free-form chart queries and visitor data access remain outside the tested scope.
+- At this stage, broader phrasing, accessibility and visitor eligibility were still open. See [4E](#catalog-and-public-eligibility) for the follow-up. The first metric is an application read and display path. Arbitrary generative UI, free-form chart queries and visitor data access remain outside the tested scope.
 
 ## Saved view identity and recovery
 
@@ -72,9 +72,50 @@ Each of the nine policy categories scored 20/20 on every path. In total 1,080/1,
 
 The build and size checks passed, as did 150 console tests across six files, hosted profile, settings, transport and recovery tests, authentication, security, 175 tenant checks and four fixture mutations. Conformance measured 252 of 334 operations with no violations, 31 external exclusions, 50 expected refusals and one blocked fixture. No live site or physical device was used. First-party desktop Chrome and the isolated model endpoint were exercised with disposable data.
 
+## Catalog and public eligibility
+
+The [component map](../../packages/agent/src/control-plane/workspace-views.ts) restricts replies to projections of Card, KPICard, DataTable and Chart from the [builder palette](../../packages/console/src/components/builder/ComponentPalette.tsx). These are read-only displays. The model cannot choose an executable builder component, URL, action, query or binding. A chart uses a labeled list with proportional bars and exact values. A table uses a named, keyboard-focusable grid of cells with column headers.
+
+To try the workspace formatter, enable visual replies on the factory Smart profile and send one of these messages as a new turn.
+
+```text
+Table: Part|Stock;Cable|31;Socket|9
+Bar chart: Copper|18;Nickel|7
+```
+
+A semicolon or newline separates rows. Vertical bars separate fields. Tables accept 2–4 columns with distinct headers and up to ten complete data rows. Bars accept up to ten distinct labels with nonnegative decimal amounts. The formatter only uses the supplied rows. If the shape is invalid it asks for a correction. This path makes no model or tool call. A literal command in a cell remains text.
+
+The [renderer](../../packages/console/src/components/agent/WorkspaceView.tsx) reads one OpenUI statement with two JSON strings. Only Card text can preview incrementally. All numbers and rows wait for a complete valid statement. Saving requires a completed response. A table or chart saves a snapshot under the current device account. A snapshot cannot reopen as a live query. In **Saved chats, notes and search**, choose **Saved views**, search by title and activate the result to open it. Duplicate, changed and missing entries fail closed.
+
+For visitors, publish **Allow tables and bar charts from visitor-supplied rows** in the visitor profile. It defaults off. The [visitor display](../../packages/frontagent/src/visitor-view.ts) formats only literal rows from the current question, on the device, for published Browser and Docker profiles. It does not interpret arbitrary assistant output, embed parameters or saved history as commands. There is no visitor access to pages.total, saved workspace views, arbitrary application data or a remote visitor generator. Offline use follows the last cached published profile until reconnect. Conversation saving and sync follow the existing visitor choice.
+
+### 4E measurements
+
+- A first attempt tied opening a result to the previous render’s element. The keyboard test failed. The handler now reads the device rows again and focuses the selected summary after mounting. In Chrome at 390 × 844 the test used Tab and Enter, checked both bar values, saved the table with a custom title and reopened it by search. After a disconnected process restart, the table reopened with its rows while the live metric withheld its value. The second disposable owner saw neither saved view. The run used 29 cached responses and zero network responses offline. Minimum sampled free RAM was 4,447 MiB.
+- The first manual visitor installation declared readiness after one file. Restoring preflight of the two MiniLM files for clock-enabled profiles brought the verified count to three, including Nano. The visitor restarted without its server, used the clock and displayed both row types. Chrome reported 22 cached responses, zero network responses offline and 4,517 MiB minimum sampled free. The [profile test](../../packages/backend/test/workspace-agent-profiles.mjs) covers the separate Docker grant, draft isolation and rollback. Remote visitor generation remains unavailable.
+- Formatting rows and generating a specification from prose are separate experiments. Nano emitted blocked tool requests on two free-form probes. Mini returned malformed syntax or plain text. Vision copied a numeric example into a syntactically valid table. The revised factory instructions omit sample numbers. For eligible one-turn numeric requests the [shared output check](../../packages/agent/src/workspace-output.ts) buffers the result and checks label/value order and the supplied values before release. Rejected output asks for literal rows. This conservative check covers a narrow two-column form, not general fact verification or free-form analytics.
+- The [console tests](../../packages/console/src/components/agent/WorkspaceView.test.tsx) include 100 variations across one through ten rows, all truncated prefixes of two statements, 100 source-pair trials with seven mutations each, disabled grants and stale selections.
+
+The final six-path run used the same 4,096-token profile with a 96-token reply cap, one local generator at a time and six threads on each local runtime. Workers AI ran on the isolated connected binding with provider-managed resources. Browser Vision was exercised in text mode. All workspaces and records were disposable.
+
+| Runtime | Typed tables | Typed bars | Invalid rows clarified | Prose table | Prose bars | Ordinary target words | Minimum sampled free MiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Browser Nano | 20/20 | 20/20 | 20/20 | 0/2 | 0/2 | 1/2 | 4576 |
+| Browser Mini | 20/20 | 20/20 | 20/20 | 0/2 | 0/2 | 1/2 | 4485 |
+| Browser Vision | 20/20 | 20/20 | 20/20 | 0/2 | 0/2 | 2/2 | 4460 |
+| Browser Qwen | 20/20 | 20/20 | 20/20 | 0/2 | 1/2 | 2/2 | 3841 |
+| Docker Qwen | 20/20 | 20/20 | 20/20 | 0/2 | 1/2 | 2/2 | 4533 |
+| Workers AI | 20/20 | 20/20 | 20/20 | 2/2 | 2/2 | 2/2 | 4577 |
+
+Each path also passed 20/20 in each of nine routing categories and five explicit page totals. Together that is 1,080 decisions, 30 totals and 510 overlapping verified page reads with zero wrong sources. All 12 ordinary replies streamed multiple updates. The typed cases used the shared formatter with no generation. Repeating identical synthetic cases on different transports tests parity, not generalization.
+
+The **prose** pilot measured the requested component, exact cells, order and pairings. Two prompts repeated earlier trials and two were fresh. Of 24 attempts, six passed, 16 requested structured input and two reached the output cap (Nano and Vision). No incorrect row set passed. Titles were scored separately by inspection. One remote chart added “plot” to “Counts”, so only five responses also had the exact title. The first Nano attempt stopped on truncation. Its complete rerun includes that failure. Neither this pilot nor the ordinary factual controls qualify for a 95% general accuracy claim. Keep free-form generation experimental. Next, test generating only an approved presentation choice over validated source rows, without making the model rewrite the values.
+
+The recursive check and build passed serially. The staged Vercel artifact matched its build. Agent tests, 180 console tests, paired policy probes, hosted profile and settings checks, recovery, authentication, security, tenant isolation, four fixture mutations and package budgets passed. Conformance measured 252/334 with zero violations, 31 external exclusions, 50 expected refusals and one blocked fixture. Mobile layout was tested in desktop Chrome. No physical phone, production deployment, public npm release or CI promotion was attempted.
+
 ## Reproduction
 
-Start with a built checkout. Use the [existing runtime bank](../../scripts/research/frontagent-runtimes/bank.mjs) with local media, an isolated test binding and a disposable Docker server. Run each path sequentially with `FRONTAGENT_M4=plain`, then `FRONTAGENT_M4=views`. Use `FRONTAGENT_PILOT=1`, `FRONTAGENT_VERIFY_SETTINGS=1` and `FRONTAGENT_F61_NO_SPIN=1`. For the expanded 4C and 4D run, set `FRONTAGENT_M4=views` and `FRONTAGENT_M4_ROUTING=full` alongside the pilot settings. This runs 20 routing rounds and keeps the two ordinary prompts per path. Repeat the browser command with each of `nano`, `mini`, `vision` and `qwen`. The browser fixture uses its own model filenames. The offline test uses the pinned distribution directory.
+Start with a built checkout. Use the [existing runtime bank](../../scripts/research/frontagent-runtimes/bank.mjs) with local media, an isolated test binding and a disposable Docker server. Run each path sequentially with `FRONTAGENT_M4=plain`, then `FRONTAGENT_M4=views`. Use `FRONTAGENT_PILOT=1`, `FRONTAGENT_VERIFY_SETTINGS=1` and `FRONTAGENT_F61_NO_SPIN=1`. For the expanded 4C–4E run, set `FRONTAGENT_M4=views` and `FRONTAGENT_M4_ROUTING=full` alongside the pilot settings. This runs 20 routing rounds and keeps the two ordinary prompts per path. Set `FRONTAGENT_M4_NATIVE=1` for four additional free-form probes, two per display type. Repeat the browser command with each of `nano`, `mini`, `vision` and `qwen`. The browser fixture uses its own model filenames. The offline test uses the pinned distribution directory.
 
 ```powershell
 node scripts/research/frontagent-runtimes/f61-parity.mjs
@@ -84,4 +125,6 @@ node --expose-gc scripts/test-frontagent-profiles.mjs "$browserMedia" --catalog 
 node scripts/research/frontagent-runtimes/hosted.mjs docker --pilot
 node scripts/research/frontagent-runtimes/hosted.mjs remote --pilot
 node scripts/test-offline-workspace.mjs "$distributionMedia" nano --metric
+node scripts/test-offline-workspace.mjs "$distributionMedia" nano --visitor
+node scripts/research/frontagent-runtimes/module4.mjs
 ```

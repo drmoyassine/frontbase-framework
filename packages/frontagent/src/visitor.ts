@@ -1,3 +1,4 @@
+import {visitorView,visitorDisplay} from './visitor-view';
 import { clockTool, createFrontagent, disconnectOfflineApp, visitorSavingEnabled } from './index';
 import { enableVisitorSaving, prepareVisitor, previousTurns, saveTurn, visitorPreferenceKey } from './visitor-offline';
 import { browserModels, isBrowserModelId, qwenModel } from '@frontbase/agent/browser-models';
@@ -101,6 +102,9 @@ async function start() {
         const licenses = document.getElementById('licenses')!;
         licenses.querySelector('small')!.textContent = notices;
         licenses.hidden = false;
+    }
+    if(profileId && profile.views){
+        document.getElementById('runtime-help')!.append(' Format your own rows with “Table: Item|Qty; Pens|5” or “Bar chart: Pens|5; Books|3”.');
     }
     const stop = document.querySelector<HTMLButtonElement>('#stop')!;
     function line(text: string) {
@@ -324,7 +328,14 @@ async function start() {
                 if(invalidated)return;
             }
             const render = (text: string) => { answer.textContent = text; };
-            if (dockerProfile) {
+            const view=visitorView(profileId,profile.views,question);
+            if(view){
+                if(view.display){
+                    render(view.title+' · '+view.value);
+                    answer.hidden=true;
+                    answer.after(visitorDisplay(view.display,view.title));
+                }else render(view.error);
+            }else if (dockerProfile) {
                 const response = await fetch('/api/frontagent/visitor/' + encodeURIComponent(dockerProfile), {
                     method: 'POST', credentials: 'omit', signal: active.signal,
                     headers: { 'Content-Type': 'application/json' },

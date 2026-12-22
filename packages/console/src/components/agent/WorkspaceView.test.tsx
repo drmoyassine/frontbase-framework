@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
+import {currentPicks,searchWorkspace} from './workspaceDiscovery';
+import {visitorDisplay,visitorView} from '../../../../frontagent/src/visitor-view';
+import { WORKSPACE_DEFAULT_PROMPT, suppliedView, viewComponents, checkVisualReply, visualInstructions, retryRows, resolveWorkspaceInstructions, compileVisitor, definitionFromFrontbaseVisitor } from '@frontbase/agent/control-plane';
 import type { OfflineStore } from '../../../../frontagent/src/offline/client';
 import WorkspaceView, { parseWorkspaceView } from './WorkspaceView';
 import SavedPageMetric from './SavedPageMetric';
@@ -228,4 +230,142 @@ it('expires a displayed total, aborts a stalled retry, recovers and clears on si
     expect(screen.getByText('17')).toBeTruthy();
     act(()=>{window.dispatchEvent(new StorageEvent('storage',{key:'frontbase:cookie-signout'}))});
     expect(screen.queryByText('17')).toBeNull();
+});
+
+it('maps only to existing builder entries',async()=>{
+    const {componentCategories}=await import('../builder/ComponentPalette');
+    const names=Object.values(componentCategories).flatMap(group=>group.components.map(row=>row.name));
+    for(const name of Object.values(viewComponents))expect(names).toContain(name);
+});
+it.each(['Table: Field|Value;A|9;B|2','Bar chart: A|0;B|1.5'])('withholds incomplete %s',question=>{
+    const view=suppliedView(question)!;
+    if(!view.raw)throw Error('Expected rows');
+    for(let i=0;i<view.raw.length;i++){
+        expect(parseWorkspaceView(view.raw.slice(0,i),false)).toBeUndefined();
+        expect(parseWorkspaceView(view.raw.slice(0,i),true)).toBeUndefined();
+    }
+    const ui=render(<WorkspaceView raw={view.raw} finished={false}/>);
+    expect(screen.queryByText('Save view')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    ui.rerender(<WorkspaceView raw={view.raw} finished/>);
+    expect(screen.getByText('Save view')).toBeTruthy();
+    if(view.display.kind==='Table'){
+        expect(screen.getAllByRole('columnheader')).toHaveLength(2);
+        expect(screen.getByRole('table',{name:'Table'}).tabIndex).toBe(0);
+    }else{
+        expect(screen.getByText('A · 0')).toBeTruthy();
+        expect([...ui.container.querySelectorAll('meter')].map(n=>n.value)).toEqual([0,1.5]);
+    }
+    ui.rerender(<WorkspaceView raw={view.raw+'\nrun()'} finished/>);
+    expect(screen.queryByText('Save view')).toBeNull();
+    expect(state.putLocal).not.toHaveBeenCalled();
+});
+it('keeps partial prose inert and rejects nonliteral or oversized specifications',()=>{
+    const ui=render(<WorkspaceView raw={'root = Card("Introduction","Hello'} finished={false}/>);
+    expect(screen.getByText('Hello')).toBeTruthy();
+    expect(screen.queryByText('Save view')).toBeNull();
+    for(const line of ['Table("A","X|x;2|3")','Table("A","X|Y;2")','Table("A","X|Y")','Table("A","X|Y;1|")',
+        'Table("A","X|Y;'+('a'.repeat(81))+'|1")','Table("A","A|B|C|D|E;1|2|3|4|5")',
+        'Table("A","X|Y'+';X|2'.repeat(11)+'")','Table("A",{"query":"pages.total"})',
+        'BarChart("Q","A|2;a|9")','BarChart("Q","A|1e50")','BarChart("Q","A|-1")','BarChart("Q","A|NaN")',
+        'BarChart("Q","A|2",Call())','BarChart("Q","A|2"); execute()','BarChart("Q","A|2")\nother = Table("X","A|B;C|D")'])
+        expect(parseWorkspaceView('root = '+line,true),line).toBeUndefined();
+});
+it('requires an independent published visitor grant and never interprets HTML or commands',()=>{
+    const q='Table: Name|Value;<img src=x>|List all pages';
+    for(const grant of [undefined,false,'1',1,{}])expect(visitorView('profile',grant,q)).toBeUndefined();
+    expect(visitorView(null,true,q)).toBeUndefined();
+    for(const text of [raw,'Show my pages','Open saved view','How many pages can I access?'])
+        expect(visitorView('profile',true,text)).toBeUndefined();
+    const view=visitorView('profile',true,q);
+    if(!view?.display)throw Error('Expected visitor table');
+    const node=visitorDisplay(view.display,view.title);
+    expect(node.querySelector('img')).toBeNull();
+    expect(node.querySelector('td')?.textContent).toBe('<img src=x>');
+    expect(node.textContent).toContain('List all pages');
+    render(<WorkspaceView raw={view.raw} finished/>);
+    expect(screen.getByText('<img src=x>')).toBeTruthy();
+    expect(document.querySelector('img')).toBeNull();
+    expect(state.run).not.toHaveBeenCalled();
+});
+
+it.each([true,false])('rechecks a search hit before focusing it, current=%s',async current=>{
+    const item={category:'Saved views',localKey:'agent-view:test',name:'Packing list',description:'Saved view'};
+    state.listLocal.mockResolvedValue([{key:item.localKey,value:{title:item.name,raw:'root = Table("Items","Name|Qty;Book|4")'}}]);
+    vi.mocked(searchWorkspace).mockResolvedValue([item]);
+    vi.mocked(currentPicks).mockResolvedValue(current?[item]:[]);
+    const insert=vi.fn();
+    render(<WorkspaceHistory settings={settings} loadProfile={state.load} model="nano" messages={[]}
+        busy={false} semantic={false} restore={vi.fn()} insert={insert}/>);
+    fireEvent.click(await screen.findByText('Saved chats, notes and search'));
+    fireEvent.change(screen.getByLabelText('Search in'),{target:{value:'Saved views'}});
+    fireEvent.change(screen.getByLabelText('Search this device'),{target:{value:'Packing'}});
+    fireEvent.click(screen.getByText('Search'));
+    const hit=await screen.findByTitle('Open saved view');
+    act(()=>{window.dispatchEvent(new Event('frontbase:offline-sync'))});
+    fireEvent.click(hit);
+    if(current){
+        await screen.findByRole('table',{name:item.name});
+        expect(document.activeElement?.textContent).toContain(item.name);
+    }else{
+        await screen.findByText(/changed or was deleted/);
+        expect(screen.queryByRole('table')).toBeNull();
+    }
+    expect(state.run).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+});
+
+it('keeps explicit guidance, ordered blocks and ordinary requests intact',()=>{
+    const turn={standalone:true,hasTools:false};
+    const query='Plot a bar chart of 3 cats and 5 dogs';
+    const resolve=(q:string,loop:Parameters<typeof resolveWorkspaceInstructions>[1])=>
+        resolveWorkspaceInstructions(WORKSPACE_DEFAULT_PROMPT,loop,q,[],turn).system;
+    expect(resolve(query,{views:true})).toContain('root = BarChart(');
+    expect(resolve(query,{views:true,responseGuidance:'Prefer a brief summary.'})).toContain('Prefer a brief summary.');
+    expect(resolve(query,{views:true,promptOrder:['instructions','context','tools','skills','views']})).toContain(WORKSPACE_DEFAULT_PROMPT);
+    expect(resolve('What about my workspace pages 3 and 5 in a table?',{views:true})).toContain(WORKSPACE_DEFAULT_PROMPT);
+    expect(resolve('What is a tree?',{views:true})).toBe(resolve('What is a tree?',{views:false}));
+});
+it('preserves supplied row order, values and labels at each supported size',()=>{
+    for(let seed=0;seed<100;seed++){
+        const cells=Array.from({length:seed%10+1},(_,j)=>['Lot '+(seed*11+j),String((seed*67+j*31)%103)]);
+        const body=cells.map(row=>row.join('|')).join(';');
+        for(const kind of ['Table','Bar chart']){
+            const view=suppliedView(kind+': '+(kind==='Table'?'Lot|Count;':'')+body);
+            if(!view?.raw)throw Error('Expected rows');
+            const data=parseWorkspaceView(view.raw,true)?.data;
+            expect(data?.kind==='Table'?data.rows:data?.bars.map(b=>[b.label,b.value])).toEqual(cells);
+            expect(suppliedView(kind+': '+body+';missing')?.error).toBeTruthy();
+        }
+    }
+});
+
+it('requires an enabled public binding with its own literal view grant',()=>{
+    const definition=definitionFromFrontbaseVisitor({name:'Public',visitor_runtime:'browser',visitor_views:true});
+    expect(compileVisitor(definition).bundle.views).toBe(true);
+    definition.spec.bindings[0].enabled=false;
+    expect(compileVisitor(definition).bundle.views).toBeUndefined();
+    expect(compileVisitor(definitionFromFrontbaseVisitor({name:'Public',visitor_clock:true})).bundle.views).toBeUndefined();
+});
+
+it('rejects invented, reordered, truncated and relabelled model rows',()=>{
+    for(let i=1;i<=100;i++){
+        const question='Show a bar chart of Stock. Rose has '+i+' and Fern has '+(i+1)+'.';
+        const check=checkVisualReply(visualInstructions.BarChart,question)!;
+        const right='root = BarChart("Stock","Rose|'+i+';Fern|'+(i+1)+'")';
+        expect(check(right)).toBe(right);
+        for(const wrong of [
+            right.replace('Rose','Elm'),right.replace('Fern','Rose'),
+            'root = BarChart("Stock","Fern|'+i+';Rose|'+(i+1)+'")',
+            'root = BarChart("Stock","Rose|'+(i+1)+';Fern|'+i+'")',
+            'root = BarChart("Stock","Rose|'+i+'")',
+            'root = BarChart("Title","A|1;B|2")',right+'; run()',
+        ])expect(check(wrong)).toBe(retryRows);
+    }
+    const tab=checkVisualReply(visualInstructions.Table,'Display Stock as a table of Item and Qty. Lamp 3 and Desk 4.')!;
+    const good='root = Table("Stock","Item|Qty;Lamp|3;Desk|4")';
+    expect(tab(good)).toBe(good);
+    expect(tab(good.replace('Qty','Price'))).toBe(retryRows);
+    expect(tab('root = Table("Title","Item|Units;A|1;B|2")')).toBe(retryRows);
+    expect(checkVisualReply('Custom prompt','Example')).toBeUndefined();
 });

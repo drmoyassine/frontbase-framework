@@ -4,9 +4,9 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ## Current position
 
-**F7 closed for local engineering handoff on 22 December. Module 4 is in progress.** The baseline on `codex/frontagent-foundation-f61` comprises [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3`, [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` and the reviewed plan `abd3094e`. The [operating guide](../guides/frontagent-handoff.md) covers that baseline. The new [Module 4 work](../evidence/frontagent-module4.md) is local. No package, live host, consumer or model default was updated.
+**F7 closed for local engineering handoff on 22 December. Module 4 has a tested read-only catalog.** The baseline on `codex/frontagent-foundation-f61` comprises [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3`, [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` and the reviewed plan `abd3094e`. The [operating guide](../guides/frontagent-handoff.md) covers that baseline. The new [Module 4 work](../evidence/frontagent-module4.md) is local. No package, live host, consumer or model default was updated.
 
-**Next.** [4E](#module-4-delivery) expands the allowlisted component catalog. Test partial output, keyboard and mobile interaction, discovery and visitor eligibility. Require a separate published grant before enabling a visitor binding. Keep general answer quality and candidate CI on the [promotion checklist](#f7-entry-criteria).
+**Current checkpoint.** [4E](../evidence/frontagent-module4.md#catalog-and-public-eligibility) extends `0baabb1f` with bounded tables and charts. All 360 supplied-row checks passed. Free-form generation produced the requested rows in only 6/24 probes. Keep it experimental and evaluate a renderer that fills values directly from verified data. The next planned module is the visual execution loop. Keep general answer quality and candidate CI on the [promotion checklist](#f7-entry-criteria).
 
 | Revised F6.4 check | Observation | What it establishes |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ### Execution order
 
-**Active development** follows [4A–4E](#module-4-delivery). Validate one read-only binding through its entire lifecycle first. Then evaluate the catalog and eligible surfaces, followed by Modules 5–8 in order. Every extension must use the shared policy, grants and cancellation.
+**Active development** follows [4A–4E](#module-4-delivery), then Modules 5–8 in order. The first binding remains the authorized page total. Every extension must use the shared policy, grants and cancellation.
 
 **Foundation promotion** has its own queue. Local handoff permits development while these checks remain open.
 
@@ -123,7 +123,7 @@ A capability can exist in source and still need release or provider testing. [Mo
 | 1 · Discovery | [Browser MiniLM and PGlite](../evidence/frontagent-foundation-f3.md) retrieve authorized tools, skills and eligible notes, pages, components and views. Hosted selection uses keywords. F3 passed 240 lifecycle checks. | Rerun the 93-turn suite after the routing changes. Check cold, partial and stale indexes. Keep private note ranking and sealed vector reuse as separate opt-in decisions. |
 | 2 · Memory and learning | [2A–2K](#memory-sprints) implemented budgets, working state, personal sync, shared records, review and outcome comparisons. All seven [F4](../evidence/frontagent-foundation-f4.md) banks cleared 95% locally. | Repeat the PostgreSQL shared-record bank, live host isolation and recovery. Evaluate lessons on unseen tasks with application-verified outcomes. Keep autonomous promotion off. |
 | 3 · Smart reasoning | [3B.4](#sprint-3b4-results) is the last common deployed baseline. [3C–3H](#remaining-module-3-work) have local evidence. F6.4 improved explicit routing. The focused run still missed nine generated answers. | Start with the [short evidence comparison](#execution-order). Keep supported answers, omissions, unwanted calls, cost, cancellation and exact source use separate. No new reasoning default. |
-| 4 · Generative UI | Paired routing and one read-only metric. [4C and 4D verified locally](../evidence/frontagent-module4.md#saved-view-identity-and-recovery) for workspace chat. | [4E](#module-4-delivery) covers safe component expansion and visitor eligibility. |
+| 4 · Generative UI | [Local evidence](../evidence/frontagent-module4.md#catalog-and-public-eligibility) covers the workspace metric, scoped snapshots, tables, bars, keyboard search, offline recovery and a separate visitor display grant. | Qualify free-form chart generation separately. Additional live sources and public bindings require their own grants and tests. |
 | 5 · Visual loop | Existing branch settings, timing and context traces are partial. | After Module 4, compile React Flow edits into the same execution contract. Prove that simple and graph edits agree, including per-node timing, token costs, replay and rollback. |
 | 6 · Browser actions | An opt-in, revocable WebMCP screen read exists. | Begin with a scoped read. Test navigation, expiry, visual verification and explicit approval before WebMCP or DevTools actions. |
 | 7 · Hybrid execution | Reviewed second opinions and one approved reference transfer exist. | Separate per-agent fallback from escalation. Test consent, offline behavior, durable background jobs, recovery and cancellation without duplicate effects. |
