@@ -116,6 +116,7 @@ export function registerAgentRoutes(
     personas?: RemoteAgentPersonas,
     host: MarketplaceHost = {},
     storeFor?: (tenant:string)=>Phase2Store, catalog?:unknown,
+    workspaceScope?:(tenant:string,id:string)=>Promise<string>,
 ): void {
     const sse = (payload: unknown) => `data: ${JSON.stringify(payload)}\n\n`;
 
@@ -333,7 +334,7 @@ export function registerAgentRoutes(
                 if (!await canDispatch()) throw Error('workspace_permission_changed');
                 return mcpRequest(current, 'tools/call', { name: tool.remoteName, arguments: args });
             },
-        }, personas);
+        }, personas, workspaceScope);
     }
 
     // POST /api/agent/chat

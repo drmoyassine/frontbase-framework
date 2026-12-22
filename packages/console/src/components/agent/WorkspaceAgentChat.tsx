@@ -727,7 +727,7 @@ export const WorkspaceAgentChat: React.FC<{
                                 <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                                     {m.role === 'assistant' && (!m.outcome || m.outcome==='ok') && effectiveProfile?.profile?.loop?.views && /^\s*root\s*=/.test(m.content)
                                         ? <React.Suspense fallback={<span role="status">Loading view…</span>}><WorkspaceView raw={m.content}
-                                            finished={!isLoading || index < messages.length-1} pageMetric={m.pageMetric}
+                                            finished={!isLoading || index < messages.length-1} pageMetric={m.pageMetric} owner={effectiveProfile.viewScope}
                                             canSave={!preview && !temporary && m.outcome==='ok'} /></React.Suspense>
                                         : m.content}
                                 </div>

@@ -1,3 +1,4 @@
+import { searchableView, viewName as titleKey } from './savedWorkspaceViews';
 import { catalogNames } from './catalogNames';
 import { noteSubjectRule, priceSubject } from './noteEvidence';
 import { usableNote } from './personalNotes';
@@ -10,7 +11,7 @@ import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 export type NotePolicy = { onConflict?:()=>void; format?:'before'|'brief'|'extract'; contentOnly?: boolean; candidates?: number; minimum?: number; index?:'index'|'hybrid'|'evidence'|'grounded'; observe?:(info:{pool:string[]})=>void };
 export type Pick={category:string;name:string;description:string;localKey?:string;relevance?:number;write?:boolean;routingTag?:string};
 
-const titleKey=(text:string)=>text.normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ');
+
 
 // An explicit title is an identity constraint. Never substitute a nearby
 // embedding, a record from another collection, or the first duplicate.
@@ -54,7 +55,7 @@ export async function currentPicks(db: OfflineStore, items: Pick[], signal?: Abo
                 views.filter(row=>titleKey(row.name)===titleKey(item.name)).length!==1 ||
                 !views.some(row=>row.localKey===item.localKey && row.name===item.name)) return false;
             const view = await db.getLocal<{title:string}>(item.localKey);
-            return typeof view?.title === 'string' && view.title.slice(0,150) === item.name;
+            return searchableView(db,view) && view.title.slice(0,150) === item.name;
         }
         return item.category==='Components';
     }));
@@ -74,7 +75,7 @@ async function loadCatalog(db:OfflineStore,category:string,settings?:WorkspaceAg
         const {preparedPages}=await import('@/lib/offline-builder/drafts');
         options=(await preparedPages(db,false)).map(p=>({category,localKey:p.id,name:p.title||p.name,description:p.slug||''}));
     }else if(category==='Saved views'){
-        options=(await db.listLocal<{title:string}>('agent-view:')).filter(r=>typeof r.value?.title==='string')
+        options=(await db.listLocal<{title:string}>('agent-view:')).filter(r=>searchableView(db,r.value))
             .map(({key,value})=>({category,localKey:key,name:value.title.slice(0,150),description:'Saved view'}));
     }else if(category==='Notes'){
         options=(await db.list<{text:string}>('memory','recall')).filter(r=>usableNote(r.value))

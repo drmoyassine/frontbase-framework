@@ -235,8 +235,9 @@ async function provision(){
     await save('/selection',{source:'browser-cpu-wasm',model:model.model,
         local:{runtime:'wllama',context:4096,thinking:false,inventory:false,semantic:true}});
     const profile=await (await client.get(api+'/profile?catalogue=1',{headers:{cookie}})).json();
-    await save('/profile',{name:'Workspace Agent',systemPrompt:profile.defaultPrompt,tools:metric?['pages_list']:['local_date'],skills:[],context:{notes:true,referenceLimit:1},
-        ...(metric && {loop:{mode:'smart',views:true,browserThreads:6}})});
+    const revision={name:'Workspace Agent',systemPrompt:profile.defaultPrompt,tools:metric?['pages_list']:['local_date'],skills:[],context:{notes:true,referenceLimit:1},
+        ...(metric && {loop:{mode:'smart',views:true,browserThreads:6}})};
+    await save('/profile',revision);
     const starter='Private starter';
     assert.equal((await client.post(origin+'/api/pages/',{headers:{origin,cookie},data:{name:starter,title:starter,slug:'qa-starter',isPublic:false}})).status(),201);
     console.log(model.id,'authenticated, valid range and invalid range passed');
@@ -271,15 +272,52 @@ async function provision(){
         await btn('Toggle Agent Chat').click();
         await turn('How many pages can I access?',/Accessible pages/);
         await page.getByText('Save view on this device',{exact:true}).click();
-        await page.getByLabel('Title',{exact:true}).fill('Page inventory');
+        await page.getByLabel('Title',{exact:true}).fill('First count');
         await btn('Save view').click();
         await see('Saved in history.');
         const extra=await client.post(origin+'/api/pages/',{headers:{origin,cookie},
             data:{name:'Another',title:'Another',slug:'qa-another',isPublic:false}});
         assert.equal(extra.status(),201);
-        await openInventory();
+        await page.getByText('Saved chats, notes and search',{exact:true}).click();
+        await page.getByText('Saved view · First count',{exact:true}).click();
+        await btn('Rename view').click();
+        await page.getByLabel('View title',{exact:true}).fill('Page inventory');
+        await btn('Save title').click();
         await inventory().getByText('2',{exact:true}).waitFor();
         console.log('PASS saved host metric, edited label and authorized refresh after page creation');
+        await context.setOffline(true);
+        await see('Workspace total unavailable offline. Reconnect to refresh.');
+        assert.equal(await inventory().getByText('2',{exact:true}).count(),0);
+        await context.setOffline(false);
+        await inventory().getByText('2',{exact:true}).waitFor();
+        console.log('PASS live disconnect clears the count and reconnect repeats the read');
+
+        // Delay delivery of one successful real read, never stub its contents.
+        await page.evaluate(()=>{
+            const original=window.fetch;
+            const held=new Promise(resolve=>{window.releaseCount=resolve});
+            window.fetch=async function(input,init){
+                const response=await original.call(this,input,init);
+                if(response.ok && new URL(response.url).pathname.endsWith('/profile/tool')){
+                    window.fetch=original;
+                    window.haveCount=true;
+                    await held;
+                }
+                return response;
+            };
+        });
+        await btn('Refresh count').click();
+        await page.waitForFunction(()=>window.haveCount===true);
+        await save('/profile',{...revision,tools:[]});
+        const checked=page.waitForResponse(r=>r.url()===api+'/profile/verify');
+        await page.evaluate(()=>window.releaseCount());
+        assert.equal((await checked).status(),409);
+        await inventory().getByText(/unavailable/).waitFor();
+        assert.equal(await inventory().getByText('2',{exact:true}).count(),0);
+        await save('/profile',revision);
+        await btn('Refresh count').click();
+        await inventory().getByText('2',{exact:true}).waitFor();
+        console.log('PASS revoked in-flight total withheld and retry under restored grant');
     }
     console.log('local media',...assets,await page.evaluate(()=>navigator.userAgent));
     await context.close();
@@ -350,6 +388,52 @@ async function metricRecovery(){
     assert.equal(network,0);
     assert.equal(outside,0);
     console.log('PASS cold restart with title, no cached total or external requests');
+    await context.close();
+    // Provision a second identity only in the stopped disposable SQLite fixture.
+    const {DatabaseSync}=await import('node:sqlite');
+    const db=new DatabaseSync(join(dir,'test.db'),{open:true});
+    const other='peer@example.test';
+    try{
+        const created=db.prepare('INSERT INTO users (id,email,password_hash,role,tenant_slug,created_at) SELECT ?,?,password_hash,role,tenant_slug,created_at FROM users WHERE email=?')
+            .run(randomUUID(),other,email);
+        assert.equal(created.changes,1);
+    }finally{db.close()}
+    server=startHost();
+    await ready();
+    await open(false);
+    await context.clearCookies();
+    await seeOtherAccount(other);
+    assert(!pressure && !outside);
+}
+
+async function seeOtherAccount(other){
+    const client=context.request;
+    const auth=await client.post(origin+'/api/auth/login',{data:{email:other,password},headers:{origin}});
+    assert.equal(auth.status(),200);
+    const cookie=auth.headers()['set-cookie'].split(';')[0];
+    const headers={origin,cookie};
+    const profile=await (await client.get(api+'/profile?catalogue=1',{headers})).json();
+    const selection={source:'browser-cpu-wasm',model:model.model,
+        local:{runtime:'wllama',context:4096,thinking:false,inventory:false,semantic:true}};
+    const config={name:'Workspace Agent',systemPrompt:profile.defaultPrompt,tools:['pages_list'],skills:[],
+        loop:{mode:'smart',views:true,browserThreads:6}};
+    for(const [path,data] of [['selection',selection],['profile',config]]){
+        assert((await client.put(api+'/'+path,{data,headers})).ok(),path);
+    }
+    const live=await (await client.get(api+'/profile',{headers})).json();
+    assert(live.viewScope && live.routingTag);
+    const enrolled=await client.post(origin+'/api/offline/workspace',{headers,data:{changes:[]}});
+    assert.equal(enrolled.status(),200);
+    assert.equal((await enrolled.json()).scope,live.viewScope);
+    let tools=0;
+    page.on('request',r=>{if(r.url()===api+'/profile/tool')tools++});
+    await visit('/pages');
+    await btn('Toggle Agent Chat').click();
+    await page.getByText('Saved chats, notes and search',{exact:true}).click();
+    await see(/No pending personal changes/);
+    assert.equal(await page.getByText('Saved view · Page inventory',{exact:true}).count(),0);
+    assert.equal(tools,0);
+    console.log('PASS second signed-in account on same device cannot see or run the saved view');
 }
 async function workspaceChecks(){
     await restart(true);

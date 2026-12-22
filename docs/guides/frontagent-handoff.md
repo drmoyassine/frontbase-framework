@@ -29,7 +29,9 @@ Read the [browser setup](frontagent-browser.md), [offline limits](offline.md) an
 
 Use an isolated workspace with the original Smart instructions, no skills or additional tool guidance, and a read-only page list. Enable **Settings → Response settings → Allow cards and metrics in replies** and publish. In ordinary persistent workspace chat on a prepared device, ask “How many pages can I access?” Save the metric with a new title. Create a page, then reopen the view under **Saved chats, notes and search**. Verify the label stays the same and the count increases by one.
 
-A live metric checks the published grant when opened. Use **Refresh count** after changes outside this browser. A disconnected device should show that the count is unavailable. Previously saved snapshots retain their original values. To roll back, publish the previous revision with views off. See [limits and evidence](../evidence/frontagent-module4.md) before reusing this path.
+Use **Rename view** to edit an existing title. If that name is taken, enter a different one. If another tab changed or deleted the view, cancel the edit and reopen the current entry. Deleting removes the device copy. The definition does not sync to other devices.
+
+A live metric checks the published grant when opened. The count expires after one minute or when the document is hidden. Refresh to check access again. Use **Refresh count** after changes outside this browser. A disconnected device should show that the count is unavailable. Previously saved snapshots retain their original values. To roll back, publish the previous revision with views off. See [limits and evidence](../evidence/frontagent-module4.md) before reusing this path.
 
 ## Integrate an application
 

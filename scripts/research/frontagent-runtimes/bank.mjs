@@ -131,7 +131,10 @@ export async function qualify(w,turn,limit=20){
         if(ok)record.correct++;
         else misses.push([key,n]);
     };
-    for(let i=0;i<limit;i++){
+    // Exercise the full routing matrix independently of the cost of the
+    // unrelated general-knowledge generations in a small-device pilot.
+    const policyCases=process.env.FRONTAGENT_M4 && process.env.FRONTAGENT_M4_ROUTING==='full' ? 20 : limit;
+    for(let i=0;i<policyCases;i++){
         checkMemory();
         const n=i+37,p=w.pages[i%10];
         const calc=await turn('Calculate '+(n+11)+' times '+n);

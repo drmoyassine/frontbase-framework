@@ -106,7 +106,8 @@ async function routingTag(req:Request,tenant:string,key:string,principal:Princip
     return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
 }
 
-export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas) {
+export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas,
+    workspaceScope?:(tenant:string,id:string)=>Promise<string>) {
     const path = '/api/edge-workspace-models/profile';
     app.use(path + '/*', async (c, next) => { c.header('Cache-Control', 'no-store'); await next(); });
     async function skills(tenant: string) {
@@ -126,7 +127,12 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const local = active ? workspaceProfile(active) : null;
         const saved = catalogue ? local : await effectiveProfile(local, key, tenant, store, personas);
         const discovered = await connected.discover(tenant, catalogue ? undefined : saved?.tools ?? []);
+        // Match the encrypted workspace partition before refreshing a saved view.
+        // Neither a local key nor the partition identifier grants tool access.
+        c.header('Cache-Control','no-store');
         return c.json({ profile: saved,
+            ...(saved?.loop?.views && key && !catalogue && workspaceScope &&
+                {viewScope:await workspaceScope(tenant,key.slice(workspaceProfilePrefix.length))}),
             ...(saved && key && history && !catalogue && {routingTag:await routingTag(c.req.raw,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision)}), ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
             ...toolList.map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
             ...discovered.map(({ name,label,description,write }) => ({ name,label,description,write })),

@@ -1,7 +1,8 @@
 import { createStreamingParser } from '@openuidev/lang-core';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { currentWorkspaceOffline, workspaceChange } from '../../../../frontagent/src/offline/client';
+import { changeView } from './savedWorkspaceViews';
+import { currentWorkspaceOffline } from '../../../../frontagent/src/offline/client';
 
 const shape = { type:'object', properties:{title:{type:'string'},value:{type:'string'}}, required:['title','value'] };
 const schema = {properties:{Card:{},Metric:{}},$defs:{Card:shape,Metric:shape}};
@@ -36,22 +37,22 @@ export function parseWorkspaceView(raw:string, finished:boolean) {
     } catch { return; }
 }
 
-export default function WorkspaceView({raw,finished,initialTitle,pageMetric=false,canSave=true}:{
-    raw:string;finished:boolean;initialTitle?:string;pageMetric?:boolean;canSave?:boolean
+export default function WorkspaceView({raw,finished,initialTitle,pageMetric=false,owner,canSave=true}:{
+    raw:string;finished:boolean;initialTitle?:string;pageMetric?:boolean;owner?:string;canSave?:boolean
 }){
     const view=parseWorkspaceView(raw,finished);
     const [override,setOverride]=useState(initialTitle);
     const [message,setMessage]=useState('');
     const [saving,setSaving]=useState(false);
     if(!view)return <>{raw}</>;
-    const title=override ?? view.title;
+    const title=(canSave?override:initialTitle) ?? view.title;
     const live=pageMetric && view.kind==='Metric' && view.title==='Accessible pages' && /^\d+$/.test(view.value);
     const db=currentWorkspaceOffline();
     return <Card className="min-w-0 shadow-none">
         <CardHeader className="p-3"><CardTitle className="text-sm">{title}</CardTitle></CardHeader>
         <CardContent className="space-y-2 p-3 pt-0">
             <div className={view.kind==='Metric'?'text-2xl font-semibold':''}>{view.value}</div>
-            {finished && canSave && db && <details className="text-xs">
+            {finished && canSave && db && (!live || owner===db.scope) && <details className="text-xs">
                 <summary className="cursor-pointer">Save view on this device</summary>
                 <p className="mt-2 text-muted-foreground">{live?'Checks the current count when you open it.':'Saves the displayed value as a snapshot.'}</p>
                 <label className="my-2 grid gap-1">Title
@@ -62,18 +63,9 @@ export default function WorkspaceView({raw,finished,initialTitle,pageMetric=fals
                     if(currentWorkspaceOffline()!==db)return;
                     setSaving(true);
                     try{
-                        const name=title.trim();
-                        const rows=await db.listLocal<{title:string}>('agent-view:');
-                        if(currentWorkspaceOffline()!==db)return;
-                        if(rows.some(r=>typeof r.value?.title==='string' && r.value.title.trim().toLowerCase()===name.toLowerCase())){
-                            setMessage('Choose a different title. A saved view already uses this name.');
-                            return;
-                        }
-                        await db.putLocal('agent-view:'+crypto.randomUUID(),live?
-                            {binding:'pages.total',title:name}:{raw,title:name});
+                        await changeView(db,{title,create:live?{binding:'pages.total'}:{raw}});
                         setMessage('Saved in history.');
-                        window.dispatchEvent(new Event(workspaceChange));
-                    }catch{setMessage('Could not save this view.')}
+                    }catch(e){setMessage(e instanceof Error?e.message:'Could not save this view.')}
                     finally{setSaving(false)}
                 }}>Save view</button>
                 <p role="status">{message}</p>

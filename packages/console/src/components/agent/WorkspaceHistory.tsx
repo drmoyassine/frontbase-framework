@@ -1,12 +1,12 @@
 import {MemoryExplorer} from './MemoryExplorer';
 import { conversationRecord, recordedPage, type ConversationLine as Line } from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { workspaceChange, openWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
+import { workspaceChange, currentWorkspaceOffline, openWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 
 const WorkspaceView=lazy(()=>import('./WorkspaceView'));
 const SavedPageMetric=lazy(()=>import('./SavedPageMetric'));
-type SavedView={raw:string;title:string;binding?:never}|{binding:'pages.total';title:string;raw?:never};
+import {changeView, savedViews, observeViews, type ViewRow} from './savedWorkspaceViews';
 type Conversation={model:string;time:number;messages:Line[]};
 import { usableNote,reviseNote,type PersonalNote as Note } from './personalNotes';
 import { currentPicks, searchWorkspace as search, type Pick } from './workspaceDiscovery';
@@ -31,7 +31,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
     const [threads,setThreads]=useState<Array<{key:string;value:Conversation}>>([]);
     const [notes,setNotes]=useState<Array<{key:string;value:Note}>>([]);
     const [openView,setOpenView]=useState<string>();
-    const [views,setViews]=useState<Array<{key:string;value:SavedView}>>([]);
+    const [views,setViews]=useState<ViewRow[]>([]);
     const [error,setError]=useState('');
     const [editing,setEditing]=useState<{key:string;value:Note}>();
     const persistent=settings?.profile?.context?.saveChats!==false;
@@ -71,10 +71,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
         const request=++generation.current;
         const chats=!persistent?[]:(await store.list<Conversation>('conversation')).filter(({value})=>value?.model===model&&
             Array.isArray(value.messages)&&value.messages.length&&value.messages.every(valid));
-        const saved=settings?.profile?.loop?.views?(await store.listLocal<SavedView>('agent-view:')).filter(row=>
-            typeof row.value?.title==='string' && row.value.title.length<=120 &&
-            (row.value.binding==='pages.total'? row.value.raw===undefined :
-                row.value.binding===undefined && typeof row.value.raw==='string')):[];
+        const saved=settings?.profile?.loop?.views?await savedViews(store):[];
         const personal=(await store.list<Note>('memory')).filter(r=>typeof r.value?.text==='string');
         const count=await store.pending();
         const conflicts=(await store.conflicts()).filter(r=>r.kind==='memory');
@@ -99,7 +96,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
                 ++searchRequest.current;setTerm('');setSearching(false);
                 current.current=undefined;previous.current='';pending.current='';
                 setEditing(undefined);setNote('');setDb(undefined);setError('');
-                setThreads([]);setViews([]);setNotes([]);setResults(undefined);
+                setOpenView(undefined);setThreads([]);setViews([]);setNotes([]);setResults(undefined);
             }
             void openWorkspaceOffline().then(async store=>{
             if(disposed||ticket!==request)return;
@@ -108,10 +105,14 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
             else {setThreads([]);setNotes([]);setViews([]);setResults(undefined)}
         }).catch(e=>{if(!disposed&&ticket===request)setError(fail(e))});
         };
+        const stop=observeViews(()=>{
+            ++searchRequest.current;setResults(undefined);setSearching(false);
+            read();
+        });
         const events=['frontbase:offline-sync','frontbase:workspace-prepared',workspaceChange];
         read();
         for(const event of events)window.addEventListener(event,read);
-        return ()=>{disposed=true;generation.current++;for(const event of events)window.removeEventListener(event,read)};
+        return ()=>{stop();disposed=true;generation.current++;for(const event of events)window.removeEventListener(event,read)};
     },[model,persistent,settings?.profile?.loop?.views]);
     useEffect(()=>{
         if(!persistent || !db || !messages.length || recorded.has(messages))return;
@@ -200,7 +201,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
                     })}>Delete</button>
                 </div>)}
             </div>}
-            {settings?.profile?.loop?.views && views.map(({key,value})=><details key={key} open={openView===key}
+            {settings?.profile?.loop?.views && currentWorkspaceOffline()===db && (!settings.viewScope || settings.viewScope===db.scope) && views.map(({key,value})=><details key={key} open={openView===key}
                 onToggle={event=>{
                     const opened=event.currentTarget.open;
                     setOpenView(prev=>opened?key:prev===key?undefined:prev);
@@ -208,10 +209,10 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
                 <summary className="cursor-pointer">Saved view · {value.title}</summary>
                 {openView===key && <Suspense fallback="Opening view…">
                     {value.binding==='pages.total'
-                        ? <SavedPageMetric db={db} viewKey={key} title={value.title} loadProfile={loadProfile} tag={settings.routingTag}/>
+                        ? <SavedPageMetric db={db} viewKey={key} title={value.title} revision={value.revision} loadProfile={loadProfile} tag={settings.routingTag}/>
                         : <WorkspaceView raw={value.raw} initialTitle={value.title} finished canSave={false}/>}
                 </Suspense>}
-                <button type="button" onClick={()=>void update(()=>db.removeLocal(key))}>Delete view</button>
+                {openView===key && <ViewActions db={db} row={{key,value}}/>}
             </details>)}
             {notes.length>0&&<section aria-label="Personal notes" className="space-y-2">
                 <h4 className="font-medium">Personal notes · {notes.length}</h4>
@@ -308,5 +309,32 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
             {results?.length===0&&<p>No matches.</p>}
         </details>
         {error&&<p role="alert">{error}</p>}
+    </div>;
+}
+
+function ViewActions({db,row}:{db:OfflineStore;row:ViewRow}){
+    const [draft,setDraft]=useState<{title:string;original:ViewRow}>();
+    const [busy,setBusy]=useState(false);
+    const [error,setError]=useState('');
+    async function apply(title:string|null){
+        setBusy(true);setError('');
+        try{
+            await changeView(db,{row:draft?.original??row,title});
+            setDraft(undefined);
+        }catch(e){setError(e instanceof Error?e.message:'Could not update this view.')}
+        finally{setBusy(false)}
+    }
+    return <div className="space-y-2 py-1">
+        {draft && <label className="grid gap-1">View title
+            <input maxLength={120} className="rounded border bg-background px-2 py-1" value={draft.title}
+                onChange={e=>setDraft({...draft,title:e.target.value})}/>
+        </label>}
+        <div className="flex gap-3">
+            {draft?<><button type="button" disabled={busy||!draft.title.trim()} onClick={()=>void apply(draft.title)}>Save title</button>
+                <button type="button" disabled={busy} onClick={()=>{setDraft(undefined);setError('')}}>Cancel</button></>:
+                <><button type="button" disabled={busy} onClick={()=>setDraft({title:row.value.title,original:row})}>Rename view</button>
+                <button type="button" disabled={busy} onClick={()=>void apply(null)}>Delete view</button></>}
+        </div>
+        {error && <p role="alert">{error}</p>}
     </div>;
 }

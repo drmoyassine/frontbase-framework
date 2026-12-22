@@ -17,6 +17,7 @@ export type WorkspaceAgentProfile = {
     devicePages?: boolean;
     /** User, authentication session and current published revision. */
     routingTag?:string;
+    viewScope?:string; // Online comparison only. No read authority.
     /** Per-turn flag. Never persisted with offline profiles. */
     allowLinkedMemory?:boolean;
     /** In-memory only. Called after an approved built-in page edit succeeded. */
@@ -48,7 +49,10 @@ export async function readWorkspaceTurnProfile(
     const db: Awaited<ReturnType<typeof openWorkspaceOffline>> = allowDeviceFallback && hasWorkspaceOffline()?await openWorkspaceOffline().catch(()=>null):null;
     const stored=await db?.getLocal<WorkspaceAgentProfile>('workspace-profile');
     const result = offlineBuilderActive() && stored ? {value:stored,fromCache:true} : await resolvePublishedProfile(profileApi, {
-        validate: isWorkspaceProfile, cached: () => allowDeviceFallback ? snapshot() ?? stored : undefined,
+        // Do not replace an offline profile with a reply from a different
+        // signed-in workspace when cookies change during a refresh.
+        validate: (value):value is WorkspaceAgentProfile=>isWorkspaceProfile(value) &&
+            (!db || !value.viewScope || value.viewScope===db.scope), cached: () => allowDeviceFallback ? snapshot() ?? stored : undefined,
         store:value=>{
             store(value);
             if(db&&!value)void db.removeLocal('workspace-profile').catch(()=>{});
