@@ -1,4 +1,4 @@
-import {inlineVisualKind,suppliedView} from './workspace-views.ts';
+import {describedView,inlineVisualKind,presentationOptions,suppliedView} from './workspace-views.ts';
 import {fieldFallback,prepareExtraction} from './workspace-extraction.ts';
 export {fieldFallback} from './workspace-extraction.ts';
 import {createClarifier, type ClarificationCheckpoint, type ClarificationHost} from './clarification.ts';
@@ -190,6 +190,14 @@ export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<Worksp
     if(!cursor && loop?.views){
         const view=suppliedView(o.query);
         if(view)return view.error ? ask('invalid-view',view.error) : {kind:'answer',reason:'supplied-view',text:view.raw};
+        if(o.standaloneRecord){
+            const rendered=describedView(o.query);
+            if(rendered)return {kind:'answer',reason:'supplied-view',text:rendered};
+            const choices=presentationOptions(o.query);
+            if(choices?.error)return ask('invalid-view',choices.error);
+            if(choices)return {kind:'answer',reason:'presentation',
+                ...(!choices.project || loop.promptOrder ? {text:choices.table} : {})};
+        }
         if(o.standaloneRecord && inlineVisualKind(o.query))return {kind:'answer',reason:'format-data'};
     }
     if(query.length>512)return cursor?.task?{kind:'answer',reason:'new-topic',fresh:true}:smart;

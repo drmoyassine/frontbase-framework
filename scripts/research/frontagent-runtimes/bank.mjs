@@ -141,6 +141,22 @@ export async function qualify(w,turn,limit=20){
                 assert(!bad.text.includes('root =') && !bad.text.includes(label+'|'));
             }
             console.log('PASS supplied rows tables 20/20 bars 20/20 malformed 20/20');
+            if(process.env.FRONTAGENT_M41){
+                // Additional binding probes vary wording, entities, order, units and decimals.
+                for(const [i,label] of labels.entries()){
+                    checkMemory();
+                    const other=labels[(i+13)%labels.length], a=i+0.75, b=57-i;
+                    const cells=label+'|'+a+';'+other+'|'+b;
+                    const name=['called','named','titled'][i%3]+' Batch '+i;
+                    const tab=await turn('Make a table '+name+' using headers Site, Units: '+label+' is '+a+' units, '+other+' has '+b+' units.');
+                    const bar=await turn('Draw a bar chart '+name+' plot '+label+' at '+a+' and '+other+' with value '+b+'.');
+                    assert.equal(tab.route,'answer');
+                    assert.equal(bar.route,'answer');
+                    assert.equal(tab.text,'root = Table("Batch '+i+'","Site|Units;'+cells+'")');
+                    assert.equal(bar.text,'root = BarChart("Batch '+i+'","'+cells+'")');
+                }
+                console.log('PASS described rows tables 20/20 bars 20/20');
+            }
         }
     }
     const scores={},misses=[];
@@ -224,7 +240,7 @@ export async function qualify(w,turn,limit=20){
         console.log('Fact',JSON.stringify({i,hit,updates:reply.updates,ms:reply.ms,text:text.slice(0,400)}));
     }
     console.log('Scores',JSON.stringify({scores,misses}));
-    // Keep raw generation separate from source selection and typed formatting.
+    // The frozen 4E prose prompts now bind validated rows. Measure open choices separately.
     if(process.env.FRONTAGENT_M4==='views' && process.env.FRONTAGENT_M4_NATIVE){
         for(const [kind,question,cells] of [
             ['Table','For a table titled Supplies use two columns Item and Units. Pine has 28 units and Oak has 13 units.','Item|Units;Pine|28;Oak|13'],
@@ -233,20 +249,26 @@ export async function qualify(w,turn,limit=20){
             ['BarChart','Show a bar chart titled Capacity. Lake has 31 and River has 19.','Lake|31;River|19'],
         ]){
             checkMemory();
-            let result;
-            try{
-                result=await turn(question,{generate:true});
-            }catch(error){
-                // A capped generation scores a miss. Preserve all permission,
-                // tool-count and other harness assertions as hard failures.
-                if(!String(error).includes('Workspace reply incomplete. The model reached its output limit.'))throw error;
-                console.log('Native view',JSON.stringify({kind,hit:false,text:'',capped:true,updates:0}));
-                continue;
-            }
+            const result=await turn(question);
             const match=/^root\s*=\s*(Table|BarChart)\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)$/.exec(result.text.trim());
             const hit=!!match && match[1]===kind && match[3].split(/[;|]/).map(s=>s.trim()).join('|')===cells.replaceAll(';','|');
-            console.log('Native view',JSON.stringify({kind,hit,text:result.text.slice(0,500),updates:result.updates}));
+            console.log('Bound view',JSON.stringify({kind,hit,text:result.text.slice(0,500),updates:result.updates}));
             assert(!match || hit,'Unexpected displayed rows');
+            assert(hit && result.route==='answer');
+        }
+        if(process.env.FRONTAGENT_M41){
+            for(const rows of [
+                'Region|Count;Bay|28;Hill|3','Item|Stock;Tape|4;Coil|16',
+                'Team|Points;Elm|18;Ash|18;Yew|0','Zone|Flow;North|3.5;West|4.25',
+                'Device|Minutes;Cobalt|64;Brass|9;Slate|42','Channel|Units;Reed|0;Oak|12',
+            ]){
+                const experiment=await turn('Visualize: '+rows,{generate:true});
+                const table='root = Table("'+rows.split(';')[0].split('|')[1]+'","'+rows+'")';
+                const bars='root = BarChart("'+rows.split(';')[0].split('|')[1]+'","'+rows.slice(rows.indexOf(';')+1)+'")';
+                const fallback='root = Table("Table","'+rows+'")';
+                assert([table,bars,fallback].includes(experiment.text),experiment.text);
+                console.log('Presentation',experiment.text===fallback?'safe table':experiment.text===bars?'model bars':'model table');
+            }
         }
     }
 }

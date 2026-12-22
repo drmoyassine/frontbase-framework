@@ -63,6 +63,7 @@ export const retryRows='I couldn’t verify those rows. Send the data as “Tabl
 /** Closed numeric projections only. Keep the pairing and order, not merely
  * membership of the set of values. Reject a copied example or dropped row. */
 export function checkVisualReply(system:string,question?:string){
+    if(system===presentationInstruction && question)return presentationOptions(question)?.project;
     const kind=system===visualInstructions.Table?'Table':system===visualInstructions.BarChart?'BarChart':undefined;
     if(!kind || !question)return;
     const words=(s:string)=>s.toLowerCase().replace(/\s+/g,' ').trim();
@@ -91,4 +92,59 @@ export function checkVisualReply(system:string,question?:string){
             return reply.trim();
         }catch{return retryRows;}
     };
+}
+
+// Only a closed, complete list of label/amount pairs is eligible. No fuzzy
+// entity matching, invented headers, partial extraction or outside lookups.
+export function describedView(question:string){
+    if(question.length>1200 || /[\r\n]/.test(question))return;
+    const text=question.trim().replace(/[.!]$/,'').trim();
+    const head=/^(?:please +)?(?:(?:for|in|as|show|make|draw|create|display|render|generate|plot|build) +)?(?:a +)?(table|bar chart) +(?:titled|called|named) +(.+)$/i.exec(text);
+    if(!head)return;
+    const kind=head[1].toLowerCase()==='table'?'Table':'BarChart';
+    const parts=kind==='Table'
+        ? /^(.+?)(?: +(?:with|using|use) +(?:two +)?(?:columns|headers) +)(.+?)(?: +and +|, *)(.+?)[.:] +(.+)$/i.exec(head[2])
+        : /^(.+?)(?: +(?:plot|show|display|with) +|[.:] +)(.+)$/i.exec(head[2]);
+    if(!parts)return;
+    const name=(s:string)=>/^[\p{L}][\p{L}\p{M}\d '’&-]{0,59}$/u.test(s) && s.trim()===s;
+    const title=parts[1];
+    const headers=kind==='Table'?[parts[2],parts[3]]:[];
+    if(!name(title) || !headers.every(name))return;
+    const rows=parts[parts.length-1].split(/(?:,\s*(?:and +)?| +and +|; *)/i);
+    if(rows.length<2 || rows.length>10)return;
+    const pairs:string[]=[];
+    for(const row of rows){
+        const match=/^(.+?)(?: +(?:has|is|with(?: value)?|at|of) +| *[=:] *)(\d{1,9}(?:\.\d{1,6})?)(?: +(.+))?$/i.exec(row);
+        if(!match || !name(match[1]) || (match[3] && match[3].toLowerCase()!==headers[1]?.toLowerCase()))return;
+        pairs.push(match[1]+'|'+match[2]);
+    }
+    const body=pairs.join(';');
+    if(!displayRows('BarChart',body))return;
+    const value=headers.length?headers.join('|')+';'+body:body;
+    if(!displayRows(kind,value))return;
+    return 'root = '+kind+'('+JSON.stringify(title)+','+JSON.stringify(value)+')';
+}
+
+export const presentationInstruction='Pick the best view. Answer in one word: TABLE or BAR.';
+
+/** Select one projection of immutable user rows. The model supplies no cells,
+ * titles, bindings or operations. An invalid choice gets the plain table. */
+export function presentationOptions(question:string){
+    const request=/^visuali[sz]e *:([\s\S]*)$/i.exec(question.trim());
+    if(!request)return;
+    const supplied=suppliedView('Table:'+request[1]);
+    if(!supplied?.raw || supplied.display.kind!=='Table')return {error:retryRows} as const;
+    const {headers,rows}=supplied.display;
+    const bars=rows.map(row=>row.join('|')).join(';');
+    const table=supplied.raw;
+    if(headers.length!==2 || !displayRows('BarChart',bars))return {table} as const;
+    const project=(choice:string):string=>{
+        const token=choice.trim().replace(/[.!]$/,'').toUpperCase();
+        if(token!=='TABLE' && token!=='BAR')return table;
+        const values=token==='BAR'?bars:supplied.value;
+        const kind=token==='BAR'?'BarChart':'Table';
+        const raw='root = '+kind+'('+JSON.stringify(headers[1]) +','+JSON.stringify(values)+')';
+        return raw.length<=4096?raw:table;
+    };
+    return {table,project} as const;
 }

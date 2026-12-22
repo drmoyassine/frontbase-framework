@@ -1,4 +1,4 @@
-import {inlineVisualKind,visualInstructions} from './workspace-views.ts';
+import {inlineVisualKind,visualInstructions,presentationInstruction,presentationOptions} from './workspace-views.ts';
 import { workspaceHistoryWindow, WORKSPACE_DEFAULT_PROMPT, type FrontbaseWorkspaceDraft } from './adapters/frontbase.ts';
 import { resolveWorkspaceBranch, workspaceGrants, workspaceInstructionPlan, workspaceLimits } from './workspace-policy.ts';
 import { EXTRACTION_INSTRUCTIONS, prepareExtraction } from './workspace-extraction.ts';
@@ -55,7 +55,8 @@ export function resolveWorkspaceInstructions(
         !turn.hasTools && !turn.context && !skills.length && !loop.toolGuidance && !loop.responseGuidance &&
         !loop.promptOrder && plan.included.includes('views')){
         const kind=inlineVisualKind(query);
-        if(kind)plan.system=visualInstructions[kind];
+        if(presentationOptions(query)?.project)plan.system=presentationInstruction;
+        else if(kind)plan.system=visualInstructions[kind];
     }
     const field=standalone && hasFieldFallback(query);
     const request=field ? prepareExtraction(query) : undefined;
