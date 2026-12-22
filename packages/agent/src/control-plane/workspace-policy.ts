@@ -125,7 +125,11 @@ const terms = (value: string) => new Set(value.toLowerCase().match(/[a-z0-9]{3,}
 export function relevantEntries<T extends { name: string; description: string }>(query: string, entries: T[]): T[] {
   const words = terms(query);
   return entries.map(entry => {
-    const tokens = terms(entry.name + " " + entry.description);
+    // A quantity or format qualifier alone is not evidence of intent
+    // ("one word" vs "read one page"). Explicit names remain searchable.
+    const tokens = terms(entry.description);
+    for (const qualifier of ["one", "single", "two", "three", "only", "first", "all", "any"]) tokens.delete(qualifier);
+    for (const token of terms(entry.name)) tokens.add(token);
     let score = 0;
     for (const token of words) if (tokens.has(token)) score++;
     return { entry, score };

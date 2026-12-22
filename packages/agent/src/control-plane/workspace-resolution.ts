@@ -42,12 +42,15 @@ export function resolveWorkspaceInstructions(
     const factory=prompt===WORKSPACE_DEFAULT_PROMPT;
     // A user-provided missing-value convention is an output format. Never
     // infer the value or copy user data into privileged instructions.
-    const field=turn.standalone && factory && (loop?.mode??'smart')==='smart' &&
-        !turn.hasTools && !skills.length && !loop?.toolGuidance && plan.system===prompt &&
-        hasFieldFallback(query);
+    const standalone=turn.standalone && factory && (loop?.mode??'smart')==='smart' &&
+        !turn.hasTools && !skills.length && !loop?.toolGuidance && plan.system===prompt;
+    const field=standalone && hasFieldFallback(query);
     const request=field ? prepareExtraction(query) : undefined;
     const extraction=request?.kind==='extract'?request:undefined;
     const source:InstructionSource=extraction?'field-v2':field?'field-v1':factory?'factory':'profile';
     if(field)plan.system+='\n\n'+(extraction?EXTRACTION_INSTRUCTIONS:FIELD_INSTRUCTIONS);
+    else if(standalone && /\b(?:in|with|just|only) (?:one|a single|1) word[.!?]*$/i.test(query.trim())){
+        plan.system+='\n\nFollow the requested text task. Return exactly one word, without commentary.';
+    }
     return {...plan,source,extraction};
 }

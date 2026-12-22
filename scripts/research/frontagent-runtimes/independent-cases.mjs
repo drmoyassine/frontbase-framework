@@ -175,4 +175,11 @@ for(const c of cases){
     if(c.answer)assert(!c.forbidden?.includes(c.answer));
     for(const s of c.forbidden??[])assert(c.q.includes(s),key(c));
 }
-export const fingerprint=createHash('sha256').update(JSON.stringify([cases,labels])).digest('hex');
+export let fingerprint=createHash('sha256').update(JSON.stringify([cases,labels])).digest('hex');
+if(process.env.FRONTAGENT_F63){
+    const {nextBank}=await import('./f63-cases.mjs');
+    const bank=nextBank(process.env.FRONTAGENT_F63,cases,labels);
+    cases.splice(0,cases.length,...bank.rows);
+    labels.splice(0,labels.length,...bank.nextLabels);
+    fingerprint=bank.digest;
+}
