@@ -192,17 +192,20 @@ async function reconcileLocked(db,spec,seen,full,viewer,copy,knownSite){
                 previous.forEach((r,i)=>revisions.set(r.id,last.revisions[i]))
             }
             // A pre-checkpoint copy needs a complete revalidation on first use.
-            const ids=[...new Set([...(full||!scope?current.keys():[]),...seen])].slice(-grant.maxRows)
+            // An explicit null records a completed legacy refresh. Append only
+            // newly viewed IDs until the next full check negotiates support again.
+            const legacyAppend=!full&&last===null
+            const ids=[...new Set([...(full||(!scope&&!legacyAppend)?current.keys():[]),...seen])].slice(-grant.maxRows)
             if(!ids.length)return
             for(let i=0;i<ids.length;i+=grant.pageSize){
                 const batch=ids.slice(i,i+grant.pageSize)
                 const prior={scope,revisions:batch.map(id=>revisions.get(id)??null)}
-                const data=await request(spec,0,batch,prior)
+                const data=await request(spec,0,batch,legacyAppend?undefined:prior)
                 if(legacy&&data.checkpoint!==undefined)throw Error('Server changed during refresh')
                 scope=mergeViewed(batch,data,prior,current,revisions)
                 legacy=!scope
             }
-            if(scope)checkpoint={scope,revisions:[...current.keys()].slice(-grant.maxRows).map(id=>revisions.get(id))}
+            checkpoint=scope?{scope,revisions:[...current.keys()].slice(-grant.maxRows).map(id=>revisions.get(id))}:null
         }
     }catch(error){
         if(error instanceof Denied&&same)await drop(db,key)

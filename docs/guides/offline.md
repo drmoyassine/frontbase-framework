@@ -57,6 +57,12 @@ In the M6 source branch an operator can grant anonymous, single-site access to a
 - **Pinned** starts when someone opens the configured list online. It pages through the bounded published results, including unseen rows. It uses the published filters, independent of the visitor's temporary search. Only a complete set replaces the previous one. Totals and unique IDs are checked across pages. This cannot guarantee one database snapshot during concurrent edits.
 - Each rule defaults to 100 rows, 1 MiB of JSON and 24 hours. Maximums are 2,000 rows, 8 MiB and seven days. The shared 32 MiB eviction budget covers stored list payloads in this profile, excluding PGlite and shell files. Browser storage can be evicted independently.
 
+**What happens on refresh**
+
+For a viewed list, the browser checks the installation without sending saved IDs, then rechecks retained IDs in batches of at most 20. The server reads the current public projection and approved translations. Unchanged batches can return an empty response. Changed batches include new values and identify removals. The local count is the number saved on this device. A filtered or deleted row disappears after successful refresh.
+
+Each list and language has its own checkpoint. The browser commits the complete update and checkpoint together. After an interruption, reopen Saved records and press Refresh to retry. A temporary failure keeps the previous copy until expiry. A confirmed denial or scope mismatch discards the affected copy. Reopen the public list online to start again after a scope change. Existing copies without checkpoints get a full retained-ID check first. This behavior does not queue writes.
+
 **When several tabs or deployments share a browser**
 
 - An open records viewer reads updated copies when another tab commits a change. A random change token is the only value placed in the notification. Each tab reads the shared device database. A stale Builder settings save requires **Reload** before retrying.

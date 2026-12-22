@@ -1,3 +1,5 @@
+2026-12-22 · **M6 P18–P19 verified locally.** [Read-only Saved View pilot](../evidence/m6-viewed-checkpoints.md) on `codex/m6-resource-inspector` starting at `6dafd8ec` covers tenant and locale isolation, atomic retries, two Chrome profiles, interrupted writes, approval changes and scope withdrawal. The first legacy browser check caught a redundant ID read. The compatibility fix passed the original assertion. No hosted or private-data qualification.
+
 2026-12-22 · **M6 P16–P17 closed locally.** [Verification and decision](../evidence/m6-storage-qualification.md) cover controlled lock contention, encrypted data preservation through rollback, interrupted schema recovery and large pinned lists under simulated memory pressure. Retain PGlite. The historical timeout remains unattributed. No deployment or release-scope change.
 
 2026-12-22 · **M6 P16 storage changes measured locally.** [EN/AR results](../evidence/m6-storage-changes.md) cover shared worker startup, consolidated list reads and versioned asset reuse. The full repeat passed after one earlier refresh timeout. Retain the outlier for diagnosis. Upgrade and rollback qualification remain open. No deployment.

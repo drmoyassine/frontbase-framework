@@ -4,7 +4,7 @@
 
 **Owner direction, 2026-12-21.** A prepared device should let people continue useful work during a disconnection. For shared work, sync should resume when the server is reachable and the user is authorized. Show what is saved on this device, what the server has accepted and what needs attention. A public URL, confirmed reservation or delivered message needs an authoritative result.
 
-**Status.** The behavior inventory used `17a000c8`. M6 started on consolidated main `fca9cacc` after [P13 and M5](https://github.com/drmoyassine/frontbase-framework/pull/84), [CTA workflows](https://github.com/drmoyassine/frontbase-framework/pull/73) and [selective integration](https://github.com/drmoyassine/frontbase-framework/pull/85). The owner accepted the partial M5 crawl. Hosted Vercel and Deno remain deferred. P16 passed local browser qualification. P17 retains PGlite and skips a second engine. P18–P21 remain open. Keep the six packages and existing database defaults.
+**Status.** The behavior inventory used `17a000c8`. M6 started on consolidated main `fca9cacc` after [P13 and M5](https://github.com/drmoyassine/frontbase-framework/pull/84), [CTA workflows](https://github.com/drmoyassine/frontbase-framework/pull/73) and [selective integration](https://github.com/drmoyassine/frontbase-framework/pull/85). The owner accepted the partial M5 crawl. Hosted Vercel and Deno remain deferred. P16 passed local browser qualification. P17 retains PGlite and skips a second engine. P18 and P19 cover the local public read pilot. P20 and P21 remain open. Keep the six packages and existing database defaults.
 
 ## What works when the server is unreachable
 
@@ -79,7 +79,9 @@ Run `node --test docs/evidence/m6-resource-policy.test.mjs docs/evidence/m6-save
 
 **P17 decision.** Keep PGlite as the only browser engine. Reopen a second-engine comparison only for a reproducible engine-specific bottleneck. Preserve vector search, migration safety and rollback. See the [decision and reopening criteria](../../evidence/m6-storage-qualification.md#p17-decision).
 
-**Next work · P18.** Define the checkpoint for one authorized read-only Saved View. Include actor, tenant, deployment, schema, approved projection, locale and query scope. Test that a scope change rejects the previous checkpoint and that interruption leaves records, deletions and cursor at the same revision. Keep Builder on the Pages API. No expansion to private replication or write replay in this step.
+**P18 and P19 · local read pilot.** [Checkpoint evidence](../../evidence/m6-viewed-checkpoints.md) covers one anonymous Saved View in English and Arabic, two isolated tenants and projects, two operators and two disposable browser profiles. A server check precedes each bounded comparison. Only viewed IDs and approved localized fields enter a copy. Values, removals and revisions commit together per list and locale. The pilot uses SQLite and PGlite. Builder stays on the Pages API. The server still reads retained IDs. The protocol saves response data without requiring a source change feed.
+
+**Next work · P20.** Compare the cost of revalidating viewed IDs with and without changes on a representative larger list. Evaluate provider acceleration only for a measured bottleneck. Keep the existing protocol if there is no demonstrated gain. P21 owns physical device, extended disconnection, browser and host qualification. Keep the hosted M5 crawl paused.
 
 **Scope.** Confirm the same behavior on additional adapters before extending support. Keep private data and writes disabled. Before supporting operational workloads require device authorization, offline validity, data version and completeness indicators, encrypted storage, reconciliation, failure recovery and acceptance tests under prolonged disconnection.
 
