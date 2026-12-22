@@ -21,6 +21,14 @@ it('withholds the write review and rejects unclosed, blocked and aborted streams
     expect(render).toHaveBeenLastCalledWith('some text');
     await streamWorkspaceHarnessReply(events(text,'[DONE]'),signal,render);
 });
+it('distinguishes model stops without releasing a queued write',async()=>{
+    for(const [finishReason,message] of [['length','output limit'],['content-filter','filtered'],['error','reported an error']]){
+        const review=vi.fn();
+        await expect(streamWorkspaceHarnessReply(events(edit,text,{type:'finish',finishReason},'[DONE]'),signal,vi.fn(),undefined,undefined,review))
+            .rejects.toThrow(message);
+        expect(review).not.toHaveBeenCalled();
+    }
+});
 it('distinguishes a transport ending from a completed visitor reply',async()=>{
     const render=vi.fn();
     await expect(streamChatCompletion(events(hosted),signal,render)).rejects.toThrow('interrupted');

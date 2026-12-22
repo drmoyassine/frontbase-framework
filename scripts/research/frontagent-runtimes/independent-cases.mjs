@@ -177,7 +177,7 @@ for(const c of cases){
 }
 export let fingerprint=createHash('sha256').update(JSON.stringify([cases,labels])).digest('hex');
 if(process.env.FRONTAGENT_F63){
-    const {nextBank}=await import('./f63-cases.mjs');
+    const {nextBank}=process.env.FRONTAGENT_F63.startsWith('64-')?await import('./f64-cases.mjs'):await import('./f63-cases.mjs');
     const bank=nextBank(process.env.FRONTAGENT_F63,cases,labels);
     cases.splice(0,cases.length,...bank.rows);
     labels.splice(0,labels.length,...bank.nextLabels);

@@ -6,7 +6,7 @@ export function fieldFallback(message:string) {
 
 // This is a format for a single, explicitly closed record question. It is not
 // a search of the workspace. All record text stays in the user message.
-export const EXTRACTION_INSTRUCTIONS='Copy the entire field exactly, including every word and unit. Do not abbreviate or explain. If the field is missing, follow the requested fallback.';
+export const EXTRACTION_INSTRUCTIONS='Repeat the text inside the quotation marks exactly. Do not change or omit anything. For missing information use the requested fallback.';
 const locator=/\b(?:reference|identifier|id|serial|ref)\b(?:\s*[:=#]\s*|\s+)([a-z0-9][\w-]*)\b/gi;
 const key=(s:string)=>s.toLowerCase();
 const locators=(s:string)=>Array.from(s.matchAll(locator),m=>m[1]);
@@ -144,7 +144,7 @@ function selectField(selected:string[], field:string) {
     // as an omission for status-like fields.
     const stateField=/\b(?:state|status|stage|phase|condition|progress)$/i.test(field);
     const missing=(!stateField && /^(?: field)? (?:is|was) (?:still )?pending[.”"]*$/i.test(rest)) ||
-        /^(?: field)? (?:(?:is|was) (?:still )?(?:empty|unnamed|unspecified|unknown|missing)|(?:(?:is |was )?not |has (?:still )?not been )(?:given|assigned|recorded|provided|listed|known|entered|supplied|set|specified)|has yet to be [a-z]+)[.”"]*$/i.test(rest) ||
+        /^(?: field)? (?:(?:is|was) (?:still )?(?:empty|unnamed|unspecified|unknown|missing)|(?:(?:is |was )?(?:not|never) |(?:is|was)n['’]t |has (?:still )?(?:not|never) been |hasn['’]t been )(?:given|assigned|recorded|provided|listed|known|entered|supplied|set|specified)|has yet to be [a-z]+)[.”"]*$/i.test(rest) ||
         (/\bno $/i.test(evidence.slice(0,offset)) && /^ (?:is|was|has been) (?:assigned|on file|chosen|listed|provided|recorded)$/i.test(rest));
     return {evidence,labelled:true,missing,declared:missing?undefined:declared};
 }
@@ -182,12 +182,14 @@ export function prepareExtraction(input:string) {
     // Show only the matched declaration when possible. Never promote
     // record content into system instructions or complete a partial answer.
     const content=declared
-        ? 'Record: '+field+' = "'+declared+'"\nReturn only the full text between the quotes.'
-        : cue && !missing
+        ? '"'+declared+'"'
+        : missing
+        ? 'Record: '+evidence+'.\n'+subject+'?\n'+format
+        : cue
         ? scope+'.\nRecord: '+source+'.\n'+subject+'?\nAnswer:'
         : scope+'.\nRecord: '+source+'.\n'+subject+'?\n'+format;
     return {
-        kind:'extract' as const, content,
+        kind:'extract' as const, content, copyLiteral:!!declared,
         validate(text:string){
             // Some runtimes echo the entire copy instruction's record line.
             // Require a single complete labeled declaration. Never take a

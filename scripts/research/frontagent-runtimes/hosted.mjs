@@ -102,7 +102,15 @@ try{
         assert(report,q+' missing report');
         const events=wire.split('\n').filter(s=>s.startsWith('data: {')).map(s=>JSON.parse(s.slice(6)));
         assert(!events.some(e=>e.type==='tool-input-available'),q+' unexpected tool');
-        const incomplete=!events.some(e=>e.type==='finish')||events.some(e=>['abort','error'].includes(e.type));
+        const strict=process.env.FRONTAGENT_F63?.startsWith('64-');
+        const blocked=events.find(e=>e.type==='finish' && ['length','error','content-filter'].includes(e.finishReason));
+        const incomplete=!events.some(e=>e.type==='finish')||events.some(e=>['abort','error'].includes(e.type))||Boolean(strict&&blocked);
+        if(strict&&incomplete){
+            // Keep just the phase and elapsed time. No workspace data.
+            const reason=blocked?.finishReason??(events.some(e=>e.type==='abort')?'abort':'interrupted');
+            console.log('F6.4 hosted stop',JSON.stringify({reason,elapsed:Math.round(performance.now()-start),
+                receivedText:first!==undefined,signal:!!upstream?.aborted}));
+        }
         if(incomplete && process.env.FRONTAGENT_F5==='full' && generate && made-before===1)
             throw Object.assign(Error('Incomplete generation'),{incomplete:true});
         assert(!incomplete,q+' incomplete turn');

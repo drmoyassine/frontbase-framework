@@ -83,6 +83,10 @@ export async function exercise(page,model){
             if(observe)bad=false;
             expected=op?{name:op,id}:null;
             const row=await page.evaluate(data=>window.probe(data),{q,followup:!!after}).catch(error=>{
+                if(process.env.FRONTAGENT_F63?.startsWith('64-')){
+                    const reason=/Workspace reply incomplete\. (The (?:model reached its output limit|provider filtered the response|model reported an error))\./.exec(String(error));
+                    if(reason)console.log('F6.4 stop',reason[1]);
+                }
                 if(!bad && !op && generate && process.env.FRONTAGENT_F5==='full' &&
                     /Workspace reply incomplete\.|TimeoutError:/.test(String(error)))error.incomplete=true;
                 throw error;

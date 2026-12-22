@@ -48,9 +48,15 @@ export function resolveWorkspaceInstructions(
     const request=field ? prepareExtraction(query) : undefined;
     const extraction=request?.kind==='extract'?request:undefined;
     const source:InstructionSource=extraction?'field-v2':field?'field-v1':factory?'factory':'profile';
-    if(field)plan.system+='\n\n'+(extraction?EXTRACTION_INSTRUCTIONS:FIELD_INSTRUCTIONS);
+    // In a closed, no-tool factory turn the general workspace advice can
+    // compete with the requested format on small models. Keep the task
+    // instruction static. All record data stays in the user message.
+    // Only quoted, resolved values are copy tasks. Without one, asking
+    // for a verbatim copy can cause a model to echo an unrelated field.
+    if(extraction)plan.system=extraction.copyLiteral?EXTRACTION_INSTRUCTIONS:FIELD_INSTRUCTIONS;
+    else if(field)plan.system+='\n\n'+FIELD_INSTRUCTIONS;
     else if(standalone && /\b(?:in|with|just|only) (?:one|a single|1) word[.!?]*$/i.test(query.trim())){
-        plan.system+='\n\nFollow the requested text task. Return exactly one word, without commentary.';
+        plan.system='Follow the user’s instructions precisely. Check the order of words and letters. Respond with just the answer, one word.';
     }
     return {...plan,source,extraction};
 }

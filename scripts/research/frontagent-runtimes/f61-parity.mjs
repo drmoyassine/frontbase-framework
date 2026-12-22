@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import './f62-guards.mjs';
 import './f63-guards.mjs';
+import './f64-guards.mjs';
 import {application,prompt,publishVisitor} from './application.mjs';
 import {root,freeze,custom,checkMemory} from './bank.mjs';
 import {runBrowserAgentTurn} from '../../../packages/agent/dist/browser-turn.js';

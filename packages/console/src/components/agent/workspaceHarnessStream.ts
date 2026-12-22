@@ -27,7 +27,9 @@ export async function streamWorkspaceHarnessReply(response: Response, signal: Ab
                 if (event.type === 'error') throw new Error(event.errorText);
                 if (event.type === 'abort') throw new Error('Workspace reply interrupted.');
                 if (event.type === 'finish') {
-                    if (['error','length','content-filter'].includes(event.finishReason)) throw new Error('Workspace reply incomplete.');
+                    if (event.finishReason === 'length') throw new Error('Workspace reply incomplete. The model reached its output limit.');
+                    if (event.finishReason === 'content-filter') throw new Error('Workspace reply incomplete. The provider filtered the response.');
+                    if (event.finishReason === 'error') throw new Error('Workspace reply incomplete. The model reported an error.');
                     complete=true;
                 }
                 if (event.type === 'message-metadata' && observeUsage) {
