@@ -135,11 +135,12 @@ export async function fixture(dir,origin){
         assert.ok(!html.includes('Excluded campus'))
     }
     console.log('PASS permission checks, scoped settings, revision conflicts and live publication')
-    function replace(deployment,fields){
+    function replace(deployment,fields,maxRows){
         const config=JSON.parse(offlineLists)
         config.deployment=deployment
         for(const rule of config.lists.filter(r=>r.source==='source')){
             rule.fields=fields
+            if(maxRows!==undefined)rule.maxRows=maxRows
             rule.coverage='pinned'
         }
         options.offlineLists=JSON.stringify(config)

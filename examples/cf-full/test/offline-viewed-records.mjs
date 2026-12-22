@@ -11,7 +11,7 @@ const root=new URL('../../../packages/',import.meta.url)
 const read=file=>readFile(new URL(file,root))
 const base='/frontbase-admin/frontagent/'
 const profile=await mkdtemp(join(tmpdir(),'fb-records-'))
-let changed=false,denied=false,down=false
+let changed=false,denied=false,fault=''
 const reads=[]
 const routes={
     '/grid/':['Grid','en','viewed'], '/ar/table/':['DataTable','ar','viewed'],
@@ -49,9 +49,14 @@ const server=createServer(async(req,res)=>{
             const ids=query.filters[0]?.value
             reads.push({path,ids,page:query.page})
             if(denied)return send('text/plain','denied',403)
-            if(down && query.page===1)return send('text/plain','later',503)
+            if(fault==='down' && query.page===1)return send('text/plain','later',503)
             const selected=ids?rows.filter(r=>ids.includes(String(r.id))):rows
             const records=selected.slice(query.page*2,query.page*2+2).map(r=>({id:String(r.id),values:{title:r.title}}))
+            if(coverage==='pinned'){
+                if(fault==='duplicate'&&query.page===1)records[0].id='1'
+                // Both pages fit individually. Combined UTF-8 bytes exceed the cap.
+                if(fault==='oversize')records[0].values.title='ت'.repeat(1100)
+            }
             res.setHeader('X-Frontbase-Offline','records-v1')
             return send('application/json',JSON.stringify({records,total:selected.length,grant,locale,publication:'live'}))
         }
@@ -113,17 +118,18 @@ try{
     assert.equal(await tab.getByText(/Campus 2/).count(),0)
     assert.equal(await tab.locator('li').count(),5)
     changed=false
-    down=true
-    await tab.locator('button').first().click()
-    await tab.getByText(/تعذر التحديث/).waitFor()
-    assert.equal(await tab.getByText('Campus 3 updated',{exact:true}).count(),1)
+    for(fault of ['down','duplicate','oversize']){
+        await tab.locator('button').first().click()
+        await tab.getByText(/تعذر التحديث/).waitFor()
+        assert.equal(await tab.getByText('Campus 3 updated',{exact:true}).count(),1,fault)
+    }
+    fault=''
     denied=true
     await tab.locator('button').first().click()
     await tab.getByText('لا توجد سجلات محفوظة').waitFor()
     assert.equal(await tab.locator('li').count(),0)
     console.log('refresh, deletion, partial failure rollback and access denial passed')
     denied=false
-    down=false
     await tab.goto(url+'/pinned/')
     await tab.locator('a[data-saved-count="3"]').waitFor({state:'attached'})
     await tab.goto(url+base+'records.html#en')

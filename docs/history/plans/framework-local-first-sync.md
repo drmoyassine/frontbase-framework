@@ -4,7 +4,7 @@
 
 **Owner direction, 2026-12-21.** A prepared device should let people continue useful work during a disconnection. For shared work, sync should resume when the server is reachable and the user is authorized. Show what is saved on this device, what the server has accepted and what needs attention. A public URL, confirmed reservation or delivered message needs an authoritative result.
 
-**Status.** The behavior inventory used `17a000c8`. M6 started on consolidated main `fca9cacc` after [P13 and M5](https://github.com/drmoyassine/frontbase-framework/pull/84), [CTA workflows](https://github.com/drmoyassine/frontbase-framework/pull/73) and [selective integration](https://github.com/drmoyassine/frontbase-framework/pull/85). The owner accepted the partial M5 crawl. Hosted Vercel and Deno remain deferred. P16 has a shared browser storage interface and local comparison results. Upgrade qualification and P17–P21 remain open. Keep the six packages and existing database defaults.
+**Status.** The behavior inventory used `17a000c8`. M6 started on consolidated main `fca9cacc` after [P13 and M5](https://github.com/drmoyassine/frontbase-framework/pull/84), [CTA workflows](https://github.com/drmoyassine/frontbase-framework/pull/73) and [selective integration](https://github.com/drmoyassine/frontbase-framework/pull/85). The owner accepted the partial M5 crawl. Hosted Vercel and Deno remain deferred. P16 passed local browser qualification. P17 retains PGlite and skips a second engine. P18–P21 remain open. Keep the six packages and existing database defaults.
 
 ## What works when the server is unreachable
 
@@ -75,7 +75,11 @@ Run `node --test docs/evidence/m6-resource-policy.test.mjs docs/evidence/m6-save
 
 **P16 implementation.** [Measured changes](../../evidence/m6-storage-changes.md) share a narrow worker interface, consolidate expiry and reads and reuse installed database assets by content version. The initial set had one English refresh timeout after a successful data response. All four cycles passed on repeat with the same deadline. Treat the transfer reduction as reproducible within this fixture. Startup results varied across runs.
 
-**Next work.** Time transaction completion, the final database read and rendering separately under controlled load. Investigate the 16-second timeout and cache storage increase. Check previous profiles through upgrade, interruption and rollback before closing P16. Preserve server checks, per-identity partitions, durability, denial, expiry and replacement behavior. Verify existing notes, vector search, Builder draft recovery and export parity. Repeat with larger lists and memory pressure before drawing conclusions about scale.
+**P16 qualification.** [Local EN/AR evidence](../../evidence/m6-storage-qualification.md) covers the old and current clients, an interrupted schema transaction and retry, rollback, encrypted notes, vector retrieval and search, Builder draft recovery and JSON exports. Reacquiring a lock after commit reproduced a 16-second stall. Readback now finishes inside the last lock. The historical trace cannot identify its own cause. The scale tests used up to 2,000 pinned records and simulated memory pressure. This leaves physical low-memory devices and cross-browser coverage to P21.
+
+**P17 decision.** Keep PGlite as the only browser engine. Reopen a second-engine comparison only for a reproducible engine-specific bottleneck. Preserve vector search, migration safety and rollback. See the [decision and reopening criteria](../../evidence/m6-storage-qualification.md#p17-decision).
+
+**Next work · P18.** Define the checkpoint for one authorized read-only Saved View. Include actor, tenant, deployment, schema, approved projection, locale and query scope. Test that a scope change rejects the previous checkpoint and that interruption leaves records, deletions and cursor at the same revision. Keep Builder on the Pages API. No expansion to private replication or write replay in this step.
 
 **Scope.** Confirm the same behavior on additional adapters before extending support. Keep private data and writes disabled. Before supporting operational workloads require device authorization, offline validity, data version and completeness indicators, encrypted storage, reconciliation, failure recovery and acceptance tests under prolonged disconnection.
 

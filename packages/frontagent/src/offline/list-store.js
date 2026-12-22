@@ -123,13 +123,19 @@ async function reconcileLocked(db,spec,seen,full,viewer,copy,knownSite){
         await verifySite(db,spec,knownSite)
         if(grant.coverage==='pinned'){
             current.clear()
-            let total
+            // Count UTF-8 JSON once per page, including separators. Keep the
+            // final size check below for both pinned and viewed snapshots.
+            let total,used=2
             for(let page=0;page===0 || page*grant.pageSize<total;page++){
                 const data=await request(spec,page)
                 total??=data.total
                 if(total!==data.total || !data.records.length&&current.size!==total)throw Error('List changed')
-                for(const r of data.records)current.set(r.id,r)
-                if(bytes([...current.values()])>grant.maxBytes)throw Error('List exceeds limit')
+                if(data.records.length)used+=bytes(data.records)-2+(current.size?1:0)
+                if(used>grant.maxBytes)throw Error('List exceeds limit')
+                for(const r of data.records){
+                    if(current.has(r.id))throw Error('List changed')
+                    current.set(r.id,r)
+                }
             }
             if(current.size!==total)throw Error('Incomplete list')
         }else{
@@ -227,7 +233,7 @@ export async function showRecords(){
                 return
             }
             clear.textContent=ar?'مسح السجلات وإيقاف الحفظ':'Clear records and stop saving'
-            const read=()=>lock(async()=>readCopies(await database()))
+            let saved
             let failed=false
             const handleFailure=error=>{if(!(error instanceof Denied))failed=true}
             if(sync && navigator.onLine){
@@ -241,14 +247,23 @@ export async function showRecords(){
                     const site=first.payload.grant.site
                     const knownSite=copies.every(c=>c.payload.grant.site===site)?site:undefined
                     await reconcileLocked(db,first.payload,[],true,true,first,knownSite).catch(handleFailure)
+                    // Read back before releasing the last lock. A queued tab
+                    // can spend its entire network timeout holding the next one.
+                    if(copies.length===1)saved=await readCopies(db)
                     return copies.slice(1)
                 })
-                for(const {payload} of rest){
+                for(const [index,{payload}] of rest.entries()){
                     if(current!==generation)return
-                    await reconcile(payload,[],true,true).catch(handleFailure)
+                    await lock(async()=>{
+                        if(current!==generation||!enabled())return
+                        const db=await database()
+                        const [copy]=await readCopies(db,keyOf(payload.grant))
+                        await reconcileLocked(db,payload,[],true,true,copy).catch(handleFailure)
+                        if(index===rest.length-1)saved=await readCopies(db)
+                    })
                 }
-            }
-            const saved=await read()
+                saved??=[]
+            }else saved=await lock(async()=>readCopies(await database()))
             if(current!==generation||!enabled())return
             items=saved
             status.textContent=failed?(ar?'تعذر التحديث. قد تكون البيانات قديمة.':'Refresh failed. Saved data may be out of date.')
