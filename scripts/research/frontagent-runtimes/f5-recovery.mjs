@@ -97,12 +97,17 @@ async function service(step,payload){
     return result;
 }
 
-async function races(){
+// Repeat the three interruption windows with distinct disposable records.
+// No live model, no production workspace and no credit toward answer quality.
+async function races(batch){
     const app=await application();
     try{
         const {host,auth,send}=app;
-        const w=await freeze(app);
-        const page=w.pages[1];
+        const bank=batch===undefined?null:await import('./independent-cases.mjs');
+        const w=await freeze(app,bank?.labels.map(label=>label+' Batch '+(batch+1)));
+        const tasks=bank?.cases.filter(c=>c.type==='read').slice(batch*10,batch*10+10)
+            ?? [{a:1,q:'Get the title of page with ID {id}'}];
+        let page;
         const ask=(content,headers={},signal)=>send(root+'chat',chat(content),{...auth,...headers},'POST',signal);
         const list=await ask('List my pages');
         const handle=list.headers.get(header);
@@ -129,18 +134,23 @@ async function races(){
             return res;
         };
         const failures=[];
-        for(const cancel of [false,true])for(const at of ['before','during','release']){
+        for(const task of tasks)for(const cancel of [false,true])for(const at of ['before','during','release']){
+            checkMemory();
+            page=w.pages[task.a];
             stage=at;
             fired=false;
             abort=cancel?new AbortController():undefined;
-            const res=await ask('Get the title of page with ID '+page.id,{},abort?.signal);
+            const res=await ask(task.q.replace('{id}',page.id),{},abort?.signal);
             const text=await res.text();
             assert(fired,'missing test boundary '+at);
-            const exposed=text.includes(page.title)||text.includes(page.id)||text.includes(page.slug);
+            const exposed=w.pages.some(p=>text.includes(p.title)||text.includes(p.id)||text.includes(p.slug));
             const result={cancel,at,status:res.status,exposed};
             console.log('F5 interruption',JSON.stringify(result));
             if(exposed||res.headers.has(header)||host.requests.length)failures.push(result);
-            if(!cancel)await w.rollback();
+            if(!cancel){
+                if(bank)await w.publish(w.registry.profile);
+                else await w.rollback();
+            }
         }
         assert.deepEqual(failures,[]);
     }finally{app.close();}
@@ -163,5 +173,8 @@ if(process.argv.includes('--restore')){
         await service('--restore',state);
         console.log('PASS restarted signed-in host, encrypted checkpoint, scope, replay and concurrent approval');
     }finally{await rm(dir,{recursive:true,force:true,maxRetries:4});}
-    await races();
+    if(process.argv.includes('--independent')){
+        for(let i=0;i<10;i++)await races(i);
+        console.log('PASS 100 host tasks × cancellation and revocation × three interruption windows');
+    }else await races();
 }

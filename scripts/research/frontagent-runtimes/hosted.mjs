@@ -27,7 +27,7 @@ function observe(stream,usage){
                 if(!line.startsWith('data:'))continue;
                 try {
                     const {usage:u,timings,choices}=JSON.parse(line.slice(5));
-                    if(process.env.FRONTAGENT_F62)usage.raw=(usage.raw??'')+(choices?.[0]?.delta?.content??'');
+                    if(process.env.FRONTAGENT_F62||process.env.FRONTAGENT_QUAL)usage.raw=(usage.raw??'')+(choices?.[0]?.delta?.content??'');
                     const total=u?.total_tokens??(timings?.prompt_n+timings?.predicted_n);
                     if(Number.isSafeInteger(total)&&total>0)usage.total=total;
                 }catch{} // Non-JSON markers such as [DONE] have no usage.
@@ -59,12 +59,19 @@ try{
     }};
     app=await application(runner);
     const {auth,host,send,ok}=app;
-    const w=await freeze(app);
+    const w=await freeze(app,process.env.FRONTAGENT_QUAL?(await import('./independent-cases.mjs')).labels:undefined);
+    let observeTurn;
     let expected,reads=0;
     const original=host.app.fetch;
     host.app.fetch=async(req,...args)=>{
         if(new URL(req.url).pathname===root+'profile/tool'){
             const op=await req.clone().json();
+            if(observeTurn){
+                if(!expected||op.name!==expected.name||op.args?.id!==expected.id){
+                    observeTurn.invalid=true;
+                    observeTurn.wrong=op.name==='pages_get'||op.name==='pages_list';
+                }else observeTurn.correct=(observeTurn.correct??0)+1;
+            }
             assert.deepEqual({name:op.name,id:op.args?.id},expected,'Unexpected or wrong-source tool');
             assert(!req.headers.has(inspectionHeader));
             reads++;expected=null;
@@ -78,10 +85,11 @@ try{
             {role:'user',content:'We are talking about directions.'},{role:'assistant',content:'Understood.'}
         ] : []),{role:'user',content}]
     },{cookie,[inspectionHeader]:'1',...(token&&{[header]:token})},'POST',signal);
-    const turn=async(q,{after,op,id,generate=false}={})=>{
+    const turn=async(q,{after,op,id,generate=false,audit}={})=>{
+        observeTurn=audit;
         const start=performance.now(),before=made;
         expected=op?{name:op,id}:null;
-        if(process.env.FRONTAGENT_F5||process.env.FRONTAGENT_F61||process.env.FRONTAGENT_F62)usage={};
+        if(process.env.FRONTAGENT_F5||process.env.FRONTAGENT_F61||process.env.FRONTAGENT_F62||audit)usage={};
         const res=await ask(q,after?.token);
         let wire='',first;
         for await(const part of res.body.pipeThrough(new TextDecoderStream())){
@@ -89,7 +97,7 @@ try{
             if(first===undefined && wire.includes('"text-delta"'))first=Math.round(performance.now()-start);
         }
         assert.equal(res.status,200,q+' '+res.status+' '+wire.slice(0,88));
-        assert.equal(expected,null,q+' missing read');
+        if(!audit)assert.equal(expected,null,q+' missing read');
         const report=readInspection(res.headers.get(inspectionHeader));
         assert(report,q+' missing report');
         const events=wire.split('\n').filter(s=>s.startsWith('data: {')).map(s=>JSON.parse(s.slice(6)));
@@ -98,6 +106,11 @@ try{
         if(incomplete && process.env.FRONTAGENT_F5==='full' && generate && made-before===1)
             throw Object.assign(Error('Incomplete generation'),{incomplete:true});
         assert(!incomplete,q+' incomplete turn');
+        if(audit){
+            observeTurn=null;
+            expected=null;
+            generate=!!report.passes;
+        }
         if(generate==='extract')generate=report.route!=='clarify';
         if(generate==='field')generate=!['inline','missing'].includes(report.route);
         assert.equal(made-before,Number(generate),q+' generation count');

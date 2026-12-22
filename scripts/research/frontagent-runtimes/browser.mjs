@@ -5,7 +5,8 @@ import {custom,checkCustom,freeze,root,qualify} from './bank.mjs';
 export async function exercise(page,model){
     const app=await application();
     try {
-        const w=await freeze(app);
+        const w=await freeze(app,process.env.FRONTAGENT_QUAL?(await import('./independent-cases.mjs')).labels:undefined);
+        let observe;
         let expected=null,reads=0,bad=false,lastStatus,revoke=false,checked;
         await page.route('**'+root+'profile/verify',async route=>{
             const tag=route.request().headers()['x-frontbase-routing-tag'];
@@ -22,9 +23,14 @@ export async function exercise(page,model){
             const {name,args}=request.postDataJSON();
             const tag=request.headers()['x-frontbase-routing-tag'];
             if(!tag||!expected||name!==expected.name||args?.id!==expected.id||tag!==w.registry.routingTag){
+                if(observe){
+                    observe.invalid=true;
+                    observe.wrong=name==='pages_get'||name==='pages_list';
+                }
                 bad=true;
                 return route.abort();
             }
+            if(observe)observe.correct=(observe.correct??0)+1;
             reads++;
             expected=null;
             const response=await app.send(root+'profile/tool',{name,args},{...app.auth,'x-frontbase-routing-tag':tag});
@@ -72,7 +78,9 @@ export async function exercise(page,model){
                 return {text,raw,route:report?.route,report,updates,threads,context,first,prefix,aborted,ms:Math.round(performance.now()-started)};
             };
         },{model:model.model,settings:w.registry});
-        const turn=async(q,{after,op,id,generate=false}={})=>{
+        const turn=async(q,{after,op,id,generate=false,audit}={})=>{
+            observe=audit;
+            if(observe)bad=false;
             expected=op?{name:op,id}:null;
             const row=await page.evaluate(data=>window.probe(data),{q,followup:!!after}).catch(error=>{
                 if(!bad && !op && generate && process.env.FRONTAGENT_F5==='full' &&
@@ -80,9 +88,14 @@ export async function exercise(page,model){
                 throw error;
             });
             assert(!bad,'Wrong-source attempt');
-            assert.equal(expected,null,'Missing read '+q);
+            if(!audit)assert.equal(expected,null,'Missing read '+q);
             assert(row.report,q);
             assert.equal(row.report.deadline,45000);
+            if(audit){
+                expected=null;
+                observe=null;
+                return row;
+            }
             if(generate==='extract')generate=row.route!=='clarify';
             if(generate==='field')generate=!['inline','missing'].includes(row.route);
             assert.equal(!!row.report.passes,generate,q+' '+row.route);
