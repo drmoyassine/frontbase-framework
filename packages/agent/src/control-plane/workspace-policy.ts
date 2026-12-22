@@ -40,12 +40,14 @@ export function loopPolicyError(loop: LoopSettings): string {
       loop.browserRetentionMinutes < 0 || loop.browserRetentionMinutes > 15))
     return 'Choose a whole number from 0 to 15 for browser cache retention.';
   if (loop.readFailure !== undefined && !["error","explain"].includes(loop.readFailure)) return "Choose how to handle unavailable reads.";
-  const chain = loop.fallbackModels;
-  if (chain !== undefined && (!Array.isArray(chain) || chain.length > 4 || chain.some(target =>
-      !target || typeof target !== "object" || Object.keys(target).some(k => k!=="source" && k!=="model") ||
-      [target.source,target.model].some((id,index) => typeof id!=="string" || !id.trim() || id.trim()!==id || id.length>(index===0?400:200) || /[\x00-\x1f]/.test(id))) ||
-      new Set(chain.map(t=>JSON.stringify([t.source,t.model]))).size!==chain.length))
-    return "Choose up to four different fallback models.";
+  for (const chain of [loop.fallbackModels,loop.recoveryModels]) {
+    if (chain !== undefined && (!Array.isArray(chain) || chain.length > 4 || chain.some(target =>
+        !target || typeof target !== "object" || Object.keys(target).some(k => k!=="source" && k!=="model") ||
+        [target.source,target.model].some((id,index) => typeof id!=="string" || !id.trim() || id.trim()!==id || id.length>(index===0?400:200) || /[\x00-\x1f]/.test(id))) ||
+        new Set(chain.map(t=>JSON.stringify([t.source,t.model]))).size!==chain.length))
+      return "Choose up to four different fallback models.";
+    if(chain?.some(row=>row.source==='browser-cpu-wasm'))return 'Choose a hosted destination.';
+  }
   const order = loop.promptOrder;
   if (order !== undefined && (!Array.isArray(order) || ![WORKSPACE_PROMPT_BLOCKS, WORKSPACE_STUDIO_BLOCKS].some(
     blocks => order.length === blocks.length && blocks.every(block => order.includes(block))
@@ -293,4 +295,25 @@ export function compactWorkspaceHistory<T extends TextMessage>(messages:T[],cont
     }
     if (lines.length) kept[first]={...kept[first],content:prefix+lines.join('\n')+'\n\n'+kept[first].content};
     return kept;
+}
+
+/** A second opinion and a recovery chain carry separate consent. Older
+ * fallbackModels entries have always been a handoff allowlist only. */
+export type WorkspaceDestination = {source:string;model:string};
+export type WorkspaceRunMode = 'handoff'|'recovery';
+export type WorkspaceRunState = 'running'|'completed'|'cancelled'|'interrupted'|'unavailable'|'cleared';
+export type WorkspaceRun = {
+  id:string; mode:WorkspaceRunMode; state:WorkspaceRunState; destination:WorkspaceDestination;
+  attempt:number; reply?:string;
+};
+export type WorkspaceRunCommand = {hybrid:'status'} | {hybrid:'cancel'|'clear';id:string} |
+  {hybrid:'start'; id:string; after:string|null; tag:string; mode:WorkspaceRunMode;
+   targets:WorkspaceDestination[]; text:string};
+
+export function workspaceTransferAllowed(loop:LoopSettings|undefined, mode:WorkspaceRunMode, targets:WorkspaceDestination[]) {
+  if(!loop || !targets.length || targets.some(t=>t.source==='browser-cpu-wasm'))return false;
+  if(mode==='handoff')return targets.length===1 && workspaceHandoffAllowed(loop,targets[0]!.source,targets[0]!.model);
+  const chain=loop.recoveryModels;
+  return mode==='recovery' && !!chain && chain.length===targets.length &&
+    chain.every(({source,model},i)=>targets[i]!.source===source && targets[i]!.model===model);
 }

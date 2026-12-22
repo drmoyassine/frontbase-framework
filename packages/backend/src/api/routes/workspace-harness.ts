@@ -70,6 +70,7 @@ export async function runHostedWorkspaceHarness(options: {
     fixedReplyLimit?: number;
     preview?: FrontbaseWorkspaceDraft;
     handoff?: boolean;
+    reviewed?:{tag:string;mode:'handoff'|'recovery'};
     linked?: boolean;
     sourceId?: string;
     reviewer?: {name:string;instructions:string};
@@ -117,7 +118,13 @@ export async function runHostedWorkspaceHarness(options: {
     if (binding && (!settings.profile || (options.knowledge && options.memory) || options.handoff || options.preview || options.reviewer ||
         !options.inferenceDestination || binding.destination !== options.inferenceDestination))
         return Response.json({detail:'Memory turn unavailable.'},{status:403});
-    if (options.handoff && !workspaceHandoffAllowed(settings.profile?.loop, options.sourceId ?? '', modelId))
+    if (options.reviewed && (!options.handoff || settings.routingTag!==options.reviewed.tag ||
+        messages.length!==1 || messages[0]?.role!=='user' || messages[0]?.images?.length ||
+        options.preview || options.reviewer || options.screen ||
+        (options.reviewed.mode==='recovery' && !settings.profile?.loop?.recoveryModels?.some(
+            pair=>pair.source===options.sourceId && pair.model===modelId))))
+        return Response.json({detail:'Review the current profile again.'},{status:403});
+    if (options.handoff && options.reviewed?.mode!=='recovery' && !workspaceHandoffAllowed(settings.profile?.loop, options.sourceId ?? '', modelId))
         return Response.json({detail:'Handoff is disabled for this profile.'},{status:403});
     // Child runs use the public persona alone. No parent role, memory, tool grants
     // or nested handoff survive. The parent's generation and time limits still apply.
@@ -141,13 +148,13 @@ export async function runHostedWorkspaceHarness(options: {
             tools: allowed.filter(t => options.preview!.tools.includes(t.name)).map(t => t.name),
         };
     }
-    const context=binding?'':workspaceContextSuffix(settings.profile?.context,options.role,options.screen);
+    const context=binding||options.handoff?'':workspaceContextSuffix(settings.profile?.context,options.role,options.screen);
     const resolved=resolveWorkspaceTurn(settings,messages,!!binding||!!options.handoff,context);
     const {messages:allowedHistory,active,grants,skills,query}=resolved;
     let {messages:history,fragments} = binding || options.handoff
         ? {messages:allowedHistory,fragments:[]}
         : workingTurn(allowedHistory,settings.profile?.context);
-    const routed=resolved.routing && !!active && !!options.identity?.owner && !!settings.routingTag &&
+    const routed=!options.handoff && resolved.routing && !!active && !!options.identity?.owner && !!settings.routingTag &&
         !options.preview && options.toolCalling;
     const continuation=request.headers.has('x-frontbase-continuation');
     if(continuation&&!routed)return Response.json({detail:'The previous request is no longer available.'},{status:409});

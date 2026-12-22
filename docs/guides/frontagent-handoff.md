@@ -67,6 +67,21 @@ try {
 
 Keep the debugger, page object, URLs and arbitrary evaluation outside agent control. The inspector itself cannot discover tabs, approve its own request, inspect arbitrary fields, capture screenshots or change the project. A debugger with full page privileges remains trusted infrastructure. For browser support and limitations see [Module 6 evidence](../evidence/frontagent-module6.md).
 
+## Review a hosted transfer
+
+In the published Workspace Agent, use **Loop → End turn** to set two independent choices. Save and publish the revision before testing in the workspace chat.
+
+- **Offer a hosted second opinion after a reply** lets the operator choose an available hosted destination. An empty list permits all available hosted destinations when enabled. Add up to four specific source and model pairs to restrict it.
+- **After a failed reply** offers up to four fallback models in the order you set. An empty list disables fallback. A successful or cancelled turn does not trigger recovery.
+
+Open **Ask a hosted model** or **Review fallback models** after a text turn. Check the destination and replace the message with only the text you want sent. Each approved recipient can see that text and the workspace instructions and skills. Keep secrets out of both. The transfer omits prior exchanges, live context, notes, attachments and tools. Offline chat never queues a transfer for later.
+
+**Send text** streams a second opinion in the open chat. **Run in background** and **Send to approved models** save one current run per workspace owner on the server. Background operation requires an active published profile and personal chat storage. Temporary, linked-memory, draft and visitor sessions cannot start these runs. A named reviewer uses the foreground path.
+
+Reopen chat in the same session and profile revision to check progress. **Reconnect** reads status only. **Cancel background run** stops further attempts and discards any late reply. A provider may already have received and billed a request. **Clear result** removes the stored answer. A new run replaces it. A changed sign-in or profile can make the previous result inaccessible without deleting it.
+
+A fallback can advance if a destination is missing, unavailable before dispatch or returns HTTP 429 or 503 before an answer. If delivery is uncertain or a stream breaks, the run stops. Check the provider before manually requesting another answer. A host that shuts down may leave an interrupted run. See the [local qualification and limits](../evidence/frontagent-module7.md).
+
 ## Integrate an application
 
 Use **one** import path from the tested archive. The standalone is `@frontbase-framework/agent/control-plane`. In the full package use `@frontbase-framework/frontbase/agent/control-plane`. Pin the exact archive integrity and your lockfile. Keep the application editor and authorization in the application. Use the shared definition as the revision contract.

@@ -18,6 +18,9 @@ assert(model && process.argv[2], 'Supply media directory and nano, mini, vision 
 const visitor=process.argv.includes('--visitor');
 const metric=process.argv.includes('--metric');
 const screen=process.argv.includes('--screen');
+const hybrid=process.argv.includes('--hybrid');
+let destination;
+if(hybrid)assert(model.id==='nano'&&!screen&&!visitor&&!metric);
 if(screen)assert(!visitor && !metric && (model.id==='nano'||model.id==='vision'));
 if(metric)assert(!visitor && !process.argv.includes('--builder-sync'));
 // A separate, explicit online smoke. All other runs still block external traffic.
@@ -48,9 +51,10 @@ let context, page, floor=free(), pressure=false, outside=0, network=0, cached=0;
 const assets=new Set();
 const secret=randomUUID();
 function startHost(){
-    const child=spawn(process.execPath,['dist/node.mjs'],{cwd:resolve('examples/cf-full'),windowsHide:true,env:{
+    const options=hybrid?['--import','../../scripts/research/frontagent-runtimes/hybrid-provider.mjs']:[];
+    const child=spawn(process.execPath,[...options,'dist/node.mjs'],{cwd:resolve('examples/cf-full'),windowsHide:true,env:{
         SystemRoot:process.env.SystemRoot,PATH:process.env.PATH,TEMP:process.env.TEMP,NODE_ENV:'production',
-        PORT:String(port),HOST:'127.0.0.1',ADMIN_EMAIL:email,ADMIN_PASSWORD:password,ADMIN_ROLE:visitor?'master_admin':'owner',
+        ...(hybrid && {FRONTBASE_TEST_HYBRID:'isolated'}),PORT:String(port),HOST:'127.0.0.1',ADMIN_EMAIL:email,ADMIN_PASSWORD:password,ADMIN_ROLE:visitor?'master_admin':'owner',
         SESSION_SECRET:secret,APP_DB_URL:'file:'+join(dir,'test.db').replaceAll('\\','/'),
         [visitor?'FRONTBASE_VISITOR_MODELS_DIR':'FRONTBASE_OFFLINE_MODELS_DIR']:hub?undefined:publicDir,
     },stdio:['ignore','ignore','pipe']});
@@ -248,6 +252,11 @@ async function provision(){
         ...(metric && {loop:{mode:'smart',views:true,browserThreads:6}}),
         ...(screen && {context:{screen:true,saveChats:false},tools:[],loop:{mode:'smart',browserThreads:6},
             generation:{temperature:0,topP:null,maxOutputTokens:48}})};
+    if(hybrid){
+        const prepared=await (await import('./research/frontagent-runtimes/hybrid-workspace.mjs')).prepare(client,origin,cookie);
+        destination=prepared.pair;
+        Object.assign(revision,prepared.settings);
+    }
     await save('/profile',revision);
     const starter='Private starter';
     assert.equal((await client.post(origin+'/api/pages/',{headers:{origin,cookie},data:{name:starter,title:starter,slug:'qa-starter',isPublic:false}})).status(),201);
@@ -282,7 +291,7 @@ async function provision(){
     }
     for(const path of [model.path,miniLMAssets.encoder.path,miniLMAssets.tokenizer.path])assert(assets.has(path),path);
     await see(/Ready for offline reopening/,120000);
-    if(screen)return;
+    if(screen||hybrid)return;
     if(metric){
         await visit('/pages');
         await btn('Toggle Agent Chat').click();
@@ -637,7 +646,9 @@ async function builderRecovery() {
 try{
     await provision();
     if(!visitor){
-        if(screen && process.argv.includes('--editor-study')){
+        if(hybrid){
+            await (await import('./research/frontagent-runtimes/hybrid-workspace.mjs')).exercise({page,context,origin,visit,turn,btn,pair:destination});
+        }else if(screen && process.argv.includes('--editor-study')){
             await (await import('./research/frontagent-runtimes/browser-qualification.mjs')).editorStudy({page,visit,btn,origin,model});
         }else if(screen && process.argv.includes('--vision-study')){
             assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);

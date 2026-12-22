@@ -223,7 +223,10 @@ export interface LoopSettings extends JsonObject {
   writePolicy?: "review" | "deny" | undefined;
   readRetries?: number | undefined;
   readFailure?: "error" | "explain" | undefined;
+  /** Legacy name for destinations permitted to receive a reviewed second opinion. */
   fallbackModels?: {source:string;model:string}[] | undefined;
+  /** Ordered standby models for an explicitly reviewed text-only recovery. */
+  recoveryModels?: {source:string;model:string}[] | undefined;
   skillMode?: "always" | "relevant" | "off" | undefined;
   skillPosition?: "before" | "after" | undefined;
   toolCalling?: ToolCallingMode | undefined;

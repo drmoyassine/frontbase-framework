@@ -161,6 +161,12 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             {focus === 'reply' && loop?.handoff === 'ask' && <Suspense fallback={<p>Loading destinations…</p>}>
                 <FallbackModels value={loop.fallbackModels ?? []} onChange={fallbackModels=>updateLoop({ fallbackModels })}/>
             </Suspense>}
+            {focus === 'reply' && <details className="py-2">
+                <summary className="cursor-pointer">After a failed reply · {loop?.recoveryModels?.length||'Off'}</summary>
+                <Suspense fallback={<p>Loading fallback models…</p>}>
+                    <FallbackModels recovery value={loop?.recoveryModels ?? []} onChange={recoveryModels=>updateLoop({recoveryModels})}/>
+                </Suspense>
+            </details>}
             {focus === 'model' && <label className="grid gap-1 py-2">Browser Qwen reasoning
                 <select className="h-9 rounded border bg-background px-2" value={loop?.thinking ?? 'default'}
                     onChange={e=>updateLoop({thinking:e.target.value as LoopSettings['thinking']})}>

@@ -49,7 +49,7 @@ interface SSEHandlers {
     onEvent?: (event: SSEEvent) => void;
 }
 
-const WorkspaceHandoff = React.lazy(() => import('./WorkspaceHandoff').then(module=>({default:module.WorkspaceHandoff})));
+const WorkspaceTransfers = React.lazy(() => import('./WorkspaceHandoff').then(module=>({default:module.WorkspaceTransfers})));
 const WorkspaceView = React.lazy(() => import('./WorkspaceView'));
 
 function screenLabel() {
@@ -499,6 +499,10 @@ export const WorkspaceAgentChat: React.FC<{
         {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, acceptsAttachments, acceptsImages);
     const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent, startTest }, undefined, loadProfile, acceptsAttachments, acceptsImages, effectiveProfile?.profile?.context);
     const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
+    const last=messages.at(-1), question=messages.at(-2), policy=effectiveProfile?.profile?.loop;
+    const review=!isLoading && last?.role==='assistant' && last.outcome!=='cancelled' &&
+        question?.role==='user' && !question.attachments?.length
+        ? {id:last.id,text:question.content,failed:last.outcome==='failed'}:undefined;
     useLayoutEffect(() => {
         if (lastBrowser.current.scope !== scope || lastBrowser.current.model !== localModel) localChat.reset();
         lastBrowser.current = { scope, model:localModel, options:local };
@@ -742,12 +746,6 @@ export const WorkspaceAgentChat: React.FC<{
                                         <Pencil className="h-3 w-3" />
                                     </button>
                                 )}
-                                {!cloud && active && isOpen && !preview && !isLoading && effectiveProfile?.profile?.loop?.handoff === 'ask'
-                                    && index === messages.length-1 && m.role==='assistant' && messages[index-1]?.role==='user'
-                                    && !messages[index-1].attachments?.length && <React.Suspense fallback={null}>
-                                        <WorkspaceHandoff key={scope+'|'+m.id} scope={scope} text={messages[index-1].content}
-                                            fallbackModels={effectiveProfile.profile.loop.fallbackModels} sources={sources.filter(s=>s.id!==active.id)} />
-                                    </React.Suspense>}
                                 {device && !isLoading && m.role === 'assistant' && index === messages.length - 1 && messages[index - 1]?.role === 'user' && (
                                     <button type="button" aria-label="Regenerate reply" title="Regenerate reply"
                                         className="mt-1 opacity-70 hover:opacity-100" onClick={() => {
@@ -760,6 +758,12 @@ export const WorkspaceAgentChat: React.FC<{
                             </div>
                         </div>
                     ))}
+                    {!cloud && active && isOpen && !preview && !inline && !discovering && !profileLoading &&
+                        policy && (policy.handoff==='ask'||!!policy.recoveryModels?.length) && <React.Suspense fallback={null}>
+                        <WorkspaceTransfers key={JSON.stringify([scope,active.id,effectiveProfile?.routingTag])} scope={scope}
+                            tag={effectiveProfile?.routingTag} loop={policy} temporary={temporary} message={review}
+                            sources={sources.filter(s=>s.id!==active.id)}/>
+                    </React.Suspense>}
                     {isLoading && messages.length > 0 && !messages[messages.length - 1]?.content && (
                         <div className="flex justify-start">
                             <div className="bg-muted/50 border border-border rounded-lg p-3 text-sm text-muted-foreground">

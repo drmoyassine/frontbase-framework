@@ -106,6 +106,18 @@ async function routingTag(req:Request,tenant:string,key:string,principal:Princip
     return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
 }
 
+/** Bind a reviewed background request to the published revision and login. */
+export async function workspaceRunGrant(req:Request, principal:Principal, tenant:string, store:KeyValueStore){
+    const key=profileKey(principal);
+    if(!key)return null;
+    const history=(await workspaceHistory(store,key,tenant)).value;
+    const active=activeDefinition(history);
+    if(!active)return null;
+    const {loop,context}=workspaceProfile(active);
+    if(context?.saveChats===false || (context?.memory && context.memory.preset!=='personal'))return null;
+    return {loop,tag:await routingTag(req,tenant,key,principal,history.revisions.at(-1)?.revision)};
+}
+
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas,
     workspaceScope?:(tenant:string,id:string)=>Promise<string>) {
     const path = '/api/edge-workspace-models/profile';
