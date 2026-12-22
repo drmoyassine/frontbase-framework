@@ -4,9 +4,9 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ## Current position
 
-**F6.4 is committed. F7 passed local package and starter checks. The foundation still needs qualification before Module 4.** The [runtime](../evidence/frontagent-foundation-f64.md) is `e98cc3b3`. The [handoff](../evidence/frontagent-foundation-f7.md) is `7c760dec`. Both are local to `codex/frontagent-foundation-f61`. [Use the guide](../guides/frontagent-handoff.md) for the capability matrix, administrator setup, developer integration, extensions, migration and rollback.
+**F7 closed for local engineering handoff on 22 December. Module 4 is authorized.** The baseline on `codex/frontagent-foundation-f61` comprises [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3`, [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` and the reviewed plan `abd3094e`. The [operating guide](../guides/frontagent-handoff.md) covers that baseline.
 
-**Next decision.** Can the harness withhold an unrelated field without losing answers that are stated indirectly? Run the [short comparison](#execution-order) before spending time on another full run. Keep production settings unchanged.
+**Next.** Begin [4A–4E](#module-4-delivery) and keep [promotion checks](#f7-entry-criteria) separate.
 
 | Revised F6.4 check | Observation | What it establishes |
 | --- | --- | --- |
@@ -31,15 +31,18 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ### Execution order
 
+**Active development** follows [4A–4E](#module-4-delivery). Validate one read-only binding through its entire lifecycle first. Then evaluate the catalog and eligible surfaces, followed by Modules 5–8 in order. Every extension must use the shared policy, grants and cancellation.
+
+**Foundation promotion** has its own queue. Local handoff permits development while these checks remain open.
+
 1. **Compare missing and supported fields.** Start at 4K and six local threads with one generator at a time. Run Nano first for the five missing-field failures. Compare the same inputs with the original context and with unrelated declarations omitted. Include explicit omissions, nearby fields, synonyms, implicit but supported values and exact identifiers. Measure false omissions alongside wrong answers. Preserve both validators and application permissions.
 2. **Check regressions before scaling.** Test the Vision text cases that added prose to exact amounts, the two remote omissions and the prior Qwen output-limit failure. Use Mini and both Qwen paths as controls. Add ordinary requests beyond casing. Rerun the 93-turn catalog suite. Report tool selection, refusals, unrelated calls, raw proposals, verified answers, incomplete turns, latency and minimum free RAM separately. Reject any source or permission regression. If a change gives no net gain, keep the safer baseline and record the limitation.
 3. **Freeze and qualify.** Only after the short comparison, run the [independent procedure](#independent-and-host-checks) with new questions and no further tuning. Preserve the first attempt and resume only on the same inputs, code and grading rules. Stop early on a wrong source, disclosure, unauthorized effect or duplicate execution. Keep 95% directional for Module 3 and the stricter memory gates unchanged.
-4. **Close F7.** In parallel with qualification, run candidate contracts after review and reconcile changes against main. Use the [closure checklist](#f7-entry-criteria) and [open work](#immediate-open-tasks) to record supported scope and unresolved limitations. Keep deployment, npm publication and consumer cutover separately authorized.
-5. **After handoff.** Review [4A–4E](#module-4-delivery), then Modules 5–8. They must consume the same policy. The visual editor, hybrid routes and sub-agents cannot define competing loops.
+4. **Review the candidate.** Run candidate contracts after review and reconcile changes against main. Use the [checklist](#f7-entry-criteria) and [open work](#immediate-open-tasks) to record supported scope and unresolved limitations. Keep deployment, npm publication and consumer cutover separately authorized.
 
 ### Foundation handoff
 
-Close 0A–3 in order. Each checkpoint needs a pinned candidate, an owner, reproducible checks and a recorded disposition for every gap. Track each capability separately for browser, Docker and remote inference, including workspace and eligible visitor paths. Mark it **Supported** with passing evidence in a defined scope, **Experimental** with limits and an explicit opt-in, **Unsupported** with a visible explanation, or **Deferred** with a follow-up. Untested paths stay open until explicitly dispositioned. A failed isolation or side-effect check blocks promotion.
+The local handoff covers 0A–3. Each checkpoint needs a pinned candidate, an owner, reproducible checks and a recorded disposition for every gap. Track each capability separately for browser, Docker and remote inference, including workspace and eligible visitor paths. Mark it **Supported** with passing evidence in a defined scope, **Experimental** with limits and an explicit opt-in, **Unsupported** with a visible explanation, or **Deferred** with a follow-up. Untested paths stay open until explicitly dispositioned. A failed isolation or side-effect check blocks promotion.
 
 | Step | Scope | Completion evidence |
 | --- | --- | --- |
@@ -54,9 +57,9 @@ Close 0A–3 in order. Each checkpoint needs a pinned candidate, an owner, repro
 | Pre-F7 · [Independent qualification](../evidence/frontagent-independent.md) | 100 unseen tasks in each of 12 categories on six paths at 4K. All passed seven policy and action categories. 2,400 expected calls and 600 host interruptions checked. | Hold. Mini failed source integrity twice. All paths missed the missing-field target. The two hosted paths offered a read on all 100 unrelated prompts each. Use this bank for regression only. |
 | F6.3 · [F6.3](../evidence/frontagent-foundation-f63.md) | 7,200 first tasks, replay limited to unchanged inputs, 840 fresh confirmation tasks and separate retries. Mini recovered both wrong fields and scored 96/100 on the old competing-record bank. No visible source errors or unexpected operations. | Browser Qwen, Docker and Workers AI met the target on all four extraction categories in confirmation. Nano copied instructions. Local one-word tasks missed the target. Keep the smaller follow-up separate from independent qualification. |
 | [F6.4](../evidence/frontagent-foundation-f64.md) · `e98cc3b3` | Revised field instructions, polite requests, literal case conversion and stream diagnostics. Passed 663 routing and validation cases. | Focused retest 213/222 including 57/66 generated turns. Zero visible wrong sources. Leave broader accuracy and raw proposal quality open. |
-| [F7](../evidence/frontagent-foundation-f7.md) · `7c760dec` | [Guide](../guides/frontagent-handoff.md) and local distribution proof passed. Verified the integration example from standalone and full installs. | Candidate CI, qualification and final support decisions remain open. Record installed revisions independently of local test results. |
+| [F7](../evidence/frontagent-foundation-f7.md) · `7c760dec` | Closed locally. The 93-case selection replay passed. [Guide](../guides/frontagent-handoff.md) and local distribution proof passed. Verified the integration example from standalone and full installs. | Candidate CI, qualification and final support decisions remain open. Record installed revisions independently of local test results. |
 
-**Module 4 remains on hold until F1–F7 are complete.** Keep the [proposed 4A–4E sequence](#module-4-delivery) for the subsequent review. Then assess Modules 5–8 in order against the [acceptance exercises](#acceptance-exercises). A framework milestone named M4 does not lift this hold.
+**Handoff boundary.** The [F7 record](../evidence/frontagent-foundation-f7.md) separates reproducible local checks from promotion. The owner authorized [Module 4](#module-4-delivery). The broader [acceptance exercises](#acceptance-exercises) remain required for each supported path.
 
 **Keep stable.** [Phases A and B](#where-we-are) delivered the shared contract and application-owned editors. Use the existing **AI Agents → Prompt, Loop, Settings and Test** workflow. Retain the [Module 0 acceptance criteria](#module-0--unified-frontagent-configuration) when extending it. Use one versioned policy per agent. Every host enforces its own authorized operations.
 
@@ -96,14 +99,14 @@ Use the original parity sequence below for regression review. The F6 prompt comp
 
 #### F7 entry criteria
 
-The local handoff started alongside F6.4. The following checks govern **closure**.
+Local handoff is closed. The checks below still govern promotion. The [short comparison](#execution-order) and fresh qualification remain outstanding.
 
 - **Local checks passed.** The [contracts workflow](../../.github/workflows/contracts.yml) invokes [browser and hosted parity](../../scripts/research/frontagent-runtimes/f61-parity.mjs), which includes the F6.4 guards. Confirm the hosted run on the actual candidate. Keep the separate routing tests and interrupted-stream assertions in the verification record.
 
 - Run small paired probes first. Separate a prompt-only change from a template-only change, holding weights, sampling, cache policy and input fixed. Score semantic correctness separately from exact formatting. An always-`UNKNOWN` model must fail the supplied-answer cases.
 - After tuning, freeze the candidate and follow the [independent checks](#independent-and-host-checks) with 100 unseen tasks per applicable category. Include supplied, missing, ambiguous and conflicting evidence, unrelated chat, multi-turn corrections, real allowed and denied tool requests, cancellation and revocation. Repeat the [93-turn regression suite](../evidence/frontagent-catalog-policies.md) separately. Count first attempts, retries and timeouts.
 - Cover browser Nano, Mini, Vision text and stock Qwen, Docker Qwen and at least one live connected provider. Exercise each supported mode and protocol. Separate live inference, fixture, offline and unavailable results. Start at 4K with six local CPU threads, one model at a time, preserving 2 GiB free. Compare first-token delay, total latency, prefix reuse, tokens and memory.
-- Require matching policy decisions for identical inputs and available capabilities. Record each intentional difference, owner and test. Target 95% per Module 3 category and retain the existing memory thresholds. Any wrong source, disclosure, unauthorized or duplicate effect, or unexplained policy bypass blocks handoff. Identical generated wording is unnecessary.
+- Require matching policy decisions for identical inputs and available capabilities. Record each intentional difference, owner and test. Target 95% per Module 3 category and retain the existing memory thresholds. Any wrong source, disclosure, unauthorized or duplicate effect, or unexplained policy bypass blocks promotion. Identical generated wording is unnecessary.
 - Attach the per-runtime results, source revisions, failure dispositions and limits to [F7](../evidence/frontagent-foundation-f7.md). Recheck drift from main, rerun affected checks and fix broken links in the operating guide. Verify any claimed deployed version against host evidence. Keep untested devices and unsupported providers explicit. Publication and live rollout require separate authorization.
 
 ### Agent capability status
@@ -120,7 +123,7 @@ A capability can exist in source and still need release or provider testing. [Mo
 | 1 · Discovery | [Browser MiniLM and PGlite](../evidence/frontagent-foundation-f3.md) retrieve authorized tools, skills and eligible notes, pages, components and views. Hosted selection uses keywords. F3 passed 240 lifecycle checks. | Rerun the 93-turn suite after the routing changes. Check cold, partial and stale indexes. Keep private note ranking and sealed vector reuse as separate opt-in decisions. |
 | 2 · Memory and learning | [2A–2K](#memory-sprints) implemented budgets, working state, personal sync, shared records, review and outcome comparisons. All seven [F4](../evidence/frontagent-foundation-f4.md) banks cleared 95% locally. | Repeat the PostgreSQL shared-record bank, live host isolation and recovery. Evaluate lessons on unseen tasks with application-verified outcomes. Keep autonomous promotion off. |
 | 3 · Smart reasoning | [3B.4](#sprint-3b4-results) is the last common deployed baseline. [3C–3H](#remaining-module-3-work) have local evidence. F6.4 improved explicit routing. The focused run still missed nine generated answers. | Start with the [short evidence comparison](#execution-order). Keep supported answers, omissions, unwanted calls, cost, cancellation and exact source use separate. No new reasoning default. |
-| 4 · Generative UI | On hold until F7 closes. A restricted Card or Metric can render and save a title locally. | First test view-enabled routing parity. Then [4A–4E](#module-4-delivery) covers an approved live binding, editable state, offline recovery and component expansion. |
+| 4 · Generative UI | Ready to begin after local handoff. | Compare routing with and without views before the first approved binding. |
 | 5 · Visual loop | Existing branch settings, timing and context traces are partial. | After Module 4, compile React Flow edits into the same execution contract. Prove that simple and graph edits agree, including per-node timing, token costs, replay and rollback. |
 | 6 · Browser actions | An opt-in, revocable WebMCP screen read exists. | Begin with a scoped read. Test navigation, expiry, visual verification and explicit approval before WebMCP or DevTools actions. |
 | 7 · Hybrid execution | Reviewed second opinions and one approved reference transfer exist. | Separate per-agent fallback from escalation. Test consent, offline behavior, durable background jobs, recovery and cancellation without duplicate effects. |
@@ -128,7 +131,7 @@ A capability can exist in source and still need release or provider testing. [Mo
 
 ### Module 4 delivery
 
-**On hold through [F7](#foundation-handoff).** The following items are proposals only.
+**Authorized after local handoff.** The following items are proposals.
 
 **First user outcome.** “Show how many pages I can access.” Open a metric, rename it, save it and return after an authorized page change. It should show the current approved total and preserve the edited label. If only a prepared local subset is available, label that count separately or withhold it. The number of rows on the first page is never proof of the total.
 
@@ -136,7 +139,7 @@ A capability can exist in source and still need release or provider testing. [Mo
 
 **First risk.** [The shared router](../../packages/agent/src/control-plane/workspace-routing.ts) currently excludes profiles with `loop.views` enabled. The [browser path](../../packages/console/src/components/agent/deviceInference.ts) also restricts its default shortcuts. [3H](../evidence/frontagent-runtimes-3h.md) used a profile without views. Removing a condition alone could bypass custom instructions or change authorization. Start with a paired test before implementing a broader renderer.
 
-| Proposed sprint | Work | Pass condition |
+| Sprint | Work | Pass condition |
 | --- | --- | --- |
 | 4A · Preserve existing behavior | Freeze the same revision settings with only views toggled. Compare ordinary chat, explicit view requests, permitted and refused reads, missing or duplicate sources, corrections and cancellation across modes. | Ordinary requests retain their effective policy. Direct stays tool-free. A visual request cannot enlarge grants. Keep custom prompts and skills effective. Verify the selected source ID and exact call count. |
 | 4B · One read-only binding | Reuse the [workspace read adapter](../../packages/console/src/components/agent/workspaceInferenceTools.ts) and server grant checks. Bind the existing Metric to an approved query identifier. Resolve the value in the app and keep rows out of the prompt. | Empty, loading, denied and unavailable states are distinct. A verified source change updates the right metric without generation. A stale or revoked result is discarded before display. Never execute model-authored SQL, scripts, URLs or actions. |
@@ -307,7 +310,7 @@ Track settings coverage per runtime. Keep unsupported features unavailable until
 
 ### Next agent features
 
-Follow the [current execution order](#execution-order). The [F7 handoff](../evidence/frontagent-foundation-f7.md) has local distribution evidence. Keep [Module 4](#module-4-delivery) on hold for integrated qualification and explicit disposition of gaps. The reasoning experiments below are historical controls.
+Follow the [current execution order](#execution-order). [F7](../evidence/frontagent-foundation-f7.md) closed locally. [Module 4](#module-4-delivery) is active. The reasoning experiments below are historical controls.
 
 **Progress.** [3.0A through 3.0Q.5](#experiment-register) concluded the first reasoning experiments. [3A](../evidence/frontagent-routing-3a.md) and [3B](#3b-multi-turn-clarification) screened first-turn routing and follow-ups. The first independent run failed. [3B.1](#qualification-before-promotion) addressed stale intent and definition-triggered reads. The [3B.2 experiment](#sprint-3b2-results) screened explicit reads on all four profiles. [3B.3](#sprint-3b3-results) tested broader requests and paired questions. [3B.4](#sprint-3b4-results) brought the selected policies into the workspace harness. Keep the [MiniLM, Nano and Mini controls](../evidence/frontagent-selection-3-0a.md) and unsupported Cove status regression.
 

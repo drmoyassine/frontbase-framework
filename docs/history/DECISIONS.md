@@ -1,3 +1,5 @@
+2026-12-22 · **FrontAgent Module 4 authorized.** The owner requested closing the [F7 engineering handoff](../evidence/frontagent-foundation-f7.md) and starting [Module 4](../plans/frontbase-agent-consolidation.md#module-4-delivery). Retain incomplete quality, candidate CI, host and device checks for promotion. This changes development order only.
+
 2026-12-21 · [FrontAgent foundation handoff](../plans/frontbase-agent-consolidation.md#foundation-handoff). The owner approved completing F1–F7 before starting FrontAgent Module 4. Reconcile 0A–3 in one candidate, record what each runtime supports and retain explicit limits for experiments, offline use and visitors. Existing release gates and separate authorizations for publication, deployment and consumer migration still apply.
 
 2026-12-21 · **Study-in-USA uncached crawl accepted as a pass by the owner.** Stop testing this candidate. Of 2,122 requests, 2,120 passed and two hit Cloudflare CPU limits. The remaining 18,823 paths were untested. This acceptance applies to the [M5 crawl](../evidence/m5-final-qualification.md) on `68c1d890` only. Hosted Vercel and Deno qualification remains open.

@@ -2,7 +2,9 @@
 
 22 December 2026 · [Operating guide and capability matrix](../guides/frontagent-handoff.md) · [Qualification](frontagent-foundation-f64.md) · [Rollout evidence](../plans/frontbase-agent-consolidation.md#deployment-evidence)
 
-The local development branch is `codex/frontagent-foundation-f61` with tested runtime commit `e98cc3b3` (F6.4). The handoff is open. No release or deployment follows from these checks.
+The local development branch is `codex/frontagent-foundation-f61` with tested runtime commit `e98cc3b3` (F6.4). **Local engineering handoff closed on 22 December at the owner’s request to proceed to Module 4.** The implementation baseline is F6.4, the guide and package proof are in `7c760dec`, and the reviewed plan is `abd3094e`. The 93-case catalog replay on that baseline passed all selection checks (21 tool requests and 72 chat/social turns including controls). Each browser generator ran separately at 4K with six CPU threads. The minimum recorded free memory was 2,758 MiB. Selection checks do not score the factual quality of text.
+
+Keep broad unseen answer qualification, the unresolved raw proposals and output failures, candidate CI, physical devices and live host reconciliation on the promotion checklist. The partial 1,717 attempts and the revised short run are separate evidence. No inference defaults or release gates change here. No release or deployment follows from these checks.
 
 | Gate | Evidence and boundary |
 | --- | --- |
@@ -18,7 +20,7 @@ The local development branch is `codex/frontagent-foundation-f61` with tested ru
 - Serial `pnpm -r check` and `pnpm -r build` passed using workspace concurrency 1. The staged CF full example function and its generated Vercel bundle had identical SHA-256. All 11 archive budgets passed.
 - The agent package suite and 59 tests in four console files passed. The shared resolver parity suite, workspace picker, Docker and remote settings tests passed. The short real-provider check and offline limits are separate from simulated transport coverage.
 - 600 host cancellation and revocation windows passed. Authentication guard 4/4, security and tenant isolation 175/175 passed. Strict conformance passed with 252/334 measured, 31 disabled external operations, 50 expected refusals and one blocked fixture. All four mutations failed as expected and the original source was restored.
-- F6.4 tested the short 37-case bank across all six paths, with zero visible wrong sources in 222 attempts. Seven raw proposals were flagged. See the [score breakdown](frontagent-foundation-f64.md#revised-model-smoke) for specific misses. Keep the larger qualification and fresh catalog run open.
+- F6.4 tested the short 37-case bank across all six paths, with zero visible wrong sources in 222 attempts. Seven raw proposals were flagged. See the [score breakdown](frontagent-foundation-f64.md#revised-model-smoke) for specific misses. Keep the larger qualification open.
 
 ## Distribution checks
 
