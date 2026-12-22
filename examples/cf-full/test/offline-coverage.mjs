@@ -61,7 +61,7 @@ async function open(){
         viewport:{width:390,height:680}})
     tab=context.pages()[0]??await context.newPage()
     tab.setDefaultTimeout(45000)
-    tab.on('pageerror',e=>console.error(e.message))
+    tab.on('pageerror',e=>console.error(e.stack||e.message))
     await context.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort())
 }
 async function configure(scope,choice){
@@ -133,7 +133,7 @@ try {
     const viewer=async lang=>{
         const page=await context.newPage()
         page.setDefaultTimeout(60000)
-        page.on('pageerror',e=>console.error(e.message))
+        page.on('pageerror',e=>console.error(e.stack||e.message))
         await page.goto(origin+base+'records.html#'+lang)
         await page.locator('li').first().waitFor()
         return page

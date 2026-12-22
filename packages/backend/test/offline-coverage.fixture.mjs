@@ -14,9 +14,9 @@ import {createSecretCipher} from '../dist/db/secret-cipher.js'
 import {SyncStore} from '../dist/api/sync-store.js'
 
 // Use an isolated principal and a local translation provider fixture. Never expose this fixture beyond loopback.
-export async function fixture(dir,origin,{tenant='_root',projectId='proof-project'}={}){
+export async function fixture(dir,origin,{tenant='_root',projectId='proof-project',runner}={}){
     const secret=crypto.randomUUID(), session=crypto.randomUUID()
-    const db=sqliteRunner(':memory:'), url=pathToFileURL(join(dir,'catalog.db')).href
+    const db=runner??sqliteRunner(':memory:'), url=pathToFileURL(join(dir,'catalog.db')).href
     const data=sqliteRunner(url)
     await migrateUp(db)
     const now=new Date().toISOString()
@@ -137,18 +137,18 @@ export async function fixture(dir,origin,{tenant='_root',projectId='proof-projec
         assert.ok(!html.includes('Excluded campus'))
     }
     console.log('PASS permission checks, scoped settings, revision conflicts and live publication')
-    function replace(deployment,fields,maxRows){
+    function replace(deployment,fields,maxRows,coverage='pinned'){
         const config=JSON.parse(offlineLists)
         config.deployment=deployment
         for(const rule of config.lists.filter(r=>r.source==='source')){
             rule.fields=fields
             if(maxRows!==undefined)rule.maxRows=maxRows
-            rule.coverage='pinned'
+            rule.coverage=coverage
         }
         options.offlineLists=JSON.stringify(config)
     }
     return {app,session,render,data,replace,
         ordinary:req=>renderLiveLayoutPublication(db,tenant,req,{...options,offlineLists:undefined}),
         approve:value=>{approval=value},
-        filter:filters=>store.updateView('campuses',{filters},new Date().toISOString()),close(){db.close();data.close()}}
+        filter:filters=>store.updateView('campuses',{filters},new Date().toISOString()),close(){if(!runner)db.close();data.close()}}
 }

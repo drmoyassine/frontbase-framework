@@ -8,7 +8,7 @@ Initial inventory from `2324c198`. Reviewed 2026-12-21 · historical main `17a00
 
 ### How the plans fit together
 
-Follow the [integrated roadmap](framework-architecture-performance.md#integrated-roadmap) for sequence. The original cleanup phases and P0–P14 keep their exit criteria. [M6 local-first with sync](framework-local-first-sync.md#proposed-delivery-sequence) is a proposed extension after M5. Its P15–P21 numbers belong to the architecture plan. No cleanup phase is renumbered or reopened.
+Follow the [integrated roadmap](framework-architecture-performance.md#integrated-roadmap) for sequence. The original cleanup phases and P0–P14 keep their exit criteria. [M6 local-first with sync](framework-local-first-sync.md#proposed-delivery-sequence) is active after M5. [P20 retained portable reads and P21 has partial local evidence](../../evidence/m6-sync-compatibility.md). Its P15–P21 numbers belong to the architecture plan. No cleanup phase is renumbered or reopened.
 
 When M6 is reviewed, carry forward the existing checks below. Phase 9 owns CI coverage for restart, replay and tenant boundaries. Phase 10 measures WASM size, dependency duplication, memory and cold open before any browser engine change. Phase 11 checks real provider, account and project behavior. Phase 12 records which data can be saved, synchronized or submitted on each tested deployment. Keep the current holds on implementation.
 

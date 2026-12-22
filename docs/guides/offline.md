@@ -63,6 +63,8 @@ For a viewed list, the browser checks the installation without sending saved IDs
 
 Each list and language has its own checkpoint. The browser commits the complete update and checkpoint together. After an interruption, reopen Saved records and press Refresh to retry. A temporary failure keeps the previous copy until expiry. A confirmed denial or scope mismatch discards the affected copy. Reopen the public list online to start again after a scope change. Existing copies without checkpoints get a full retained-ID check first. This behavior does not queue writes.
 
+**Before expanding coverage**, test reconnect time on the intended device. With 12 IDs per request, refreshing 100 retained records takes nine batches per language. At 2,000 it takes 167 even if nothing has changed. Keep the default for ordinary browsing. Test a larger grant with your actual network and expiry requirements. An offline device cannot receive an immediate remote wipe. See the [local compatibility matrix](../evidence/m6-sync-compatibility.md#p21--local-coverage-and-limits).
+
 **When several tabs or deployments share a browser**
 
 - An open records viewer reads updated copies when another tab commits a change. A random change token is the only value placed in the notification. Each tab reads the shared device database. A stale Builder settings save requires **Reload** before retrying.

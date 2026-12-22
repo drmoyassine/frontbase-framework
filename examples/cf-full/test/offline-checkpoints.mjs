@@ -1,5 +1,7 @@
 // Local-only integration. Build the workspace first. No accounts or production URLs.
-import {chromium} from '@playwright/test'
+import {chromium,firefox,webkit} from '@playwright/test'
+import {createServer as createHttps} from 'node:https'
+import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {readFile,mkdtemp,rm,mkdir} from 'node:fs/promises'
@@ -13,8 +15,21 @@ const base='/frontbase-admin/frontagent/'
 const paths=['/explore/','/ar/explore/']
 const flag='X-Frontbase-Checkpoint'
 const calls=[]
-let active,context,first,other,origin,offline=false,modulePath,ordinary=false
-const server=createServer(async(req,res)=>{
+let host,active,context,first,other,origin,offline=false,modulePath,ordinary=false
+const engine=process.env.P21_ENGINE??'chromium'
+const driver={chromium,firefox,webkit,chrome:chromium,msedge:chromium}[engine]
+assert.ok(driver,'Unknown browser')
+const tls=driver===webkit
+async function loopback(){
+    if(!tls)return createServer()
+    const key=join(dir,'localhost.key'),cert=join(dir,'localhost.crt')
+    const openssl=process.env.OPENSSL??(process.platform==='win32'?'C:/Program Files/Git/usr/bin/openssl.exe':'openssl')
+    execFileSync(openssl,['req','-x509','-newkey','rsa:2048','-nodes','-subj','/CN=localhost',
+        '-addext','subjectAltName=IP:127.0.0.1','-days','1','-keyout',key,'-out',cert],{stdio:'ignore'})
+    return createHttps({key:await readFile(key),cert:await readFile(cert)})
+}
+const server=await loopback()
+server.on('request',async(req,res)=>{
     try{
         if(offline)return req.socket.destroy()
         if(req.method!=='GET'||req.headers.host!==new URL(origin).host){res.writeHead(403);return res.end()}
@@ -42,7 +57,12 @@ const server=createServer(async(req,res)=>{
         }
         if(!paths.includes(path)){res.writeHead(404);return res.end()}
         const response=await (ordinary?active.ordinary:active.render)(new Request(origin+req.url,{headers:req.headers}))
-        const body=Buffer.from(await response.arrayBuffer())
+        let body=Buffer.from(await response.arrayBuffer())
+        // Set geometry before the first visibility observation in every engine.
+        if(!ordinary&&paths.includes(req.url)&&!req.headers['x-frontbase-offline']){
+            body=Buffer.from(body.toString().replace('</head>','<style>[data-fb-record-key]>* {display:block!important;min-height:950px!important;grid-column:1/-1!important;width:100%!important} [data-react-component=Repeater]{display:block!important} [data-fb-record-key]:first-child{display:contents}</style></head>'))
+            response.headers.delete('content-length')
+        }
         if(req.headers['x-frontbase-offline']){
             const prior=req.headers[flag.toLowerCase()]
             const result=response.ok&&body.length?JSON.parse(body):{}
@@ -114,17 +134,41 @@ async function browser(){
     let tab,cdp
     const connectivity=async disconnected=>{
         offline=disconnected
+        if(driver!==chromium){
+            // Firefox automation can reject navigation before the worker sees
+            // it. Drop every HTTP socket at the origin and signal connectivity
+            // separately. A cold viewer still has to load entirely from disk.
+            if(disconnected)await context.addInitScript(()=>{
+                Object.defineProperty(navigator,'onLine',{configurable:true,value:false})
+            })
+            else if(tab.url().startsWith(origin+'/'))await tab.evaluate(()=>{
+                if(!navigator.onLine){
+                    delete navigator.onLine
+                    window.dispatchEvent(new Event('online'))
+                }
+            })
+            return
+        }
         await context.setOffline(disconnected)
-        await cdp.send('Network.overrideNetworkState',{offline:disconnected,latency:0,downloadThroughput:-1,uploadThroughput:-1})
+        if(cdp)await cdp.send('Network.overrideNetworkState',{offline:disconnected,latency:0,downloadThroughput:-1,uploadThroughput:-1})
     }
     async function launch(device,disconnected=false){
-        context=await chromium.launchPersistentContext(join(dir,device),{channel:process.env.CHROME_CHANNEL||undefined,
-            locale:device==='A'?'en-US':'ar-KW',viewport:{width:390,height:680},headless:true})
-        await context.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort())
+        const desktop=!!process.env.P21_ENGINE&&device==='B'
+        const channel=driver!==chromium?undefined:engine==='chromium'?process.env.CHROME_CHANNEL:engine
+        context=await driver.launchPersistentContext(join(dir,device),{channel,ignoreHTTPSErrors:tls,
+            locale:device==='A'?'en-US':'ar-KW',hasTouch:!!process.env.P21_ENGINE&&!desktop,
+            viewport:desktop?{width:1360,height:800}:{width:390,height:680},headless:true})
+        console.log('launch',engine,context.browser()?.version(),device,desktop?'desktop':'narrow',disconnected?'offline':'online')
+        if(!disconnected||driver===chromium)await context.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort())
         tab=context.pages()[0]??await context.newPage()
-        tab.setDefaultTimeout(45000)
-        tab.on('pageerror',e=>console.error(e.message))
-        cdp=await context.newCDPSession(tab)
+        tab.setDefaultTimeout(90000)
+        if(process.env.P21_TRACE){
+            tab.on('console',message=>console.log('console',message.text().slice(0,180)))
+            tab.on('worker',worker=>console.log('worker',worker.url()))
+            tab.on('requestfailed',req=>console.log('failed',req.url().slice(0,130)))
+        }
+        tab.on('pageerror',e=>console.error(e.stack||e.message))
+        if(driver===chromium)cdp=await context.newCDPSession(tab)
         await connectivity(disconnected)
     }
     // Same build, viewer size, catalog and page. The control has no offline grant.
@@ -134,7 +178,9 @@ async function browser(){
         for(const state of ['cold','repeat']){
             const start=performance.now()
             await tab.goto(origin+path,{waitUntil:'networkidle'})
-            assert.equal(await tab.locator('[data-fb-record-key="1"]').count(),1)
+            const card=tab.locator('[data-fb-record-key="1"]')
+            await card.waitFor({state:'attached'})
+            assert.equal(await card.count(),1)
             const stats=await tab.evaluate(()=>({
                 response:Math.round(performance.getEntriesByType('navigation')[0].responseEnd),
                 bytes:performance.getEntriesByType('resource').reduce((sum,e)=>sum+e.transferSize,0),
@@ -142,7 +188,7 @@ async function browser(){
             }))
             assert.equal(stats.offline,0)
             assert.equal(tab.workers().length,0)
-            console.log('control',path,state,JSON.stringify({...stats,heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,idle:Math.round(performance.now()-start)}))
+            console.log('control',path,state,JSON.stringify({...stats,heap:cdp?(await cdp.send('Runtime.getHeapUsage')).usedSize:null,idle:Math.round(performance.now()-start)}))
         }
     }
     assert.equal(calls.length,0)
@@ -155,7 +201,9 @@ async function browser(){
     const ready=()=>tab.getByText(/Read-only copies|نسخ محلية/).waitFor()
     const reload=async(lang)=>{
         const response=await tab.goto(origin+base+'records.html#'+lang)
-        assert.ok(response.ok()&&response.fromServiceWorker())
+        // Firefox/WebKit lack Chromium's service-worker response flag. The
+        // origin drops every socket, so a successful offline load must be local.
+        assert.ok(offline&&response.ok()&&(!cdp||response.fromServiceWorker()))
         await ready()
         assert.equal(await tab.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr')
     }
@@ -168,39 +216,61 @@ async function browser(){
     }
     const selected=async(id,n)=>{
         await tab.locator('[data-fb-record-key="'+id+'"]').first().evaluate(el=>el.firstElementChild.scrollIntoView())
-        await tab.locator('a[data-saved-count="'+n+'"]').waitFor({state:'attached'})
+        await tab.locator('a[data-saved-count="'+n+'"]').waitFor({state:'attached'}).catch(async error=>{
+            console.error('save failed',await tab.evaluate(()=>[isSecureContext,!!navigator.serviceWorker,!!navigator.locks,document.querySelector('[data-saved-count]')?.dataset.savedCount]),calls.slice(-3))
+            throw error
+        })
     }
+    const restartOnly=process.argv.includes('--restart')
     const seed=async(device)=>{
         await launch(device)
         for(const path of paths){
             const start=performance.now()
             await tab.goto(origin+path)
-            await tab.addStyleTag({content:'[data-fb-record-key]>* {display:block!important;min-height:950px} [data-react-component=Repeater]{display:block!important} [data-fb-record-key]:first-child{display:contents}'})
             assert.equal(await tab.locator('[data-fb-record-key="4"]').count(),1)
             await selected('1',1)
             const firstSaved=performance.now()
-            await selected('2',2)
-            await selected('3',3)
+            if(!restartOnly){
+                await selected('2',2)
+                await selected('3',3)
+            }
             const stats=await tab.evaluate(()=>({
                 response:Math.round(performance.getEntriesByType('navigation')[0].responseEnd),
                 bytes:performance.getEntriesByType('resource').reduce((sum,e)=>sum+e.transferSize,0),
                 dbBytes:performance.getEntriesByType('resource').filter(e=>e.name.includes('/offline-db/')).reduce((sum,e)=>sum+e.transferSize,0)
             }))
-            console.log(device,path,JSON.stringify({...stats,heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,firstSave:Math.round(firstSaved-start),twoMore:Math.round(performance.now()-firstSaved)}))
+            console.log(device,path,JSON.stringify({...stats,heap:cdp?(await cdp.send('Runtime.getHeapUsage')).usedSize:null,firstSave:Math.round(firstSaved-start),twoMore:restartOnly?null:Math.round(performance.now()-firstSaved)}))
         }
         const saved=await copies()
         for(const {payload} of saved){
-            assert.deepEqual(payload.records.map(r=>r.id),['1','2','3'])
+            assert.deepEqual(payload.records.map(r=>r.id),restartOnly?['1']:['1','2','3'])
             assert.ok(payload.records.every(r=>Object.keys(r.values).join()==='title'))
-            assert.equal(payload.checkpoint.revisions.length,3)
+            assert.equal(payload.checkpoint.revisions.length,restartOnly?1:3)
         }
         assert.notEqual(saved[0].payload.checkpoint.scope,saved[1].payload.checkpoint.scope)
         assert.ok(calls.every(c=>!c.requested?.includes('4')))
+        const cached=await tab.evaluate(async path=>({
+            active:!!(await navigator.serviceWorker.getRegistration())?.active,
+            shell:!!(await caches.match(path))
+        }),base+'records.html')
+        console.log('pre-restart',device,cached)
+        assert.ok(cached.active&&cached.shell)
         await context.close()
         return saved
     }
     await first.data.exec("INSERT INTO institutions(id,title,path,country) VALUES(4,'D unseen','/campus-4/',22)")
-    const savedA=await seed('A'),savedB=await seed('B')
+    const savedA=await seed('A')
+    if(restartOnly){
+        for(const lang of ['en','ar']){
+            await launch('A',true)
+            await reload(lang)
+            assert.deepEqual(await copies(),savedA)
+            await context.close()
+            console.log('PASS offline restart',lang)
+        }
+        return
+    }
+    const savedB=await seed('B')
     await launch('A',true)
     const started=performance.now()
     await reload('en')
@@ -279,10 +349,20 @@ async function browser(){
 }
 async function main(){
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
-    origin='http://127.0.0.1:'+server.address().port
+    origin=(tls?'https':'http')+'://127.0.0.1:'+server.address().port
     await mkdir(join(dir,'other'))
-    active=first=await fixture(dir,origin)
-    other=await fixture(join(dir,'other'),origin,{tenant:'other',projectId:'other-project'})
+    let runner
+    if(process.argv.includes('--d1')){
+        const {createRequire}=await import('node:module')
+        const {Miniflare,convertV4MiniflareOptions}=createRequire(createRequire(import.meta.url).resolve('wrangler'))('miniflare')
+        const {d1RunnerFromBinding}=await import('../../../packages/edge-infra/dist/providers/runners.js')
+        host=new Miniflare(convertV4MiniflareOptions({modules:true,resourcePersistencePath:join(dir,'d1'),
+            d1Databases:{DB:'checkpoints'},compatibilityDate:'2026-09-07',
+            script:'export default {fetch(){return new Response("local")}}'}))
+        runner=d1RunnerFromBinding(await host.getD1Database('DB'))
+    }
+    active=first=await fixture(dir,origin,{runner})
+    other=await fixture(join(dir,'other'),origin,{tenant:'other',projectId:'other-project',runner})
     await protocol()
     if(!process.argv.includes('--protocol'))await browser()
 }
@@ -291,5 +371,14 @@ try{await main()}finally{
     server.close()
     first?.close()
     other?.close()
-    await rm(dir,{recursive:true,force:true,maxRetries:8,retryDelay:250})
+    await host?.dispose()
+    // Short protocol-only runs can finish before Windows releases the last
+    // native SQLite reader. Avoid multiplying retries through nested paths.
+    if(process.platform==='win32'){
+        globalThis.gc?.()
+        for(const root of [dir,join(dir,'other')]){
+            await rm(join(root,'catalog.db'),{force:true,maxRetries:8,retryDelay:250,recursive:true})
+        }
+    }
+    await rm(dir,{recursive:true,force:true,maxRetries:4,retryDelay:250})
 }
