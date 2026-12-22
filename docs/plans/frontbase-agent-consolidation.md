@@ -6,7 +6,7 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 **F7 closed for local engineering handoff on 22 December. Module 4 has a tested read-only catalog.** The baseline on `codex/frontagent-foundation-f61` comprises [F6.4](../evidence/frontagent-foundation-f64.md) `e98cc3b3`, [F7](../evidence/frontagent-foundation-f7.md) `7c760dec` and the reviewed plan `abd3094e`. The [operating guide](../guides/frontagent-handoff.md) covers that baseline. The [Module 4 catalog](../evidence/frontagent-module4.md) and [visual loop](../evidence/frontagent-module5.md) are local. No package, live host, consumer or model default was updated.
 
-**Current checkpoint.** [4E](../evidence/frontagent-module4.md#catalog-and-public-eligibility) is committed as `f1a75b17`. [4E.1 and Module 5](../evidence/frontagent-module5.md) are local. The bounded parser handled all 24 repeated examples and 240 new table and chart trials. The shorter prompt raised recognized display choices from 8/12 to 10/12 on identical inputs. The expanded test recognized 30/36. All 36 displays preserved the rows. Vision still needed the fallback. Keep unconstrained generation experimental. Retain the [promotion checklist](#f7-entry-criteria).
+**Current checkpoint.** [4E](../evidence/frontagent-module4.md#catalog-and-public-eligibility) is committed as `f1a75b17`. [4E.1 and Module 5](../evidence/frontagent-module5.md) are committed separately as `bee8d3ed` and `ae7011a8`. [Module 6](#module-6-delivery) has a local editor pilot. The native path passed in Chrome 159 with experimental flags. Use local Test on Chromium 151. The [independent local check](../evidence/frontagent-module6.md#independent-qualification) passed with pinned targets. Unguarded Vision selected a distractor in 19/20 missing cases. The bounded parser handled all 24 repeated examples and 240 new table and chart trials. The shorter prompt raised recognized display choices from 8/12 to 10/12 on identical inputs. The expanded test recognized 30/36. All 36 displays preserved the rows. Vision still needed the fallback. Keep unconstrained generation experimental. Retain the [promotion checklist](#f7-entry-criteria).
 
 | Revised F6.4 check | Observation | What it establishes |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Reviewed 22 December 2026. [All 13 modules](#agent-capability-status) · [Founda
 
 ### Execution order
 
-**Active development** reached [4E.1](#module-4-delivery) and the [constrained visual loop](#module-5-delivery). Modules 6–8 follow in order. The first binding remains the authorized page total. Every extension must use the shared policy, grants and cancellation.
+**Active development** reached [scoped browser actions](#module-6-delivery). Hybrid execution and multi-agent work follow separately. The first binding remains the authorized page total. Every extension must use the shared policy, grants and cancellation.
 
 **Foundation promotion** has its own queue. Local handoff permits development while these checks remain open.
 
@@ -59,7 +59,7 @@ The local handoff covers 0A–3. Each checkpoint needs a pinned candidate, an ow
 | [F6.4](../evidence/frontagent-foundation-f64.md) · `e98cc3b3` | Revised field instructions, polite requests, literal case conversion and stream diagnostics. Passed 663 routing and validation cases. | Focused retest 213/222 including 57/66 generated turns. Zero visible wrong sources. Leave broader accuracy and raw proposal quality open. |
 | [F7](../evidence/frontagent-foundation-f7.md) · `7c760dec` | Closed locally. The 93-case selection replay passed. [Guide](../guides/frontagent-handoff.md) and local distribution proof passed. Verified the integration example from standalone and full installs. | Candidate CI, qualification and final support decisions remain open. Record installed revisions independently of local test results. |
 
-**Handoff boundary.** The [F7 record](../evidence/frontagent-foundation-f7.md) separates reproducible local checks from promotion. The owner authorized [Module 4](#module-4-delivery) and [Module 5](#module-5-delivery). The broader [acceptance exercises](#acceptance-exercises) remain required for each supported path.
+**Handoff boundary.** The [F7 record](../evidence/frontagent-foundation-f7.md) separates reproducible local checks from promotion. The owner authorized [Module 4](#module-4-delivery), [Module 5](#module-5-delivery) and [Module 6](#module-6-delivery). The broader [acceptance exercises](#acceptance-exercises) remain required for each supported path.
 
 **Keep stable.** [Phases A and B](#where-we-are) delivered the shared contract and application-owned editors. Use the existing **AI Agents → Prompt, Loop, Settings and Test** workflow. Retain the [Module 0 acceptance criteria](#module-0--unified-frontagent-configuration) when extending it. Use one versioned policy per agent. Every host enforces its own authorized operations.
 
@@ -125,7 +125,7 @@ A capability can exist in source and still need release or provider testing. [Mo
 | 3 · Smart reasoning | [3B.4](#sprint-3b4-results) is the last common deployed baseline. [3C–3H](#remaining-module-3-work) have local evidence. F6.4 improved explicit routing. The focused run still missed nine generated answers. | Start with the [short evidence comparison](#execution-order). Keep supported answers, omissions, unwanted calls, cost, cancellation and exact source use separate. No new reasoning default. |
 | 4 · Generative UI | [Local evidence](../evidence/frontagent-module4.md#catalog-and-public-eligibility) covers the workspace metric, scoped snapshots, tables, bars, keyboard search, offline recovery and a separate visitor display grant. | Qualify free-form chart generation separately. Additional live sources and public bindings require their own grants and tests. |
 | 5 · Visual loop | [Local editor and runtime checks](../evidence/frontagent-module5.md) cover shared settings, executable branch conditions, guarded returns, replay and revision rollback. | Keep arbitrary connections unavailable. Broader graph conditions, provider timing breakdowns and independent usability tests remain open. |
-| 6 · Browser actions | An opt-in, revocable WebMCP screen read exists. | Begin with a scoped read. Test navigation, expiry, visual verification and explicit approval before WebMCP or DevTools actions. |
+| 6 · Browser actions | [Local checks](../evidence/frontagent-module6.md) cover a four-field read and reviewed expansion of Tools in the workspace editor. | The [second editor bank](../evidence/frontagent-module6.md#independent-qualification) passed 60/60. Keep model predictions advisory. Additional browsers and general page automation remain unqualified. |
 | 7 · Hybrid execution | Reviewed second opinions and one approved reference transfer exist. | Separate per-agent fallback from escalation. Test consent, offline behavior, durable background jobs, recovery and cancellation without duplicate effects. |
 | 8 · Multi-agent work | One reviewed message can reach a published Docker visitor persona. | Prove one child inherits bounded scope, cost, deadline and cancellation. Then test collaboration, scheduling, pause, resume and autonomy. |
 
@@ -154,7 +154,13 @@ Use the existing Prompt, Loop, Settings and Test surfaces. In Test, show the eff
 
 - **Editor and compilation.** Alternate between Steps and Visual loop with the same draft. Connect a first-message, follow-up or image exception. Validate the graph against the shared loop contract, keeping host authorization and limits mandatory. Publish and roll back using profile revisions.
 - **Execution and replay.** The browser, Docker and remote transports consume the same compiled settings. Replay only observed stages of the latest test. Distinguish measured token counts, context occupancy and elapsed intervals. Never replay an action or expose prompts, records or tool arguments.
-- **Qualification.** [Local results](../evidence/frontagent-module5.md) cover the supported graph, keyboard controls, desktop dragging and narrow layout. Exact per-stage compute and token costs are unavailable where the host supplies only aggregate data. Preserve that distinction. Before expanding editable topology, qualify branch combinations on independent workspaces. The next capability is the scoped browser read in Module 6.
+- **Qualification.** [Local results](../evidence/frontagent-module5.md) cover the supported graph, keyboard controls, desktop dragging and narrow layout. Exact per-stage compute and token costs are unavailable where the host supplies only aggregate data. Preserve that distinction. Before expanding editable topology, qualify branch combinations on independent workspaces.
+
+### Module 6 delivery
+
+- **Scope.** Enable temporary access inside the workspace editor. Test works locally. Sharing through WebMCP requires its own explicit choice. The trusted DevTools host supplies the already approved document. Only expose the current section name, viewport dimensions and horizontal overflow.
+- **Review.** Opening Tools is the only action. It takes no parameters. Check the session, route and exact target again after the operator approves. Confirm the visible effect on the same panel. Stop on revocation, expiry or navigation. Never delegate debugger access or infer consent from model output.
+- **Verification.** Keep the [operator instructions](../guides/frontagent-handoff.md#check-the-current-browser) and [browser and Vision results](../evidence/frontagent-module6.md) together. Validate visual predictions independently of the verified effect on the page. The trusted host must confirm identity and availability before any visual read. Missing controls stop the request. Broader browser automation, visitor access and automatic screenshot capture are outside this slice.
 
 ### Runtime coverage
 

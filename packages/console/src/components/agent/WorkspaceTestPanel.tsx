@@ -1,3 +1,4 @@
+import {ScreenTestControls} from './ScreenCheckControl';
 import { FIELD_INSTRUCTIONS, EXTRACTION_INSTRUCTIONS } from '@frontbase/agent/control-plane';
 import { useEffect, useRef, useState } from 'react';
 import {contextSections} from '@frontbase/agent/control-plane';
@@ -122,6 +123,7 @@ function TestSession({ draft, published, onClose, onStep, onReplay, deviceScope 
                 className="rounded-md px-1 py-1.5 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
                 onClick={() => setView(name)}>{name}</button>)}
         </div>
+        <ScreenTestControls/>
         {/* Keep the conversation and the browser model alive while inspecting the latest turn. */}
         <div className={view === 'Chat' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
             <WorkspaceAgentChat key={session} isOpen onClose={onClose} deviceScope={deviceScope}

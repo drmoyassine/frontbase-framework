@@ -43,6 +43,30 @@ With **Test** open, run a message, then move **Replay test events** to inspect t
 
 For a self-contained display, try “Show a bar chart titled Capacity. Lake has 31 and River has 19.” With the factory Smart profile, “Visualize: Site|Units;Lake|31;River|19” allows a choice between two validated displays. Copying a number from a different row is unnecessary because the host fills the cells. See [coverage and limitations](../evidence/frontagent-module5.md).
 
+### Check the current browser
+
+In **AI Agents → Workspace agent → Prompt → Live context**, enable **Current screen name**. Choose **Enable in Test**, then open **Test**. **Check screen** shows the section, window dimensions and horizontal overflow. **Request Tools panel** asks before opening Tools. Choose **Decline** to leave it closed. Choose **Open once** to expand the section. Neither choice changes tool access or publishes a draft. If the panel disappears or becomes unavailable during review, the check stops. Return to the editor and start a fresh check. Never substitute another panel with the same name.
+
+**Share with WebMCP** appears when the browser offers a registration API. Choose it only when you want to share these capabilities with browser agents. Use local Test on older experimental Chromium builds such as 151, where a browser agent can retain access to a name across a new grant. The local option works without WebMCP. Both stop on panel close, hidden document, navigation, account or project change, or after two minutes. Select **Stop browser checks** to end earlier. A pending review expires after 30 seconds. A new session needs fresh consent. A declined action closes the requesting inspector handle.
+
+A trusted DevTools host that already owns the approved tab can use the [scoped inspector](../../packages/agent/src/control-plane/screen-inspector.ts) with a browser that can consume WebMCP tools. The host selects the exact URL from trusted configuration and retains the browser handle. Within the source workspace, with a Playwright Page, for example, the host can call the following code after the operator starts sharing.
+
+```ts
+import { connectScreenInspector } from '@frontbase/agent/control-plane'
+
+const inspector = await page.evaluateHandle(connectScreenInspector, approvedEditorUrl)
+try {
+    const screen = await inspector.evaluate(session => session.check())
+    // Use the four diagnostic fields locally. Opening Tools is a separate request.
+    await inspector.evaluate(session => session.requestTools())
+} finally {
+    await inspector.evaluate(session => session.close()).catch(() => {})
+    await inspector.dispose()
+}
+```
+
+Keep the debugger, page object, URLs and arbitrary evaluation outside agent control. The inspector itself cannot discover tabs, approve its own request, inspect arbitrary fields, capture screenshots or change the project. A debugger with full page privileges remains trusted infrastructure. For browser support and limitations see [Module 6 evidence](../evidence/frontagent-module6.md).
+
 ## Integrate an application
 
 Use **one** import path from the tested archive. The standalone is `@frontbase-framework/agent/control-plane`. In the full package use `@frontbase-framework/frontbase/agent/control-plane`. Pin the exact archive integrity and your lockfile. Keep the application editor and authorization in the application. Use the shared definition as the revision contract.

@@ -17,6 +17,8 @@ const model = browserModels.find(m=>m.id===process.argv[3]);
 assert(model && process.argv[2], 'Supply media directory and nano, mini, vision or qwen');
 const visitor=process.argv.includes('--visitor');
 const metric=process.argv.includes('--metric');
+const screen=process.argv.includes('--screen');
+if(screen)assert(!visitor && !metric && (model.id==='nano'||model.id==='vision'));
 if(metric)assert(!visitor && !process.argv.includes('--builder-sync'));
 // A separate, explicit online smoke. All other runs still block external traffic.
 const hub=process.argv.includes('--hub');
@@ -72,7 +74,7 @@ const visit=path=>page.goto(admin+path,{waitUntil:'domcontentloaded'});
 async function open(offline){
     assert(!pressure);
     context=await chromium.launchPersistentContext(join(dir,'browser'),{executablePath:process.env.CHROME_EXE,headless:true,
-        offline,args:['--disable-gpu','--disable-extensions','--disable-background-networking','--disable-back-forward-cache',
+        offline,args:[...(screen&&process.argv.includes('--native-tools')?['--enable-blink-features=WebMCP,WebMCPTesting']:[]),'--disable-gpu','--disable-extensions','--disable-background-networking','--disable-back-forward-cache',
             ...(hub&&!offline?[]:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
                 '--proxy-server=http://127.0.0.1:1','--proxy-bypass-list=127.0.0.1'])]});
     if(hub&&!offline)await context.route('**/*',route=>{
@@ -243,11 +245,14 @@ async function provision(){
         local:{runtime:'wllama',context:4096,thinking:false,inventory:false,semantic:true}});
     const profile=await (await client.get(api+'/profile?catalogue=1',{headers:{cookie}})).json();
     const revision={name:'Workspace Agent',systemPrompt:profile.defaultPrompt,tools:metric?['pages_list']:['local_date'],skills:[],context:{notes:true,referenceLimit:1},
-        ...(metric && {loop:{mode:'smart',views:true,browserThreads:6}})};
+        ...(metric && {loop:{mode:'smart',views:true,browserThreads:6}}),
+        ...(screen && {context:{screen:true,saveChats:false},tools:[],loop:{mode:'smart',browserThreads:6},
+            generation:{temperature:0,topP:null,maxOutputTokens:48}})};
     await save('/profile',revision);
     const starter='Private starter';
     assert.equal((await client.post(origin+'/api/pages/',{headers:{origin,cookie},data:{name:starter,title:starter,slug:'qa-starter',isPublic:false}})).status(),201);
     console.log(model.id,'authenticated, valid range and invalid range passed');
+    if(screen && model.id==='nano')return;
     await visit('/settings?tab=frontagent');
     await page.getByRole('group',{name:'Editor tabs'}).getByText('Settings').click();
     const panel=page.locator('summary').filter({hasText:'Offline access'}).first();
@@ -255,7 +260,10 @@ async function provision(){
     if(!await page.getByPlaceholder('At least 10 characters').isVisible())await panel.click();
     await see(/Clearing site data before sync/);
     await see(/Saving locally and syncing/,120000);
-    await page.getByPlaceholder('At least 10 characters').fill(passphrase);
+    // Initial sync can remount the Settings panel after the first click.
+    const passphraseInput=page.getByPlaceholder('At least 10 characters');
+    if(!await passphraseInput.isVisible())await panel.click();
+    await passphraseInput.fill(passphrase);
     await btn('Enable offline reopening').click();
     await see(/Offline passphrase saved/);
     if(process.argv.includes('--builder-sync')){
@@ -274,6 +282,7 @@ async function provision(){
     }
     for(const path of [model.path,miniLMAssets.encoder.path,miniLMAssets.tokenizer.path])assert(assets.has(path),path);
     await see(/Ready for offline reopening/,120000);
+    if(screen)return;
     if(metric){
         await visit('/pages');
         await btn('Toggle Agent Chat').click();
@@ -374,7 +383,7 @@ async function restart(wrong=false){
 async function turn(prompt, expected, image=false) {
     if(await btn('New chat').isVisible())await btn('New chat').click();
     if(image){
-        const png=await page.evaluate(color=>{
+        const png=Buffer.isBuffer(image)?image.toString('base64'):await page.evaluate(color=>{
             const c=document.createElement('canvas');
             c.width=c.height=160;
             const ctx=c.getContext('2d');
@@ -406,7 +415,7 @@ async function turn(prompt, expected, image=false) {
     }
     const reply=await bubble.innerText();
     console.log(prompt,reply.slice(0,150),Date.now()-start,'ms');
-    if(image)console.log('expected color',image,await page.locator('output').last().textContent({timeout:700}).catch(()=>'?'));
+    if(image && !Buffer.isBuffer(image))console.log('expected color',image,await page.locator('output').last().textContent({timeout:700}).catch(()=>'?'));
     if(!image)assert.match(reply,expected);
     if(prompt.includes('date and time'))assert.match(reply,/\d{1,2}:\d{2}/);
     assert.doesNotMatch(reply,/Oslo/i);
@@ -628,7 +637,13 @@ async function builderRecovery() {
 try{
     await provision();
     if(!visitor){
-        if(process.argv.includes('--builder-sync'))await builderRecovery();
+        if(screen && process.argv.includes('--editor-study')){
+            await (await import('./research/frontagent-runtimes/browser-qualification.mjs')).editorStudy({page,visit,btn,origin,model});
+        }else if(screen && process.argv.includes('--vision-study')){
+            assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+            await (await import('./research/frontagent-runtimes/browser-qualification.mjs')).visionStudy({context,page,visit,turn,model,btn});
+        }else if(screen)await (await import('./research/frontagent-runtimes/browser-actions.mjs')).exercise({page,context,visit,btn,origin,turn,model});
+        else if(process.argv.includes('--builder-sync'))await builderRecovery();
         else if(metric)await metricRecovery();
         else await workspaceChecks();
     }

@@ -1,3 +1,4 @@
+import {ScreenProvider} from './ScreenCheckControl';
 import {MemoryLoop,MemorySettings} from './MemorySettings';
 import {validMemoryPreset} from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -147,7 +148,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     };
     const publish = () => void update('POST', { action: 'publish' }, 'Published for Workspace Agent chats.');
     const closeTest = () => { setTest(false); setActiveStep(undefined); };
-    return <>
+    return <ScreenProvider>
         <header className="flex flex-wrap items-center justify-between gap-2 p-3 pb-1 sm:px-4">
             <div className="flex min-w-0 items-center gap-2">
                 <span className="rounded-lg bg-primary p-2 text-primary-foreground"><Bot className="size-5" /></span>
@@ -325,5 +326,5 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                     </Suspense>}
             </div>}
         </div>
-    </>;
+    </ScreenProvider>;
 }

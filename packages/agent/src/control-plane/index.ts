@@ -49,6 +49,7 @@ export * from "./workspace-requests.ts";
 export * from "./workspace-routing.ts";
 export * from "./workspace-views.ts";
 export * from "./workspace-graph.ts";
+export * from "./screen-inspector.ts";
 export * from "./workspace-inspection.ts";
 export * from "./workspace-resolution.ts";
 export { EXTRACTION_INSTRUCTIONS, prepareExtraction, type FieldExtraction } from "./workspace-extraction.ts";
