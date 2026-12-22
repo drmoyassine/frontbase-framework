@@ -40,11 +40,15 @@ const dir=await mkdtemp(join(tmpdir(),'frontbase-p16-'))
 let site,context,disconnected=false
 const requests=[]
 // Test-only marks in the loopback response. No changes to build output or stored data.
-function instrument(body){
+function instrument(path,body){
     let js=body.toString().replaceAll('\r\n','\n')
-    for(const [needle,name] of [['if(!ready)await install()','install'],['const count=await reconcile','installed'],
-        ['const worker = new Worker','worker'],["await db.exec('CREATE TABLE",'ready'],['return db\n','schema'],
-        ['await verifySite(db,spec)','scope'],["if(grant.coverage==='pinned')",'checked'],['await db.transaction','commit']]){
+    const marks=path.endsWith('/browser-storage.js')?[
+        ['const worker = new Worker','worker'],['await db.exec(schema)','ready'],['return {','schema']
+    ]:path.endsWith('/public-lists.js')?[
+        ['if (!ready) await install()','install'],['storage ??= await import','installed']
+    ]:[
+        ['await verifySite(db,spec,knownSite)','scope'],["if(grant.coverage==='pinned')",'checked'],['await db.transaction','commit']]
+    for(const [needle,name] of marks){
         assert.equal(js.split(needle).length,2,needle)
         js=js.replace(needle,'performance.mark("'+name+'");'+needle)
     }
@@ -73,7 +77,7 @@ const server=createServer(async(req,res)=>{
         if(path.startsWith(base)&&/^\/[\w./-]+$/.test(path)&&!path.includes('..')){
             const mime={js:'application/javascript',html:'text/html',wasm:'application/wasm',json:'application/json'}
             const file=await read('console/dist/frontagent/'+path.slice(base.length))
-            return send(mime[path.split('.').pop()]||'application/octet-stream',path.endsWith('/public-lists.js')?instrument(file):file)
+            return send(mime[path.split('.').pop()]||'application/octet-stream',/\/(public-lists|list-store|browser-storage)\.js$/.test(path)?instrument(path,file):file)
         }
         if(['/explore/','/ar/explore/'].includes(path)){
             const start=performance.now()
@@ -90,7 +94,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 const origin='http://127.0.0.1:'+server.address().port
 
 async function memory(cdp){
-    const workers=(await cdp.send('Target.getTargets')).targetInfos.filter(t=>t.type==='worker'&&t.url===origin+base+'offline-db/db-worker.js')
+    const workers=(await cdp.send('Target.getTargets')).targetInfos.filter(t=>t.type==='worker'&&t.url.startsWith(origin+base+'offline-db/')&&t.url.endsWith('/db-worker.js'))
     assert.equal(workers.length,1,'expected one public database worker')
     const {sessionId}=await cdp.send('Target.attachToTarget',{targetId:workers[0].targetId})
     try{
@@ -163,6 +167,9 @@ async function cycle(lang,run){
     result.cold=await marks(tab)
     assert.ok(result.cold.saved>result.cold.commit&&result.cold.ready>result.cold.worker)
     result.coldRequests=requests.splice(0)
+    const assets=result.coldRequests.filter(r=>r.path.startsWith(base+'offline-db/')).map(r=>r.path)
+    assert.ok(assets.some(p=>p.endsWith('/pglite.wasm'))&&assets.some(p=>p.endsWith('/pglite.data')))
+    assert.deepEqual(assets,[...new Set(assets)],'each database asset must be transferred just once')
     result.coldMemory=await memory(cdp)
     result.coldStorage=await storage(cdp)
     console.error(lang,run,'cold',result.cold)

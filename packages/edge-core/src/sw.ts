@@ -1,4 +1,4 @@
-/** Network first, without runtime response caching. Only the offline
+/** Network first except for installed, content-addressed database files. Only the offline
  * installer can populate a bundle. A network denial is never a cache miss. */
 import type { Hono } from 'hono';
 import type { SiteManifest } from './manifest.js';
@@ -78,6 +78,17 @@ export function offlineFallback(request: Request, origin: string): Promise<Respo
     if (url.origin !== origin) return;
     const match = target(request, url);
     if (!match) return;
+    // Only generated public database dependencies have immutable URLs. A
+    // changed build requests a different directory. Never use this path for
+    // entry scripts, manifests, data endpoints or installer requests.
+    if (match.kind === 'bundle' && match.visitor && !url.search &&
+        /^\/(?:frontbase-admin|admin)\/frontagent\/offline-db\/runtime-[a-f0-9]{32}\/(?:[\w.-]+\/)*[\w.-]+\.(?:js|wasm|data|tar\.gz)$/.test(url.pathname)) {
+        return lookup(origin, match).catch(() => undefined).then(asset => {
+            if (asset?.status === 200 && !asset.redirected &&
+                !/\b(?:private|no-store)\b/i.test(asset.headers.get('cache-control') ?? '')) return asset;
+            return fetch(request);
+        });
+    }
     return fetch(request).then(async response => {
         // Never turn an online error, redirect, or access change into stale content.
         if (match.kind === 'public') {

@@ -1,2 +1,2 @@
-import { showRecords } from './public-lists.js'
+import { showRecords } from './runtime/list-store.js'
 void showRecords()

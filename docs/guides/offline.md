@@ -6,6 +6,8 @@ This guide describes the **source implementation under test**. The published 0.6
 
 ### Keep public Saved View records on a device
 
+**Deploy the complete browser bundle together.** Keep the generated `offline-db/runtime-…/` directory, its worker entry points, manifest and service worker from the same build. A change to the runtime creates a new directory name. A completed installation can reuse exact database files locally. This does not cache live record responses or extend their expiry. Clients with older workers may still download these dependencies again until updated.
+
 **Change coverage in Builder**
 
 1. Open **Data Inspector** from a data source and select a table, or open a Saved View. Expand **Offline coverage**. Only administrators on single-site deployments can change it.

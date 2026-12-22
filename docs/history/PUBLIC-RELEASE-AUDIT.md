@@ -1,3 +1,5 @@
+2026-12-22 · **M6 P16 storage changes measured locally.** [EN/AR results](../evidence/m6-storage-changes.md) cover shared worker startup, consolidated list reads and versioned asset reuse. The full repeat passed after one earlier refresh timeout. Retain the outlier for diagnosis. Upgrade and rollback qualification remain open. No deployment.
+
 2026-12-22 · **M6 P16 baseline recorded.** [Local Chrome evidence](../evidence/m6-pglite-baseline.md) covers six EN/AR profiles plus two cache controls. Cold worker startup, repeated asset downloads and local database waits warrant follow-up. The storage abstraction, migrations and rollback remain open. No production change.
 
 2026-12-22 · **M6 P15 lifecycle verified locally.** [EN/AR evidence](../evidence/m6-public-lists.md#multiple-tabs-expiry-and-replacement) covers multi-tab changes, field withdrawal, offline expiry and same-address replacement. No production changes or hosted qualification.
