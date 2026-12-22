@@ -119,7 +119,7 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
         };
     }
     const preparedQueries=routeBindings(layout)?.detailQueries;
-    return {queries,liveQuery,detailColumns,close:()=>runner.close?.(),
+    return {queries,liveQuery,detailColumns,offlineViewScope:viewScope?.offlineViewScope,close:()=>runner.close?.(),
         directoryPage:async (role,params)=>{
             // A translated search must first resolve matching source IDs. Ordinary
             // pages can always return the visible source rows and total together.
@@ -188,5 +188,9 @@ export async function resolveDirectoryViewScope(host:LiveLayoutHost, owner:strin
         const columns=byRole.get(role)?.bindingColumns;
         return columns?[ [role,columns] ]:[];
     }));
-    return Object.assign(resolve,{selectedBindingColumns});
+    return Object.assign(resolve,{selectedBindingColumns,offlineViewScope:(sourceId:string,id:string)=>{
+        if(sourceId!==ds.id)return
+        const view=views.find(v=>v?.id===id)
+        return view&&[ds.updated_at,view.source_schema,view.target_table,view.filters,view.binding_columns]
+    }});
 }

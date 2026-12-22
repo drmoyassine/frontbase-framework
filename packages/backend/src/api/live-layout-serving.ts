@@ -1,4 +1,4 @@
-import {approvedLists,offlineSite,readApprovedLists,permittedList,offlineRows} from './offline-list-policy.js';
+import {approvedLists,offlineSite,readApprovedLists,permittedList,offlineRows,offlineDelta} from './offline-list-policy.js';
 import {savedFormChoices} from './form-view-choices.js';
 import {routeBindings} from './published-route-bindings.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
@@ -123,6 +123,9 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers});
         headers.set('X-Frontbase-Data','live');headers.set('X-Site-Version',active.pointer.hash);
         const publication=active.layout,url=new URL(request.url),sourceLocale=publication.configuration.site.locale;
+        const checkpoint=request.headers.get('X-Frontbase-Checkpoint')
+        if(checkpoint!==null&&(request.headers.get('X-Frontbase-Offline')!=='records-v1'||
+            checkpoint.length>1536||!request.headers.has('X-Frontbase-List')))return new Response(null,{status:400,headers})
         const offlineEligible=!!options.offlineLists && request.method==='GET' && !options.prepared && !options.previewDraft &&
             !options.bindingEditor && !options.previewPalette && !options.indexingOnly && !options.previewSeoIdentity &&
             !['Cookie','Authorization','X-Project-Id','Range','X-Preview-Token'].some(h=>request.headers.has(h));
@@ -204,6 +207,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         if(recordsRequest && rules===null)return new Response(null,{status:503,headers});
         if(recordsRequest && (!rules || !list))return new Response(null,{status:403,headers});
         let result:{rows:unknown[];total:number}|undefined;
+        let checkpointBinding:{dataSourceId:string;viewId:string;tableName:string}|undefined
         const offlineHints:NonNullable<ReturnType<typeof permittedList>>[]=[];
         if(list || rules){
             const read=contextReader({url:Object.fromEntries(sourceUrl.searchParams),user:audienceConditionUser(audience),page:resolved.context});
@@ -213,7 +217,10 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 if(Array.isArray(effective.props?.initialRows)&&Number.isSafeInteger(effective.props.initialTotal)){
                     if(rules && ['Grid','DataTable','Repeater','Card'].includes(node.type)){
                         const grant=permittedList(rules,node.id,version,(effective.props.binding??effective.binding) as any,publication.configuration.browsing.pageSize);
-                        if(grant && (!list || node.id===list.componentId && version===list.versionId))offlineHints.push(grant);
+                        if(grant && (!list || node.id===list.componentId && version===list.versionId)){
+                            offlineHints.push(grant)
+                            if(checkpoint!==null)checkpointBinding=(effective.props.binding??effective.binding) as typeof checkpointBinding
+                        }
                     }
                     if(list && node.id===list.componentId && version===list.versionId)
                         result={rows:effective.props.initialRows,total:effective.props.initialTotal as number};
@@ -230,8 +237,31 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             if(recordsRequest){
                 const data=result && offlineHints.length===1 && offlineRows(offlineHints[0]!,list,result.rows,result.total);
                 if(!data)return new Response(null,{status:403,headers});
+                let payload=data
+                if(checkpoint!==null){
+                    if(!checkpointBinding)return new Response(null,{status:403,headers})
+                    const {dataSourceId,viewId,tableName}=checkpointBinding
+                    let scope=reader.offlineViewScope?.(dataSourceId,viewId)
+                    if(!scope){
+                        // Non-directory views have no prepared directory scope.
+                        const store=host.syncFor(owner)
+                        const view=await store.getView?.(viewId)
+                        if(!view||view.datasource_id!==dataSourceId||view.target_table!==tableName)
+                            return new Response(null,{status:403,headers})
+                        scope=[view.updated_at,view.source_schema,view.target_table,view.filters,view.binding_columns]
+                    }
+                    const delta=await offlineDelta(data,list,active.pointer.hash,locale,scope,checkpoint)
+                    if(!delta)return new Response(null,{status:409,headers})
+                    if(!delta.records.length&&delta.total===list.pageSize){
+                        // Every requested ID was reauthorized and has the same revision.
+                        headers.set('X-Frontbase-Offline','records-v1')
+                        headers.set('X-Frontbase-Checkpoint',delta.checkpoint.scope)
+                        return new Response(null,{status:204,headers})
+                    }
+                    payload=delta
+                }
                 headers.set('X-Frontbase-Offline','records-v1');
-                return Response.json({...data,locale,publication:active.pointer.hash},{headers});
+                return Response.json({...payload,locale,publication:active.pointer.hash},{headers});
             }
             return new Response(JSON.stringify(result??{error:'list_not_available'}),{status:result?200:404,headers});
         }

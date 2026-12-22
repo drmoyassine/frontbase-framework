@@ -1,0 +1,295 @@
+// Local-only integration. Build the workspace first. No accounts or production URLs.
+import {chromium} from '@playwright/test'
+import assert from 'node:assert/strict'
+import {createServer} from 'node:http'
+import {readFile,mkdtemp,rm,mkdir} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fixture} from '../../../packages/backend/test/offline-coverage.fixture.mjs'
+
+const dir=await mkdtemp(join(tmpdir(),'fb-checkpoint-'))
+const read=path=>readFile(new URL('../../../packages/'+path,import.meta.url))
+const base='/frontbase-admin/frontagent/'
+const paths=['/explore/','/ar/explore/']
+const flag='X-Frontbase-Checkpoint'
+const calls=[]
+let active,context,first,other,origin,offline=false,modulePath,ordinary=false
+const server=createServer(async(req,res)=>{
+    try{
+        if(offline)return req.socket.destroy()
+        if(req.method!=='GET'||req.headers.host!==new URL(origin).host){res.writeHead(403);return res.end()}
+        const path=new URL(req.url,origin).pathname
+        const send=(mime,file)=>{res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-cache'});res.end(file)}
+        if(path==='/sw.js')return send('application/javascript',(await read('edge-core/dist/sw.js')).toString().replace(/^export /gm,'')+'\nattachServiceWorker(self)')
+        if(path==='/static/react/hydrate.js')return send('application/javascript',await read('hydrate/dist/hydrate.js'))
+        if(path.startsWith(base)&&/^\/[\w./-]+$/.test(path)&&!path.includes('..')){
+            const types={html:'text/html',js:'application/javascript',wasm:'application/wasm',json:'application/json'}
+            let file=await read('console/dist/frontagent/'+path.slice(base.length))
+            if(path.endsWith('/list-store.js')){
+                modulePath=path
+                // Faults after the real UPSERT but before COMMIT, in this fixture only.
+                const mark="await tx.exec('DELETE FROM public_lists"
+                const source=file.toString()
+                assert.equal(source.split(mark).length,2)
+                file=source.replace(mark,`if(window.fault==='interrupt'){
+                    window.staged=true
+                    await new Promise(()=>{})
+                }
+                if(window.fault==='quota')throw new DOMException('Device full','QuotaExceededError')
+                `+mark)
+            }
+            return send(types[path.split('.').pop()]??'application/octet-stream',file)
+        }
+        if(!paths.includes(path)){res.writeHead(404);return res.end()}
+        const response=await (ordinary?active.ordinary:active.render)(new Request(origin+req.url,{headers:req.headers}))
+        const body=Buffer.from(await response.arrayBuffer())
+        if(req.headers['x-frontbase-offline']){
+            const prior=req.headers[flag.toLowerCase()]
+            const result=response.ok&&body.length?JSON.parse(body):{}
+            calls.push({path,status:response.status,bytes:body.length,prior:prior&&JSON.parse(prior),
+                requested:req.headers['x-frontbase-list']&&JSON.parse(decodeURIComponent(req.headers['x-frontbase-list'])).filters[0].value,
+                ids:prior?(result.records??[]).map(row=>row.id):undefined})
+        }
+        res.writeHead(response.status,Object.fromEntries(response.headers))
+        res.end(body)
+    }catch(e){console.error(e);res.writeHead(500);res.end()}
+})
+const hint=html=>JSON.parse(decodeURIComponent(html.match(/name="frontbase-records" content="([^"]+)"/)[1]))
+const nil=n=>({scope:null,revisions:Array(n).fill(null)})
+const specs=[]
+async function protocol(){
+    const controls=origin+'/api/sync/offline-coverage/?source=source&table=institutions'
+    for(const [site,peer] of [[first,other],[other,first]]){
+        const access=authorization=>site.app.request(controls,{headers:{authorization}})
+        assert.equal((await access(site.session)).status,200)
+        assert.equal((await access(peer.session)).status,401)
+    }
+    let english
+    for(const path of paths){
+        const page=await first.render(new Request(origin+path))
+        const {publication,locale,lists:[grant]}=hint(await page.text())
+        specs.push({publication,locale,grant})
+        const ids=['3','1','9']
+        const input={componentId:grant.component,versionId:grant.version,page:0,pageSize:ids.length,
+            sortColumn:'id',direction:'asc',filters:[{column:'id',op:'in',value:ids}]}
+        const query=(site,prior,extra={})=>site.render(new Request(origin+path,{headers:{
+            'X-Frontbase-Offline':'records-v1','X-Frontbase-List':encodeURIComponent(JSON.stringify(input)),
+            ...(prior&&{[flag]:JSON.stringify(prior)}),...extra}}))
+        const legacy=await (await query(first)).json()
+        assert.equal(legacy.checkpoint,undefined)
+        const fresh=await query(first,nil(3))
+        assert.equal(fresh.status,200)
+        assert.equal(fresh.headers.get('cache-control'),'no-store')
+        const {records,checkpoint}=await fresh.json()
+        assert.deepEqual(records,legacy.records)
+        assert.deepEqual(records.map(r=>r.id),['1','3'])
+        assert.equal(checkpoint.revisions[2],null)
+        // ID 9 is excluded. Return its explicit tombstone even on a repeat.
+        const same=await (await query(first,checkpoint)).json()
+        assert.deepEqual(same.records,[])
+        assert.deepEqual(same.checkpoint,checkpoint)
+        const swapped=await (await query(first,{scope:checkpoint.scope,revisions:[...checkpoint.revisions].reverse()})).json()
+        assert.deepEqual(swapped.records.map(row=>row.id),['3'])
+        assert.equal((await query(other,checkpoint)).status,409)
+        assert.equal((await query(first,nil(2))).status,409)
+        assert.equal((await query(first,{...checkpoint,extra:1})).status,409)
+        for(const extra of [{Cookie:'session=1'},{Authorization:first.session},{'X-Project-Id':'other'}])
+            assert.equal((await query(first,checkpoint,extra)).status,403)
+        if(english)assert.equal((await query(first,english)).status,409)
+        else english=checkpoint
+        const allPresent={...input,pageSize:2,filters:[{column:'id',op:'in',value:['3','1']}]}
+        const headers={'X-Frontbase-List':encodeURIComponent(JSON.stringify(allPresent))}
+        const prior={scope:checkpoint.scope,revisions:checkpoint.revisions.slice(0,2)}
+        const full=await query(first,null,headers)
+        const delta=await query(first,prior,headers)
+        assert.equal(delta.status,204)
+        assert.equal(delta.headers.get(flag),prior.scope)
+        assert.equal((await delta.arrayBuffer()).byteLength,0)
+        assert.equal((await query(first,prior,{...headers,Authorization:first.session})).status,403)
+        console.log(locale,'legacy body bytes',(await full.arrayBuffer()).byteLength,'unchanged header bytes',JSON.stringify(prior).length)
+        console.log('PASS',locale,'anonymous scope, cross-tenant, account, locale, malformed and reordered ID checks')
+    }
+}
+async function browser(){
+    let tab,cdp
+    const connectivity=async disconnected=>{
+        offline=disconnected
+        await context.setOffline(disconnected)
+        await cdp.send('Network.overrideNetworkState',{offline:disconnected,latency:0,downloadThroughput:-1,uploadThroughput:-1})
+    }
+    async function launch(device,disconnected=false){
+        context=await chromium.launchPersistentContext(join(dir,device),{channel:process.env.CHROME_CHANNEL||undefined,
+            locale:device==='A'?'en-US':'ar-KW',viewport:{width:390,height:680},headless:true})
+        await context.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort())
+        tab=context.pages()[0]??await context.newPage()
+        tab.setDefaultTimeout(45000)
+        tab.on('pageerror',e=>console.error(e.message))
+        cdp=await context.newCDPSession(tab)
+        await connectivity(disconnected)
+    }
+    // Same build, viewer size, catalog and page. The control has no offline grant.
+    ordinary=true
+    await launch('control')
+    for(const path of paths){
+        for(const state of ['cold','repeat']){
+            const start=performance.now()
+            await tab.goto(origin+path,{waitUntil:'networkidle'})
+            assert.equal(await tab.locator('[data-fb-record-key="1"]').count(),1)
+            const stats=await tab.evaluate(()=>({
+                response:Math.round(performance.getEntriesByType('navigation')[0].responseEnd),
+                bytes:performance.getEntriesByType('resource').reduce((sum,e)=>sum+e.transferSize,0),
+                offline:performance.getEntriesByType('resource').filter(e=>e.name.includes('/offline-db/')).length
+            }))
+            assert.equal(stats.offline,0)
+            assert.equal(tab.workers().length,0)
+            console.log('control',path,state,JSON.stringify({...stats,heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,idle:Math.round(performance.now()-start)}))
+        }
+    }
+    assert.equal(calls.length,0)
+    await context.close()
+    ordinary=false
+    const copies=()=>tab.evaluate(async({modulePath,specs})=>{
+        const {savedCopy}=await import(modulePath)
+        return Promise.all(specs.map(spec=>savedCopy(spec)))
+    },{modulePath,specs})
+    const ready=()=>tab.getByText(/Read-only copies|نسخ محلية/).waitFor()
+    const reload=async(lang)=>{
+        const response=await tab.goto(origin+base+'records.html#'+lang)
+        assert.ok(response.ok()&&response.fromServiceWorker())
+        await ready()
+        assert.equal(await tab.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr')
+    }
+    const refresh=async fault=>{
+        await tab.evaluate(fault=>{window.fault=fault;document.querySelector('button').click()},fault)
+        if(fault==='interrupt')return tab.waitForFunction(()=>window.staged)
+        if(fault==='quota')return tab.getByText(/Refresh failed|تعذر التحديث/).waitFor()
+        if(fault==='deny')return tab.getByText(/No saved records|لا توجد سجلات/).waitFor()
+        await ready()
+    }
+    const selected=async(id,n)=>{
+        await tab.locator('[data-fb-record-key="'+id+'"]').first().evaluate(el=>el.firstElementChild.scrollIntoView())
+        await tab.locator('a[data-saved-count="'+n+'"]').waitFor({state:'attached'})
+    }
+    const seed=async(device)=>{
+        await launch(device)
+        for(const path of paths){
+            const start=performance.now()
+            await tab.goto(origin+path)
+            await tab.addStyleTag({content:'[data-fb-record-key]>* {display:block!important;min-height:950px} [data-react-component=Repeater]{display:block!important} [data-fb-record-key]:first-child{display:contents}'})
+            assert.equal(await tab.locator('[data-fb-record-key="4"]').count(),1)
+            await selected('1',1)
+            const firstSaved=performance.now()
+            await selected('2',2)
+            await selected('3',3)
+            const stats=await tab.evaluate(()=>({
+                response:Math.round(performance.getEntriesByType('navigation')[0].responseEnd),
+                bytes:performance.getEntriesByType('resource').reduce((sum,e)=>sum+e.transferSize,0),
+                dbBytes:performance.getEntriesByType('resource').filter(e=>e.name.includes('/offline-db/')).reduce((sum,e)=>sum+e.transferSize,0)
+            }))
+            console.log(device,path,JSON.stringify({...stats,heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,firstSave:Math.round(firstSaved-start),twoMore:Math.round(performance.now()-firstSaved)}))
+        }
+        const saved=await copies()
+        for(const {payload} of saved){
+            assert.deepEqual(payload.records.map(r=>r.id),['1','2','3'])
+            assert.ok(payload.records.every(r=>Object.keys(r.values).join()==='title'))
+            assert.equal(payload.checkpoint.revisions.length,3)
+        }
+        assert.notEqual(saved[0].payload.checkpoint.scope,saved[1].payload.checkpoint.scope)
+        assert.ok(calls.every(c=>!c.requested?.includes('4')))
+        await context.close()
+        return saved
+    }
+    await first.data.exec("INSERT INTO institutions(id,title,path,country) VALUES(4,'D unseen','/campus-4/',22)")
+    const savedA=await seed('A'),savedB=await seed('B')
+    await launch('A',true)
+    const started=performance.now()
+    await reload('en')
+    assert.equal(await tab.locator('li').count(),6)
+    assert.equal(await tab.locator('small').count(),2)
+    assert.ok((await tab.locator('small').first().innerText()).includes('3 on device'))
+    assert.deepEqual(await copies(),savedA)
+    console.log('PASS offline restart ms',Math.round(performance.now()-started))
+    for(const q of ['A campus','الجامعة الأولى']){
+        await tab.locator('input').fill(q)
+        assert.equal(await tab.locator('li').count(),1)
+    }
+    await tab.locator('input').fill('')
+    const before=calls.length
+    const completed=tab.waitForResponse(r=>r.request().url()===origin+paths[0]&&r.request().headers()['x-frontbase-offline']==='records-v1')
+    await connectivity(false)
+    await completed
+    await ready()
+    const unchanged=calls.slice(before)
+    assert.equal(unchanged.length,4)
+    assert.ok(unchanged.every(e=>e.status===204&&e.bytes===0))
+    assert.equal(unchanged.filter(e=>e.prior).length,2)
+    for(const {payload} of await copies())assert.equal(payload.records.length,3)
+    console.log('PASS unchanged refresh',JSON.stringify(unchanged.map(e=>[e.status,e.bytes])))
+    first.approve('عنوان معتمد جديد')
+    await refresh()
+    assert.equal(await tab.getByText('عنوان معتمد جديد',{exact:true}).count(),1)
+    const stable=await copies()
+    assert.deepEqual(stable[0].payload.checkpoint,savedA[0].payload.checkpoint)
+    assert.notDeepEqual(stable[1].payload.checkpoint,savedA[1].payload.checkpoint)
+    assert.deepEqual(calls.slice(-4).filter(e=>e.ids).map(e=>e.ids.length).sort(),[0,1])
+    console.log('PASS Arabic-only approval, unchanged English')
+    await first.data.exec("UPDATE institutions SET title='A changed' WHERE id=1")
+    first.approve('عنوان نهائي')
+    await first.data.exec('UPDATE institutions SET country=23 WHERE id=2')
+    await first.data.exec('DELETE FROM institutions WHERE id=3')
+    await refresh('quota')
+    assert.deepEqual(await copies(),stable)
+    await refresh('interrupt')
+    await context.close()
+    await launch('A',true)
+    await reload('ar')
+    assert.deepEqual(await copies(),stable)
+    console.log('PASS quota and interrupted transaction preserve old rows and checkpoints')
+    await connectivity(false)
+    await tab.getByText('عنوان نهائي',{exact:true}).waitFor()
+    const after=await copies()
+    for(const {payload} of after){
+        assert.deepEqual(payload.records.map(r=>r.id),['1'])
+        assert.equal(payload.checkpoint.revisions.length,1)
+    }
+    assert.equal(await tab.getByText('A changed',{exact:true}).count(),1)
+    console.log('PASS atomic retry, changed record, filter exit and deletion')
+    await context.close()
+    await launch('B',true)
+    await reload('ar')
+    assert.deepEqual(await copies(),savedB)
+    await connectivity(false)
+    await tab.getByText('عنوان نهائي',{exact:true}).waitFor()
+    assert.deepEqual((await copies()).map(v=>v.payload.checkpoint),after.map(v=>v.payload.checkpoint))
+    await first.filter([{field:'id',operator:'neq',value:9},{field:'country',operator:'eq',value:22}])
+    await refresh('deny')
+    assert.deepEqual(await copies(),[undefined,undefined])
+    assert.equal(calls.slice(-4).filter(c=>c.status===409).length,2)
+    await context.close()
+    console.log('PASS independent device recovery and Saved View revision mismatch')
+    await launch('A',true)
+    await reload('en')
+    active=other
+    const start=calls.length
+    await connectivity(false)
+    await tab.getByText(/No saved records/).waitFor()
+    assert.deepEqual(await copies(),[undefined,undefined])
+    assert.ok(calls.slice(start).length&&calls.slice(start).every(e=>e.status===204&&!e.requested))
+    console.log('PASS same origin tenant replacement, no IDs sent to replacement')
+}
+async function main(){
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+    origin='http://127.0.0.1:'+server.address().port
+    await mkdir(join(dir,'other'))
+    active=first=await fixture(dir,origin)
+    other=await fixture(join(dir,'other'),origin,{tenant:'other',projectId:'other-project'})
+    await protocol()
+    if(!process.argv.includes('--protocol'))await browser()
+}
+try{await main()}finally{
+    await context?.close()
+    server.close()
+    first?.close()
+    other?.close()
+    await rm(dir,{recursive:true,force:true,maxRetries:8,retryDelay:250})
+}

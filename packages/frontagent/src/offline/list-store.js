@@ -70,7 +70,7 @@ async function verifySite(db,{grant,publication},knownSite){
     if(site!==knownSite)await remove(db,"payload->'grant'->>'site' IS DISTINCT FROM $1",site)
     if(site!==grant.site||response.headers.get('X-Site-Version')!==publication)throw new Denied()
 }
-async function request(spec,page,ids){
+async function request(spec,page,ids,checkpoint){
     const {grant,locale,publication}=spec
     const url=new URL(grant.path,location.origin)
     if(url.origin!==location.origin || url.pathname+url.search!==grant.path || url.hash) throw new Denied()
@@ -78,9 +78,15 @@ async function request(spec,page,ids){
         sortColumn:'id',direction:'asc',filters:ids?[{column:'id',op:'in',value:ids}]:[]}
     const response=await fetch(url,{credentials:'omit',mode:'same-origin',cache:'no-store',redirect:'manual',
         signal:AbortSignal.timeout(20000),referrerPolicy:'no-referrer',
-        headers:{'X-Frontbase-Offline':'records-v1','X-Frontbase-List':encodeURIComponent(JSON.stringify(input))}})
+        headers:{'X-Frontbase-Offline':'records-v1','X-Frontbase-List':encodeURIComponent(JSON.stringify(input)),
+            ...(checkpoint?{'X-Frontbase-Checkpoint':JSON.stringify(checkpoint)}:{})}})
     if(response.status===429 || response.status>=500) throw Error('Refresh unavailable')
-    if(response.status!==200 || response.headers.get('X-Frontbase-Offline')!=='records-v1') throw new Denied()
+    if(response.headers.get('X-Frontbase-Offline')!=='records-v1')throw new Denied()
+    if(response.status===204&&validSite(checkpoint?.scope)&&checkpoint.revisions.every(validSite)&&
+        response.headers.get('X-Frontbase-Checkpoint')===checkpoint.scope&&response.headers.get('X-Site-Version')===publication){
+        return {records:[],total:ids.length,checkpoint}
+    }
+    if(response.status!==200)throw new Denied()
     const data=await response.json()
     const approved=data.grant
     if(data.publication!==publication || data.locale!==locale || !approved ||
@@ -91,6 +97,43 @@ async function request(spec,page,ids){
         data.records.some(r=>typeof r.id!=='string'||!r.id||ids&&!ids.includes(r.id)||
             Object.keys(r.values).some(k=>!grant.fields.includes(k))))throw new Denied()
     return data
+}
+
+// Checkpoints are positional, like the IDs in the fixed, bounded request.
+// Decode the entire batch before changing the candidate. An unchanged revision
+// requires the corresponding existing row. A null revision is a removal.
+function mergeViewed(batch,data,prior,current,revisions){
+    const rows=new Map(data.records.map(row=>[row.id,row]))
+    const next=data.checkpoint
+    if(rows.size!==data.records.length)throw Error('Duplicate offline row')
+    if(next===undefined){
+        // Compatibility with servers that return complete batches. Never mix a
+        // partial delta and an old server response in the same refresh.
+        if(prior.scope||data.total!==rows.size)throw Error('Missing checkpoint')
+        for(const id of batch)current.delete(id)
+        for(const row of data.records)current.set(row.id,row)
+        return null
+    }
+    if(!validSite(next?.scope)||prior.scope&&next.scope!==prior.scope)throw new Denied()
+    if(!Array.isArray(next.revisions)||next.revisions.length!==batch.length||
+        next.revisions.filter(Boolean).length!==data.total)throw Error('Incomplete checkpoint')
+    const updates=batch.map((id,index)=>{
+        const value=next.revisions[index],row=rows.get(id)
+        if(value===null&&!row)return
+        if(!validSite(value))throw Error('Invalid revision')
+        if(row)return row
+        if(value!==prior.revisions[index]||!current.has(id))throw Error('Missing changed row')
+        return current.get(id)
+    })
+    batch.forEach((id,index)=>{
+        current.delete(id)
+        revisions.delete(id)
+        if(updates[index]){
+            current.set(id,updates[index])
+            revisions.set(id,next.revisions[index])
+        }
+    })
+    return next.scope
 }
 
 // Read pages outside the transaction. Never replace a complete copy with a
@@ -117,6 +160,7 @@ async function reconcileLocked(db,spec,seen,full,viewer,copy,knownSite){
     if(viewer&&!same)return 0
     const previous=same?old.records:[]
     const current=new Map(previous.map(r=>[r.id,r]))
+    let checkpoint
     const saved=Date.now()
     const expires=saved+grant.maxAgeMinutes*60000
     try{
@@ -139,14 +183,26 @@ async function reconcileLocked(db,spec,seen,full,viewer,copy,knownSite){
             }
             if(current.size!==total)throw Error('Incomplete list')
         }else{
-            const ids=[...new Set([...(full?current.keys():[]),...seen])].slice(-grant.maxRows)
+            const last=same&&old.checkpoint
+            const revisions=new Map()
+            let scope=null,legacy=false
+            if(validSite(last?.scope)&&Array.isArray(last.revisions)&&last.revisions.length===previous.length&&
+                last.revisions.every(validSite)){
+                scope=last.scope
+                previous.forEach((r,i)=>revisions.set(r.id,last.revisions[i]))
+            }
+            // A pre-checkpoint copy needs a complete revalidation on first use.
+            const ids=[...new Set([...(full||!scope?current.keys():[]),...seen])].slice(-grant.maxRows)
             if(!ids.length)return
             for(let i=0;i<ids.length;i+=grant.pageSize){
                 const batch=ids.slice(i,i+grant.pageSize)
-                const data=await request(spec,0,batch)
-                for(const id of batch)current.delete(id)
-                for(const r of data.records)current.set(r.id,r)
+                const prior={scope,revisions:batch.map(id=>revisions.get(id)??null)}
+                const data=await request(spec,0,batch,prior)
+                if(legacy&&data.checkpoint!==undefined)throw Error('Server changed during refresh')
+                scope=mergeViewed(batch,data,prior,current,revisions)
+                legacy=!scope
             }
+            if(scope)checkpoint={scope,revisions:[...current.keys()].slice(-grant.maxRows).map(id=>revisions.get(id))}
         }
     }catch(error){
         if(error instanceof Denied&&same)await drop(db,key)
@@ -160,7 +216,9 @@ async function reconcileLocked(db,spec,seen,full,viewer,copy,knownSite){
     // Incremental additions cannot extend the lifetime of older rows.
     const deadline=same && !full && grant.coverage==='viewed'?Math.min(expires,old.expires):expires
     if(deadline<=Date.now()){await drop(db,key);return 0}
-    const payload=JSON.stringify({publication,locale,grant,records,expires:deadline})
+    // One JSONB row, one durable transaction. No cursor can advance ahead of
+    // a changed value or survive a rolled-back deletion.
+    const payload=JSON.stringify({publication,locale,grant,records,checkpoint,expires:deadline})
     await db.transaction(async tx=>{
         await tx.query('INSERT INTO public_lists(scope,saved,expires,payload) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT(scope) DO UPDATE SET saved=excluded.saved,expires=excluded.expires,payload=excluded.payload',
             [key,saved,deadline,payload])

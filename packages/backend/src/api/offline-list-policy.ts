@@ -20,7 +20,10 @@ const policy=z.object({
 
 // Stable across ordinary policy edits. Never serialize the tenant or deployment name.
 export async function offlineSite(owner:string,origin:string,deployment:string){
-    const input=new TextEncoder().encode(JSON.stringify([owner,origin,deployment]))
+    return fingerprint([owner,origin,deployment])
+}
+async function fingerprint(parts:unknown[]){
+    const input=new TextEncoder().encode(JSON.stringify(parts))
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',input)),b=>b.toString(16).padStart(2,'0')).join('')
 }
 
@@ -77,6 +80,38 @@ export function offlineRows(grant:Grant,query:LiveListRequest,rows:unknown[],tot
     }
     if(new TextEncoder().encode(JSON.stringify(records)).length>grant.maxBytes)return;
     return {records,total,grant};
+}
+
+// Stateless read checkpoints. The caller must run offlineRows on the current
+// authorized, localized projection first. A revision can only suppress a value.
+// It never chooses a table, relaxes a filter or grants access to a record.
+const digest=z.string().regex(/^[a-f0-9]{64}$/)
+const checkpointSchema=z.object({
+    scope:digest.nullable(),revisions:z.array(digest.nullable()).min(1).max(20),
+}).strict()
+export async function offlineDelta(data:NonNullable<ReturnType<typeof offlineRows>>,query:LiveListRequest,
+    publication:string,locale:string,viewScope:unknown,header:string){
+    const {grant,records}=data
+    const ids=query.filters[0]?.value
+    if(grant.coverage!=='viewed'||!Array.isArray(ids)||!viewScope||header.length>1536)return
+    let prior
+    try{prior=checkpointSchema.parse(JSON.parse(header))}catch{return}
+    if(prior.revisions.length!==ids.length||(!prior.scope&&prior.revisions.some(Boolean)))return
+    const scope=await fingerprint(['anonymous-viewed-v1',grant.site,publication,locale,grant.path,
+        grant.component,grant.version,grant.revision,grant.pageSize,viewScope,'id:in:asc'])
+    if(prior.scope&&prior.scope!==scope)return
+    const byId=new Map(records.map(r=>[r.id,r]))
+    // Align to requested IDs, never to database result order. Null explicitly
+    // withdraws a deleted, filtered or otherwise unavailable record.
+    const revisions=await Promise.all(ids.map(id=>{
+        const row=byId.get(String(id))
+        return row?fingerprint([scope,row.id,grant.fields.map(field=>row.values[field])]):null
+    }))
+    const changed=records.filter(row=>{
+        const at=ids.indexOf(row.id)
+        return revisions[at]!==prior.revisions[at]
+    })
+    return {...data,records:changed,checkpoint:{scope,revisions}}
 }
 
 // A deployment grants the maximum scope. Builder manages coverage only.

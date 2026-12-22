@@ -14,12 +14,13 @@ import {createSecretCipher} from '../dist/db/secret-cipher.js'
 import {SyncStore} from '../dist/api/sync-store.js'
 
 // Use an isolated principal and a local translation provider fixture. Never expose this fixture beyond loopback.
-export async function fixture(dir,origin){
-    const tenant='_root', secret=crypto.randomUUID(), session=crypto.randomUUID()
+export async function fixture(dir,origin,{tenant='_root',projectId='proof-project'}={}){
+    const secret=crypto.randomUUID(), session=crypto.randomUUID()
     const db=sqliteRunner(':memory:'), url=pathToFileURL(join(dir,'catalog.db')).href
     const data=sqliteRunner(url)
     await migrateUp(db)
     const now=new Date().toISOString()
+    if(tenant!=='_root')await db.exec('INSERT INTO tenants (slug,name,created_at) VALUES (?,?,?)',[tenant,tenant,now])
     const cipher=await createSecretCipher(secret),store=new SyncStore(db,tenant,cipher)
     await store.createDatasource({name:'Campuses',kind:'sqlite',config:{url}},'source',now)
     await data.exec('CREATE TABLE institutions(id INTEGER PRIMARY KEY,title TEXT,path TEXT,country INTEGER)')
@@ -68,7 +69,8 @@ export async function fixture(dir,origin){
         {path:'/local/',source:'remote',table:'institutions',schema:'public',fields:['title'],component:'test-explicit'}]})
     await store.createDatasource({name:'Reference',kind:'supabase',config:{url:'https://reference.example.test',serviceKey:'fixture'}},'remote',now)
     await store.createView({name:'Reference',datasource_id:'remote',target_table:'institutions'},'reference',now)
-    const scope={tenantId:tenant,projectId:'proof-project'},contextFingerprint='a'.repeat(64)
+    let approval
+    const scope={tenantId:tenant,projectId},contextFingerprint='a'.repeat(64)
     await store.createDatasource({name:'Languages',kind:'supabase',config:{url:'https://translations.example.test',serviceKey:'fixture'}},'translations',now)
     await db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?)',[tenant,'translation_storage:v1',JSON.stringify({
         revision:1,projectId:scope.projectId,configuration:{version:1,datasourceId:'translations',endpoint:'postgrest',namespace:'translations'}
@@ -84,7 +86,7 @@ export async function fixture(dir,origin){
         const unitId=await translationUnitId(scope,unit.resource), fingerprint=await messageSourceFingerprint(unit)
         return Response.json(p_input.unitIds.includes(unitId)?[{unitId,snapshot:{version:2,
             source:{unit:{scope},sourceVersion:1,fingerprint,contextFingerprint},
-            head:{scope,unitId,locale:'ar',sourceVersion:1,sourceFingerprint:fingerprint,contextFingerprint,text:title==='A campus'?'الجامعة الأولى':'الجامعة المعدلة'}
+            head:{scope,unitId,locale:'ar',sourceVersion:1,sourceFingerprint:fingerprint,contextFingerprint,text:approval??(title==='A campus'?'الجامعة الأولى':'الجامعة المعدلة')}
         }}]:[])
     }
     const app=await createApiApp({makeRunner:()=>db,sessionSecret:secret,externalFetch,offlineLists,
@@ -145,5 +147,8 @@ export async function fixture(dir,origin){
         }
         options.offlineLists=JSON.stringify(config)
     }
-    return {app,session,render,data,replace,close(){db.close();data.close()}}
+    return {app,session,render,data,replace,
+        ordinary:req=>renderLiveLayoutPublication(db,tenant,req,{...options,offlineLists:undefined}),
+        approve:value=>{approval=value},
+        filter:filters=>store.updateView('campuses',{filters},new Date().toISOString()),close(){db.close();data.close()}}
 }
