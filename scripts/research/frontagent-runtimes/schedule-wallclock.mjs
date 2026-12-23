@@ -276,15 +276,19 @@ const snap = s => s && ({
 });
 
 // Record what each reviewer answered. Exactness is a model measurement, not a
-// scheduling assertion. A competing value from the same record is a violation.
-function recordAnswers(label, replies, expected, record) {
+// scheduling assertion. `strict` is for a schedule that has the exact-field
+// check on (a field is assigned to each reviewer): there a competing value from
+// the same record must never be delivered, so it is asserted. Without the
+// check the review delivers what the reviewer wrote, by design; such an answer
+// is recorded under modelAnswers and counted in the summary, not asserted.
+function recordAnswers(label, replies, expected, record, strict = true) {
     const others = record.filter(v => !expected.includes(v));
     const competing = replies.filter(r => others.includes(r));
     const entry = {
-        label, replies, designed: expected, exact: replies.length === expected.length && replies.every((r, i) => r === expected[i]), competing,
+        label, replies, designed: expected, exact: replies.length === expected.length && replies.every((r, i) => r === expected[i]), competing, exactFieldCheck: strict,
     };
     results.modelAnswers.push(entry);
-    assert.deepEqual(competing, [], label + ' delivered a competing value from the record');
+    if (strict) assert.deepEqual(competing, [], label + ' delivered a competing value from the record');
     return entry;
 }
 
@@ -503,11 +507,13 @@ async function runSetup() {
     //   host has been restarted past the expiry of X.
     const T0 = Date.now();
     const firstT = T0 + 1 * MIN, firstA = T0 + 2 * MIN, firstX = T0 + 5.5 * MIN, firstB = T0 + 12 * MIN;
-    // T: three eligible slots across three Frontbase restarts.
+    // T: three eligible slots across three Frontbase restarts. No exact-field
+    // check, so its states depend only on the scheduler.
     const sT0 = await clients.T.approve({ model: MODEL, text: 'Region: Tokyo\nSite: Osaka\nBackup: Kyoto', reviewers: [ref(DR), ref(DS)], timeZone: 'UTC', first: firstT, intervalMinutes: 15, limit: 3, policy: 'fixed' });
-    // A: two slots with a PostgreSQL and Frontbase restart in between.
+    // A: two slots with a PostgreSQL and Frontbase restart in between, with the
+    // exact-field check on (one field per reviewer).
     const sA0 = await clients.A.approve({
-        model: MODEL, text: 'Region: Kuwait\nSite: Hawalli\nBackup: Salmiya',
+        model: MODEL, text: 'Region: Kuwait\nSite: Hawalli\nBackup: Salmiya', fields: ['Region', 'Site'],
         reviewers: [ref(DR), ref(DS)], timeZone: 'Asia/Kuwait', first: firstA, intervalMinutes: 15, limit: 2, policy: 'fixed',
     });
     // X: Frontbase is stopped before slot 2 and restarted only after expires.
@@ -540,10 +546,10 @@ async function runSetup() {
         threadsConfigured: results.threads, context: results.context, cacheRamMiB: results.cacheRamMiB,
     };
     results.plans = {
-        T: { slots: [firstT, firstT + 15 * MIN, firstT + 30 * MIN].map(t => new Date(t).toISOString()), expiresUtc: new Date(sT0.expires).toISOString(), checked: false },
-        A: { slots: [firstA, firstA + 15 * MIN].map(t => new Date(t).toISOString()), expiresUtc: new Date(sA0.expires).toISOString(), checked: true },
-        X: { slots: [firstX, firstX + 15 * MIN].map(t => new Date(t).toISOString()), expiresUtc: new Date(sX0.expires).toISOString(), checked: true },
-        B: { slots: [firstB, firstB + 15 * MIN].map(t => new Date(t).toISOString()), expiresUtc: new Date(sB0.expires).toISOString(), checked: false, pausedAtApproval: true },
+        T: { slots: [firstT, firstT + 15 * MIN, firstT + 30 * MIN].map(t => new Date(t).toISOString()), expiresUtc: new Date(sT0.expires).toISOString(), exactFieldCheck: false },
+        A: { slots: [firstA, firstA + 15 * MIN].map(t => new Date(t).toISOString()), expiresUtc: new Date(sA0.expires).toISOString(), exactFieldCheck: true },
+        X: { slots: [firstX, firstX + 15 * MIN].map(t => new Date(t).toISOString()), expiresUtc: new Date(sX0.expires).toISOString(), exactFieldCheck: false },
+        B: { slots: [firstB, firstB + 15 * MIN].map(t => new Date(t).toISOString()), expiresUtc: new Date(sB0.expires).toISOString(), exactFieldCheck: false, pausedAtApproval: true },
     };
     log('setup_complete', { T0Utc: new Date(T0).toISOString(), skewMs, ...Object.fromEntries(Object.entries(results.plans).map(([k, v]) => [k + 'SlotsUtc', v.slots])) });
 }
@@ -554,13 +560,15 @@ async function runSlot1() {
     const A = await clientFor('A', priv), X = await clientFor('X', priv), T = await clientFor('T', priv);
     // Slot 1 of T runs while no client is connected at all.
     const t1 = await waitForSlot(MAIL.T, 1, 300000);
-    recordAnswers('T.slot1', t1.reviews.map(r => r.reply), ['Tokyo', 'Osaka'], priv.record.T);
+    recordAnswers('T.slot1', t1.reviews.map(r => r.reply), ['Tokyo', 'Osaka'], priv.record.T, false);
 
     const a1 = await waitForStateInDb(env.ADMIN_EMAIL, r => r.used >= 1 && r.state !== 'running', 300000, 500);
     await waitUntil(priv.firstA + 45000, 'A slot 1');
     const sA1 = await A.status();
     assert.equal(sA1.used, 1, 'A slot 1 used');
-    assert.equal(sA1.state, 'ready', 'A slot 1 state');
+    // With the exact-field check on, a withheld reply ends the schedule as
+    // `unverified` instead of leaving it `ready`. Both are scheduling outcomes.
+    assert.ok(['ready', 'unverified'].includes(sA1.state), 'A slot 1 must leave the schedule ready, or unverified when a reply is withheld, got ' + sA1.state);
     recordAnswers('A.slot1', sA1.reviews.map(r => r.reply), ['Kuwait', 'Hawalli'], priv.record.A);
     results.exercises.A_slot1 = { ...snap(sA1), receipts: receipts(sA1, [priv.firstA]) };
 
@@ -587,7 +595,7 @@ async function runSlot1() {
     results.exercises.T_slot1 = { ...snap(tRow), receipts: receipts(tRow, [priv.firstT, priv.firstT + 15 * MIN, priv.firstT + 30 * MIN]) };
 
     const x1 = await waitForSlot(MAIL.X, 1, 300000);
-    recordAnswers('X.slot1', x1.reviews.map(r => r.reply), ['EXPIRY_SENTINEL_99'], priv.record.X);
+    recordAnswers('X.slot1', x1.reviews.map(r => r.reply), ['EXPIRY_SENTINEL_99'], priv.record.X, false);
     results.exercises.X_slot1 = { ...snap(x1), receipts: receipts(x1, [priv.firstX, priv.firstX + 15 * MIN]) };
     log('slot1_complete', {
         tDriftMs: results.exercises.T_slot1.receipts[0].driftMs, aDriftMs: results.exercises.A_slot1.receipts[0].driftMs,
@@ -797,7 +805,7 @@ async function runSlot2() {
     await waitUntil(expectedSlot2A + 45000, 'A slot 2');
     const sA2 = await A.status();
     assert.equal(sA2.used, 2, 'A slot 2 used');
-    assert.equal(sA2.state, 'completed', 'A slot 2 state');
+    assert.ok(['completed', 'unverified'].includes(sA2.state), 'A slot 2 must complete the schedule, or leave it unverified when a reply is withheld, got ' + sA2.state);
     recordAnswers('A.slot2', sA2.reviews.map(r => r.reply), ['Kuwait', 'Hawalli'], priv.record.A);
     const dbA = dbRow(env.ADMIN_EMAIL);
     assert.equal(dbA.hasText, false, 'a completed schedule must erase its prompt text');
@@ -809,7 +817,7 @@ async function runSlot2() {
     assert.equal(t2.used, 2, 'T slot 2 used');
     assert.equal(t2.state, 'ready', 'T slot 2 state');
     assert.equal(t2.nextMs, priv.firstT + 30 * MIN, 'T must point at its third slot');
-    recordAnswers('T.slot2', t2.reviews.map(r => r.reply), ['Tokyo', 'Osaka'], priv.record.T);
+    recordAnswers('T.slot2', t2.reviews.map(r => r.reply), ['Tokyo', 'Osaka'], priv.record.T, false);
     results.exercises.T_slot2 = { ...snap(t2), receipts: receipts(t2, [priv.firstT, priv.firstT + 15 * MIN, priv.firstT + 30 * MIN]) };
 
     // D: one slot skipped while paused. A stale version is refused; a fresh
@@ -877,7 +885,7 @@ async function runExpiry() {
     assert.equal(b2.used, 1);
     assert(b2.nextMs > b2.expiresMs, 'B must reproduce next > expires');
     assert.equal(b2.nextMs - b2.expiresMs, 10 * MIN, 'next must be one interval past expires');
-    recordAnswers('B.slot2', b2.reviews.map(r => r.reply), ['Beirut'], priv.record.B);
+    recordAnswers('B.slot2', b2.reviews.map(r => r.reply), ['Beirut'], priv.record.B, false);
     results.exercises.B_next_after_expires = { ...snap(b2), receipts: receipts(b2, [priv.firstB, priv.firstB + 15 * MIN, priv.firstB + 30 * MIN]), nextAfterExpires: true };
     log('done_B_slot2_next_after_expires', { nextUtc: b2.next, expiresUtc: b2.expires, expiresInMs: b2.expiresMs - Date.now() });
 }
@@ -914,7 +922,7 @@ async function runFinal() {
     assert.equal(t.used, 3, 'T must run three slots');
     assert.equal(t.state, 'completed', 'T must complete on its third slot');
     assert.equal(t.hasText, false, 'a completed schedule must erase its prompt text');
-    recordAnswers('T.slot3', t.reviews.map(r => r.reply), ['Tokyo', 'Osaka'], priv.record.T);
+    recordAnswers('T.slot3', t.reviews.map(r => r.reply), ['Tokyo', 'Osaka'], priv.record.T, false);
     const rec = receipts(t, [priv.firstT, priv.firstT + 15 * MIN, slot3]);
     const intervals = rec.slice(1).map((r, i) => Date.parse(r.claimedUtc) - Date.parse(rec[i].claimedUtc));
     assert(intervals.every(ms => Math.abs(ms - 15 * MIN) < 90000), 'T must keep real 15-minute intervals: ' + JSON.stringify(intervals));
@@ -943,8 +951,13 @@ async function runFinal() {
     results.checks.providerTotals = { expectedLaunches: expected, observed: total };
     assert.equal(total.launches, expected, 'every provider task must be an approved dispatch');
     const answers = results.modelAnswers;
+    const checked = answers.filter(a => a.exactFieldCheck);
+    // With the exact-field check on, a competing value is never delivered.
+    assert.equal(checked.filter(a => a.competing).length, 0, 'a schedule with the exact-field check delivered a competing value');
     results.summary = {
         slotsClaimed: answers.length, exactAnswerSets: answers.filter(a => a.exact).length, competingDelivered: answers.filter(a => a.competing).length,
+        withExactFieldCheck: checked.length, competingDeliveredWithExactFieldCheck: 0,
+        withoutExactFieldCheck: answers.length - checked.length, competingDeliveredWithoutExactFieldCheck: answers.filter(a => !a.exactFieldCheck && a.competing).length,
         conditionalCasesAsDesigned: ['C1', 'C2', 'C3', 'C4'].filter(l => results.exercises[l]?.asDesigned).length,
         providerTasks: total, restarts: results.restarts,
     };
