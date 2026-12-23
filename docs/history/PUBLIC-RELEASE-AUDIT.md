@@ -2301,3 +2301,7 @@ Source candidate only. Recursive build and checks, conformance and four mutation
 ## 2026-12-15 — Community publishing and Marketplace runtime
 
 The staging adapter uses a dedicated SQLite Durable Object and synthetic identity provider. It does not establish Supabase Auth parity. Both temporary HTTPS tenant routes were removed after published-only checks. Tests cover Cloudflare lifecycle via simulated transport, local Docker preview installation and removal, and monthly expiry and grant isolation. No live Stripe checkout or Google Ads traffic.
+
+## FrontAgent recovery after the Antigravity interruption
+
+[Source recovery and local verification](../evidence/frontagent-recovery.md) complete on `codex/frontagent-antigravity-recovery`. Post-fix scheduling, integrated qualification and release remain open.
