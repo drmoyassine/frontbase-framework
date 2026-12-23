@@ -10,7 +10,7 @@
 | Branch | `codex/frontagent-release-completion`, pushed to `origin`. Never force-push, rebase or reset it. |
 | Recovery point | `f79d45b79b59f5a422def1b0e7bc18fa7717b24f` on `codex/frontagent-antigravity-recovery` is immutable. Its worktree under `.codex/worktrees/fa-rescue` was left untouched. |
 | Original base | `a6f608a4938c253b5f093a6e34508dfbfb1f97f2`. At start this equalled `origin/main`; the recovery was 0 behind and 3 ahead. |
-| Commits on this branch so far | `b06acb77` claim and checkpoint · `d3a940b5` scheduling harness · `9f333a24` checkpoint · `968ca3fb` Module 5 repairs · `38949bd5` Module 8 repairs · then the commit that adds this revision. |
+| Commits on this branch so far | `b06acb77` claim and checkpoint · `d3a940b5` scheduling harness · `9f333a24` checkpoint · `968ca3fb` Module 5 repairs · `38949bd5` Module 8 repairs · `2c3a34d7` benchmark tooling and bank 2 · `f2763564` scheduling harness unit tests · `e9defffd` Module 4 repairs · `8bd0d26e` settings suite timeout · `1f0e3351` Module 6 repairs · `79358fe3` scoped record · `21c1ebd9` CI module suites · `aa40e5db` memory-floor override · `99f9155a` browser harness reserve · `2f6b5f51` benchmark cleanup · `7b312656` regenerated Vercel artifact · `eac66354` live bank 1 regression · then the commit that adds this revision. |
 | Feature freeze | Through Module 8D. Only completion of agreed capabilities, defect repair, reliability and acceptance gaps. |
 | Owner approval still required | The exact npm version and dist-tag before publication; any hosted Vercel deployment while its hold stands; every open decision in [Owner decisions](#owner-decisions-needed). |
 
@@ -51,12 +51,12 @@ All eight pinned assets from [the manifest](benchmarks/frontagent-f61/manifest.j
 | # | Workstream | State | Evidence |
 | --- | --- | --- | --- |
 | 0 | Recovery verification, reading, claim, checkpoint | **Locally verified** | This file |
-| 1 | Scoped implementations (Modules 4, 5, 6, 8) | **Audited. Module 8 and Module 5 repaired, locally verified in part and committed. Module 4 repaired and reviewed, one test rerun owed. Module 6 repair in progress.** | [Audit](#workstream-1-independent-audit) |
-| 2A | Module 8 benchmark | **Preserved artifacts verified. Weakness in the denial receipt found and fixed. Fresh bank frozen. Live regression and fresh run not started (memory).** | [Benchmark](#workstream-2a-module-8-benchmark) |
-| 2B | Real elapsed-time Docker scheduling | **Harness repaired and extended; image build and live run not started (memory).** | [Harness notes](#workstream-2b-scheduling-harness) |
-| 3 | Integrated regression across Modules 0–8 | Not started | — |
-| 4 | Offline, cross-device, PostgreSQL and application checks | Not started; a disposable PostgreSQL helper is prepared | — |
-| 5 | Security gates, CI, integration, merge | **CI change drafted, uncommitted. Automatic triggers checked.** | [CI and merge facts](#ci-and-merge-facts) |
+| 1 | Scoped implementations (Modules 4, 5, 6, 8) | **Audited, repaired, locally verified and committed** for all four modules. The live Chrome probes of Module 6 remain to be run. | [Audit](#workstream-1-independent-audit) |
+| 2A | Module 8 benchmark | **Preserved artifacts verified. Denial weakness fixed. Fresh bank frozen. Live regression on bank 1: 693/700 (99.0%), zero competing values. Live run on bank 2 and the checks-off control: in progress.** | [Benchmark](#workstream-2a-module-8-benchmark) |
+| 2B | Real elapsed-time Docker scheduling | **Harness repaired, extended and unit-tested. Image build in progress; live run not started.** | [Harness notes](#workstream-2b-scheduling-harness) |
+| 3 | Integrated regression across Modules 0–8 | Scripted (21 steps); not started | — |
+| 4 | Offline, cross-device, PostgreSQL and application checks | Scripted (19 steps) once a disposable PostgreSQL exists; not started | — |
+| 5 | Security gates, CI, integration, merge | **CI change committed. Workspace build and type check pass; the committed Vercel artifact is regenerated. The remaining 23 gate steps are queued.** | [CI and merge facts](#ci-and-merge-facts) |
 | 6 | Production deployment and live qualification | Not started; hosts fingerprinted | [Deployment baseline](#standing-constraints-read-from-the-history-ledgers) |
 | 7 | npm release preparation and deployment qualification | Not started; registry state checked | [Owner decisions](#owner-decisions-needed) |
 
@@ -82,10 +82,10 @@ Four read-only auditors checked every claimed row of [the scoped-implementations
 | 8 | The scan loop logged a fixed warning without the schedule key or error name. | **Repaired and committed.** Only the logging half; whether an authority error should also revoke is an owner decision. |
 | 8 | No test proved scheduling stays closed without the Docker clock; the fixture missed several branches; comparison counts used untrimmed text; the result-time warning was missing. | **Repaired and committed.** Fixture green on SQLite and a disposable PostgreSQL 15; closed-mode guard green; console suite 7/7. |
 | 5 | The graph compiler did not validate the `toolCalling` enum; the tool exception was editable in Visual loop but hidden in Steps without tools; keyboard users could not activate a node; an invalid unrelated field blocked stage edits with a confusing message; parity was overstated. | **Repaired and committed** (`968ca3fb`). Graph suites 22/22, agent tests, settings round trips, harness parity and profile tests passed. One justified deviation: React Flow 11 emits no selection callback for controlled nodes, so keyboard selection uses its node-change event. |
-| 4 | A saved view kept stale display preferences after a rename elsewhere, and a “Save display” button could write them back. The prose verifier rejected correct replies whose one-letter label also occurs inside a connector word (“A has 9”). No test covered the new editors, the history wiring or the offline reopen with preferences. The path list omitted the unverified generic views path. | **Repaired, not yet committed.** All of the agent's steps passed (console view suite 88/88, history 19/19, console type check, package sizes, binder and parity). The production changes were reviewed by hand. |
-| 6 | The Tools-only guard chain is real and tested, but the recovery wired a **second production action, a Skills panel**, which the frozen plan does not approve (“Opening Tools is the only action”), without opt-in, documentation or a test of the real wiring. The generalized `invokeAction` accepted any single true-valued result key, and a null registry entry produced a raw `TypeError`. | **Repair in progress:** Tools restored as the only registered action, the generic registry kept, both validator gaps tightened, tests added. |
+| 4 | A saved view kept stale display preferences after a rename elsewhere, and a “Save display” button could write them back. The prose verifier rejected correct replies whose one-letter label also occurs inside a connector word (“A has 9”). No test covered the new editors, the history wiring or the offline reopen with preferences. The path list omitted the unverified generic views path. | **Repaired and committed** (`e9defffd`). View suite 89/89, history 19/19, agent package tests, binder, parity, settings and console type check pass on the final source. |
+| 6 | The Tools-only guard chain is real and tested, but the recovery wired a **second production action, a Skills panel**, which the frozen plan does not approve (“Opening Tools is the only action”), without opt-in, documentation or a test of the real wiring. The generalized `invokeAction` accepted any single true-valued result key, and a null registry entry produced a raw `TypeError`. | **Repaired and committed** (`1f0e3351`). Tools is the only registered action; the generic registry is kept; both validator gaps are tightened. 37/37 across the two files, CI console subset 56/56. |
 
-Two refinements were added by hand after the Module 4 agent finished and are **not yet re-tested**:
+Two refinements were added by hand after the Module 4 agent finished; both are tested and committed with it:
 
 - A Card or Metric value may break lines (through the JSON escape); every other control, bidi and line-separator character is rejected. Applying the title's check to values unchanged would have rejected legitimate multi-line Card text.
 - The slow “maps only to existing builder entries” test now loads the builder palette in `beforeAll` instead of racing the unchanged 5 s limit inside the test.
@@ -95,18 +95,19 @@ Known limits left as documented, not fixed: with no tools selected the Visual lo
 ## Workstream 2A — Module 8 benchmark
 
 - **Preserved artifacts.** All ten files in [the benchmark directory](benchmarks/frontagent-f61/README.md) match the manifest byte size and SHA-256. Bank 1 (700 cases, 16 denials) regenerates byte-for-byte: `casesSha256 df70aed2…`, file digest `7be1dc83…`.
-- **Weakness found.** In the preserved denial receipt every one of the 16 refusals was HTTP 400: the harness built reviewer references from objects carrying an extra `instructions` key, so the strict schema refused them before each case's intended path ran. “16/16 blocked” was true but proved less than it claimed. The 675/700 live result is unaffected (its references were built correctly). The harness now sends only `id` and `revision` and asserts each denial's intended status (400 for input and schema refusals, 403 for authority, model, owner and routing-tag refusals). The corrected run is in progress.
+- **Weakness found.** In the preserved denial receipt every one of the 16 refusals was HTTP 400: the harness built reviewer references from objects carrying an extra `instructions` key, so the strict schema refused them before each case's intended path ran. “16/16 blocked” was true but proved less than it claimed. The 675/700 live result is unaffected (its references were built correctly). The harness now sends only `id` and `revision` and asserts each denial's intended status (400 for input and schema refusals, 403 for authority, model, owner and routing-tag refusals). The corrected receipt has every denial on its intended path with zero dispatches.
+- **Live regression on bank 1** after the validator repair (real Docker Qwen, 4,096 tokens, six threads requested and observed, 128 MiB cache cap, serial, 25 minutes): **693/700 full passes (99.0%)**, every category 97–100%, 7 supported answers withheld (down from 25), 0 competing values raw or delivered, 0 false agreement or disagreement, 0 dispatch errors in 1,300 calls. The 18 recovered answers are the non-canonical-spacing cases predicted by re-scoring. This is a regression on known inputs, not an independent estimate. Lowest free memory during the run: 1,431 MiB. Details in [the Module 8 evidence](frontagent-module8.md#live-regression-on-bank-1-after-the-validator-repair-23-december-2026).
 - **Scorer.** It now recognises a copy of the assigned original line in any spacing the field picker accepts. It stays independent of the production parser.
 - **Fresh bank 2** ([case file](benchmarks/frontagent-f61/module8-cases-v2.json), [seed record](benchmarks/frontagent-f61/module8-cases-v2-seed20261223.sha256.json)): seed `20261223`, eleven new business-neutral domains, 700 unique cases, all 77 category-by-domain combinations, 100 non-canonical-spacing records, 218 distinct gold answers, and no record line, value or field label shared with bank 1. `casesSha256 50d6d287…`, `domainsSha256 8fc25a6e…`, file digest `1e1117c3…`. Frozen before the first inference on it. An earlier draft used only five of ten domains because the generator's index step skips every second domain when the count is even; that is why the bank has eleven.
-- **Still to run** (each waits for memory): the live regression on bank 1 and the live fresh run on bank 2, with the denials, at 4,096 tokens and six threads with the 128 MiB cache cap, then scoring and a checks-off control.
+- **Still to run:** the live fresh run on bank 2, its score and a checks-off control (in progress).
 
 ## Workstream 2B — scheduling harness
 
 The recovered [wall-clock harness](../../scripts/research/frontagent-runtimes/schedule-wallclock.mjs) had never run end to end. Reading it against the scheduler showed: it hard-coded a Postgres image the Compose file does not use; its crash-after-claim check expected `interrupted` about 50 seconds after a restart although production leaves a crashed claim `running` until its 60-second deadline; its “cancel in flight” check never confirmed the request had reached the model; it counted a request-path log line that the pinned `llama.cpp` image never writes (the server logs one `slot launch_slot_` line per inference task); its expiry exercise restarted the host only *after* `expires`, which passes with or without the `b1bc44e` fix; and it used two-slot schedules with no three-slot, cross-owner or visitor coverage.
 
-The harness was repaired and extended and has passed a syntax check only. **It has not been executed.** It keeps every original exercise and adds a three-slot schedule across three restarts, a genuine `next > expires` reproduction with the host running, cross-owner and visitor denials, database checks that clearing removes results and activity, per-slot receipts, restart records and provider totals that must account for every dispatch. Scheduling properties are asserted strictly; whether the model returned the designed answer is recorded separately.
+The harness was repaired and extended. **It has not been executed against Docker.** Its pure parts are unit-tested: authenticator codes against the RFC 4648 and RFC 6238 vectors and an independent derivation, receipts, conditional states and the log-mark offset (`schedule-wallclock.test.mjs`, 7/7, also in CI). Its sign-in and enrolment flow was checked against the real account routes by reading them. It keeps every original exercise and adds a three-slot schedule across three restarts, a genuine `next > expires` reproduction with the host running, cross-owner and visitor denials, database checks that clearing removes results and activity, per-slot receipts, restart records and provider totals that must account for every dispatch. Scheduling properties are asserted strictly; whether the model returned the designed answer is recorded separately.
 
-**Image build.** The official Dockerfile build does not fit this host as written: inside Docker the development install exceeded 1.6 GiB and was killed, and the console build alone peaks at 2.1 GiB (1.72 GiB with the V8 heap bounded to 1,536 MiB, with byte-identical output). The remedy is a private copy of the official Dockerfile with one added line that bounds the heap in the intermediate build stage (runtime stages do not inherit it), built inside a dedicated builder capped at 2 GiB with one build step and one package build at a time. It needs about 4.35 GiB free and **has not been run**. The official build is still proven where it belongs, in CI and on the deployment host. The older local image `frontbase-npm-proof-3eccd0405a-cms` predates both Module 8D and the expiry fix and cannot be used.
+**Image build.** The official Dockerfile build does not fit this host as written. Measurements: inside Docker the development install exceeded 1.6 GiB and was killed; the console build peaks at 2.1 GiB (1.72 GiB with the V8 heap bounded to 1,536 MiB, byte-identical output; 1,024 MiB of heap runs out of memory); the whole package build peaks near 2 GiB and a 2 GiB builder cap killed it. The remedy is a private copy of the official Dockerfile with one added line that bounds the heap in the intermediate build stage (runtime stages do not inherit it), built inside a dedicated builder now capped at 2,800 MiB with one build step and one package build at a time. It needs about 3.9 GiB free to start. The install layers are cached; the second attempt is queued. The official build is still proven where it belongs, in CI and on the deployment host. The older local image `frontbase-npm-proof-3eccd0405a-cms` predates both Module 8D and the expiry fix and cannot be used.
 
 ## CI and merge facts
 
@@ -156,7 +157,7 @@ Line numbers refer to the ledgers on this branch before this session's claim ent
 | Console | `vitest run screenCheck.test.ts` | Pass 26/26 (baseline) |
 | Console | `vitest run WorkspaceLoopEditor.test.tsx` | Pass 4/4 (baseline) |
 | Console | `vitest run WorkspaceTestPanel.test.tsx` | Pass 4/4 (baseline) |
-| Console | `vitest run FrontAgentSettings.test.tsx` | **Fail, 6/7** — see [Remaining failures](#remaining-failures) |
+| Console | `vitest run FrontAgentSettings.test.tsx` | Fail 6/7 at baseline (one test over 5 s on a loaded host); **pass 7/7** after `8bd0d26e` |
 | View binder | `node scripts/research/frontagent-runtimes/view-bindings.mjs` | Pass, 100/100 |
 | Module 4 parity | `node scripts/research/frontagent-runtimes/module4.mjs` | Pass |
 | Package sizes | `node scripts/quality/package-sizes.mjs` | Pass after Module 4 |
@@ -165,11 +166,35 @@ Line numbers refer to the ledgers on this branch before this session's claim ent
 | Console build, heap 1,536 MiB | `pnpm --filter @frontbase/console run build` with `NODE_OPTIONS=--max-old-space-size=1536` | Pass, 101 s, peak process 1,719 MiB, output hashes identical |
 | Benchmark artifacts | SHA-256 against the manifest | 10 of 10 match |
 | Bank 1 regeneration | `module8-independent.mjs generate --seed 20261222 …` | Identical to the recorded digest |
+| Benchmark harness unit tests | `schedule-wallclock.test.mjs`, `memory-floor.test.mjs` | Pass 7/7 and 5/5 |
+| Module 6 suites | `screenCheck.test.ts`, `ScreenCheckControl.test.tsx` | Pass 37/37; CI console subset 56/56 |
+| Module 4 suites on the final source | `WorkspaceView.test.tsx`, `WorkspaceHistory.test.tsx`, agent package tests, binder, parity, settings, console type check | All pass (view 89/89, history 19/19) |
+| Denial receipt, corrected | `module8-independent.mjs run --denials --fixture` | Pass: 16 of 16 on their intended paths, 0 dispatches |
+| Stored outputs re-scored | `module8-independent.mjs score` on the preserved bank 1 results | Every outcome unchanged: 675/700; 18 of the 25 withheld were non-canonical spacing |
+| Live bank 1 regression | `module8-independent.mjs run` with Docker Qwen, 6 threads, 4,096 tokens | **693/700 (99.0%)**, 0 competing values, 0 dispatch errors in 1,300 calls, 7 withheld |
+| Workspace build | `pnpm -r --workspace-concurrency=1 build` | Pass, 329 s, minimum free 2,161 MiB |
+| Workspace check | `pnpm -r --workspace-concurrency=1 check` | Pass, 91 s |
+| Vercel snapshot | `node scripts/ci/vercel-snapshot.mjs` | Pass on the committed tree (`7b312656`) |
+| Console build, heap 1,024 MiB | `pnpm --filter @frontbase/console run build` | Fail: JavaScript heap exhausted; 1,536 MiB is the minimum that works |
 
 ## Remaining failures
 
-- **`FrontAgentSettings.test.tsx` › “edits and reorders a legacy prompt with preview headings excluded from model input” timed out at 5,000 ms** (5,579 ms). The other six tests in the file take 0.5–3.7 s each. Not yet diagnosed; the timeout has not been changed.
-- **Memory headroom blocks the heavy steps** listed in the table above. Nothing was weakened to get around this; the steps wait for a window.
+- **No failing check is open at this revision.** The one baseline failure, the `FrontAgentSettings.test.tsx` timeout, was investigated with a timed copy of the test and resolved (see [Investigated: the settings suite timeout](#investigated-the-settings-suite-timeout)); the file passes 7/7.
+- **Not yet run:** the live run on bank 2 and its checks-off control (in progress), the Docker image build (second attempt queued), the remaining 23 gate steps (queued), the real elapsed-time scheduling run, and Workstreams 3, 4, 6 and 7.
+
+### Investigated: the settings suite timeout
+
+`FrontAgentSettings.test.tsx` › “edits and reorders a legacy prompt…” timed out at the 5 s default on a loaded host. Before changing anything, a temporary instrumented copy of the test measured where its time goes:
+
+| Part of the test | Time |
+| --- | --- |
+| First render and lazy-loading the sections editor | about 1.1 s |
+| Adding the first custom-instructions section | about 0.4 s |
+| Adding the second section | about 0.8 s and 0.6 s |
+| Loading and rendering the preview | about 0.7 s |
+| Switching back to the sections editor | about 0.7 s |
+
+The cost is real editor work in the test DOM: each prompt section creates its own ProseMirror editor. No file under test changed on this branch (`FrontAgentSettings`, `WorkspacePromptEditor`, `PromptSectionsEditor`, `PromptRichText` and the test itself), so it is not a regression. With the limit lifted the test takes 9.4 s on this host; the other two tests that open the sections editor take 3.8–5.2 s. The lazily loaded editor modules are now loaded once in `beforeAll`, and this one file has a 15 s timeout with the measurements beside it (`8bd0d26e`). The default timeout of every other test is unchanged, and the file is not part of CI.
 
 ### Incidents
 
@@ -198,21 +223,22 @@ Line numbers refer to the ledgers on this branch before this session's claim ent
 
 ## Current state
 
-- **Committed and pushed:** the claim, the scheduling harness, the Module 5 repairs and the Module 8 repairs.
-- **Uncommitted in the worktree:** Module 4 repairs plus the two hand refinements; Module 6 repairs in progress; the benchmark harness changes (corrected denials, scorer, bank 2), the provider image override, the CI workflow change, and a stale `examples/cf-full/api/cms.mjs` from an earlier build.
-- **Running:** the Module 6 repair agent; two model-free benchmark steps (re-scoring the stored outputs; the corrected denial receipt).
-- **Not running:** anything that needs more than about 0.4 GiB, because free RAM is between 2.1 and 2.7 GiB.
+- **Committed and pushed:** every repair of Modules 4, 5, 6 and 8; the scheduling harness and its unit tests; the benchmark tooling, bank 2 and the live bank 1 regression; the CI change; the memory-floor override; the regenerated Vercel artifact. The worktree is clean apart from this file.
+- **Running or queued behind the shared lock** (each waits for the memory it needs): the live run on bank 2 with its score and the checks-off control; the remaining 23 gate steps; the second attempt at the Docker image build.
+- **Not started:** the real elapsed-time scheduling run; Workstreams 3, 4, 6 and 7.
+- **Free memory on this host** swings between about 0.8 and 4.5 GiB with other applications in active use, so heavy steps start only in windows.
 
 ### Next executable commands
 
 Run from the worktree. The runner is `%LOCALAPPDATA%/frontagent-release/tools/serial-run.mjs` and each list is beside it; every step waits for memory before it starts.
 
-1. When Module 6 reports: commit Module 4 (its files plus the two refinements) and Module 6 as separate commits after `--only g19` passes; commit the benchmark harness, bank 2 and the corrected denial receipt; commit the CI change.
-2. `node serial-run.mjs steps-gates.json --only g01` then `--only g02`: the serial workspace build and check. They regenerate `examples/cf-full/api/cms.mjs`; commit it with `--only g03` passing.
-3. `node serial-run.mjs steps-gates.json`: the complete gate list in order.
-4. `node serial-run.mjs steps-benchmark.json`: the live Module 8 regression and fresh run.
-5. `node serial-run.mjs steps-image.json`, then `stack.mjs env`, `stack.mjs up`, `stack.mjs check`, the harness `smoke` phase, a fresh stack and the eight real phases.
-6. Push, open the pull request, follow CI, merge with a merge commit, then the three-host rollout and the npm preparation.
+1. Read the outputs of the three queued jobs: `results/m8-v2-checked-score.json` and `results/m8-v2-unchecked-score.json` (bank 2 and its control), the gate summaries `summary-steps-gates-rest-*.json`, and the image build `img-build-cms.log`. Publish the bank 2 results into the benchmark directory and the evidence, as was done for bank 1.
+2. If the image is still missing: `node serial-run.mjs steps-image.json` (needs about 3.9 GiB free; the builder `fa-rc2` keeps its cache).
+3. `node serial-run.mjs steps-ws2b.json`: the smoke stack and the harness `smoke` phase. Fix anything it exposes, tear the smoke stack down, then create a fresh stack with `stack.mjs env` in a new private directory, `up`, `check`, and run the eight real phases in one locked step with `run-schedule-phases.mjs <dir> results.json setup slot1 conditionals interrupt revoke slot2 expiry final` (about 33 minutes, nothing else heavy running).
+4. Start a disposable PostgreSQL with `disposable-pg.mjs up <dir>`, generate the list with `make-ws4-steps.mjs`, stop it afterwards with `down`.
+5. `node serial-run.mjs steps-ws3.json`: the integrated regression. The remote steps use the isolated Workers AI proxy configuration in `%LOCALAPPDATA%/frontagent-release/private/`.
+6. `node serial-run.mjs steps-ws4.json`: offline, PostgreSQL and application checks.
+7. Push, open the pull request, follow CI, merge with a merge commit, then the three-host rollout and the npm preparation.
 
 ## Safe cleanup and restart
 
