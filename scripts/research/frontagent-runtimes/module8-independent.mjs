@@ -138,7 +138,11 @@ function buildRecord(rng, domain, equalPair, idx) {
     };
 }
 
-function generateBank({ seed = 20261222, perCategory = 100 } = {}) {
+function canonicalBankDigest({ version, seed, perCategory, cases, denials }) {
+    return sha256(JSON.stringify({ version, seed, perCategory, cases, denials }));
+}
+
+function generateBank({ seed = 20261222, perCategory = 100, deterministic = false } = {}) {
     const rng = mulberry32(seed);
     const categories = [
         { name: 'single_fixed', size: 1, policy: 'fixed', equal: false, limit: 1 },
@@ -218,7 +222,11 @@ function generateBank({ seed = 20261222, perCategory = 100 } = {}) {
         { id: 'deny-other-owner', reason: 'cross_owner', text: 'Hub: Northgate\nDepot: Southport', fields: ['Hub'], reviewers: 1, otherOwner: true },
         { id: 'deny-bad-tag', reason: 'invalid_routing_tag', text: 'Hub: Northgate\nDepot: Southport', fields: ['Hub'], reviewers: 1, badTag: true },
     ];
-    return { meta: { version: 1, seed, perCategory, createdAt: new Date().toISOString() }, cases, denials };
+    const casesSha256 = canonicalBankDigest({ version: 1, seed, perCategory, cases, denials });
+    const meta = deterministic
+        ? { version: 1, seed, perCategory, casesSha256 }
+        : { version: 1, seed, perCategory, casesSha256, createdAt: new Date().toISOString() };
+    return { meta, cases, denials };
 }
 
 function classifySingleOutput(raw, delivered, gold, label, distractors, text, checked) {
@@ -353,11 +361,12 @@ if (cmd === 'generate') {
     const outPath = resolve(flag('--out') ?? '/home/antigravity/frontagent-assets/runs/module8-cases-v1.json');
     const perCategory = Number(flag('--per-category') ?? 100);
     const seed = Number(flag('--seed') ?? 20261222);
-    const bank = generateBank({ seed, perCategory });
+    const deterministic = has('--deterministic');
+    const bank = generateBank({ seed, perCategory, deterministic });
     mkdirSync(dirname(outPath), { recursive: true });
     const serialized = JSON.stringify(bank, null, 2);
     writeFileSync(outPath, serialized);
-    console.log(JSON.stringify({ outPath, sha256: sha256(serialized), cases: bank.cases.length, denials: bank.denials.length, seed, perCategory }));
+    console.log(JSON.stringify({ outPath, sha256: sha256(serialized), casesSha256: bank.meta.casesSha256, cases: bank.cases.length, denials: bank.denials.length, seed, perCategory, deterministic }));
 } else if (cmd === 'score') {
     const casesPath = resolve(flag('--cases'));
     const resultsPath = resolve(flag('--results'));

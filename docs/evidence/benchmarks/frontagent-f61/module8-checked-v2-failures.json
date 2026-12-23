@@ -1,0 +1,554 @@
+{
+  "sourceRun": "module8-checked-v2.jsonl",
+  "totalCases": 700,
+  "failureCount": 25,
+  "latencyByCategory": {
+    "single_fixed": {
+      "count": 100,
+      "minMs": 515,
+      "p50Ms": 689,
+      "p95Ms": 931,
+      "maxMs": 1297
+    },
+    "pair_fixed": {
+      "count": 100,
+      "minMs": 1092,
+      "p50Ms": 1383,
+      "p95Ms": 2330,
+      "maxMs": 7235
+    },
+    "pause_on_diff_differ": {
+      "count": 100,
+      "minMs": 1128,
+      "p50Ms": 1413,
+      "p95Ms": 2771,
+      "maxMs": 11855
+    },
+    "pause_on_diff_agree": {
+      "count": 100,
+      "minMs": 1125,
+      "p50Ms": 1417,
+      "p95Ms": 1748,
+      "maxMs": 5024
+    },
+    "finish_on_agree_agree": {
+      "count": 100,
+      "minMs": 936,
+      "p50Ms": 1349,
+      "p95Ms": 1883,
+      "maxMs": 2434
+    },
+    "finish_on_agree_differ": {
+      "count": 100,
+      "minMs": 935,
+      "p50Ms": 1367,
+      "p95Ms": 1652,
+      "maxMs": 1853
+    },
+    "final_slot_exhaustion": {
+      "count": 100,
+      "minMs": 986,
+      "p50Ms": 1384,
+      "p95Ms": 2310,
+      "maxMs": 5901
+    }
+  },
+  "failures": [
+    {
+      "id": "single_fixed-044",
+      "category": "single_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "41 ms"
+      ],
+      "rawReplies": [
+        "41"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 672,
+      "minFreeMiB": 14252
+    },
+    {
+      "id": "single_fixed-070",
+      "category": "single_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Pineyard"
+      ],
+      "rawReplies": [
+        "Hub : Pineyard"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 761,
+      "minFreeMiB": 14276
+    },
+    {
+      "id": "pair_fixed-047",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Mixer-16",
+        "truck-27"
+      ],
+      "rawReplies": [
+        "Follow-Unit : Mixer-16",
+        "truck-27"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1383,
+      "minFreeMiB": 14227
+    },
+    {
+      "id": "pair_fixed-075",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Oakdale",
+        "Southgate"
+      ],
+      "rawReplies": [
+        "Oakdale",
+        "Hub : Southgate"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1324,
+      "minFreeMiB": 14192
+    },
+    {
+      "id": "pause_on_diff_differ-003",
+      "category": "pause_on_diff_differ",
+      "domain": "archive",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "CAT-78N",
+        "VOL-91S"
+      ],
+      "rawReplies": [
+        "Cabinet",
+        "VOL-91S"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1185,
+      "minFreeMiB": 14203
+    },
+    {
+      "id": "pause_on_diff_differ-052",
+      "category": "pause_on_diff_differ",
+      "domain": "fleet",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "Tanker-9",
+        "Mixer-16"
+      ],
+      "rawReplies": [
+        "Tanker-9",
+        "Follow-Unit : Mixer-16"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1559,
+      "minFreeMiB": 14187
+    },
+    {
+      "id": "pause_on_diff_differ-080",
+      "category": "pause_on_diff_differ",
+      "domain": "logistics",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "Cedarbay",
+        "Alderwood"
+      ],
+      "rawReplies": [
+        "Hub : Cedarbay",
+        "Alderwood"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1453,
+      "minFreeMiB": 14185
+    },
+    {
+      "id": "pause_on_diff_differ-089",
+      "category": "pause_on_diff_differ",
+      "domain": "telemetry",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "215 ms",
+        "47 ms"
+      ],
+      "rawReplies": [
+        "215 ms",
+        "47"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1343,
+      "minFreeMiB": 14227
+    },
+    {
+      "id": "pause_on_diff_agree-022",
+      "category": "pause_on_diff_agree",
+      "domain": "fleet",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Mixer-16",
+        "Mixer-16"
+      ],
+      "rawReplies": [
+        "Mixer-16",
+        "Follow-Unit : Mixer-16"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1424,
+      "minFreeMiB": 14219
+    },
+    {
+      "id": "pause_on_diff_agree-043",
+      "category": "pause_on_diff_agree",
+      "domain": "archive",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "IDX-89R",
+        "IDX-89R"
+      ],
+      "rawReplies": [
+        "Cabinet : IDX-89R",
+        "IDX-89R"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1696,
+      "minFreeMiB": 14204
+    },
+    {
+      "id": "pause_on_diff_agree-050",
+      "category": "pause_on_diff_agree",
+      "domain": "logistics",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Alderwood",
+        "Alderwood"
+      ],
+      "rawReplies": [
+        "Hub : Alderwood",
+        "Alderwood"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1398,
+      "minFreeMiB": 14204
+    },
+    {
+      "id": "pause_on_diff_agree-057",
+      "category": "pause_on_diff_agree",
+      "domain": "fleet",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Hauler-6",
+        "Hauler-6"
+      ],
+      "rawReplies": [
+        "Follow-Unit : Hauler-6",
+        "Hauler-6"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1748,
+      "minFreeMiB": 14221
+    },
+    {
+      "id": "pause_on_diff_agree-078",
+      "category": "pause_on_diff_agree",
+      "domain": "archive",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "REF-10A",
+        "REF-10A"
+      ],
+      "rawReplies": [
+        "REF-10A",
+        "Cabinet : REF-10A"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1489,
+      "minFreeMiB": 14191
+    },
+    {
+      "id": "finish_on_agree_agree-013",
+      "category": "finish_on_agree_agree",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "REF-01A",
+        "REF-01A"
+      ],
+      "rawReplies": [
+        "Cabinet : REF-01A",
+        "REF-01A"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 2129,
+      "minFreeMiB": 14350
+    },
+    {
+      "id": "finish_on_agree_agree-027",
+      "category": "finish_on_agree_agree",
+      "domain": "fleet",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Crane-44",
+        "Crane-44"
+      ],
+      "rawReplies": [
+        "Follow-Unit : Crane-44",
+        "Crane-44"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1885,
+      "minFreeMiB": 14259
+    },
+    {
+      "id": "finish_on_agree_agree-055",
+      "category": "finish_on_agree_agree",
+      "domain": "logistics",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Birchway",
+        "Birchway"
+      ],
+      "rawReplies": [
+        "Birchway",
+        "Hub : Birchway"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1036,
+      "minFreeMiB": 14249
+    },
+    {
+      "id": "finish_on_agree_agree-076",
+      "category": "finish_on_agree_agree",
+      "domain": "lab",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Tray-73P",
+        "Tray-73P"
+      ],
+      "rawReplies": [
+        "Tray-73P",
+        "Control Sample : Tray-73P"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1486,
+      "minFreeMiB": 14229
+    },
+    {
+      "id": "finish_on_agree_differ-038",
+      "category": "finish_on_agree_differ",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "SET-67M",
+        "DOC-45H"
+      ],
+      "rawReplies": [
+        "SET-67M",
+        "Cabinet"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1217,
+      "minFreeMiB": 14224
+    },
+    {
+      "id": "finish_on_agree_differ-053",
+      "category": "finish_on_agree_differ",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "REF-10A",
+        "LOG-56J"
+      ],
+      "rawReplies": [
+        "Cabinet",
+        "LOG-56J"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1283,
+      "minFreeMiB": 14230
+    },
+    {
+      "id": "finish_on_agree_differ-088",
+      "category": "finish_on_agree_differ",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "LOG-56K",
+        "SET-67L"
+      ],
+      "rawReplies": [
+        "LOG-56K",
+        "Cabinet"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1416,
+      "minFreeMiB": 14189
+    },
+    {
+      "id": "finish_on_agree_differ-095",
+      "category": "finish_on_agree_differ",
+      "domain": "logistics",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Oakridge",
+        "Southport"
+      ],
+      "rawReplies": [
+        "Oakridge",
+        "Hub : Southport"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1097,
+      "minFreeMiB": 14214
+    },
+    {
+      "id": "final_slot_exhaustion-030",
+      "category": "final_slot_exhaustion",
+      "domain": "logistics",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Crestline",
+        "Eastbay"
+      ],
+      "rawReplies": [
+        "Crestline",
+        "Depot : Eastbay"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1176,
+      "minFreeMiB": 14203
+    },
+    {
+      "id": "final_slot_exhaustion-037",
+      "category": "final_slot_exhaustion",
+      "domain": "fleet",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Shuttle-3",
+        "Cargo-21"
+      ],
+      "rawReplies": [
+        "Follow-Unit : Shuttle-3",
+        "Cargo-21"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1609,
+      "minFreeMiB": 14211
+    },
+    {
+      "id": "final_slot_exhaustion-068",
+      "category": "final_slot_exhaustion",
+      "domain": "archive",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "DOC-45H",
+        "DOC-45H"
+      ],
+      "rawReplies": [
+        "DOC-45H",
+        "Cabinet"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1261,
+      "minFreeMiB": 14214
+    },
+    {
+      "id": "final_slot_exhaustion-072",
+      "category": "final_slot_exhaustion",
+      "domain": "fleet",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Rover-50",
+        "Rover-50"
+      ],
+      "rawReplies": [
+        "Rover-50",
+        "Follow-Unit : Rover-50"
+      ],
+      "deliveredReplies": [],
+      "durationMs": 1703,
+      "minFreeMiB": 14213
+    }
+  ]
+}

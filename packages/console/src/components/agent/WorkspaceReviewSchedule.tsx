@@ -67,8 +67,12 @@ export function ScheduleStatus({control}:{control:Control}){
         {s.state==='revoked'&&<p>Authorization or a published revision changed. Previous answers are hidden.</p>}
         {s.reviews.map(r=><section className="border-t pt-1" key={r.id}>
             <strong>{r.name} · revision {r.revision}</strong>
+            <span className="ml-1 text-muted-foreground">Up to {r.maxOutputTokens} tokens</span>
             {r.reply&&<p className="whitespace-pre-wrap break-words">{r.reply}</p>}
         </section>)}
+        {s.reviews.length===2 && s.reviews.every(r=>typeof r.reply==='string') && <p className="border-t pt-1 text-muted-foreground">
+            Comparison · {s.reviews[0]!.reply!.trim()===s.reviews[1]!.reply!.trim()?'Exact match':'Replies differ'} · {s.reviews.map(r=>r.reply!.length+' chars').join(' / ')}
+        </p>}
         <details><summary className="cursor-pointer">Activity</summary>
             <ol>{s.events.map(({at,event},i)=><li key={i}>{stamp(at,s.timeZone)} · {event}</li>)}</ol>
         </details>

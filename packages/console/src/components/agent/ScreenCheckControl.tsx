@@ -40,11 +40,12 @@ function confirmReveal(dialog:HTMLDialogElement, signal:AbortSignal){
     });
 }
 
-export function ScreenCheck({toolsRef}:{toolsRef:RefObject<HTMLDetailsElement|null>}){
+export function ScreenCheck({toolsRef,skillsRef}:{toolsRef:RefObject<HTMLDetailsElement|null>;skillsRef?:RefObject<HTMLDetailsElement|null>}){
     const owner=useContext(ScreenContext);
     const [error,setError]=useState('');
     const [external,setExternal]=useState(false);
     const [registering,wait]=useState(false);
+    const [pendingLabel,setPendingLabel]=useState('Tools');
     const panel=useRef<HTMLDivElement>(null);
     const dialog=useRef<HTMLDialogElement>(null);
     const active=useRef<ScreenSession|undefined>(undefined);
@@ -61,10 +62,25 @@ export function ScreenCheck({toolsRef}:{toolsRef:RefObject<HTMLDetailsElement|nu
             if(!root || !id || (web && !api))throw Error();
             const valid=()=>id===identity() && root.isConnected && !!root.closest('details')?.open &&
                 availableScreenElement(root);
+            const approve=(signal:AbortSignal,action:{id:string;label:string})=>{
+                setPendingLabel(action.label);
+                return dialog.current?confirmReveal(dialog.current,signal):Promise.resolve(false);
+            };
+            const actions=[
+                {
+                    id:'tools',toolName:'frontbase_show_tools',label:'Tools',resultKey:'toolsOpen',
+                    description:'Ask the user before opening the Tools section in this editor. No settings change.',
+                    target:()=>toolsRef.current,approve,
+                },
+                ...(skillsRef?[{
+                    id:'skills',toolName:'frontbase_show_skills',label:'Skills',resultKey:'skillsOpen',
+                    description:'Ask the user before opening the Skills section in this editor. No settings change.',
+                    target:()=>skillsRef.current,approve,
+                }]:[]),
+            ];
             const next=registerScreenCheck(api,sectionName(),sectionName,{
                 valid,
-                review:{target:()=>toolsRef.current,approve:signal=>dialog.current?
-                    confirmReveal(dialog.current,signal):Promise.resolve(false)},
+                actions,
                 registrationFailed:()=>setError('The browser rejected sharing. Try the local check.'),
             });
             const verify=()=>{if(!valid())next.abort();};
@@ -88,7 +104,7 @@ export function ScreenCheck({toolsRef}:{toolsRef:RefObject<HTMLDetailsElement|nu
     }
     return <div ref={panel} className="space-y-2 rounded-md border p-3 text-xs">
         <p className="font-medium">Browser checks</p>
-        <p>For two minutes, share only this section name, window size and horizontal overflow. Opening Tools needs your approval each time. Leaving this panel ends access.</p>
+        <p>For two minutes, share only this section name, window size and horizontal overflow. Opening an editor section needs your approval each time. Leaving this panel ends access.</p>
         <div className="flex flex-wrap gap-2">
             {session || registering?<Button size="sm" type="button" variant="outline" onClick={()=>active.current?.abort()}>Stop browser checks</Button>:<>
                 <Button size="sm" type="button" variant="outline" onClick={e=>e.isTrusted && begin(false)}>Enable in Test</Button>
@@ -98,8 +114,8 @@ export function ScreenCheck({toolsRef}:{toolsRef:RefObject<HTMLDetailsElement|nu
         {session && <p role="status">{external?'Shared with browser agents and Test.':'Available only in Test.'}</p>}
         {error && <p role="alert">{error}</p>}
         <dialog ref={dialog} aria-label="Review browser action" className="max-w-sm space-y-3 rounded-lg border bg-background p-5 text-foreground shadow-xl backdrop:bg-black/50">
-            <h4 className="font-semibold">Open the Tools section?</h4>
-            <p>This request will expand Tools in this editor. Tool access and saved settings will stay unchanged.</p>
+            <h4 className="font-semibold">Open the {pendingLabel} section?</h4>
+            <p>This request will expand {pendingLabel} in this editor. Tool access and saved settings will stay unchanged.</p>
             <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline">Decline</Button>
                 <Button type="button" value="reveal">Open once</Button>
@@ -117,31 +133,40 @@ export function ScreenTestControls(){
 function Checks({session}:{session:ScreenSession}){
     const [result,show]=useState('');
     const [busy,setBusy]=useState(false);
+    const [traceCount,setTraceCount]=useState(0);
     const request=useRef<AbortController|undefined>(undefined);
     useLayoutEffect(()=>()=>request.current?.abort(),[session]);
-    async function run(action:boolean){
+    async function runAction(label?:string,exec?:ScreenSession['read']){
         const current=new AbortController();
         request.current=current;
         setBusy(true);
         show('');
         try{
             const opts={signal:current.signal};
-            if(action){
-                if(!session.reveal)throw Error();
-                await session.reveal({},opts);
-                show('Tools opened and verified.');
+            if(exec && label){
+                await exec({},opts);
+                show(label+' opened and verified.');
             }else{
                 const {screen,width,height,horizontalOverflow}=JSON.parse(await session.read({},opts));
                 show(screen+' · '+width+' × '+height+' · '+(horizontalOverflow?'Horizontal overflow':'Fits window'));
             }
-        }catch{show(action?'Tools could not be opened or verified.':'Screen unavailable.');}
-        finally{setBusy(false);}
+        }catch{show(label?label+' could not be opened or verified.':'Screen unavailable.');}
+        finally{setBusy(false);setTraceCount(session.trace().length);}
     }
+    const entries=traceCount?session.trace().slice(-5):[];
     return <div className="space-y-1 text-xs">
         <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void run(false)}>Check screen</Button>
-            {session.reveal && <Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void run(true)}>Request Tools panel</Button>}
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void runAction()}>Check screen</Button>
+            {session.actions.map(action=>
+                <Button key={action.id} type="button" size="sm" variant="outline" disabled={busy}
+                    onClick={()=>void runAction(action.label,action.execute)}>
+                    Request {action.label} panel
+                </Button>)}
         </div>
         <output>{result}</output>
+        {entries.length>0 && <details className="text-muted-foreground">
+            <summary className="cursor-pointer">Browser trace ({session.trace().length})</summary>
+            <ol className="space-y-0.5 pl-4">{entries.map((entry,i)=><li key={entry.at+'-'+i}>{entry.tool} · {entry.outcome} · {entry.detail}</li>)}</ol>
+        </details>}
     </div>;
 }

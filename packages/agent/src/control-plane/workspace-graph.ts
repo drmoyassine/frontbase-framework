@@ -6,12 +6,12 @@ import { loopPolicyError, workspaceLimits } from './workspace-policy.ts';
  * versioned loop. Coordinates, React nodes and observations have no authority. */
 export const stageFields = {
     trigger:['turnBudgetMs'],
-    choice:['mode','directWhen'],
+    choice:['mode','directWhen','calculation'],
     retrieval:['skillMode'],
     context:['reusePrefix'],
-    inference:['maxModelPasses','thinking'],
-    action:['maxToolSteps','writePolicy','readRetries','parallelReads'],
-    reply:['views','handoff'],
+    inference:['maxModelPasses','thinking','toolCalling'],
+    action:['maxToolSteps','writePolicy','readRetries','readFailure','parallelReads'],
+    reply:['views','handoff','fallbackModels','recoveryModels'],
 } as const;
 export type Stage = keyof typeof stageFields;
 export type StageLink = {source:Stage;target:Stage;when:string};

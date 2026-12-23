@@ -238,7 +238,9 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
                 {openView===key && <Suspense fallback="Opening view…">
                     {value.binding==='pages.total'
                         ? <SavedPageMetric db={db} viewKey={key} title={value.title} revision={value.revision} loadProfile={loadProfile} tag={settings.routingTag}/>
-                        : <WorkspaceView raw={value.raw} initialTitle={value.title} finished canSave={false}/>}
+                        : <WorkspaceView key={key} raw={value.raw} initialTitle={value.title} initialPrefs={value.prefs}
+                            onPrefsChange={nextPrefs=>{void changeView(db,{row:{key,value},title:value.title,prefs:nextPrefs??null}).then(()=>refresh(db)).catch(e=>setError(fail(e)))}}
+                            finished canSave={false}/>}
                 </Suspense>}
                 {openView===key && <ViewActions db={db} row={{key,value}}/>}
             </details>)}
@@ -341,26 +343,38 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
 }
 
 function ViewActions({db,row}:{db:OfflineStore;row:ViewRow}){
-    const [draft,setDraft]=useState<{title:string;original:ViewRow}>();
+    const isSnapshot='raw' in row.value && typeof row.value.raw==='string';
+    const [draft,setDraft]=useState<{title:string;subtitle:string;original:ViewRow}>();
     const [busy,setBusy]=useState(false);
     const [error,setError]=useState('');
     async function apply(title:string|null){
         setBusy(true);setError('');
         try{
-            await changeView(db,{row:draft?.original??row,title});
+            const target=draft?.original??row;
+            const prefs=isSnapshot && draft ? (()=>{
+                const next={...target.value.prefs};
+                if(draft.subtitle.trim())next.subtitle=draft.subtitle;
+                else delete next.subtitle;
+                return Object.keys(next).length?next:null;
+            })() : undefined;
+            await changeView(db,{row:target,title,...(isSnapshot && prefs!==undefined?{prefs}:{})});
             setDraft(undefined);
         }catch(e){setError(e instanceof Error?e.message:'Could not update this view.')}
         finally{setBusy(false)}
     }
     return <div className="space-y-2 py-1">
-        {draft && <label className="grid gap-1">View title
+        {draft && <><label className="grid gap-1">View title
             <input maxLength={120} className="rounded border bg-background px-2 py-1" value={draft.title}
                 onChange={e=>setDraft({...draft,title:e.target.value})}/>
-        </label>}
+        </label>
+        {isSnapshot && <label className="grid gap-1">View subtitle
+            <input maxLength={120} className="rounded border bg-background px-2 py-1" value={draft.subtitle}
+                onChange={e=>setDraft({...draft,subtitle:e.target.value})}/>
+        </label>}</>}
         <div className="flex gap-3">
             {draft?<><button type="button" disabled={busy||!draft.title.trim()} onClick={()=>void apply(draft.title)}>Save title</button>
                 <button type="button" disabled={busy} onClick={()=>{setDraft(undefined);setError('')}}>Cancel</button></>:
-                <><button type="button" disabled={busy} onClick={()=>setDraft({title:row.value.title,original:row})}>Rename view</button>
+                <><button type="button" disabled={busy} onClick={()=>setDraft({title:row.value.title,subtitle:row.value.prefs?.subtitle??'',original:row})}>Rename view</button>
                 <button type="button" disabled={busy} onClick={()=>void apply(null)}>Delete view</button></>}
         </div>
         {error && <p role="alert">{error}</p>}

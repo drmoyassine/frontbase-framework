@@ -109,3 +109,59 @@ it('reconciles action and reply stage controls with Steps and labels missing inf
     fireEvent.click(screen.getByRole('button',{name:/Reply or clarify/}));
     expect((screen.getByLabelText(/Offer a hosted second opinion/) as HTMLInputElement).checked).toBe(true);
 });
+
+it('round-trips all 7 canonical stages and invalidates flowKey on every policy edit',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    const full:LoopSettings={
+        mode:'smart',directWhen:'followup',calculation:'exact',
+        skillMode:'relevant',reusePrefix:false,
+        maxModelPasses:4,thinking:'adaptive',toolCalling:'native',
+        maxToolSteps:3,writePolicy:'deny',readRetries:2,readFailure:'explain',parallelReads:true,
+        turnBudgetMs:15000,views:true,handoff:'ask',
+        fallbackModels:[{source:'binding:local-edge',model:'qwen3.5-0.8b'}],
+        recoveryModels:[{source:'binding:local-edge',model:'qwen3.5-0.8b'}],
+    };
+    const graph=workspaceGraph(full);
+    expect(compileWorkspaceGraph(JSON.parse(JSON.stringify(graph)),full)).toEqual(full);
+    const baseKey=flowKey(full);
+    for(const diff of [
+        {calculation:'model'},{toolCalling:'text'},{readFailure:'error'},
+        {fallbackModels:[]},{recoveryModels:[]},
+    ] as Partial<LoopSettings>[]){
+        expect(flowKey({...full,...diff})).not.toBe(baseKey);
+    }
+    let latest:LoopSettings={mode:'smart',maxToolSteps:2};
+    function Harness(){
+        const [loop,set]=useState<LoopSettings>(latest);
+        return <WorkspaceLoopEditor loop={loop} toolCount={2} updateLoop={patch=>{latest={...loop,...patch};set(latest);}}
+            openTools={vi.fn()} openSettings={vi.fn()}/>;
+    }
+    render(<Harness/>);
+    const change=(name:RegExp,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+    fireEvent.click(screen.getByText('Visual loop'));
+    await screen.findByLabelText('Edit step',{},{timeout:4000});
+    change(/Edit step/,'trigger');
+    change(/Stage deadline/,'12000');
+    change(/Edit step/,'choice');
+    change(/Stage calculations/,'exact');
+    change(/Edit step/,'context');
+    fireEvent.click(screen.getByLabelText(/Reuse prompt prefix/));
+    change(/Edit step/,'inference');
+    change(/Stage model passes/,'5');
+    change(/Stage tool mode/,'text');
+    change(/Edit step/,'action');
+    change(/Stage tool call limit/,'4');
+    change(/If a read is still unavailable/,'explain');
+    expect(latest).toMatchObject({
+        turnBudgetMs:12000,calculation:'exact',reusePrefix:false,
+        maxModelPasses:5,toolCalling:'text',maxToolSteps:4,readFailure:'explain',
+    });
+    // Switch to Steps and confirm identical compiled loop values
+    fireEvent.click(screen.getByText('Steps'));
+    expect((screen.getByDisplayValue('12000') as HTMLInputElement).value).toBe('12000');
+    expect((screen.getByDisplayValue('5') as HTMLInputElement).value).toBe('5');
+    expect((screen.getByDisplayValue('4') as HTMLInputElement).value).toBe('4');
+    fireEvent.click(screen.getByRole('button',{name:/Run tool/}));
+    expect((screen.getByLabelText(/If a read is still unavailable/) as HTMLSelectElement).value).toBe('explain');
+});
+

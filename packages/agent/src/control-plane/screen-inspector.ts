@@ -1,7 +1,7 @@
 /**
  * Pass this standalone function to an already trusted DevTools host's
  * evaluateHandle on the explicitly approved editor tab. Keep the handle in
- * the host. Only the two zero-argument methods are agent capabilities.
+ * the host. Only the approved zero-argument methods are agent capabilities.
  * No target discovery, debugger connection, credentials or DOM access.
  */
 export async function connectScreenInspector(expectedUrl:string){
@@ -35,7 +35,14 @@ export async function connectScreenInspector(expectedUrl:string){
         return matches.length===1?matches[0]:deny();
     }
     const read=find('frontbase_screen_check');
-    const reveal=find('frontbase_show_tools');
+    const actions=new Map<string,Tool>();
+    for(const tool of tools){
+        if(!tool || typeof tool.name!=='string' || !/^frontbase_show_[a-z][a-z0-9_]{0,31}$/.test(tool.name))continue;
+        if(tool.window!==window || tool.origin!==location.origin)continue;
+        if(actions.has(tool.name))deny();
+        actions.set(tool.name,tool);
+    }
+    const reveal=actions.get('frontbase_show_tools')??deny();
     // Pin the original Tool objects. A new registration with the same name
     // cannot extend a stale handle, even after the user opts in again.
     window.addEventListener('pagehide',close,{once:true,signal});
@@ -69,6 +76,20 @@ export async function connectScreenInspector(expectedUrl:string){
             const data=await run(reveal,args);
             if(Object.keys(data).length!==1 || data.toolsOpen!==true)deny();
             return {toolsOpen:true};
+        },
+        listCapabilities(...args:never[]){
+            verify();
+            if(args.length)deny();
+            return ['frontbase_screen_check',...[...actions.keys()].sort()];
+        },
+        async invokeAction(toolName:string,...args:never[]){
+            verify();
+            const tool=actions.get(toolName);
+            if(!tool)deny();
+            const data=await run(tool,args);
+            const keys=Object.keys(data);
+            if(keys.length!==1 || data[keys[0]!]!==true)deny();
+            return data as Record<string,true>;
         },
         close,
     };

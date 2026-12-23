@@ -139,3 +139,22 @@ it('requires separate approval for a bounded Docker schedule and manages it afte
     await screen.findByText(/Scheduled review · cancelled/);
     expect(log.slice(1)).toEqual([{hybrid:'schedule',action:'pause',version:'1'},{hybrid:'schedule',action:'cancel',version:'2'}]);
 });
+
+it('shows deterministic comparison and budget diagnostics for paired completed reviews and schedules',async()=>{
+    const sources=[{id:'binding:local-edge',provider:'binding',kind:'CPU' as const,model:'beta',hosted:true,schedules:true,name:'Docker'}];
+    const loop={mode:'tools' as const,handoff:'ask' as const};
+    send.mockImplementation(async(_path,options)=>{
+        const cmd=JSON.parse(options.body);
+        if(cmd.hybrid==='status')return {after:'1',run:{id:'r',state:'completed',attempt:2,mode:'handoff',destination:targets[1],
+            reviews:[{id:'r1',revision:1,name:'First',maxOutputTokens:16,reply:'Alpha'},{id:'r2',revision:2,name:'Second',maxOutputTokens:16,reply:'Beta'}]}};
+        return {after:'2',schedule:{version:'2',state:'completed',used:1,limit:2,policy:'finish-on-agreement',model:'beta',maxOutput:32,
+            timeZone:'UTC',next:Date.now()+900000,expires:Date.now()+1200000,events:[{at:Date.now(),event:'matched · completed'}],
+            reviews:[{id:'r1',revision:1,name:'First',maxOutputTokens:16,reply:' Same '},{id:'r2',revision:2,name:'Second',maxOutputTokens:16,reply:'Same'}]}};
+    });
+    render(<WorkspaceTransfers {...props} message={undefined} sources={sources} loop={loop}/>);
+    expect(await screen.findByText('Comparison · Replies differ · 5 chars / 4 chars')).toBeVisible();
+    fireEvent.click(await screen.findByText(/Scheduled review · completed/));
+    expect(screen.getByText('Comparison · Exact match · 6 chars / 4 chars')).toBeVisible();
+    expect(screen.getAllByText('Up to 16 tokens').length).toBeGreaterThanOrEqual(4);
+});
+

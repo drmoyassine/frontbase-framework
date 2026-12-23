@@ -1,0 +1,401 @@
+{
+  "startedAt": "2026-12-23T04:17:57.176Z",
+  "base": "http://127.0.0.1:44513",
+  "composeProject": "frontagent-s2-clock",
+  "threads": 4,
+  "context": 4096,
+  "exercises": {
+    "C1_finishOnAgree_equal": {
+      "state": "completed",
+      "used": 1,
+      "limit": 2,
+      "next": "2026-12-23T04:34:02.055Z",
+      "expires": "2026-12-23T04:39:02.055Z",
+      "timeZone": "UTC",
+      "policy": "finish-on-agreement",
+      "reviews": [
+        {
+          "id": "9fa3748a-5570-442f-86fb-47277344070d",
+          "revision": 1,
+          "name": "S2 s2-region",
+          "maxOutputTokens": 24,
+          "reply": "Amman"
+        },
+        {
+          "id": "3d2b4173-6b3b-4d20-8f8c-1293c65535a8",
+          "revision": 1,
+          "name": "S2 s2-site",
+          "maxOutputTokens": 24,
+          "reply": "Amman"
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-23T04:18:02.927Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:19:08.538Z",
+          "event": "claimed 1"
+        },
+        {
+          "at": "2026-12-23T04:19:10.284Z",
+          "event": "matched · completed"
+        }
+      ]
+    },
+    "A_slot1": {
+      "state": "ready",
+      "used": 1,
+      "limit": 3,
+      "next": "2026-12-23T04:35:02.055Z",
+      "expires": "2026-12-23T04:55:02.055Z",
+      "timeZone": "Asia/Kuwait",
+      "policy": "fixed",
+      "reviews": [
+        {
+          "id": "9fa3748a-5570-442f-86fb-47277344070d",
+          "revision": 1,
+          "name": "S2 s2-region",
+          "maxOutputTokens": 24,
+          "reply": "Kuwait"
+        },
+        {
+          "id": "3d2b4173-6b3b-4d20-8f8c-1293c65535a8",
+          "revision": 1,
+          "name": "S2 s2-site",
+          "maxOutputTokens": 24,
+          "reply": "Hawalli"
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-23T04:18:02.166Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:20:10.649Z",
+          "event": "claimed 1"
+        },
+        {
+          "at": "2026-12-23T04:20:12.310Z",
+          "event": "differed · ready"
+        }
+      ]
+    },
+    "C2_pauseOnDiff_unequal": {
+      "state": "paused",
+      "used": 1,
+      "limit": 2,
+      "next": "2026-12-23T04:36:22.195Z",
+      "expires": "2026-12-23T04:41:22.195Z",
+      "timeZone": "UTC",
+      "policy": "pause-on-difference",
+      "reviews": [
+        {
+          "id": "9fa3748a-5570-442f-86fb-47277344070d",
+          "revision": 1,
+          "name": "S2 s2-region",
+          "maxOutputTokens": 24,
+          "reply": "Manama"
+        },
+        {
+          "id": "3d2b4173-6b3b-4d20-8f8c-1293c65535a8",
+          "revision": 1,
+          "name": "S2 s2-site",
+          "maxOutputTokens": 24,
+          "reply": "Riffa"
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-23T04:20:47.284Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:21:27.883Z",
+          "event": "claimed 1"
+        },
+        {
+          "at": "2026-12-23T04:21:29.568Z",
+          "event": "differed · paused"
+        }
+      ]
+    },
+    "C3_pauseOnDiff_equal": {
+      "state": "ready",
+      "used": 1,
+      "limit": 2,
+      "next": "2026-12-23T04:37:42.535Z",
+      "expires": "2026-12-23T04:42:42.535Z",
+      "timeZone": "UTC",
+      "policy": "pause-on-difference",
+      "reviews": [
+        {
+          "id": "9fa3748a-5570-442f-86fb-47277344070d",
+          "revision": 1,
+          "name": "S2 s2-region",
+          "maxOutputTokens": 24,
+          "reply": "Riyadh"
+        },
+        {
+          "id": "3d2b4173-6b3b-4d20-8f8c-1293c65535a8",
+          "revision": 1,
+          "name": "S2 s2-site",
+          "maxOutputTokens": 24,
+          "reply": "Riyadh"
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-23T04:22:07.643Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:22:45.234Z",
+          "event": "claimed 1"
+        },
+        {
+          "at": "2026-12-23T04:22:46.806Z",
+          "event": "matched · ready"
+        }
+      ]
+    },
+    "C4_finishOnAgree_unequal": {
+      "state": "ready",
+      "used": 1,
+      "limit": 2,
+      "next": "2026-12-23T04:39:02.851Z",
+      "expires": "2026-12-23T04:44:02.851Z",
+      "timeZone": "UTC",
+      "policy": "finish-on-agreement",
+      "reviews": [
+        {
+          "id": "9fa3748a-5570-442f-86fb-47277344070d",
+          "revision": 1,
+          "name": "S2 s2-region",
+          "maxOutputTokens": 24,
+          "reply": "Cairo"
+        },
+        {
+          "id": "3d2b4173-6b3b-4d20-8f8c-1293c65535a8",
+          "revision": 1,
+          "name": "S2 s2-site",
+          "maxOutputTokens": 24,
+          "reply": "Giza"
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-23T04:23:27.967Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:24:17.581Z",
+          "event": "claimed 1"
+        },
+        {
+          "at": "2026-12-23T04:24:19.022Z",
+          "event": "differed · ready"
+        }
+      ]
+    },
+    "B_pauseMissResume": {
+      "state": "ready",
+      "used": 0,
+      "limit": 2,
+      "next": "2026-12-23T04:35:32.055Z",
+      "expires": "2026-12-23T04:40:32.055Z",
+      "timeZone": "UTC",
+      "policy": "fixed",
+      "reviews": [
+        {
+          "id": "9fa3748a-5570-442f-86fb-47277344070d",
+          "revision": 1,
+          "name": "S2 s2-region",
+          "maxOutputTokens": 48
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-23T04:18:02.437Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:18:02.554Z",
+          "event": "paused"
+        },
+        {
+          "at": "2026-12-23T04:25:34.611Z",
+          "event": "skipped 1 missed"
+        },
+        {
+          "at": "2026-12-23T04:26:02.290Z",
+          "event": "resumed"
+        }
+      ]
+    }
+  },
+  "timeline": [
+    {
+      "at": "2026-12-23T04:18:01.746Z",
+      "phase": "provisioned",
+      "dockerSource": {
+        "id": "binding:local-edge",
+        "model": "qwen3.5-0.8b",
+        "schedules": true
+      }
+    },
+    {
+      "at": "2026-12-23T04:18:02.253Z",
+      "phase": "approved_A_fixed3",
+      "firstUtc": "2026-12-23T04:20:02.055Z",
+      "expiresUtc": "2026-12-23T04:55:02.055Z",
+      "timeZone": "Asia/Kuwait"
+    },
+    {
+      "at": "2026-12-23T04:18:02.664Z",
+      "phase": "approved_B_paused",
+      "firstUtc": "2026-12-23T04:20:32.055Z",
+      "expiresUtc": "2026-12-23T04:40:32.055Z"
+    },
+    {
+      "at": "2026-12-23T04:18:02.822Z",
+      "phase": "approved_D_hoststop",
+      "firstUtc": "2026-12-23T04:27:47.055Z",
+      "expiresUtc": "2026-12-23T04:47:47.055Z"
+    },
+    {
+      "at": "2026-12-23T04:18:03.006Z",
+      "phase": "wait",
+      "label": "C1 finish-on-agreement (equal)",
+      "ms": 104049,
+      "targetUtc": "2026-12-23T04:19:47.055Z"
+    },
+    {
+      "at": "2026-12-23T04:19:47.295Z",
+      "phase": "done_C1",
+      "state": "completed",
+      "used": 1,
+      "replies": [
+        "Amman",
+        "Amman"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:19:47.296Z",
+      "phase": "wait",
+      "label": "A fixed slot 1",
+      "ms": 59759,
+      "targetUtc": "2026-12-23T04:20:47.055Z"
+    },
+    {
+      "at": "2026-12-23T04:20:47.195Z",
+      "phase": "done_A_slot1",
+      "state": "ready",
+      "used": 1,
+      "replies": [
+        "Kuwait",
+        "Hawalli"
+      ],
+      "events": 3
+    },
+    {
+      "at": "2026-12-23T04:20:47.358Z",
+      "phase": "wait",
+      "label": "C2 pause-on-difference (unequal)",
+      "ms": 79837,
+      "targetUtc": "2026-12-23T04:22:07.195Z"
+    },
+    {
+      "at": "2026-12-23T04:22:07.534Z",
+      "phase": "done_C2",
+      "state": "paused",
+      "used": 1,
+      "replies": [
+        "Manama",
+        "Riffa"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:22:07.731Z",
+      "phase": "wait",
+      "label": "C3 pause-on-difference (equal -> stays ready)",
+      "ms": 79804,
+      "targetUtc": "2026-12-23T04:23:27.535Z"
+    },
+    {
+      "at": "2026-12-23T04:23:27.851Z",
+      "phase": "done_C3",
+      "state": "ready",
+      "used": 1,
+      "replies": [
+        "Riyadh",
+        "Riyadh"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:23:28.044Z",
+      "phase": "wait",
+      "label": "C4 finish-on-agreement (unequal -> stays ready)",
+      "ms": 79807,
+      "targetUtc": "2026-12-23T04:24:47.851Z"
+    },
+    {
+      "at": "2026-12-23T04:24:48.183Z",
+      "phase": "done_C4",
+      "state": "ready",
+      "used": 1,
+      "replies": [
+        "Cairo",
+        "Giza"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:24:48.251Z",
+      "phase": "done_C5_invalid_dup",
+      "status": 409
+    },
+    {
+      "at": "2026-12-23T04:24:48.251Z",
+      "phase": "wait",
+      "label": "B full 5m window closed",
+      "ms": 73804,
+      "targetUtc": "2026-12-23T04:26:02.055Z"
+    },
+    {
+      "at": "2026-12-23T04:26:02.357Z",
+      "phase": "done_B_resumed",
+      "state": "ready",
+      "used": 0,
+      "next": "2026-12-23T04:35:32.055Z",
+      "expires": "2026-12-23T04:40:32.055Z"
+    },
+    {
+      "at": "2026-12-23T04:26:02.358Z",
+      "phase": "wait",
+      "label": "before stopping frontbase across D slot 1",
+      "ms": 59697,
+      "targetUtc": "2026-12-23T04:27:02.055Z"
+    },
+    {
+      "at": "2026-12-23T04:27:02.107Z",
+      "phase": "docker_stop_frontbase",
+      "target": "frontbase",
+      "reason": "restart between A slot1/slot2 and stop across D slot1"
+    },
+    {
+      "at": "2026-12-23T04:27:02.758Z",
+      "phase": "wait",
+      "label": "frontbase stopped across D slot 1 grace window",
+      "ms": 374297,
+      "targetUtc": "2026-12-23T04:33:17.055Z"
+    },
+    {
+      "at": "2026-12-23T04:33:17.095Z",
+      "phase": "docker_start_frontbase",
+      "target": "frontbase"
+    }
+  ],
+  "errors": []
+}

@@ -146,9 +146,11 @@ export type FlowEvent={stage:Stage;at:number;label:string;usage?:string;elapsed?
 export type FlowReplay={events:FlowEvent[];policy:string;path:TestTrace['path'];outcome?:TestTrace['outcome']};
 export function flowKey(loop?:LoopSettings){
     // No prompt, identifiers, tool payloads or conversation text in replays.
-    return JSON.stringify([loop?.mode??'smart',loop?.directWhen??'never',loop?.maxModelPasses,
-        loop?.maxToolSteps,loop?.turnBudgetMs,loop?.writePolicy,loop?.skillMode,loop?.thinking,
-        loop?.readRetries,loop?.views,loop?.parallelReads,loop?.handoff,loop?.reusePrefix]);
+    return JSON.stringify([loop?.mode??'smart',loop?.directWhen??'never',loop?.calculation??'auto',
+        loop?.maxModelPasses,loop?.maxToolSteps,loop?.turnBudgetMs,loop?.writePolicy,loop?.skillMode,
+        loop?.thinking,loop?.toolCalling??'auto',loop?.readRetries,loop?.readFailure??'error',
+        loop?.views,loop?.parallelReads,loop?.handoff,loop?.reusePrefix,
+        loop?.fallbackModels??[],loop?.recoveryModels??[]]);
 }
 export function flowReplay(trace:TestTrace,policy:string):FlowReplay{
     const events:FlowEvent[]=[];

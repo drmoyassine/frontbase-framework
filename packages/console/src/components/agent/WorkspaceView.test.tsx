@@ -369,3 +369,62 @@ it('rejects invented, reordered, truncated and relabelled model rows',()=>{
     expect(tab('root = Table("Title","Item|Units;A|1;B|2")')).toBe(retryRows);
     expect(checkVisualReply('Custom prompt','Example')).toBeUndefined();
 });
+
+it('shares the @frontbase/ui-components catalog and projects tables without mutating values',async()=>{
+    const {GENERATIVE_VIEW_COMPONENTS,sanitizeViewPreferences,projectGenerativeTable,canProjectAsBarChart}=await import('@frontbase/ui-components');
+    expect(GENERATIVE_VIEW_COMPONENTS).toEqual(viewComponents);
+    const headers=['Item','Count'];
+    const rows=[['Beta','12'],['Alpha','3'],['Gamma','12']];
+    const asc=projectGenerativeTable(headers,rows,{sortColumn:1,sortDir:'asc'});
+    expect(asc.rows).toEqual([['Alpha','3'],['Beta','12'],['Gamma','12']]);
+    const desc=projectGenerativeTable(headers,rows,{sortColumn:1,sortDir:'desc',filter:'a'});
+    expect(desc.rows).toEqual([['Beta','12'],['Gamma','12'],['Alpha','3']]);
+    expect(desc.matchedCount).toBe(3);
+    expect(rows).toEqual([['Beta','12'],['Alpha','3'],['Gamma','12']]);
+    expect(canProjectAsBarChart(headers,rows)?.maximum).toBe(12);
+    expect(canProjectAsBarChart(['A','B','C'],[['1','2','3']])).toBeUndefined();
+    expect(canProjectAsBarChart(headers,[['Dup','1'],['dup','2']])).toBeUndefined();
+    for(const bad of [
+        null,[],{extra:'x'},{subtitle:'ok\nline'},{subtitle:'x'.repeat(121)},
+        {filter:'\u202e'},{sortColumn:-1},{sortColumn:4},{sortDir:'up'},{displayAs:'Script'},
+    ])expect(sanitizeViewPreferences(bad)).toBeUndefined();
+    expect(sanitizeViewPreferences({sortDir:'desc'})).toBeUndefined();
+    expect(sanitizeViewPreferences({subtitle:' Quarterly '})).toEqual({subtitle:'Quarterly'});
+});
+
+it('persists and restores edited subtitle, sort, filter, and bar-chart preferences on snapshot views only',async()=>{
+    const rows=new Map<string,ViewRow['value']>();
+    state.listLocal.mockImplementation(async()=>Array.from(rows,([key,value])=>({key,value})));
+    state.putLocal.mockImplementation(async(key,value)=>{rows.set(key,value)});
+    state.removeLocal.mockImplementation(async key=>{rows.delete(key)});
+    const tableRaw='root = Table("Stock","Item|Qty;Lamp|9;Desk|3;Chair|6")';
+    const ui=render(<WorkspaceView raw={tableRaw} finished/>);
+    fireEvent.change(screen.getByLabelText('Filter rows'),{target:{value:'a'}});
+    fireEvent.click(screen.getByRole('button',{name:'Qty'}));
+    expect(screen.getAllByRole('cell').map(c=>c.textContent)).toEqual(['Chair','6','Lamp','9']);
+    fireEvent.click(screen.getByRole('button',{name:'Show bar chart'}));
+    expect(screen.getByText('Chair · 6')).toBeTruthy();
+    expect(screen.getByText('Lamp · 9')).toBeTruthy();
+    fireEvent.click(screen.getByText('Save view on this device'));
+    fireEvent.change(screen.getByLabelText('Subtitle (optional)'),{target:{value:'Warehouse A'}});
+    fireEvent.click(screen.getByText('Save view'));
+    await screen.findByText('Saved in history.');
+    const [[savedKey,savedVal]]=Array.from(rows);
+    expect(savedVal.prefs).toEqual({filter:'a',sortColumn:1,sortDir:'asc',displayAs:'BarChart',subtitle:'Warehouse A'});
+    expect(validView(store,savedVal)).toBe(true);
+    expect(validView(store,{...binding,prefs:{subtitle:'bad'}})).toBe(false);
+    expect(validView(store,{...savedVal,prefs:{subtitle:'ok',extra:1}})).toBe(false);
+    ui.unmount();
+    // Reopen saved snapshot with persisted prefs intact
+    render(<WorkspaceView raw={tableRaw} initialTitle={savedVal.title} initialPrefs={savedVal.prefs} finished canSave={false}/>);
+    expect(screen.getByText('Warehouse A')).toBeTruthy();
+    expect(screen.getByText('Chair · 6')).toBeTruthy();
+    expect(screen.getByText('Lamp · 9')).toBeTruthy();
+    expect(screen.queryByText('Desk · 3')).toBeNull();
+    // Also verify History ViewActions can update subtitle cleanly
+    const updated=rows.get(savedKey)!;
+    await changeView(store,{row:{key:savedKey,value:updated},title:'Stock Renamed',prefs:{...updated.prefs,subtitle:'Warehouse B'}});
+    expect(rows.get(savedKey)?.prefs?.subtitle).toBe('Warehouse B');
+    expect(rows.get(savedKey)?.title).toBe('Stock Renamed');
+});
+

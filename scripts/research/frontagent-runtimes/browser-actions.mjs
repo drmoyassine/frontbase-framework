@@ -2,6 +2,7 @@
 // The DevTools client stays with the test harness. No protocol session, origin,
 // clip, selector or action can be supplied by model output.
 import assert from 'node:assert/strict';
+import {availableParallelism} from 'node:os';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {connectScreenInspector} from '../../../packages/agent/dist/control-plane/index.js';
@@ -195,6 +196,6 @@ export async function exercise({page,context,visit,btn,origin,turn,model}){
     console.log('Vision matches',hits,'/',snapshots.length);
     const threads=await page.evaluate(()=>window.verifiedThreads);
     console.log('CPU threads observed',threads);
-    assert.equal(threads,6);
+    assert.equal(threads,Math.min(6,availableParallelism()));
     assert.match(await page.locator('body').innerText(),/\/4096 tokens/);
 }

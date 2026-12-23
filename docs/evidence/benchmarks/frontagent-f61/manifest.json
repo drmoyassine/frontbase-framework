@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "title": "FrontAgent F6.1 / Module 8 Linux Qualification & Pre-b1bc44e Wall-Clock Evidence",
+  "gitRevisions": {
+    "startingBranchCommit": "d50d21dd",
+    "module8HarnessCommit": "bb063ae",
+    "scheduleExpiryFixCommit": "b1bc44e",
+    "pr86MergeCommit": "bd9415d",
+    "pr87MainCommit": "a6f608a4938c253b5f093a6e34508dfbfb1f97f2"
+  },
+  "hardwareAndRuntime": {
+    "hostVcpus": 4,
+    "cpuThreadsUsed": 4,
+    "nominalTargetThreads": 6,
+    "threadNote": "Clamped to 4 via Math.min(6, availableParallelism()) on 4-vCPU host",
+    "contextWindow": 4096,
+    "llamaCacheRamMiB": 128,
+    "minFreeRamGuardMiB": 2048,
+    "executionMode": "serial"
+  },
+  "dockerImages": {
+    "frontbase-cms:local": "sha256:8ecc0226f7303d2fc315574f3b8eb681e8287c3dcf80b3ea8cd62f90bb6577a9",
+    "frontbase-frontagent:local": "sha256:246e74b1e51959b692d01627fadcfd8c3c66d8b7bd399ee962ae52f28d8508b8",
+    "public.ecr.aws/supabase/postgres:15.20.0.006": "sha256:cb0222fca06b507ddc36f1a40bb80696a24bd5aa674adf69c94b91ac2e755b8b"
+  },
+  "models": [
+    {
+      "key": "encoder",
+      "filename": "model_int8.onnx",
+      "bytes": 22972370,
+      "sha256": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+      "upstreamUrl": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9/onnx/model_int8.onnx"
+    },
+    {
+      "key": "tokenizer",
+      "filename": "tokenizer.json",
+      "bytes": 711661,
+      "sha256": "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0",
+      "upstreamUrl": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9/tokenizer.json"
+    },
+    {
+      "key": "nano",
+      "filename": "LFM2.5-230M-Q4_K_M.gguf",
+      "bytes": 153406304,
+      "sha256": "7bbd90384d3deffe4c646ec9643b212802d32d4ce417c90a1ec9282100650062",
+      "upstreamUrl": "https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF/resolve/03502067c64ce32ac4fe87b0cec0310a1a13d3e9/LFM2.5-230M-Q4_K_M.gguf"
+    },
+    {
+      "key": "mini",
+      "filename": "LFM2.5-350M-Q4_K_M.gguf",
+      "bytes": 229312224,
+      "sha256": "7e6f72643caafc9a68256686638c4d7916f2cec76d1df478d4c3ddcd95a6aed4",
+      "upstreamUrl": "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/657e078c94084481950a2d555a941481f715536b/LFM2.5-350M-Q4_K_M.gguf"
+    },
+    {
+      "key": "vision",
+      "filename": "LFM2.5-VL-450M-Q4_K_M.gguf",
+      "bytes": 229313568,
+      "sha256": "1093f1331319199bbcacdbd7ecc9aa6e5678db6b55073948d0f508be90c8ab68",
+      "upstreamUrl": "https://huggingface.co/LiquidAI/LFM2.5-VL-450M-GGUF/resolve/1abed04b6fe71314d8c446a1371c03d7c332266d/LFM2.5-VL-450M-Q4_K_M.gguf"
+    },
+    {
+      "key": "vision-projector",
+      "filename": "mmproj-LFM2.5-VL-450m-Q8_0.gguf",
+      "bytes": 102815168,
+      "sha256": "ebfc428baa37efad8bae93864f914b2634a09009f91ad59f974fe1a1565d8561",
+      "upstreamUrl": "https://huggingface.co/LiquidAI/LFM2.5-VL-450M-GGUF/resolve/1abed04b6fe71314d8c446a1371c03d7c332266d/mmproj-LFM2.5-VL-450m-Q8_0.gguf"
+    },
+    {
+      "key": "qwen",
+      "filename": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "bytes": 532517120,
+      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "upstreamUrl": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf"
+    },
+    {
+      "key": "qwen-projector",
+      "filename": "mmproj-F16.gguf",
+      "bytes": 204987232,
+      "sha256": "56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453",
+      "upstreamUrl": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/mmproj-F16.gguf"
+    }
+  ],
+  "reproduction": {
+    "caseBank": "node scripts/research/frontagent-runtimes/module8-independent.mjs generate --seed 20261222 --per-category 100 --deterministic --out /tmp/module8-cases-v1.json",
+    "rescoreV2": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --results docs/evidence/benchmarks/frontagent-f61/module8-checked-v2.jsonl",
+    "liveRunV2": "FRONTAGENT_THREADS=4 FRONTAGENT_CACHE_RAM=128 FRONTBASE_TEST_MODEL_MEDIA=<media-dir> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --denials --out /tmp/module8-checked-v2.jsonl",
+    "liveControl": "FRONTAGENT_THREADS=4 FRONTAGENT_CACHE_RAM=128 FRONTBASE_TEST_MODEL_MEDIA=<media-dir> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --unchecked --per-category 20 --limit 45 --out /tmp/module8-unchecked-v1.jsonl"
+  },
+  "artifacts": {
+    "module8-cases-v1.json": {
+      "bytes": 392406,
+      "sha256": "1539c7d19e3b2fa64c3e674c3dab93e66b549e159da3e3b1d3c359b1afb81037"
+    },
+    "module8-cases-v1-seed20261222.sha256.json": {
+      "bytes": 798,
+      "sha256": "c188772f1ea0b286aaba0e2e9b28edd1bf7fca64644d4d8a1541ad4f9590bc0b"
+    },
+    "module8-checked-v2.jsonl": {
+      "bytes": 172939,
+      "sha256": "35a2c28d20b3e41f3eb4d88a76ccb615b918cbf0ddec1c5dcac14806b5b8ec26"
+    },
+    "module8-checked-v2-score.json": {
+      "bytes": 14935,
+      "sha256": "92cd7188a7c40221d62778617eaa8d425b687332d5c1b258b404bc6870f1a2a7"
+    },
+    "module8-checked-v2-failures.json": {
+      "bytes": 12738,
+      "sha256": "293c33f3ffaca819ce2963b95f0578367495ce02d114b94a384eeb130a9ce46d"
+    },
+    "module8-unchecked-v1-score.json": {
+      "bytes": 13297,
+      "sha256": "3f4f7c3d8ae68a4145e66c8d9fba53435b23bc96a40fd615ba72f7aa8e41959f"
+    },
+    "module8-unchecked-v1-results.json": {
+      "bytes": 21009,
+      "sha256": "254104e9fe2e801f4bb96f97e143660306855ebdf0b945b0a607185e8dda413d"
+    },
+    "module8-checked-v1-oom-score.json": {
+      "bytes": 12940,
+      "sha256": "73edd27b055bc2901b8b823ba866b0cf6469313da01194ca497bb4e489e97a8c"
+    },
+    "s2-wallclock-pre-b1bc44e.json": {
+      "bytes": 9899,
+      "sha256": "d0c6f9a8c26d1a3d75f571e7299a0b6572a4c826d03a0b92f1c79f20643872c1"
+    },
+    "s2-stage3-pre-b1bc44e.json": {
+      "bytes": 8648,
+      "sha256": "e0edd1ad9a33bcb7276fbd2fc3786f52f0345ce42d77a35896d9ef9734aa6c6c"
+    }
+  }
+}

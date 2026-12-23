@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type RefObject } from 'react';
+import { lazy, Suspense, useRef, useState, type RefObject } from 'react';
 import { ScreenCheck } from './ScreenCheckControl';
 import type { WorkspaceContext } from '@frontbase/agent/control-plane';
 import { PanelsTopLeft, BookOpen, ChevronDown, Wrench } from 'lucide-react';
@@ -32,6 +32,7 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
     const [showContext,setShowContext]=useState(false);
     const [query, setQuery] = useState('');
     const [manage, setManage] = useState(false);
+    const skillsRef = useRef<HTMLDetailsElement>(null);
     const groups = [
         { name: 'Device', matches: (id: string) => id === 'local_date' },
         { name: 'Workspace', matches: (id: string) => id !== 'local_date' && !id.startsWith('mcp:') },
@@ -53,7 +54,7 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
                 <label className={item}><input type="checkbox" className="mt-1" checked={!!context?.screen}
                     onChange={e => onContext({ ...context, screen: e.target.checked })} />Current screen name</label>
                 <p className="text-xs text-muted-foreground">Only the selected labels go to the model. No URLs or identifying account details are included.</p>
-                {visible && showContext && context?.screen && <ScreenCheck toolsRef={toolsRef} />}
+                {visible && showContext && context?.screen && <ScreenCheck toolsRef={toolsRef} skillsRef={skillsRef} />}
                 <label className="grid gap-1 text-sm">Conversation history
                     <select className="rounded-md border bg-background p-2" value={context?.historyTurns ?? ''}
                         onChange={e => {
@@ -143,7 +144,7 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
                 <Button type="button" variant="link" className="h-auto p-0" onClick={openLoop}>Calling method and turn limits</Button>
             </div>
         </details>
-        <details className="group rounded-lg border bg-background">
+        <details ref={skillsRef} className="group rounded-lg border bg-background">
             <summary className={summary}><BookOpen className="size-4" />Skills
                 <span className="ml-auto text-xs font-normal text-muted-foreground">{skills.length} selected</span>
                 <ChevronDown className="size-4 group-open:rotate-180" />

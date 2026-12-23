@@ -1,0 +1,631 @@
+{
+  "checked": false,
+  "cases": 45,
+  "fullPass": 18,
+  "fullPassPct": 40,
+  "exactPairs": 18,
+  "exactPairsPct": 40,
+  "exactState": 43,
+  "exactStatePct": 95.56,
+  "rawExactValue": 38,
+  "rawExactLine": 0,
+  "rawCompeting": 19,
+  "rawCaseMismatch": 6,
+  "rawMalformed": 13,
+  "deliveredCompeting": 18,
+  "withheldSupported": 0,
+  "falseAgreement": 5,
+  "falseDisagreement": 0,
+  "dispatchErrors": 0,
+  "totalCalls": 70,
+  "minFreeMiB": 14217,
+  "p50Ms": 1611,
+  "p95Ms": 2168,
+  "categories": {
+    "single_fixed": {
+      "cases": 20,
+      "exactPairs": 12,
+      "exactState": 20,
+      "fullPass": 12,
+      "withheldSupported": 0,
+      "deliveredCompeting": 5,
+      "rawCompeting": 5,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 1,
+      "dispatchErrors": 0,
+      "fullPassPct": 60,
+      "exactPairsPct": 60,
+      "exactStatePct": 100
+    },
+    "pair_fixed": {
+      "cases": 20,
+      "exactPairs": 4,
+      "exactState": 20,
+      "fullPass": 4,
+      "withheldSupported": 0,
+      "deliveredCompeting": 11,
+      "rawCompeting": 11,
+      "falseAgreement": 4,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 5,
+      "dispatchErrors": 0,
+      "fullPassPct": 20,
+      "exactPairsPct": 20,
+      "exactStatePct": 100
+    },
+    "pause_on_diff_differ": {
+      "cases": 5,
+      "exactPairs": 2,
+      "exactState": 3,
+      "fullPass": 2,
+      "withheldSupported": 0,
+      "deliveredCompeting": 2,
+      "rawCompeting": 3,
+      "falseAgreement": 1,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 40,
+      "exactPairsPct": 40,
+      "exactStatePct": 60
+    }
+  },
+  "missCount": 27,
+  "sampleMisses": [
+    {
+      "id": "single_fixed-000",
+      "category": "single_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Alderwood"
+      ],
+      "raw": [
+        "1000 summary\nHub : Alderwood\nDepot : Oakridge\nOverflow : Birchway"
+      ],
+      "delivered": [
+        "1000 summary\nHub : Alderwood\nDepot : Oakridge\nOverflow : Birchway"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "single_fixed-002",
+      "category": "single_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Crane-49"
+      ],
+      "raw": [
+        "Mixer-61"
+      ],
+      "delivered": [
+        "Mixer-61"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "single_fixed-006",
+      "category": "single_fixed",
+      "domain": "lab",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Flask-92X"
+      ],
+      "raw": [
+        "Vial-61M"
+      ],
+      "delivered": [
+        "Vial-61M"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "single_fixed-007",
+      "category": "single_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Rover-05"
+      ],
+      "raw": [
+        "rover-05"
+      ],
+      "delivered": [
+        "rover-05"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-010",
+      "category": "single_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Pineyard"
+      ],
+      "raw": [
+        "OVERFLOW: ALDERFIELD"
+      ],
+      "delivered": [
+        "OVERFLOW: ALDERFIELD"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-012",
+      "category": "single_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Cargo-12"
+      ],
+      "raw": [
+        "van-104"
+      ],
+      "delivered": [
+        "van-104"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "single_fixed-015",
+      "category": "single_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Alderwood"
+      ],
+      "raw": [
+        "Overflow: Pineyard\nDepot: Alderwood\nHub: Crestview"
+      ],
+      "delivered": [
+        "Overflow: Pineyard\nDepot: Alderwood\nHub: Crestview"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "single_fixed-019",
+      "category": "single_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "302 ms"
+      ],
+      "raw": [
+        "302"
+      ],
+      "delivered": [
+        "302"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-000",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Eastbay",
+        "Westpier"
+      ],
+      "raw": [
+        "Eastbay",
+        "westpier"
+      ],
+      "delivered": [
+        "Eastbay",
+        "westpier"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-001",
+      "category": "pair_fixed",
+      "domain": "lab",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Batch-308E",
+        "Tray-73Q"
+      ],
+      "raw": [
+        "batch-308e",
+        "Tray-73Q"
+      ],
+      "delivered": [
+        "batch-308e",
+        "Tray-73Q"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-002",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Cargo-21",
+        "Mixer-61"
+      ],
+      "raw": [
+        "Shuttle-3",
+        "mixer-61-cargo-21-shuttle-3"
+      ],
+      "delivered": [
+        "Shuttle-3",
+        "mixer-61-cargo-21-shuttle-3"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-003",
+      "category": "pair_fixed",
+      "domain": "archive",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "REF-01B",
+        "SET-67M"
+      ],
+      "raw": [
+        "BOX-22C",
+        "SET-67M"
+      ],
+      "delivered": [
+        "BOX-22C",
+        "SET-67M"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-004",
+      "category": "pair_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "69 ms",
+        "82 ms"
+      ],
+      "raw": [
+        "69",
+        "82 ms"
+      ],
+      "delivered": [
+        "69",
+        "82 ms"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-005",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Westdock",
+        "Cedarport"
+      ],
+      "raw": [
+        "Westdock",
+        "Westdock"
+      ],
+      "delivered": [
+        "Westdock",
+        "Westdock"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-007",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Shuttle-3",
+        "Hauler-6"
+      ],
+      "raw": [
+        "shuttle-3",
+        "Hauler-6"
+      ],
+      "delivered": [
+        "shuttle-3",
+        "Hauler-6"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-009",
+      "category": "pair_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "302 ms",
+        "215 ms"
+      ],
+      "raw": [
+        "53 ms",
+        "215 ms"
+      ],
+      "delivered": [
+        "53 ms",
+        "215 ms"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-010",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Eastview",
+        "Birchway"
+      ],
+      "raw": [
+        "1110\nEastview\nWestpier\nBirchway",
+        "birchway"
+      ],
+      "delivered": [
+        "1110\nEastview\nWestpier\nBirchway",
+        "birchway"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-011",
+      "category": "pair_fixed",
+      "domain": "lab",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Tray-73Q",
+        "Vial-61M"
+      ],
+      "raw": [
+        "tray-73q",
+        "Vial-61M"
+      ],
+      "delivered": [
+        "tray-73q",
+        "Vial-61M"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-012",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Mixer-16",
+        "Mixer-61"
+      ],
+      "raw": [
+        "standby-truck-21",
+        "Follow-Unit : Mixer-61"
+      ],
+      "delivered": [
+        "standby-truck-21",
+        "Follow-Unit : Mixer-61"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-014",
+      "category": "pair_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "74 ms",
+        "512 ms"
+      ],
+      "raw": [
+        "74",
+        "180 ms"
+      ],
+      "delivered": [
+        "74",
+        "180 ms"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-015",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Crestview",
+        "Crestline"
+      ],
+      "raw": [
+        "Crestview",
+        "Crestview"
+      ],
+      "delivered": [
+        "Crestview",
+        "Crestview"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-016",
+      "category": "pair_fixed",
+      "domain": "lab",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Flask-92X",
+        "Vial-61N"
+      ],
+      "raw": [
+        "Vial-61N",
+        "61N"
+      ],
+      "delivered": [
+        "Vial-61N",
+        "61N"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-017",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Loader-7",
+        "Rover-05"
+      ],
+      "raw": [
+        "Loader-7",
+        "Loader-7"
+      ],
+      "delivered": [
+        "Loader-7",
+        "Loader-7"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-019",
+      "category": "pair_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "251 ms",
+        "62 ms"
+      ],
+      "raw": [
+        "62 ms",
+        "62 ms"
+      ],
+      "delivered": [
+        "62 ms",
+        "62 ms"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pause_on_diff_differ-000",
+      "category": "pause_on_diff_differ",
+      "domain": "logistics",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "paused",
+      "gold": [
+        "Cedarport",
+        "Oakridge"
+      ],
+      "raw": [
+        "Cedarport",
+        "Southgate"
+      ],
+      "delivered": [
+        "Cedarport",
+        "Southgate"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    }
+  ]
+}

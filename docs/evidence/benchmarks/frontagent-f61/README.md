@@ -1,0 +1,48 @@
+# FrontAgent F6.1 / Module 8 Preserved Benchmark Evidence
+
+This directory stores reproducible, sanitized synthetic benchmark evidence for FrontAgent F6.1 / Module 8 and the pre-`b1bc44e` real wall-clock Docker Compose scheduling qualification (ITEM 7). No credentials, session cookies, customer records, private prompts, or model weight binaries are stored here.
+
+## Preserved artifacts
+
+- `manifest.json`: Git revisions, hardware/runtime configuration (`4 vCPUs`, `4 threads` clamped from nominal `6`, `4096` context, `--cache-ram 128`), Docker image digests, all 8 pinned model/tokenizer SHA-256 digests and byte sizes, reproduction commands, and SHA-256 checksums for every preserved file.
+- `module8-cases-v1.json`: Deterministic 700-case synthetic evaluation bank plus 16 denial cases (`seed=20261222`, `perCategory=100`, volatile `createdAt` omitted).
+- `module8-cases-v1-seed20261222.sha256.json`: Canonical `casesSha256` digest excluding timestamps, deterministic vs original run file hashes, category counts, and generator command.
+- `module8-checked-v2.jsonl`: Complete raw vs delivered outputs, states, call counts, durations, and free-RAM readings across all 700 cases (1,300 live Docker Qwen calls).
+- `module8-checked-v2-score.json`: Strict independent scorer summary (`675/700` = `96.43%`, `95–98%` per category, `0` competing values delivered, `16/16` denials blocked).
+- `module8-checked-v2-failures.json`: All 25 withheld failure records (raw vs delivered) and per-category latency percentiles.
+- `module8-unchecked-v1-score.json` & `module8-unchecked-v1-results.json`: Checks-off control run (`18/45` = `40.00%`, `18` competing values delivered, `5` false agreements).
+- `module8-checked-v1-oom-score.json`: Historical pre-`--cache-ram 128` OOM run (`120/700` before container hit 2,304 MiB cap).
+- `s2-wallclock-pre-b1bc44e.json` & `s2-stage3-pre-b1bc44e.json`: Sanitized pre-`b1bc44e` real elapsed-time Docker Compose receipts documenting the `next > expires` expiry defect fixed in `b1bc44e`.
+
+Subsequent ITEM 2 (post-`b1bc44e` wall-clock), ITEM 3 (integrated regression across runtimes), and ITEM 4 (offline/PG/app) sanitized receipts are added in this same directory.
+
+## Fresh-clone reproduction
+
+1. Build workspace serially:
+   `pnpm -r --workspace-concurrency=1 build`
+2. Download and verify the 8 pinned model assets listed in `manifest.json` using the URLs in `packages/agent/src/browser-models.ts` and verifier in `scripts/self-host/model-media.mjs`. Keep weights outside Git.
+3. Build Docker images (`frontbase-cms:local` and `frontbase-frontagent:local`).
+4. Verify deterministic case-bank generation without relying on any prior filesystem:
+   ```sh
+   node scripts/research/frontagent-runtimes/module8-independent.mjs generate \
+     --seed 20261222 --per-category 100 --deterministic --out /tmp/module8-cases-v1.json
+   ```
+   Confirm `casesSha256` matches `module8-cases-v1-seed20261222.sha256.json`.
+5. Re-score preserved live outputs offline:
+   ```sh
+   node scripts/research/frontagent-runtimes/module8-independent.mjs score \
+     --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json \
+     --results docs/evidence/benchmarks/frontagent-f61/module8-checked-v2.jsonl
+   ```
+6. Re-run live Docker Qwen benchmark serially at 4K context:
+   ```sh
+   FRONTAGENT_THREADS=4 FRONTAGENT_CACHE_RAM=128 FRONTBASE_TEST_MODEL_MEDIA=/path/to/media \
+     node scripts/research/frontagent-runtimes/module8-independent.mjs run \
+     --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json \
+     --denials --out /tmp/module8-checked-v2-rerun.jsonl
+   ```
+7. Re-run real elapsed-time Docker Compose schedule qualification (no clock advancement or manual ticks):
+   ```sh
+   node scripts/research/frontagent-runtimes/schedule-wallclock.mjs \
+     --env-file /path/to/disposable/.env --project frontagent-item2 --out /tmp/item2-results.json
+   ```
