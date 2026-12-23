@@ -90,7 +90,10 @@
     "bank2Generate": "node scripts/research/frontagent-runtimes/module8-independent.mjs generate --seed 20261223 --per-category 100 --deterministic --bank 2 --out /tmp/module8-cases-v2.json",
     "rescoreV2Stored20261223": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --results docs/evidence/benchmarks/frontagent-f61/module8-checked-v2.jsonl",
     "liveRegressionAfterExactLineFix": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --denials --resume --out /tmp/module8-v1-regression.jsonl",
-    "liveFreshBank2": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --denials --resume --out /tmp/module8-v2-checked.jsonl"
+    "liveFreshBank2": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --denials --resume --out /tmp/module8-v2-checked.jsonl",
+    "scoreFreshBank2": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --results docs/evidence/benchmarks/frontagent-f61/module8-v2-fresh-20261223.jsonl",
+    "liveChecksOffControlBank2": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --unchecked --per-category 20 --limit 45 --out /tmp/module8-v2-unchecked.jsonl",
+    "scoreChecksOffControlBank2": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --results docs/evidence/benchmarks/frontagent-f61/module8-v2-unchecked-control-20261223.jsonl --unchecked"
   },
   "artifacts": {
     "module8-cases-v1.json": {
@@ -160,6 +163,26 @@
     "module8-denials-live-20261223.json": {
       "bytes": 3323,
       "sha256": "fb39cfd3f2f5be6b4c18c331ced07bad170c9ab076e3b068a03b874a10e37fc2"
+    },
+    "module8-v2-fresh-20261223.jsonl": {
+      "bytes": 171698,
+      "sha256": "ac2e99f72a1ba95e2ac76b9a67d0e894d401de34d1e267720c4b0d265a344239"
+    },
+    "module8-v2-fresh-20261223-score.json": {
+      "bytes": 13819,
+      "sha256": "7d91810cbac58a8874c487768fb85f3f558c5f08b225de038539d5a84b9fea0a"
+    },
+    "module8-v2-denials-live-20261223.json": {
+      "bytes": 3323,
+      "sha256": "522531151ca6a24570164c0711ab400742c0ee8b69f8f67d8695cbd5c2348753"
+    },
+    "module8-v2-unchecked-control-20261223.jsonl": {
+      "bytes": 9012,
+      "sha256": "4546e433be8c2a50fa5066006e2cbc4ba1846f1d5c29f209b111806cb388d47d"
+    },
+    "module8-v2-unchecked-control-20261223-score.json": {
+      "bytes": 12357,
+      "sha256": "41b1fbad79e6c524f481497da50ec49a6320e8057dfa8c4cb4bcb3a268974fa5"
     }
   },
   "noteExactLineFix": "The exact-line validator repair (23 December 2026) accepts an assigned original line in any spacing the field picker accepts. Bank 1 is retained unchanged as the regression; bank 2 is fresh material frozen before its first inference.",
@@ -201,5 +224,204 @@
       "dispatched": 0
     },
     "cleanupNote": "The run processed all 700 cases and printed its complete line, then exited non-zero on a Windows file lock while deleting its temporary directory. Fixed in 2f6b5f51; no result was lost."
+  },
+  "liveFreshBank2_20261223": {
+    "date": "2026-12-23",
+    "bank": "module8-cases-v2.json",
+    "casesSha256": "50d6d2879593c2639d451c6f59e7e5badcb81de927c4dc0598300bfdc99482bc",
+    "runtime": {
+      "mode": "docker",
+      "model": "Qwen3.5-0.8B Q4_K_M (pinned)",
+      "context": 4096,
+      "threadsConfigured": 6,
+      "hostLogicalCpus": 8,
+      "cacheRamMiB": 128,
+      "cmsImage": "none (the application ran in the harness process; only the model server was a container)",
+      "agentImage": "sha256:3a75f53bfbbb3a8655a40ca79a5484f8fc183e806c619d27b74ba1125918e5fa",
+      "serial": true,
+      "os": "Windows 11, Docker Desktop 26.1.4 (WSL 2)"
+    },
+    "checksOn": {
+      "cases": 700,
+      "scorerFullPass": 616,
+      "scorerFullPassPct": 88,
+      "exactValueAndState": 618,
+      "withheldSupported": 82,
+      "deliveredReplies": 1148,
+      "deliveredExactlyGold": 1148,
+      "casesFullyExact": 618,
+      "casesNothingDelivered": 82,
+      "casesPartlyDelivered": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "dispatchErrors": 0,
+      "totalCalls": 1299,
+      "p50Ms": 1005,
+      "p95Ms": 3283,
+      "minFreeMiB": 762,
+      "byCategory": {
+        "single_fixed": {
+          "fullPass": 88,
+          "withheldSupported": 12,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "pair_fixed": {
+          "fullPass": 89,
+          "withheldSupported": 10,
+          "deliveredCompeting": 1,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "pause_on_diff_differ": {
+          "fullPass": 85,
+          "withheldSupported": 14,
+          "deliveredCompeting": 1,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "pause_on_diff_agree": {
+          "fullPass": 86,
+          "withheldSupported": 14,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "finish_on_agree_agree": {
+          "fullPass": 89,
+          "withheldSupported": 11,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "finish_on_agree_differ": {
+          "fullPass": 94,
+          "withheldSupported": 6,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "final_slot_exhaustion": {
+          "fullPass": 85,
+          "withheldSupported": 15,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        }
+      },
+      "exactDeliveryByDomain": {
+        "harbor": {
+          "exact": 42,
+          "cases": 64,
+          "pct": 65.6
+        },
+        "observatory": {
+          "exact": 43,
+          "cases": 63,
+          "pct": 68.3
+        },
+        "clinic": {
+          "exact": 49,
+          "cases": 64,
+          "pct": 76.6
+        },
+        "lodge": {
+          "exact": 52,
+          "cases": 63,
+          "pct": 82.5
+        },
+        "studio": {
+          "exact": 59,
+          "cases": 64,
+          "pct": 92.2
+        },
+        "brewery": {
+          "exact": 60,
+          "cases": 64,
+          "pct": 93.8
+        },
+        "relay": {
+          "exact": 60,
+          "cases": 63,
+          "pct": 95.2
+        },
+        "tasting": {
+          "exact": 62,
+          "cases": 63,
+          "pct": 98.4
+        },
+        "timing": {
+          "exact": 63,
+          "cases": 64,
+          "pct": 98.4
+        },
+        "orchard": {
+          "exact": 64,
+          "cases": 64,
+          "pct": 100
+        },
+        "grid": {
+          "exact": 64,
+          "cases": 64,
+          "pct": 100
+        }
+      },
+      "exactDeliveryByRecordSpacing": {
+        "canonical": [
+          600,
+          539
+        ],
+        "spaceBeforeColon": [
+          100,
+          79
+        ]
+      },
+      "whatTheModelWroteOnMissedCases": {
+        "the requested label instead of its value": 71,
+        "the exact value of a withheld pair": 56,
+        "the label followed by other text": 14,
+        "text that is not in the record": 5,
+        "a whole other line": 2,
+        "another field value": 2
+      },
+      "denials": {
+        "total": 16,
+        "denied": 16,
+        "onIntendedStatus": 16,
+        "dispatched": 0,
+        "crossOwnerControl": {
+          "otherSeesFirst": false,
+          "otherChangeFirst": 409,
+          "otherApproveOwn": 200,
+          "firstUnchanged": true,
+          "dispatched": 0
+        }
+      }
+    },
+    "checksOffControl": {
+      "cases": 39,
+      "fullPass": 6,
+      "deliveredCompeting": 11,
+      "falseAgreement": 4,
+      "caseMismatch": 10,
+      "dispatchErrors": 0,
+      "calls": 57,
+      "stoppedAt": "pair_fixed-018, when the model used the whole reply length and the run withheld the incomplete reply"
+    },
+    "reading": [
+      "This is the independent estimate on fresh material: eleven domains, labels, values and record lines that share nothing with bank 1, frozen before the first inference on it.",
+      "The scorer counts 616 of 700. Two of its misses (pair_fixed-053 and one pause_on_difference case) delivered both gold values exactly; the scorer flags them because one gold value of those records is a prefix of the other (Sample-2 and Sample-20), which its competing-value rule treats as a competing value. That is a defect of the generated bank, not a wrong delivery, and the cases are kept as they are rather than relabelled.",
+      "Exact delivery counted directly from the records: 618 cases fully exact, 82 with nothing delivered, none partly delivered; every one of the 1,148 delivered replies equals the gold value.",
+      "81 of the 82 misses are withheld (unverified) replies and one is an interrupted reply. The dominant raw reply is the requested label instead of its value, concentrated in four fresh domains whose labels are concrete place or room nouns (harbor 65.6%, observatory 68.3%, clinic 76.6%, lodge 82.5%).",
+      "Below the 95 percent target in five of seven categories on this bank. Recorded as an open acceptance gap; the reviewer question and the frozen profile were not changed to raise the number."
+    ]
   }
 }

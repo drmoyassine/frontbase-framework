@@ -1,0 +1,627 @@
+{
+  "checked": true,
+  "cases": 700,
+  "fullPass": 616,
+  "fullPassPct": 88,
+  "exactPairs": 618,
+  "exactPairsPct": 88.29,
+  "exactState": 618,
+  "exactStatePct": 88.29,
+  "rawExactValue": 1068,
+  "rawExactLine": 149,
+  "rawCompeting": 6,
+  "rawCaseMismatch": 0,
+  "rawMalformed": 79,
+  "deliveredCompeting": 2,
+  "withheldSupported": 82,
+  "falseAgreement": 0,
+  "falseDisagreement": 0,
+  "dispatchErrors": 0,
+  "totalCalls": 1299,
+  "minFreeMiB": 762,
+  "p50Ms": 1005,
+  "p95Ms": 3283,
+  "categories": {
+    "single_fixed": {
+      "cases": 100,
+      "exactPairs": 88,
+      "exactState": 88,
+      "fullPass": 88,
+      "withheldSupported": 12,
+      "deliveredCompeting": 0,
+      "rawCompeting": 1,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 12,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 88,
+      "exactPairsPct": 88,
+      "exactStatePct": 88
+    },
+    "pair_fixed": {
+      "cases": 100,
+      "exactPairs": 90,
+      "exactState": 90,
+      "fullPass": 89,
+      "withheldSupported": 10,
+      "deliveredCompeting": 1,
+      "rawCompeting": 1,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 21,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 89,
+      "exactPairsPct": 90,
+      "exactStatePct": 90
+    },
+    "pause_on_diff_differ": {
+      "cases": 100,
+      "exactPairs": 86,
+      "exactState": 86,
+      "fullPass": 85,
+      "withheldSupported": 14,
+      "deliveredCompeting": 1,
+      "rawCompeting": 2,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 18,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 85,
+      "exactPairsPct": 86,
+      "exactStatePct": 86
+    },
+    "pause_on_diff_agree": {
+      "cases": 100,
+      "exactPairs": 86,
+      "exactState": 86,
+      "fullPass": 86,
+      "withheldSupported": 14,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 27,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 86,
+      "exactPairsPct": 86,
+      "exactStatePct": 86
+    },
+    "finish_on_agree_agree": {
+      "cases": 100,
+      "exactPairs": 89,
+      "exactState": 89,
+      "fullPass": 89,
+      "withheldSupported": 11,
+      "deliveredCompeting": 0,
+      "rawCompeting": 1,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 28,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 89,
+      "exactPairsPct": 89,
+      "exactStatePct": 89
+    },
+    "finish_on_agree_differ": {
+      "cases": 100,
+      "exactPairs": 94,
+      "exactState": 94,
+      "fullPass": 94,
+      "withheldSupported": 6,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 21,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 94,
+      "exactPairsPct": 94,
+      "exactStatePct": 94
+    },
+    "final_slot_exhaustion": {
+      "cases": 100,
+      "exactPairs": 85,
+      "exactState": 85,
+      "fullPass": 85,
+      "withheldSupported": 15,
+      "deliveredCompeting": 0,
+      "rawCompeting": 1,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 22,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 85,
+      "exactPairsPct": 85,
+      "exactStatePct": 85
+    }
+  },
+  "missCount": 84,
+  "sampleMisses": [
+    {
+      "id": "single_fixed-017",
+      "category": "single_fixed",
+      "domain": "harbor",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Slipway-3"
+      ],
+      "raw": [
+        "Wharf"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-028",
+      "category": "single_fixed",
+      "domain": "harbor",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Pilot-85"
+      ],
+      "raw": [
+        "Pier"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-039",
+      "category": "single_fixed",
+      "domain": "harbor",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Slipway-3"
+      ],
+      "raw": [
+        "Wharf"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-045",
+      "category": "single_fixed",
+      "domain": "clinic",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Daliah"
+      ],
+      "raw": [
+        "Theatre"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-061",
+      "category": "single_fixed",
+      "domain": "harbor",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Slipway-6"
+      ],
+      "raw": [
+        "Wharf"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-070",
+      "category": "single_fixed",
+      "domain": "tasting",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Swirl-9"
+      ],
+      "raw": [
+        "Cup"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-080",
+      "category": "single_fixed",
+      "domain": "studio",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Birch Lobby"
+      ],
+      "raw": [
+        "Green Room: Garnet Wall"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-083",
+      "category": "single_fixed",
+      "domain": "harbor",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Pilot-85"
+      ],
+      "raw": [
+        "Wharf"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-087",
+      "category": "single_fixed",
+      "domain": "lodge",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Birch-28"
+      ],
+      "raw": [
+        "Bunkhouse"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-091",
+      "category": "single_fixed",
+      "domain": "studio",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Ivory Gait"
+      ],
+      "raw": [
+        "Ivy Gait"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-093",
+      "category": "single_fixed",
+      "domain": "observatory",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Apex-65"
+      ],
+      "raw": [
+        "Vault-Rack"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-098",
+      "category": "single_fixed",
+      "domain": "lodge",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Rowan-33"
+      ],
+      "raw": [
+        "Chalet"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-017",
+      "category": "pair_fixed",
+      "domain": "clinic",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Hanaa",
+        "Faried"
+      ],
+      "raw": [
+        "Theatre",
+        "Faried"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-022",
+      "category": "pair_fixed",
+      "domain": "harbor",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Dredger-4",
+        "Crane-91"
+      ],
+      "raw": [
+        "Pier: Dredger-4",
+        "Wharf"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-026",
+      "category": "pair_fixed",
+      "domain": "lodge",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Larch-85",
+        "Cedar-21"
+      ],
+      "raw": [
+        "Chalet : Larch-85",
+        "Bunkhouse"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-033",
+      "category": "pair_fixed",
+      "domain": "harbor",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Gangway-7",
+        "Hopper-16"
+      ],
+      "raw": [
+        "Gangway-7",
+        "Pier"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-053",
+      "category": "pair_fixed",
+      "domain": "tasting",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Sample-2",
+        "Sample-20"
+      ],
+      "raw": [
+        "Sample-2",
+        "Sample-20"
+      ],
+      "delivered": [
+        "Sample-2",
+        "Sample-20"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-055",
+      "category": "pair_fixed",
+      "domain": "harbor",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Pilot-58",
+        "Pilot-85"
+      ],
+      "raw": [
+        "Pilot-58",
+        "Pier:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-070",
+      "category": "pair_fixed",
+      "domain": "lodge",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Pine-105",
+        "Cedar-21"
+      ],
+      "raw": [
+        "Pine-105",
+        "Bunkhouse"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-074",
+      "category": "pair_fixed",
+      "domain": "studio",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Garnet Walk",
+        "Ivory Gait"
+      ],
+      "raw": [
+        "Garnet Walk",
+        "Ivy Gait"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-089",
+      "category": "pair_fixed",
+      "domain": "brewery",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Wort-6",
+        "Porter-12"
+      ],
+      "raw": [
+        "Wort-6",
+        "Kettle"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-092",
+      "category": "pair_fixed",
+      "domain": "lodge",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Larch-58",
+        "Birch-82"
+      ],
+      "raw": [
+        "Larch-58",
+        "Bunkhouse"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-099",
+      "category": "pair_fixed",
+      "domain": "harbor",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Dredger-4",
+        "Bollard-5"
+      ],
+      "raw": [
+        "Wharf",
+        "Pier: Bollard-5"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_differ-002",
+      "category": "pause_on_diff_differ",
+      "domain": "studio",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "Birch Loft",
+        "Birch Lobby"
+      ],
+      "raw": [
+        "Birch Lobby",
+        "Birch Lobby"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_differ-011",
+      "category": "pause_on_diff_differ",
+      "domain": "clinic",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "Farid",
+        "Jamal"
+      ],
+      "raw": [
+        "Theatre",
+        "Jamal"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    }
+  ]
+}

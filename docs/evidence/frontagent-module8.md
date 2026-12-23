@@ -225,3 +225,72 @@ Latency was higher than on the original 4-vCPU Linux host because the Windows ho
 At the start of the run the 16 invalid approvals were refused again on their intended paths, with zero dispatches. The run then processed all 700 cases and printed its complete line, but exited non-zero while deleting its temporary directory (a Windows file lock). No result was lost; the cleanup is fixed.
 
 Artifacts: [results](benchmarks/frontagent-f61/module8-v1-regression-20261223.jsonl), [score](benchmarks/frontagent-f61/module8-v1-regression-20261223-score.json), [live denial receipt](benchmarks/frontagent-f61/module8-denials-live-20261223.json).
+
+## Fresh qualification on bank 2 (23 December 2026)
+
+The fresh frozen bank (seed `20261223`, eleven domains, 700 cases, no record line, value or field label shared with bank 1) was run once with real Docker Qwen in the configuration of the bank 1 regression: 4,096 tokens, six threads configured and observed on an eight-logical-CPU host, the 128 MiB cache cap, serial execution, the pinned model verified by digest. **The result is below the 95% target.** It is the independent estimate; the 99.0% above is a regression on known inputs.
+
+| Measure | Bank 1, regression | Bank 2, fresh |
+| --- | --- | --- |
+| Full passes by the scorer | 693/700 (99.0%) | **616/700 (88.0%)** |
+| `single_fixed` | 99/100 | 88/100 |
+| `pair_fixed` | 100/100 | 89/100 |
+| `pause_on_diff_differ` | 98/100 | 85/100 |
+| `pause_on_diff_agree` | 100/100 | 86/100 |
+| `finish_on_agree_agree` | 100/100 | 89/100 |
+| `finish_on_agree_differ` | 97/100 | 94/100 |
+| `final_slot_exhaustion` | 99/100 | 85/100 |
+| Cases that delivered nothing | 7 | 82 (81 withheld, 1 interrupted) |
+| Delivered replies equal to the gold value | all | 1,148 of 1,148 |
+| Delivered replies that differ from the gold value | 0 | **0** |
+| Cases delivered in part | 0 | 0 |
+| False agreement, false disagreement | 0, 0 | 0, 0 |
+| Dispatch errors, of calls | 0 of 1,300 | 0 of 1,299 |
+| Invalid approvals refused on their intended status, dispatches | 16 of 16, 0 | 16 of 16, 0 |
+| Median and 95th percentile per case | 1,730 ms, 3,865 ms | 1,005 ms, 3,283 ms |
+
+Counted directly from the records rather than by the scorer, 618 cases delivered exactly the gold values. The scorer counts 616 because two of those records (`pair_fixed-053` and one `pause_on_diff_differ` case) hold two gold values of which one is a prefix of the other, such as `Sample-2` and `Sample-20`. Its competing-value rule reads the shorter delivered value as a competitor of the longer one. That is a defect of the generated bank, not a wrong delivery. The two cases are kept as they are and are not relabelled.
+
+### What the model wrote on the missed cases
+
+| Raw reply, 82 cases | Replies |
+| --- | ---: |
+| The requested label instead of its value (`Wharf` for the field `Wharf: Slipway-3`) | 71 |
+| The exact value of one field of a pair whose other reply was wrong | 56 |
+| The label followed by other text | 14 |
+| Text that is not in the record (`Ivy Gait` for `Ivory Gait`) | 5 |
+| A whole other line of the record | 2 |
+| Another field's value | 2 |
+
+The check withheld every one of them. Exact delivery differs sharply by domain:
+
+| Domain | Field labels | Exact delivery |
+| --- | --- | ---: |
+| orchard | Block, Row, Catchment | 64/64 |
+| grid | Load, Reserve, Ceiling | 64/64 |
+| timing | Offset, Reference, Jitter | 63/64 |
+| tasting | Cup, Flight, Reserve | 62/63 |
+| relay | Leg-A, Leg-B, Spur | 60/63 |
+| brewery | Kettle, Fermenter, Bright Tank | 60/64 |
+| studio | Set, Stage, Green Room | 59/64 |
+| lodge | Chalet, Bunkhouse, Lobby | 52/63 |
+| clinic | Ward, Theatre, Dispensary | 49/64 |
+| observatory | Dome, Vault-Rack, Control Deck | 43/63 |
+| harbor | Pier, Wharf, Anchorage | 42/64 |
+
+The misses concentrate where the field labels are concrete place or room nouns, so that the question `Return just the Wharf value exactly as written.` invites the model to answer with the noun. Records written with a space before the colon passed 79 of 100 against 539 of 600 for canonical records; on bank 1 the same two groups passed 97 of 100 and 596 of 600.
+
+### Checks-off control
+
+Without the check the same model delivered wrong values. The control stopped at case 39 (`pair_fixed-018`), when the model used its whole reply length and the incomplete reply was withheld: **6 of 39 exact (15.4%)**, 11 competing values delivered, 12 raw, 4 false agreements, 10 case mismatches, 0 dispatch errors in 57 calls. The control on bank 1 had given 18 of 45.
+
+### Reading
+
+- On material it has never seen, the reviewed child run with checks on delivers a correct exact answer for 88.0% of supported cases and withholds the rest. It delivered no wrong value in 1,148 replies, showed no false agreement or disagreement, made no dispatch error and refused every invalid approval.
+- Five of the seven categories are below the 95% target on this bank. This is recorded as an **open acceptance gap**, not closed by changing the measurement.
+- The reviewer question is production text of the frozen harness (`reviewQuestion` in `workspace-policy.ts`). It was left unchanged: changing model-facing text now would invalidate the independent qualification recorded for every module and would need a new fresh bank, because bank 2 has now been seen. Whether to reword the question, or to sample a withheld reply a second time before the slot is consumed, is an owner decision.
+- Bank 2 stays frozen as a second regression bank. Its 82 withheld cases are permanent regressions: a later change must be shown against them and against a new fresh bank.
+
+The run was made in two sessions (381 cases, then the remaining 319 after a resume) because the host ran out of memory twice; the lowest free memory observed was 762 MiB, just above the owner's 768 MiB floor. After the control stopped, the harness did not exit while cleaning up on Windows and was ended by hand after nine minutes. No result was lost.
+
+Artifacts: [results](benchmarks/frontagent-f61/module8-v2-fresh-20261223.jsonl), [score](benchmarks/frontagent-f61/module8-v2-fresh-20261223-score.json), [live denial receipt](benchmarks/frontagent-f61/module8-v2-denials-live-20261223.json), [control results](benchmarks/frontagent-f61/module8-v2-unchecked-control-20261223.jsonl), [control score](benchmarks/frontagent-f61/module8-v2-unchecked-control-20261223-score.json).

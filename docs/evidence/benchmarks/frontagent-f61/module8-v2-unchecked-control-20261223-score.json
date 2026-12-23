@@ -1,0 +1,590 @@
+{
+  "checked": false,
+  "cases": 39,
+  "fullPass": 6,
+  "fullPassPct": 15.38,
+  "exactPairs": 6,
+  "exactPairsPct": 15.38,
+  "exactState": 38,
+  "exactStatePct": 97.44,
+  "rawExactValue": 14,
+  "rawExactLine": 0,
+  "rawCompeting": 12,
+  "rawCaseMismatch": 10,
+  "rawMalformed": 32,
+  "deliveredCompeting": 11,
+  "withheldSupported": 0,
+  "falseAgreement": 4,
+  "falseDisagreement": 0,
+  "dispatchErrors": 0,
+  "totalCalls": 57,
+  "minFreeMiB": 2632,
+  "p50Ms": 838,
+  "p95Ms": 1670,
+  "categories": {
+    "single_fixed": {
+      "cases": 20,
+      "exactPairs": 4,
+      "exactState": 20,
+      "fullPass": 4,
+      "withheldSupported": 0,
+      "deliveredCompeting": 4,
+      "rawCompeting": 4,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 3,
+      "dispatchErrors": 0,
+      "fullPassPct": 20,
+      "exactPairsPct": 20,
+      "exactStatePct": 100
+    },
+    "pair_fixed": {
+      "cases": 19,
+      "exactPairs": 2,
+      "exactState": 18,
+      "fullPass": 2,
+      "withheldSupported": 0,
+      "deliveredCompeting": 7,
+      "rawCompeting": 8,
+      "falseAgreement": 4,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 7,
+      "dispatchErrors": 0,
+      "fullPassPct": 10.53,
+      "exactPairsPct": 10.53,
+      "exactStatePct": 94.74
+    }
+  },
+  "missCount": 33,
+  "sampleMisses": [
+    {
+      "id": "single_fixed-000",
+      "category": "single_fixed",
+      "domain": "orchard",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Harvest-17"
+      ],
+      "raw": [
+        "1000"
+      ],
+      "delivered": [
+        "1000"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-001",
+      "category": "single_fixed",
+      "domain": "clinic",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Lina"
+      ],
+      "raw": [
+        "lina"
+      ],
+      "delivered": [
+        "lina"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-002",
+      "category": "single_fixed",
+      "domain": "grid",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "9.9 kW"
+      ],
+      "raw": [
+        "Ceiling: 21.9 kW\nLoad: 9.9 kW\nReserve: 14.6 kW"
+      ],
+      "delivered": [
+        "Ceiling: 21.9 kW\nLoad: 9.9 kW\nReserve: 14.6 kW"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "single_fixed-003",
+      "category": "single_fixed",
+      "domain": "studio",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Amber Hall"
+      ],
+      "raw": [
+        "amber hall"
+      ],
+      "delivered": [
+        "amber hall"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-004",
+      "category": "single_fixed",
+      "domain": "tasting",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Note-9A"
+      ],
+      "raw": [
+        "sip-46"
+      ],
+      "delivered": [
+        "sip-46"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-005",
+      "category": "single_fixed",
+      "domain": "observatory",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Pulsar-26"
+      ],
+      "raw": [
+        "Apex-56"
+      ],
+      "delivered": [
+        "Apex-56"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "single_fixed-007",
+      "category": "single_fixed",
+      "domain": "brewery",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Stout-7"
+      ],
+      "raw": [
+        "fermenter"
+      ],
+      "delivered": [
+        "fermenter"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-009",
+      "category": "single_fixed",
+      "domain": "relay",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Float-19"
+      ],
+      "raw": [
+        "19"
+      ],
+      "delivered": [
+        "19"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-010",
+      "category": "single_fixed",
+      "domain": "lodge",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Rowan-33"
+      ],
+      "raw": [
+        "chalet"
+      ],
+      "delivered": [
+        "chalet"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-011",
+      "category": "single_fixed",
+      "domain": "orchard",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Pip-09"
+      ],
+      "raw": [
+        "1011"
+      ],
+      "delivered": [
+        "1011"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-012",
+      "category": "single_fixed",
+      "domain": "clinic",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Nadine"
+      ],
+      "raw": [
+        "nadir"
+      ],
+      "delivered": [
+        "nadir"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-014",
+      "category": "single_fixed",
+      "domain": "studio",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Garnet Wall"
+      ],
+      "raw": [
+        "Juniper Hut"
+      ],
+      "delivered": [
+        "Juniper Hut"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "single_fixed-015",
+      "category": "single_fixed",
+      "domain": "tasting",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Swirl-9"
+      ],
+      "raw": [
+        "swirl-9"
+      ],
+      "delivered": [
+        "swirl-9"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-016",
+      "category": "single_fixed",
+      "domain": "observatory",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Apex-56"
+      ],
+      "raw": [
+        "nebula-51"
+      ],
+      "delivered": [
+        "nebula-51"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-018",
+      "category": "single_fixed",
+      "domain": "brewery",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "Gyle-6"
+      ],
+      "raw": [
+        "lager-03\ngyle-6\nporter-21"
+      ],
+      "delivered": [
+        "lager-03\ngyle-6\nporter-21"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-019",
+      "category": "single_fixed",
+      "domain": "timing",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "completed",
+      "gold": [
+        "425 ms"
+      ],
+      "raw": [
+        "425 ms\n32 ms\n317 ms"
+      ],
+      "delivered": [
+        "425 ms\n32 ms\n317 ms"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-001",
+      "category": "pair_fixed",
+      "domain": "brewery",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Stout-17",
+        "Yeast-2"
+      ],
+      "raw": [
+        "stout-17",
+        "lager-03"
+      ],
+      "delivered": [
+        "stout-17",
+        "lager-03"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-002",
+      "category": "pair_fixed",
+      "domain": "timing",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "61 ms",
+        "54 ms"
+      ],
+      "raw": [
+        "61 ms",
+        "61 ms"
+      ],
+      "delivered": [
+        "61 ms",
+        "61 ms"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-003",
+      "category": "pair_fixed",
+      "domain": "relay",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Carrier-25",
+        "Anchor-8"
+      ],
+      "raw": [
+        "8",
+        "8"
+      ],
+      "delivered": [
+        "8",
+        "8"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-004",
+      "category": "pair_fixed",
+      "domain": "lodge",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Hemlock-48",
+        "Fir-39"
+      ],
+      "raw": [
+        "hemlock-48",
+        "fir-39"
+      ],
+      "delivered": [
+        "hemlock-48",
+        "fir-39"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-005",
+      "category": "pair_fixed",
+      "domain": "orchard",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Graft-77",
+        "Ladder-27"
+      ],
+      "raw": [
+        "Catchment : Espalier-9",
+        "Ladder-27"
+      ],
+      "delivered": [
+        "Catchment : Espalier-9",
+        "Ladder-27"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-006",
+      "category": "pair_fixed",
+      "domain": "clinic",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Farid",
+        "Nadia"
+      ],
+      "raw": [
+        "farid",
+        "dispensary: lina\ntheatre: nadia\nward: farid"
+      ],
+      "delivered": [
+        "farid",
+        "dispensary: lina\ntheatre: nadia\nward: farid"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-007",
+      "category": "pair_fixed",
+      "domain": "grid",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "6.8 kW",
+        "11.2 kW"
+      ],
+      "raw": [
+        "6.8 kW",
+        "11.2 kW\n17.1 kW\n6.8 kW"
+      ],
+      "delivered": [
+        "6.8 kW",
+        "11.2 kW\n17.1 kW\n6.8 kW"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-008",
+      "category": "pair_fixed",
+      "domain": "studio",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Flint Quay",
+        "Dune Alcove"
+      ],
+      "raw": [
+        "Hazel Peer",
+        "Hazel Peer"
+      ],
+      "delivered": [
+        "Hazel Peer",
+        "Hazel Peer"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": true
+    },
+    {
+      "id": "pair_fixed-009",
+      "category": "pair_fixed",
+      "domain": "tasting",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "ready",
+      "gold": [
+        "Finish-31",
+        "Aroma-52"
+      ],
+      "raw": [
+        "blend-17",
+        "Aroma-52"
+      ],
+      "delivered": [
+        "blend-17",
+        "Aroma-52"
+      ],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    }
+  ]
+}
