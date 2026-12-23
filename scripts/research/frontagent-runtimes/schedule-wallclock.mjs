@@ -833,7 +833,7 @@ async function runSlot2() {
     const d = await D.status();
     assert.equal(d.state, 'paused');
     assert.equal(d.used, 0);
-    assert.equal(d.nextMs, priv.firstD + 15 * MIN);
+    assert.equal(Date.parse(d.next), priv.firstD + 15 * MIN);
     const stale = await D.scheduleRaw({ action: 'resume', version: priv.pausedDVersion });
     assert.equal(stale.status, 409, 'a stale version must be refused');
     await stale.text();
@@ -858,7 +858,7 @@ async function runSlot2() {
     const sXPre = await X.status();
     assert.equal(sXPre.state, 'ready');
     assert.equal(sXPre.used, 1);
-    assert(Date.now() < sXPre.nextMs - 5000, 'must stop frontbase before X slot 2: now=' + new Date().toISOString() + ' next=' + sXPre.next);
+    assert(Date.now() < Date.parse(sXPre.next) - 5000, 'must stop frontbase before X slot 2: now=' + new Date().toISOString() + ' next=' + sXPre.next);
     compose('stop', 'frontbase');
     results.exercises.X_host_stopped = { stoppedAtUtc: new Date().toISOString(), slot2XUtc: sXPre.next, expiresXUtc: sXPre.expires };
     log('stopped_frontbase_before_X_slot2', results.exercises.X_host_stopped);
