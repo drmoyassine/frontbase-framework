@@ -76,6 +76,16 @@ test('receipts pair each claim with its due time and terminal event', () => {
     assert.deepEqual(receipts({ events: [{ at: 'a', atMs: 10, event: 'claimed 1' }] }, [5]), [
         { slot: 1, dueUtc: new Date(5).toISOString(), claimedUtc: 'a', driftMs: 5, terminalUtc: null, inferenceMs: null, outcome: null },
     ]);
+    // An API response carries each time once, as epoch milliseconds.
+    const api = { events: [
+        { at: due[1] + 6000, event: 'claimed 2' },
+        { at: due[1] + 9500, event: 'answered · completed' },
+    ] };
+    const fromApi = receipts(api, [due[1]], 2);
+    assert.deepEqual(fromApi.map(x => [x.slot, x.driftMs, x.inferenceMs]), [[2, 6000, 3500]]);
+    assert.deepEqual(fromApi.map(x => [x.claimedUtc, x.terminalUtc, x.dueUtc]), [[
+        new Date(due[1] + 6000).toISOString(), new Date(due[1] + 9500).toISOString(), new Date(due[1]).toISOString(),
+    ]]);
 });
 
 test('conditionalState follows each policy for the observed replies', () => {

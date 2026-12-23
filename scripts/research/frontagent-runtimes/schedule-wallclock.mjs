@@ -901,7 +901,8 @@ async function runExpiry() {
     assert(b2.nextMs > b2.expiresMs, 'B must reproduce next > expires');
     assert.equal(b2.nextMs - b2.expiresMs, 10 * MIN, 'next must be one interval past expires');
     recordAnswers('B.slot2', b2.reviews.map(r => r.reply), ['Beirut'], priv.record.B, false);
-    results.exercises.B_next_after_expires = { ...snap(b2), receipts: receipts(b2, [priv.firstB, priv.firstB + 15 * MIN, priv.firstB + 30 * MIN]), nextAfterExpires: true };
+    // B's first slot was skipped while paused, so its first claim is its second slot.
+    results.exercises.B_next_after_expires = { ...snap(b2), receipts: receipts(b2, [priv.firstB + 15 * MIN], 2), nextAfterExpires: true };
     log('done_B_slot2_next_after_expires', { nextUtc: b2.next, expiresUtc: b2.expires, expiresInMs: b2.expiresMs - Date.now() });
 }
 
@@ -967,12 +968,14 @@ async function runFinal() {
     assert.equal(total.launches, expected, 'every provider task must be an approved dispatch');
     const answers = results.modelAnswers;
     const checked = answers.filter(a => a.exactFieldCheck);
+    // Count the entries that hold a competing value; an empty list is not one.
+    const withCompeting = list => list.filter(a => (a.competing || []).length > 0).length;
     // With the exact-field check on, a competing value is never delivered.
-    assert.equal(checked.filter(a => a.competing).length, 0, 'a schedule with the exact-field check delivered a competing value');
+    assert.equal(withCompeting(checked), 0, 'a schedule with the exact-field check delivered a competing value');
     results.summary = {
-        slotsClaimed: answers.length, exactAnswerSets: answers.filter(a => a.exact).length, competingDelivered: answers.filter(a => a.competing).length,
+        slotsClaimed: answers.length, exactAnswerSets: answers.filter(a => a.exact).length, competingDelivered: withCompeting(answers),
         withExactFieldCheck: checked.length, competingDeliveredWithExactFieldCheck: 0,
-        withoutExactFieldCheck: answers.length - checked.length, competingDeliveredWithoutExactFieldCheck: answers.filter(a => !a.exactFieldCheck && a.competing).length,
+        withoutExactFieldCheck: answers.length - checked.length, competingDeliveredWithoutExactFieldCheck: withCompeting(answers.filter(a => !a.exactFieldCheck)),
         conditionalCasesAsDesigned: ['C1', 'C2', 'C3', 'C4'].filter(l => results.exercises[l]?.asDesigned).length,
         providerTasks: total, restarts: results.restarts,
     };
