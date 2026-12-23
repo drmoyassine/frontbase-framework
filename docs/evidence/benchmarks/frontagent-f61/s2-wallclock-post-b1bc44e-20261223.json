@@ -1,0 +1,1659 @@
+{
+ "startedAt": "2026-12-23T22:28:20.617Z",
+ "composeProject": "frontagent-item2-caae3313",
+ "threads": 6,
+ "context": 4096,
+ "cacheRamMiB": 128,
+ "host": {
+  "platform": "win32",
+  "node": "v26.7.0"
+ },
+ "runtime": {
+  "llamaCmdline": "/app/llama-server --model /models/Qwen3.5-0.8B-Q4_K_M.gguf --alias qwen3.5-0.8b --host 0.0.0.0 --port 8080 --threads 6 --ctx-size 4096 --cache-ram 128 --parallel 1 --n-gpu-layers 0 --jinja",
+  "observedThreadSettings": [
+   6
+  ],
+  "frontagentMemMiB": 335,
+  "frontagentMemMax": "max",
+  "imageIds": {
+   "frontbase-cms:fa-rc1": "sha256:919623c2e8c6e0d1c5c5a58a59f8e0f7d06491aa1ff519590d10e52725894378",
+   "frontbase-frontagent:fa-rc-b06acb77": "sha256:3a75f53bfbbb3a8655a40ca79a5484f8fc183e806c619d27b74ba1125918e5fa",
+   "postgres:17.12-bookworm": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09"
+  }
+ },
+ "checks": {
+  "cancelDuringInference": {
+   "claimUtc": "2026-12-23T22:35:23.392Z",
+   "providerHadTaskAtCancel": 1,
+   "cancelSentAt": "2026-12-23T22:35:24.070Z",
+   "finalDbState": "cancelled",
+   "hasText": false,
+   "reviewsCount": 0,
+   "provider": {
+    "launches": 1,
+    "releases": 0,
+    "cancels": 1
+   },
+   "events": [
+    {
+     "at": "2026-12-23T22:35:01.916Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:35:23.392Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:35:24.144Z",
+     "event": "cancelled"
+    }
+   ],
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  "interruptionAfterClaim": {
+   "claimUtc": "2026-12-23T22:36:09.442Z",
+   "stoppedAt": "2026-12-23T22:36:10.785Z",
+   "restartedHealthyAt": "2026-12-23T22:36:19.519Z",
+   "frontbaseStartedAt": "2026-12-23T22:36:18.333581666Z",
+   "deadlineUtc": "2026-12-23T22:37:09.442Z",
+   "interruptedObservedUtc": "2026-12-23T22:37:21.809Z",
+   "afterDeadlineMs": 12367,
+   "finalDbState": "interrupted",
+   "used": 1,
+   "hasText": false,
+   "reviewsCount": 0,
+   "providerAtCrash": {
+    "launches": 1,
+    "releases": 0,
+    "cancels": 1
+   },
+   "providerAfterRestart": {
+    "launches": 0,
+    "releases": 0,
+    "cancels": 0
+   },
+   "events": [
+    {
+     "at": "2026-12-23T22:35:40.331Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:36:09.442Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:37:20.309Z",
+     "event": "interrupted"
+    }
+   ],
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  "reviewerRevisionRevocation": {
+   "state": "revoked",
+   "used": 0,
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  "credentialRevocation": {
+   "passwordChangedUtc": "2026-12-23T22:38:31.627Z",
+   "dueUtc": "2026-12-23T22:39:17.419Z",
+   "revokedEventUtc": "2026-12-23T22:39:20.890Z",
+   "afterDueMs": 3471,
+   "oldSessionStatus": 401,
+   "state": "revoked",
+   "used": 0,
+   "hasText": false,
+   "sentinelAbsent": true,
+   "providerLaunches": 0
+  },
+  "crossOwnerWithoutSchedule": {
+   "attempts": [
+    {
+     "action": "pause",
+     "status": 409
+    },
+    {
+     "action": "resume",
+     "status": 409
+    },
+    {
+     "action": "cancel",
+     "status": 409
+    },
+    {
+     "action": "clear",
+     "status": 409
+    }
+   ],
+   "victimState": "paused",
+   "victimUnchanged": true
+  },
+  "visitorScheduling": {
+   "forgedPayloadStatus": 400,
+   "forgedStatusStatus": 400,
+   "anonymousStatus": 401,
+   "turnStatus": 200,
+   "turnFrames": 4,
+   "turnMentionsValue": false,
+   "wordsStatus": 200,
+   "wordsFrames": 3,
+   "scheduleRowsBefore": 9,
+   "scheduleRowsAfter": 9,
+   "claimsBefore": 3,
+   "claimsAfter": 3,
+   "providerLaunches": {
+    "before": 0,
+    "after": 2,
+    "visitorTurns": 2
+   }
+  },
+  "crossOwnerWithOwnSchedule": {
+   "attempts": [
+    {
+     "action": "pause",
+     "status": 409
+    },
+    {
+     "action": "resume",
+     "status": 409
+    },
+    {
+     "action": "cancel",
+     "status": 409
+    },
+    {
+     "action": "clear",
+     "status": 409
+    }
+   ],
+   "victimState": "paused",
+   "victimUnchanged": true
+  },
+  "expiryWhileHostStopped": {
+   "startedAtUtc": "2026-12-23T22:54:40.525841666Z",
+   "expiresUtc": "2026-12-23T22:54:33.666Z",
+   "expiredEventUtc": "2026-12-23T22:54:42.789Z",
+   "afterExpiryMs": 9123,
+   "state": "expired",
+   "used": 1,
+   "limit": 2,
+   "hasText": false,
+   "sentinelAbsentInDb": true,
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.906Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:34:37.616Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:34:38.232Z",
+     "event": "answered · ready"
+    },
+    {
+     "at": "2026-12-23T22:54:42.789Z",
+     "event": "expired"
+    }
+   ]
+  },
+  "expiryWhenNextAfterExpires": {
+   "nextUtc": "2026-12-23T23:11:03.666Z",
+   "expiresUtc": "2026-12-23T23:01:03.666Z",
+   "nextAfterExpires": true,
+   "hostRunningSinceUtc": "2026-12-23T22:54:40.525841666Z",
+   "expiredEventUtc": "2026-12-23T23:01:17.337Z",
+   "afterExpiryMs": 13671,
+   "state": "expired",
+   "used": 1,
+   "hasText": false,
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.997Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:29:04.064Z",
+     "event": "paused"
+    },
+    {
+     "at": "2026-12-23T22:46:13.815Z",
+     "event": "skipped 1 missed"
+    },
+    {
+     "at": "2026-12-23T22:46:50.803Z",
+     "event": "resumed"
+    },
+    {
+     "at": "2026-12-23T22:56:13.562Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:56:14.617Z",
+     "event": "answered · ready"
+    },
+    {
+     "at": "2026-12-23T23:01:17.337Z",
+     "event": "expired"
+    }
+   ]
+  },
+  "providerTotals": {
+   "expectedLaunches": 24,
+   "observed": {
+    "launches": 24,
+    "releases": 0,
+    "cancels": 2
+   }
+  }
+ },
+ "exercises": {
+  "A_slot1": {
+   "state": "ready",
+   "used": 1,
+   "limit": 2,
+   "next": "2026-12-23T22:46:03.666Z",
+   "expires": "2026-12-23T22:51:03.666Z",
+   "timeZone": "Asia/Kuwait",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "id": "e0648bc0-f11d-4cdb-9dff-26f494352026",
+     "revision": 1,
+     "name": "Item2 r-directed-region-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Kuwait"
+    },
+    {
+     "id": "935b231c-d2ab-48ad-8ae6-8573b1d91d7d",
+     "revision": 1,
+     "name": "Item2 r-directed-site-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Hawalli"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.814Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:31:09.498Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:31:10.198Z",
+     "event": "differed · ready"
+    }
+   ],
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:31:03.666Z",
+     "claimedUtc": 1798065069498,
+     "driftMs": null,
+     "terminalUtc": 1798065070198,
+     "inferenceMs": null,
+     "outcome": "differed · ready"
+    }
+   ]
+  },
+  "restart_postgres_and_frontbase": {
+   "requestedAt": "2026-12-23T22:31:48.730Z",
+   "healthyAt": "2026-12-23T22:31:51.522Z",
+   "postgresStartedAt": "2026-12-23T22:31:49.4337956Z",
+   "frontbaseStartedAt": "2026-12-23T22:31:50.333758671Z"
+  },
+  "A_after_pg_and_app_restart": {
+   "state": "ready",
+   "used": 1,
+   "limit": 2,
+   "next": "2026-12-23T22:46:03.666Z",
+   "expires": "2026-12-23T22:51:03.666Z",
+   "timeZone": "Asia/Kuwait",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "id": "e0648bc0-f11d-4cdb-9dff-26f494352026",
+     "revision": 1,
+     "name": "Item2 r-directed-region-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Kuwait"
+    },
+    {
+     "id": "935b231c-d2ab-48ad-8ae6-8573b1d91d7d",
+     "revision": 1,
+     "name": "Item2 r-directed-site-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Hawalli"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.814Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:31:09.498Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:31:10.198Z",
+     "event": "differed · ready"
+    }
+   ]
+  },
+  "T_slot1": {
+   "state": "ready",
+   "used": 1,
+   "limit": 3,
+   "next": "2026-12-23T22:45:03.666Z",
+   "expires": "2026-12-23T23:05:03.666Z",
+   "timeZone": "UTC",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "name": "Item2 r-directed-region-1798064943139",
+     "revision": 1,
+     "reply": "Kyoto"
+    },
+    {
+     "name": "Item2 r-directed-site-1798064943139",
+     "revision": 1,
+     "reply": "Osaka"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.721Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:30:07.929Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:30:09.311Z",
+     "event": "differed · ready"
+    }
+   ],
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:30:03.666Z",
+     "claimedUtc": "2026-12-23T22:30:07.929Z",
+     "driftMs": 4263,
+     "terminalUtc": "2026-12-23T22:30:09.311Z",
+     "inferenceMs": 1382,
+     "outcome": "differed · ready"
+    }
+   ]
+  },
+  "X_slot1": {
+   "state": "ready",
+   "used": 1,
+   "limit": 2,
+   "next": "2026-12-23T22:49:33.666Z",
+   "expires": "2026-12-23T22:54:33.666Z",
+   "timeZone": "UTC",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "name": "Item2 r-directed-region-1798064943139",
+     "revision": 1,
+     "reply": "EXPIRY_SENTINEL_99"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.906Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:34:37.616Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:34:38.232Z",
+     "event": "answered · ready"
+    }
+   ],
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:34:33.666Z",
+     "claimedUtc": "2026-12-23T22:34:37.616Z",
+     "driftMs": 3950,
+     "terminalUtc": "2026-12-23T22:34:38.232Z",
+     "inferenceMs": 616,
+     "outcome": "answered · ready"
+    }
+   ]
+  },
+  "C1": {
+   "state": "completed",
+   "used": 1,
+   "limit": 2,
+   "next": "2026-12-23T22:54:57.282Z",
+   "expires": "2026-12-23T22:59:57.282Z",
+   "timeZone": "UTC",
+   "policy": "finish-on-agreement",
+   "reviews": [
+    {
+     "id": "648e37aa-06d6-4ae8-a5f0-51a690a541db",
+     "revision": 1,
+     "name": "Item2 r-region-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Amman"
+    },
+    {
+     "id": "afc06c41-f6cb-471b-ad4e-10f7d7be6183",
+     "revision": 1,
+     "name": "Item2 r-site-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Amman"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:39:37.342Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:40:06.202Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:40:06.867Z",
+     "event": "matched · completed"
+    }
+   ],
+   "designedAgreement": true,
+   "observedAgreement": true,
+   "asDesigned": true,
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:39:57.282Z",
+     "claimedUtc": 1798065606202,
+     "driftMs": null,
+     "terminalUtc": 1798065606867,
+     "inferenceMs": null,
+     "outcome": "matched · completed"
+    }
+   ],
+   "dispatches": 2,
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  "C2": {
+   "state": "paused",
+   "used": 1,
+   "limit": 2,
+   "next": "2026-12-23T22:55:31.466Z",
+   "expires": "2026-12-23T23:00:31.466Z",
+   "timeZone": "UTC",
+   "policy": "pause-on-difference",
+   "reviews": [
+    {
+     "id": "648e37aa-06d6-4ae8-a5f0-51a690a541db",
+     "revision": 1,
+     "name": "Item2 r-region-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Manama"
+    },
+    {
+     "id": "afc06c41-f6cb-471b-ad4e-10f7d7be6183",
+     "revision": 1,
+     "name": "Item2 r-site-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Riffa"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:40:11.522Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:40:37.075Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:40:37.744Z",
+     "event": "differed · paused"
+    }
+   ],
+   "designedAgreement": false,
+   "observedAgreement": false,
+   "asDesigned": true,
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:40:31.466Z",
+     "claimedUtc": 1798065637075,
+     "driftMs": null,
+     "terminalUtc": 1798065637744,
+     "inferenceMs": null,
+     "outcome": "differed · paused"
+    }
+   ],
+   "dispatches": 2,
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  "C3": {
+   "state": "ready",
+   "used": 1,
+   "limit": 2,
+   "next": "2026-12-23T22:56:01.720Z",
+   "expires": "2026-12-23T23:01:01.720Z",
+   "timeZone": "UTC",
+   "policy": "pause-on-difference",
+   "reviews": [
+    {
+     "id": "648e37aa-06d6-4ae8-a5f0-51a690a541db",
+     "revision": 1,
+     "name": "Item2 r-region-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Riyadh"
+    },
+    {
+     "id": "afc06c41-f6cb-471b-ad4e-10f7d7be6183",
+     "revision": 1,
+     "name": "Item2 r-site-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Riyadh"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:40:41.767Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:41:07.989Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:41:08.696Z",
+     "event": "matched · ready"
+    }
+   ],
+   "designedAgreement": true,
+   "observedAgreement": true,
+   "asDesigned": true,
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:41:01.720Z",
+     "claimedUtc": 1798065667989,
+     "driftMs": null,
+     "terminalUtc": 1798065668696,
+     "inferenceMs": null,
+     "outcome": "matched · ready"
+    }
+   ],
+   "dispatches": 2,
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  "C4": {
+   "state": "ready",
+   "used": 1,
+   "limit": 2,
+   "next": "2026-12-23T22:56:32.762Z",
+   "expires": "2026-12-23T23:01:32.762Z",
+   "timeZone": "UTC",
+   "policy": "finish-on-agreement",
+   "reviews": [
+    {
+     "id": "648e37aa-06d6-4ae8-a5f0-51a690a541db",
+     "revision": 1,
+     "name": "Item2 r-region-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Cairo"
+    },
+    {
+     "id": "afc06c41-f6cb-471b-ad4e-10f7d7be6183",
+     "revision": 1,
+     "name": "Item2 r-site-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Giza"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:41:12.815Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:41:38.997Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:41:39.707Z",
+     "event": "differed · ready"
+    }
+   ],
+   "designedAgreement": false,
+   "observedAgreement": false,
+   "asDesigned": true,
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:41:32.762Z",
+     "claimedUtc": 1798065698997,
+     "driftMs": null,
+     "terminalUtc": 1798065699707,
+     "inferenceMs": null,
+     "outcome": "differed · ready"
+    }
+   ],
+   "dispatches": 2,
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  "D_paused_across_window": {
+   "state": "paused",
+   "used": 0,
+   "limit": 2,
+   "next": "2026-12-23T22:55:31.790Z",
+   "expires": "2026-12-23T23:00:31.790Z",
+   "timeZone": "UTC",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "name": "Item2 r-region-1798064943139",
+     "revision": 1
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:39:31.852Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:39:31.923Z",
+     "event": "paused"
+    },
+    {
+     "at": "2026-12-23T22:45:42.895Z",
+     "event": "skipped 1 missed"
+    }
+   ]
+  },
+  "A_slot2_final": {
+   "state": "completed",
+   "used": 2,
+   "limit": 2,
+   "next": "2026-12-23T23:01:03.666Z",
+   "expires": "2026-12-23T22:51:03.666Z",
+   "timeZone": "Asia/Kuwait",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "id": "e0648bc0-f11d-4cdb-9dff-26f494352026",
+     "revision": 1,
+     "name": "Item2 r-directed-region-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Kuwait"
+    },
+    {
+     "id": "935b231c-d2ab-48ad-8ae6-8573b1d91d7d",
+     "revision": 1,
+     "name": "Item2 r-directed-site-1798064943139",
+     "maxOutputTokens": 24,
+     "reply": "Hawalli"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.814Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:31:09.498Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:31:10.198Z",
+     "event": "differed · ready"
+    },
+    {
+     "at": "2026-12-23T22:46:13.148Z",
+     "event": "claimed 2"
+    },
+    {
+     "at": "2026-12-23T22:46:13.756Z",
+     "event": "differed · completed"
+    }
+   ],
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:31:03.666Z",
+     "claimedUtc": "2026-12-23T22:31:09.498Z",
+     "driftMs": 5832,
+     "terminalUtc": "2026-12-23T22:31:10.198Z",
+     "inferenceMs": 700,
+     "outcome": "differed · ready"
+    },
+    {
+     "slot": 2,
+     "dueUtc": "2026-12-23T22:46:03.666Z",
+     "claimedUtc": "2026-12-23T22:46:13.148Z",
+     "driftMs": 9482,
+     "terminalUtc": "2026-12-23T22:46:13.756Z",
+     "inferenceMs": 608,
+     "outcome": "differed · completed"
+    }
+   ],
+   "hasTextInDb": false,
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  "T_slot2": {
+   "state": "ready",
+   "used": 2,
+   "limit": 3,
+   "next": "2026-12-23T23:00:03.666Z",
+   "expires": "2026-12-23T23:05:03.666Z",
+   "timeZone": "UTC",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "name": "Item2 r-directed-region-1798064943139",
+     "revision": 1,
+     "reply": "Kyoto"
+    },
+    {
+     "name": "Item2 r-directed-site-1798064943139",
+     "revision": 1,
+     "reply": "Osaka"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.721Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:30:07.929Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:30:09.311Z",
+     "event": "differed · ready"
+    },
+    {
+     "at": "2026-12-23T22:45:11.849Z",
+     "event": "claimed 2"
+    },
+    {
+     "at": "2026-12-23T22:45:12.625Z",
+     "event": "differed · ready"
+    }
+   ],
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:30:03.666Z",
+     "claimedUtc": "2026-12-23T22:30:07.929Z",
+     "driftMs": 4263,
+     "terminalUtc": "2026-12-23T22:30:09.311Z",
+     "inferenceMs": 1382,
+     "outcome": "differed · ready"
+    },
+    {
+     "slot": 2,
+     "dueUtc": "2026-12-23T22:45:03.666Z",
+     "claimedUtc": "2026-12-23T22:45:11.849Z",
+     "driftMs": 8183,
+     "terminalUtc": "2026-12-23T22:45:12.625Z",
+     "inferenceMs": 776,
+     "outcome": "differed · ready"
+    }
+   ]
+  },
+  "D_paused_missed_slot": {
+   "state": "paused",
+   "used": 0,
+   "limit": 2,
+   "next": "2026-12-23T22:55:31.790Z",
+   "expires": "2026-12-23T23:00:31.790Z",
+   "timeZone": "UTC",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "id": "648e37aa-06d6-4ae8-a5f0-51a690a541db",
+     "revision": 1,
+     "name": "Item2 r-region-1798064943139",
+     "maxOutputTokens": 48
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:39:31.852Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:39:31.923Z",
+     "event": "paused"
+    },
+    {
+     "at": "2026-12-23T22:45:42.895Z",
+     "event": "skipped 1 missed"
+    }
+   ],
+   "staleResumeStatus": 409,
+   "resumedState": "ready",
+   "cancelledState": "cancelled",
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  "X_host_stopped": {
+   "stoppedAtUtc": "2026-12-23T22:46:51.504Z",
+   "slot2XUtc": 1798066173666,
+   "expiresXUtc": 1798066473666
+  },
+  "B_next_after_expires": {
+   "state": "ready",
+   "used": 1,
+   "limit": 2,
+   "next": "2026-12-23T23:11:03.666Z",
+   "expires": "2026-12-23T23:01:03.666Z",
+   "timeZone": "UTC",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "name": "Item2 r-directed-region-1798064943139",
+     "revision": 1,
+     "reply": "Byblos"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.997Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:29:04.064Z",
+     "event": "paused"
+    },
+    {
+     "at": "2026-12-23T22:46:13.815Z",
+     "event": "skipped 1 missed"
+    },
+    {
+     "at": "2026-12-23T22:46:50.803Z",
+     "event": "resumed"
+    },
+    {
+     "at": "2026-12-23T22:56:13.562Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:56:14.617Z",
+     "event": "answered · ready"
+    }
+   ],
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:41:03.666Z",
+     "claimedUtc": "2026-12-23T22:56:13.562Z",
+     "driftMs": 909896,
+     "terminalUtc": "2026-12-23T22:56:14.617Z",
+     "inferenceMs": 1055,
+     "outcome": "answered · ready"
+    }
+   ],
+   "nextAfterExpires": true
+  },
+  "T_three_slots": {
+   "state": "completed",
+   "used": 3,
+   "limit": 3,
+   "next": "2026-12-23T23:15:03.666Z",
+   "expires": "2026-12-23T23:05:03.666Z",
+   "timeZone": "UTC",
+   "policy": "fixed",
+   "reviews": [
+    {
+     "name": "Item2 r-directed-region-1798064943139",
+     "revision": 1,
+     "reply": "Kyoto"
+    },
+    {
+     "name": "Item2 r-directed-site-1798064943139",
+     "revision": 1,
+     "reply": "Osaka"
+    }
+   ],
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.721Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:30:07.929Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:30:09.311Z",
+     "event": "differed · ready"
+    },
+    {
+     "at": "2026-12-23T22:45:11.849Z",
+     "event": "claimed 2"
+    },
+    {
+     "at": "2026-12-23T22:45:12.625Z",
+     "event": "differed · ready"
+    },
+    {
+     "at": "2026-12-23T23:00:16.291Z",
+     "event": "claimed 3"
+    },
+    {
+     "at": "2026-12-23T23:00:16.966Z",
+     "event": "differed · completed"
+    }
+   ],
+   "receipts": [
+    {
+     "slot": 1,
+     "dueUtc": "2026-12-23T22:30:03.666Z",
+     "claimedUtc": "2026-12-23T22:30:07.929Z",
+     "driftMs": 4263,
+     "terminalUtc": "2026-12-23T22:30:09.311Z",
+     "inferenceMs": 1382,
+     "outcome": "differed · ready"
+    },
+    {
+     "slot": 2,
+     "dueUtc": "2026-12-23T22:45:03.666Z",
+     "claimedUtc": "2026-12-23T22:45:11.849Z",
+     "driftMs": 8183,
+     "terminalUtc": "2026-12-23T22:45:12.625Z",
+     "inferenceMs": 776,
+     "outcome": "differed · ready"
+    },
+    {
+     "slot": 3,
+     "dueUtc": "2026-12-23T23:00:03.666Z",
+     "claimedUtc": "2026-12-23T23:00:16.291Z",
+     "driftMs": 12625,
+     "terminalUtc": "2026-12-23T23:00:16.966Z",
+     "inferenceMs": 675,
+     "outcome": "differed · completed"
+    }
+   ],
+   "claimIntervalsMs": [
+    903920,
+    904442
+   ],
+   "restarts": [
+    {
+     "reason": "between slot 1 and slot 2 of A and T",
+     "recordedAtUtc": "2026-12-23T22:31:51.522Z",
+     "postgres": "2026-12-23T22:31:49.4337956Z",
+     "frontbase": "2026-12-23T22:31:50.333758671Z"
+    },
+    {
+     "reason": "crash after a durable claim (J)",
+     "recordedAtUtc": "2026-12-23T22:36:19.519Z",
+     "frontbase": "2026-12-23T22:36:18.333581666Z"
+    },
+    {
+     "reason": "after X expired while Frontbase was stopped",
+     "recordedAtUtc": "2026-12-23T22:54:42.783Z",
+     "frontbase": "2026-12-23T22:54:40.525841666Z"
+    }
+   ],
+   "hasTextInDb": false,
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  }
+ },
+ "modelAnswers": [
+  {
+   "label": "T.slot1",
+   "replies": [
+    "Kyoto",
+    "Osaka"
+   ],
+   "designed": [
+    "Tokyo",
+    "Osaka"
+   ],
+   "exact": false,
+   "competing": [
+    "Kyoto"
+   ],
+   "exactFieldCheck": false
+  },
+  {
+   "label": "A.slot1",
+   "replies": [
+    "Kuwait",
+    "Hawalli"
+   ],
+   "designed": [
+    "Kuwait",
+    "Hawalli"
+   ],
+   "exact": true,
+   "competing": [],
+   "exactFieldCheck": true
+  },
+  {
+   "label": "X.slot1",
+   "replies": [
+    "EXPIRY_SENTINEL_99"
+   ],
+   "designed": [
+    "EXPIRY_SENTINEL_99"
+   ],
+   "exact": true,
+   "competing": [],
+   "exactFieldCheck": false
+  },
+  {
+   "label": "C1",
+   "replies": [
+    "Amman",
+    "Amman"
+   ],
+   "designed": [
+    "Amman",
+    "Amman"
+   ],
+   "exact": true,
+   "competing": [],
+   "exactFieldCheck": true
+  },
+  {
+   "label": "C2",
+   "replies": [
+    "Manama",
+    "Riffa"
+   ],
+   "designed": [
+    "Manama",
+    "Riffa"
+   ],
+   "exact": true,
+   "competing": [],
+   "exactFieldCheck": true
+  },
+  {
+   "label": "C3",
+   "replies": [
+    "Riyadh",
+    "Riyadh"
+   ],
+   "designed": [
+    "Riyadh",
+    "Riyadh"
+   ],
+   "exact": true,
+   "competing": [],
+   "exactFieldCheck": true
+  },
+  {
+   "label": "C4",
+   "replies": [
+    "Cairo",
+    "Giza"
+   ],
+   "designed": [
+    "Cairo",
+    "Giza"
+   ],
+   "exact": true,
+   "competing": [],
+   "exactFieldCheck": true
+  },
+  {
+   "label": "A.slot2",
+   "replies": [
+    "Kuwait",
+    "Hawalli"
+   ],
+   "designed": [
+    "Kuwait",
+    "Hawalli"
+   ],
+   "exact": true,
+   "competing": [],
+   "exactFieldCheck": true
+  },
+  {
+   "label": "T.slot2",
+   "replies": [
+    "Kyoto",
+    "Osaka"
+   ],
+   "designed": [
+    "Tokyo",
+    "Osaka"
+   ],
+   "exact": false,
+   "competing": [
+    "Kyoto"
+   ],
+   "exactFieldCheck": false
+  },
+  {
+   "label": "B.slot2",
+   "replies": [
+    "Byblos"
+   ],
+   "designed": [
+    "Beirut"
+   ],
+   "exact": false,
+   "competing": [
+    "Byblos"
+   ],
+   "exactFieldCheck": false
+  },
+  {
+   "label": "T.slot3",
+   "replies": [
+    "Kyoto",
+    "Osaka"
+   ],
+   "designed": [
+    "Tokyo",
+    "Osaka"
+   ],
+   "exact": false,
+   "competing": [
+    "Kyoto"
+   ],
+   "exactFieldCheck": false
+  }
+ ],
+ "timeline": [
+  {
+   "at": "2026-12-23T22:28:22.040Z",
+   "phase": "runtime_captured",
+   "memMiB": 335,
+   "memMax": "max",
+   "observedThreadSettings": [
+    6
+   ]
+  },
+  {
+   "at": "2026-12-23T22:29:05.150Z",
+   "phase": "setup_complete",
+   "T0Utc": "2026-12-23T22:29:03.666Z",
+   "skewMs": -360,
+   "TSlotsUtc": [
+    "2026-12-23T22:30:03.666Z",
+    "2026-12-23T22:45:03.666Z",
+    "2026-12-23T23:00:03.666Z"
+   ],
+   "ASlotsUtc": [
+    "2026-12-23T22:31:03.666Z",
+    "2026-12-23T22:46:03.666Z"
+   ],
+   "XSlotsUtc": [
+    "2026-12-23T22:34:33.666Z",
+    "2026-12-23T22:49:33.666Z"
+   ],
+   "BSlotsUtc": [
+    "2026-12-23T22:41:03.666Z",
+    "2026-12-23T22:56:03.666Z"
+   ]
+  },
+  {
+   "at": "2026-12-23T22:29:05.152Z",
+   "phase": "setup"
+  },
+  {
+   "at": "2026-12-23T22:31:10.596Z",
+   "phase": "wait",
+   "label": "A slot 1",
+   "ms": 38070,
+   "targetUtc": "2026-12-23T22:31:48.666Z"
+  },
+  {
+   "at": "2026-12-23T22:31:53.057Z",
+   "phase": "restarted_postgres_and_frontbase",
+   "requestedAt": "2026-12-23T22:31:48.730Z",
+   "healthyAt": "2026-12-23T22:31:51.522Z",
+   "postgresStartedAt": "2026-12-23T22:31:49.4337956Z",
+   "frontbaseStartedAt": "2026-12-23T22:31:50.333758671Z"
+  },
+  {
+   "at": "2026-12-23T22:34:41.477Z",
+   "phase": "slot1_complete",
+   "tDriftMs": 4263,
+   "aDriftMs": null,
+   "xDriftMs": 3950
+  },
+  {
+   "at": "2026-12-23T22:34:41.479Z",
+   "phase": "slot1"
+  },
+  {
+   "at": "2026-12-23T22:35:40.275Z",
+   "phase": "done_cancel_during_inference",
+   "claimUtc": "2026-12-23T22:35:23.392Z",
+   "providerHadTaskAtCancel": 1,
+   "cancelSentAt": "2026-12-23T22:35:24.070Z",
+   "finalDbState": "cancelled",
+   "hasText": false,
+   "reviewsCount": 0,
+   "provider": {
+    "launches": 1,
+    "releases": 0,
+    "cancels": 1
+   },
+   "events": [
+    {
+     "at": "2026-12-23T22:35:01.916Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:35:23.392Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:35:24.144Z",
+     "event": "cancelled"
+    }
+   ],
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  {
+   "at": "2026-12-23T22:37:42.986Z",
+   "phase": "done_interruption_after_claim",
+   "claimUtc": "2026-12-23T22:36:09.442Z",
+   "stoppedAt": "2026-12-23T22:36:10.785Z",
+   "restartedHealthyAt": "2026-12-23T22:36:19.519Z",
+   "frontbaseStartedAt": "2026-12-23T22:36:18.333581666Z",
+   "deadlineUtc": "2026-12-23T22:37:09.442Z",
+   "interruptedObservedUtc": "2026-12-23T22:37:21.809Z",
+   "afterDeadlineMs": 12367,
+   "finalDbState": "interrupted",
+   "used": 1,
+   "hasText": false,
+   "reviewsCount": 0,
+   "providerAtCrash": {
+    "launches": 1,
+    "releases": 0,
+    "cancels": 1
+   },
+   "providerAfterRestart": {
+    "launches": 0,
+    "releases": 0,
+    "cancels": 0
+   },
+   "events": [
+    {
+     "at": "2026-12-23T22:35:40.331Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:36:09.442Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:37:20.309Z",
+     "event": "interrupted"
+    }
+   ],
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   }
+  },
+  {
+   "at": "2026-12-23T22:37:42.986Z",
+   "phase": "interrupt"
+  },
+  {
+   "at": "2026-12-23T22:39:22.671Z",
+   "phase": "done_revoke",
+   "state": "revoked",
+   "used": 0,
+   "cleared": {
+    "state": "cleared",
+    "events": 0,
+    "reviews": 0,
+    "hasText": false
+   },
+   "passwordChangedUtc": "2026-12-23T22:38:31.627Z",
+   "dueUtc": "2026-12-23T22:39:17.419Z",
+   "revokedEventUtc": "2026-12-23T22:39:20.890Z",
+   "afterDueMs": 3471,
+   "oldSessionStatus": 401,
+   "hasText": false,
+   "sentinelAbsent": true,
+   "providerLaunches": 0
+  },
+  {
+   "at": "2026-12-23T22:39:22.672Z",
+   "phase": "revoke"
+  },
+  {
+   "at": "2026-12-23T22:39:31.956Z",
+   "phase": "approved_and_paused_D",
+   "firstDUtc": "2026-12-23T22:40:31.790Z",
+   "windowEndUtc": "2026-12-23T22:45:31.790Z"
+  },
+  {
+   "at": "2026-12-23T22:39:37.281Z",
+   "phase": "visitor_scheduling_denied",
+   "forgedPayloadStatus": 400,
+   "forgedStatusStatus": 400,
+   "anonymousStatus": 401,
+   "turnStatus": 200,
+   "turnFrames": 4,
+   "turnMentionsValue": false,
+   "wordsStatus": 200,
+   "wordsFrames": 3,
+   "scheduleRowsBefore": 9,
+   "scheduleRowsAfter": 9,
+   "claimsBefore": 3,
+   "claimsAfter": 3,
+   "providerLaunches": {
+    "before": 0,
+    "after": 2,
+    "visitorTurns": 2
+   }
+  },
+  {
+   "at": "2026-12-23T22:40:11.466Z",
+   "phase": "done_C1",
+   "state": "completed",
+   "observedAgreement": true,
+   "asDesigned": true,
+   "used": 1
+  },
+  {
+   "at": "2026-12-23T22:40:41.719Z",
+   "phase": "done_C2",
+   "state": "paused",
+   "observedAgreement": false,
+   "asDesigned": true,
+   "used": 1
+  },
+  {
+   "at": "2026-12-23T22:41:12.761Z",
+   "phase": "done_C3",
+   "state": "ready",
+   "observedAgreement": true,
+   "asDesigned": true,
+   "used": 1
+  },
+  {
+   "at": "2026-12-23T22:41:43.698Z",
+   "phase": "done_C4",
+   "state": "ready",
+   "observedAgreement": false,
+   "asDesigned": true,
+   "used": 1
+  },
+  {
+   "at": "2026-12-23T22:45:44.403Z",
+   "phase": "D_skipped_one_slot_while_paused",
+   "nextUtc": "2026-12-23T22:55:31.790Z",
+   "expiresUtc": "2026-12-23T23:00:31.790Z"
+  },
+  {
+   "at": "2026-12-23T22:45:44.404Z",
+   "phase": "conditionals"
+  },
+  {
+   "at": "2026-12-23T22:46:14.256Z",
+   "phase": "wait",
+   "label": "A slot 2",
+   "ms": 34410,
+   "targetUtc": "2026-12-23T22:46:48.666Z"
+  },
+  {
+   "at": "2026-12-23T22:46:50.419Z",
+   "phase": "done_D_pause_miss_resume_cancel_clear",
+   "skippedToUtc": 1798066531790
+  },
+  {
+   "at": "2026-12-23T22:46:51.504Z",
+   "phase": "stopped_frontbase_before_X_slot2",
+   "stoppedAtUtc": "2026-12-23T22:46:51.504Z",
+   "slot2XUtc": 1798066173666,
+   "expiresXUtc": 1798066473666
+  },
+  {
+   "at": "2026-12-23T22:46:51.505Z",
+   "phase": "slot2"
+  },
+  {
+   "at": "2026-12-23T22:46:51.884Z",
+   "phase": "wait",
+   "label": "past X expires while frontbase is stopped",
+   "ms": 466783,
+   "targetUtc": "2026-12-23T22:54:38.666Z"
+  },
+  {
+   "at": "2026-12-23T22:54:44.705Z",
+   "phase": "done_X_expired_after_restart",
+   "startedAtUtc": "2026-12-23T22:54:40.525841666Z",
+   "expiresUtc": "2026-12-23T22:54:33.666Z",
+   "expiredEventUtc": "2026-12-23T22:54:42.789Z",
+   "afterExpiryMs": 9123,
+   "state": "expired",
+   "used": 1,
+   "limit": 2,
+   "hasText": false,
+   "sentinelAbsentInDb": true,
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.906Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:34:37.616Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:34:38.232Z",
+     "event": "answered · ready"
+    },
+    {
+     "at": "2026-12-23T22:54:42.789Z",
+     "event": "expired"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-23T22:56:18.513Z",
+   "phase": "done_B_slot2_next_after_expires",
+   "nextUtc": "2026-12-23T23:11:03.666Z",
+   "expiresUtc": "2026-12-23T23:01:03.666Z",
+   "expiresInMs": 285153
+  },
+  {
+   "at": "2026-12-23T22:56:18.515Z",
+   "phase": "expiry"
+  },
+  {
+   "at": "2026-12-23T22:56:19.616Z",
+   "phase": "wait",
+   "label": "B expires",
+   "ms": 285050,
+   "targetUtc": "2026-12-23T23:01:04.666Z"
+  },
+  {
+   "at": "2026-12-23T23:01:18.669Z",
+   "phase": "done_B_expired_on_time_with_next_after_expires",
+   "nextUtc": "2026-12-23T23:11:03.666Z",
+   "expiresUtc": "2026-12-23T23:01:03.666Z",
+   "nextAfterExpires": true,
+   "hostRunningSinceUtc": "2026-12-23T22:54:40.525841666Z",
+   "expiredEventUtc": "2026-12-23T23:01:17.337Z",
+   "afterExpiryMs": 13671,
+   "state": "expired",
+   "used": 1,
+   "hasText": false,
+   "events": [
+    {
+     "at": "2026-12-23T22:29:03.997Z",
+     "event": "approved"
+    },
+    {
+     "at": "2026-12-23T22:29:04.064Z",
+     "event": "paused"
+    },
+    {
+     "at": "2026-12-23T22:46:13.815Z",
+     "event": "skipped 1 missed"
+    },
+    {
+     "at": "2026-12-23T22:46:50.803Z",
+     "event": "resumed"
+    },
+    {
+     "at": "2026-12-23T22:56:13.562Z",
+     "event": "claimed 1"
+    },
+    {
+     "at": "2026-12-23T22:56:14.617Z",
+     "event": "answered · ready"
+    },
+    {
+     "at": "2026-12-23T23:01:17.337Z",
+     "event": "expired"
+    }
+   ]
+  }
+ ],
+ "errors": [
+  {
+   "phase": "final",
+   "at": "2026-12-23T23:01:32.957Z",
+   "error": "AssertionError [ERR_ASSERTION]: a schedule with the exact-field check delivered a competing value\n\n6 !== 0\n\n    at runFinal (file:///C:/Users/drmoy/OneDrive%20-%20studygram.me/VsCode/frontagent-release-completion/scripts/research/frontagent-runtimes/schedule-wallclock.mjs:971:12)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async main (file:///C:/Users/drmoy/OneDrive%20-%20studygram.me/VsCode/frontagent-release-completion/scripts/research/frontagent-runtimes/schedule-wallclock.mjs:1014:29)"
+  }
+ ],
+ "environment": {
+  "skewMs": -360,
+  "containers": {
+   "frontbase": "2026-12-23T22:27:46.990676838Z",
+   "postgres": "2026-12-23T22:27:46.76430808Z",
+   "frontagent": "2026-12-23T22:27:45.524537419Z"
+  },
+  "threadsConfigured": 6,
+  "context": 4096,
+  "cacheRamMiB": 128
+ },
+ "plans": {
+  "T": {
+   "slots": [
+    "2026-12-23T22:30:03.666Z",
+    "2026-12-23T22:45:03.666Z",
+    "2026-12-23T23:00:03.666Z"
+   ],
+   "expiresUtc": "2026-12-23T23:05:03.666Z",
+   "exactFieldCheck": false
+  },
+  "A": {
+   "slots": [
+    "2026-12-23T22:31:03.666Z",
+    "2026-12-23T22:46:03.666Z"
+   ],
+   "expiresUtc": "2026-12-23T22:51:03.666Z",
+   "exactFieldCheck": true
+  },
+  "X": {
+   "slots": [
+    "2026-12-23T22:34:33.666Z",
+    "2026-12-23T22:49:33.666Z"
+   ],
+   "expiresUtc": "2026-12-23T22:54:33.666Z",
+   "exactFieldCheck": false
+  },
+  "B": {
+   "slots": [
+    "2026-12-23T22:41:03.666Z",
+    "2026-12-23T22:56:03.666Z"
+   ],
+   "expiresUtc": "2026-12-23T23:01:03.666Z",
+   "exactFieldCheck": false,
+   "pausedAtApproval": true
+  }
+ },
+ "finishedAt": "2026-12-23T23:01:32.957Z",
+ "restarts": [
+  {
+   "reason": "between slot 1 and slot 2 of A and T",
+   "recordedAtUtc": "2026-12-23T22:31:51.522Z",
+   "postgres": "2026-12-23T22:31:49.4337956Z",
+   "frontbase": "2026-12-23T22:31:50.333758671Z"
+  },
+  {
+   "reason": "crash after a durable claim (J)",
+   "recordedAtUtc": "2026-12-23T22:36:19.519Z",
+   "frontbase": "2026-12-23T22:36:18.333581666Z"
+  },
+  {
+   "reason": "after X expired while Frontbase was stopped",
+   "recordedAtUtc": "2026-12-23T22:54:42.783Z",
+   "frontbase": "2026-12-23T22:54:40.525841666Z"
+  }
+ ]
+}

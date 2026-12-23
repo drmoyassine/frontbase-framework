@@ -134,6 +134,32 @@ The harness was repaired and extended. **It has not been executed against Docker
 - *New published reviewer revision:* the approved schedule turned `revoked`, no result, no text, no dispatch.
 - *Password change:* the old session was refused with 401; the schedule turned `revoked` 0.6 s after its due time; no dispatch.
 
+Attempts 4 and 5 each went further and stopped on one more field read in the sixth phase (the server sends slot times as milliseconds, database rows as dates); both are repaired, and the phases they had not reached were rehearsed on their discarded stacks. The sixth attempt ran every phase to its end.
+
+**Complete real elapsed-time run (23 December 2026, 22:28:20Z to 23:01:32Z, 33 minutes).** Receipt: [s2-wallclock-post-b1bc44e-20261223.json](benchmarks/frontagent-f61/s2-wallclock-post-b1bc44e-20261223.json), registered in [the manifest](benchmarks/frontagent-f61/manifest.json). A fresh disposable Compose project with fresh volumes, random credentials and a loopback port; the image built from `87b1d2e3`; the pinned model verified by digest; 4,096 tokens; six threads configured and six observed; the 128 MiB cache cap; the production 15-second host timer. No clock was advanced, no tick handler was called and no cadence was shortened.
+
+| Exercise | Due (UTC) | Observed | Result |
+| --- | --- | --- | --- |
+| Three-slot schedule, no client open, exact-field check off | 22:30:03.666 · 22:45:03.666 · 23:00:03.666 | claimed +4.26 s · +8.18 s · +12.63 s | Real intervals of 903,920 ms and 904,442 ms; `completed`, three slots used; prompt text erased; three Frontbase restarts in between (with PostgreSQL, after a crash, after an expiry) |
+| Two-slot schedule, exact-field check on | 22:31:03.666 · 22:46:03.666 | claimed +5.83 s · +9.48 s; both replies exact both times | Schedule, results and next slot intact after PostgreSQL and Frontbase were restarted between the slots; `completed`; text erased; clearing left no results and no activity |
+| Host stopped across a slot, restarted after expiry | slot 2 due 22:49:33.666; expiry 22:54:33.666 | stopped 22:46:51.504; healthy again 22:54:40.526; `expired` 22:54:42.789 | The missed slot did not run and did not count (one slot used); the restarted timer expired it 9.1 s after the deadline; no catch-up burst; text and sentinel gone |
+| Paused across a whole five-minute window | — | one slot recorded as missed; moved to the next interval; stale resume 409; fresh resume `ready`; cancel; clear | Nothing ran while paused; the refused control changed nothing; clearing left no results and no activity |
+| Paused across slot 1, resumed before slot 2 | slot 2 due 22:56:03.666; expiry 23:01:03.666 | claimed +9.90 s; `ready` with one of two slots used, so the next slot (23:11:03.666) falls after expiry; `expired` 23:01:17.337 | With the host running and the next slot after the deadline, the schedule expired 13.7 s after it, on its own scan |
+| Conditional policies (check on) | — | equal pair with finish-on-agreement `completed`; unequal pair with pause-on-difference `paused`; equal pair with pause-on-difference `ready`; unequal pair with finish-on-agreement `ready` | All four as designed, all eight replies exact |
+| Cancel while the model is generating | claimed 22:35:23.392 | cancelled 22:35:24.070 | Final state `cancelled`; no result, no text; the provider recorded one launch, one cancellation and no release |
+| Crash after a durable claim | claimed 22:36:09.442 | Frontbase stopped 1.3 s after the claim, healthy again 8.7 s later; `interrupted` 22:37:21.809 | The claim stayed `running` until its deadline and was marked interrupted 12.4 s after it; the slot stayed counted; no second task after the restart; no result, no text |
+| New published reviewer revision | — | `revoked` | No dispatch, no result, no text |
+| Password change (owner session) | due 22:39:17.419 | old session 401; `revoked` 22:39:20.890 | Revoked 3.5 s after the due time; no dispatch |
+| Another administrator, with and without a schedule of their own | — | pause, resume, cancel and clear each 409 | The other schedule was unchanged and its text and version never appeared |
+| Visitor | — | forged command 400; forged status 400; anonymous 401; an ordinary turn 200; a request in words for a schedule answered with text only | No schedule created, no claim, no dispatch beyond the two ordinary visitor turns |
+| Provider tasks | — | 24 expected, 24 observed | Every model task was an approved dispatch |
+
+**Model answers in that run.** Eleven claimed slots delivered seven exact answer sets. The four others come from the two schedules that run without the exact-field check by design of the exercise: in all three slots of the three-slot schedule the first reviewer wrote the value of the third field of the record (`Kyoto` for `Region: Tokyo`), and in the resumed schedule the reviewer wrote the value of the second field (`Byblos` for `Region: Beirut`). With the check on (six answer sets) nothing wrong was delivered. A review without the check therefore delivers a wrong value to its owner when the reviewer model is wrong; that is the behaviour the Module 8 checks-off control shows as well.
+
+**About the receipt.** Every assertion of the eight phases passed. The run ended on its last statement, the harness summary, which counted each answer set as carrying a competing value because an empty list is truthy in JavaScript. That error is kept in the receipt, and the summary and the slot receipts in the manifest are recomputed from the recorded events by the corrected helper. The run was not repeated for that.
+
+**Not covered by this run.** A physical second device, a hosted remote reviewer and real customer identities were not used; the accounts were disposable synthetic administrators.
+
 ## CI and merge facts
 
 - A pull request triggers only the `contracts` workflow. The three fresh-deploy workflows (Vercel, Deno, Cloudflare) are manual dispatch only.
@@ -141,7 +167,8 @@ The harness was repaired and extended. **It has not been executed against Docker
 - `contracts` in full mode runs `plan`, `build`, `checks`, `api`, nine mutation shards and `contracts`. The post-merge run reuses the pull request's run only for a two-parent merge commit whose base, head and tree match and whose run succeeded within 24 hours, so the branch must be merged with a merge commit, not squashed or rebased.
 - CI today runs none of the Module 4–8 suites and no agent-package tests. A drafted change adds them to the `checks` job (uncommitted until Module 6's new test file exists). The `--postgres` variants of the schedule tests start their own container from a locally cached image and are not added.
 - `scripts/ci/vercel-snapshot.mjs` refuses a stale `examples/cf-full/api/cms.mjs`, so the artifact must be regenerated and committed before the pull request.
-- **The first pull request CI run (`51429230385`) refused the artifact committed at `7b312656`.** It had been built on Windows and is byte-identical to the Windows build, but the neutral build that CI compares against is built on Linux and differs. The local snapshot check cannot see this. The replacement is built from the committed tree in a Linux container (see the next section).
+- **The first pull request CI run (`51429230385`) refused the artifact committed at `7b312656`.** It had been built on Windows and is byte-identical to the Windows build, but the neutral build that CI compares against is built on Linux and differs. The local snapshot check cannot see this. The replacement (`24a5d018`) was built from the committed tree in a Linux container with every package built, as CI does: 6,708,812 bytes, git blob `3b7317bf…`, against 6,708,815 bytes and `bad71890…` for the Windows copy. The two differ only where the function embeds the name of the administrator bundle, which the console build names differently on the two platforms: `index-B92OcLd9-51793657520569.js` on Linux against `index-XwuGSO7G-265775214814980.js` on Windows for the same source. The console build is therefore not byte-reproducible across platforms. This is recorded as an observation for the owner; the deployed artifacts come from the Linux build in CI.
+- On this Windows host the local Vercel snapshot check now reports a difference between the committed function and a local build, for the reason above. CI is the authoritative check for it.
 - Draft pull request: #88.
 
 ## Standing constraints read from the history ledgers
