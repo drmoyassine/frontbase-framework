@@ -277,6 +277,10 @@ async function clientFor(key, priv) {
 }
 const emailOf = (key, priv) => key === 'A' ? env.ADMIN_EMAIL : MAIL[key];
 
+// API responses carry slot times as epoch milliseconds; database rows carry
+// them as JSON dates. Both read the same through this helper.
+const msOf = value => typeof value === 'number' ? value : Date.parse(value);
+
 const snap = s => s && ({
     state: s.state, used: s.used, limit: s.limit, next: new Date(s.next).toISOString(),
     expires: new Date(s.expires).toISOString(), timeZone: s.timeZone, policy: s.policy,
@@ -811,7 +815,10 @@ async function runSlot2() {
     await waitForSlot(MAIL.T, 2, 600000);
     await waitForStateInDb(env.ADMIN_EMAIL, r => r.used >= 2 && r.state !== 'running', 600000, 500);
     await waitUntil(expectedSlot2A + 45000, 'A slot 2');
+    // A completed and cleared two slots in an earlier pass of this phase can
+    // be resumed from here: nothing is repeated and nothing is counted twice.
     const sA2 = await A.status();
+    if (!sA2) assert(results.exercises.A_slot2_final?.cleared, 'A has no schedule and no recorded completion of its second slot');
     assert.equal(sA2.used, 2, 'A slot 2 used');
     assert.ok(['completed', 'unverified'].includes(sA2.state), 'A slot 2 must complete the schedule, or leave it unverified when a reply is withheld, got ' + sA2.state);
     recordAnswers('A.slot2', sA2.reviews.map(r => r.reply), ['Kuwait', 'Hawalli'], priv.record.A);
@@ -833,7 +840,7 @@ async function runSlot2() {
     const d = await D.status();
     assert.equal(d.state, 'paused');
     assert.equal(d.used, 0);
-    assert.equal(Date.parse(d.next), priv.firstD + 15 * MIN);
+    assert.equal(msOf(d.next), priv.firstD + 15 * MIN);
     const stale = await D.scheduleRaw({ action: 'resume', version: priv.pausedDVersion });
     assert.equal(stale.status, 409, 'a stale version must be refused');
     await stale.text();
@@ -858,7 +865,7 @@ async function runSlot2() {
     const sXPre = await X.status();
     assert.equal(sXPre.state, 'ready');
     assert.equal(sXPre.used, 1);
-    assert(Date.now() < Date.parse(sXPre.next) - 5000, 'must stop frontbase before X slot 2: now=' + new Date().toISOString() + ' next=' + sXPre.next);
+    assert(Date.now() < msOf(sXPre.next) - 5000, 'must stop frontbase before X slot 2: now=' + new Date().toISOString() + ' next=' + sXPre.next);
     compose('stop', 'frontbase');
     results.exercises.X_host_stopped = { stoppedAtUtc: new Date().toISOString(), slot2XUtc: sXPre.next, expiresXUtc: sXPre.expires };
     log('stopped_frontbase_before_X_slot2', results.exercises.X_host_stopped);
