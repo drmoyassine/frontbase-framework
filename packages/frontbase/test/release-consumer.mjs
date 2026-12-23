@@ -137,7 +137,9 @@ async function packPackage(source, packageName, logPrefix = '') {
     assert.equal(published.name, packageName);
     assert.equal(published.version, version);
     assert.deepEqual(published.publishConfig, publishConfig);
-    const packed = JSON.parse(await npm(logPrefix + 'pack', ['pack', source, '--pack-destination', output, '--json'], output))[0];
+    const packResult = JSON.parse(await npm(logPrefix + 'pack', ['pack', source, '--pack-destination', output, '--json'], output));
+    const packed = Array.isArray(packResult) ? packResult[0] : packResult[packageName];
+    assert.ok(packed, 'Missing pack metadata for ' + packageName);
     const archive = join(output, packed.filename);
     assert.equal(packed.version, version);
     assert.ok(!packed.files.some(file => file.path.startsWith('standalone/')), 'Tarball includes nested standalone builds');

@@ -25,9 +25,13 @@ ensure_model() (
 )
 
 ensure_model "$model" bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517 Qwen3.5-0.8B-Q4_K_M.gguf
+cache_ram="${FRONTAGENT_CACHE_RAM:-128}"
+case "$cache_ram" in
+    ''|*[!0-9]*) echo "FRONTAGENT_CACHE_RAM must be a non-negative integer (MiB)." >&2; exit 1 ;;
+esac
 set -- --model "$model" --alias qwen3.5-0.8b \
     --host 0.0.0.0 --port 8080 --threads "${FRONTAGENT_THREADS:-2}" \
-    --ctx-size "${FRONTAGENT_CONTEXT:-4096}" --parallel 1 --n-gpu-layers 0 --jinja
+    --ctx-size "${FRONTAGENT_CONTEXT:-4096}" --cache-ram "$cache_ram" --parallel 1 --n-gpu-layers 0 --jinja
 
 if [ "${FRONTAGENT_VISION:-0}" = 1 ]; then
     projector=/models/mmproj-F16.gguf

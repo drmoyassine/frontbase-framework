@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {setTimeout as wait} from 'node:timers/promises';
 import {createHash} from 'node:crypto';
 import {createReadStream,readFileSync} from 'node:fs';
+import {availableParallelism} from 'node:os';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 const docker=(...args)=>execFileSync('docker',args,{encoding:'utf8',windowsHide:true,timeout:45000}).trim();
@@ -28,11 +29,14 @@ export async function open(target){
     // Optional test-only comparison. Do not change the default server command.
     const cap=process.env.FRONTAGENT_F5_CACHE_MIB;
     if(cap)assert.equal(cap,'128');
-    const id=docker('run','--rm','--pull=never','-d','--publish','127.0.0.1::8080','--cpus','6',
+    const cpus=Math.min(6,availableParallelism());
+    const threads=Number(process.env.FRONTAGENT_TEST_THREADS||cpus);
+    assert(Number.isInteger(threads) && threads>=1 && threads<=6);
+    const id=docker('run','--rm','--pull=never','-d','--publish','127.0.0.1::8080','--cpus',String(cpus),
         '--memory','2304m','--memory-swap','2304m','--read-only','--tmpfs','/tmp:size=48m',
         '--mount','type=bind,source='+file+',target=/models/model.gguf,readonly',
         '--entrypoint','/app/llama-server',image,'--model','/models/model.gguf','--alias',model,
-        '--host','0.0.0.0','--port','8080','--threads','6','--threads-batch','6','--ctx-size','4096',
+        '--host','0.0.0.0','--port','8080','--threads',String(threads),'--threads-batch',String(threads),'--ctx-size','4096',
         '--parallel','1','--n-gpu-layers','0','--jinja','--no-warmup',
         ...(process.env.FRONTAGENT_F61_NO_SPIN==='1'?['--poll','0','--poll-batch','0']:[]),...(cap?['--cache-ram',cap]:[]));
     assert.match(id,/^[0-9a-f]{64}$/);
@@ -57,12 +61,14 @@ export async function open(target){
             const {tokenizeDocker}=await import('./f61-template.mjs');
             await tokenizeDocker(url,props.chat_template,process.env.FRONTAGENT_F61_TEMPLATE);
         }
-        console.log('Docker ready, 4096 tokens, six CPU threads requested');
+        console.log('Docker ready, 4096 tokens, '+cpus+' CPUs, '+threads+' threads requested');
         return {hosted:true,model,close,async run(model,input,signal){
             if(cap && turns++%10===0){
-                const stats=docker('exec',id,'cat','/sys/fs/cgroup/memory.current','/sys/fs/cgroup/memory.events','/sys/fs/cgroup/memory.pressure');
-                console.log('F5 cache',JSON.stringify({cap,completed:turns-1,bytes:Number(stats.split('\n')[0]),
-                    maxEvents:Number(/^max (\d+)/m.exec(stats)?.[1]),stall:Number(/^full avg10=([\d.]+)/m.exec(stats)?.[1])}));
+                try{
+                    const stats=docker('exec',id,'sh','-c','cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.events 2>/dev/null; cat /sys/fs/cgroup/memory.pressure 2>/dev/null || true');
+                    console.log('F5 cache',JSON.stringify({cap,completed:turns-1,bytes:Number(stats.split('\n')[0]),
+                        maxEvents:Number(/^max (\d+)/m.exec(stats)?.[1]),stall:Number(/^full avg10=([\d.]+)/m.exec(stats)?.[1])||null}));
+                }catch{}
             }
             const response=await fetch(url+'/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json'},
                 body:JSON.stringify({...input,model,chat_template_kwargs:{enable_thinking:false}}),redirect:'error',signal});
