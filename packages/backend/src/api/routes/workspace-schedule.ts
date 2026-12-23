@@ -143,7 +143,7 @@ export function reviewSchedules(db:DbRunner,binding:WorkspaceAI,now:()=>string,r
         const existing=await store.readJson<Entry>(key);
         if(!existing || prefix+existing.value.user!==key || !active(existing.value))return;
         const s=existing.value,time=clock();
-        if((s.state==='running' && time<(s.deadline??0)) || (s.state!=='running' && time<s.next))return;
+        if((s.state==='running' && time<(s.deadline??0)) || (s.state!=='running' && time<s.next && time<s.expires))return;
         const next=await reconcile(s,time);
         if(next!==s){
             if(await store.compareJson(key,existing.raw,next,now()))running.get(s.version)?.abort();
