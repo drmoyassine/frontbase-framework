@@ -68,6 +68,10 @@ Verified items now being repaired, test first:
 | 4 | Correctness | A saved view kept stale display preferences after a rename elsewhere, and a “Save display” button could write the stale preferences back. The prose verifier also rejected correct replies whose one-letter label also occurs inside a connector word (“A has 9”). |
 | 4 | Tests, docs | No test covered the new editors, the history wiring or the offline reopen with preferences; the path list in the evidence document omitted the unverified generic views path. |
 | 5 | Correctness, parity | The graph compiler did not validate the `toolCalling` enum (the server did); the tool exception was editable in Visual loop but hidden in Steps when no tools were selected; keyboard users could not activate a node; two parity asymmetries were overstated as full parity. |
+| 6 | Scope | The Tools-only guard chain (four-field read, zero-argument tool, pinned target, invalidation, 30 s and 120 s timers, no batching, rollback, stale-handle rejection) is real and genuinely unit-tested. The recovery also wired a **second production action, a Skills panel**, which the frozen plan does not approve (“Opening Tools is the only action”), without opt-in, documentation or a test of the real wiring. It is being taken back out so that Tools is again the only registered action; the generic registry stays so the owner can approve Skills later as a small reviewed change. |
+| 6 | Correctness | The generalized `invokeAction` accepted any single true-valued result key where the original Tools path checked the exact key, and a null registry entry produced a raw `TypeError` instead of the canonical denial. Both are being tightened. |
+
+A separate gap outside the modules: CI currently runs only three FrontAgent console test files, no agent-package tests and none of the Module 4–8 suites. The new regression tests only protect the release if CI runs them, so the pull request adds them to the `contracts` workflow.
 
 ## Workstream 2B — scheduling harness
 
@@ -85,10 +89,11 @@ From a full-coverage read by eight analysts (line numbers refer to the ledgers o
 - **No scheduling authority follows from an interactive handoff**; a durable claim consumes one slot even after a crash; textual agreement is never permission or truth (decisions lines 3 and 5).
 - **Study in USA** stays on Workers Free; its domain cutover is on hold; the M5 crawl acceptance is narrow.
 - **Frontbase Cloud**: payments remain disabled; no live Stripe or Google Ads action; cloud stages C–G are on hold.
-- **npm**: last recorded public state is `0.6.0` on `latest` for the full package and ten standalones. Version and tag need the owner's confirmation.
+- **npm**: the public registry was queried on 23 December 2026. All eleven packages have `latest` = `0.6.0` (published 13 December), `next` still points at the older `0.5.0`, published versions are `0.0.0-stage`, `0.3.0`, `0.4.0`, `0.5.0`, `0.6.0`, and nothing is deprecated except the retired `@frontbase-framework/app` (0.3.0). Version and tag need the owner's confirmation. Working recommendation: `0.7.0` on `latest`, leaving `next` as it is.
 - **CF-22 is retired** as a planning umbrella and must not be restarted.
 - **Rules for agents**: main changes only through approved pull requests; never force-push, rebase or reset; secrets never enter argv, commits or logs; generated `api/cms.mjs` is kept equal to the build; security, mutation and no-leak gates are never weakened; “memory-killed mutation chains must not be restarted” (audit line 326), so mutation runs are serial with headroom.
-- **Deployment caution**: the newest Study in USA record (audit line 17, build `88fe95d8`) and other recent host work come from branches other than main. Before any rollout the deployed revision of each host must be identified and compared with the candidate's ancestry; deploying main over a host that runs unmerged work would remove that work.
+- **Browser harnesses need an idle machine**: `scripts/test-offline-workspace.mjs` refuses to start below 3,650 MiB free (Nano, Mini), 3,900 MiB (Vision) or 4,190 MiB (Qwen) and stops itself under 2,230 MiB. This host has 4.0–5.0 GiB free when idle, so browser runs must not overlap the Compose stack, image builds or other test suites.
+- **Deployment baseline** (unauthenticated fingerprints taken on 23 December 2026): all three hosts answer `/health`, serve `/sw.js` (2,783 bytes), return 401 for `/api/auth/me`, `/api/setup/status` and an anonymous schedule command. Study in USA and the VPS serve the admin bundle `index-oLs5Jb7J-84012817111997.js` and Frontbase Cloud serves `/admin/` with `index-BrQk2dio-84012817111997.js` — exactly the build recorded for PR #86 (`bd9415d`), which is an ancestor of main. Every other recorded host build checked (`88fe95d8`, `12dc2e7e`, `2324c198`, `68c1d890`) is also in main. A rollout would therefore be a forward upgrade from a known revision, but the active revision of each host must be identified again immediately before deploying. The `test_mode: true` field in the health response is a hard-coded constant in the health contract, not an environment flag.
 
 ## Exact results
 
@@ -133,14 +138,17 @@ From a full-coverage read by eight analysts (line numbers refer to the ledgers o
 1. The exact-field validator accepts a reviewer reply when it is exactly one complete original line of the approved text, that line's label equals the assigned field under the field picker's own label rule, and the derived value still equals the reference. It never substitutes, looks up or repairs an answer. The alternative is to tighten the field picker instead.
 2. Scheduling qualification runs with directed reviewer personas for the long fixed schedules so that timing evidence does not depend on model accuracy; the four conditional cases keep the exact-field check.
 3. The local qualification image is built from the official Dockerfile plus the one heap-bound line described above. The official build is still proven where it belongs: in CI and on the deployment host.
+4. Module 6 ships Tools as the only registered disclosure action again, as the frozen plan states. The generic action registry and inspector hardening stay, so a later owner approval of the Skills panel is a small, reviewed change rather than a restoration.
+5. New regression tests are placed where the repository's CI can run them: agent-package logic in a node test appended to that package's `test` script, console behaviour in the existing console suites, and the CI step list is extended to run the Module 4–8 suites.
 
 ## Owner decisions needed
 
-1. The npm version and dist-tag for the eleven packages.
+1. The npm version and dist-tag for the eleven packages (recommendation above).
 2. Whether the hosted Vercel deployment hold is lifted for the published-CLI qualification.
-3. Whether the Module 6 Skills-panel action stays (it goes beyond the plan's “opening Tools is the only action”), pending the Module 6 audit.
+3. Module 6: whether the Skills panel may join Tools as a second reviewed disclosure action. It is being removed from the shipped UI because the frozen plan approves Tools only; the generic registry stays, so approving it later is a small reviewed change.
 4. Module 4: keep source maps off for `ui-components` (smaller archive) or restore them and re-baseline; whether free model-authored tables need a source-integrity check (a new capability).
 5. Module 8: whether one administrator's long generation may delay another's slot (tick fairness), and whether an authority error should revoke a schedule or leave it for the next tick.
+6. Module 6: whether a Vision bank measured with four threads may be reported as a separately labelled result, or whether six threads stay the only qualified configuration (the frozen contract is being restored meanwhile).
 
 ## Current state
 
