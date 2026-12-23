@@ -1,17 +1,22 @@
+import {ScreenTestControls} from './ScreenCheckControl';
+import { FIELD_INSTRUCTIONS, EXTRACTION_INSTRUCTIONS } from '@frontbase/agent/control-plane';
 import { useEffect, useRef, useState } from 'react';
 import {contextSections} from '@frontbase/agent/control-plane';
 import { SquarePen, X } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import { useActiveProject } from '@/stores/useActiveProject';
 import { Button } from '@/components/ui/button';
+import { instructionLabels } from './WorkspacePromptOrder';
+import { WorkspaceTurnReport } from './WorkspaceTurnReport';
 import { WorkspaceAgentChat } from './WorkspaceAgentChat';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
-import { observeTestTurn, type LoopStep, type TestTrace, type StartTest } from './workspaceTestTrace';
+import { flowKey, flowReplay, type FlowReplay, observeTestTurn, type LoopStep, type TestTrace, type StartTest } from './workspaceTestTrace';
 
 interface TestProps {
     draft: WorkspaceAgentProfile;
     published: WorkspaceAgentProfile;
     onClose: () => void;
+    onReplay?: (replay?:FlowReplay)=>void;
     onStep: (step?: LoopStep) => void;
 }
 
@@ -55,7 +60,7 @@ function ContextReport({trace}:{trace:TestTrace}){
     </div>;
 }
 
-function TestSession({ draft, published, onClose, onStep, deviceScope }: TestProps & { deviceScope?: string }) {
+function TestSession({ draft, published, onClose, onStep, onReplay, deviceScope }: TestProps & { deviceScope?: string }) {
     const [source, setSource] = useState<'Draft' | 'Published'>('Draft');
     const [session, setSession] = useState(0);
     const [view, setView] = useState<View>('Chat');
@@ -63,11 +68,14 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
     const [cursor, setCursor] = useState(0);
     const selected = source === 'Draft' ? draft : published;
     const current = useRef(0);
+    const replayRef=useRef(onReplay);
+    replayRef.current=onReplay;
     const stepRef = useRef(onStep);
     stepRef.current = onStep;
     useEffect(() => () => {
         current.current++;
         stepRef.current();
+        replayRef.current?.();
     }, []);
 
     function newSession(next = source) {
@@ -77,12 +85,15 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
         setSession(id => id + 1);
         setView('Chat');
         onStep();
+        onReplay?.();
     }
     const startTest: StartTest = (message, model, path) => {
         const request = ++current.current;
+        const policy=flowKey(selected.profile?.loop);
         return observeTestTurn(message, model, path, selected, next => {
             if (request !== current.current) return;
             setTrace(next);
+            replayRef.current?.(flowReplay(next,policy));
             setCursor(next.steps.length - 1);
             stepRef.current(next.steps.at(-1)?.step);
         });
@@ -112,6 +123,7 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
                 className="rounded-md px-1 py-1.5 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
                 onClick={() => setView(name)}>{name}</button>)}
         </div>
+        <ScreenTestControls/>
         {/* Keep the conversation and the browser model alive while inspecting the latest turn. */}
         <div className={view === 'Chat' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
             <WorkspaceAgentChat key={session} isOpen onClose={onClose} deviceScope={deviceScope}
@@ -119,7 +131,23 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
         </div>
         {view !== 'Chat' && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-sm [overflow-wrap:anywhere]">
             {trace && <div className="text-xs text-muted-foreground">Latest turn · {trace.model} · {trace.path}</div>}
+            {trace?.decision && view!=='Input' && <WorkspaceTurnReport trace={trace} details={view==='Stats'} />}
             {view === 'Input' ? <>
+                {trace?.decision?.blocks && <div className="space-y-1 text-xs">
+                    <h4 className="font-medium">Instruction order used</h4>
+                    <p>{trace.decision.blocks.map(key => instructionLabels[key]).join(' → ') || 'Runtime conversation default'}</p>
+                    <p className="text-muted-foreground">Before context limits and model formatting. Live values and private sources stay hidden.</p>
+                </div>}
+                {trace?.decision?.protocol === 'none' && <p className="text-xs">This turn skipped model generation.</p>}
+                {trace?.decision?.source==='field-v1' && <div className="space-y-1 text-xs">
+                    <h4 className="font-medium">Added after profile · field format v1</h4>
+                    <p>{FIELD_INSTRUCTIONS}</p>
+                </div>}
+                {trace?.decision?.source==='field-v2' && <div className="space-y-1 text-xs">
+                    <h4 className="font-medium">Added after profile · field format v2</h4>
+                    <p>{EXTRACTION_INSTRUCTIONS}</p>
+                    <p>Only the selected record goes to the model. FrontAgent checks the returned value against that record and applies your missing-value format.</p>
+                </div>}
                 <h4 className="font-medium">Profile instructions</h4>
                 <pre className="whitespace-pre-wrap rounded-md border bg-background p-2 text-xs">
                     {trace?.prompt ?? selected.profile?.systemPrompt ?? selected.defaultPrompt}
@@ -139,9 +167,9 @@ function TestSession({ draft, published, onClose, onStep, deviceScope }: TestPro
                 </li>)}</ol> :
             <dl className="space-y-3 text-sm">
                 <ContextReport trace={trace}/>
-                {!trace.allocation&&<div><dt>Context breakdown</dt><dd className="text-xs text-muted-foreground">No section counts reported for this turn. No tokens are estimated here.</dd></div>}
+                {!trace.allocation&&trace.decision?.passes!==0&&<div><dt>Context breakdown</dt><dd className="text-xs text-muted-foreground">No section counts reported for this turn. No tokens are estimated here.</dd></div>}
                 <div className="flex flex-wrap justify-between gap-1"><dt>First reply text</dt><dd>{duration(trace.firstTextMs)}</dd></div>
-                <div className="flex flex-wrap justify-between gap-1"><dt>Total time</dt><dd>{duration(trace.totalMs)}</dd></div>
+                {!trace.decision && <div className="flex flex-wrap justify-between gap-1"><dt>Total time</dt><dd>{duration(trace.totalMs)}</dd></div>}
                 {trace.passes?.map((pass,i) => <div key={i} className="flex flex-wrap justify-between gap-1 border-t pt-2">
                     <dt>Pass {i+1}</dt><dd className="tabular-nums">{pass.tokens ?? 'Usage unavailable'}
                         {pass.elapsed != null && ' · ' + duration(pass.elapsed)}</dd>

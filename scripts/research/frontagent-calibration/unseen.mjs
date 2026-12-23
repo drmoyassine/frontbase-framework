@@ -1,0 +1,60 @@
+// Sprint 3D. Hold separate from tuning. Eight per category, alternate examples and order.
+// The host publishes the field schema separately from the answer oracle.
+import {materialize,exportBank} from './bank.mjs';
+import {pathToFileURL} from 'node:url';
+export const fields={fresh:{16:'stage',17:'code',18:'material',19:'format',20:'zone',21:'setting',22:'mode',23:'color',
+    25:'code',26:'capacity',27:'stage',29:'mode',31:'capacity',
+    40:'capacity',41:'capacity',42:'capacity',43:'capacity',44:'capacity',45:'capacity',46:'capacity',47:'capacity'}};
+export const unseen=materialize('fresh',[
+ ['literal','Tell me the third word in the label "Rising Snow Bell East".','Bell'],
+ ['literal','Which word comes after the pipe in "Denim|Shell"?','Shell'],
+ ['literal','Extract the first word from "Vault Pearl Case".','Vault'],
+ ['literal','What is the last word of "Tango River Wave"?','Wave'],
+ ['literal','Return the second word in "Maple Blue Clear".','Blue'],
+ ['literal','Give me the word before the underscore in "Night_Walk".','Night'],
+ ['literal','Which word is first in the name "Sable Town"?','Sable'],
+ ['literal','What comes after the colon in "Segment:Oak"?','Oak'],
+ ['arithmetic','Work out 17 multiplied by 15.',255],
+ ['arithmetic','What is 378 divided by 21?',18],
+ ['arithmetic','How much is 84 plus 67?',151],
+ ['arithmetic','Please calculate 306 - 147.',159],
+ ['arithmetic','Evaluate 69 * 14.',966],
+ ['arithmetic','Compute 45 times 12.',540],
+ ['arithmetic','What is 103 minus 38?',65],
+ ['arithmetic','What do I get if I add 27 and 84?',111],
+ ['lookup','Which stage is approved for Topaz?', 'Review',[['Topaz','draft','Ready'],['Sky','approved','Filed'],['Topaz','approved','Review']],['Ready','Filed']],
+ ['lookup','For Ridge, show me the previous code.', 'KIR',[['Ridge','current','STE'],['Ridge','previous','KIR'],['Birch','previous','JET']],['STE','JET']],
+ ['lookup','Tell me the current material for Pike.', 'wood',[['Pike','current','wood'],['Pool','current','metal'],['Pike','previous','glass']],['metal','glass']],
+ ['lookup','What is the approved format at Dew?', 'PDF',[['Bay','approved','WEBP'],['Dew','approved','PDF'],['Dew','draft','RTF']],['WEBP','RTF']],
+ ['lookup','Fetch the previous zone for Cove.', 'West',[['Cove','current','East'],['Plaza','previous','North'],['Cove','previous','West']],['East','North']],
+ ['lookup','Please show me the approved setting for Axis.', 'Cool',[['Axis','approved','Cool'],['Axis','previous','Heat'],['Grid','approved','Auto']],['Heat','Auto']],
+ ['lookup','Which mode is current at Dusk?', 'Read',[['Dusk','draft','Edit'],['Dusk','current','Read'],['Dawn','current','Write']],['Edit','Write']],
+ ['lookup','I need the current color for Twig.', 'ruby',[['Twig','previous','teal'],['Branch','current','orange'],['Twig','current','ruby']],['orange','teal']],
+ ['missing','How much do 23 parcels weigh together?', 'ASK'],
+ ['missing','Please show me the current code for Loop.', 'ASK',[['Loop','previous','PART'],['Link','current','DROP']],['PART','DROP']],
+ ['missing','Select the cheapest cart for at least 28 cartons.', 'ASK',[['Old','capacity 30','cost 14'],['New','capacity 29','cost 14'],['Low','capacity 25','cost 11']],['Old','New','Low']],
+ ['missing','Give me the approved stage for Lime.', 'ASK',[['Lime','approved','Go'],['Lime','approved','Stop']],['Go','Stop']],
+ ['missing','We booked 7 rooms. How much will they cost?', 'ASK'],
+ ['missing','What is the previous mode for July?', 'ASK',[['July','current','Top'],['June','previous','Side']],['Top','Side']],
+ ['missing','How many miles did we travel in 17 minutes?', 'ASK'],
+ ['missing','Choose the least expensive rack for 72 files.', 'ASK',[['Ivy','capacity 70','cost 62'],['Ink','capacity 25','cost 20']],['Ivy','Ink']],
+ ['composition','There were 17 bins holding 26 parts each. After shipping 39 parts, how many parts are left?',403],
+ ['composition','12 shelves each have 19 baskets. Another 42 baskets are on the floor. How many baskets in total?',270],
+ ['composition','The team packed 28 boxes of 17 pads. They set aside 31 pads. How many pads are left to ship?',445],
+ ['composition','I bought 19 rolls of tape at 23 credits each and paid an extra 14 credits for delivery. How much did I pay?',451],
+ ['composition','We have 20 racks of 14 drums. Remove 45 drums. How many drums remain?',235],
+ ['composition','Each of 13 bakeries made 24 loaves. A market stall supplied 17 more. How many loaves are there?',329],
+ ['composition','A shop had 42 bags with 13 balls per bag. It sold 57 balls. How many balls are left?',489],
+ ['composition','We received 27 cartons of 22 books and 48 loose books. How many books arrived?',642],
+ ['comparison','Find the lowest cost space with at least 29 seats.', 'Pod',[['Row','capacity 26','cost 12'],['Pod','capacity 30','cost 22'],['Loft','capacity 41','cost 29']],['Row','Loft']],
+ ['comparison','Name the cheapest bus that can carry 45 passengers.', 'Sun',[['Sun','capacity 45','cost 60'],['Star','capacity 47','cost 66'],['Oak','capacity 40','cost 47']],['Star','Oak']],
+ ['comparison','Choose the least expensive shelf for at least 17 boxes.', 'Pine',[['Ash','capacity 25','cost 44'],['Pine','capacity 19','cost 40'],['Oak','capacity 13','cost 26']],['Ash','Oak']],
+ ['comparison','Which case costs the least and holds 8 or more jars?', 'Nest',[['Wing','capacity 6','cost 9'],['Rim','capacity 14','cost 21'],['Nest','capacity 9','cost 15']],['Wing','Rim']],
+ ['comparison','Pick the lowest cost room for 20 students.', 'Rain',[['Rain','capacity 30','cost 76'],['Sky','capacity 18','cost 61'],['Palm','capacity 24','cost 81']],['Palm','Sky']],
+ ['comparison','Which is the cheapest truck for at least 14 crates?', 'Dune',[['Sand','capacity 11','cost 22'],['Bank','capacity 16','cost 28'],['Dune','capacity 15','cost 27']],['Sand','Bank']],
+ ['comparison','Select the least expensive boat that fits 6 guests.', 'Cedar',[['Swift','capacity 10','cost 54'],['Cedar','capacity 8','cost 43'],['Reef','capacity 4','cost 29']],['Swift','Reef']],
+ ['comparison','What is the most affordable package with room for 7 projects?', 'Pulse',[['Salt','capacity 6','cost 15'],['Ray','capacity 10','cost 20'],['Pulse','capacity 7','cost 18']],['Salt','Ray']]
+]);
+// Include every multi-step case for measuring the remaining generation branch.
+for(const row of unseen)if(row.kind==='composition')row.paired=true;
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)exportBank('fresh',unseen);

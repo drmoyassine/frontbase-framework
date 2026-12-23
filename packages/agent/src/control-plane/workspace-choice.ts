@@ -45,7 +45,7 @@ function refined(text:string,choices:PageChoice[],prior:Prior):Intent{
         .replace(/^(?:can|could|would) you (?:please )?|^please /i,'');
     if(/^(cancel|drop|forget)(?: (?:it|that|the request))?$|^never ?mind$|^stop$/i.test(q))return {kind:'cancel'};
     if(/^(?:change|edit|update) (?:a|the|my) page title$/i.test(q))return {kind:'begin',key:'pages_update',field:'title'};
-    if(/^(?:get|show|what is|find|fetch|read)(?: me)? (?:the |a |my )?(title|slug) of (?:my |a |the )?(?:workspace )?page$/i.test(q))
+    if(/^(?:(?:get|show|what is|find|fetch|read)(?: me)?|tell me) (?:the |a |my )?(title|slug) of (?:my |a |the )?(?:workspace )?page$/i.test(q))
         return {kind:'begin',key:'pages_get',field:q.toLowerCase().match(/\b(title|slug)\b/)![1]};
     const normalized=q.replace(/^what is /i,'get ');
     const parsed=interpret(normalized,choices,prior);

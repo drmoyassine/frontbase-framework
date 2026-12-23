@@ -8,7 +8,7 @@ const list=[
     {id:'0ae9400c-e014-4ab1-8eb0-febe407d97bc',title:'Rock Garden',slug:'rock-garden'},
     {id:'00e9400c-e014-4ab1-8eb0-febe407d97dc',title:'Stone Quarry',slug:'stone-quarry'},
 ];
-function chat(){
+function chat(revoked=false){
     const operations=['pages_list','pages_get','pages_update'];
     const settings:WorkspaceAgentProfile={
         profile:{name:'QA',systemPrompt:WORKSPACE_DEFAULT_PROMPT,skills:[],tools:operations},
@@ -20,6 +20,10 @@ function chat(){
     const requests:{name:string;args:{id?:string;title?:string};review?:boolean;approval?:string}[]=[];
     vi.stubGlobal('fetch',async(_url:unknown,init:RequestInit)=>{
         expect(new Headers(init.headers).get('x-frontbase-routing-tag')).toBe('user-a');
+        if (String(_url).endsWith('/profile/verify')) {
+            expect(init.method).toBe('POST');
+            return revoked ? Response.json({detail:'Revoked'},{status:409}) : Response.json({current:true});
+        }
         const data=JSON.parse(String(init.body));
         requests.push(data);
         if(data.review)return Response.json({token:'test-review'});
@@ -30,6 +34,12 @@ function chat(){
         ask:(q:string)=>browserRoute(settings,dialogue,q,controller.signal,()=>{})};
 }
 describe('Workspace Agent published Smart dialogue',()=>{
+    it('withholds a completed read when its grant was revoked before display',async()=>{
+        const {ask,dialogue,requests}=chat(true);
+        await expect(ask('List pages')).rejects.toThrow('Revoked');
+        expect(requests).toHaveLength(1);
+        expect(dialogue.cursor).toBeUndefined();
+    });
     it('resolves only an explicit visible choice and releases the picker on a new topic',async()=>{
         const {ask,requests,dialogue}=chat();
         expect((await ask('Find a page slug.'))?.kind).toBe('ask');

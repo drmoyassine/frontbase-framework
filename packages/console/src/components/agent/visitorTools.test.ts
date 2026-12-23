@@ -27,17 +27,15 @@ describe('published browser and standalone FrontAgent tool routing', () => {
         ]);
     });
 
-    it('ranks only the raw visitor question and hides the clock when no tool matches', async () => {
+    it('uses the public clock policy and never ranks saved notes or unrelated chat', async () => {
         advise.mockResolvedValue({ ranking: [{ name: 'local_date', similarity: .228 }] });
         const messages = [{ role: 'user' as const, content: 'Saved visitor note: time\nhi' }];
         await createFrontagent().generate(messages, signal, vi.fn(), status, 'hi');
-        expect(advise).toHaveBeenCalledWith('hi', [
-            { name: clockTool.name, description: clockTool.description },
-        ], signal, 'visitor', status, undefined, undefined);
+        expect(advise).not.toHaveBeenCalled();
         expect(generate).toHaveBeenCalledWith(expect.objectContaining({ tools: [], messages }));
     });
 
-    it('uses the same local source for tool selection and generation and rejects overrides', async () => {
+    it('keeps published visitors on local media and rejects tool or URL overrides', async () => {
         vi.stubGlobal('location',{origin:'https://site.test'});
         try {
             const options={ model:'nano' as const, localProfileId };
@@ -45,7 +43,10 @@ describe('published browser and standalone FrontAgent tool routing', () => {
             expect(()=>createFrontagent({...options,projectorUrl:'https://elsewhere.test/file'})).toThrow(/override/);
             const messages=[{role:'user' as const,content:'hi'}];
             await createFrontagent(options).generate(messages,signal,vi.fn(),status,'hi');
-            expect(advise).toHaveBeenCalledWith('hi',expect.any(Array),signal,'visitor',status,undefined,localProfileId);
+            expect(advise).not.toHaveBeenCalled();
+            expect(generate.mock.calls[0][0]).toMatchObject({
+                tools:[], loop:{mode:'direct',writePolicy:'deny',maxModelPasses:1},generation:{maxOutputTokens:384},
+            });
             expect(generate).toHaveBeenCalledWith(expect.objectContaining({
                 url:'https://site.test/api/frontagent/visitor/'+localProfileId+'/media/lfm25-230m-q4km-v1.gguf',
                 projectorUrl:undefined,

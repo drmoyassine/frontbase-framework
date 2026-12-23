@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { backendOutputFilter } from '../../packages/frontbase/backend-outputs.mjs';
 import { audit, declarations, references } from './dependencies.mjs';
 import { targets, compare } from './package-sizes.mjs';
 
@@ -72,4 +76,31 @@ test('missing, renamed, duplicate and malformed archive results fail', () => {
     assert.ok(compare([{ ...entry, name: 'new' }], ref).errors.length);
     assert.ok(compare([entry, entry], ref).errors.length);
     assert.throws(() => compare([{ ...entry, size: undefined }], ref));
+});
+
+test('stage the current backend, excluding deleted sources and rejecting partial builds', t => {
+    const root = mkdtempSync(join(tmpdir(), 'frontbase-output-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const put = name => {
+        const file = join(root, name);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, '');
+    };
+    writeFileSync(join(root, 'tsconfig.json'), JSON.stringify({
+        compilerOptions: { rootDir: 'src', outDir: 'dist', declaration: true, sourceMap: true },
+        include: ['src'],
+    }));
+    put('src/api/current.ts');
+    for (const name of ['api/current', 'api/retired', 'compat/old']) {
+        for (const ext of ['.js', '.js.map', '.d.ts']) put('dist/' + name + ext);
+    }
+    const filter = backendOutputFilter(root);
+    for (const path of ['dist', 'dist/api', 'dist/api/current.js', 'dist/api/current.js.map', 'dist/api/current.d.ts']) {
+        assert.equal(filter(join(root, path)), true, path);
+    }
+    for (const path of ['dist/api/retired.js', 'dist/api/retired.js.map', 'dist/api/retired.d.ts', 'dist/compat']) {
+        assert.equal(filter(join(root, path)), false, path);
+    }
+    put('src/api/new.ts');
+    assert.throws(() => backendOutputFilter(root), /Expected backend build output/);
 });

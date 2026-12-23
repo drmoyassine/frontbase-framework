@@ -22,7 +22,7 @@ const sw=buildSync({stdin:{contents:"import {attachServiceWorker} from './packag
     resolveDir:process.cwd()},format:'esm',write:false,bundle:true,platform:'browser',target:'es2022'}).outputFiles[0].text;
 const {db,dispose}=await offlineDatabase();
 const secret='local-only-'+crypto.randomUUID();
-const accounts=new Map(), logins=new Map();
+const accounts=new Map();
 await migrateUp(db);
 const app=await createApiApp({
     makeRunner:()=>db,sessionSecret:secret,
@@ -39,7 +39,7 @@ const api='/api/offline/visitor/'+id;
 const prefix='/frontbase-admin/frontagent/';
 const assets=resolve('packages/console/dist/frontagent');
 let visitorRuntime='docker';
-let browser,origin,external=0,inquiryPosts=0,revoked=false;
+let browser,peerBrowser,origin,external=0,inquiryPosts=0,revoked=false;
 const lowMemory = process.argv.includes('--low-memory');
 let guard, minimumFreeMiB = Infinity;
 const server=createServer((req,res)=>{
@@ -47,11 +47,9 @@ const server=createServer((req,res)=>{
     async function serve() {
         if(!origin||'http://'+req.headers.host!==origin)return reply('',403);
         const path=new URL(req.url,origin).pathname;
-        if(logins.has(path)){
-            const handle=logins.get(path);
-            logins.delete(path);
-            return reply('',303,{location:'/course','set-cookie':
-                '__Host-fb-app-session='+handle+'; Path=/; HttpOnly; Secure; SameSite=Lax'});
+        if(path==='/api/app-users/session/' && req.method==='POST'){
+            const result=await app.fetch(new Request(origin+path,{method:'POST',headers:req.headers}));
+            return reply(await result.text(),result.status,Object.fromEntries(result.headers));
         }
         // The hosted inference and upstream identity endpoints are fixtures. The visitor browser
         // client, offline API, current database schema and session cookie are real.
@@ -111,6 +109,7 @@ try {
                 console.error('Stopping the offline fixture for low memory.');
                 process.exitCode=1;
                 void browser.close();
+                void peerBrowser?.close();
             }
         },250);
         guard.unref();
@@ -432,16 +431,21 @@ try {
         config:JSON.stringify({api_url:'https://id.test',anon_key:'sb_publishable_PUBLIC'}),
     },now);
     const sessions=new AppUserSessions(db,'_root',cipher);
-    async function device(user) {
+    async function device(user,engine=browser) {
         const token=crypto.randomUUID();
         accounts.set('Bearer '+token,user);
-        const {handle}=await sessions.create('provider',token,Date.now());
-        const client=await browser.newContext();
-        const start='/test-login/'+crypto.randomUUID();
-        logins.set(start,handle);
+        const mobile=process.argv.includes('--mobile');
+        const client=await engine.newContext(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{});
         const tab=await client.newPage();
-        await tab.goto(origin+start);
-        assert((await client.cookies()).some(c=>c.name==='__Host-fb-app-session' && c.secure && c.httpOnly));
+        await tab.goto(origin+'/course');
+        const ok=await tab.evaluate(async bearer=>{
+            const response=await fetch('/api/app-users/session/',{method:'POST',headers:{Authorization:'Bearer '+bearer}});
+            return response.status===200 && (await response.json()).authenticated===true;
+        },token);
+        assert(ok,'Frontbase app sign-in failed');
+        const cookie=(await client.cookies()).find(c=>c.name==='__Host-fb-app-session');
+        assert(cookie?.secure && cookie.httpOnly && cookie.sameSite==='Lax');
+        const handle=cookie.value;
         await tab.evaluate(async id=>{
             const sdk=await import('/frontbase-admin/frontagent/frontagent.js');
             window.lessons=await sdk.openOfflineCollection(id,'progress');
@@ -455,7 +459,11 @@ try {
         await window.lessons.put('chapter',{status:'started'});
         await window.lessons.sync();
     });
-    const b=await device(user);
+    if(process.argv.includes('--independent')){
+        peerBrowser=await chromium.launch({executablePath:process.env.PEER_CHROME_EXE||process.env.CHROME_EXE,args});
+        console.log('Independent browser processes',browser.version(),peerBrowser.version());
+    }
+    const b=await device(user,peerBrowser);
     assert.deepEqual(await b.tab.evaluate(()=>window.lessons.get('chapter')),{status:'started'});
     await b.client.setOffline(true);
     await b.tab.evaluate(()=>window.lessons.put('chapter',{status:'offline edit'}));
@@ -597,6 +605,8 @@ try {
     assert.equal(rejected,401,'a revoked session must not write to the account or a guest scope');
     await assert.rejects(pull(b.tab),/401/);
     await b.client.close();
+    await peerBrowser?.close();
+    peerBrowser=undefined;
     const unrelated=await device(crypto.randomUUID());
     assert.deepEqual(await unrelated.tab.evaluate(()=>window.lessons.list()),[]);
     assert.deepEqual(await pull(unrelated.tab),[]);
@@ -607,6 +617,7 @@ try {
 } finally {
     clearInterval(guard);
     if (lowMemory) console.log('Minimum observed free MiB',minimumFreeMiB);
+    await peerBrowser?.close();
     await browser?.close();
     server.closeAllConnections();
     server.close();

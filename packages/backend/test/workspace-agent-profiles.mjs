@@ -36,9 +36,9 @@ const app = await createApiApp({
 const api = '/api/edge-workspace-models';
 const profiles = '/api/edge-engines/local-edge/agent-profiles';
 const host = 'https://frontbase.example';
-function call(path, method = 'GET', body, user = 'owner', tenant = '_root', origin = host) {
+function call(path, method = 'GET', body, user = 'owner', tenant = '_root', origin = host, headers = {}) {
     return app.fetch(new Request(host + path, { method, headers: {
-        ...user && { user }, tenant, origin, 'Content-Type': 'application/json',
+        ...headers, ...user && { user }, tenant, origin, 'Content-Type': 'application/json',
     }, body: body === undefined ? undefined : JSON.stringify(body) }));
 }
 const draft = { name: 'Test profile', systemPrompt: 'Begin every reply with TURN.', tools: ['pages_list', 'pages_update'], skills: [] };
@@ -242,6 +242,19 @@ const testDraft=async user=>{
     assert.equal(calls.at(-1).max_tokens,77);
     return calls.at(-1);
 };
+const inspectHeader='x-frontbase-inspection';
+assert.equal(responseWithContext.headers.get(inspectHeader),null);
+for (const user of ['legacy-owner','member']) {
+    const res=await call(api+'/chat','POST',contextual,user,'_root',host,{[inspectHeader]:'1'});
+    const header=res.headers.get(inspectHeader);
+    if(user==='member')assert.equal(header,null);
+    else {
+        assert.equal(res.status,200);
+        assert.equal(JSON.parse(header).route,'model');
+        assert.doesNotMatch(header,/Earlier|Current|private|owner|pages_|Draft/);
+    }
+    await res.text();
+}
 const narrowed=await testDraft('legacy-owner');
 assert.equal(narrowed.tools?.length??0,0);
 assert.equal(narrowed.messages[0].content,'Draft only');
@@ -301,16 +314,17 @@ const firstPublic = await call(publicPath, 'GET', undefined, null);
 assert.equal(firstPublic.headers.get('cache-control'), 'no-store');
 assert.deepEqual(await firstPublic.json(), { name: 'Visitor', instructions: 'PUBLIC', runtime: 'browser', clock: false, browserModel: 'mini' });
 const visitorDraft = await call(editPath, 'PUT', { version: visitorState.version, profile: {
-    visitor_instructions: 'NEW PUBLIC', system_prompt: 'NEW PRIVATE', visitor_runtime: 'docker',
+    visitor_instructions: 'NEW PUBLIC', system_prompt: 'NEW PRIVATE', visitor_runtime: 'docker', visitor_views:true,
 } });
 assert.equal(visitorDraft.status, 200, await visitorDraft.clone().text());
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).instructions, 'PUBLIC');
+assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).views,undefined);
 const { revisionState } = await visitorDraft.json();
 const advanced = await call(editPath, 'POST', { action: 'publish', version: revisionState.version });
 assert.equal(advanced.status, 200, await advanced.clone().text());
 const next = (await advanced.json()).revisionState;
 assert.deepEqual(await (await call(publicPath, 'GET', undefined, null)).json(), {
-    name: 'Visitor', instructions: 'NEW PUBLIC', runtime: 'docker', clock: false,
+    name: 'Visitor', instructions: 'NEW PUBLIC', runtime: 'docker', clock: false, views:true,
 });
 const reviewerPath = api+'/reviewers';
 assert.equal((await call(reviewerPath,'GET',undefined,'legacy-owner')).status,403);
@@ -330,6 +344,7 @@ assert.equal(restored.status, 200, await restored.clone().text());
 assert.equal((await call(api+'/chat','POST',child,'peer')).status,409);
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).browserModel, 'mini');
 assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).instructions, 'PUBLIC');
+assert.equal((await (await call(publicPath, 'GET', undefined, null)).json()).views,undefined);
 console.log('Legacy profiles, draft isolation, publication, rollback, concurrency, tenant isolation and public projection passed.');
 
 // Exercise the production chat endpoint, including the header seen by the UI.
@@ -339,13 +354,14 @@ for (const hosted of [true,false]) {
     const actor=hosted?'picker-hosted':'picker-remote';
     const testDb=sqliteRunner(':memory:');
     await migrateUp(testDb);
-    let calls=0;
+    let calls=0, failing=false;
     const model=hosted?'qwen3.5-0.8b':'@cf/test/chat';
     const service=await createApiApp({
         makeRunner:async()=>testDb,sessionSecret:crypto.randomUUID(),
         resolvePrincipal:async req=>({user:{id:req.headers.get('user'),role:'owner'},tenant:'_root'}),
         workspaceAI:{hosted,model,async run(){
             calls++;
+            if (failing) throw new Error("private-upstream-payload");
             return new Response(stream).body;
         }},
     });
@@ -385,5 +401,46 @@ for (const hosted of [true,false]) {
     const plain=await turn('Tell me about writing documentation.');
     assert.equal(plain.text,'hello',plain.raw);
     assert.equal(calls,1);
+    failing=true;
+    const logged=[], previous=console.error;
+    try {
+        console.error=(...args)=>logged.push(args);
+        const response=await send(api+'/chat',{
+            source:'binding:local-edge',model,harness:true,messages:[{role:'user',content:'Describe the ocean.'}],
+        });
+        const raw=await response.text();
+        assert.match(raw,/"type":"error"/);
+        assert.match(raw,/workspace model could not complete/);
+        assert.doesNotMatch(raw,/private-upstream-payload/);
+        assert.deepEqual(logged,[]);
+        assert.equal(calls,2);
+    } finally {
+        console.error=previous;
+    }
+    failing=false;
+    assert.equal((await turn('Describe the ocean.')).text,'hello');
+    assert.equal(calls,3);
+    // A successful inner read is not sufficient. Revoke the grant after it
+    // returns and ensure the outer chat releases neither a title nor a picker.
+    const handle=service.fetch;
+    let revoked=false;
+    service.fetch=async(req,...args)=>{
+        const result=await handle(req,...args);
+        if(new URL(req.url).pathname===api+'/profile/tool' && result.ok){
+            revoked=true;
+            assert.equal((await send(api+'/profile',{...grant,tools:['pages_get']},'PUT')).status,204);
+        }
+        return result;
+    };
+    try {
+        const interrupted=await turn('List pages');
+        assert(revoked && interrupted.status>=400);
+        assert(!interrupted.next && !interrupted.text);
+        assert.doesNotMatch(interrupted.raw,/Release Notes|release-notes/);
+        assert.equal(calls,3);
+    } finally {
+        service.fetch=handle;
+        testDb.close();
+    }
 }
 console.log('Workspace chat picker passed for hosted and remote bindings.');

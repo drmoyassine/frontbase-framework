@@ -394,7 +394,7 @@ async function measure(tab, model, registry, free, system1, policy) {
             }
             if (row.plain) {
                 assert(system1 && !first.tools.length && registry.profile.systemPrompt===registry.defaultPrompt);
-                assert.match(first.system, /(?:helpful|reliable) assistant/);
+                assert.equal(first.system, registry.profile.systemPrompt, 'A tool-free turn must retain the published instructions');
             } else assert(first.system?.includes(registry.profile.systemPrompt));
         }
         for (const pass of row.passes) {

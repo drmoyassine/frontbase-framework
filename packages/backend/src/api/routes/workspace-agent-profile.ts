@@ -106,7 +106,20 @@ async function routingTag(req:Request,tenant:string,key:string,principal:Princip
     return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
 }
 
-export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas) {
+/** Bind a reviewed background request to the published revision and login. */
+export async function workspaceRunGrant(req:Request, principal:Principal, tenant:string, store:KeyValueStore){
+    const key=profileKey(principal);
+    if(!key)return null;
+    const history=(await workspaceHistory(store,key,tenant)).value;
+    const active=activeDefinition(history);
+    if(!active)return null;
+    const {loop,context,generation}=workspaceProfile(active);
+    if(context?.saveChats===false || (context?.memory && context.memory.preset!=='personal'))return null;
+    return {loop,revision:history.revisions.at(-1)?.revision,maxOutputTokens:generation?.maxOutputTokens??1024,tag:await routingTag(req,tenant,key,principal,history.revisions.at(-1)?.revision)};
+}
+
+export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas,
+    workspaceScope?:(tenant:string,id:string)=>Promise<string>) {
     const path = '/api/edge-workspace-models/profile';
     app.use(path + '/*', async (c, next) => { c.header('Cache-Control', 'no-store'); await next(); });
     async function skills(tenant: string) {
@@ -126,7 +139,12 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const local = active ? workspaceProfile(active) : null;
         const saved = catalogue ? local : await effectiveProfile(local, key, tenant, store, personas);
         const discovered = await connected.discover(tenant, catalogue ? undefined : saved?.tools ?? []);
+        // Match the encrypted workspace partition before refreshing a saved view.
+        // Neither a local key nor the partition identifier grants tool access.
+        c.header('Cache-Control','no-store');
         return c.json({ profile: saved,
+            ...(saved?.loop?.views && key && !catalogue && workspaceScope &&
+                {viewScope:await workspaceScope(tenant,key.slice(workspaceProfilePrefix.length))}),
             ...(saved && key && history && !catalogue && {routingTag:await routingTag(c.req.raw,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision)}), ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
             ...toolList.map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
             ...discovered.map(({ name,label,description,write }) => ({ name,label,description,write })),
@@ -202,6 +220,20 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
             return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
         }
         return c.json(editorState(next, workspaceEditorProfile));
+    });
+
+    // The read may have completed before revocation while its result was still in
+    // transit. Re-resolve the signed-in principal and the latest publication at release.
+    app.post(path + '/verify', async c => {
+        const tenant = c.get('tenant'), principal = c.get('principal'), key = profileKey(principal);
+        const expected = c.req.header('x-frontbase-routing-tag');
+        if (!key || !expected) return c.json({detail:'Workspace access required.'},403);
+        const {value} = await workspaceHistory(kv(tenant), key, tenant);
+        const revision = value.revisions.at(-1)?.revision;
+        if (!revision || !activeDefinition(value) || expected !== await routingTag(c.req.raw, tenant, key, principal, revision))
+            return c.json({detail:'Workspace access changed.'},409);
+        c.header('Cache-Control','no-store');
+        return c.json({current:true});
     });
 
     app.post(path + '/tool', bodyLimit({ maxSize: 16000 }), async c => {

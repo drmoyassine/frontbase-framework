@@ -29,7 +29,7 @@ export async function tryWorkspaceRead(text: string, profile: WorkspaceAgentProf
         return grantedRead(read.name, profile.tools, active.tools);
     };
     const authorized = grant();
-    if (profile.liveSuffix || active.loop?.toolGuidance?.trim() || active.loop?.maxModelPasses === 1 || active.loop?.mode === 'direct') return;
+    if (profile.liveSuffix || active.loop?.toolGuidance?.trim() || active.loop?.responseGuidance?.trim() || active.loop?.maxModelPasses === 1 || active.loop?.mode === 'direct') return;
     const { turnBudgetMs, maxToolSteps } = active.loop ?? {};
     if (!authorized || (maxToolSteps != null && (!Number.isSafeInteger(maxToolSteps) || maxToolSteps < 1)) ||
         (turnBudgetMs != null && (!Number.isSafeInteger(turnBudgetMs) || turnBudgetMs < 1))) return;

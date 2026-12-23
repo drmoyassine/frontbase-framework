@@ -1,3 +1,5 @@
+import { searchableView, viewName as titleKey } from './savedWorkspaceViews';
+import { catalogNames } from './catalogNames';
 import { noteSubjectRule, priceSubject } from './noteEvidence';
 import { usableNote } from './personalNotes';
 import { currentWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
@@ -7,18 +9,41 @@ import { LFM_TOOL_CUTOFF } from './system1Policy';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 // Experiments opt in through the benchmark. Keep the deployed policy as the default.
 export type NotePolicy = { onConflict?:()=>void; format?:'before'|'brief'|'extract'; contentOnly?: boolean; candidates?: number; minimum?: number; index?:'index'|'hybrid'|'evidence'|'grounded'; observe?:(info:{pool:string[]})=>void };
-export type Pick={category:string;name:string;description:string;localKey?:string;relevance?:number};
+export type Pick={category:string;name:string;description:string;localKey?:string;relevance?:number;write?:boolean;routingTag?:string};
 
-// Ranking can span several awaits. Recheck only selected private records at
+
+
+// An explicit title is an identity constraint. Never substitute a nearby
+// embedding, a record from another collection, or the first duplicate.
+function namedSource(term:string) {
+    const match=/\b(?:saved\s+)?(page|view|component)\s+(?:(?:named|called|titled)\s+)?(?:"([^"]+)"|“([^”]+)”|'([^']+)'|‘([^’]+)’)/i.exec(term);
+    const plain=match ?? /\b(?:saved\s+)?(page|view|component)\s+(?:named|called|titled)\s+([^\n]+?)\s*[.?!]?\s*$/i.exec(term);
+    if (!plain) return;
+    const kind=plain[1].toLowerCase();
+    return {category:kind==='page'?'Saved pages':kind==='view'?'Saved views':'Components',
+        name:titleKey(plain[2]??plain[3]??plain[4]??plain[5])};
+}
+
+// Ranking can span several awaits. Recheck selected records and grants at
 // the point of use. Never substitute newly edited, unranked text.
-export async function currentPicks(db: OfflineStore, items: Pick[], signal?: AbortSignal) {
+export async function currentPicks(db: OfflineStore, items: Pick[], signal?: AbortSignal, settings?:WorkspaceAgentProfile) {
     signal?.throwIfAborted();
     const pages = items.some(item => item.category === 'Saved pages')
         ? await import('@/lib/offline-builder/drafts').then(({preparedPages})=>preparedPages(db,false)).catch(()=>[])
         : [];
+    const views = items.some(item=>item.category==='Saved views')
+        ? await loadCatalog(db,'Saved views').catch(()=>[]) : [];
+    const grants = items.some(item=>item.category==='Tool'||item.category==='Skill')
+        ? await loadCatalog(db,'Tools and skills',settings) : [];
     const valid = await Promise.all(items.map(async item => {
+        if (item.category==='Tool'||item.category==='Skill') {
+            return grants.some(row=>row.category===item.category && row.localKey===item.localKey &&
+                row.name===item.name && row.description===item.description &&
+                row.write===item.write && row.routingTag===item.routingTag);
+        }
         if (item.category === 'Saved pages')
-            return !!item.localKey && pages.some(p => p.id === item.localKey &&
+            return !!item.localKey && pages.filter(p=>titleKey(p.title||p.name)===titleKey(item.name)).length===1 &&
+                pages.some(p => p.id === item.localKey &&
                 (p.title || p.name) === item.name && (p.slug || '') === item.description);
         if (item.category === 'Notes') {
             if (!item.localKey) return false;
@@ -26,11 +51,13 @@ export async function currentPicks(db: OfflineStore, items: Pick[], signal?: Abo
             return usableNote(note) && note.text === item.description;
         }
         if (item.category === 'Saved views') {
-            if (!item.localKey?.startsWith('agent-view:')) return false;
+            if (!item.localKey?.startsWith('agent-view:') ||
+                views.filter(row=>titleKey(row.name)===titleKey(item.name)).length!==1 ||
+                !views.some(row=>row.localKey===item.localKey && row.name===item.name)) return false;
             const view = await db.getLocal<{title:string}>(item.localKey);
-            return typeof view?.title === 'string' && view.title.slice(0,150) === item.name;
+            return searchableView(db,view) && view.title.slice(0,150) === item.name;
         }
-        return true;
+        return item.category==='Components';
     }));
     signal?.throwIfAborted();
     if (currentWorkspaceOffline() !== db) throw new Error('Workspace changed during retrieval.');
@@ -48,32 +75,48 @@ async function loadCatalog(db:OfflineStore,category:string,settings?:WorkspaceAg
         const {preparedPages}=await import('@/lib/offline-builder/drafts');
         options=(await preparedPages(db,false)).map(p=>({category,localKey:p.id,name:p.title||p.name,description:p.slug||''}));
     }else if(category==='Saved views'){
-        options=(await db.listLocal<{title:string}>('agent-view:')).filter(r=>typeof r.value?.title==='string')
+        options=(await db.listLocal<{title:string}>('agent-view:')).filter(r=>searchableView(db,r.value))
             .map(({key,value})=>({category,localKey:key,name:value.title.slice(0,150),description:'Saved view'}));
     }else if(category==='Notes'){
         options=(await db.list<{text:string}>('memory','recall')).filter(r=>usableNote(r.value))
             .map(({key,value},i)=>({category,localKey:key,name:'Note '+(i+1),description:value.text}));
     }else if(category==='Tools and skills'){
-        const profile=settings??await db.getLocal<WorkspaceAgentProfile>('workspace-profile');
+        // Offline grants must pass through the restricted turn-profile fallback.
+        // The raw stored profile may still contain previously authorized writes.
+        const profile=settings;
         if(!profile?.profile)return [];
         const enabled=profile.profile;
         options=[
-            ...workspaceGrants(enabled.loop,enabled.tools,profile.tools).map(t=>({category:'Tool',name:t.name,description:t.description})),
-            ...profile.skills.filter(t=>enabled.loop?.skillMode!=='off' && enabled.skills.includes(t.id)).map(t=>({category:'Skill',name:t.name,description:t.description})),
+            ...workspaceGrants(enabled.loop,enabled.tools,profile.tools).map(t=>({
+                category:'Tool',localKey:t.name,name:t.name,description:t.description,write:t.write,routingTag:profile.routingTag})),
+            ...profile.skills.filter(t=>enabled.loop?.skillMode!=='off' && enabled.skills.includes(t.id)).map(t=>({
+                category:'Skill',localKey:t.id,name:t.name,description:t.description,routingTag:profile.routingTag})),
         ];
     }
     return options;
 }
 
-export async function searchWorkspace(db:OfflineStore,term:string,category:string,semantic:boolean,settings?:WorkspaceAgentProfile,signal?:AbortSignal) {
+export async function searchWorkspace(db:OfflineStore,term:string,category:string,semantic:boolean,settings?:WorkspaceAgentProfile,signal?:AbortSignal,
+    refresh?:()=>Promise<WorkspaceAgentProfile>) {
     const options=await loadCatalog(db,category,settings);
     if (currentWorkspaceOffline()!==db) throw Error('Workspace changed during retrieval.');
-    return rankCatalog(db,term,options,semantic,signal);
+    const results=await rankCatalog(db,term,options,semantic,signal);
+    signal?.throwIfAborted();
+    const live=category==='Tools and skills' && refresh ? await refresh() : settings;
+    return currentPicks(db,results,signal,live);
 }
 
-// Private inputs stay on this device. Only the public component catalog uses
-// catalog vectors. A prepared private index has a separate encrypted cache.
+// Personal references never enter the public catalog cache. A prepared
+// private note index has a separate, opt-in encrypted cache.
 export async function discoverReferences(db:OfflineStore,term:string,sections:string[],semantic:boolean,signal:AbortSignal,turn:TurnQuery={text:term},notes?:NotePolicy) {
+    signal.throwIfAborted();
+    const exact=namedSource(term);
+    if (exact) {
+        if (!exact.name || !sections.includes(exact.category)) return [];
+        const rows=await loadCatalog(db,exact.category).catch(()=>[]);
+        const hits=rows.filter(row=>titleKey(row.name)===exact.name);
+        return currentPicks(db,hits.length===1 ? hits : [],signal);
+    }
     const priceCheck=priceSubject(term)?noteSubjectRule(term):undefined;
     const ranked:Pick[]=[];
     const privateRows:Pick[]=[];
@@ -101,20 +144,25 @@ export async function discoverReferences(db:OfflineStore,term:string,sections:st
 
 async function rankCatalog(db:OfflineStore,term:string,options:Pick[],semantic:boolean,signal?:AbortSignal,turn:TurnQuery={text:term},notes?:NotePolicy):Promise<Pick[]> {
     const words=(term.toLowerCase().match(/[a-z0-9]+/g)??[]).filter(word=>!signal || (word.length>2 && !["the","and","how","you","for","can","from","are","this","that"].includes(word)));
+    // Numbered note labels are display metadata. Their position changes
+    // after every insertion or deletion and must not affect similarity.
+    const bodyOnly=(row:Pick)=>row.category==='Notes' && (notes?.contentOnly ?? true);
     const match=(item:Pick)=>{
-        const text=(notes?.contentOnly && item.category==='Notes' ? item.description : item.name+' '+item.description).toLowerCase();
+        const text=(bodyOnly(item) ? item.description : item.name+' '+item.description).toLowerCase();
         return words.filter(w=>text.includes(w)).length;
     };
     if(signal && !words.length)return [];
     // Assign deterministic keys before preselection. A different question or
     // catalog order must not invalidate a matching component's stored vector.
-    const occurrences=new Map<string,number>();
-    const all=options.map(row=>{
-        const base=row.name.slice(0,150);
-        const index=occurrences.get(base)??0;
-        occurrences.set(base,index+1);
-        const key={name:base+' '+index,description:row.description.slice(0,200),
-            ...(notes?.contentOnly && row.category==='Notes' ? {contentOnly:true} : {})};
+    const names=catalogNames(options);
+    const all=options.map((row,index)=>{
+        // A generated slug repeats the title and supplies no new evidence.
+        // Preserve distinct user-defined slugs for lookup.
+        const page=row.category==='Saved pages';
+        const slug=titleKey(row.description).replace(/[-_]+/g,' ');
+        const description=page ? 'Saved page'+(!slug || slug===titleKey(row.name)?'':' '+row.description) : row.description;
+        const key={name:names[index],description:description.slice(0,200),
+            ...(bodyOnly(row) ? {contentOnly:true} : {})};
         return {row,key,hits:match(row)};
     });
     const candidates=[...all].sort((a,b)=>b.hits-a.hits);
@@ -149,17 +197,9 @@ async function rankCatalog(db:OfflineStore,term:string,options:Pick[],semantic:b
         const advice=await encoder.adviseWorkspaceTurn(term,keys,signal?AbortSignal.any([signal,limit]):limit,group,undefined,turn);
         signal?.throwIfAborted();
         if(!advice)return lexical();
-        let scores:Map<string,number>|undefined;
-        if(!privateText && advice.persisted){
-            const digests=await Promise.all(keys.map(tool=>encoder.catalogDigest(group,tool)));
-            const hits=await db.nearest(advice.persisted.query,digests,8).catch(()=>[]);
-            // The index may have been evicted or be at quota. Keep the current
-            // in-memory ranking if any of the requested neighbors are missing.
-            if(hits.length===Math.min(8,digests.length)){
-                scores=new Map(hits.map(hit=>[keys[digests.indexOf(hit.digest)]?.name,hit.similarity]));
-            }
-        }
-        scores??=new Map(advice.ranking.map(hit=>[hit.name,hit.similarity]));
+        // The worker scores every live candidate, including uncached entries.
+        // Eight SQL neighbors do not prove the whole batch is indexed.
+        const scores=new Map(advice.ranking.map(hit=>[hit.name,hit.similarity]));
         for(const {row,key} of batch){
             const relevance=scores.get(key.name);
             const cutoff=row.category==='Notes' ? (notes?.minimum ?? 0.45) : LFM_TOOL_CUTOFF;

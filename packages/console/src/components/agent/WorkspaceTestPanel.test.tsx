@@ -25,14 +25,14 @@ vi.mock('./deviceInference', () => ({
 const profile = (prompt: string) => ({
     defaultPrompt: 'Default', tools: [], skills: [], profile: { name: 'Profile', systemPrompt: prompt, tools: [], skills: [] },
 });
-function mount(context?: import('@frontbase/agent/control-plane').WorkspaceContext) {
+function mount(context?: import('@frontbase/agent/control-plane').WorkspaceContext, onReplay=vi.fn()) {
     const candidate = profile('Draft prompt');
     if (context) Object.assign(candidate.profile, { context });
     useAuthStore.setState({ user: { id: 'admin', email:'admin@example.org', role:'owner', created_at:'', updated_at:'' } });
     const onStep = vi.fn();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     render(<QueryClientProvider client={client}>
-        <WorkspaceTestPanel onStep={onStep} onClose={() => {}} published={profile('Published prompt')} draft={candidate} />
+        <WorkspaceTestPanel onReplay={onReplay} onStep={onStep} onClose={() => {}} published={profile('Published prompt')} draft={candidate} />
     </QueryClientProvider>);
     return onStep;
 }
@@ -87,7 +87,8 @@ it('uses the same hosted harness for drafts and published turns and traces only 
             [{type:'start-step'}, {type:'text-delta',delta:'Preview reply'}];
         return new Response(events.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join(''));
     }));
-    const step = mount();
+    const replay=vi.fn();
+    const step = mount(undefined,replay);
     await send('Draft message');
     expect(await screen.findByText('Preview reply')).toBeVisible();
     expect(requests[0]).toMatchObject({harness:true,preview:{systemPrompt:'Draft prompt'}});
@@ -102,6 +103,12 @@ it('uses the same hosted harness for drafts and published turns and traces only 
     expect(screen.queryByText('Private raw output')).toBeNull();
     click('Stats');
     expect(screen.getByText(/50 in · 10 out/)).toBeVisible();
+    const last=replay.mock.calls.at(-1)?.[0];
+    expect(last.events).toEqual(expect.arrayContaining([
+        expect.objectContaining({stage:'inference',usage:'50 in · 10 out'}),
+        expect.objectContaining({stage:'action'}),
+    ]));
+    expect(JSON.stringify(last)).not.toMatch(/Private raw output|Actual message|Published prompt|pages_list/);
     expect(screen.queryByText('Private raw output')).toBeNull();
 });
 

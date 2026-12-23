@@ -10,8 +10,9 @@ import type { KeyValueStore } from '../store.js';
 import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
-import { canPreviewWorkspaceDraft, defaultWorkspaceAgentPrompt, workspaceAgentProfile, profileKey } from './workspace-agent-profile.js';
+import { canPreviewWorkspaceDraft, defaultWorkspaceAgentPrompt, workspaceAgentProfile, profileKey, workspaceRunGrant } from './workspace-agent-profile.js';
 
+import { spaceReplyTokens } from './huggingface-app.js';
 import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
 import { lightningKind, listLightning } from './lightning-deployments.js';
 
@@ -45,8 +46,10 @@ export async function verifiedTokenizer(response: Response, pin: {bytes:number;s
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
 type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
-export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; system?: string; tools?: unknown[]; tool_choice?: unknown };
+export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; temperature?:number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
+    /** Only a persistent Docker host can opt into polling approved reviews. */
+    reviewClock?:(tick:()=>Promise<void>)=>void;
     contextWindow?: number;
     model?: string;
     label?: string;
@@ -54,7 +57,7 @@ export interface WorkspaceAI {
     vision?: boolean;
     run(model:string, input:WorkspaceAIInput, signal?:AbortSignal):Promise<ReadableStream<Uint8Array>>;
 }
-type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string;hosted?:boolean;vision?:boolean};
+type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string;hosted?:boolean;schedules?:boolean;vision?:boolean};
 const selection = z.object({source:z.string().min(1).max(400), model:z.string().min(1).max(200)});
 const jpeg = z.string().max(750000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/);
 const workspaceMessages = z.array(z.object({
@@ -82,7 +85,12 @@ export async function cloudflareConnection(config:Record<string,unknown>, reques
 }
 export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
     request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas,
-    connect?: import('../memory-bridge.js').WorkspaceLink, modelFetch:ApiFetch=request) {
+    connect?: import('../memory-bridge.js').WorkspaceLink, modelFetch:ApiFetch=request,
+    db?:import('@frontbase/edge-infra').DbRunner) {
+    const schedule=db && binding?.hosted && binding.model && binding.reviewClock
+        ? import('./workspace-schedule.js').then(({reviewSchedules})=>reviewSchedules(db, binding, now, ()=>reviewers('_root')))
+        : undefined;
+    if(schedule)binding!.reviewClock!(async()=>{await (await schedule).tick()});
     async function inventory(tenant:string) {
         const store=stores(tenant);
         const [accounts, notebooks, runtimes, attachments, engines, deployments, spaces]=await Promise.all(
@@ -110,7 +118,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
             const rows=await listSpaces(store,account,spaces!,request,now);
             for(const row of rows) sources.push({id:'space:'+row.id,name:row.model,kind:'GPU',provider:'huggingface',account:String(account.id),model:row.model,status:row.status});
         }
-        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:binding.label??'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:binding.model??cfModel,hosted:binding.hosted,vision:binding.vision});
+        if(binding && tenant==='_root')sources.push({id:'binding:local-edge',name:binding.label??'Local Edge · Workers AI',provider:'binding',kind:'CPU',model:binding.model??cfModel,hosted:binding.hosted,vision:binding.vision,...(schedule && {schedules:true})});
         for(const row of attachments!) {
             if(row.provider!=='workers_ai')continue;
             const cfg=await store.decodeEdgeResourceConfig(row.config);
@@ -323,103 +331,149 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         await kv(t).setJson(pref,body.data,now());return c.body(null,204);
     });
     app.post(list+'/chat',bodyLimit({maxSize:1800000}),async c=>{
-        const body=chat.safeParse(await c.req.json().catch(()=>null));
-        if(!body.success || body.data.messages.reduce((n,m)=>n+m.content.length,0)>100000)
-            return c.json({detail:'Conversation is too large or invalid'},400);
-        const {model, messages, harness} = body.data;
-        const preview = body.data.preview === undefined ? undefined : parseFrontbaseWorkspaceDraft(body.data.preview);
-        if (preview) {
-            if (!canPreviewWorkspaceDraft(c.get('principal'))) return c.json({detail:'Admin access required.'},403);
-            if (!preview.ok || !harness || body.data.handoff || body.data.reviewer)
-                return c.json({detail:'Invalid workspace preview.'},400);
+        const data:unknown=await c.req.json().catch(()=>null);
+        if(data && typeof data==='object' && 'hybrid' in data){
+            const principal=c.get('principal'), tenant=c.get('tenant'), owner=profileKey(principal);
+            if(!owner)return c.json({detail:'A workspace owner is required.'},403);
+            c.header('cache-control','private, no-store');
+            if(data.hybrid==='schedule'){
+                if(!schedule || tenant!=='_root')return c.body(null,403);
+                return (await schedule).command(data,principal,c.req.raw);
+            }
+            const {workspaceRun}=await import('./workspace-run.js');
+            const store=kv(tenant);
+            return workspaceRun(data,{
+                owner,store,now,reviewers:()=>reviewers(tenant),grant:async()=>{
+                    const current=await workspaceRunGrant(c.req.raw,principal,tenant,store);
+                    const expected=c.req.header('x-frontbase-routing-tag');
+                    return expected && current?.tag!==expected?null:current;
+                },
+                dispatch:(target,text,attempt)=>{
+                    const headers=new Headers(c.req.raw.headers);
+                    headers.delete('x-frontbase-continuation');
+                    const raw=new Request(c.req.url,{headers,signal:attempt.signal});
+                    const reviewer=attempt.review && {id:attempt.review.id,revision:attempt.review.revision};
+                    return respond({harness:true,handoff:true,...target,reviewer,messages:[{role:'user',content:text}]},raw,attempt);
+                },
+                defer(task){
+                    // Workers supply waitUntil. A long-lived Node host continues after disconnect.
+                    try{c.executionCtx.waitUntil(task);}catch{void task.catch(()=>{});}
+                }
+            });
         }
-        const imageCount = messages.reduce((total, message) => total + (message.images?.length ?? 0), 0);
-        if (imageCount > 2 || messages.some(message => message.role !== 'user' && message.images?.length))
-            return c.json({detail:'Only user messages can include up to two images.'},400);
-        if (body.data.handoff && (!harness || messages.length !== 1 || imageCount || body.data.screen))
-            return c.json({detail:'Handoff requires one text-only request.'},400);
-        if (harness && (body.data.system !== undefined || messages.at(-1)?.role !== 'user'))
-            return c.json({detail:'A workspace agent turn requires a user message and the published profile.'},400);
-        const t=c.get('tenant'), source=(await inventory(t)).find(s=>s.id===body.data.source);
-        if(!source || (source.model && source.model!==model))return c.json({detail:'Model source unavailable'},404);
-        const target = body.data.reviewer;
-        if (target && (!body.data.handoff || source.provider!=='binding' || !source.hosted))
-            return c.json({detail:'A reviewer requires a Docker handoff.'},400);
-        const reviewer = target && (await reviewers(t)).find(row=>row.id===target.id && row.revision===target.revision);
-        if (target && !reviewer) return c.json({detail:'Reviewer changed. Select a published agent again.'},409);
-        if (imageCount && !(harness && source.provider==='binding' && source.hosted && source.vision))
-            return c.json({detail:'Image attachments require a Docker Hosted model with vision enabled.'},400);
-        if ((source.provider==='kaggle'||source.provider==='huggingface') && source.status!=='ready')
-            return c.json({detail:(source.provider==='kaggle'?'Notebook':'Space')+' is '+source.status},409);
-        try {
-            const internal = ['kaggle','huggingface','binding'].includes(source.provider);
-            const endpoint = internal ? undefined : await connection(t,source);
-            const anthropic = source.provider==='anthropic';
-            async function send(payload: WorkspaceAIInput, signal: AbortSignal) {
-                if(source!.provider==='kaggle'){
-                    const id=source!.id.slice(9), key=await notebookCredential(stores(t),id,now());
-                    const url=new URL('/api/kaggle-inference/'+encodeURIComponent(t)+'/'+encodeURIComponent(id)+'/v1/chat/completions',c.req.url);
-                    return app.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({...payload,model}),signal}));
+        return respond(data,c.req.raw);
+
+        async function respond(input:unknown,raw:Request,attempt?:import('./workspace-run.js').Attempt):Promise<Response>{
+            const body=chat.safeParse(input);
+            if(!body.success || body.data.messages.reduce((n,m)=>n+m.content.length,0)>100000)
+                return c.json({detail:'Conversation is too large or invalid'},400);
+            const {model, messages, harness} = body.data;
+            const preview = body.data.preview === undefined ? undefined : parseFrontbaseWorkspaceDraft(body.data.preview);
+            if (preview) {
+                if (!canPreviewWorkspaceDraft(c.get('principal'))) return c.json({detail:'Admin access required.'},403);
+                if (!preview.ok || !harness || body.data.handoff || body.data.reviewer)
+                    return c.json({detail:'Invalid workspace preview.'},400);
+            }
+            const imageCount = messages.reduce((total, message) => total + (message.images?.length ?? 0), 0);
+            if (imageCount > 2 || messages.some(message => message.role !== 'user' && message.images?.length))
+                return c.json({detail:'Only user messages can include up to two images.'},400);
+            if (body.data.handoff && (!harness || messages.length !== 1 || imageCount || body.data.screen))
+                return c.json({detail:'Handoff requires one text-only request.'},400);
+            if (harness && (body.data.system !== undefined || messages.at(-1)?.role !== 'user'))
+                return c.json({detail:'A workspace agent turn requires a user message and the published profile.'},400);
+            const t=c.get('tenant'), source=(await inventory(t)).find(s=>s.id===body.data.source);
+            if(!source || (source.model && source.model!==model))return c.json({detail:'Model source unavailable'},404);
+            if(attempt){
+                if(source.kind==='GPU' && source.status!=='ready')return new Response(null,{status:503});
+                if(!source.model){
+                    try{
+                        if(!(await models(t,source)).includes(model))return new Response(null,{status:404});
+                    }catch{return new Response(null,{status:503});}
                 }
-                if(source!.provider==='huggingface')
-                    return spaceChat(stores(t),source!.account!,source!.id.slice(6),payload.messages,request,signal);
-                if(source!.provider==='binding') {
-                    signal.throwIfAborted();
-                    // Docker accepts a signal. Workers AI's third parameter is a
-                    // binding options object and does not accept an AbortSignal.
-                    const body = binding!.hosted ? await binding!.run(model,payload,signal) : await binding!.run(model,payload);
-                    if (signal.aborted) {
-                        await body.cancel().catch(()=>{});
-                        signal.throwIfAborted();
+            }
+            const target = body.data.reviewer;
+            if (target && (!body.data.handoff || source.provider!=='binding' || !source.hosted))
+                return c.json({detail:'A reviewer requires a Docker handoff.'},400);
+            const reviewer = target && (await reviewers(t)).find(row=>row.id===target.id && row.revision===target.revision);
+            if (target && !reviewer) return c.json({detail:'Reviewer changed. Select a published agent again.'},409);
+            if (imageCount && !(harness && source.provider==='binding' && source.hosted && source.vision))
+                return c.json({detail:'Image attachments require a Docker Hosted model with vision enabled.'},400);
+            if ((source.provider==='kaggle'||source.provider==='huggingface') && source.status!=='ready')
+                return c.json({detail:(source.provider==='kaggle'?'Notebook':'Space')+' is '+source.status},409);
+            try {
+                const internal = ['kaggle','huggingface','binding'].includes(source.provider);
+                const endpoint = internal ? undefined : await connection(t,source);
+                const anthropic = source.provider==='anthropic';
+                async function send(payload: WorkspaceAIInput, signal: AbortSignal) {
+                    if(source!.provider==='kaggle'){
+                        const id=source!.id.slice(9), key=await notebookCredential(stores(t),id,now());
+                        const url=new URL('/api/kaggle-inference/'+encodeURIComponent(t)+'/'+encodeURIComponent(id)+'/v1/chat/completions',c.req.url);
+                        return app.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({...payload,model}),signal}));
                     }
-                    return new Response(body,{headers:{'content-type':'text/event-stream'}});
+                    if(source!.provider==='huggingface')
+                        return spaceChat(stores(t),source!.account!,source!.id.slice(6),payload.messages,request,signal);
+                    if(source!.provider==='binding') {
+                        signal.throwIfAborted();
+                        // Docker accepts a signal. Workers AI's third parameter is a
+                        // binding options object and does not accept an AbortSignal.
+                        const body = binding!.hosted ? await binding!.run(model,payload,signal) : await binding!.run(model,payload);
+                        if (signal.aborted) {
+                            await body.cancel().catch(()=>{});
+                            signal.throwIfAborted();
+                        }
+                        return new Response(body,{headers:{'content-type':'text/event-stream'}});
+                    }
+                    return guardedExternalFetch(request,endpoint!.base+(anthropic?'/messages':'/chat/completions'),{
+                        method:'POST',headers:endpoint!.headers,body:JSON.stringify({...payload,model}),signal,
+                    },{streamingInference:true});
                 }
-                return guardedExternalFetch(request,endpoint!.base+(anthropic?'/messages':'/chat/completions'),{
-                    method:'POST',headers:endpoint!.headers,body:JSON.stringify({...payload,model}),signal,
-                },{streamingInference:true});
-            }
-            if (harness) {
-                const { normalizeWorkspaceTextStream, runHostedWorkspaceHarness, workspaceModelStream } = await import('./workspace-harness.js');
-                const key=endpoint?.headers['x-api-key'];
-                if (anthropic && !key) return c.json({detail:'The connected Anthropic account has no API key.'},502);
-                const destination=source.provider==='binding' && source.hosted ? 'docker' : 'remote';
-                const preset=!body.data.handoff&&!preview
-                    ?(await workspaceAgentProfile(c.get('principal'),kv(t),t))?.context?.memory:undefined;
-                const linked=preset&&preset.preset!=='personal';
-                const link=linked?await connect?.(c.req.raw,t,destination):undefined;
-                // Reject a deleted or missing field before committing a successful stream.
-                // The harness reads it again with live authorization just before inference.
-                if(linked && (!link || imageCount ||
-                    !await link.memory.source.read(link.memory.recipient,destination,c.req.raw.signal).catch(()=>null)))
-                    return c.json({detail:'Linked memory is unavailable.'},403);
-                return await runHostedWorkspaceHarness({
-                    ...(link&&{memory:link.memory,linked:true}),
-                    request:c.req.raw, dispatch:request=>app.fetch(request),
-                    identity:{store:kv(t),tenant:t,owner:profileKey(c.get('principal'))??'',source:source.id,model},
-                    modelWindow:source.provider==='binding' ? binding?.contextWindow ?? (source.hosted ? 4096 : undefined) : undefined,
-                    inferenceDestination:destination,
-                    role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,
-                    preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, sourceId:source.id, reviewer, modelId:model, messages:link?messages.slice(-1):messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
-                    anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
-                    complete:async (input, init)=>{
-                        const completion=new Request(input,init);
-                        const payload=await completion.json() as WorkspaceAIInput;
-                        const upstream=workspaceModelStream(await send(payload,completion.signal));
-                        return source.provider==='huggingface'||(source.provider==='binding'&&!source.hosted)
-                            ? normalizeWorkspaceTextStream(upstream) : upstream;
-                    },
-                });
-            }
-            const system = body.data.system ?? (await workspaceAgentProfile(c.get('principal'), kv(t), t, personas))?.systemPrompt ?? defaultWorkspaceAgentPrompt;
-            const res=await send({
-                messages:anthropic ? messages.map(({role,content})=>({role,content}))
-                    : [{role:'system',content:system},...messages.map(({role,content})=>({role,content}))],
-                stream:true, max_tokens:1024, ...(anthropic ? {system} : {}),
-            },c.req.raw.signal);
-            if(!res.ok || !res.body || !res.headers.get('content-type')?.includes('text/event-stream')){
-                await res.body?.cancel();return c.json({detail:'Model rejected the chat request ('+res.status+')'},502);
-            }
-            return new Response(res.body,{headers:{'content-type':'text/event-stream','cache-control':'no-store'}});
-        }catch{return c.json({detail:'Model connection unavailable'},502);}
+                if (harness) {
+                    const { normalizeWorkspaceTextStream, runHostedWorkspaceHarness, workspaceModelStream } = await import('./workspace-harness.js');
+                    const key=endpoint?.headers['x-api-key'];
+                    if (anthropic && !key) return c.json({detail:'The connected Anthropic account has no API key.'},502);
+                    const destination=source.provider==='binding' && source.hosted ? 'docker' : 'remote';
+                    const preset=!body.data.handoff&&!preview
+                        ?(await workspaceAgentProfile(c.get('principal'),kv(t),t))?.context?.memory:undefined;
+                    const linked=preset&&preset.preset!=='personal';
+                    const link=linked?await connect?.(raw,t,destination):undefined;
+                    // Reject a deleted or missing field before committing a successful stream.
+                    // The harness reads it again with live authorization just before inference.
+                    if(linked && (!link || imageCount ||
+                        !await link.memory.source.read(link.memory.recipient,destination,raw.signal).catch(()=>null)))
+                        return c.json({detail:'Linked memory is unavailable.'},403);
+                    return await runHostedWorkspaceHarness({
+                        ...(source.provider==='huggingface'&&{fixedReplyLimit:spaceReplyTokens}),
+                        ...(link&&{memory:link.memory,linked:true}),
+                        request:raw, reviewed:attempt, dispatch:request=>app.fetch(request), canInspect:canPreviewWorkspaceDraft(c.get('principal')),
+                        identity:{store:kv(t),tenant:t,owner:profileKey(c.get('principal'))??'',source:source.id,model},
+                        modelWindow:source.provider==='binding' ? binding?.contextWindow ?? (source.hosted ? 4096 : undefined) : undefined,
+                        inferenceDestination:destination,
+                        role:(c.get('principal').user as { role?: string } | null)?.role, screen:body.data.screen,
+                        preview:preview?.ok ? preview.value : undefined, handoff:body.data.handoff, sourceId:source.id, reviewer, modelId:model, messages:link?messages.slice(-1):messages, toolCalling:source.provider!=='huggingface', vision:source.vision,
+                        anthropic:anthropic ? {base:endpoint!.base,key:key!} : undefined,
+                        complete:async (input, init)=>{
+                            const completion=new Request(input,init);
+                            const payload=await completion.json() as WorkspaceAIInput;
+                            await attempt?.beforeSend();
+                            const result=await send(payload,completion.signal);
+                            if([429,503].includes(result.status))attempt?.refused();
+                            const upstream=workspaceModelStream(result);
+                            return source.provider==='huggingface'||(source.provider==='binding'&&!source.hosted)
+                                ? normalizeWorkspaceTextStream(upstream) : upstream;
+                        },
+                    });
+                }
+                const system = body.data.system ?? (await workspaceAgentProfile(c.get('principal'), kv(t), t, personas))?.systemPrompt ?? defaultWorkspaceAgentPrompt;
+                const res=await send({
+                    messages:anthropic ? messages.map(({role,content})=>({role,content}))
+                        : [{role:'system',content:system},...messages.map(({role,content})=>({role,content}))],
+                    stream:true, max_tokens:1024, ...(anthropic ? {system} : {}),
+                },raw.signal);
+                if(!res.ok || !res.body || !res.headers.get('content-type')?.includes('text/event-stream')){
+                    await res.body?.cancel();return c.json({detail:'Model rejected the chat request ('+res.status+')'},502);
+                }
+                return new Response(res.body,{headers:{'content-type':'text/event-stream','cache-control':'no-store'}});
+            }catch{return c.json({detail:'Model connection unavailable'},502);}
+        }
     });
 }

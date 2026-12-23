@@ -1,5 +1,7 @@
 # FrontAgent Studio verification
 
+See [Sprint 3G](frontagent-studio-3g.md) for Smart answer controls, revision checks and runtime diagnostics.
+
 ## Signed-in recovery
 
 The [application acceptance test](../../scripts/test-frontagent-offline-app.mjs) ran on SQLite and a fresh PostgreSQL 17 schema. Two Chromium contexts shared a test identity. A saved note reached the second browser. It went offline while the first browser cleared the note. On reconnect and sync the open editor cleared without a reload. A clean third profile recovered a replacement note, the prior signed-in conversation and a personal app record. Both inquiry conflict choices, a revoked session, an unrelated user and guest isolation passed. The test uses real storage, sessions and sync, with simulated identity and inference endpoints. The database was shut down after the test.

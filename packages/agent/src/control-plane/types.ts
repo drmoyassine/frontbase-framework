@@ -153,6 +153,8 @@ export interface FrontbaseVisitorConfig extends JsonObject {
   instructions?: string | undefined;
   /** Whether the visitor's device may be asked for the date and time. */
   clock?: boolean | undefined;
+  /** Display only literal rows supplied by this visitor. No database access. */
+  views?: boolean | undefined;
   runtime?: string | undefined;
   browserModel?: import("../browser-models.ts").BrowserModel["id"] | undefined;
   /** Carried for frontbase, not enforced by its runtime today. */
@@ -188,7 +190,9 @@ export interface FrontbaseWorkflowNodeConfig extends JsonObject {
 export type ToolCallingMode = "native" | "text" | "auto";
 
 export const WORKSPACE_PROMPT_BLOCKS = ["instructions", "context", "tools", "views", "skills"] as const;
-export type WorkspacePromptBlock = typeof WORKSPACE_PROMPT_BLOCKS[number];
+// Five-block revisions remain valid and retain their original byte layout.
+export const WORKSPACE_STUDIO_BLOCKS = ["instructions", "context", "screen", "tools", "views", "skills", "response"] as const;
+export type WorkspacePromptBlock = typeof WORKSPACE_STUDIO_BLOCKS[number];
 
 /**
  * How an agent's turn loop behaves where its runtime lets it choose
@@ -200,6 +204,7 @@ export type WorkspacePromptBlock = typeof WORKSPACE_PROMPT_BLOCKS[number];
 export interface LoopSettings extends JsonObject {
   promptOrder?: WorkspacePromptBlock[] | undefined;
   toolGuidance?: string | undefined;
+  responseGuidance?: string | undefined;
   maxModelPasses?: number | null | undefined;
   parallelReads?: boolean | undefined;
   stopSequences?: string[] | undefined;
@@ -211,13 +216,17 @@ export interface LoopSettings extends JsonObject {
   reusePrefix?: boolean | undefined;
   handoff?: "off" | "ask" | undefined;
   directWhen?: "never" | "first" | "followup" | "image" | undefined;
+  calculation?: "auto" | "exact" | "model" | undefined;
   thinking?: "default" | "off" | "adaptive" | undefined;
   views?: boolean | undefined;
   mode?: "direct" | "tools" | "smart" | undefined;
   writePolicy?: "review" | "deny" | undefined;
   readRetries?: number | undefined;
   readFailure?: "error" | "explain" | undefined;
+  /** Legacy name for destinations permitted to receive a reviewed second opinion. */
   fallbackModels?: {source:string;model:string}[] | undefined;
+  /** Ordered standby models for an explicitly reviewed text-only recovery. */
+  recoveryModels?: {source:string;model:string}[] | undefined;
   skillMode?: "always" | "relevant" | "off" | undefined;
   skillPosition?: "before" | "after" | undefined;
   toolCalling?: ToolCallingMode | undefined;
@@ -601,6 +610,7 @@ export interface VisitorBundle {
   /** The public persona, at most 2000 characters. Empty when the binding declares none. */
   instructions: string;
   clock: boolean;
+  views?: true;
   runtime: string;
   browserModel?: import("../browser-models.ts").BrowserModel["id"];
 }

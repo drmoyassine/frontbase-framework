@@ -195,6 +195,25 @@ function withScores(notes: [string, number][]) {
     return db;
 }
 
+it('keeps price paraphrases attached to the whole priced item',async()=>{
+    const {noteSubjectRule}=await import('./noteEvidence');
+    for(const [question,correct,rivals] of [
+        ['How much does my airline ticket cost?', 'The airfare was 219 euros.',
+            ['Business airfare was 644 euros.', 'Airfare insurance was 19 euros.', 'Airfare changed. Parking was $52.']],
+        ['What is the cost of a violin class?', 'Violin lessons cost $52.',
+            ['Advanced violin lessons cost $88.', 'Violin lesson materials cost $19.', 'Violin lessons previously cost $40.']],
+        ['What is the price of an evening sewing lesson?', 'Evening sewing classes are 41 dollars.',
+            ['Sewing classes are 18 dollars.', 'Morning sewing classes are 25 dollars.']],
+    ] as const){
+        const check=noteSubjectRule(question)!;
+        expect(check(correct)).toBe(true);
+        for(const rival of rivals)expect(check(rival),rival).toBe(false);
+        const db=withScores([[correct,0.60],...rivals.map((text):[string,number]=>[text,0.82])]);
+        expect((await grounded(db,question)).map(n=>n.localKey)).toEqual(['0']);
+    }
+    expect(noteSubjectRule('How much does first class cost?')!('First lessons cost $23.')).toBe(false);
+});
+
 it('keeps the depot after a stronger match without a location enters the index',async()=>{
     const db=withScores([
         ['Unwanted merchandise goes to the depot in Bergen.',0.475],

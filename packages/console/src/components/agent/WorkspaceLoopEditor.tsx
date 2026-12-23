@@ -1,6 +1,6 @@
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Brain, CheckCheck, ListChecks, MessageSquare, ShieldCheck, Timer, Wrench, type LucideIcon } from 'lucide-react';
-import { KERNEL_MAX_TOOL_STEPS, loopPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
+import { workspaceLimits, KERNEL_MAX_TOOL_STEPS, graphPolicyError, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, type LoopSettings } from '@frontbase/agent/control-plane';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -24,31 +24,28 @@ type Props = {
     toolCount: number;
     openTools: () => void;
     openSettings: () => void;
+    replay?:import('./workspaceTestTrace').FlowReplay;
     activeStep?: Exclude<Step, 'denied'>;
 };
 
 // Validate the draft even if the editor has switched away from this tab.
 export function workspaceLoopError(loop?: LoopSettings): string {
-    const calls = loop?.maxToolSteps;
-    const deadline = loop?.turnBudgetMs;
-    if (calls != null && (!Number.isSafeInteger(calls) || calls < 1 || calls > WORKSPACE_MAX_TOOL_CALLS)) {
-        return 'Tool calls per turn must be a whole number from 1 to ' + WORKSPACE_MAX_TOOL_CALLS + '.';
-    }
-    if (deadline != null && (!Number.isSafeInteger(deadline) || deadline < 1 || deadline > WORKSPACE_MAX_TURN_MS)) {
-        return 'Turn deadline must be a whole number from 1 to ' + WORKSPACE_MAX_TURN_MS + ' ms.';
-    }
-    return loopPolicyError(loop ?? {});
+    return graphPolicyError(loop ?? {});
 }
 
-export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, openSettings, activeStep }: Props) {
+export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, openSettings, activeStep, replay }: Props) {
     const [branches, setBranches] = useState(false);
     const [selected, select] = useState<Step>('model');
+    const calculationHelp = useId();
     const description = useId();
+    const passInput = useRef<HTMLInputElement>(null);
+    const deadlineInput = useRef<HTMLInputElement>(null);
     const limitsHelp = useId();
     const preset = loop?.mode ?? 'smart';
     const onePass = preset === 'direct' || loop?.maxModelPasses === 1;
     const showTools = toolCount > 0 && !onePass;
     const focus = !showTools && ['access', 'denied', 'tool', 'result', 'stop'].includes(selected) ? 'model' : selected;
+    const limits=workspaceLimits(loop);
     const calls = loop?.maxToolSteps ?? WORKSPACE_DEFAULT_TOOL_CALLS;
     const toolLabel = toolCount + (toolCount === 1 ? ' tool' : ' tools');
     const callLabel = calls + (calls === 1 ? ' call' : ' calls') + ' max';
@@ -99,12 +96,37 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 : preset === 'tools' ? 'Offer all permitted tools. The model decides which to use.'
                 : 'Find relevant tools before answering. The browser uses MiniLM. Hosted models use keyword matching when you select Smart.'}</p>
         </fieldset>
-        {showTools && <details onToggle={e=>setBranches(e.currentTarget.open)}>
-            <summary className="cursor-pointer font-medium">Conditional branch{loop?.directWhen && loop.directWhen!=='never'?' · Active':''}</summary>
-            {branches && <Suspense fallback="Opening flow…">
-                <BranchEditor loop={loop} update={updateLoop} onSelect={select} />
-            </Suspense>}
+        {preset==='smart' && !onePass && <details className="rounded-lg border px-3 py-2">
+            <summary className="cursor-pointer font-medium">Smart answers</summary>
+            <div className="mt-3 space-y-2">
+                <label className="grid min-w-0 gap-1">Simple calculations
+                    <select className="h-9 min-w-0 rounded border bg-background px-2"
+                        aria-describedby={calculationHelp} value={loop?.calculation ?? 'auto'}
+                        onChange={e=>updateLoop({calculation:e.target.value as LoopSettings['calculation']})}>
+                        <option value="auto">Automatic</option>
+                        <option value="exact">Use the built-in calculator</option>
+                        <option value="model">Ask the model</option>
+                    </select>
+                </label>
+                <p id={calculationHelp} className="text-xs text-muted-foreground">With the standard prompt, Smart can answer simple integer questions without a model call. Automatic uses the model with custom response settings. Custom instructions and skills always use the model.</p>
+                <p className="text-xs text-muted-foreground">Ambiguous workspace requests can pause for clarification. Changes still require approval. See the route taken in Test → Stats.</p>
+            </div>
         </details>}
+        <div role="group" aria-label="Edit agent loop" className="flex gap-1">
+            {['Steps','Visual loop'].map((name,i)=><Button key={name} type="button" size="sm"
+                variant={branches===!!i?'secondary':'ghost'} aria-pressed={branches===!!i}
+                onClick={()=>setBranches(!!i)}>{name}</Button>)}
+        </div>
+        {branches ? <Suspense fallback="Opening flow…">
+            <BranchEditor loop={loop} update={updateLoop} replay={replay} openTools={openTools} openSettings={openSettings}/>
+        </Suspense> : <>
+        {showTools && <label className="grid gap-1">Skip tools when
+            <select className="h-9 rounded-md border bg-background px-2" value={loop?.directWhen??'never'}
+                onChange={e=>updateLoop({directWhen:e.target.value as LoopSettings['directWhen']})}>
+                <option value="never">No exception</option><option value="first">First message in context</option>
+                <option value="followup">A follow-up in context</option><option value="image">An image is attached</option>
+            </select>
+        </label>}
         <div role="group" aria-label="Agent loop steps"
             className="grid auto-rows-fr grid-cols-[9%_minmax(0,1fr)_1.25rem_33%] rounded-lg border bg-muted/40 px-2">
             {node('context', 1, 'Build context')}
@@ -139,14 +161,20 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             {focus === 'reply' && loop?.handoff === 'ask' && <Suspense fallback={<p>Loading destinations…</p>}>
                 <FallbackModels value={loop.fallbackModels ?? []} onChange={fallbackModels=>updateLoop({ fallbackModels })}/>
             </Suspense>}
+            {focus === 'reply' && <details className="py-2">
+                <summary className="cursor-pointer">After a failed reply · {loop?.recoveryModels?.length||'Off'}</summary>
+                <Suspense fallback={<p>Loading fallback models…</p>}>
+                    <FallbackModels recovery value={loop?.recoveryModels ?? []} onChange={recoveryModels=>updateLoop({recoveryModels})}/>
+                </Suspense>
+            </details>}
             {focus === 'model' && <label className="grid gap-1 py-2">Browser Qwen reasoning
                 <select className="h-9 rounded border bg-background px-2" value={loop?.thinking ?? 'default'}
                     onChange={e=>updateLoop({thinking:e.target.value as LoopSettings['thinking']})}>
                     <option value="default">Use browser settings</option>
                     <option value="off">Off</option>
-                    <option value="adaptive">Complex requests detected by MiniLM only</option>
+                    <option value="adaptive">Adaptive for complex requests</option>
                 </select>
-                {loop?.thinking==='adaptive' && <span className="text-xs text-muted-foreground">Requires Smart mode and a tool catalog. With no classification, reasoning stays off.</span>}
+                {loop?.thinking==='adaptive' && <span className="text-xs text-muted-foreground">Smart can use the workspace router or MiniLM. Other browser models skip Qwen thinking.</span>}
             </label>}
             {focus === 'context' && <div className="flex flex-wrap gap-3 py-2">
                 <label className="grid gap-1">Skill instructions
@@ -183,11 +211,18 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                     <span className="block text-xs text-muted-foreground">Up to four in the same native request. Writes and text calls run one at a time.</span>
                 </span>
             </label>}
+            {(focus === 'result' || focus === 'stop') && <div className="flex flex-wrap gap-3">
+                <Button type="button" variant="link" className="h-auto p-0"
+                    onClick={()=>passInput.current?.focus()}>Edit model pass limit</Button>
+                <Button type="button" variant="link" className="h-auto p-0"
+                    onClick={()=>deadlineInput.current?.focus()}>Edit turn deadline</Button>
+            </div>}
             {focus === 'tool' || focus === 'access' || focus === 'denied'
                 ? <Button type="button" variant="link" className="h-auto p-0" onClick={openTools}>Edit available tools</Button>
                 : ['context', 'model', 'reply'].includes(focus) &&
                     <Button type="button" variant="link" className="h-auto p-0" onClick={openSettings}>Model settings</Button>}
         </div>
+        </>}
         <fieldset className="min-w-0 space-y-3 rounded-lg border p-3" aria-describedby={limitsHelp}>
             <legend className="px-1 font-medium">Turn limits and tool calling</legend>
             <fieldset disabled={onePass} className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 disabled:opacity-50">
@@ -200,7 +235,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             </fieldset>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
                 <label className="grid min-w-0 gap-1">Model passes per turn
-                    <Input type="number" name="maxModelPasses" disabled={preset === 'direct'} min={1} max={KERNEL_MAX_TOOL_STEPS}
+                    <Input ref={passInput} type="number" name="maxModelPasses" disabled={preset === 'direct'} min={1} max={KERNEL_MAX_TOOL_STEPS}
                         value={preset === 'direct' ? 1 : loop?.maxModelPasses ?? ''} placeholder={String(calls + 1)}
                         onChange={event => updateLoop({maxModelPasses: event.target.value ? event.target.valueAsNumber : null})} />
                 </label>
@@ -210,11 +245,14 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                         onChange={event => updateLoop({ maxToolSteps: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>
                 <label className="grid min-w-0 gap-1">Turn deadline (ms)
-                    <Input type="number" name="turnBudgetMs" min={1} max={WORKSPACE_MAX_TURN_MS} step={1}
+                    <Input ref={deadlineInput} type="number" name="turnBudgetMs" min={1} max={WORKSPACE_MAX_TURN_MS} step={1}
                         value={loop?.turnBudgetMs ?? ''} placeholder="Runtime default"
                         onChange={event => updateLoop({ turnBudgetMs: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>
             </div>
+            {!error && <p className="text-xs font-medium">Up to {limits.passes} model {limits.passes===1?'pass':'passes'} · {showTools ? (mode==='text'?limits.passes-1:limits.calls) : 0} tool calls
+                {loop?.turnBudgetMs ? ' · '+loop.turnBudgetMs.toLocaleString()+' ms' : ' · Runtime deadline'}
+            </p>}
             {error && <p role="alert" className="text-destructive">{error}</p>}
             <p id={limitsHelp} className="text-xs text-muted-foreground">
                 The last pass is for the answer. Leave passes blank for one per tool call plus the answer. Hosted runtimes may shorten the deadline.

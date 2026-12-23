@@ -41,6 +41,7 @@ if (memory() < minimum) {
     process.exit(3);
 }
 console.log('Free memory', memory(), 'MiB');
+let temp;
 let calls = 0,
     origin = '',
     browser,
@@ -53,12 +54,16 @@ let loseAck = true,
     replayed = false;
 // Optional archived visitor assets. The profile, sync endpoint and model mirror remain loopback-only.
 const files = resolve(process.env.FRONTBASE_TEST_VISITOR_ASSETS || 'packages/console/dist/frontagent');
-const id = '08505ccb-3304-4ad4-8428-a101fd001617';
+const restart=process.argv.includes('--restart');
+const published=restart?await (await import('./research/frontagent-runtimes/application.mjs')).browserVisitor(name,withClock):null;
+const id = published?.id ?? '08505ccb-3304-4ad4-8428-a101fd001617';
+let disconnected=false;
 const localMedia = process.argv.includes('--local-media');
 const filePath = file => localMedia ? visitorMediaPath(id,file) : '/model/' + new URL(file.upstreamUrl).pathname.slice(1);
 const base = '/frontbase-admin/frontagent/';
 let scope = 'a'.repeat(64);
 const server = createServer(async (req, res) => {
+    if(disconnected)return res.destroy();
     const p = new URL(req.url, 'http://local').pathname;
     if (req.headers.host !== '127.0.0.1:' + server.address().port) return res.writeHead(403).end();
     const reply = (type, data, code = 200) =>
@@ -112,6 +117,7 @@ const server = createServer(async (req, res) => {
             browserModel: name,
             instructions: 'Reply briefly in English.',
             runtime: 'browser',
+            ...published?.profile,
         });
     }
     if (p === '/api/offline/visitor/' + id) {
@@ -209,7 +215,7 @@ async function info() {
     }));
 }
 try {
-    browser = await chromium.launch({
+    const options = {
         executablePath: process.env.CHROME_EXE,
         args: [
             '--disable-gpu',
@@ -218,10 +224,23 @@ try {
             '--disable-background-networking',
             '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
         ],
-    });
-    ctx = await browser.newContext();
+    };
     let external=0;
-    ctx.on('request',r=>{if(/^https?:/.test(r.url()) && new URL(r.url()).origin!==origin)external++;});
+    const launch=async()=>{
+        if(restart){
+            // A new, test-owned profile. Only this directory is reused across launches.
+            const {mkdtempDisposableSync}=await import('node:fs');
+            const {tmpdir}=await import('node:os');
+            temp??=mkdtempDisposableSync(join(tmpdir(),'frontagent-offline-'));
+            ctx=await chromium.launchPersistentContext(temp.path,options);
+            browser=ctx;
+        }else{
+            browser=await chromium.launch(options);
+            ctx=await browser.newContext();
+        }
+        ctx.on('request',r=>{if(/^https?:/.test(r.url()) && new URL(r.url()).origin!==origin)external++;});
+    };
+    await launch();
     page = await fresh();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled, null, { timeout: 30000 });
     assert(await page.locator('#save-history').isChecked());
@@ -287,6 +306,12 @@ try {
         for(let i=0;i<15 && memory()<3900;i++)await wait(1000);
         assert(memory()>=3900,'Insufficient RAM to reopen Qwen');
     }
+    if(restart){
+        await ctx.close();
+        disconnected=true;
+        await launch();
+        console.log('Fresh Chrome process, origin disconnected');
+    }
     let liveResponses=0;
     ctx.on('response',res=>{
         if(res.url().startsWith('http') && !res.fromServiceWorker() && res.ok())liveResponses++;
@@ -310,6 +335,13 @@ try {
     await page.evaluate(()=>{
         window.framesSeen=new Set();
         window.usedClock=false;
+        window.threadCount=0;
+        new MutationObserver(events=>{
+            for(const event of events)for(const item of event.addedNodes){
+                const match=/Reading prompt on CPU · (\d+) thread/.exec(item.textContent);
+                if(match)window.threadCount=Number(match[1]);
+            }
+        }).observe(document.querySelector('[role=status]'),{childList:true});
         new MutationObserver(()=>{
             const rows=document.querySelectorAll('section p');
             if(rows.length>=4 && rows[3].textContent.trim())window.framesSeen.add(rows[3].textContent);
@@ -324,6 +356,11 @@ try {
     const observed=await page.evaluate(()=>({frames:window.framesSeen.size,clock:window.usedClock,offline:!navigator.onLine}));
     console.log('Generated', await info(), calls,observed);
     assert(observed.offline && observed.frames>0);
+    if(restart){
+        const threads=await page.evaluate(()=>window.threadCount);
+        console.log('Observed offline CPU threads',threads);
+        assert.equal(threads,6);
+    }
     if(withClock) {
         assert(observed.clock,'Expected a real local clock read');
         const reply=await page.locator('section p').last().innerText();
@@ -344,6 +381,7 @@ try {
     assert.equal(restored.notes, 'I like tea');
     assert((await page.locator('section').first().innerText()).includes(question));
     assert.equal(liveResponses,0,'no successful HTTP response outside the service worker');
+    disconnected=false;
     await ctx.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     const answered=()=>[...records.values()].filter(row=>row.kind==='conversation' && row.value?.status==='answered');
@@ -375,6 +413,7 @@ try {
 } finally {
     clearInterval(monitor);
     await browser?.close();
+    temp?.remove();
     server.closeAllConnections();
     server.close();
 }

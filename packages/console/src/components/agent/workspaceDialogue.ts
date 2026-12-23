@@ -5,7 +5,7 @@ import {workspaceTurnConfig} from './workspaceInferenceTools';
 export type BrowserDialogue = {cursor?:WorkspaceCursor;chat:string};
 export async function browserRoute(
     settings:WorkspaceAgentProfile, dialogue:BrowserDialogue, query:string, signal:AbortSignal,
-    status:(text:string)=>void
+    status:(text:string)=>void, standaloneRecord=false
 ){
     const profile=settings.profile;
     const cursor=dialogue.cursor;
@@ -18,7 +18,7 @@ export async function browserRoute(
     const current=()=>settings.profile===profile&&scope===JSON.stringify([dialogue.chat,settings.routingTag]);
     const tools=workspaceTurnConfig(settings,[],query).available;
     const plan=await routeWorkspaceTurn({
-        query,profile,tools:settings.tools,signal,scope,cursor,current,
+        query,profile,tools:settings.tools,signal,scope,cursor,current,standaloneRecord,
         async read(name,args,abort){
             const matched=tools.filter(t=>t.name===name);
             if(matched.length!==1)throw Error('This workspace tool is unavailable.');

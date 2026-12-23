@@ -166,5 +166,8 @@ export function createOfflineRoutes(
             return c.json({detail:'Sync unavailable'}, 503);
         }
     }
-    return {workspace:(c:Ctx) => post(c, 'workspace'), visitor:(c:Ctx) => post(c, 'visitor')};
+    return {
+        workspace:(c:Ctx) => post(c, 'workspace'), visitor:(c:Ctx) => post(c, 'visitor'),
+        workspaceScope:(tenant:string,id:string)=>sign('offline-scope-v1',tenant,'workspace',id),
+    };
 }

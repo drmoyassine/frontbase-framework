@@ -2,7 +2,7 @@ import { LinkedMemorySummary } from './MemoryExplorer';
 import { WorkspaceHistory } from './WorkspaceHistory';
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { browserModel } from '@frontbase/agent/browser-models';
-import { type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow, workingTransport, workingMessage } from '@frontbase/agent/control-plane';
+import { inspectionHeader, readInspection, type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow, workingTransport, workingMessage } from '@frontbase/agent/control-plane';
 import { useAuthStore } from '@/stores/auth';
 import type { StartTest } from './workspaceTestTrace';
 import { Link } from 'react-router-dom';
@@ -31,6 +31,7 @@ interface ChatMessage {
     time?: number;
     replyTo?: string;
     outcome?: 'ok'|'failed'|'cancelled';
+    pageMetric?:boolean; // Host provenance for this live reply only.
 }
 
 interface SSEEvent {
@@ -48,7 +49,7 @@ interface SSEHandlers {
     onEvent?: (event: SSEEvent) => void;
 }
 
-const WorkspaceHandoff = React.lazy(() => import('./WorkspaceHandoff').then(module=>({default:module.WorkspaceHandoff})));
+const WorkspaceTransfers = React.lazy(() => import('./WorkspaceHandoff').then(module=>({default:module.WorkspaceTransfers})));
 const WorkspaceView = React.lazy(() => import('./WorkspaceView'));
 
 function screenLabel() {
@@ -58,7 +59,7 @@ function screenLabel() {
 
 function contextualProfile(settings: WorkspaceAgentProfile | undefined) {
     const profile = settings?.profile;
-    if (!profile?.context) return settings;
+    if (!settings || !profile?.context) return settings;
     const suffix = workspaceContextSuffix(profile.context, useAuthStore.getState().user?.role, screenLabel());
     return suffix ? { ...settings, liveSuffix: suffix } : settings;
 }
@@ -113,6 +114,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         const observer = testRef.current?.(userMsg.content, String(bodyPayload.model ?? ''),
             device ? 'Browser' : bodyPayload.preview ? 'Draft harness' : bodyPayload.harness ? 'Published harness' : 'Prompt only');
         let failed = false;
+        let pageMetric=false;
         const progress = (status: string) => {
             if (controller.signal.aborted) return;
             observer?.status(status);
@@ -161,6 +163,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 controller.signal.throwIfAborted();
                 setUsage('');
                 if (semantic) usedSemantic.current = true;
+                if (turn) observer?.profile(turn.settings);
                 const settings=contextualProfile(turn?.settings);
                 // Bind an explicit personal-note lookup to this one browser turn.
                 // Keep the command in saved history so regeneration retains its source.
@@ -171,7 +174,10 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 const input = noteQuery ? [{role:'user' as const, content:question}]
                     : workspaceHistoryWindow(allMessages, turn?.settings.profile?.context);
                 await generateOnDevice(observer?.device(session) ?? session, input, device.context, device.inventory && !turn?.localOnly && !noteQuery,
-                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active);
+                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active, report=>{
+                        pageMetric=report.route==='page-count' && report.passes===0;
+                        observer?.inspection(report);
+                    });
                 controller.signal.throwIfAborted();
                 dialogue.current=active;
                 return;
@@ -179,15 +185,20 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             const historyForProvider=workspaceHistoryWindow(allMessages,context);
             const response = await fetch(apiUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json',...(token&&bodyPayload.harness===true?{'x-frontbase-continuation':token}:{}) },
+                headers: { 'Content-Type': 'application/json',...(observer && bodyPayload.harness===true && {[inspectionHeader]:'1'}),...(token&&bodyPayload.harness===true?{'x-frontbase-continuation':token}:{}) },
                 body: JSON.stringify({ ...bodyPayload, messages: bodyPayload.harness ? workingTransport(historyForProvider) : historyForProvider,
-                    ...(bodyPayload.harness && context?.screen && { screen: screenLabel() }) }),
+                    ...(bodyPayload.harness===true && context?.screen && { screen: screenLabel() }) }),
                 signal: controller.signal,
             });
 
             if (bodyPayload.harness === true) {
                 const { streamWorkspaceHarnessReply } = await import('./workspaceHarnessStream');
                 const { reviewWorkspaceWrite } = await import('./workspaceWriteReview');
+                if(observer && response.ok){
+                    const report=readInspection(response.headers.get(inspectionHeader));
+                    if(report)observer.inspection(report);
+                }
+                pageMetric=response.ok && !bodyPayload.preview && response.headers.get('x-frontbase-workspace-view')==='pages.total';
                 const tag=response.headers.get('x-frontbase-routing-tag')??undefined;
                 let keepDraft=true;
                 await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record,
@@ -312,7 +323,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (abortRef.current === controller) {
                 const outcome=controller.signal.aborted?'cancelled':failed?'failed':'ok';
                 const time=Date.now();
-                setMessages(prev=>prev.map(m=>m.id===assistantMsg.id?{...m,time,outcome}:m));
+                setMessages(prev=>prev.map(m=>m.id===assistantMsg.id?{...m,time,outcome,pageMetric:pageMetric && outcome==='ok'}:m));
                 observer?.finish(outcome==='ok'?'complete':outcome);
                 abortRef.current = null;
                 setIsLoading(false);
@@ -360,7 +371,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             deviceSession.pause(retentionMinutes.current);
         }
     }, [device?.visible, deviceRuntime, deviceSession]);
-    return { messages, append, isLoading, reset, restore:(lines:ChatMessage[])=>{reset();setMessages(lines)}, progress, usage, cancel: () => abortRef.current?.abort() };
+    return { messages, append, isLoading, reset, restore:(lines:ChatMessage[])=>{reset();setMessages(lines.map(m=>({...m,pageMetric:false})))}, progress, usage, cancel: () => abortRef.current?.abort() };
 }
 
 // =============================================================================
@@ -488,6 +499,10 @@ export const WorkspaceAgentChat: React.FC<{
         {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, acceptsAttachments, acceptsImages);
     const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent, startTest }, undefined, loadProfile, acceptsAttachments, acceptsImages, effectiveProfile?.profile?.context);
     const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
+    const last=messages.at(-1), question=messages.at(-2), policy=effectiveProfile?.profile?.loop;
+    const review=!isLoading && last?.role==='assistant' && last.outcome!=='cancelled' &&
+        question?.role==='user' && !question.attachments?.length
+        ? {id:last.id,text:question.content,failed:last.outcome==='failed'}:undefined;
     useLayoutEffect(() => {
         if (lastBrowser.current.scope !== scope || lastBrowser.current.model !== localModel) localChat.reset();
         lastBrowser.current = { scope, model:localModel, options:local };
@@ -628,7 +643,7 @@ export const WorkspaceAgentChat: React.FC<{
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
                     {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&linked&&isOpen&&<LinkedMemorySummary key={scope+'|'+binding+'|'+active.id} browser={device} hosted={hosted} preset={preset}/>}
-                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&!linked&&!profileLoading&&priorBinding.current===binding&&<WorkspaceHistory key={scope+'|'+historyModel} model={historyModel}
+                    {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&!linked&&!profileLoading&&priorBinding.current===binding&&<WorkspaceHistory loadProfile={loadProfile} key={scope+'|'+historyModel} model={historyModel}
                         busy={isLoading||discovering} messages={messages} settings={effectiveProfile} semantic={device&&usesMiniLM(localModel,local)}
                         restore={lines=>{setEditing(undefined);setPendingFiles([]);setLocalInput('');(device?localChat:remoteChat).restore(lines)}}
                         insert={text=>setLocalInput(old=>old?old+' '+text:text)}/>}
@@ -714,8 +729,10 @@ export const WorkspaceAgentChat: React.FC<{
                                   : 'bg-muted/50 border border-border'
                             }`}>
                                 <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                                    {m.role === 'assistant' && effectiveProfile?.profile?.loop?.views && /^\s*root\s*=/.test(m.content)
-                                        ? <React.Suspense fallback={m.content}><WorkspaceView raw={m.content} finished={!isLoading || index < messages.length-1} /></React.Suspense>
+                                    {m.role === 'assistant' && (!m.outcome || m.outcome==='ok') && effectiveProfile?.profile?.loop?.views && /^\s*root\s*=/.test(m.content)
+                                        ? <React.Suspense fallback={<span role="status">Loading view…</span>}><WorkspaceView raw={m.content}
+                                            finished={!isLoading || index < messages.length-1} pageMetric={m.pageMetric} owner={effectiveProfile.viewScope}
+                                            canSave={!preview && !temporary && m.outcome==='ok'} /></React.Suspense>
                                         : m.content}
                                 </div>
                                 {m.attachments?.map(attachment => (
@@ -729,12 +746,6 @@ export const WorkspaceAgentChat: React.FC<{
                                         <Pencil className="h-3 w-3" />
                                     </button>
                                 )}
-                                {!cloud && active && isOpen && !preview && !isLoading && effectiveProfile?.profile?.loop?.handoff === 'ask'
-                                    && index === messages.length-1 && m.role==='assistant' && messages[index-1]?.role==='user'
-                                    && !messages[index-1].attachments?.length && <React.Suspense fallback={null}>
-                                        <WorkspaceHandoff key={scope+'|'+m.id} scope={scope} text={messages[index-1].content}
-                                            fallbackModels={effectiveProfile.profile.loop.fallbackModels} sources={sources.filter(s=>s.id!==active.id)} />
-                                    </React.Suspense>}
                                 {device && !isLoading && m.role === 'assistant' && index === messages.length - 1 && messages[index - 1]?.role === 'user' && (
                                     <button type="button" aria-label="Regenerate reply" title="Regenerate reply"
                                         className="mt-1 opacity-70 hover:opacity-100" onClick={() => {
@@ -747,6 +758,12 @@ export const WorkspaceAgentChat: React.FC<{
                             </div>
                         </div>
                     ))}
+                    {!cloud && active && isOpen && !preview && !inline && !discovering && !profileLoading &&
+                        policy && (policy.handoff==='ask'||!!policy.recoveryModels?.length) && <React.Suspense fallback={null}>
+                        <WorkspaceTransfers key={JSON.stringify([scope,active.id,effectiveProfile?.routingTag])} scope={scope}
+                            tag={effectiveProfile?.routingTag} loop={policy} maxOutputTokens={effectiveProfile?.profile?.generation?.maxOutputTokens} temporary={temporary} message={review}
+                            sources={sources.filter(s=>s.hosted || s.id!==active.id)}/>
+                    </React.Suspense>}
                     {isLoading && messages.length > 0 && !messages[messages.length - 1]?.content && (
                         <div className="flex justify-start">
                             <div className="bg-muted/50 border border-border rounded-lg p-3 text-sm text-muted-foreground">

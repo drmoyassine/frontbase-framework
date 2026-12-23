@@ -79,7 +79,7 @@ export const componentCategories = {
       { name: '_separator_record', icon: CheckSquare, description: 'Record Components', section: 'separator' },
 
       // Form/Record Components (Smart Blocks)
-      { name: 'Form', icon: FileText, description: 'Schema-driven form', section: 'forms' },
+      { name: 'Form', icon: FileText, description: 'Form for data entry and submission', section: 'forms' },
       { name: 'InfoList', icon: CheckSquare, description: 'Read-only record display', section: 'forms' },
 
       // Lists Components separator
@@ -88,7 +88,7 @@ export const componentCategories = {
       // Data/Lists Components
       { name: 'DataTable', icon: Table, description: 'Advanced data table', section: 'data' },
       { name: 'Grid', icon: LayoutGrid, description: 'Card grid from a table', section: 'data' },
-      { name: 'Repeater', icon: Repeat, description: 'Pixel-perfect repeating template', section: 'data' },
+      { name: 'Repeater', icon: Repeat, description: 'Repeat a template for each record in a list', section: 'data' },
       { name: 'KPICard', icon: BarChart, description: 'KPI display card', section: 'data' },
       { name: 'Chart', icon: BarChart, description: 'Data visualization', section: 'data' },
       { name: 'Progress', icon: BarChart, description: 'Progress indicator', section: 'data' },
@@ -102,11 +102,11 @@ export const componentCategories = {
       // Landing Page Sections - these expand into child components
       { name: '_separator_landing', icon: Layout, description: 'Landing Page Sections', section: 'separator' },
 
-      { name: 'Hero', icon: Layout, description: 'Hero section with CTA', section: 'landing', isTemplate: true },
+      { name: 'Hero', icon: Layout, description: 'Landing page hero banner with a headline', section: 'landing', isTemplate: true },
       { name: 'Features', icon: Layout, description: 'Feature cards grid', section: 'landing', isTemplate: true },
       { name: 'Pricing', icon: DollarSign, description: 'Pricing table', section: 'landing' },
       { name: 'CTA', icon: MousePointer, description: 'Call to action banner', section: 'landing', isTemplate: true },
-      { name: 'FAQ', icon: HelpCircle, description: 'FAQ accordion', section: 'landing', isTemplate: true },
+      { name: 'FAQ', icon: HelpCircle, description: 'Frequently asked questions accordion', section: 'landing', isTemplate: true },
       { name: 'LogoCloud', icon: Image, description: 'Partner logos', section: 'landing', isTemplate: true },
 
       // Page Templates separator

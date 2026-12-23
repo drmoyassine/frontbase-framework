@@ -53,6 +53,30 @@ export interface LearningRun {
     record(id:string):Promise<'accepted'|'denied'|'conflict'>;
 }
 
+// Compare only complete, internally consistent snapshots. A caller can hold a
+// stale status after merging corrections. Authenticity and current permissions
+// still require the host's LearningRun.read() before the comparison.
+function consistentTrace(row:LearningTrace, trials:Set<string>){
+    if(!row.trial || trials.has(row.trial) || !Number.isSafeInteger(row.preparedAt) ||
+        !Array.isArray(row.receipts))return false;
+    trials.add(row.trial);
+    const ids=new Set<string>();
+    let last:LearningReceipt|undefined;
+    for(const event of row.receipts){
+        if(!event || !event.id || ids.has(event.id) || event.trial!==row.trial ||
+            !Number.isSafeInteger(event.time) || event.time<(last?.time??row.preparedAt))return false;
+        if(event.kind==='applied'){
+            if(last)return false;
+        }else if(event.kind!=='outcome' || !last || event.previous!==last.id ||
+            typeof event.harm!=='boolean' || !event.result)return false;
+        ids.add(event.id);
+        last=event;
+    }
+    const status=!last?'prepared':last.kind==='applied'?'unknown':last.harm?'harm':
+        last.result===row.expected?'passed':'failed';
+    return row.status===status;
+}
+
 /** One pair per predeclared task. No missing runs, cross-case pairs,
  * different scenarios, changing revisions or duplicate observations. */
 export function compareGuidance(input:{
@@ -68,11 +92,12 @@ export function compareGuidance(input:{
     if(!tasks.length || tasks.length!==remaining.size || pairs.length!==tasks.length ||
         !Number.isSafeInteger(baseline) || baseline<1 || !Number.isSafeInteger(candidate) || candidate<=baseline) return null;
     const first=pairs[0].before, second=pairs[0].after;
-    const runs=new Set<string>(), scenarios=new Set<string>();
+    const runs=new Set<string>(), scenarios=new Set<string>(), trials=new Set<string>();
     let original=0, revised=0, gains=0, regressions=0, harms=0, unknown=0;
     const reasons=new Map<string,number>();
     for(const {before,after} of pairs){
-        if(!remaining.delete(before.task) || before.task!==after.task || before.topic!==first.topic ||
+        if(!consistentTrace(before,trials) || !consistentTrace(after,trials) ||
+            !remaining.delete(before.task) || before.task!==after.task || before.topic!==first.topic ||
             after.topic!==first.topic || before.cohort!==first.cohort || after.cohort!==first.cohort ||
             before.revision!==baseline || after.revision!==candidate ||
             before.versionKey!==first.versionKey || after.versionKey!==second.versionKey ||

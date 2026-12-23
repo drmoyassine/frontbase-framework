@@ -1,5 +1,5 @@
 import React from 'react';
-import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 import {WorkspaceHistory} from './WorkspaceHistory';
 
@@ -197,4 +197,45 @@ it('shows competing versions and permits the owner to choose only that operation
         await waitFor(()=>expect(screen.getByText('Edit')).toBeEnabled());
         expect(resolve.mock.calls).toEqual([['one','keep-server']]);
     }finally{conflicts.mockRestore()}
+});
+
+it.each(['Tool','Skill'])('rechecks a %s grant on display and insertion without saving stale text',async kind=>{
+    const profile={name:'Demo',systemPrompt:'',tools:['read_items'],skills:['guide']};
+    const settings={profile,defaultPrompt:'',routingTag:'rev1',
+        tools:kind==='Tool'?[{name:'read_items',label:'Read',description:'read items',write:false}]:[],
+        skills:kind==='Skill'?[{id:'guide',name:'Manual',description:'read items'}]:[]};
+    store.list.mockResolvedValue([]);
+    const loadProfile=vi.fn().mockResolvedValueOnce({settings})
+        .mockResolvedValue({settings:{...settings,profile:{...profile,tools:[],skills:[]}}});
+    const insert=vi.fn();
+    render(<WorkspaceHistory model="local" messages={[]} settings={settings} loadProfile={loadProfile}
+        semantic={false} busy={false} restore={vi.fn()} insert={insert}/>);
+    fireEvent.click(await screen.findByText('Saved chats, notes and search'));
+    fireEvent.change(screen.getByLabelText('Search this device'),{target:{value:'items'}});
+    fireEvent.click(screen.getByText('Search'));
+    fireEvent.click(await screen.findByTitle('Insert into your message'));
+    await screen.findByText(/This item changed/);
+    expect(loadProfile).toHaveBeenCalledTimes(2);
+    expect(insert).not.toHaveBeenCalled();
+    expect(screen.queryByTitle('Insert into your message')).toBeNull();
+});
+
+it('discards an in-flight grant check when the provider changes',async()=>{
+    const settings={profile:{name:'Demo',systemPrompt:'',tools:['read_items'],skills:[]},defaultPrompt:'',
+        tools:[{name:'read_items',label:'Read',description:'read items',write:false}],skills:[]};
+    store.list.mockResolvedValue([]);
+    let finish!:()=>void;
+    const loadProfile=vi.fn(()=>new Promise<{settings:typeof settings}>(resolve=>{
+        finish=()=>resolve({settings});
+    }));
+    const props={settings,loadProfile,semantic:false,busy:false,restore:vi.fn(),insert:vi.fn(),messages:[]};
+    const panel=render(<WorkspaceHistory model="hosted" {...props}/>);
+    fireEvent.click(await screen.findByText('Saved chats, notes and search'));
+    fireEvent.change(screen.getByLabelText('Search this device'),{target:{value:'items'}});
+    fireEvent.click(screen.getByText('Search'));
+    await waitFor(()=>expect(loadProfile).toHaveBeenCalledOnce());
+    panel.rerender(<WorkspaceHistory model="remote" {...props}/>);
+    await act(async()=>finish());
+    expect(screen.queryByTitle('Insert into your message')).toBeNull();
+    expect(props.insert).not.toHaveBeenCalled();
 });

@@ -1,17 +1,20 @@
 import {MemoryExplorer} from './MemoryExplorer';
 import { conversationRecord, recordedPage, type ConversationLine as Line } from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { workspaceChange, openWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
+import { workspaceChange, currentWorkspaceOffline, openWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
 
 const WorkspaceView=lazy(()=>import('./WorkspaceView'));
-type SavedView={raw:string;title:string};
+const SavedPageMetric=lazy(()=>import('./SavedPageMetric'));
+import {changeView, savedViews, observeViews, type ViewRow} from './savedWorkspaceViews';
 type Conversation={model:string;time:number;messages:Line[]};
 import { usableNote,reviseNote,type PersonalNote as Note } from './personalNotes';
 import { currentPicks, searchWorkspace as search, type Pick } from './workspaceDiscovery';
 interface Props {
     model:string; messages:Line[]; busy:boolean; semantic:boolean;
-    settings?:WorkspaceAgentProfile; restore:(messages:Line[])=>void;
+    settings?:WorkspaceAgentProfile;
+    loadProfile?:(signal:AbortSignal)=>Promise<{settings:WorkspaceAgentProfile}>;
+    restore:(messages:Line[])=>void;
     insert:(text:string)=>void;
 }
 // Closing and reopening the panel must not re-save an old turn over a newer
@@ -23,11 +26,13 @@ const valid=(line:Line)=>line && (line.role==='user'||line.role==='assistant') &
     typeof line.id==='string' && typeof line.content==='string';
 
 /** Attachments, tokens, prompts, tool responses and KV state are deliberately excluded. */
-export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,insert}:Props){
+export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProfile,restore,insert}:Props){
     const [db,setDb]=useState<OfflineStore>();
     const [threads,setThreads]=useState<Array<{key:string;value:Conversation}>>([]);
     const [notes,setNotes]=useState<Array<{key:string;value:Note}>>([]);
-    const [views,setViews]=useState<Array<{key:string;value:SavedView}>>([]);
+    const focusView=useRef<string>();
+    const [openView,setOpenView]=useState<string>();
+    const [views,setViews]=useState<ViewRow[]>([]);
     const [error,setError]=useState('');
     const [editing,setEditing]=useState<{key:string;value:Note}>();
     const persistent=settings?.profile?.context?.saveChats!==false;
@@ -50,13 +55,16 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
     const [results,setResults]=useState<Pick[]>();
     const [searching,setSearching]=useState(false);
     const searchRequest=useRef(0);
+    const searchCategory=useRef(category);
+    searchCategory.current=category;
     useEffect(()=>{
         // Results belong to one catalog and query. Discard in-flight replies
         // after switching workspaces, categories, grants or search terms.
         ++searchRequest.current;
         setResults(undefined);
         setSearching(false);
-    },[db,category,term,settings]);
+        return ()=>{++searchRequest.current};
+    },[db,category,term,settings,model,semantic,loadProfile]);
     const current=useRef<{key:string;first:string}|undefined>(undefined);
     const previous=useRef('');
     const pending=useRef('');
@@ -66,8 +74,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         const request=++generation.current;
         const chats=!persistent?[]:(await store.list<Conversation>('conversation')).filter(({value})=>value?.model===model&&
             Array.isArray(value.messages)&&value.messages.length&&value.messages.every(valid));
-        const saved=settings?.profile?.loop?.views?(await store.listLocal<SavedView>('agent-view:')).filter(row=>
-            typeof row.value?.title==='string'&&typeof row.value.raw==='string'):[];
+        const saved=settings?.profile?.loop?.views?await savedViews(store):[];
         const personal=(await store.list<Note>('memory')).filter(r=>typeof r.value?.text==='string');
         const count=await store.pending();
         const conflicts=(await store.conflicts()).filter(r=>r.kind==='memory');
@@ -83,7 +90,9 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
         let request=0;
         const read=(event?:Event)=>{
             const ticket=++request;
-            if(event?.type==='frontbase:offline-sync'){
+            // Device views have their own change notifications. An unrelated
+            // conversation sync must not cancel a keyboard selection in flight.
+            if(event?.type==='frontbase:offline-sync' && searchCategory.current!=='Saved views'){
                 ++searchRequest.current;setSearching(false);setResults(undefined);
             }
             if(event?.type===workspaceChange){
@@ -92,7 +101,7 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                 ++searchRequest.current;setTerm('');setSearching(false);
                 current.current=undefined;previous.current='';pending.current='';
                 setEditing(undefined);setNote('');setDb(undefined);setError('');
-                setThreads([]);setViews([]);setNotes([]);setResults(undefined);
+                setOpenView(undefined);setThreads([]);setViews([]);setNotes([]);setResults(undefined);
             }
             void openWorkspaceOffline().then(async store=>{
             if(disposed||ticket!==request)return;
@@ -101,10 +110,14 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
             else {setThreads([]);setNotes([]);setViews([]);setResults(undefined)}
         }).catch(e=>{if(!disposed&&ticket===request)setError(fail(e))});
         };
+        const stop=observeViews(()=>{
+            ++searchRequest.current;setResults(undefined);setSearching(false);
+            read();
+        });
         const events=['frontbase:offline-sync','frontbase:workspace-prepared',workspaceChange];
         read();
         for(const event of events)window.addEventListener(event,read);
-        return ()=>{disposed=true;generation.current++;for(const event of events)window.removeEventListener(event,read)};
+        return ()=>{stop();disposed=true;generation.current++;for(const event of events)window.removeEventListener(event,read)};
     },[model,persistent,settings?.profile?.loop?.views]);
     useEffect(()=>{
         if(!persistent || !db || !messages.length || recorded.has(messages))return;
@@ -156,21 +169,44 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
             }
         });
     }
+    const refreshGrants = loadProfile ? async ()=>(await loadProfile(AbortSignal.timeout(10000))).settings : undefined;
     const insertPick = async (item:Pick) => {
+        const request=searchRequest.current;
         try {
-            const [live] = await currentPicks(db,[item]);
+            const profile=refreshGrants && (item.category==='Tool'||item.category==='Skill') ? await refreshGrants() : settings;
+            const [live] = await currentPicks(db,[item],undefined,profile);
+            if (request!==searchRequest.current) return;
+            if(live?.category==='Saved views'){
+                // Resolve the row again rather than relying on a ref from a
+                // previous render. Only focus once the validated row mounts.
+                const rows=await savedViews(db);
+                if(request!==searchRequest.current || currentWorkspaceOffline()!==db)return;
+                const found=rows.find(row=>row.key===live.localKey && row.value.title===live.name);
+                if(!found || !settings?.profile?.loop?.views || (settings.viewScope && settings.viewScope!==db.scope)){
+                    setResults(undefined);
+                    setError('This view changed. Search again.');
+                    return;
+                }
+                focusView.current=found.key;
+                setViews(rows);
+                setOpenView(found.key);
+                setResults(undefined);
+                return;
+            }
             if (live) insert(live.category==='Notes'?live.description:live.name);
             else {
                 setResults(undefined);
                 setError('This item changed or was deleted. Search again.');
                 await refresh(db);
             }
-        } catch (error) { setError(fail(error)); }
+        } catch (error) {
+            if (request===searchRequest.current) { setResults(undefined); setError(fail(error)); }
+        }
     };
     return <div className="text-xs">
-        <details className="space-y-2">
+        <details className="space-y-2" onToggle={e=>{if(!e.currentTarget.open)setOpenView(undefined)}}>
             <summary className="cursor-pointer font-medium">{persistent?'Saved chats, notes and search':'Temporary chat, notes and search'}</summary>
-            <p className="text-muted-foreground">{persistent?'Chats and notes sync to your account.':'New chats are temporary. Notes still sync.'} Select a note or search result to insert it into your message. Files stay on this device.</p>
+            <p className="text-muted-foreground">{persistent?'Chats and notes sync to your account.':'New chats are temporary. Notes still sync.'} Select a saved view to open it. Other results go into your message. Files stay on this device.</p>
             {unsynced!==undefined&&<p role="status" className="text-muted-foreground">
                 {unsynced?unsynced+' personal changes waiting to sync':'No pending personal changes'}
                 {issues.length?' · '+issues.length+' note conflicts':''}
@@ -187,10 +223,24 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                     })}>Delete</button>
                 </div>)}
             </div>}
-            {views.map(({key,value})=><details key={key}>
-                <summary className="cursor-pointer">Saved view · {value.title}</summary>
-                <Suspense fallback="Opening view…"><WorkspaceView raw={value.raw} initialTitle={value.title} finished canSave={false}/></Suspense>
-                <button type="button" onClick={()=>void update(()=>db.removeLocal(key))}>Delete view</button>
+            {settings?.profile?.loop?.views && currentWorkspaceOffline()===db && (!settings.viewScope || settings.viewScope===db.scope) && views.map(({key,value})=><details key={key} open={openView===key}
+                onToggle={event=>{
+                    const opened=event.currentTarget.open;
+                    setOpenView(prev=>opened?key:prev===key?undefined:prev);
+                }}>
+                <summary className="cursor-pointer" ref={node=>{
+                    if(node && openView===key && focusView.current===key){
+                        focusView.current=undefined;
+                        node.focus({preventScroll:true});
+                        node.scrollIntoView?.({block:'nearest'});
+                    }
+                }}>Saved view · {value.title}</summary>
+                {openView===key && <Suspense fallback="Opening view…">
+                    {value.binding==='pages.total'
+                        ? <SavedPageMetric db={db} viewKey={key} title={value.title} revision={value.revision} loadProfile={loadProfile} tag={settings.routingTag}/>
+                        : <WorkspaceView raw={value.raw} initialTitle={value.title} finished canSave={false}/>}
+                </Suspense>}
+                {openView===key && <ViewActions db={db} row={{key,value}}/>}
             </details>)}
             {notes.length>0&&<section aria-label="Personal notes" className="space-y-2">
                 <h4 className="font-medium">Personal notes · {notes.length}</h4>
@@ -265,9 +315,9 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                 <p className="text-muted-foreground">Editing keeps one previous version for undo.</p>
             </form>}
             <form className="space-y-2" onSubmit={e=>{
-                e.preventDefault();setSearching(true);setError('');
+                e.preventDefault();setResults(undefined);setSearching(true);setError('');
                 const request=++searchRequest.current;
-                void search(db,term,category,semantic,settings).then(rows=>currentPicks(db,rows))
+                void search(db,term,category,semantic,settings,undefined,refreshGrants)
                     .then(rows=>{if(request===searchRequest.current)setResults(rows)})
                     .catch(e=>{if(request===searchRequest.current)setError(fail(e))})
                     .finally(()=>{if(request===searchRequest.current)setSearching(false)});
@@ -281,11 +331,38 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,restore,
                 </div>
             </form>
             {results?.map((item,i)=><button className="block text-left" type="button" key={i}
-                title="Insert into your message" onClick={()=>void insertPick(item)}>
+                title={item.category==='Saved views'?'Open saved view':'Insert into your message'} onClick={()=>void insertPick(item)}>
                 <strong>{item.name}</strong> · {preview(item.description)}
             </button>)}
             {results?.length===0&&<p>No matches.</p>}
         </details>
         {error&&<p role="alert">{error}</p>}
+    </div>;
+}
+
+function ViewActions({db,row}:{db:OfflineStore;row:ViewRow}){
+    const [draft,setDraft]=useState<{title:string;original:ViewRow}>();
+    const [busy,setBusy]=useState(false);
+    const [error,setError]=useState('');
+    async function apply(title:string|null){
+        setBusy(true);setError('');
+        try{
+            await changeView(db,{row:draft?.original??row,title});
+            setDraft(undefined);
+        }catch(e){setError(e instanceof Error?e.message:'Could not update this view.')}
+        finally{setBusy(false)}
+    }
+    return <div className="space-y-2 py-1">
+        {draft && <label className="grid gap-1">View title
+            <input maxLength={120} className="rounded border bg-background px-2 py-1" value={draft.title}
+                onChange={e=>setDraft({...draft,title:e.target.value})}/>
+        </label>}
+        <div className="flex gap-3">
+            {draft?<><button type="button" disabled={busy||!draft.title.trim()} onClick={()=>void apply(draft.title)}>Save title</button>
+                <button type="button" disabled={busy} onClick={()=>{setDraft(undefined);setError('')}}>Cancel</button></>:
+                <><button type="button" disabled={busy} onClick={()=>setDraft({title:row.value.title,original:row})}>Rename view</button>
+                <button type="button" disabled={busy} onClick={()=>void apply(null)}>Delete view</button></>}
+        </div>
+        {error && <p role="alert">{error}</p>}
     </div>;
 }

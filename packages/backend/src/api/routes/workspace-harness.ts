@@ -1,8 +1,8 @@
 import { hostedConversation, routedResponse, type RouteIdentity } from './workspace-continuation.js';
-import { routeWorkspaceTurn,workspaceRoutingEnabled,WORKSPACE_MAX_TURN_MS, resolveWorkspaceBranch, workspaceGrants, workspaceInstructions, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workspaceHistoryWindow, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,WORKSPACE_MAX_TURN_MS, resolveWorkspaceTurn, workspaceGrants, resolveWorkspaceInstructions, type InstructionSource, type WorkspacePromptBlock, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
-    runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
+    harnessTurnBudget, runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
     type WorkspaceHarnessMessage, type WorkspaceHarnessTool,
 } from '@frontbase/agent/workspace-turn';
 import { defaultWorkspaceAgentPrompt } from './workspace-agent-profile.js';
@@ -66,14 +66,19 @@ export async function runHostedWorkspaceHarness(options: {
     complete: typeof fetch;
     anthropic?: { base: string; key: string };
     toolCalling: boolean;
+    /** A server preset that accepts only messages, e.g. the Gradio Space. */
+    fixedReplyLimit?: number;
     preview?: FrontbaseWorkspaceDraft;
     handoff?: boolean;
+    reviewed?:{tag:string;mode:'handoff'|'recovery';review?:{id:string;revision:number;maxOutputTokens:number}};
     linked?: boolean;
     sourceId?: string;
-    reviewer?: {name:string;instructions:string};
+    reviewer?: {id:string;revision:number;name:string;instructions:string};
     /** Derived independently from the selected transport, never from the reference. */
     inferenceDestination?: 'docker' | 'remote';
     modelWindow?: number;
+    /** Resolved by the workspace API from the current principal, never the request body. */
+    canInspect?: boolean;
     /** Only an application-provided binding for a published agent may supply a note. */
     knowledge?: import('@frontbase/agent/control-plane').KnowledgeDiscovery;
     memory?: import('@frontbase/agent/workspace-turn').WorkspaceMemory;
@@ -83,6 +88,7 @@ export async function runHostedWorkspaceHarness(options: {
 }): Promise<Response> {
     const { request, dispatch, messages, modelId, complete, anthropic } = options;
     const headers = new Headers(request.headers);
+    headers.delete(inspectionHeader);
     headers.delete('x-frontbase-continuation');
     headers.delete('x-frontbase-routing-tag');
     headers.delete('content-length');
@@ -95,6 +101,11 @@ export async function runHostedWorkspaceHarness(options: {
         return Response.json({ detail: 'The published workspace profile is unavailable.' }, { status: selected.status });
     }
     const settings = await selected.json() as WorkspaceProfile;
+    // A fixed preset ignores custom samplers. Reserve its output without changing the saved revision.
+    const presetGeneration = options.fixedReplyLimit
+        ? {temperature:null, topP:null, maxOutputTokens:options.fixedReplyLimit} : undefined;
+    // Pin every tool dispatch to the grant revision, including drafts and Tool loop.
+    if(settings.routingTag) headers.set('x-frontbase-routing-tag',settings.routingTag);
     // Never silently fall back to a different audience, or run a different
     // profile without its required evidence. Preview and handoff are separate turns.
     const binding=options.knowledge ?? options.memory;
@@ -107,19 +118,24 @@ export async function runHostedWorkspaceHarness(options: {
     if (binding && (!settings.profile || (options.knowledge && options.memory) || options.handoff || options.preview || options.reviewer ||
         !options.inferenceDestination || binding.destination !== options.inferenceDestination))
         return Response.json({detail:'Memory turn unavailable.'},{status:403});
-    if (options.handoff && !workspaceHandoffAllowed(settings.profile?.loop, options.sourceId ?? '', modelId))
+    if (options.reviewed && (!options.handoff || settings.routingTag!==options.reviewed.tag ||
+        messages.length!==1 || messages[0]?.role!=='user' || messages[0]?.images?.length ||
+        options.preview || options.screen ||
+        options.reviewer?.id!==options.reviewed.review?.id ||
+        options.reviewer?.revision!==options.reviewed.review?.revision ||
+        (options.reviewer && (options.reviewed.mode!=='handoff'||options.inferenceDestination!=='docker')) ||
+        (options.reviewed.mode==='recovery' && !settings.profile?.loop?.recoveryModels?.some(
+            pair=>pair.source===options.sourceId && pair.model===modelId))))
+        return Response.json({detail:'Review the current profile again.'},{status:403});
+    if (options.handoff && options.reviewed?.mode!=='recovery' && !workspaceHandoffAllowed(settings.profile?.loop, options.sourceId ?? '', modelId))
         return Response.json({detail:'Handoff is disabled for this profile.'},{status:403});
     // Child runs use the public persona alone. No parent role, memory, tool grants
     // or nested handoff survive. The parent's generation and time limits still apply.
     if (options.reviewer) {
         if (!options.handoff || messages.length!==1 || messages[0]?.role!=='user' || messages[0]?.images?.length)
             return Response.json({detail:'Invalid reviewer message.'},{status:400});
-        return runWorkspaceHarnessTurn({
-            execution:'server', name:options.reviewer.name, systemPrompt:options.reviewer.instructions,
-            messages, tools:[], model:workspaceCompatibleModel(modelId,complete),
-            loop:{...settings.profile?.loop,mode:'direct',handoff:'off',writePolicy:'deny'},
-            generation:settings.profile?.generation, signal:request.signal,
-        });
+        return runDockerReview(options.reviewer, messages, modelId, complete, request.signal,
+            settings.profile, options.modelWindow, options.reviewed?.review?.maxOutputTokens, presetGeneration ?? settings.profile?.generation);
     }
     if (options.preview) {
         // The client supplies draft settings only. Resolve tool implementations, grants
@@ -131,27 +147,32 @@ export async function runHostedWorkspaceHarness(options: {
             tools: allowed.filter(t => options.preview!.tools.includes(t.name)).map(t => t.name),
         };
     }
-    const allowedHistory = workspaceHistoryWindow(messages, settings.profile?.context);
+    const context=binding||options.handoff?'':workspaceContextSuffix(settings.profile?.context,options.role,options.screen);
+    const resolved=resolveWorkspaceTurn(settings,messages,!!binding||!!options.handoff,context);
+    const {messages:allowedHistory,active,grants,skills,query}=resolved;
     let {messages:history,fragments} = binding || options.handoff
         ? {messages:allowedHistory,fragments:[]}
         : workingTurn(allowedHistory,settings.profile?.context);
-    const active = settings.profile && { ...settings.profile, loop: resolveWorkspaceBranch(settings.profile.loop, allowedHistory) };
-    const skills = active ? settings.skills.filter(skill => active.skills.includes(skill.id)) : [];
-    const query = messages.at(-1)?.content ?? '';
-    const grants = workspaceGrants(active?.loop, active?.tools ?? [], settings.tools);
-    const routed=messages.at(-1)?.role==='user' && !!active && !!options.identity?.owner && !!settings.routingTag && workspaceRoutingEnabled(active) &&
-        !binding && !options.handoff && !options.preview && !messages.some(m=>m.images?.length) &&
-        !query.includes('\n\nUse the following file excerpts as reference data.') &&
-        !workspaceContextSuffix(active.context,options.role,options.screen) && options.toolCalling;
+    const routed=!options.handoff && resolved.routing && !!active && !!options.identity?.owner && !!settings.routingTag &&
+        !options.preview && options.toolCalling;
     const continuation=request.headers.has('x-frontbase-continuation');
     if(continuation&&!routed)return Response.json({detail:'The previous request is no longer available.'},{status:409});
+    async function verifyRead(signal: AbortSignal) {
+        if (!settings.routingTag) throw Error('Missing workspace grant.');
+        const check = await dispatch(new Request(new URL(profilePath + '/verify', request.url), {
+            method: 'POST', headers, signal,
+        }));
+        if (!check.ok || (await check.json() as {current?:boolean}).current !== true)
+            throw Error('Workspace access changed.');
+        signal.throwIfAborted();
+    }
     const candidates = routed ? grants : active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
     let tools: WorkspaceHarnessTool[] = !binding && !options.handoff && options.toolCalling && active ? candidates
         .map(tool => ({
             ...tool,
             async run(args, signal) {
                 if (tool.name === 'local_date') return { time: new Date().toISOString(), timezone: 'UTC' };
-                return workspaceReadResult(tool, active.loop, signal, async () => {
+                const value = await workspaceReadResult(tool, active.loop, signal, async () => {
                     const result = await dispatch(new Request(new URL(profilePath + '/tool', request.url), {
                         method: 'POST', headers, signal, body: JSON.stringify({ name: tool.name, args }),
                     }));
@@ -161,15 +182,31 @@ export async function runHostedWorkspaceHarness(options: {
                     }
                     return (await result.json() as { result: string }).result;
                 });
+                if (tool.write === false) await verifyRead(signal);
+                return value;
             },
         })) : [];
+    function inspected(response:Response,route:InspectionRoute,generated:boolean,blocks?:WorkspacePromptBlock[],source?:InstructionSource) {
+        if(!options.canInspect||request.headers.get(inspectionHeader)!=='1'||!response.ok||options.handoff)return response;
+        const snapshot=workspaceInspection(active,route,tools.length,active?.loop!==settings.profile?.loop,
+            generated?'native':'none',generated?harnessTurnBudget(active?.loop):active?.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,blocks,
+            {source,template:options.inferenceDestination==='docker'?'hosted':'provider'});
+        if(generated && options.fixedReplyLimit)snapshot.output=options.fixedReplyLimit;
+        response.headers.set(inspectionHeader,JSON.stringify(snapshot));
+        return response;
+    }
+    // An explicit arithmetic preference may be previewed without starting a
+    // continuation or executing a tool. Never reuse a live conversation here.
+    if(options.preview && resolved.routing && active?.loop?.calculation==='exact'){
+        const answer=workspaceCalculation(active,query);
+        if(answer?.text)return inspected(routedResponse(answer),'calculation',false);
+    }
     if(routed && active && options.identity && settings.routingTag){
-        headers.set('x-frontbase-routing-tag',settings.routingTag);
         const session=await hostedConversation(options.identity,request,settings.routingTag);
         if(continuation&&!session.cursor)return Response.json({detail:'The pending request changed. Please start again.'},{status:409});
-        const signal=AbortSignal.any([request.signal,AbortSignal.timeout(Math.min(active.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,WORKSPACE_MAX_TURN_MS))]);
+        const signal=AbortSignal.any([request.signal,AbortSignal.timeout(resolved.deadline)]);
         const plan=await routeWorkspaceTurn({query,profile:active,tools:settings.tools,scope:session.scope,
-            cursor:session.cursor,signal,current:()=>!signal.aborted,async read(name,args,abort){
+            cursor:session.cursor,standaloneRecord:resolved.standaloneRecord,signal,current:()=>!signal.aborted,async read(name,args,abort){
                 const matched=tools.filter(t=>t.name===name&&t.write===false);
                 if(matched.length!==1)throw Error('This workspace read is unavailable.');
                 return matched[0]!.run(args,abort);
@@ -179,25 +216,48 @@ export async function runHostedWorkspaceHarness(options: {
             const token=plan.cursor ? await session.save(plan.cursor):undefined;
             signal.throwIfAborted();
             const response=routedResponse(plan,token);
+            // A trusted read receipt, never derived from a model's OpenUI text.
+            if(plan.kind==='read' && plan.reason==='page-count' && active.loop?.views)
+                response.headers.set('x-frontbase-workspace-view','pages.total');
             if(plan.review)response.headers.set('x-frontbase-routing-tag',settings.routingTag);
-            return response;
+            return inspected(response,inspectionRoute(plan),false);
         }
         if(plan.fresh){history=messages.slice(-1);fragments=[];}
         if(plan.kind==='answer'||plan.kind==='reason')tools=[];
         else if(active.loop?.mode==='smart')tools=relevantEntries(query,tools);
     }
-    const systemPrompt = workspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, binding ? [] : skills, {
-        context: binding?'':workspaceContextSuffix(active?.context, options.role, options.screen), hasTools: tools.length > 0,
+    const {system:systemPrompt,included,source,extraction} = resolveWorkspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, binding ? [] : skills, {
+        context, hasTools: tools.length > 0, standalone:resolved.standaloneRecord && history.length===1 && !fragments.length,
     });
     const model = anthropic
         ? workspaceModel(modelId, createAnthropic({ baseURL: anthropic.base, apiKey: anthropic.key, fetch: complete })(modelId))
         : workspaceCompatibleModel(modelId, complete);
-    return runWorkspaceHarnessTurn({
+    const response=await runWorkspaceHarnessTurn({
         ...(options.knowledge && {knowledge:{...options.knowledge,
             skills:skills.filter(s=>options.knowledge!.skills.includes(s.id)).map(s=>s.id)}}),
         ...(options.memory && {memory:options.memory}),
-        execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt,
+        execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt, extraction,
         context: { ...active?.context, fragments, window: options.modelWindow ?? active?.context?.budget ?? 4096 },
-        messages: history, tools, model, vision: options.vision, loop: active?.loop, generation: active?.generation, signal: request.signal,
+        messages: history, tools, model, vision: options.vision, loop: active?.loop, generation: presetGeneration ?? active?.generation, signal: request.signal,
+    });
+    if(response.ok && settings.routingTag && tools.some(t=>t.write!==false))
+        response.headers.set('x-frontbase-routing-tag',settings.routingTag);
+    return inspected(response,options.knowledge?'references':options.memory?'linked':'model',true,included,source);
+}
+
+/** One direct pass, shared by interactive and scheduled reviews. No tool or parent context. */
+export function runDockerReview(reviewer:{name:string;instructions:string}, messages:WorkspaceHarnessMessage[],
+    modelId:string, complete:typeof fetch, signal:AbortSignal, profile:WorkspaceProfile['profile'],
+    modelWindow?:number, cap?:number, generation?:FrontbaseWorkspaceDraft['generation']){
+    return runWorkspaceHarnessTurn({
+        execution:'server', name:reviewer.name, systemPrompt:reviewer.instructions,
+        messages, tools:[], model:workspaceCompatibleModel(modelId,complete),
+        context:{window:Math.min(modelWindow??4096,profile?.context?.budget??4096),fragments:[]},
+        loop:{mode:'direct',handoff:'off',writePolicy:'deny',maxModelPasses:1,
+            turnBudgetMs:profile?.loop?.turnBudgetMs,stopSequences:profile?.loop?.stopSequences},
+        generation:cap !== undefined ? {
+            temperature:profile?.generation?.temperature??null,topP:profile?.generation?.topP??null,
+            maxOutputTokens:Math.min(profile?.generation?.maxOutputTokens??1024,cap)
+        } : generation, signal:signal,
     });
 }

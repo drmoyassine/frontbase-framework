@@ -1,7 +1,10 @@
+import {describedView,inlineVisualKind,presentationOptions,suppliedView} from './workspace-views.ts';
+import {fieldFallback,prepareExtraction} from './workspace-extraction.ts';
+export {fieldFallback} from './workspace-extraction.ts';
 import {createClarifier, type ClarificationCheckpoint, type ClarificationHost} from './clarification.ts';
 import {interpretWorkspaceChoice, type PageChoice} from './workspace-choice.ts';
 import {listCommand} from './workspace-lists.ts';
-import {formatWorkspaceRead, integerArithmetic, integerSequence, literalWord, parseRead, type Read} from './workspace-requests.ts';
+import {formatWorkspaceRead, integerArithmetic, integerSequence, literalWord, parseRead, workspacePageCountRequest, workspacePageTotal, type Read} from './workspace-requests.ts';
 import {WORKSPACE_DEFAULT_PROMPT, type FrontbaseWorkspaceDraft} from './adapters/frontbase.ts';
 import {workspaceGrants} from './workspace-policy.ts';
 
@@ -15,7 +18,7 @@ export type WorkspaceRoute = {
     review?:{name:'pages_update';args:{id:string;title:string}};
 };
 export type WorkspaceRouteOptions = {
-    query:string; signal:AbortSignal; scope:string; cursor?:WorkspaceCursor;
+    query:string; signal:AbortSignal; scope:string; cursor?:WorkspaceCursor; standaloneRecord?:boolean;
     profile:FrontbaseWorkspaceDraft; tools:readonly Tool[];
     /** Only a host can supply an operation. A model verdict never grants a read. */
     read:(name:Read['name'],args:Record<string,string>,signal:AbortSignal)=>Promise<unknown>;
@@ -30,7 +33,7 @@ const smart:WorkspaceRoute={kind:'smart',reason:'existing-policy'};
 export function workspaceRoutingEnabled(profile?:FrontbaseWorkspaceDraft|null) {
     const loop=profile?.loop;
     return !!profile && profile.systemPrompt===WORKSPACE_DEFAULT_PROMPT && !profile.skills.length &&
-        !loop?.toolGuidance && !loop?.views && (loop?.mode??'smart')==='smart' &&
+        !loop?.toolGuidance && !loop?.responseGuidance?.trim() && (loop?.mode??'smart')==='smart' &&
         loop?.maxModelPasses!==1 && loop?.maxToolSteps!==0 &&
         (!profile.context?.memory || profile.context.memory.preset==='personal');
 }
@@ -49,6 +52,55 @@ function inlineFact(query:string):WorkspaceRoute|undefined {
         return ask('unclear-field','Which value should I use for that field?');
     const value=fields.find(v=>v?.[1].toLowerCase()===field[1].toLowerCase());
     return {kind:'answer',reason:value?'exact-field':'absent-field',text:value?.[2]??'UNKNOWN'};
+}
+
+export function hasFieldFallback(message:string) {
+    return fieldFallback(message)!==undefined;
+}
+
+/** Literal lookup over complete scalar declarations. Never infer missing fields
+ * from unmatched prose, fuzzy joins, another record or a follow-up. */
+export function readDeclaredField(query:string,standaloneRecord=false):WorkspaceRoute|undefined {
+    if(query.length>512 || /[\r\n]/.test(query))return;
+    const segments=query.trim().split(/[.?!]\s+/);
+    const fallback=fieldFallback(segments.at(-1)??'');
+    if(fallback)segments.pop();
+    if(/^use only (?:the )?(?:provided|supplied) (?:information|data|record)$/i.test(segments.at(-1)??''))segments.pop();
+    const request=segments.pop()?.replace(/[.?]$/,'');
+    if(!request || !segments.length)return;
+    const target=/^(?:what is|give|return|show|find|which) (?:(?:its|the) )?([a-z][\w-]*)(?: is (?:recorded|listed|given)| (?:of|for) (?:this|the) ([a-z]+(?: [a-z]+)?))?$/i.exec(request);
+    if(!target)return;
+    const fields=new Map<string,string>();
+    let subject='';
+    // Competing subjects are ambiguous even when their field is not an identifier.
+    if(segments.filter(line=>/^(?:the|a|an) [a-z]+(?: [a-z]+)? has /i.test(line)).length>1)
+        return ask('unclear-source','Which single record should I use?');
+    for(const segment of segments){
+        const header=/^(?:the|a|an) ([a-z]+(?: [a-z]+)?) has ([a-z][\w-]*) ([a-z0-9][\w-]*)$/i.exec(segment);
+        if(header){
+            if(!/^(?:reference|identifier|id|key|serial|number|ref)$/i.test(header[2]))return;
+            if(subject || fields.size)return ask('unclear-source','Which single record should I use?');
+            subject=header[1].toLowerCase();
+            fields.set(header[2].toLowerCase(),header[3]);
+            continue;
+        }
+        const pair=/^(?:its )?([a-z][\w-]*)(?: is | *[:=] *)([a-z0-9][\w-]*)$/i.exec(segment);
+        if(!pair || /^(?:not|no|never|unknown|missing|invalid|unavailable|unset|absent|null|none)$/i.test(pair[2]))return;
+        const key=pair[1].toLowerCase();
+        if(fields.has(key))return ask('unclear-field','Which value should I use for that field?');
+        fields.set(key,pair[2]);
+    }
+    if(target[2] && target[2].toLowerCase()!==subject)return;
+    const text=fields.get(target[1].toLowerCase());
+    if(text)return {kind:'answer',reason:'exact-field',text};
+    // A lone record locator cannot establish a different property. Honor the
+    // user's explicit missing-value convention only for this closed input.
+    // Other facts, possible locator aliases and open questions need interpretation.
+    if(standaloneRecord && fallback && subject && fields.size===1 &&
+        !/^(?:ref|reference|identifier|id|serial|number|locator)$/i.test(target[1]) &&
+        !fields.has(fallback.toLowerCase()) &&
+        ![...fields.values()].some(value=>value.toLowerCase()===fallback.toLowerCase()))
+        return {kind:'answer',reason:'absent-field',text:fallback};
 }
 
 function decide(q:string,allowed:(key:string,write?:boolean)=>boolean):WorkspaceRoute|undefined {
@@ -100,6 +152,17 @@ function visiblePages(raw:unknown):PageChoice[]{
     return data.map(p=>({id:p.id,name:p.title}));
 }
 
+/** Shared by the owner router and the tool-free browser shortcut. The caller
+ * must first check its prompt, audience, context and branch eligibility. */
+export function workspaceCalculation(profile:FrontbaseWorkspaceDraft,query:string): WorkspaceRoute|undefined {
+    const preference=profile.loop?.calculation ?? 'auto';
+    if(preference==='auto' && profile.generation)return;
+    const text=integerArithmetic(query)??integerSequence(query);
+    if(text===undefined)return;
+    return preference==='model' ? {kind:'answer',reason:'model-calculation'} :
+        {kind:'answer',reason:'calculation',text};
+}
+
 export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<WorkspaceRoute>{
     const {profile,signal,scope,cursor}=o,loop=profile.loop,now=o.clock??Date.now;
     signal.throwIfAborted();
@@ -117,8 +180,41 @@ export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<Worksp
     check();
     if(cursor&&(cursor.binding!==binding||cursor.expires<=now()))return stopped;
     const query=o.query.trim().replace(/’/g,"'");
+    // A closed question cannot request outside tools, even if the quoted
+    // evidence mentions a workspace command or resembles a calculation.
+    if(!cursor && o.standaloneRecord){
+        const extraction=prepareExtraction(o.query);
+        if(extraction?.kind==='clarify')return ask('unclear-source','Which single record and field should I use?');
+        if(extraction)return readDeclaredField(query,true)??{kind:'answer',reason:'supplied-record'};
+    }
+    if(!cursor && loop?.views){
+        const view=suppliedView(o.query);
+        if(view)return view.error ? ask('invalid-view',view.error) : {kind:'answer',reason:'supplied-view',text:view.raw};
+        if(o.standaloneRecord){
+            const rendered=describedView(o.query);
+            if(rendered)return {kind:'answer',reason:'supplied-view',text:rendered};
+            const choices=presentationOptions(o.query);
+            if(choices?.error)return ask('invalid-view',choices.error);
+            if(choices)return {kind:'answer',reason:'presentation',
+                ...(!choices.project || loop.promptOrder ? {text:choices.table} : {})};
+        }
+        if(o.standaloneRecord && inlineVisualKind(o.query))return {kind:'answer',reason:'format-data'};
+    }
     if(query.length>512)return cursor?.task?{kind:'answer',reason:'new-topic',fresh:true}:smart;
     if(/[\r\n]/.test(query))return inlineFact(query)??(cursor?.task?{kind:'answer',reason:'new-topic',fresh:true}:smart);
+    if(!cursor){
+        const literal=readDeclaredField(query,o.standaloneRecord);
+        if(literal)return literal;
+    }
+    if(workspacePageCountRequest(o.query)){
+        if(!allowed('pages_list'))return denied;
+        const raw=await o.read('pages_list',{},signal);
+        check();
+        const count=workspacePageTotal(raw);
+        if(count===undefined)return {kind:'deny',reason:'unknown-total',text:'The accessible page count is unavailable.'};
+        return {kind:'read',reason:'page-count',fresh:!!cursor?.task,
+            text:loop?.views ? 'root = Metric("Accessible pages","'+count+'")' : 'Accessible pages: '+count};
+    }
     const read=async(op:Read,field:'title'|'slug'='title')=>{
         check();
         if(!allowed(op.name))throw Error('Workspace read access changed.');
@@ -224,7 +320,7 @@ export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<Worksp
     if(input.kind==='answer'||/^(?:(?:select|pick|choose|use) )?(?:option|item|choice|number) #?\d+[.!?]?$/i.test(query))
         return ask('orphan','Which request would you like to make?');
     if(/^(?:please )?(?:update|rename|change|edit|create|delete|trigger|publish)\b/i.test(query)&&!grants().some(t=>t.write))return denied;
-    const calculation=!profile.generation&&(integerArithmetic(query)??integerSequence(query));
-    if(calculation)return {kind:'answer',reason:'calculation',text:calculation};
+    const calculation=workspaceCalculation(profile,query);
+    if(calculation)return calculation;
     return smart;
 }

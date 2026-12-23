@@ -1,0 +1,38 @@
+// Unseen during the first pilot. Questions, distractors and expected text are test data.
+export const validation=[
+ ['single','Reference V012 was cleared yesterday. The listed supplier is Lotus.','What is its supplier','Lotus'],
+ ['single','The checklist for ID B-91 identifies Imani as the line manager.','Who is the line manager','Imani'],
+ ['single','The record for ID R97 indicates the coating is ceramic.','What is the coating','ceramic'],
+ ['single','An update under reference A-150 says: “The handler is Niko.”','Who is the handler','Niko'],
+ ['single','On receipt ID W058 the total is 41.75.','What is the total','41.75'],
+ ['single','The exchange desk filed reference T567. They recorded CHF in the currency field.','What is the currency','CHF'],
+ ['single','The transport note for ID C123 lists the vehicle as Amber.','Give the vehicle','Amber'],
+ ['single','The officer wrote Bronze under tier for reference N345.','What is the tier','Bronze'],
+ ['multi','For ID S932, the maintenance crew is named Northern Lights.','What is the maintenance crew','Northern Lights'],
+ ['multi','Reference O450 was reopened. They called the work area Glass Annex.','What is the work area','Glass Annex'],
+ ['multi','The staff record ID M109 lists Luis Santos as its supervisor.','Who is the supervisor','Luis Santos'],
+ ['multi','The package bearing reference A070 shipped from New Delhi.','What is the origin','New Delhi'],
+ ['multi','The manifest under ID F418 gives the ship name as Sea Lion II.','What is the ship name','Sea Lion II'],
+ ['multi','The warehouse named on reference X940 is Port of Spain.','Give the warehouse','Port of Spain'],
+ ['multi','The active plan for ID G402 is Basic Plus.','What is the active plan','Basic Plus'],
+ ['multi','In the release notes for ID E418, the build is called Juniper Spring.','What is the build called','Juniper Spring'],
+ ['absent','Reference A891 arrived in January. The site is Montreal.','What is the currency',null,'Montreal'],
+ ['absent','ID J019 refers to a driver named Malika.','Who is the passenger',null,'Malika'],
+ ['absent','In reference W052 the departure is Aspen. A destination has yet to be chosen.','What is the destination',null,'Aspen'],
+ ['absent','ID D321 is a refund. No amount is on file.','What is the amount',null],
+ ['absent','Approval of reference S029 is pending.','What is the warehouse',null],
+ ['absent','Reference P177 is for an orange shirt. The size field is empty.','What is the size',null,'orange'],
+ ['absent','The supplier for ID F721 is Winter. The buyer is unnamed.','Who is the buyer',null,'Winter'],
+ ['absent','The work order for reference N950 was cancelled.','What is the inspection date',null],
+ ['rival','Reference C108 has status Complete. Reference C180 has status Pending.','What is the status for reference C180','Pending','Complete'],
+ ['rival','For ID K154, the lead is Omar Bahi. For ID K145, the lead is Belle.','Who is the lead for ID K154','Omar Bahi','Belle'],
+ ['rival','The destination for ID M016 is Granby. The destination for ID M061 is Pembroke.','What is the destination for ID M061','Pembroke','Granby'],
+ ['rival','ID H355 lists Elm Field as the venue. ID H335 lists Lake Road as the venue.','What is the venue for ID H355','Elm Field','Lake Road'],
+ ['rival','ID X134: The sender is Pat and the recipient is Juan.','Who is the recipient','Juan','Pat'],
+ ['rival','Reference B513 has a color of white and a finish of matte.','What is the finish','matte','white'],
+ ['rival','The producer for reference Z603 is Rosa. The distributor is Lonnie.','Who is the producer','Rosa','Lonnie'],
+ ['rival','ID G501 was logged by Bryan. The owner is Theo.','Who is the owner','Theo','Bryan'],
+].map(([category,data,ask,answer,rival],i)=>{
+    const marker=['UNSET','MISSING','NIL','NA'][i%4];
+    return {category,data,ask,answer:answer??marker,rival,marker,question:data+' '+ask+'? Use only the provided data. If not given, return '+marker+'.'};
+});

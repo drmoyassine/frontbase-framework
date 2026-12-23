@@ -2,6 +2,12 @@
 
 **Deferred.** Ship and measure the stock profiles first. No training job, teacher calls, private data collection or automatic model upgrades are enabled by this work. Training can run separately while users continue to use pinned stock models.
 
+## Evidence to retain after Sprint 3H
+
+The [runtime comparison](../evidence/frontagent-runtimes-3h.md) used the same 20 questions on six paths. Keep those questions, the [observed answers](../evidence/frontagent-runtimes-3h.csv) and the earlier [reasoning experiments](frontbase-agent-consolidation.md#experiment-register) as known regression material. Exclude them and close paraphrases from future independent evaluations. Separate model generations from deterministic routing outcomes. Grade complete answers, unsupported additions, abstention and source attribution.
+
+Keep stock Qwen as the Docker deployment reference and Horizon Bounded as an experimental comparison. Dedicated LFM reasoning, weight edits and MiniLM training remain deferred. Before revisiting them, test whether authorized evidence and the same grants improve unfamiliar tasks without increasing wrong-source selections. [Module 4](frontbase-agent-consolidation.md#module-4-delivery) remains on hold through [F7](frontbase-agent-consolidation.md#foundation-handoff) and can later supply synthetic cases for stale views, duplicate titles, malformed statements and revoked bindings once the behavior is defined.
+
 ## Targets and controls
 
 | Target | Starting checkpoint | What to train and measure |

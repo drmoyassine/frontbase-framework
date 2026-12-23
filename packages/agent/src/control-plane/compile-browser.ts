@@ -274,6 +274,7 @@ export function compileVisitor(def: AgentDefinition, key?: string | undefined): 
       name: publicName,
       instructions,
       clock: chosen.binding.clock === true,
+      ...(chosen.enabled && chosen.binding.views === true && { views: true as const }),
       runtime: chosen.binding.runtime ?? "browser",
       ...(chosen.binding.runtime !== "docker" && chosen.binding.browserModel && { browserModel: chosen.binding.browserModel }),
     },

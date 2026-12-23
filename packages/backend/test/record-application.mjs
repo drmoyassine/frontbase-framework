@@ -15,9 +15,8 @@ export const scenarios = [
 ];
 export const base = '/api/edge-workspace-models/';
 const tenant = '_root';
-export async function recordApplication(db, binding) {
+export async function recordApplication(db, binding, secret = crypto.randomUUID(), now) {
     await migrateUp(db);
-    const secret = crypto.randomUUID();
     const users = slug => new UserStore(db, slug);
     const accounts = new Map();
     const grants = new Map();
@@ -40,7 +39,7 @@ export async function recordApplication(db, binding) {
            {name:'Forbidden ID',preset:{preset:'record',source:'service',entity:'job',space:'work',record:'private'}},
            {name:'My team',preset:{preset:'shared',space:'work',audience:'team'}}] : [];
     const app = await createApiApp({
-        makeRunner:async () => db, userStoreFor:users, sessionSecret:secret, resolvePrincipal,
+        now, makeRunner:async () => db, userStoreFor:users, sessionSecret:secret, resolvePrincipal,
         workspaceMemory: connection,
         // Only capture real harness input. This deterministic stream is not an answer quality score.
         workspaceAI:binding ?? { model:'qwen3.5-0.8b', hosted:true, async run(_, payload) {

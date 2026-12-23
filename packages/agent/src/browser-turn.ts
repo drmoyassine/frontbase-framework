@@ -12,6 +12,7 @@ export function runBrowserAgentTurn(options: {
     nativeBudget?: boolean;
     name: string;
     systemPrompt: string;
+    extraction?: import('./control-plane/workspace-extraction.ts').FieldExtraction;
     messages: BrowserAgentMessage[];
     tools: DeviceAgentTool[];
     complete: typeof fetch;

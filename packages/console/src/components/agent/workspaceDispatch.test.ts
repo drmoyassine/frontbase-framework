@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { workspaceLimits, workspaceDispatcher, workspaceGrants, workspaceInstructions,
+import { workspaceInstructionPlan, workspaceRoutingEnabled, WORKSPACE_DEFAULT_PROMPT, workspaceContextSuffix, workspaceLimits, workspaceDispatcher, workspaceGrants, workspaceInstructions,
     parseFrontbaseWorkspaceDraft, type LoopSettings } from '@frontbase/agent/control-plane';
 
 it('shares one instruction order without promoting arbitrary roles or granting tools', () => {
@@ -15,6 +15,31 @@ it('shares one instruction order without promoting arbitrary roles or granting t
         expect(parseFrontbaseWorkspaceDraft({...draft,loop:invalid}).ok).toBe(false);
     expect(workspaceLimits({maxToolSteps:5,maxModelPasses:2})).toEqual({calls:5,passes:2});
     expect(workspaceGrants({maxModelPasses:1},['a'],[{name:'a',write:false}])).toEqual([]);
+});
+
+it('preserves legacy live labels and splits only trusted context in new revisions',()=>{
+    const context=workspaceContextSuffix({role:true,screen:true},'owner','settings');
+    const prompt='Base\nCurrent screen: example';
+    const legacy:LoopSettings={promptOrder:['instructions','context','tools','views','skills']};
+    expect(workspaceInstructions(prompt,legacy,'',[],{context})).toBe(prompt+context);
+    for(const labels of [{screen:true},{role:true},{}]){
+        const single=workspaceContextSuffix(labels,'owner','settings');
+        expect(workspaceInstructions(prompt,undefined,'',[],{context:single})).toBe(prompt+single);
+    }
+    const loop:LoopSettings={mode:'direct',toolGuidance:'Tool only',responseGuidance:'One sentence.',
+        promptOrder:['screen','tools','instructions','skills','views','response','context']};
+    const draft={name:'Base',systemPrompt:WORKSPACE_DEFAULT_PROMPT,tools:['pages_list'],skills:[],loop};
+    expect(parseFrontbaseWorkspaceDraft(draft).ok).toBe(true);
+    expect(workspaceRoutingEnabled({...draft,loop:{mode:'smart',responseGuidance:'One sentence.'}})).toBe(false);
+    expect(workspaceInstructionPlan(prompt,loop,'',[],{context,hasTools:true})).toEqual({
+        system:'Current screen: settings\n'+prompt+'\nOne sentence.\n\nWorkspace role: owner',
+        included:['screen','instructions','response','context']
+    });
+    expect(workspaceInstructionPlan(prompt,loop,'',[],{context:workspaceContextSuffix({screen:true},'owner','private-url')}).included)
+        .toEqual(['instructions','response']);
+    for(const invalid of [{responseGuidance:'x'.repeat(601)},{responseGuidance:1},
+        {promptOrder:[...legacy.promptOrder!,'screen']},{promptOrder:[...legacy.promptOrder!,'response','response']}])
+        expect(parseFrontbaseWorkspaceDraft({...draft,loop:invalid}).ok).toBe(false);
 });
 
 it('serializes by default, bounds read batches and isolates writes and unknown operations',async()=>{

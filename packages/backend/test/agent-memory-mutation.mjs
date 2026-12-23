@@ -24,7 +24,13 @@ const verifySuite='./agent-verification.mjs';
 const bridge='/backend/dist/api/memory-bridge.js';
 const bridgeSuite='./memory-bridge.mjs';
 const record='/backend/dist/api/record-connection.js';
+const comparison='/agent/dist/control-plane/learning.js';
+const compareSuite='../../agent/test-learning.mjs';
 const mutations=[
+    ['unique comparison trial',comparison,'trials.has(row.trial)','false',compareSuite],
+    ['observation trial',comparison,'event.trial !== row.trial','false',compareSuite],
+    ['observation predecessor',comparison,'event.previous !== last.id','false',compareSuite],
+    ['latest outcome status',comparison,'row.status === status','true',compareSuite],
     ['answer release','/agent/dist/run-agent-turn.js','&& await stillApproved()', '&& true','./record-connection.mjs'],
     ['server-only check','/backend/dist/api/routes/workspace-models.js',"destination !== 'browser' && !check", 'false','./record-connection.mjs'],
     ['device field read',record,'field === key','true','./record-connection.mjs'],

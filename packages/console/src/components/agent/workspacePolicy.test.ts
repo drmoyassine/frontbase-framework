@@ -78,3 +78,17 @@ it('retries transient reads only, respecting cancellation and rejection',async()
     await expect(workspaceRead({name:'read',write:false},loop,AbortSignal.abort(),request)).rejects.toThrow();
     expect(request).toHaveBeenCalledTimes(2);
 });
+
+it('resolves explicit granted skill names and rejects ambiguous or unavailable labels',()=>{
+    const read={id:'a',name:'Return policy',description:'Use shipping instructions'};
+    const other={id:'b',name:'Shipping',description:'Other return policy'};
+    const prompt=(query:string,skills=[read,other])=>workspaceInstructions('Base',{skillMode:'relevant'},query,skills);
+    const term='Find the address using Return policy.';
+    expect(prompt(term)).toContain(read.description);
+    expect(prompt(term)).not.toContain(other.description);
+    expect(prompt('Find the address using the skill “Return policy”')).toContain(read.description);
+    expect(prompt('Find the address without using Return policy')).toBe('Base');
+    expect(prompt('Find the address using skill "Unavailable return policy"')).toBe('Base');
+    expect(prompt(term,[read,{...other,name:'RETURN POLICY'}])).toBe('Base');
+    expect(workspaceInstructions('Base',{skillMode:'off'},term,[read])).toBe('Base');
+});

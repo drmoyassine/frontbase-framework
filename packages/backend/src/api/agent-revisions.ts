@@ -134,6 +134,7 @@ export async function publicVisitorProfile(store: KeyValueStore, id: string, ten
     if (!definition) return null;
     const { bundle } = compileVisitor(definition, id);
     return { name: bundle.name, instructions: bundle.instructions, runtime: bundle.runtime, clock: bundle.clock,
+        ...(bundle.views && { views: true as const }),
         ...(bundle.browserModel && { browserModel: bundle.browserModel }) };
 }
 

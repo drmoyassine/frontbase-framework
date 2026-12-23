@@ -12,6 +12,8 @@ assert(process.argv[2], 'Supply a local model fixture directory');
 const models = resolve(process.argv[2]);
 const offlineImage = process.argv.includes('--offline-image');
 const mount = offlineImage ? '/frontbase-admin/' : '/';
+const runtimes=process.argv.includes('--runtimes');
+const discoveryBank=process.env.FRONTAGENT_DISCOVERY_BANK;
 const catalog = process.argv.includes('--catalog') ? await import('./frontagent-catalog-benchmark.mjs') : null;
 const policyOption = process.argv.find(arg => arg.startsWith('--policy='));
 const policy = policyOption?.slice('--policy='.length);
@@ -63,7 +65,8 @@ async function verifyDiscovery(page) {
 }
 
 const mixed = process.argv.includes('--mixed');
-const ids = process.argv.slice(3).filter(id => !['--mixed', '--offline-image', '--prepare-catalog', noteOption, '--memory-nano', '--memory-notes', '--discovery', '--catalog', '--system1', policyOption].includes(id));
+const ids = process.argv.slice(3).filter(id => !['--mixed', '--runtimes', '--concise', '--offline-image', '--prepare-catalog', noteOption, '--memory-nano', '--memory-notes', '--discovery', '--catalog', '--system1', policyOption].includes(id));
+if (runtimes) assert(catalog && system1 && !notes && !policy && !mixed && !discovery && ids.length===1, 'Use --catalog --system1 --runtimes and one model');
 if (mixed) assert(discovery && !notes && ids.length === 1 && ids[0] === 'nano', 'Use --catalog --system1 --discovery --mixed nano');
 if (notes) assert(!ids.length, 'Omit decoder IDs. Use --memory-nano with a scale policy for generation.');
 const pkg = resolve('packages/console');
@@ -96,7 +99,11 @@ const out = !prepared && await build({
     define: { 'import.meta.env.VITE_DEPLOYMENT_MODE': '"full"' },
     esbuild: { jsx: 'automatic' },
     plugins: [
-        ...(system1 ? [catalog.traceRouting] : []),
+        ...(runtimes && ids[0]==='qwen' && process.env.FRONTAGENT_F61_TEMPLATE
+            ? [(await import('./research/frontagent-runtimes/f61-template.mjs')).fixturePlugin(process.env.FRONTAGENT_F61_TEMPLATE)] : []),
+        ...(!runtimes && !discoveryBank ? [
+            ...(system1 ? [catalog.traceRouting] : []),
+        ] : []),
         {
             name: 'smoke',
             resolveId(id) {
@@ -107,7 +114,8 @@ const out = !prepared && await build({
                 if (id === '\0hooks') return 'export const edgeInfrastructureApi={}';
                 if (id.endsWith('smoke.tsx') && catalog)
                     return 'import * as device from "./src/components/agent/deviceInference";window.device=device;' +
-                        (discovery ? 'import * as offline from "../frontagent/src/offline/client";window.offline=offline;window.openDiscovery=offline.ensureWorkspaceOffline;window.loadDiscovery=()=>import("./src/components/agent/workspaceDiscovery");window.loadNoteIndex=()=>import("./src/components/agent/privateNoteIndex");' : '');
+                        (discovery ? 'import * as offline from "../frontagent/src/offline/client";window.offline=offline;window.openDiscovery=offline.ensureWorkspaceOffline;window.loadDiscovery=()=>import("./src/components/agent/workspaceDiscovery");window.loadNoteIndex=()=>import("./src/components/agent/privateNoteIndex");' : '') +
+                        (discoveryBank ? 'window.loadEncoder=()=>import("./src/components/agent/miniLM");' : '');
                 if (id.endsWith('smoke.tsx'))
                     return [
                         ...(offlineImage ? ['import {prepareOfflineShell} from "../frontagent/src/offline/prepare";window.install=()=>prepareOfflineShell({surface:"workspace",assets:[]});'] : []),
@@ -211,6 +219,12 @@ const server = createServer(async (req, res) => {
         for await(const chunk of req)body+=chunk;
         const accepted=JSON.parse(body).changes.map(change=>change.op);
         return json({scope:'a'.repeat(64),storageKey:'b'.repeat(64),records:[],accepted,conflicts:[]});
+    }
+    if (catalog && p === api + '/profile/verify') {
+        // Only the published read-capable fixture may validate a tool result.
+        const tag=req.headers['x-frontbase-routing-tag'];
+        const known=prepared?.registry.find(r=>r.profile.tools.length);
+        return json({current:req.method==='POST' && !!tag && tag===known?.routingTag});
     }
     if (catalog && p === api + '/profile/tool') {
         let body = '';
@@ -318,6 +332,13 @@ try {
                 continue;
             }
             if (catalog) {
+                if (discoveryBank) {
+                    assert(discovery && ids.length===1 && !runtimes && !notes);
+                    const {exercise}=await import('./research/frontagent-runtimes/discovery.mjs');
+                    await exercise(page,discoveryBank,nanoModel.model);
+                    assert.deepEqual(downloads.map(([path])=>path).sort(),[miniLMAssets.encoder.path,miniLMAssets.tokenizer.path].sort());
+                    continue;
+                }
                 if (discovery) {
                     await page.evaluate(async () => {
                         const db=window.discoveryDb=await window.openDiscovery();
@@ -340,7 +361,9 @@ try {
                         [miniLMAssets.encoder.path,miniLMAssets.tokenizer.path,...(nanoProbe&&!stopped?[active.path]:[])].sort());
                     continue;
                 }
-                if (mixed) {
+                if (runtimes) {
+                    await (await import('./research/frontagent-runtimes/browser.mjs')).exercise(page,active);
+                } else if (mixed) {
                     await (await import('./frontagent-mixed.mjs')).mixed(page, active, registry[0], free);
                 } else {
                     await catalog.benchmark(page, active, registry, free, system1, policy);

@@ -5,6 +5,8 @@ import { loadMiniLMAsset } from './miniLMAssets';
 import { createToolRanker, pooledEmbedding } from './miniLMRanking';
 
 vi.mock('./miniLMAssets', () => ({loadMiniLMAsset: vi.fn(async () => new ArrayBuffer(4))}));
+const store=vi.hoisted(()=>vi.fn());
+vi.mock('../../../../frontagent/src/offline/client',()=>({currentWorkspaceOffline:store}));
 const tools = [
     {name: 'styles_list', description: 'List workspace themes', run: () => 1},
     {name: 'pages_list', description: 'Display pages', run: () => 2},
@@ -33,9 +35,34 @@ describe('optional on-device tool ranking', () => {
     });
     afterEach(() => {
         disposeMiniLM();
+        store.mockReset();
         vi.unstubAllGlobals();
         vi.useRealTimers();
         vi.clearAllMocks();
+    });
+
+
+    it.each(['scope','cancel'])('discards advice when %s changes during a catalog write',async change=>{
+        const controller=new AbortController();
+        const vectors=vi.fn(async()=>({}));
+        const indexVectors=vi.fn(async()=>{
+            if (change==='scope') store.mockReturnValue(undefined);
+            else controller.abort();
+        });
+        store.mockReturnValue({vectors,indexVectors});
+        class SavingWorker extends FakeWorker {
+            postMessage() {
+                this.onmessage?.({data:{decision:vote,
+                    ranking:tools.map(({name})=>({name,similarity:score,score})),
+                    persisted:{entries:tools.map(()=>new Float32Array(384))},
+                    queryVector:new Float32Array(384)}});
+            }
+        }
+        vi.stubGlobal('Worker',SavingWorker);
+        const turn={text:'pick a page'};
+        expect(await adviseWorkspaceTurn(turn.text,tools,controller.signal,'tool',undefined,turn)).toBeUndefined();
+        expect(indexVectors).toHaveBeenCalledOnce();
+        expect(turn).not.toHaveProperty('vector');
     });
 
     it('uses ephemeral worker batches even when returning RAM-only note vectors',async()=>{

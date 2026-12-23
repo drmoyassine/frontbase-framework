@@ -26,6 +26,7 @@ interface AgentProfile {
     system_prompt: string;
     visitor_instructions?: string;
     visitor_clock?: boolean;
+    visitor_views?: boolean;
     visitor_runtime?: 'browser' | 'docker';
     visitor_model?: BrowserModel['id'];
     permissions: Record<string, string[]>;
@@ -327,6 +328,8 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, tenan
                                   </label>}
                                   <label>Public visitor instructions<Textarea maxLength={2000} value={editForm.visitor_instructions || ''} onChange={e=>setEditForm(f=>({...f,visitor_instructions:e.target.value}))}/></label>
                                   <label><input type="checkbox" checked={!!editForm.visitor_clock} onChange={e=>setEditForm(f=>({...f,visitor_clock:e.target.checked}))}/> Allow device date and time tool</label>
+                                  <label><input type="checkbox" checked={!!editForm.visitor_views} onChange={e=>setEditForm(f=>({...f,visitor_views:e.target.checked}))}/> Allow tables and bar charts from visitor-supplied rows</label>
+                                  <p className="text-xs text-muted-foreground">Published profiles only. Visitors can format their own data without access to workspace records or saved views.</p>
                                   <p className="text-xs">{embedSettings
                                       ? 'Paste this iframe into your page. Visitors receive the published profile.'
                                       : 'Publish the profile to enable a visitor embed.'}</p>

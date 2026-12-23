@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type Ref } from 'react';
+import { lazy, Suspense, useState, type RefObject } from 'react';
 import { ScreenCheck } from './ScreenCheckControl';
 import type { WorkspaceContext } from '@frontbase/agent/control-plane';
 import { PanelsTopLeft, BookOpen, ChevronDown, Wrench } from 'lucide-react';
@@ -20,7 +20,7 @@ type Props = {
     published: string[];
     onTools: (tools: string[]) => void;
     onSkills: (skills: string[]) => void;
-    toolsRef: Ref<HTMLDetailsElement>;
+    toolsRef: RefObject<HTMLDetailsElement|null>;
     openLoop: () => void;
 };
 
@@ -53,7 +53,7 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
                 <label className={item}><input type="checkbox" className="mt-1" checked={!!context?.screen}
                     onChange={e => onContext({ ...context, screen: e.target.checked })} />Current screen name</label>
                 <p className="text-xs text-muted-foreground">Only the selected labels go to the model. No URLs or identifying account details are included.</p>
-                {visible && showContext && context?.screen && <ScreenCheck />}
+                {visible && showContext && context?.screen && <ScreenCheck toolsRef={toolsRef} />}
                 <label className="grid gap-1 text-sm">Conversation history
                     <select className="rounded-md border bg-background p-2" value={context?.historyTurns ?? ''}
                         onChange={e => {

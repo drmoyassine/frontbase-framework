@@ -9,12 +9,16 @@ export async function runDiscovery({chromium,origin,path,free}){
         const page=await browser.newPage();
         await page.goto(origin);
         await page.waitForFunction(()=>window.session&&window.rankKnowledge&&window.crossOriginIsolated);
-        if(process.argv.includes('--compare')){
-            const {compareMemory}=await import('./frontagent-memory-comparison.mjs');
+        const paired=process.argv.includes('--reviewed-transfer');
+        if(paired || process.argv.includes('--compare')){
+            const {compareMemory}=paired ? await import('./frontagent-reviewed-transfer.mjs')
+                : await import('./frontagent-memory-comparison.mjs');
+            const banks=paired ? [process.argv.includes('--pilot')?'pilot':process.argv.includes('--fresh')?'transfer':'repeat']
+                : ['replay','unseen','holdout'];
             let min=free(),ok=true;
             const watch=setInterval(()=>{min=Math.min(min,free());if(min<2048)void browser.close().catch(()=>{});},400);
             try{
-                for(const name of ['replay','unseen','holdout']){
+                for(const name of banks){
                     const passed=await compareMemory(name,{
                         rank:async(query,labels)=>{
                             assert(free()>2048);

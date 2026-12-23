@@ -1,3 +1,4 @@
+import {visitorView,visitorDisplay} from './visitor-view';
 import { clockTool, createFrontagent, disconnectOfflineApp, visitorSavingEnabled } from './index';
 import { enableVisitorSaving, prepareVisitor, previousTurns, saveTurn, visitorPreferenceKey } from './visitor-offline';
 import { browserModels, isBrowserModelId, qwenModel } from '@frontbase/agent/browser-models';
@@ -96,12 +97,14 @@ async function start() {
     } else {
         document.getElementById('runtime-help')!.textContent =
             browser.label + ' runs on your device. First use downloads ' + Math.round(browser.bytes / 1048576) + ' MiB.' +
-            (profile.clock ? ' Local tool selection uses another 23 MiB once.' : '') +
             (localProfileId ? ' Files come from this site.' : '');
         // Bundle the notices with the visitor so they remain available after disconnection.
         const licenses = document.getElementById('licenses')!;
         licenses.querySelector('small')!.textContent = notices;
         licenses.hidden = false;
+    }
+    if(profileId && profile.views){
+        document.getElementById('runtime-help')!.append(' Format your own rows with “Table: Item|Qty; Pens|5” or “Bar chart: Pens|5; Books|3”.');
     }
     const stop = document.querySelector<HTMLButtonElement>('#stop')!;
     function line(text: string) {
@@ -209,11 +212,6 @@ async function start() {
             const store = await prepareVisitor(profileId, url, profile, browser,
                 text => { deviceStatus.textContent = text; }, active.signal, manual);
             if (invalidated) return;
-            if (manual && !dockerProfile && profile.clock) {
-                const { prepareVisitorRouter } = await import('./visitor-tools');
-                await prepareVisitorRouter(active.signal, text => { deviceStatus.textContent = text; }, localProfileId);
-                if (invalidated) return;
-            }
             const changed = storage !== store;
             storage = store;
             if (changed) await enableDevice(store, history.length === 1);
@@ -330,7 +328,14 @@ async function start() {
                 if(invalidated)return;
             }
             const render = (text: string) => { answer.textContent = text; };
-            if (dockerProfile) {
+            const view=visitorView(profileId,profile.views,question);
+            if(view){
+                if(view.display){
+                    render(view.title+' · '+view.value);
+                    answer.hidden=true;
+                    answer.after(visitorDisplay(view.display,view.title));
+                }else render(view.error);
+            }else if (dockerProfile) {
                 const response = await fetch('/api/frontagent/visitor/' + encodeURIComponent(dockerProfile), {
                     method: 'POST', credentials: 'omit', signal: active.signal,
                     headers: { 'Content-Type': 'application/json' },

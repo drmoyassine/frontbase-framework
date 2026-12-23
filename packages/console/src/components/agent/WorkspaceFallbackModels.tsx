@@ -5,7 +5,7 @@ import { sourceLabel, useModelCatalog, useSourceModels } from './workspaceModels
 
 type Targets = NonNullable<LoopSettings['fallbackModels']>;
 
-export default function WorkspaceFallbackModels({value,onChange}:{value:Targets; onChange:(next:Targets)=>void}) {
+export default function WorkspaceFallbackModels({value,onChange,recovery=false}:{recovery?:boolean;value:Targets; onChange:(next:Targets)=>void}) {
     const {sources,scope,catalog}=useModelCatalog(true);
     const [id,setId]=useState('');
     const [model,setModel]=useState('');
@@ -16,8 +16,8 @@ export default function WorkspaceFallbackModels({value,onChange}:{value:Targets;
     const addable=!!target && !!selected && !value.some(p=>p.source===id && p.model===target);
     const field='min-w-0 max-w-full rounded border bg-background p-2';
     return <fieldset className="min-w-0 space-y-2 rounded border p-3">
-        <legend className="px-1">Fallback models</legend>
-        <p className="text-xs text-muted-foreground">{value.length ?
+        <legend className="px-1">{recovery?'Fallback models':'Second opinion destinations'}</legend>
+        <p className="text-xs text-muted-foreground">{recovery?'After a failed text turn, offer this list for review. No automatic transfer. Empty disables fallback.' : value.length ?
             'Only these models can receive a reviewed message, in the order shown. Unavailable destinations are skipped.' :
             'All available hosted destinations are allowed. Add up to four models to restrict the choices.'}</p>
         <ol className="space-y-1">
@@ -39,7 +39,7 @@ export default function WorkspaceFallbackModels({value,onChange}:{value:Targets;
                 <option value="">Choose provider</option>
                 {choices.map(s=><option key={s.id} value={s.id}>{sourceLabel(s)}</option>)}
             </select>
-            {selected && <select className={field} aria-label="Fallback model" value={target} disabled={!!selected.model} onChange={e=>setModel(e.target.value)}>
+            {selected && <select className={field} aria-label={recovery?'Fallback model':'Second opinion model'} value={target} disabled={!!selected.model} onChange={e=>setModel(e.target.value)}>
                 <option value="">Choose model</option>
                 {availableModels.map(m=><option key={m} value={m}>{m}</option>)}
             </select>}

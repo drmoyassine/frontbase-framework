@@ -6,6 +6,7 @@ import { testProvider } from '../dist/api/routes/edge-providers/strategies/index
 
 const db=sqliteRunner(':memory:');
 await migrateUp(db);
+let harness=false;
 let repo, creates=0, stage='BUILDING', stream, writes=0;
 const id=crypto.randomUUID(), token='fixture-hub-write', scoped='fixture-space-jwt';
 const app=await createApiApp({
@@ -17,6 +18,7 @@ const app=await createApiApp({
             assert.equal(req.headers.get('authorization'),'Bearer '+scoped);
             if(req.method==='POST'){assert.equal(path,'/gradio_api/call/chat');return Response.json({event_id:'case1'});}
             assert.equal(path,'/gradio_api/call/chat/case1');
+            if(harness)return new Response('event: complete\ndata: ["Preset result"]\n\n',{headers:{'content-type':'text/event-stream'}});
             return new Response(new ReadableStream({start(c){stream=c;for(const chunk of ['event: genera','ting\r\ndata: ["Hello"]\r\n','\r\n']) c.enqueue(new TextEncoder().encode(chunk));}}),
                 {headers:{'content-type':'text/event-stream'}});
         }
@@ -59,6 +61,20 @@ assert.match(decoder.decode((await reader.read()).value),/"content":"Hello"/);
 stream.enqueue(new TextEncoder().encode('event: complete\ndata: ["Hello world"]\n\n'));stream.close();
 assert.match(decoder.decode((await reader.read()).value),/"content":" world"/);
 assert.match(decoder.decode((await reader.read()).value),/\[DONE\]/);
+harness=true;
+const profile={name:'Space',systemPrompt:'Answer briefly.',tools:['pages_list'],skills:[],
+    generation:{maxOutputTokens:73,temperature:0.2,topP:0.7},loop:{mode:'tools',toolGuidance:'Use a tool.'}};
+assert.equal((await call(workspace+'/profile','PUT',profile)).status,204);
+const turn=await app.fetch(new Request('https://fb.test'+workspace+'/chat',{method:'POST',
+    headers:{tenant:'_root','content-type':'application/json','x-frontbase-inspection':'1'},
+    body:JSON.stringify({source,model,harness:true,messages:[{role:'user',content:'test'}]})}));
+assert.equal(turn.status,200);
+assert.match(await turn.text(),/Preset result/);
+const report=JSON.parse(turn.headers.get('x-frontbase-inspection'));
+assert.equal(report.output,512);
+assert.equal(report.offered,0);
+assert.deepEqual(report.blocks,['instructions']);
+assert.equal((await (await call(workspace+'/profile')).json()).profile.generation.maxOutputTokens,73);
 assert.equal((await call(path+'/'+id+'/stop','POST',{},'different')).status,404);
 assert.deepEqual(await (await call(path+'/'+id+'/stop','POST',{})).json(),{status:'stopped'});
 assert.equal((await chat()).status,409);

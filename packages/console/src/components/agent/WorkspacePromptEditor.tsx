@@ -1,3 +1,4 @@
+import {ScreenProvider} from './ScreenCheckControl';
 import {MemoryLoop,MemorySettings} from './MemorySettings';
 import {validMemoryPreset} from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -11,13 +12,13 @@ import { WorkspacePromptOrder } from './WorkspacePromptOrder';
 import { PromptSectionsEditor } from './PromptSectionsEditor';
 import { WorkspaceCapabilities } from './WorkspaceCapabilities';
 import { ContextAllocationSettings } from './ContextAllocationSettings';
-import { workspaceGrants, generationError, defaultGeneration, validContextAllocation } from '@frontbase/agent/control-plane';
+import { workspaceLimits, workspaceGrants, generationError, defaultGeneration, validContextAllocation } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
 import { assemblePrompt, defaultWorkspaceDraft, editProfile, runtimeProfile } from './promptSections';
 import { useAuthStore } from '@/stores/auth';
 import { deviceId, deviceModel, modelRequest, sourceLabel, useModelCatalog } from './workspaceModels';
 import { profileApi, useWorkspaceAgentProfile, type WorkspaceAgentDraft, type WorkspaceAgentProfile } from './workspaceAgentProfile';
-import type { LoopStep } from './workspaceTestTrace';
+import type { FlowReplay, LoopStep } from './workspaceTestTrace';
 
 const TestPanel = lazy(() => import('./WorkspaceTestPanel').then(module => ({ default: module.WorkspaceTestPanel })));
 const tabs = [['Prompt', PanelsTopLeft], ['Loop', Workflow], ['Settings', Settings2]] as const;
@@ -82,6 +83,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     useEffect(() => { if (studio) setTab(studio); }, [studio]);
     const [history, setHistory] = useState(false);
     const [test, setTest] = useState(false);
+    const [replay,setReplay]=useState<FlowReplay>();
     const [activeStep, setActiveStep] = useState<LoopStep>();
     const toolsRef = useRef<HTMLDetailsElement>(null);
     const id = useId();
@@ -107,6 +109,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const published = { ...publicFields, profile: runtimeProfile(revision.active) };
     // A draft can narrow current permissions, never expand them. The API rechecks each call.
     const candidate = { ...publicFields, profile: { ...fields, systemPrompt, tools: workspaceGrants(revision.active?.loop, grants, registry.tools).filter(t => fields.tools.includes(t.name)).map(t => t.name) } };
+    const limits=workspaceLimits(draft.loop);
     const previous = revision.revisions.filter(item => item.revision !== revision.activeRevision).length;
     function showTools() {
         setTab('Prompt');
@@ -145,7 +148,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     };
     const publish = () => void update('POST', { action: 'publish' }, 'Published for Workspace Agent chats.');
     const closeTest = () => { setTest(false); setActiveStep(undefined); };
-    return <>
+    return <ScreenProvider>
         <header className="flex flex-wrap items-center justify-between gap-2 p-3 pb-1 sm:px-4">
             <div className="flex min-w-0 items-center gap-2">
                 <span className="rounded-lg bg-primary p-2 text-primary-foreground"><Bot className="size-5" /></span>
@@ -206,7 +209,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                         </div>
                         <div id={id + 'Loop'} hidden={tab !== 'Loop'} className="space-y-3">
                             <MemoryLoop context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
-                            <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep}
+                            <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep} replay={replay}
                                 updateLoop={patch => setDraft(current => ({ ...current, loop: { ...current.loop, ...patch } }))}
                                 openTools={showTools} openSettings={() => setTab('Settings')} />
                         </div>
@@ -215,13 +218,40 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                                 <Input name="name" required value={draft.name} maxLength={100}
                                     onChange={e => setDraft({ ...draft, name: e.target.value })} />
                             </label>
+                            <details className="rounded-lg border p-3 text-sm">
+                                <summary className="cursor-pointer font-medium">Which settings apply?</summary>
+                                <dl className="mt-2 space-y-2 text-xs text-muted-foreground">
+                                    <div><dt className="font-medium text-foreground">All runtimes</dt>
+                                        <dd>Instructions, history, access rules and turn limits follow the revision. Choose the model and context window in Workspace Agent settings.</dd></div>
+                                    <div><dt className="font-medium text-foreground">Browser</dt>
+                                        <dd>CPU threads, Top K, Min P, repetition penalty and session reuse apply on this device. Qwen supports thinking. Text tool calling is available on text turns.</dd></div>
+                                    <div><dt className="font-medium text-foreground">Docker and connected providers</dt>
+                                        <dd>Use native tools where supported. Providers can further restrict sampling, stop phrases, context and deadlines. Device-only references stay in the browser.</dd></div>
+                                    <div><dt className="font-medium text-foreground">Hugging Face Spaces</dt>
+                                        <dd>The Gradio preset accepts messages only. It uses greedy decoding and a 512-token reply limit. Tool calls, sampling overrides and stop phrases are unavailable.</dd></div>
+                                </dl>
+                            </details>
+                            <section aria-label="Turn budget" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 p-3">
+                                <div className="min-w-0 space-y-1">
+                                    <h4 className="text-sm font-medium">Turn budget</h4>
+                                    <p className="text-xs text-muted-foreground">
+                                        {limits.passes} model {limits.passes===1?'pass':'passes'} max · {draft.loop?.turnBudgetMs ? draft.loop.turnBudgetMs.toLocaleString()+' ms' : 'Runtime deadline'}
+                                        {' · '}{draft.generation?.maxOutputTokens ? draft.generation.maxOutputTokens+' reply tokens' : 'Model reply limit'}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">Check Test → Stats for the limits applied to one turn.</p>
+                                </div>
+                                <Button type="button" size="sm" variant="outline" onClick={()=>{
+                                    setTab('Loop');
+                                    requestAnimationFrame(()=>document.getElementById(id+'Loop')?.querySelector<HTMLInputElement>('input[name=turnBudgetMs]')?.focus());
+                                }}>Edit loop limits</Button>
+                            </section>
                             <MemorySettings published={dirty || revision.hasDraft ? null : revision.activeRevision} context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <ContextAllocationSettings context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <details className="rounded-lg border p-3 text-sm">
                                 <summary className="cursor-pointer font-medium">Response settings</summary>
                                 <label className="my-3 flex items-center gap-2">
                                     <input type="checkbox" checked={!!draft.loop?.views}
-                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,views:e.target.checked}})} />Allow cards and metrics in replies
+                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,views:e.target.checked}})} />Allow cards, metrics, tables and bar charts in replies
                                 </label>
                                 <p className="my-2 text-xs text-muted-foreground">Leave blank for model defaults. These settings travel with the published revision. Provider limits still apply.</p>
                                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
@@ -292,9 +322,9 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
             {test && <div className="min-w-0 self-start max-xl:row-start-1 xl:sticky xl:top-4">
                 {error ? <p role="alert" className="rounded-lg border p-3 text-sm">Resolve the draft errors to test this version.</p> :
                     <Suspense fallback={<p role="status">Opening test chat…</p>}>
-                        <TestPanel key={revision.activeRevision} draft={candidate} published={published} onClose={closeTest} onStep={setActiveStep} />
+                        <TestPanel key={revision.activeRevision} draft={candidate} published={published} onClose={closeTest} onStep={setActiveStep} onReplay={setReplay} />
                     </Suspense>}
             </div>}
         </div>
-    </>;
+    </ScreenProvider>;
 }

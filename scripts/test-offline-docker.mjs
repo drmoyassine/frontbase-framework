@@ -76,13 +76,21 @@ try {
         console.log('Isolated Qwen server',hits+'/20, no retired values. This probes model output only.');
     }
     if (media) {
-        const mounts=['examples/cf-full/dist','examples/cf-full/console-dist',
-            ...['agent','backend','compiler','edge-core','edge-infra','builder'].flatMap(p=>['packages/'+p+'/dist','packages/'+p+'/package.json'])];
+        // Use the preloaded image for its Linux dependencies only. Both layouts
+        // must load the candidate host, console and transitive workspace packages.
+        const npmBase=process.argv.includes('--npm-base');
+        const installed='/app/node_modules/@frontbase-framework/frontbase';
+        const appDir=npmBase?installed+'/app':'/app/examples/cf-full';
+        const packageDir=npmBase?installed+'/node_modules/@frontbase':'/app/packages';
+        const mounts=['dist','console-dist'].flatMap(path=>bind('examples/cf-full/'+path,appDir+'/'+path));
+        for(const pkg of ['agent','backend','compiler','edge-core','edge-infra','builder','translation']){
+            for(const part of ['dist','package.json'])mounts.push(...bind('packages/'+pkg+'/'+part,packageDir+'/'+pkg+'/'+part));
+        }
         headroom();
         const imageName=process.env.FRONTBASE_CMS_IMAGE || 'frontbase-cms:local';
         cms=docker(['create','--pull=never','--network',net,'--memory=480m','--memory-swap=480m',
             '--cap-drop=ALL','--security-opt=no-new-privileges','--read-only','--tmpfs','/tmp:size=64m,mode=1777',
-            ...mounts.flatMap(path=>bind(path,'/app/'+path)),...bind(media,'/opt/frontbase-models'),
+            '--workdir',appDir,...mounts,...bind(media,'/opt/frontbase-models'),
             '-e','APP_DB_URL=file:/tmp/qa.db','-e','FRONTBASE_COMPOSE_STACK=1',
             '-e','FRONTBASE_OFFLINE_MODELS_DIR=/opt/frontbase-models','-e','FRONTBASE_POSTGRES_REPLICAS=0',
             '-e','FRONTBASE_GARAGE_REPLICAS=0','-e','FRONTBASE_REDIS_REPLICAS=0',
@@ -93,14 +101,17 @@ try {
         console.log('CMS',docker(['inspect','--format','{{.Image}}',cms]));
         docker(['start',cms]);
         let ready=false;
-        for(let i=0;i<35;i++){
+        // Cold read-only package mounts can be slow across the Windows VM boundary.
+        const deadline=Date.now()+150_000;
+        while(Date.now()<deadline){
             await wait(900);headroom();
             if(docker(['inspect','--format','{{.State.Running}}',cms])!=='true')break;
             if(docker(['logs','--tail','10',cms]).includes('CMS listening')){ready=true;break}
         }
         if(!ready){
             const logs=spawnSync('docker',['logs','--tail','15',cms],{encoding:'utf8',windowsHide:true});
-            console.error(logs.stderr?.slice(-950));throw Error('CMS failed to start');
+            const state=docker(['inspect','--format','{{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}',cms]);
+            console.error(logs.stderr?.slice(-950));throw Error('CMS failed to start: '+state);
         }
         const proof=spawnSync('docker',['exec','-i',cms,'node','--input-type=module'],
             {input:readFileSync(new URL('./self-host/offline-probe.mjs',import.meta.url)),windowsHide:true,timeout:180000,encoding:'utf8'});

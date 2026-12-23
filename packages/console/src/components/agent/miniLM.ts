@@ -136,13 +136,14 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
             void run().catch(reject);
         });
         if (db && db !== activeStore()) return;
-        if (turn?.text===query && advice?.queryVector?.length===384 && advice.queryVector.every(Number.isFinite))
-            turn.vector=advice.queryVector;
         const persisted=advice?.persisted;
         if(db && saved && persisted && persisted.entries.length===keys.length){
             const fresh=keys.flatMap((digest,i)=>saved[digest]?[]:[{digest,category,value:persisted.entries[i]}]);
             await db.indexVectors(fresh).catch(()=>{});
         }
+        if (operation.signal.aborted || signal.aborted || (db && db !== activeStore())) return;
+        if (turn?.text===query && advice?.queryVector?.length===384 && advice.queryVector.every(Number.isFinite))
+            turn.vector=advice.queryVector;
         return advice;
     } catch {
         disposeMiniLM();

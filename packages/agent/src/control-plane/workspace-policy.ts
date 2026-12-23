@@ -1,5 +1,5 @@
 import { planContext, type ContextItem } from './context-budget.ts';
-import { WORKSPACE_PROMPT_BLOCKS, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, KERNEL_MAX_TOOL_STEPS, type GenerationParams, type WorkspacePromptBlock, type LoopSettings } from "./types.ts";
+import { WORKSPACE_STUDIO_BLOCKS, WORKSPACE_PROMPT_BLOCKS, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, KERNEL_MAX_TOOL_STEPS, type GenerationParams, type WorkspacePromptBlock, type LoopSettings } from "./types.ts";
 
 export type WorkspaceGeneration = Pick<GenerationParams, "temperature" | "topP" | "maxOutputTokens">;
 export const defaultGeneration: WorkspaceGeneration = { temperature: null, topP: null, maxOutputTokens: null };
@@ -40,15 +40,20 @@ export function loopPolicyError(loop: LoopSettings): string {
       loop.browserRetentionMinutes < 0 || loop.browserRetentionMinutes > 15))
     return 'Choose a whole number from 0 to 15 for browser cache retention.';
   if (loop.readFailure !== undefined && !["error","explain"].includes(loop.readFailure)) return "Choose how to handle unavailable reads.";
-  const chain = loop.fallbackModels;
-  if (chain !== undefined && (!Array.isArray(chain) || chain.length > 4 || chain.some(target =>
-      !target || typeof target !== "object" || Object.keys(target).some(k => k!=="source" && k!=="model") ||
-      [target.source,target.model].some((id,index) => typeof id!=="string" || !id.trim() || id.trim()!==id || id.length>(index===0?400:200) || /[\x00-\x1f]/.test(id))) ||
-      new Set(chain.map(t=>JSON.stringify([t.source,t.model]))).size!==chain.length))
-    return "Choose up to four different fallback models.";
+  for (const chain of [loop.fallbackModels,loop.recoveryModels]) {
+    if (chain !== undefined && (!Array.isArray(chain) || chain.length > 4 || chain.some(target =>
+        !target || typeof target !== "object" || Object.keys(target).some(k => k!=="source" && k!=="model") ||
+        [target.source,target.model].some((id,index) => typeof id!=="string" || !id.trim() || id.trim()!==id || id.length>(index===0?400:200) || /[\x00-\x1f]/.test(id))) ||
+        new Set(chain.map(t=>JSON.stringify([t.source,t.model]))).size!==chain.length))
+      return "Choose up to four different fallback models.";
+    if(chain?.some(row=>row.source==='browser-cpu-wasm'))return 'Choose a hosted destination.';
+  }
   const order = loop.promptOrder;
-  if (order !== undefined && (!Array.isArray(order) || order.length !== WORKSPACE_PROMPT_BLOCKS.length ||
-    !WORKSPACE_PROMPT_BLOCKS.every(block => order.includes(block)))) return "Include each instruction block exactly once.";
+  if (order !== undefined && (!Array.isArray(order) || ![WORKSPACE_PROMPT_BLOCKS, WORKSPACE_STUDIO_BLOCKS].some(
+    blocks => order.length === blocks.length && blocks.every(block => order.includes(block))
+  ))) return "Include each instruction block exactly once.";
+  if (loop.responseGuidance !== undefined && (typeof loop.responseGuidance !== "string" || loop.responseGuidance.length > 600))
+    return "Keep response format instructions within 600 characters.";
   if (loop.toolGuidance !== undefined && (typeof loop.toolGuidance !== "string" || loop.toolGuidance.length > 1200))
     return "Use up to 1,200 characters for tool instructions.";
   if (loop.maxModelPasses != null && (!Number.isSafeInteger(loop.maxModelPasses) || loop.maxModelPasses < 1 || loop.maxModelPasses > KERNEL_MAX_TOOL_STEPS))
@@ -57,6 +62,8 @@ export function loopPolicyError(loop: LoopSettings): string {
   if (loop.handoff !== undefined && !['off','ask'].includes(loop.handoff)) return 'Choose a supported handoff policy.';
   if (loop.directWhen !== undefined && !['never','first','followup','image'].includes(loop.directWhen))
     return 'Choose an available branch condition.';
+  if (loop.calculation !== undefined && !['auto','exact','model'].includes(loop.calculation))
+    return 'Choose an available calculation policy.';
   if (loop.thinking !== undefined && !['default','off','adaptive'].includes(loop.thinking))
     return 'Choose an available reasoning mode.';
   if (loop.views !== undefined && typeof loop.views !== 'boolean') return 'Choose whether to allow cards.';
@@ -86,10 +93,33 @@ export function workspaceLimits(loop?: LoopSettings) {
 type Grant = { name: string; write?: boolean };
 export function workspaceGrants<T extends Grant>(loop: LoopSettings | undefined, names: readonly string[], tools: readonly T[]): T[] {
   if (!workspaceLimits(loop).calls) return [];
-  return tools.filter(entry => names.includes(entry.name) && (loop?.writePolicy !== "deny" || entry.write === false));
+  // A call carries only a name. A duplicate remains ambiguous even if the
+  // write policy would hide one of the two handlers.
+  const seen = new Set<string>(), ambiguous = new Set<string>();
+  for (const tool of tools) {
+    if (seen.has(tool.name)) ambiguous.add(tool.name);
+    seen.add(tool.name);
+  }
+  return tools.filter(entry => !ambiguous.has(entry.name) && names.includes(entry.name) &&
+    (loop?.writePolicy !== "deny" || entry.write === false));
 }
 
 type Skill = { id: string; name: string; description: string };
+/** A single named skill in an explicit trailing request can be resolved
+ * without a similarity vote. The caller supplies only authorized skills.
+ * An ambiguous or unavailable explicit label cannot select a different one. */
+export function requestedWorkspaceSkill(query: string, granted: Skill[]): Skill[] | undefined {
+  const text = query.trim().replace(/[.?!]$/, "").trim();
+  const request = /(?:^|\s)using\s+(?:the\s+)?(?:skill\s+)?("[^"]+"|“[^”]+”|[^"\n]+)$/i.exec(text);
+  if (!request) return;
+  const normalize = (s:string) => s.normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
+  const label = normalize(request[1].replace(/^["“]|["”]$/g,""));
+  const matches = granted.filter(skill => normalize(skill.name) === label);
+  if (!matches.length && !/["“]|\bskill\s/i.test(request[0])) return;
+  if (/\b(?:without|avoid|stop|not|never)\s*$/i.test(text.slice(0,request.index))) return [];
+  return label && matches.length === 1 ? matches : [];
+}
+
 const terms = (value: string) => new Set(value.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter(word =>
   !["the", "for", "and", "that", "how", "can", "are", "what", "this", "from", "with", "you"].includes(word)));
 
@@ -97,7 +127,11 @@ const terms = (value: string) => new Set(value.toLowerCase().match(/[a-z0-9]{3,}
 export function relevantEntries<T extends { name: string; description: string }>(query: string, entries: T[]): T[] {
   const words = terms(query);
   return entries.map(entry => {
-    const tokens = terms(entry.name + " " + entry.description);
+    // A quantity or format qualifier alone is not evidence of intent
+    // ("one word" vs "read one page"). Explicit names remain searchable.
+    const tokens = terms(entry.description);
+    for (const qualifier of ["one", "single", "two", "three", "only", "first", "all", "any"]) tokens.delete(qualifier);
+    for (const token of terms(entry.name)) tokens.add(token);
     let score = 0;
     for (const token of words) if (tokens.has(token)) score++;
     return { entry, score };
@@ -105,30 +139,44 @@ export function relevantEntries<T extends { name: string; description: string }>
 }
 
 export function workspacePromptOrder(loop?: LoopSettings): WorkspacePromptBlock[] {
-  if (loop?.promptOrder) return [...loop.promptOrder];
-  return loop?.skillPosition === "before"
+  const order: WorkspacePromptBlock[] = loop?.promptOrder ? [...loop.promptOrder] : loop?.skillPosition === "before"
     ? ["skills", "instructions", "context", "tools", "views"]
     : [...WORKSPACE_PROMPT_BLOCKS];
+  if (!order.includes("screen")) order.splice(order.indexOf("context") + 1, 0, "screen");
+  if (!order.includes("response")) order.push("response");
+  return order;
 }
 
 /** Only trusted instruction blocks can move. Message roles and tool schemas stay with the model adapter. */
-export function workspaceInstructions(
-  system: string, loop: LoopSettings | undefined, query: string, skills: Skill[],
+export function workspaceInstructionPlan(
+  prompt: string, loop: LoopSettings | undefined, query: string, skills: Skill[],
   turn: { context?: string; hasTools?: boolean } = {},
-): string {
-  const selected = loop?.skillMode === "off" ? [] : loop?.skillMode === "relevant" ? relevantEntries(query, skills) : skills;
+) {
+  const selected = loop?.skillMode === "off" ? [] : loop?.skillMode === "relevant"
+    ? requestedWorkspaceSkill(query, skills) ?? relevantEntries(query, skills) : skills;
+  // Only the host-supplied live labels are split. Never parse authored prompt text or message data.
+  const context = turn.context?.trim() ?? "";
+  const screen = context.match(/(?:^|\n)(Current screen: [a-z-]+)$/)?.[1] ?? "";
   const blocks: Record<WorkspacePromptBlock,string> = {
-    instructions: system,
-    context: turn.context?.trim() ?? "",
+    instructions: prompt,
+    context: screen ? context.slice(0, -screen.length).trimEnd() : context,
+    screen,
+    response: loop?.responseGuidance?.trim() ?? "",
     tools: turn.hasTools && workspaceLimits(loop).calls ? loop?.toolGuidance?.trim() ?? "" : "",
-    views: loop?.views ? 'For a visual result, reply with exactly one line of OpenUI Lang: root = Card("Title","Summary") or root = Metric("Label","Value"). Use JSON strings. Otherwise reply normally.' : "",
+    views: loop?.views ? 'For a visual result, reply with exactly one line of OpenUI Lang: root = Card("Title","Summary"), root = Metric("Label","Value"), root = Table("Title","Item|Count;Pens|5") or root = BarChart("Title","Pens|5;Books|3"). Use JSON strings and only supplied or verified data. Up to ten rows. Tables need 2-4 headers. Bars need unique labels and nonnegative numbers. Otherwise reply normally.' : "",
     skills: selected.length ? "Workspace skill instructions:\n" + selected.map(skill =>
       skill.name + ": " + skill.description).join("\n").slice(0, 6000) : "",
   };
-  return workspacePromptOrder(loop).reduce((text, key) => {
-    const separator = !text ? "" : key === "context" ? "\n\n" : "\n";
-    return blocks[key] ? text + separator + blocks[key] : text;
+  const included = workspacePromptOrder(loop).filter(key => blocks[key]);
+  const system = included.reduce((text, key, i) => {
+    const gap = key === "context" || (key === "screen" && included[i - 1] !== "context");
+    return text + (!text ? "" : gap ? "\n\n" : "\n") + blocks[key];
   }, "");
+  return {system, included};
+}
+
+export function workspaceInstructions(...args: Parameters<typeof workspaceInstructionPlan>): string {
+  return workspaceInstructionPlan(...args).system;
 }
 
 /** Per-turn barrier. At most four explicitly read-only operations share a batch.
@@ -247,4 +295,64 @@ export function compactWorkspaceHistory<T extends TextMessage>(messages:T[],cont
     }
     if (lines.length) kept[first]={...kept[first],content:prefix+lines.join('\n')+'\n\n'+kept[first].content};
     return kept;
+}
+
+/** A second opinion and a recovery chain carry separate consent. Older
+ * fallbackModels entries have always been a handoff allowlist only. */
+export type WorkspaceDestination = {source:string;model:string};
+export type WorkspaceRunMode = 'handoff'|'recovery';
+export type WorkspaceRunState = 'running'|'completed'|'cancelled'|'interrupted'|'unavailable'|'withdrawn'|'cleared';
+// Reviewed transfers have one user message, including when the parent
+// takes its conditional direct branch. Each reviewer consumes one pass.
+export function workspaceReviewLimit(loop:LoopSettings|undefined,output?:number|null){
+  const branch=resolveWorkspaceBranch(loop,[{role:'user'}]);
+  return Math.min(2,workspaceLimits(branch).passes,output??1024);
+}
+export type WorkspaceReviewer = {id:string;revision:number};
+export type WorkspaceReview = WorkspaceReviewer & {name:string;maxOutputTokens:number;reply?:string};
+export type WorkspaceRun = {
+  id:string; mode:WorkspaceRunMode; state:WorkspaceRunState; destination:WorkspaceDestination;
+  attempt:number; reply?:string; reviews?:WorkspaceReview[];
+};
+export type ReviewPolicy = 'fixed' | 'pause-on-difference' | 'finish-on-agreement';
+/** Only unambiguous one-line fields are eligible. No model supplied selectors. */
+export function reviewFields(text:string) {
+    const rows=new Map<string,{label:string;value:string}|null>();
+    for(const line of text.split(/\r?\n/)){
+        const match=/^\s*([a-zA-Z][a-zA-Z0-9 _-]{0,59})\s*:(.*)$/.exec(line);
+        if(!match)continue;
+        const label=match[1]!.trim(),key=label.toLowerCase(),value=match[2]!.trim();
+        rows.set(key,rows.has(key)||!value?null:{label,value});
+    }
+    return [...rows.values()].filter(r=>r!==null);
+}
+export function reviewQuestion(label:string){
+    return 'Return just the '+label+' value exactly as written.';
+}
+export type ReviewPlan = {
+    fields?:string[];
+    text:string; reviewers:WorkspaceReviewer[]; model:string; first:number; timeZone:string;
+    intervalMinutes:number; limit:number; policy:ReviewPolicy;
+};
+export type ReviewCommand = {hybrid:'schedule'} & (
+    {action:'status'} | {action:'approve';after:string|null;plan:ReviewPlan} |
+    {action:'pause'|'resume'|'cancel'|'clear';version:string}
+);
+export type ReviewStatus = {
+    fields?:string[];
+    version:string; state:'ready'|'running'|'paused'|'completed'|'interrupted'|'expired'|'cancelled'|'revoked'|'cleared'|'unverified';
+    next:number; expires:number; timeZone:string; intervalMinutes:number; policy:ReviewPolicy;
+    used:number; limit:number; model:string; maxOutput:number;
+    reviews:WorkspaceReview[]; events:{at:number;event:string}[];
+};
+export type WorkspaceRunCommand = {hybrid:'status'} | {hybrid:'cancel'|'clear';id:string} |
+  {hybrid:'start'; id:string; after:string|null; tag:string; mode:WorkspaceRunMode;
+   targets:WorkspaceDestination[]; text:string; reviewers?:WorkspaceReviewer[]};
+
+export function workspaceTransferAllowed(loop:LoopSettings|undefined, mode:WorkspaceRunMode, targets:WorkspaceDestination[]) {
+  if(!loop || !targets.length || targets.some(t=>t.source==='browser-cpu-wasm'))return false;
+  if(mode==='handoff')return targets.length===1 && workspaceHandoffAllowed(loop,targets[0]!.source,targets[0]!.model);
+  const chain=loop.recoveryModels;
+  return mode==='recovery' && !!chain && chain.length===targets.length &&
+    chain.every(({source,model},i)=>targets[i]!.source===source && targets[i]!.model===model);
 }

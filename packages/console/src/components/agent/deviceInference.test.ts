@@ -58,13 +58,18 @@ describe('Workspace Agent browser profile dispatch', () => {
                 choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
         }};
         const render=vi.fn();
+        const inspect=vi.fn();
         const run=(allowLinkedMemory:boolean)=>generateOnDevice(session,[{role:'user',content:'Earlier question'},
             {role:'assistant',content:'Earlier answer'},message],4096,false,new AbortController().signal,vi.fn(),render,
-            'wllama',false,{...profile,allowLinkedMemory,profile:{...profile.profile!,context:{memory}}},nanoModel.model,true);
+            'wllama',false,{...profile,allowLinkedMemory,profile:{...profile.profile!,context:{memory},
+                loop:{directWhen:'first',turnBudgetMs:600000}}},nanoModel.model,true,undefined,undefined,inspect);
         await expect(run(false)).rejects.toThrow('online text');
         expect(request).not.toHaveBeenCalled();
         await run(true);
         expect(requests[0]).toContain('Work item 7224');
+        expect(inspect).toHaveBeenLastCalledWith(expect.objectContaining({route:'linked',branch:true,
+            mode:'direct',offered:0,calls:0,passes:1,deadline:140000}));
+        expect(JSON.stringify(inspect.mock.calls)).not.toMatch(/7224|internal-|account-9/);
         expect(requests[0]).not.toMatch(/Earlier|internal-5412|account-9|inventory|pages_list/);
         request.mockImplementationOnce(async()=>Response.json({detail:'Revoked'},{status:403}));
         await expect(run(true)).rejects.toThrow('Revoked');
@@ -132,7 +137,7 @@ describe('Workspace Agent browser profile dispatch', () => {
         const skills = ['Reading','Writing','Private'].map(name=>({id:name,name,description:name+' instructions'}));
         const active:WorkspaceAgentProfile={...profile,skills,profile:{...profile.profile!,
             skills:['Reading','Writing'],loop:{mode:'direct',skillMode:'relevant'}}};
-        rank.mockReset().mockResolvedValue({ranking:[{name:'Reading 0',similarity:0.6},{name:'Writing 1',similarity:0.44}]});
+        rank.mockReset().mockResolvedValue({ranking:[{name:'Reading',similarity:0.6},{name:'Writing',similarity:0.44}]});
         let payload = '';
         const session: DeviceSession = {
             close() {},
@@ -146,7 +151,7 @@ describe('Workspace Agent browser profile dispatch', () => {
             vi.fn(),vi.fn(),'wllama',false,active,nanoModel.model,true);
         expect(payload).toContain('Reading instructions');
         expect(payload).not.toMatch(/(Writing|Private) instructions/);
-        expect(rank.mock.calls[0][1].map((r:{name:string})=>r.name)).toEqual(['Reading 0','Writing 1']);
+        expect(rank.mock.calls[0][1].map((r:{name:string})=>r.name)).toEqual(['Reading','Writing']);
         expect(active.profile?.loop?.skillMode).toBe('relevant');
     });
     it.each([false, true])('limits retrieval to published tools and falls back to a requested read on failure (%s)', async failed => {
@@ -290,7 +295,7 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(render).toHaveBeenCalledWith('You are welcome.');
     });
 
-    it.each([nanoModel,qwenModel])('uses factory conversation only for an isolated, unmodified smart turn on $id', async model => {
+    it.each([nanoModel,qwenModel])('preserves authored and starter instructions on $id, including fresh Smart turns', async model => {
         const base = { ...profile.profile!, systemPrompt:WORKSPACE_DEFAULT_PROMPT, tools:[] };
         const published:WorkspaceAgentProfile = {...profile, defaultPrompt:WORKSPACE_DEFAULT_PROMPT,profile:base};
         const sent:unknown[] = [];
@@ -309,7 +314,7 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(await run('Count from 3 to 5.')).toBe('3, 4, 5');
         expect(sent).toHaveLength(0);
         await run('How are you?');
-        expect(sent[0]).toContain('helpful assistant');
+        expect(sent[0]).toBe(WORKSPACE_DEFAULT_PROMPT);
         expect(await run('Count to 4',published,true)).toBe('Reply');
         expect(sent[1]).toBe(WORKSPACE_DEFAULT_PROMPT);
         await run('Count to 4',{...published,profile:{...base,systemPrompt:'Reply in German.'}});
@@ -318,6 +323,15 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(sent[3]).toContain('Current page is Settings');
         await run('Count to 4',{...published,profile:{...base,loop:{mode:'direct'}}});
         expect(sent[4]).toBe(WORKSPACE_DEFAULT_PROMPT);
+        const question='The order is pending. What is its delivery time? If missing, reply UNSPECIFIED.';
+        await run(question);
+        expect(sent[5]).toMatch(/^You are the Frontbase Workspace Agent/);
+        expect(sent[5]).toContain(WORKSPACE_DEFAULT_PROMPT);
+        expect(sent[5]).not.toContain('UNSPECIFIED');
+        await run(question,{...published,profile:{...base,systemPrompt:'Use our approved policy.'}});
+        expect(sent[6]).toBe('Use our approved policy.');
+        await run(question,published,true);
+        expect(sent[7]).toBe(WORKSPACE_DEFAULT_PROMPT);
     });
 
     it('answers a granted exact read once before either model runs, even with one published tool', async () => {
@@ -382,6 +396,36 @@ describe('Workspace Agent browser profile dispatch', () => {
         expect(await write.run(args, signal)).toBe('ok');
         expect(request).toHaveBeenCalledTimes(3);
         expect(JSON.parse(request.mock.calls[2][1].body)).toEqual({name:'pages_update',args,approval:'review-id'});
+    });
+    it.each(['direct','tools','smart'] as const)('resolves %s grants and effective blocks with and without cards',async mode=>{
+        for(const views of [false,true]){
+            const jobs:DeviceJob[]=[];
+            const session:DeviceSession={close(){},async generate(_,messages,context,url,_signal,_status,write,_id,completion){
+                jobs.push({messages,context,url,completion});
+                write(JSON.stringify({id:'local',model:nanoModel.model,created:1,object:'chat.completion.chunk',
+                    choices:[{index:0,delta:{content:'Done'},finish_reason:'stop'}]}));
+            }};
+            const inspect=vi.fn();
+            await generateOnDevice(session,[message],4096,false,new AbortController().signal,vi.fn(),vi.fn(),
+                'wllama',false,{...profile,liveSuffix:'\n\nCurrent screen: settings',profile:{
+                    ...profile.profile!,tools:['pages_update','pages_list'],loop:{
+                        mode,views,toolCalling:'native',writePolicy:'deny',browserThreads:6,maxModelPasses:2,
+                        promptOrder:['screen','instructions','tools','skills','views','context','response'],
+                        toolGuidance:'Check the source.',responseGuidance:'Give one sentence.'
+                    }
+                }},nanoModel.model,false,undefined,undefined,inspect);
+            const tools=mode!=='direct';
+            expect(jobs).toHaveLength(1);
+            const first=jobs[0].completion!;
+            expect(first.tools?.map(t=>t.function.name)??[]).toEqual(tools?['pages_list']:[]);
+            const content=first.messages[0].content;
+            expect(content).toContain('Current screen: settings\nUse the saved profile.');
+            expect(content).toContain('Give one sentence.');
+            expect(String(content).includes('Check the source.')).toBe(tools);
+            expect(String(content).includes('OpenUI')).toBe(views);
+            expect(inspect).toHaveBeenCalledWith(expect.objectContaining({mode,offered:tools?1:0,
+                blocks:['screen','instructions',...(tools?['tools']:[]),...(views?['views']:[]),'response']}));
+        }
     });
     it.each(browserModels)('preserves the published tool, model and stream through the $id harness', async model => {
         const request = vi.fn(async () => Response.json({ result: 'About' }));
@@ -451,6 +495,22 @@ describe('Workspace Agent browser profile dispatch', () => {
         for (const [model, input] of [['unknown', message], [nanoModel.model, image]] as const) {
             await expect(generateOnDevice(session, [input], 4096, false, signal, vi.fn(), vi.fn(), 'wllama',
                 false, profile, model)).rejects.toThrow(/browser model/);
+        }
+        expect(session.generate).not.toHaveBeenCalled();
+    });
+});
+
+describe('Smart calculation route in Studio',()=>{
+    it.each(browserModels)('handles explicit integer requests without sending evidence to $id',async model=>{
+        const render=vi.fn(), inspect=vi.fn(), session={close:vi.fn(),generate:vi.fn()};
+        const settings={...profile,defaultPrompt:WORKSPACE_DEFAULT_PROMPT,profile:{...profile.profile!,
+            systemPrompt:WORKSPACE_DEFAULT_PROMPT,loop:{mode:'smart' as const,calculation:'exact' as const},
+            generation:{maxOutputTokens:65,topP:null,temperature:null}}};
+        for(const dialogue of [undefined,{chat:'test'}]){
+            await generateOnDevice(session,[{role:'user',content:'Calculate 29 times 3'}],4096,false,
+                new AbortController().signal,vi.fn(),render,'wllama',false,settings,model.model,true,undefined,dialogue,inspect);
+            expect(render).toHaveBeenLastCalledWith('87');
+            expect(inspect).toHaveBeenLastCalledWith(expect.objectContaining({route:'calculation',passes:0,offered:0,output:0}));
         }
         expect(session.generate).not.toHaveBeenCalled();
     });
