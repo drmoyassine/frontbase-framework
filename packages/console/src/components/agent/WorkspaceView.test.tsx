@@ -427,4 +427,3 @@ it('persists and restores edited subtitle, sort, filter, and bar-chart preferenc
     expect(rows.get(savedKey)?.prefs?.subtitle).toBe('Warehouse B');
     expect(rows.get(savedKey)?.title).toBe('Stock Renamed');
 });
-

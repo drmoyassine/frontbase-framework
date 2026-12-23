@@ -39,4 +39,3 @@ export function canProjectAsBarChart(headers:string[],rows:string[][]){
  }
  return{bars,maximum:Math.max(...bars.map(b=>Number(b.value)))||1};
 }
-

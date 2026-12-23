@@ -46,4 +46,3 @@ The compiler grew from 111,080 to 114,944 packed bytes and from 403,793 to 418,4
 ### Generative view helpers, 2026-12-23
 
 The UI components archive grew from 4,975 to 6,173 packed bytes and from 13,302 to 17,181 extracted bytes. The package was a one-line placeholder. It now exports the shared generative view catalog (`GENERATIVE_VIEW_COMPONENTS`), strict saved-display validation (`sanitizeViewPreferences`), and the non-mutating table projection and bar-chart helpers (`projectGenerativeTable`, `canProjectAsBarChart`) used by the console. The build omits source maps: `dist/` is 4,237 bytes, and the license, manifest and README account for the rest. Supporting tests: `pnpm --filter @frontbase/console exec vitest run src/components/agent/WorkspaceView.test.tsx` (82 passing) and `node scripts/research/frontagent-runtimes/module4.mjs`. This measured change updates only the UI components baseline. The same tolerance applies to every archive.
-

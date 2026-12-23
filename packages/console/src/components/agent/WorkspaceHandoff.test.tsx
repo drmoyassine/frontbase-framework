@@ -157,4 +157,3 @@ it('shows deterministic comparison and budget diagnostics for paired completed r
     expect(screen.getByText('Comparison · Exact match · 6 chars / 4 chars')).toBeVisible();
     expect(screen.getAllByText('Up to 16 tokens').length).toBeGreaterThanOrEqual(4);
 });
-

@@ -254,4 +254,3 @@ it('discovers and invokes pinned frontbase_show_* capabilities via connectScreen
         location.pathname='/';
     }
 });
-
