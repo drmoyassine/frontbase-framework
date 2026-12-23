@@ -744,7 +744,11 @@ if (cmd === 'generate') {
         clearInterval(monitor);
         await provider?.close();
         db.close?.();
-        await rm(dir, { recursive: true, force: true, maxRetries: 4, retryDelay: 500 });
+        // Every result is already persisted in --out. Windows can keep a SQLite
+        // file locked for a moment after close, so a directory that cannot be
+        // removed yet is reported, never turned into a failed run.
+        try { await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 }); }
+        catch (error) { console.warn('Temporary directory was not removed:', error.code ?? error.message); }
     }
 } else {
     console.error('Usage: module8-independent.mjs <generate|run|score> [flags]');
