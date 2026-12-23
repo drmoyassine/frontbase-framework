@@ -82,3 +82,30 @@ it('round trips the same draft, scrubs replay and hides it after policy changes'
     change(/Edit step/,'action');
     expect((screen.getByLabelText('Read only') as HTMLInputElement).checked).toBe(true);
 });
+
+it('reconciles action and reply stage controls with Steps and labels missing inference usage',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    const replay=flowReplay(trace,flowKey({}));
+    function Harness(){
+        const [loop,set]=useState<LoopSettings>({});
+        return <WorkspaceLoopEditor loop={loop} toolCount={2} updateLoop={patch=>set({...loop,...patch})}
+            replay={replay} openTools={vi.fn()} openSettings={vi.fn()}/>;
+    }
+    render(<Harness/>);
+    const change=(name:RegExp,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+    fireEvent.click(screen.getByText('Visual loop'));
+    await screen.findByLabelText('Edit step',{}, {timeout:4000});
+    change(/Replay test events/,'3');
+    expect(screen.getByText(/usage unavailable/i,{selector:'output'})).toBeTruthy();
+    change(/Edit step/,'action');
+    change(/Extra attempts for unavailable reads/,'2');
+    fireEvent.click(screen.getByLabelText(/Run independent reads together/));
+    change(/Edit step/,'reply');
+    fireEvent.click(screen.getByLabelText(/Offer a hosted second opinion/));
+    fireEvent.click(screen.getByText('Steps'));
+    fireEvent.click(screen.getByRole('button',{name:/Run tool/}));
+    expect((screen.getByLabelText(/Extra attempts for unavailable reads/) as HTMLSelectElement).value).toBe('2');
+    expect((screen.getByLabelText(/Run independent reads together/) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('button',{name:/Reply or clarify/}));
+    expect((screen.getByLabelText(/Offer a hosted second opinion/) as HTMLInputElement).checked).toBe(true);
+});

@@ -141,14 +141,28 @@ export default function BranchEditor({loop={},update,replay,openTools,openSettin
                     <option value="default">Use browser settings</option><option value="adaptive">Adaptive</option><option value="off">Off</option>
                 </select>
             </label>}
-            {active==='action' && <div className="flex flex-wrap items-center gap-3">
-                <Button type="button" size="sm" variant="outline" onClick={openTools}>Available tools</Button>
-                <label><input type="checkbox" checked={loop.writePolicy==='deny'}
-                    onChange={e=>change('action',{writePolicy:e.target.checked?'deny':'review'})}/> Read only</label>
-                <p>Writes require approval. The loop stops at the call, pass or time limit.</p>
+            {active==='action' && <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button type="button" size="sm" variant="outline" onClick={openTools}>Available tools</Button>
+                    <label className="flex items-center gap-1.5"><input type="checkbox" checked={loop.writePolicy==='deny'}
+                        onChange={e=>change('action',{writePolicy:e.target.checked?'deny':'review'})}/> Read only</label>
+                </div>
+                <label className="flex flex-wrap items-center gap-2">Extra attempts for unavailable reads
+                    <select className={selectClass} value={loop.readRetries??0}
+                        onChange={e=>change('action',{readRetries:Number(e.target.value)})}>
+                        <option value={0}>None</option><option value={1}>Once</option><option value={2}>Twice</option>
+                    </select>
+                </label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={loop.parallelReads===true}
+                    onChange={e=>change('action',{parallelReads:e.target.checked})}/> Run independent reads together</label>
+                <p>Writes require approval. Changes are never retried. The loop stops at the call, pass or time limit.</p>
             </div>}
-            {active==='reply' && <label><input type="checkbox" checked={!!loop.views}
-                onChange={e=>change('reply',{views:e.target.checked})}/> Allow visual replies</label>}
+            {active==='reply' && <div className="space-y-2">
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!loop.views}
+                    onChange={e=>change('reply',{views:e.target.checked})}/> Allow visual replies</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={loop.handoff==='ask'}
+                    onChange={e=>change('reply',{handoff:e.target.checked?'ask':'off'})}/> Offer a hosted second opinion after a reply</label>
+            </div>}
             {error && <p role="alert">{error}</p>}
         </div>
         {event && replay ? <div className="space-y-1 border-t pt-2 text-xs">
@@ -157,7 +171,7 @@ export default function BranchEditor({loop={},update,replay,openTools,openSettin
                 onChange={e=>seek({replay,index:e.target.valueAsNumber})}/>
             <output className="block">{index+1}/{events.length} · {names[event.stage]} · {event.label} · {event.at} ms from start
                 {event.elapsed!=null && ' · '+event.elapsed+' ms interval'}
-                {event.usage && ' · '+event.usage}</output>
+                {event.usage ? ' · '+event.usage : event.stage==='inference' ? ' · usage unavailable' : ''}</output>
             <p className="text-muted-foreground">Intervals run to the next event or reported pass usage. They can include network time. Replay makes no requests.</p>
         </div>:<p className="text-xs text-muted-foreground">Run Test with these loop settings to see the path. Layout changes stay in this editor.</p>}
     </div>;
