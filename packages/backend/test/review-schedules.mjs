@@ -9,6 +9,7 @@ import {sqliteRunner,postgresStateRunner} from '@frontbase/edge-infra';
 import {createApiApp} from '../dist/api/app.js';
 import {recordApplication} from './record-application.mjs';
 import {open} from '../../../scripts/research/frontagent-runtimes/provider.mjs';
+import {memoryFloor} from '../../../scripts/research/frontagent-runtimes/memory-floor.mjs';
 
 const model='qwen3.5-0.8b',api='/api/edge-workspace-models/',profiles='/api/edge-engines/local-edge/agent-profiles';
 const fixture=word=>new Response('data: '+JSON.stringify({choices:[{index:0,delta:{content:word},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n').body;
@@ -37,7 +38,7 @@ const interval=900000;
 let time=child?Number(process.argv[4]):Date.now(),tick,sends=0,wrong=0,provider,expected=[],hold,entered,signal,fail=false;
 let floor=Infinity;
 const guard=new AbortController();
-const sample=()=>{floor=Math.min(floor,Math.floor(freemem()/1048576));if(floor<2250)guard.abort();};
+const sample=()=>{floor=Math.min(floor,Math.floor(freemem()/1048576));if(floor<memoryFloor(2250))guard.abort();};
 const monitor=setInterval(sample,200);
 const now=()=>new Date(time).toISOString();
 const ai={model,hosted:true,contextWindow:4096,reviewClock:cb=>{tick=cb},async run(id,payload,abort){

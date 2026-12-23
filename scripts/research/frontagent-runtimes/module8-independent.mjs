@@ -11,6 +11,7 @@ import {tmpdir} from 'node:os';
 import {sqliteRunner} from '../../../packages/backend/node_modules/@frontbase/edge-infra/dist/index.js';
 import {recordApplication} from '../../../packages/backend/test/record-application.mjs';
 import {open} from './provider.mjs';
+import {memoryFloor} from './memory-floor.mjs';
 
 const MODEL = 'qwen3.5-0.8b';
 const API = '/api/edge-workspace-models/';
@@ -503,7 +504,7 @@ if (cmd === 'generate') {
     const monitor = setInterval(() => {
         const free = Math.floor(freemem() / 1048576);
         floor = Math.min(floor, free);
-        if (free < 2048) guard.abort();
+        if (free < memoryFloor(2048)) guard.abort();
     }, 250);
 
     try {

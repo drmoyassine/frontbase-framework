@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {freemem} from 'node:os';
 import {WORKSPACE_DEFAULT_PROMPT,workspaceGraph,compileWorkspaceGraph} from '../../../packages/agent/dist/control-plane/index.js';
+import {memoryFloor} from './memory-floor.mjs';
 
 export const root='/api/edge-workspace-models/';
 export const tools=['pages_list','pages_get'];
@@ -68,7 +69,7 @@ export async function freeze({auth,ok},seeds){
         direct:()=>publish({...policy,loop:{...policy.loop,mode:'direct'}})};
 }
 export const free=()=>Math.floor(freemem()/1048576);
-export function checkMemory(){ assert(free()>2250,'RAM floor'); }
+export function checkMemory(){ assert(free()>memoryFloor(2250),'RAM floor'); }
 
 // Distinguish a well-formed stream from the accuracy of the model's reply.
 export const facts=[

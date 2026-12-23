@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {setTimeout as wait} from 'node:timers/promises';
 import {freemem} from 'node:os';
 import {open} from './provider.mjs';
+import {memoryFloor} from './memory-floor.mjs';
 import {application} from './application.mjs';
 
 const target=process.argv[2],n=process.argv.includes('--pilot')?2:20;
@@ -13,7 +14,7 @@ let floor=Infinity,provider,app,expected,sends=0,wrong=0;
 const abort=new AbortController();
 function check(){
     floor=Math.min(floor,Math.floor(freemem()/1048576));
-    if(floor<2250)abort.abort();
+    if(floor<memoryFloor(2250))abort.abort();
 }
 check();
 assert(floor>4000);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {freemem} from 'node:os';
 import {setTimeout as wait} from 'node:timers/promises';
 import {open} from './provider.mjs';
+import {memoryFloor} from './memory-floor.mjs';
 import {application} from './application.mjs';
 
 const target=process.argv[2],n=process.argv.includes('--pilot')?2:20;
@@ -49,7 +50,7 @@ let app,binding,expect=[],wrong=0,sends=0,hold,upstream,cap,question,floor=Infin
 const guard=new AbortController();
 const tick=setInterval(()=>{
     floor=Math.min(floor,Math.floor(freemem()/1048576));
-    if(floor<2250)guard.abort();
+    if(floor<memoryFloor(2250))guard.abort();
 },200);
 const verify=async check=>{
     for(let i=0;i<800;i++){

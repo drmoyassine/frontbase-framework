@@ -11,6 +11,7 @@ import { freemem, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { browserModels, miniLMAssets, visitorMediaPath } from '../packages/agent/dist/browser-models.js';
+import {memoryFloor, browserReserve} from './research/frontagent-runtimes/memory-floor.mjs';
 
 const { chromium, request } = createRequire(resolve('examples/cf-full/package.json'))('@playwright/test');
 const model = browserModels.find(m=>m.id===process.argv[3]);
@@ -32,7 +33,8 @@ const pins=new Set([model,miniLMAssets.encoder,miniLMAssets.tokenizer].map(m=>m.
 const pointer=model.upstreamUrl.replace('/resolve/','/raw/');
 let metadataRequests=0;
 const free = () => Math.floor(freemem()/1048576);
-const reserve = model.id==='qwen'?4190:model.id==='vision'?3900:3650;
+// The start reserve covers Chrome and the model; the stop threshold is the free-memory floor.
+const reserve = browserReserve(model.id==='qwen'?4190:model.id==='vision'?3900:3650);
 for(let i=0;i<36 && free()<reserve;i++) await wait(2500);
 assert(free()>=reserve,'Insufficient free RAM');
 const socket = createServer().listen(0,'127.0.0.1');
@@ -70,7 +72,7 @@ const stop=async()=>{
 process.on('exit',()=>server.kill());
 const timer=setInterval(()=>{
     floor=Math.min(floor,free());
-    if(!pressure && floor<2230){pressure=true; console.error('RAM stop'); void context?.close();server.kill()}
+    if(!pressure && floor<memoryFloor(2230)){pressure=true; console.error('RAM stop'); void context?.close();server.kill()}
 },250);
 const btn=name=>page.getByRole('button',{name,exact:true}).first();
 const see=(text,timeout=45000)=>page.getByText(text,{exact:true}).first().waitFor({timeout});
