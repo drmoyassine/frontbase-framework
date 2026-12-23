@@ -10,18 +10,20 @@
 //                 with fresh volumes for the real run afterwards.
 //   setup         accounts, reviewers and the fixed schedules. Defines T0.
 //   slot1         +1m T slot 1, +2m A slot 1, PostgreSQL + Frontbase
-//                 restart, +3.5m X slot 1
-//   conditionals  D paused across its whole window, cross-owner denials,
-//                 C1-C4 conditional policies
-//   interrupt     cancel while the model is generating (I), crash after a
-//                 durable claim (J)
-//   revoke        reviewer revision (E), password rotation (G), visitor
-//                 scheduling denial
-//   slot2         +16m T slot 2, +17m A slot 2, D skipped/resumed/cancelled/
-//                 cleared, then Frontbase is stopped before X slot 2
-//   expiry        +23.5m restart after X expires, B resumed, +24.5m B slot 2
-//                 runs and leaves next > expires
-//   final         +29.5m B expires on time, +31m T slot 3, clear, totals
+//                 restart, +5.5m X slot 1
+//   interrupt     about +6m to +9m, while no fixed slot is due: cancel
+//                 while the model is generating (I), crash after a durable
+//                 claim (J)
+//   revoke        about +9m to +11m, also quiet: reviewer revision (E),
+//                 password rotation (G)
+//   conditionals  D paused across its whole window, cross-owner and visitor
+//                 denials, C1-C4 conditional policies. The +16m T slot 2 and
+//                 the +17m A slot 2 fall while it waits for D's missed slot.
+//   slot2         +17.75m A slot 2 settled; D resumed, cancelled and cleared;
+//                 B resumed; then Frontbase is stopped before X slot 2 (+20.5m)
+//   expiry        +25.5m restart after X expires; +27m B slot 2 runs with
+//                 used < limit and leaves next > expires
+//   final         +32m B expires on time, +31m T slot 3, clear, totals
 //   redo          re-run one conditional case named by --case C1..C4 after
 //                 a model answer produced the other branch
 //   all           setup through final in one process (about 33 minutes)
@@ -490,8 +492,17 @@ async function runSetup() {
     const DR = await publishReviewer(clients.T, 'r-directed-region-' + stamp, REGION);
     const DS = await publishReviewer(clients.T, 'r-directed-site-' + stamp, SITE);
 
+    // Slot times are chosen for the phase order below (setup, slot1, interrupt,
+    // revoke, conditionals, slot2, expiry, final), about 33 minutes in all:
+    // - T and A keep the real 15-minute cadence; their second slots fall while
+    //   the `conditionals` phase only waits for the missed slot of D.
+    // - X runs its first slot in `slot1`; its second slot must still be in the
+    //   future when `slot2` stops Frontbase, and its expiry is what `expiry` waits for.
+    // - B's first slot and its whole five-minute window pass while B is paused
+    //   and before `slot2` resumes it; its second slot falls due only after the
+    //   host has been restarted past the expiry of X.
     const T0 = Date.now();
-    const firstT = T0 + 1 * MIN, firstA = T0 + 2 * MIN, firstX = T0 + 3.5 * MIN, firstB = T0 + 9.5 * MIN;
+    const firstT = T0 + 1 * MIN, firstA = T0 + 2 * MIN, firstX = T0 + 5.5 * MIN, firstB = T0 + 12 * MIN;
     // T: three eligible slots across three Frontbase restarts.
     const sT0 = await clients.T.approve({ model: MODEL, text: 'Region: Tokyo\nSite: Osaka\nBackup: Kyoto', reviewers: [ref(DR), ref(DS)], timeZone: 'UTC', first: firstT, intervalMinutes: 15, limit: 3, policy: 'fixed' });
     // A: two slots with a PostgreSQL and Frontbase restart in between.
@@ -507,9 +518,11 @@ async function runSetup() {
     // B: slot 1 is missed while paused. Slot 2 then runs with used < limit, so
     // next moves past expires. This is the state the b1bc44e guard must expire.
     const sB0 = await clients.B.approve({ model: MODEL, text: 'Region: Beirut\nSite: Byblos', reviewers: [ref(DR)], timeZone: 'UTC', first: firstB, intervalMinutes: 15, limit: 2, policy: 'fixed' });
-    assert.equal((await clients.B.adjust('pause', sB0.version)).state, 'paused');
-    for (const [name, s] of [['T', sT0], ['A', sA0], ['X', sX0], ['B', sB0]]) {
-        assert.equal(s.state, name === 'B' ? 'paused' : 'ready');
+    assert.equal(sB0.state, 'ready');
+    // The approval answers `ready`; the pause is what makes the schedule paused.
+    const sBpaused = await clients.B.adjust('pause', sB0.version);
+    for (const [name, s] of [['T', sT0], ['A', sA0], ['X', sX0], ['B', sBpaused]]) {
+        assert.equal(s.state, name === 'B' ? 'paused' : 'ready', name + ' after approval' + (name === 'B' ? ' and pause' : ''));
         assert.equal(s.used, 0);
     }
     assert.equal(sT0.expires - sT0.next, 30 * MIN + 5 * MIN, 'T expires five minutes after its third slot');
@@ -965,7 +978,9 @@ async function main() {
     const run = {
         smoke: [runSmoke], setup: [runSetup], slot1: [runSlot1], conditionals: [runConditionals], interrupt: [runInterrupt],
         revoke: [runRevoke], slot2: [runSlot2], expiry: [runExpiry], final: [runFinal], redo: [runRedo],
-        all: [runSetup, runSlot1, runConditionals, runInterrupt, runRevoke, runSlot2, runExpiry, runFinal],
+        // `interrupt` and `revoke` count provider tasks and must run while no
+        // fixed schedule is due, so they precede `conditionals`.
+        all: [runSetup, runSlot1, runInterrupt, runRevoke, runConditionals, runSlot2, runExpiry, runFinal],
     }[PHASE];
     if (!run) throw Error('Unknown --phase: ' + PHASE);
     for (const step of run) await step();
