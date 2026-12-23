@@ -233,12 +233,14 @@ it('expires a displayed total, aborts a stalled retry, recovers and clears on si
 });
 
 // The builder palette is a large module. Load it once before the timed tests
-// instead of racing the per-test limit inside one test.
+// instead of racing the per-test limit inside one test. The load itself gets a
+// wide limit: its duration follows host load, not the code under test (it once
+// passed the 10 s hook default with 1.1 GiB free). Every test keeps its own limit.
 let paletteNames:string[]|undefined;
 beforeAll(async()=>{
     const {componentCategories}=await import('../builder/ComponentPalette');
     paletteNames=Object.values(componentCategories).flatMap(group=>group.components.map(row=>row.name));
-});
+},120_000);
 
 it('maps only to existing builder entries',()=>{
     expect(paletteNames).toBeDefined();

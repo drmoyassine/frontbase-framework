@@ -10,7 +10,8 @@
 | Branch | `codex/frontagent-release-completion`, pushed to `origin`. Never force-push, rebase or reset it. |
 | Recovery point | `f79d45b79b59f5a422def1b0e7bc18fa7717b24f` on `codex/frontagent-antigravity-recovery` is immutable. Its worktree under `.codex/worktrees/fa-rescue` was left untouched. |
 | Original base | `a6f608a4938c253b5f093a6e34508dfbfb1f97f2`. At start this equalled `origin/main`; the recovery was 0 behind and 3 ahead. |
-| Commits on this branch so far | `b06acb77` claim and checkpoint · `d3a940b5` scheduling harness · `9f333a24` checkpoint · `968ca3fb` Module 5 repairs · `38949bd5` Module 8 repairs · `2c3a34d7` benchmark tooling and bank 2 · `f2763564` scheduling harness unit tests · `e9defffd` Module 4 repairs · `8bd0d26e` settings suite timeout · `1f0e3351` Module 6 repairs · `79358fe3` scoped record · `21c1ebd9` CI module suites · `aa40e5db` memory-floor override · `99f9155a` browser harness reserve · `2f6b5f51` benchmark cleanup · `7b312656` regenerated Vercel artifact · `eac66354` live bank 1 regression · then the commit that adds this revision. |
+| Commits on this branch so far | 22 before this revision: `b06acb77` claim and checkpoint · `d3a940b5` scheduling harness · `9f333a24`, `c0a7a0de`, `67cb38a4`, `5da7e9e6` checkpoints · `968ca3fb` Module 5 repairs · `38949bd5` Module 8 repairs · `2c3a34d7` benchmark tooling and bank 2 · `f2763564` scheduling harness unit tests · `e9defffd` Module 4 repairs · `8bd0d26e` settings suite timeout · `1f0e3351` Module 6 repairs · `79358fe3` scoped record · `21c1ebd9` CI module suites · `aa40e5db` memory-floor override · `99f9155a` browser harness reserve · `2f6b5f51` benchmark cleanup · `7b312656` regenerated Vercel artifact · `eac66354` live bank 1 regression. |
+| Recovery diff to know about | The recovery commit `e51d7a20` also changed the file mode of `packages/compiler/bin/frontbase.mjs` from 100644 to 100755. That is the only mode change against the original base. It is benign (npm marks a package's own `bin` executable when it packs, and the Docker build stage excludes the file and lets the install set its permissions), and it is left as recovered rather than rewritten. |
 | Feature freeze | Through Module 8D. Only completion of agreed capabilities, defect repair, reliability and acceptance gaps. |
 | Owner approval still required | The exact npm version and dist-tag before publication; any hosted Vercel deployment while its hold stands; every open decision in [Owner decisions](#owner-decisions-needed). |
 
@@ -179,8 +180,9 @@ Line numbers refer to the ledgers on this branch before this session's claim ent
 
 ## Remaining failures
 
-- **No failing check is open at this revision.** The one baseline failure, the `FrontAgentSettings.test.tsx` timeout, was investigated with a timed copy of the test and resolved (see [Investigated: the settings suite timeout](#investigated-the-settings-suite-timeout)); the file passes 7/7.
-- **Not yet run:** the live run on bank 2 and its checks-off control (in progress), the Docker image build (second attempt queued), the remaining 23 gate steps (queued), the real elapsed-time scheduling run, and Workstreams 3, 4, 6 and 7.
+- **One gate step failed on its first run and has been repaired; its rerun is queued.** Gate 19 (nine console FrontAgent suites) failed 1 file of 9 with 85 tests passed and 89 skipped: in `WorkspaceView.test.tsx` the one-time load of the large builder palette in `beforeAll` passed the 10 s hook default while the host had 1.1 GiB free. That hook is a module load, not a test of behaviour, so it now carries a wide limit of its own with the measurement beside it; every test keeps the default limit. The file had passed 89/89 in the earlier, unloaded runs. The other eight files passed in the same run.
+- **Gates passed so far (23 December, Windows, Node 26.7.0, final source):** Vercel snapshot, dependency guards, quality guard tests, CI script tests, agent tests, compat auth guard, compat security, compat tenant matrix, compat conformance (`--gate --behavior --diagnostic-integrity --effects`), conformance fixture mutation, agent-memory mutation, schedule fixture on SQLite and on a disposable PostgreSQL, closed scheduling mode, two-process PostgreSQL, CI console subset 56/56, settings suite 7/7, console filters and services 88/88, host smoke, package sizes. Per-step numbers are in the private runner summaries and are copied into the table below once the last steps finish.
+- **Not yet run:** the rest of the live run on bank 2 (381 of 700 stored) and its checks-off control, the Docker image build, the real elapsed-time scheduling run, and Workstreams 3, 4, 6 and 7.
 
 ### Investigated: the settings suite timeout
 
@@ -202,6 +204,8 @@ The cost is real editor work in the test DOM: each prompt section creates its ow
 - **The 2 GiB floor was crossed three times for short periods** while four repair agents overlapped: 1,998, 1,941 and 1,789 MiB free. The guard then reacted only after eight seconds and some steps had no guard at all. It now reacts within about two seconds, every step has one, a step needs at least 450–900 MiB of headroom above the floor before it starts, and no more than one agent runs steps at a time. No other application was stopped.
 - An unguarded first image build drove free RAM to 1,894 MiB before the guard aborted it; a host measurement run dipped to 2,196 MiB.
 - The runner briefly took its lock *before* waiting for memory, so one waiting step blocked all others for twenty minutes. Memory is now awaited before the lock.
+- **All background jobs were ended at once at 18:42Z** by the desktop session's own memory-pressure cleaner while the host was critically low and the session looked idle: six jobs stopped, among them the bank 2 run at 381 of 700 cases. The 381 stored results were checked line by line (381 valid records, 381 distinct cases, no truncated line) and the run resumes from them. The session now stays active in the foreground while jobs run.
+- **Two model servers ran at the same time for about a minute.** The aborted bank 2 run left its server container running (about 1.3 GiB). The next step started a second one, and free memory fell to **531 MiB** — below the 768 MiB floor for under two seconds — before the guard ended that step. The orphan was stopped by hand; no container of the other session was touched. The private runner now records the containers a step's image had before the step and stops only those that appeared during it, also after a timeout or a memory abort, and recovers the same way after the runner itself is killed. It never stops a container that was already running and never one named `supabase_*`.
 
 ## Decisions made inside the freeze (reversible, recorded for the owner)
 
@@ -223,8 +227,8 @@ The cost is real editor work in the test DOM: each prompt section creates its ow
 
 ## Current state
 
-- **Committed and pushed:** every repair of Modules 4, 5, 6 and 8; the scheduling harness and its unit tests; the benchmark tooling, bank 2 and the live bank 1 regression; the CI change; the memory-floor override; the regenerated Vercel artifact. The worktree is clean apart from this file.
-- **Running or queued behind the shared lock** (each waits for the memory it needs): the live run on bank 2 with its score and the checks-off control; the remaining 23 gate steps; the second attempt at the Docker image build.
+- **Committed and pushed:** every repair of Modules 4, 5, 6 and 8; the scheduling harness and its unit tests; the benchmark tooling, bank 2 and the live bank 1 regression; the CI change; the memory-floor override; the regenerated Vercel artifact; the gate 19 hook repair and this revision.
+- **Running or queued behind the shared lock** (each waits for the memory it needs): the last gate step (backend suite); the bank 2 remainder with its score and the checks-off control; the rerun of gate 19; the Docker image build (starts once about 3.1 GiB are free; the builder is capped at 2,800 MiB and the measured peak of the heap-bounded package build is near 2 GiB).
 - **Not started:** the real elapsed-time scheduling run; Workstreams 3, 4, 6 and 7.
 - **Free memory on this host** swings between about 0.8 and 4.5 GiB with other applications in active use, so heavy steps start only in windows.
 
