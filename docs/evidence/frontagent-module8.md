@@ -197,3 +197,31 @@ The 700 preserved bank 1 outputs were re-scored with the updated scorer, which r
 | Full ordered run | ABORTED at `m8-backend-build` by the RAM guard; the eleven later steps were skipped |
 
 Host memory stayed between 1.8 and 3.4 GiB free throughout, so `m8-backend-check`, `m8-console-check`, `m8-fixture-postgres` and every step marked above should be repeated by the orchestrator on a host with headroom before release claims cite them. A concurrent Module 5 session edited unrelated files in the same worktree during this verification (`workspace-graph.ts`, `workspace-views.ts`, `ui-components`, several console components, `agent/package.json`, `contracts.yml`); none are in the Module 8 path, and the builds that compiled them passed.
+
+## Live regression on bank 1 after the validator repair (23 December 2026)
+
+The unchanged 700-case bank was run again with real Docker Qwen after the exact-line validator repair. The configuration matched the original run: 4,096 tokens, six threads requested and six observed on six CPUs, the 128 MiB cache cap, serial execution, the pinned `Qwen3.5-0.8B-Q4_K_M.gguf` verified by digest. The provider was the rebuilt local FrontAgent image (`frontbase-frontagent:fa-rc-b06acb77`). The run took 25 minutes.
+
+| Measure | Original run (22 December) | Live regression (23 December) |
+| --- | --- | --- |
+| Full passes | 675/700 (96.43%) | **693/700 (99.0%)** |
+| `single_fixed` | 98/100 | 99/100 |
+| `pair_fixed` | 98/100 | 100/100 |
+| `pause_on_diff_differ` | 96/100 | 98/100 |
+| `pause_on_diff_agree` | 95/100 | 100/100 |
+| `finish_on_agree_agree` | 96/100 | 100/100 |
+| `finish_on_agree_differ` | 96/100 | 97/100 |
+| `final_slot_exhaustion` | 96/100 | 99/100 |
+| Supported answers withheld | 25 | 7 |
+| Competing values, raw or delivered | 0 | 0 |
+| False agreement, false disagreement | 0, 0 | 0, 0 |
+| Dispatch errors, of 1,300 calls | 0 | 0 |
+| Median and 95th percentile per case | 1,352 ms, 1,748 ms | 1,730 ms, 3,865 ms |
+
+The 18 recovered answers are exactly the non-canonical-spacing cases predicted by re-scoring the stored outputs. The 7 still withheld are the other raw formats noted earlier, such as a dropped unit or an echoed label without a value. This is a regression on known inputs, not an independent estimate: the same records were used while the validator change was made. The fresh bank 2 is the independent run.
+
+Latency was higher than on the original 4-vCPU Linux host because the Windows host was shared with other applications. The lowest free memory observed during the run was 1,431 MiB, measured under the owner's lowered floor.
+
+At the start of the run the 16 invalid approvals were refused again on their intended paths, with zero dispatches. The run then processed all 700 cases and printed its complete line, but exited non-zero while deleting its temporary directory (a Windows file lock). No result was lost; the cleanup is fixed.
+
+Artifacts: [results](benchmarks/frontagent-f61/module8-v1-regression-20261223.jsonl), [score](benchmarks/frontagent-f61/module8-v1-regression-20261223-score.json), [live denial receipt](benchmarks/frontagent-f61/module8-denials-live-20261223.json).

@@ -148,7 +148,58 @@
     "module8-checked-v2-rescore-20261223.json": {
       "bytes": 14934,
       "sha256": "80124fe8e39016ec7afed7a2718016e082b366cdef71b7cd05d0c3c0d5e906c4"
+    },
+    "module8-v1-regression-20261223.jsonl": {
+      "bytes": 172625,
+      "sha256": "68e1c9d7ea280b7bfc39e63b1d03014ab091554f6147b992e99441b314812ee3"
+    },
+    "module8-v1-regression-20261223-score.json": {
+      "bytes": 6655,
+      "sha256": "599eedaefc97d7081877f84965d95f5a1e3dce6efcc727f2cf319a65bf7ba5e0"
+    },
+    "module8-denials-live-20261223.json": {
+      "bytes": 3323,
+      "sha256": "fb39cfd3f2f5be6b4c18c331ced07bad170c9ab076e3b068a03b874a10e37fc2"
     }
   },
-  "noteExactLineFix": "The exact-line validator repair (23 December 2026) accepts an assigned original line in any spacing the field picker accepts. Bank 1 is retained unchanged as the regression; bank 2 is fresh material frozen before its first inference."
+  "noteExactLineFix": "The exact-line validator repair (23 December 2026) accepts an assigned original line in any spacing the field picker accepts. Bank 1 is retained unchanged as the regression; bank 2 is fresh material frozen before its first inference.",
+  "liveRegression20261223": {
+    "code": "7b312656 (exact-line validator repair 38949bd5; benchmark harness 2c3a34d7, 2f6b5f51)",
+    "provider": "local Docker Desktop on Windows 11, frontbase-frontagent:fa-rc-b06acb77 (sha256:3a75f53bfbbb…), pinned Qwen3.5-0.8B-Q4_K_M.gguf verified by digest",
+    "configuration": {
+      "contextWindow": 4096,
+      "threadsConfigured": 6,
+      "threadsObserved": 6,
+      "cpus": 6,
+      "cacheRamMiB": 128,
+      "poll": "0 (FRONTAGENT_F61_NO_SPIN=1)",
+      "execution": "serial"
+    },
+    "memoryFloor": {
+      "override": "FRONTAGENT_TEST_MIN_FREE_MIB=768 (owner instruction of 23 December 2026)",
+      "minFreeMiB": 1431,
+      "note": "Below the original 2 GiB rule. Recorded as measured."
+    },
+    "result": {
+      "cases": 700,
+      "fullPass": 693,
+      "fullPassPct": 99,
+      "withheldSupported": 7,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "dispatchErrors": 0,
+      "totalCalls": 1300,
+      "p50Ms": 1730,
+      "p95Ms": 3865
+    },
+    "denials": {
+      "total": 16,
+      "denied": 16,
+      "onIntendedPath": 16,
+      "dispatched": 0
+    },
+    "cleanupNote": "The run processed all 700 cases and printed its complete line, then exited non-zero on a Windows file lock while deleting its temporary directory. Fixed in 2f6b5f51; no result was lost."
+  }
 }
