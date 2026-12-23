@@ -4,7 +4,7 @@ export type GenerativeViewKind = keyof typeof GENERATIVE_VIEW_COMPONENTS;
 export type GenerativeDisplayRows = {kind:'Table';headers:string[];rows:string[][]}|{kind:'BarChart';bars:{label:string;value:string}[];maximum:number};
 export interface GenerativeViewPreferences {subtitle?:string;sortColumn?:number;sortDir?:'asc'|'desc';filter?:string;displayAs?:'Table'|'BarChart';}
 const K=new Set(['subtitle','sortColumn','sortDir','filter','displayAs']);
-const B=/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/;
+const B=/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
 const N=/^(?:0|[1-9]\d{0,8})(?:\.\d{1,6})?$/;
 export function sanitizeViewPreferences(x:unknown):GenerativeViewPreferences|undefined{
  if(!x||typeof x!=='object'||Array.isArray(x))return;

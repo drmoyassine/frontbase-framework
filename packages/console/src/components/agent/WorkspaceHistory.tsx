@@ -235,10 +235,13 @@ export function WorkspaceHistory({model,messages,busy,semantic,settings,loadProf
                         node.scrollIntoView?.({block:'nearest'});
                     }
                 }}>Saved view · {value.title}</summary>
+                {/* Every write mints a new revision. Remount on it so a rename, a
+                    display save or another tab's change re-reads the stored record
+                    instead of offering to write stale preferences back. */}
                 {openView===key && <Suspense fallback="Opening view…">
                     {value.binding==='pages.total'
                         ? <SavedPageMetric db={db} viewKey={key} title={value.title} revision={value.revision} loadProfile={loadProfile} tag={settings.routingTag}/>
-                        : <WorkspaceView key={key} raw={value.raw} initialTitle={value.title} initialPrefs={value.prefs}
+                        : <WorkspaceView key={key+':'+(value.revision??'')} raw={value.raw} initialTitle={value.title} initialPrefs={value.prefs}
                             onPrefsChange={nextPrefs=>{void changeView(db,{row:{key,value},title:value.title,prefs:nextPrefs??null}).then(()=>refresh(db)).catch(e=>setError(fail(e)))}}
                             finished canSave={false}/>}
                 </Suspense>}
@@ -372,7 +375,7 @@ function ViewActions({db,row}:{db:OfflineStore;row:ViewRow}){
                 onChange={e=>setDraft({...draft,subtitle:e.target.value})}/>
         </label>}</>}
         <div className="flex gap-3">
-            {draft?<><button type="button" disabled={busy||!draft.title.trim()} onClick={()=>void apply(draft.title)}>Save title</button>
+            {draft?<><button type="button" disabled={busy||!draft.title.trim()} onClick={()=>void apply(draft.title)}>{isSnapshot?'Save changes':'Save title'}</button>
                 <button type="button" disabled={busy} onClick={()=>{setDraft(undefined);setError('')}}>Cancel</button></>:
                 <><button type="button" disabled={busy} onClick={()=>setDraft({title:row.value.title,subtitle:row.value.prefs?.subtitle??'',original:row})}>Rename view</button>
                 <button type="button" disabled={busy} onClick={()=>void apply(null)}>Delete view</button></>}

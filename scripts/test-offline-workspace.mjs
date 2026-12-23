@@ -352,7 +352,15 @@ async function provision(){
         assert(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth));
         await page.keyboard.press('Tab');
         await page.keyboard.press('Enter');
+        // Save display preferences with the snapshot: a filter, a sort and a subtitle.
+        await table.getByLabel('Filter rows').fill('Cab');
+        await table.getByRole('button',{name:'Stock',exact:true}).click();
+        // Open the save section only when it is closed, so this step does not
+        // depend on where the preceding keyboard focus left it.
+        const savePanel=table.locator('details').filter({hasText:'Save view on this device'});
+        if(!await savePanel.evaluate(el=>el.open))await table.getByText('Save view on this device',{exact:true}).click();
         await table.getByLabel('Title',{exact:true}).fill('Workshop inventory');
+        await table.getByLabel('Subtitle (optional)',{exact:true}).fill('Stockroom');
         await table.getByRole('button',{name:'Save view',exact:true}).click();
         await table.getByText('Saved in history.').waitFor();
         const chart=await turn('Bar chart: Copper|18;Nickel|7',/Nickel/);
@@ -367,6 +375,9 @@ async function provision(){
         await page.waitForFunction(()=>document.activeElement.tagName==='SUMMARY' && document.activeElement.parentElement.open,null,{timeout:5000});
         await page.getByRole('table',{name:'Workshop inventory'}).getByText('Cable').waitFor();
         assert.match(await page.evaluate(()=>document.activeElement.innerText),/Workshop inventory/);
+        assert.equal(await workshop().getByLabel('Filter rows').inputValue(),'Cab');
+        assert.equal(await workshop().getByText('Stockroom',{exact:true}).count(),1);
+        assert.equal(await workshop().getByRole('table',{name:'Workshop inventory'}).getByText('Socket',{exact:true}).count(),0);
         console.log('PASS mobile table and chart, keyboard save, search and reopen');
         await page.setViewportSize({width:1280,height:900});
     }
@@ -431,6 +442,7 @@ async function turn(prompt, expected, image=false) {
     return reply;
 }
 const inventory=()=>page.locator('details').filter({has:page.locator(':scope > summary',{hasText:'Saved view · Page inventory'})}).last();
+const workshop=()=>page.locator('details').filter({has:page.locator(':scope > summary',{hasText:'Saved view · Workshop inventory'})}).last();
 async function openInventory(){
     await page.getByText('Saved chats, notes and search',{exact:true}).click();
     await page.getByText('Saved view · Page inventory',{exact:true}).click();
@@ -445,9 +457,22 @@ async function metricRecovery(){
     assert.equal(outside,0);
     await page.getByText('Saved view · Workshop inventory',{exact:true}).click();
     await page.getByRole('table',{name:'Workshop inventory'}).getByText('Cable').waitFor();
+    // The filter, sort and subtitle saved with the snapshot survive the cold reopen.
+    await workshop().getByText('Stockroom',{exact:true}).waitFor();
+    assert.equal(await workshop().getByLabel('Filter rows').inputValue(),'Cab');
+    assert.equal(await workshop().getByRole('columnheader',{name:/^Stock/}).getAttribute('aria-sort'),'ascending');
+    assert.equal(await workshop().getByRole('row').count(),2);
+    assert.equal(await workshop().getByText('Socket',{exact:true}).count(),0);
+    assert.equal(await workshop().getByText('1/2 rows',{exact:true}).count(),1);
     assert.equal(network,0);
     assert.equal(outside,0);
-    console.log('PASS cold restart with table snapshot, no cached total or external requests');
+    // Opening the table did not refresh or replace the withheld live total.
+    await page.getByText('Saved view · Page inventory',{exact:true}).click();
+    await see('Workspace total unavailable offline. Reconnect to refresh.');
+    assert.equal(await inventory().getByText('2',{exact:true}).count(),0);
+    assert.equal(network,0);
+    assert.equal(outside,0);
+    console.log('PASS cold restart with table snapshot and saved display preferences, no cached total or external requests');
     await context.close();
     // Provision a second identity only in the stopped disposable SQLite fixture.
     const {DatabaseSync}=await import('node:sqlite');

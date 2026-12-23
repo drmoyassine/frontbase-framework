@@ -14,6 +14,10 @@ const shape = { type:'object', properties:{title:{type:'string'},value:{type:'st
 const entries=Object.keys(GENERATIVE_VIEW_COMPONENTS);
 const schema = {properties:Object.fromEntries(entries.map(name=>[name,{}])),
     $defs:Object.fromEntries(entries.map(name=>[name,shape]))};
+// Control, bidi and line-separator characters never render. A title is one
+// line. A Card or Metric value may break lines, so it keeps U+000A only.
+const unsafe=/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+const unsafeValue=/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
 
 // A single bounded statement with two JSON strings. No state declarations,
 // model-supplied actions, arbitrary component names, expressions, HTML or URLs.
@@ -47,7 +51,7 @@ export function parseWorkspaceView(raw:string, finished:boolean) {
         const {title,value}=root.props;
         if(typeof title!=='string' || !title.trim() || title.length>120 || typeof value!=='string' || value.length>2048)return;
         if(literal && (literal[0]!==title || literal[1]!==value))return;
-        if(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(title) || !value.trim())return;
+        if(unsafe.test(title) || !value.trim() || unsafeValue.test(value))return;
         if(kind==='Table'||kind==='BarChart'){
             const data=displayRows(kind,value);
             if(!data)return;

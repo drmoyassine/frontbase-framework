@@ -7,7 +7,7 @@ export type DisplayRows =
     | {kind:'Table'; headers:string[]; rows:string[][]}
     | {kind:'BarChart'; bars:{label:string; value:string}[]; maximum:number};
 
-const plain = (s:string) => !!s.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(s);
+const plain = (s:string) => !!s.trim() && !/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(s);
 const unique = (values:string[]) =>
     new Set(values.map(v=>v.normalize('NFKC').toLowerCase())).size===values.length;
 
@@ -84,8 +84,14 @@ export function checkVisualReply(system:string,question?:string){
                 const amount=amounts[i];
                 const before=source.slice(start,amount.index);
                 const name=words(label);
-                const pos=before.lastIndexOf(name);
-                if(number!==amount[0] || pos<0 || (pos>0 && /[\p{L}\p{N}_]/u.test(before[pos-1])) ||
+                // The label also occurs inside a connector word ("A has 9").
+                // Walk back past every substring to the last whole-word occurrence.
+                const word=/[\p{L}\p{N}_]/u;
+                let pos=before.lastIndexOf(name);
+                while(pos>=0 && ((pos>0 && word.test(before[pos-1])) ||
+                    (pos+name.length<before.length && word.test(before[pos+name.length]))))
+                    pos=pos>0?before.lastIndexOf(name,pos-1):-1;
+                if(number!==amount[0] || pos<0 ||
                     !/^(?:\s*(?:has|with(?: value)?|is|=|:|,|-|of|at))?\s*$/.test(before.slice(pos+name.length)))return retryRows;
                 start=amount.index!+number.length;
             }
